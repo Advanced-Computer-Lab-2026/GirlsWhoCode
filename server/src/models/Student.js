@@ -13,7 +13,7 @@ const advisorHistorySchema = new mongoose.Schema({
 const courseRecordSchema = new mongoose.Schema({
     courseId: {type: mongoose.Schema.Types.ObjectId,ref: 'Course',required: true,},
     academicTermId: {type: mongoose.Schema.Types.ObjectId,ref: 'AcademicTerm',required: true,},
-    status: {type: String,required: true,enum: ['COMPLETED', 'FAILED', 'UNATTENDED'],},
+    status: {type: String,required: true,enum: ['completed', 'failed', 'unattended'],},
     grade: {type: String, default: null,},
     attemptType: {type: String,required: true,enum: ['REGULAR', 'FIRST_MAKEUP', 'SECOND_MAKEUP'],},
 },
@@ -24,7 +24,7 @@ const courseRecordSchema = new mongoose.Schema({
 
 const academicStandingHistorySchema = new mongoose.Schema({
     academicTermId: {type: mongoose.Schema.Types.ObjectId,ref: 'AcademicTerm',required: true,},
-    standing: {type: String,required: true,enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'],},
+    standing: {type: String,required: true,enum: ['probation', 'good_academic_standing'],},
     assessedAt: {type: Date,required: true,},
 },
 {
@@ -35,14 +35,14 @@ const academicStandingHistorySchema = new mongoose.Schema({
 
 const studentSchema = new mongoose.Schema({
     userId: {type: mongoose.Schema.Types.ObjectId,ref: 'User',required: true,unique: true,},
-    studentId: {type: String,required: true,unique: true,trim: true,},
+    studentNumber: {type: String,required: true,unique: true,trim: true,},
     studentType: {type: String,required: true,enum: ['NORMAL', 'ADVISING'],},
     faculty: {type: String,required: true,trim: true,},
     major: {type: String,required: true,trim: true,},
     currentSemester: {type: Number,required: true,min: 1,},
 
-    enrollmentStatus: {type: String,required: true,enum: ['ACTIVE', 'INACTIVE'],},
-    academicStanding: {type: String,required: true,enum: ['PROBATION', 'GOOD_ACADEMIC_STANDING'],},
+    enrollmentStatus: {type: String,required: true,enum: ['active', 'inactive'],},
+    academicStanding: {type: String,required: true,enum: ['probation', 'good_academic_standing'],},
     assignedAdvisorId: {type: mongoose.Schema.Types.ObjectId,ref: 'User',default: null,},
 
     advisorHistory: {type: [advisorHistorySchema],default: [],},
@@ -52,9 +52,23 @@ const studentSchema = new mongoose.Schema({
     'TRANSFER_FROM_OTHER_MAJOR_OR_UNIVERSITY',null,],},
 
     workflowStatus: {type: String,required: true,
-    enum: ['SCHEDULE_ASSIGNED','SWAP_REQUEST_OPEN','SWAP_COMPLETED','SWAP_WITHDRAWN','SWAP_EXPIRED',
-    'NOT_STARTED','DRAFT','READY_FOR_STUDENT_REVIEW','CHANGE_REQUEST_PENDING','PENDING_APPROVAL',
-    'AWAITING_PAYMENT_CHOICE','DEFERRED_TO_NEXT_INSTALLMENT','READY_TO_PROCESS','PROCESSED','REOPENED',],},
+        enum: [
+        'schedule_assigned',
+        'swap_request_open',
+        'swap_completed',
+        'swap_withdrawn',
+        'swap_expired',
+        'not_started',
+        'draft',
+        'ready_for_student_review',
+        'change_request_pending',
+        'pending_approval',
+        'awaiting_payment_choice',
+        'deferred_to_next_installment',
+        'ready_to_process',
+        'processed',
+        'reopened',
+    ],},
     //null means nothing is currently blocking the student's workflow.
     blockingStep: {type: String,default: null,},
 

@@ -1,16 +1,15 @@
 import 'dotenv/config';
-import express from 'express';
-import helmet from 'helmet';
+import mongoose from 'mongoose';
+import { createApp } from './app.js';
+import { CourseOffering } from './models/CourseOffering.js';
 
-const app = express();
+const app = createApp();
 const port = process.env.PORT || 5000;
 
-app.use(helmet());
-app.use(express.json());
-
-app.get('/api/health', (_req, res) => {
-  res.json({ data: { service: 'acl-api', status: 'ok' } });
-});
+if (process.env.MONGO_URI) {
+  await mongoose.connect(process.env.MONGO_URI);
+  await CourseOffering.init();
+}
 
 app.listen(port, () => {
   console.log(`API running at http://localhost:${port}`);

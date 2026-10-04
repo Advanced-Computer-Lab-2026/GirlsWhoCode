@@ -5,12 +5,27 @@ import { CourseOffering } from './models/CourseOffering.js';
 
 const app = createApp();
 const port = process.env.PORT || 5000;
+const mongoUri = process.env.MONGO_URI;
 
-if (process.env.MONGO_URI) {
-  await mongoose.connect(process.env.MONGO_URI);
-  await CourseOffering.init();
+async function startServer() {
+  if (!mongoUri) {
+    console.error('MONGO_URI is missing. Check server/.env.');
+    process.exit(1);
+  }
+
+  try {
+    await mongoose.connect(mongoUri);
+    console.log('Connected to MongoDB');
+
+    await CourseOffering.init();
+
+    app.listen(port, () => {
+      console.log(`API running at http://localhost:${port}`);
+    });
+  } catch (error) {
+    console.error('Could not connect to MongoDB:', error.message);
+    process.exit(1);
+  }
 }
 
-app.listen(port, () => {
-  console.log(`API running at http://localhost:${port}`);
-});
+startServer();

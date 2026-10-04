@@ -1,18 +1,161 @@
 import mongoose from "mongoose";
-const recordTypeEnum = [ 'PAYMENT_ATTEMPT', 'DEFERRED_CHARGE', 'REFUND', 'DEFERRED_CHARGE_CANCELLATION', 'PAYMENT_ATTEMPT_CANCELLATION', 'REFUND_CANCELLATION' ];
-const statusEnum = ['PENDING', 'SUCCEEDED','FAILED', 'CANCELLED'];
-const extraHoursFinancialRecordSchema = new mongoose.Schema({
-    studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
-    extraHoursRequestId: { type: mongoose.Schema.Types.ObjectId, ref: 'ExtraHoursRequest', required: true },
-    walletId: { type: mongoose.Schema.Types.ObjectId, ref: 'StudentWallet', nullable: true },
-    recordType: { type: String, enum: recordTypeEnum, required: true },
-    status: { type: String, enum: statusEnum, required: true, default: 'PENDING' },
-    settlementOption: { type: Object, default: {} },
-    amount: { type: Number, required: true, min: 0 },
-    description: { type: String, required: true },
-    createdAt: { type: Date, required: true, default: Date.now },
-});
 
-const ExtraHoursFinancialRecord = mongoose.model('ExtraHoursFinancialRecord', extraHoursFinancialRecordSchema);
+const RECORD_TYPES = [
+  "PAYMENT_ATTEMPT",
+  "DEFERRED_CHARGE",
+  "REFUND",
+  "DEFERRED_CHARGE_CANCELLATION",
+];
 
-export { ExtraHoursFinancialRecord };
+const FINANCIAL_RECORD_STATUSES = [
+  "PENDING",
+  "SUCCEEDED",
+  "FAILED",
+  "CANCELLED",
+];
+
+const SETTLEMENT_OPTIONS = [
+  "WALLET",
+  "PAYMENT_GATEWAY",
+  "NEXT_UNIVERSITY_INSTALLMENT",
+];
+
+const extraHoursFinancialRecordSchema = new mongoose.Schema(
+  {
+    studentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Student",
+      required: true,
+    },
+
+    extraHoursRequestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ExtraHoursRequest",
+      required: true,
+    },
+
+    walletId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "StudentWallet",
+      default: null,
+    },
+
+    recordType: {
+      type: String,
+      enum: RECORD_TYPES,
+      required: true,
+    },
+
+    status: {
+      type: String,
+      enum: FINANCIAL_RECORD_STATUSES,
+      required: true,
+    },
+
+    settlementOption: {
+      type: String,
+      enum: SETTLEMENT_OPTIONS,
+      required: true,
+    },
+
+    amount: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    transactionReference: {
+      type: String,
+      default: null,
+    },
+
+    deferredChargeReference: {
+      type: String,
+      default: null,
+    },
+
+    installmentReference: {
+      type: String,
+      default: null,
+    },
+
+    installmentDueDate: {
+      type: Date,
+      default: null,
+    },
+
+    balanceAfter: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+
+    reversesRecordId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ExtraHoursFinancialRecord",
+      default: null,
+    },
+
+    reversalRequestedByUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    reversalRequestedAt: {
+      type: Date,
+      default: null,
+    },
+
+    reversalReason: {
+      type: String,
+      default: null,
+    },
+
+    reversalProcessedByUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    reversalProcessedAt: {
+      type: Date,
+      default: null,
+    },
+
+    occurredAt: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+
+    createdAt: {
+      type: Date,
+      required: true,
+      default: Date.now,
+    },
+  },
+  {
+    timestamps: false,
+    versionKey: false,
+  },
+);
+
+extraHoursFinancialRecordSchema.index(
+  { reversesRecordId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: "SUCCEEDED",
+      recordType: {
+        $in: ["REFUND", "DEFERRED_CHARGE_CANCELLATION"],
+      },
+      reversesRecordId: { $type: "objectId" },
+    },
+  },
+);
+
+export const ExtraHoursFinancialRecord = mongoose.model(
+  "ExtraHoursFinancialRecord",
+  extraHoursFinancialRecordSchema,
+);

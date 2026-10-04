@@ -11,7 +11,7 @@ import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import coursesRouter from './routes/courses.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
-
+import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
@@ -47,7 +47,13 @@ app.get('/api/health', (_req, res) => {
   res.json({ data: { service: 'acl-api', status: 'ok' } });
 });
 
+app.use(
+  "/api/advising-students",
+  advisingStudentRouter,
+);
+
 app.use(errorHandler);
+
 
 async function startServer() {
   try {

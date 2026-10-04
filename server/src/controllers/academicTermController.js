@@ -1,17 +1,47 @@
-import {createAcademicTerm,updateAcademicTerm,} from '../services/academicTermService.js';
+import {
+    createAcademicTerm,
+    updateAcademicTerm,
+} from '../services/academicTermService.js';
 
-//requirement 16 - create a new academic term.
+const calendarDateFields = [
+    'registrationStartDate',
+    'registrationEndDate',
+    'termStartDate',
+    'termEndDate',
+    'teachingStartDate',
+    'teachingEndDate',
+    'advisingDeadline',
+    'wholeScheduleSwapDeadline',
+];
+
+function serializeAcademicTerm(academicTerm) {
+    const data = academicTerm.toObject();
+
+    for (const field of calendarDateFields) {
+        if (data[field] instanceof Date) {
+            data[field] = data[field].toISOString().slice(0, 10);
+        }
+    }
+
+    return data;
+}
+
 export async function createAcademicTermController(req, res, next) {
     try {
-        const academicTerm = await createAcademicTerm(req.validated.body);
-        return res.status(201).json({data: academicTerm,});
+        const academicTerm = await createAcademicTerm(
+            req.validated.body
+        );
 
+        return res.status(201).json({
+            data: serializeAcademicTerm(academicTerm),
+        });
     } catch (error) {
-        if (error.code === 11000) { //duplicate key error, meaning an academic term with the same academic year and season already exists
+        if (error.code === 11000) {
             return res.status(409).json({
                 error: {
                     code: 'ACADEMIC_TERM_CONFLICT',
-                    message: 'An academic term with the same academic year and season already exists.',
+                    message:
+                        'An academic term with the same academic year and season already exists.',
                 },
             });
         }
@@ -31,9 +61,12 @@ export async function createAcademicTermController(req, res, next) {
 
 export async function updateAcademicTermController(req, res, next) {
     try {
-        const academicTerm = await updateAcademicTerm(req.validated.params.termId,req.validated.body);
+        const academicTerm = await updateAcademicTerm(
+            req.validated.params.termId,
+            req.validated.body
+        );
 
-        if (!academicTerm) { //returns null if the academic term with the given ID does not exist
+        if (!academicTerm) {
             return res.status(404).json({
                 error: {
                     code: 'ACADEMIC_TERM_NOT_FOUND',
@@ -43,14 +76,15 @@ export async function updateAcademicTermController(req, res, next) {
         }
 
         return res.status(200).json({
-            data: academicTerm,
+            data: serializeAcademicTerm(academicTerm),
         });
     } catch (error) {
         if (error.code === 11000) {
             return res.status(409).json({
                 error: {
                     code: 'ACADEMIC_TERM_CONFLICT',
-                    message: 'An academic term with the same academic year and season already exists.',
+                    message:
+                        'An academic term with the same academic year and season already exists.',
                 },
             });
         }

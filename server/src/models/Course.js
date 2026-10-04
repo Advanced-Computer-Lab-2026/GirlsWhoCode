@@ -10,7 +10,7 @@ const curriculumPlacementSchema = new mongoose.Schema({
 );
 
 const courseSchema = new mongoose.Schema({
-    code: {type: String,required: true,unique: true,trim: true,},
+    courseCode: {type: String,required: true,unique: true,trim: true,},
     name: {type: String,required: true,trim: true,},
     creditHours: {type: Number,required: true,min: 0,},
     courseType: {type: String,required: true,enum: ['CORE', 'ELECTIVE', 'HUMA'],},

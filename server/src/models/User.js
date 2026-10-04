@@ -10,7 +10,7 @@ const advisorMembershipSchema = new mongoose.Schema({
 
 const userSchema = new mongoose.Schema({
     fullName: { type: String, required: true, trim: true },
-    email: { type: String, required: true , trim : true,
+    gucEmail: { type: String, required: true , trim : true,
         validate: {
             validator: function(value){
                 if (!this.role) return true;
@@ -46,11 +46,11 @@ const userSchema = new mongoose.Schema({
     timestamps: true,
 }
 );
-// Automatically creates/updates normalizedEmail from email before validation.
+// Automatically creates/updates normalizedEmail from gucEmail before validation.
 userSchema.pre('validate', function () {
-if (this.email) {
-    this.normalizedEmail = this.email.trim().toLowerCase();
-}
+    if (this.gucEmail) {
+        this.normalizedEmail = this.gucEmail.trim().toLowerCase();
+    }
 });
 
 userSchema.index({ fullName: 1 });

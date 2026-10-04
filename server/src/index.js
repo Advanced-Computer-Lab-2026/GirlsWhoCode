@@ -9,6 +9,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
+import coursesRouter from './routes/courses.js';
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -35,6 +36,7 @@ app.use(
 
 app.use('/api/auth', authRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
+app.use('/api/courses', coursesRouter);
 
 app.get('/api/health', (_req, res) => {
   res.json({ data: { service: 'acl-api', status: 'ok' } });

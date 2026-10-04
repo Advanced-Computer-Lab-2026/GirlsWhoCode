@@ -5,5 +5,26 @@ export const findAdvisorCandidateByEmail = async (gucEmail) => {
 
   return User.findOne({
     normalizedEmail,
-  }).select("_id fullName email role advisorMembership");
+  }).select("_id fullName gucEmail role advisorMembership");
+};
+
+export const deactivateAdvisorByEmail = async (gucEmail) => {
+  const normalizedEmail = gucEmail.trim().toLowerCase();
+
+  return User.findOneAndUpdate(
+    {
+      normalizedEmail,
+      role: "ADVISOR",
+      "advisorMembership.isActive": true,
+    },
+    {
+      $set: {
+        "advisorMembership.isActive": false,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  ).select("_id fullName gucEmail role advisorMembership");
 };

@@ -1,17 +1,39 @@
 import 'dotenv/config';
 import express from 'express';
 import helmet from 'helmet';
-import { errorHandler } from './middleware/errorHandler.js';
+import session from 'express-session';
+import MongoStore from 'connect-mongo';
+
 import { connectToDatabase } from './config/db.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 import academicTermsRouter from './routes/academicTerms.js';
+import authRoutes from './routes/auth.routes.js';
 
 const app = express();
 const port = process.env.PORT || 5000;
+const mongoUri = process.env.MONGO_URI;
 
 app.use(helmet());
 app.use(express.json());
 
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET || 'guc-acl-secret-key',
+    resave: false,
+    saveUninitialized: false,
+    store: MongoStore.create({
+      mongoUrl: mongoUri,
+    }),
+    cookie: {
+      secure: process.env.NODE_ENV === 'production',
+      httpOnly: true,
+      maxAge: 1000 * 60 * 60 * 24, // 24 hours
+    },
+  })
+);
+
+app.use('/api/auth', authRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 
 app.get('/api/health', (_req, res) => {

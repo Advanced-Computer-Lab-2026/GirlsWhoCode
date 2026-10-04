@@ -1,8 +1,10 @@
 import { Router } from 'express';
-import { createCourseOfferingsController } from '../controllers/courseOfferingsController.js';
+import { createCourseOfferingsController, listCourseOfferingsController, detailCourseOfferingController } from '../controllers/courseOfferingsController.js';
 import { validateCourseOfferingCreate } from '../validators/courseOfferingCreateSchema.js';
 
-export function createCourseOfferingsRouter({ service, protections }) {
+import { validateCourseOfferingList, validateCourseOfferingDetail } from '../validators/courseOfferingViewSchema.js';
+
+export function createCourseOfferingsRouter({ service, protections, readProtections }) {
   const router = Router();
   const unavailable = (_req, res) => res.status(503).json({ error: {
     code: 'AUTH_INTEGRATION_REQUIRED',
@@ -12,5 +14,13 @@ export function createCourseOfferingsRouter({ service, protections }) {
   // protections here. No public endpoint or alternate authentication is provided.
   router.post('/', ...(protections?.length ? protections : [unavailable]),
     validateCourseOfferingCreate, createCourseOfferingsController(service));
+  const readUnavailable = (_req, res) => res.status(503).json({ error: {
+    code: 'AUTH_INTEGRATION_REQUIRED',
+    message: 'Shared authentication and Administrator authorization integration are not available yet.',
+  } });
+  // GET requires shared authentication/Administrator authorization, not mutation CSRF.
+  const readChain = readProtections?.length ? readProtections : [readUnavailable];
+  router.get('/', ...readChain, validateCourseOfferingList, listCourseOfferingsController(service));
+  router.get('/:offeringId', ...readChain, validateCourseOfferingDetail, detailCourseOfferingController(service));
   return router;
 }

@@ -1,4 +1,5 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { CourseOfferingsPage } from './pages/CourseOfferingsPage';
 import { CreateCourseOfferingPage } from './pages/CreateCourseOfferingPage';
 
 function HomePage() {
@@ -8,6 +9,7 @@ function HomePage() {
         University Scheduling System
       </h1>
       <Link to="/admin/course-offerings" className="mt-4 inline-block underline">Test Requirement 22: create course offering</Link>
+      <Link to="/admin/course-offerings/view" className="mt-4 block underline">View course offerings</Link>
     </main>
   );
 }
@@ -26,6 +28,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/admin/course-offerings" element={<CreateCourseOfferingPage />} />
+        <Route path="/admin/course-offerings/view" element={<CourseOfferingsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>

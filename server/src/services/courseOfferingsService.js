@@ -49,6 +49,18 @@ const repository = {
   instructors: (ids) => Instructor.find({ _id: { $in: ids } }).select('_id').lean(),
   offerings: (termId) => CourseOffering.find({ academicTermId: termId }).lean(),
   create: (value) => CourseOffering.create(value),
+  list: async (termId, page, pageSize) => {
+    const filter = { academicTermId: termId };
+    const [documents, total] = await Promise.all([
+      CourseOffering.find(filter).sort({ _id: 1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
+      CourseOffering.countDocuments(filter),
+    ]);
+    return { documents, total };
+  },
+  offering: (offeringId, termId) => CourseOffering.findOne({ _id: offeringId, academicTermId: termId }).lean(),
+  courses: (ids) => Course.find({ _id: { $in: ids } }).select('_id courseCode name').lean(),
+  term: (termId) => AcademicTerm.findById(termId).select('_id academicYear season').lean(),
+  instructorDetails: (ids) => Instructor.find({ _id: { $in: ids } }).select('_id fullName').lean(),
 };
 
 export function createCourseOfferingsService(store = repository) {
@@ -56,7 +68,40 @@ export function createCourseOfferingsService(store = repository) {
   // protects course/term duplicates across processes. Distributed timetable
   // conflict protection needs the team's approved shared locking strategy.
   let pending = Promise.resolve();
+  async function selectedTerm(termId) {
+    const term = await store.term(termId);
+    if (!term) throw new CourseOfferingError(404, 'ACADEMIC_TERM_NOT_FOUND', 'Academic term not found.');
+    return { _id: String(term._id), academicYear: term.academicYear, season: term.season };
+  }
+  async function enrich(documents, academicTerm) {
+    const courseIds = [...new Set(documents.map((value) => id(value.courseId)))];
+    const instructorIds = [...new Set(documents.flatMap((value) => value.slots.flatMap((slot) => slot.instructorIds.map(id))))];
+    const [courses, instructors] = documents.length ? await Promise.all([
+      store.courses(courseIds), store.instructorDetails(instructorIds),
+    ]) : [[], []];
+    const courseMap = new Map(courses.map((value) => [id(value._id), { _id: String(value._id), courseCode: value.courseCode, name: value.name }]));
+    const instructorMap = new Map(instructors.map((value) => [id(value._id), { _id: String(value._id), fullName: value.fullName }]));
+    return documents.map((document) => {
+      const value = serializeCourseOffering(document);
+      // Missing references are represented explicitly, never as invented names.
+      return { ...value, course: courseMap.get(id(value.courseId)) ?? null, academicTerm,
+        slots: value.slots.map((slot) => ({ ...slot,
+          instructors: slot.instructorIds.map((instructorId) => instructorMap.get(id(instructorId)) ?? null),
+        })) };
+    });
+  }
   return {
+    async list({ termId, page, pageSize }) {
+      const term = await selectedTerm(termId);
+      const { documents, total } = await store.list(termId, page, pageSize);
+      return { data: await enrich(documents, term), meta: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } };
+    },
+    async detail({ termId, offeringId }) {
+      const term = await selectedTerm(termId);
+      const document = await store.offering(offeringId, termId);
+      if (!document) throw new CourseOfferingError(404, 'COURSE_OFFERING_NOT_FOUND', 'Course offering not found in the selected term.');
+      return (await enrich([document], term))[0];
+    },
     create(input) {
       const operation = pending.then(async () => {
         const [course, term] = await Promise.all([

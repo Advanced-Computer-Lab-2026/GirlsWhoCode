@@ -4,3 +4,11 @@ export function createCourseOfferingsController(service) {
     res.status(201).json({ data: offering });
   };
 }
+
+export function listCourseOfferingsController(service) {
+  return async (req, res) => res.json(await service.list(req.validated.query));
+}
+
+export function detailCourseOfferingController(service) {
+  return async (req, res) => res.json({ data: await service.detail({ ...req.validated.query, ...req.validated.params }) });
+}

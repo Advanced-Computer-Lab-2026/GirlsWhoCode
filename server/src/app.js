@@ -3,12 +3,12 @@ import helmet from 'helmet';
 import { createCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { CourseOfferingError, createCourseOfferingsService } from './services/courseOfferingsService.js';
 
-export function createApp({ service = createCourseOfferingsService(), protections } = {}) {
+export function createApp({ service = createCourseOfferingsService(), protections, readProtections } = {}) {
   const app = express();
   app.use(helmet());
   app.use(express.json());
   app.get('/api/health', (_req, res) => res.json({ data: { service: 'acl-api', status: 'ok' } }));
-  app.use('/api/course-offerings', createCourseOfferingsRouter({ service, protections }));
+  app.use('/api/course-offerings', createCourseOfferingsRouter({ service, protections, readProtections }));
   app.use((error, _req, res, _next) => {
     if (error instanceof CourseOfferingError) {
       return res.status(error.status).json({ error: {

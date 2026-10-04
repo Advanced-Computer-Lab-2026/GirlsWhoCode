@@ -25,13 +25,16 @@ const courseFieldsSchema = z.object({
 
     offeringSeasons: z.array(seasonSchema).min(1),
 
-    prerequisites: z.array(z.string().trim().min(1)).default([]),
+    prerequisites: z.array(z.string().trim().min(1)),
 }).strict();
 
 const createCourseSchema = z.object({
     params: emptyObjectSchema,
     query: emptyObjectSchema,
-    body: courseFieldsSchema,
+
+    body: courseFieldsSchema.extend({
+        prerequisites: z.array(z.string().trim().min(1)).default([]),
+    }),
 }).strict();
 
 const getCoursesSchema = z.object({

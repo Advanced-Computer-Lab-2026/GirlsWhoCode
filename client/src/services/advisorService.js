@@ -1,13 +1,53 @@
+import api from '../lib/api.js';
+
 export async function lookupAdvisor(gucEmail) {
-  const response = await fetch(
-    `/api/advisors/lookup?gucEmail=${encodeURIComponent(gucEmail)}`,
-  );
+  try {
+    const response = await api.get('/advisors/lookup', {
+      params: {
+        gucEmail,
+      },
+    });
 
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.error?.message || 'Unable to find advisor.');
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error?.message || 'Unable to find advisor.',
+    );
   }
+}
 
-  return result.data;
+export async function removeAdvisor(gucEmail) {
+  try {
+    const response = await api.patch('/advisors/remove', {
+      gucEmail,
+    });
+
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error?.message || 'Unable to remove advisor.',
+    );
+  }
+}
+
+export async function assignAdvisor(
+  studentGucEmail,
+  advisorGucEmail,
+) {
+  try {
+    const response = await api.patch(
+      '/advising-students/advisor',
+      {
+        studentGucEmail,
+        advisorGucEmail,
+      },
+    );
+
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error?.message ||
+        'Unable to assign advisor.',
+    );
+  }
 }

@@ -1,7 +1,8 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login';
 import { AddAdvisorPage } from './pages/AddAdvisorPage.jsx';
-
+import { RemoveAdvisorPage } from './pages/RemoveAdvisorPage.jsx';
+import { AssignAdvisorPage } from './pages/AssignAdvisorPage.jsx';
 
 function HomePage() {
   return <Login />;
@@ -26,6 +27,17 @@ export default function App() {
         path="/coordinator/advisors/add"
         element={<AddAdvisorPage />}
       />
+
+      <Route
+          path="/coordinator/advisors/remove"
+          element={<RemoveAdvisorPage />}
+        />
+
+      <Route
+          path="/coordinator/advisors/assign"
+          element={<AssignAdvisorPage />}
+        />
+
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>

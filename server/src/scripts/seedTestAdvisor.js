@@ -30,6 +30,16 @@ const TEST_USERS = [
     role: 'COORDINATOR',
     accountStatus: 'ACTIVE',
   },
+   {
+    fullName: 'may abolwafa',
+    gucEmail: 'may.student@guc.edu.eg',
+    passwordHash: 'mai-only-not-v-hi-pass-block',
+    role: 'ADVISOR',
+    accountStatus: 'ACTIVE',
+    advisorMembership: {
+      isActive: true,
+    },
+  },
 ];
 
 async function seedTestUsers() {

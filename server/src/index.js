@@ -9,6 +9,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
+import coursesRouter from './routes/courses.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 
 const app = express();
@@ -39,6 +40,7 @@ app.use(
 
 app.use('/api/auth', authRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
+app.use('/api/courses', coursesRouter);
 app.use('/api/advisors', advisorRouter);
 
 app.get('/api/health', (_req, res) => {

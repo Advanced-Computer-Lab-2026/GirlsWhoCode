@@ -1,5 +1,11 @@
 # Requirements 50–53: feature preparation
 
+## Schema alignment on 5 October 2026
+
+Directory search, sorting and projections now use canonical Student.studentNumber and User.gucEmail. Workflow test fixtures use the current lowercase status values; advisingReason remains the uppercase canonical enum. The service continues to validate enums from the actual Student model. schemaCompatibility.test.js checks query fields against the actual Mongoose schemas without connecting to MongoDB, and verifies rejection of an obsolete workflow value.
+
+This does not approve the proposed feature API or add authentication, routes or network calls. Current shared advising-student routing belongs to the assignment feature and must be coordinated when adding reads. Frontend components remain unmounted; no functional test page is delivered by this alignment.
+
 This work is not integrated and does not complete the requirements.
 
 ## Implemented locally

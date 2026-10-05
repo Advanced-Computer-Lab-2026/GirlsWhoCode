@@ -32,7 +32,7 @@ export function buildDirectoryPipeline(options, { userCollection, castId }) {
     const join = (localField, as) => ({
         $lookup: {
             from: userCollection, localField, foreignField: '_id', as,
-            pipeline: [{ $project: { _id: 1, fullName: 1, email: 1, accountStatus: 1 } }],
+            pipeline: [{ $project: { _id: 1, fullName: 1, gucEmail: 1, accountStatus: 1 } }],
         },
     });
     const pipeline = [
@@ -44,19 +44,19 @@ export function buildDirectoryPipeline(options, { userCollection, castId }) {
     if (text) {
         const literal = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         pipeline.push({ $match: { $or: [
-            { studentId: text },
+            { studentNumber: text },
             { 'studentUser.fullName': { $regex: literal, $options: 'i' } },
-            { 'studentUser.email': { $regex: literal, $options: 'i' } },
+            { 'studentUser.gucEmail': { $regex: literal, $options: 'i' } },
         ] } });
     }
     pipeline.push({ $facet: {
         data: [
-            { $sort: { studentId: 1, _id: 1 } },
+            { $sort: { studentNumber: 1, _id: 1 } },
             { $skip: (page - 1) * pageSize }, { $limit: pageSize },
             join('assignedAdvisorId', 'advisor'),
             { $unwind: { path: '$advisor', preserveNullAndEmptyArrays: true } },
             { $project: {
-                _id: 1, studentId: 1, studentUser: 1, advisor: 1, assignedAdvisorId: 1,
+                _id: 1, studentNumber: 1, studentUser: 1, advisor: 1, assignedAdvisorId: 1,
                 major: 1, enrollmentStatus: 1, advisingReason: 1,
                 workflowStatus: 1, blockingStep: 1, workflowLastUpdatedAt: 1,
             } },

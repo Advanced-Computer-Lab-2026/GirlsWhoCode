@@ -101,3 +101,13 @@ export async function updateAcademicTerm(termId, updates) {
     Object.assign(academicTerm, convertedUpdates); //copies only the submitted update fields onto the existing document.
     return academicTerm.save();
 }
+
+export async function getAcademicTermByYearAndSeason(
+    academicYear,
+    season
+) {
+    return AcademicTerm.findOne({
+        academicYear,
+        season,
+    });
+}

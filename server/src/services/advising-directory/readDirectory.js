@@ -3,9 +3,7 @@ import { Student } from '../../models/Student.js';
 import { User } from '../../models/User.js';
 import { buildDirectoryPipeline } from './query.js';
 
-// Deliberately unmounted: shared session/role middleware must protect callers.
-// Returns internal database field names; the approved API adapter belongs at
-// the controller boundary once the feature contract is agreed.
+// Internal data reader; HTTP callers must pass the directory authorization policy.
 export async function readAdvisingDirectory(options = {}) {
     for (const field of ['advisingReason', 'workflowStatus']) {
         if (options[field] !== undefined &&

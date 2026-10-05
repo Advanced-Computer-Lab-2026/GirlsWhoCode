@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import api from '../lib/api';
 import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -30,6 +31,7 @@ const Login = () => {
             <div className="flex flex-col items-center justify-center min-h-screen">
                 <h1 className="text-2xl font-bold text-green-600">Login Successful!</h1>
                 <p className="text-gray-600">Welcome back to GUC ACL.</p>
+                <Link to="/advisor/students" className="mt-4 underline">Open advising directory (advisors)</Link>
             </div>
         );
     }

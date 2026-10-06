@@ -527,8 +527,8 @@ async function seed() {
         };
 
         await Student.findOneAndUpdate(
-            { userId: user._id },
-            { $set: { ...studentData, studentNumber: s.studentNumber } },
+            { studentNumber: s.studentNumber },
+            { $set: { ...studentData, userId: user._id, studentNumber: s.studentNumber } },
             { upsert: true, new: true, runValidators: true }
         );
         console.log(`  ${s.studentNumber} ${s.fullName} (${s.major}, sem ${s.currentSemester}, GPA ${s.gpa})`);

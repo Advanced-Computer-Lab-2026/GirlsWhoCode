@@ -198,8 +198,8 @@ const ADVISING_STUDENTS = [
         failedCourseCodes: ['ELCT401'],
     },
     {
-        fullName: 'Omar Fathy',
-        email: 'omar.fathy@student.guc.edu.eg',
+        fullName: 'Mohamed Fathy',
+        email: 'mohamed.fathy@student.guc.edu.eg',
         studentNumber: '64-10002',
         major: 'CS', faculty: 'MET', currentSemester: 7,
         gpa: 3.8, completedHours: 144,

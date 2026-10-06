@@ -16,3 +16,17 @@ export const directoryQuery = z.object({
 export const directoryListSchema = z.object({ body: empty, params: empty, query: directoryQuery }).strict();
 export const directoryDetailsSchema = z.object({ body: empty, params: z.object({ studentId: objectId }).strict(), query: empty }).strict();
 export const directoryOptionsSchema = z.object({ body: empty, params: empty, query: empty }).strict();
+
+const academicYearPattern = /^\d{4}\/\d{4}$/;
+export const academicHistorySchema = z.object({
+    body: empty,
+    params: z.object({ studentId: objectId }).strict(),
+    query: empty,
+}).strict();
+export const transcriptSchema = z.object({
+    body: empty,
+    params: z.object({ studentId: objectId }).strict(),
+    query: z.object({
+        academicYear: z.string().trim().regex(academicYearPattern, 'Academic year must use YYYY/YYYY format.'),
+    }).strict(),
+}).strict();

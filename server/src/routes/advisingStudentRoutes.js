@@ -4,20 +4,36 @@ import { assignAdvisor } from "../controllers/advisingStudentController.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import { assignAdvisorSchema } from "../validation/advisingStudentSchema.js";
 import { requireAdvisingReader } from '../middleware/requireAdvisingReader.js';
-import { directoryListSchema, directoryDetailsSchema, directoryOptionsSchema } from '../validation/advisingDirectorySchemas.js';
-import { listAdvisingStudents, getAdvisingStudent, getDirectoryOptions } from '../controllers/advisingDirectoryController.js';
+import {
+    directoryListSchema,
+    directoryDetailsSchema,
+    directoryOptionsSchema,
+    academicHistorySchema,
+    transcriptSchema,
+} from '../validation/advisingDirectorySchemas.js';
+import {
+    listAdvisingStudents,
+    getAdvisingStudent,
+    getDirectoryOptions,
+    getAcademicHistory,
+    getTranscript,
+} from '../controllers/advisingDirectoryController.js';
 
 const router = Router();
 
 router.get('/', requireAdvisingReader, validateRequest(directoryListSchema), listAdvisingStudents);
 router.get('/filter-options', requireAdvisingReader, validateRequest(directoryOptionsSchema), getDirectoryOptions);
+
+// Specific sub-resource routes must come before /:studentId to avoid shadowing
+router.get('/:studentId/academic-history', requireAdvisingReader, validateRequest(academicHistorySchema), getAcademicHistory);
+router.get('/:studentId/transcript', requireAdvisingReader, validateRequest(transcriptSchema), getTranscript);
 router.get('/:studentId', requireAdvisingReader, validateRequest(directoryDetailsSchema), getAdvisingStudent);
 
 router.patch(
-  "/advisor",
-  // TODO: Add shared Coordinator auth middleware once implemented.
-  validateRequest(assignAdvisorSchema),
-  assignAdvisor,
+    "/advisor",
+    // TODO: Add shared Coordinator auth middleware once implemented.
+    validateRequest(assignAdvisorSchema),
+    assignAdvisor,
 );
 
 export { router as advisingStudentRouter };

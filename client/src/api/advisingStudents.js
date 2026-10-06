@@ -11,6 +11,12 @@ export async function getAdvisingStudent(studentId, { signal } = {}) {
 export async function getAdvisingDirectoryOptions({ signal } = {}) {
     return (await http.get('/advising-students/filter-options', { signal })).data;
 }
+export async function getAcademicHistory(studentId, { signal } = {}) {
+    return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/academic-history`, { signal })).data;
+}
+export async function getTranscript(studentId, academicYear, { signal } = {}) {
+    return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/transcript`, { params: { academicYear }, signal })).data;
+}
 export function toDirectoryView(student) {
     return { ...student, advisorName: student.assignedAdvisor?.fullName, workflowStatus: student.scheduleStatus, workflowLastUpdatedAt: student.workflowUpdatedAt };
 }

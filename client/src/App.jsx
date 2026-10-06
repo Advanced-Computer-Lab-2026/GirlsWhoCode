@@ -3,6 +3,7 @@ import Login from './pages/Login';
 import { AddAdvisorPage } from './pages/AddAdvisorPage.jsx';
 import { RemoveAdvisorPage } from './pages/RemoveAdvisorPage.jsx';
 import { AssignAdvisorPage } from './pages/AssignAdvisorPage.jsx';
+import { AdvisingDirectoryPage } from './pages/AdvisingDirectoryPage.jsx';
 import { AdminAcademicTermsPage } from './pages/AdminAcademicTermsPage.jsx';
 import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
 
@@ -24,6 +25,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/advisor/students" element={<AdvisingDirectoryPage />} />
+        <Route path="/advisor/students/:studentId" element={<AdvisingDirectoryPage />} />
 
         <Route
         path="/coordinator/advisors/add"

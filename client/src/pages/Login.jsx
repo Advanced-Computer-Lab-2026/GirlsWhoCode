@@ -51,6 +51,11 @@ const Login = () => {
                             required
                         />
                     </div>
+                    <div className="flex justify-end">
+                        <a href="/forgot-password" className="text-sm text-blue-600 hover:underline">
+                            Forgot Password?
+                        </a>
+                    </div>
                     <div>
                         <label className="block text-sm font-medium mb-1">Password</label>
                         <input

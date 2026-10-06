@@ -1,6 +1,7 @@
 import {
     createAcademicTerm,
     updateAcademicTerm,
+    getAcademicTermByYearAndSeason,
 } from '../services/academicTermService.js';
 
 const calendarDateFields = [
@@ -98,6 +99,33 @@ export async function updateAcademicTermController(req, res, next) {
             });
         }
 
+        next(error);
+    }
+}
+
+export async function getAcademicTermController(req, res, next) {
+    try {
+        const { academicYear, season } = req.validated.query;
+
+        const academicTerm =
+            await getAcademicTermByYearAndSeason(
+                academicYear,
+                season
+            );
+
+        if (!academicTerm) {
+            return res.status(404).json({
+                error: {
+                    code: 'ACADEMIC_TERM_NOT_FOUND',
+                    message: 'Academic term not found.',
+                },
+            });
+        }
+
+        return res.status(200).json({
+            data: serializeAcademicTerm(academicTerm),
+        });
+    } catch (error) {
         next(error);
     }
 }

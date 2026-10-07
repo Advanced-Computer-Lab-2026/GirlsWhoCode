@@ -51,3 +51,18 @@ export async function assignAdvisor(
     );
   }
 }
+
+export async function getMyAssignedAdvisor() {
+  try {
+    const response = await api.get(
+      '/advising-students/me/advisor',
+    );
+
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error?.message ||
+        'Unable to load your assigned advisor.',
+    );
+  }
+}

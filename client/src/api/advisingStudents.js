@@ -20,3 +20,8 @@ export async function getTranscript(studentId, academicYear, { signal } = {}) {
 export function toDirectoryView(student) {
     return { ...student, advisorName: student.assignedAdvisor?.fullName, workflowStatus: student.scheduleStatus, workflowLastUpdatedAt: student.workflowUpdatedAt };
 }
+export async function getMyAssignedAdvisor({ signal } = {}) {
+    return (
+        await http.get('/advising-students/me/advisor', { signal })
+    ).data;
+}

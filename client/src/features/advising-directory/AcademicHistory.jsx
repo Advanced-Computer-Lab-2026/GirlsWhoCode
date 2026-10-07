@@ -15,138 +15,207 @@ function termLabel(term) {
     return `${term.academicYear} ${term.season.charAt(0) + term.season.slice(1).toLowerCase()}`;
 }
 
-// ─── sub-components ───────────────────────────────────────────────────────────
-function SectionHeading({ children }) {
-    return <h3 className="text-lg font-semibold mt-6 mb-3 border-b border-border pb-1">{children}</h3>;
-}
-
-function CourseRow({ course }) {
+function GradeBadge({ grade }) {
+    if (!grade) return <span className="text-muted-foreground">—</span>;
+    const g = String(grade).toUpperCase();
+    let colorClass = 'bg-muted text-muted-foreground border-border';
+    if (g.startsWith('A')) {
+        colorClass = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
+    } else if (g.startsWith('B')) {
+        colorClass = 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30';
+    } else if (g.startsWith('C')) {
+        colorClass = 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30';
+    } else if (g.startsWith('D')) {
+        colorClass = 'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30';
+    } else if (g.startsWith('F')) {
+        colorClass = 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30';
+    }
     return (
-        <tr className="border-b border-border last:border-0">
-            <td className="py-2 pr-4 font-mono text-sm">{val(course.courseCode)}</td>
-            <td className="py-2 pr-4 text-sm">{val(course.name)}</td>
-            <td className="py-2 pr-4 text-sm text-center">{val(course.creditHours)}</td>
-            <td className="py-2 pr-4 text-sm">{statusLabel(course.courseType?.toLowerCase())}</td>
-        </tr>
-    );
-}
-
-function CompletedRow({ course }) {
-    return (
-        <tr className="border-b border-border last:border-0">
-            <td className="py-2 pr-4 font-mono text-sm">{val(course.courseCode)}</td>
-            <td className="py-2 pr-4 text-sm">{val(course.name)}</td>
-            <td className="py-2 pr-4 text-sm text-center">{val(course.creditHours)}</td>
-            <td className="py-2 pr-4 text-sm text-center">{val(course.grade)}</td>
-            <td className="py-2 text-sm text-muted-foreground">{termLabel(course.term)}</td>
-        </tr>
-    );
-}
-
-function RemainingRow({ course }) {
-    const prereqs = course.prerequisites?.length
-        ? course.prerequisites.map((p) => p.courseCode).join(', ')
-        : 'None';
-    const seasons = course.offeringSeasons?.length
-        ? course.offeringSeasons.map((s) => s.charAt(0) + s.slice(1).toLowerCase()).join(', ')
-        : 'Not available';
-    return (
-        <tr className="border-b border-border last:border-0">
-            <td className="py-2 pr-4 font-mono text-sm">{val(course.courseCode)}</td>
-            <td className="py-2 pr-4 text-sm">{val(course.name)}</td>
-            <td className="py-2 pr-4 text-sm text-center">{val(course.creditHours)}</td>
-            <td className="py-2 pr-4 text-sm text-muted-foreground">{prereqs}</td>
-            <td className="py-2 text-sm text-muted-foreground">{seasons}</td>
-        </tr>
-    );
-}
-
-function CourseTable({ caption, columns, children, empty }) {
-    return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-                <caption className="sr-only">{caption}</caption>
-                <thead>
-                    <tr className="border-b border-border text-muted-foreground">
-                        {columns.map((col) => (
-                            <th key={col} scope="col" className="pb-2 pr-4 font-medium">{col}</th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {empty ? (
-                        <tr><td colSpan={columns.length} className="py-4 text-muted-foreground">{empty}</td></tr>
-                    ) : children}
-                </tbody>
-            </table>
-        </div>
+        <span className={`inline-flex items-center justify-center rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${colorClass}`}>
+            {g}
+        </span>
     );
 }
 
 // ─── main component ───────────────────────────────────────────────────────────
 export function AcademicHistory({ history, loading, error, onRetry }) {
-    if (loading) return <p role="status" className="text-muted-foreground">Loading academic history…</p>;
+    if (loading) return <p role="status" className="p-8 text-center text-muted-foreground">Loading academic history…</p>;
     if (error) return (
-        <div role="alert" className="space-y-2">
-            <p className="text-destructive">Unable to load academic history.</p>
-            {onRetry && <Button type="button" variant="outline" onClick={onRetry}>Try again</Button>}
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-5 space-y-2">
+            <p className="text-sm font-medium text-destructive">Unable to load academic history.</p>
+            {onRetry && <Button type="button" variant="outline" size="sm" onClick={onRetry}>Try again</Button>}
         </div>
     );
     if (!history) return null;
 
     return (
-        <section aria-label="Academic history" className="space-y-2 mt-6">
-            <h2 className="text-xl font-semibold">Academic History</h2>
-
-            {/* Summary strip */}
-            <dl className="grid gap-3 sm:grid-cols-3 text-sm">
-                {[
-                    ['Major', val(history.major)],
-                    ['GPA', val(history.gpa)],
-                    ['Completed hours', val(history.completedHours)],
-                    ['Current semester', val(history.currentSemester)],
-                    ['Academic standing', statusLabel(history.academicStanding)],
-                    ['Advisor', history.advisor ? history.advisor.fullName : 'Unassigned'],
-                ].map(([label, value]) => (
-                    <div key={label}>
-                        <dt className="text-muted-foreground">{label}</dt>
-                        <dd className="font-medium">{value}</dd>
+        <div className="space-y-6">
+            {/* ── 1. Currently registered courses (Active Schedule) ── */}
+            <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                    <div>
+                        <h2 className="text-base font-semibold">Currently Registered Courses</h2>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                            Courses pulled from the student's processed advising schedule for the selected term.
+                        </p>
                     </div>
-                ))}
-            </dl>
+                    {history.currentCourses?.length > 0 && (
+                        <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                            {history.currentCourses.length} Registered
+                        </span>
+                    )}
+                </div>
 
-            {/* Completed courses */}
-            <SectionHeading>Completed courses ({history.completedCourses?.length ?? 0})</SectionHeading>
-            <CourseTable
-                caption="Completed courses"
-                columns={['Code', 'Name', 'Credits', 'Grade', 'Term']}
-                empty={!history.completedCourses?.length ? 'No completed courses on record.' : null}
-            >
-                {history.completedCourses?.map((c, i) => <CompletedRow key={`${c.courseCode}-${i}`} course={c} />)}
-            </CourseTable>
+                {history.currentCoursesNote ? (
+                    <div className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
+                        ℹ {history.currentCoursesNote}
+                    </div>
+                ) : !history.currentCourses?.length ? (
+                    <div className="rounded-lg bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                        No active registered courses found for the chosen term.
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-border text-xs text-muted-foreground uppercase">
+                                    <th className="pb-3 pr-4 font-semibold">Code</th>
+                                    <th className="pb-3 pr-4 font-semibold">Course Title</th>
+                                    <th className="pb-3 pr-4 font-semibold text-center">Credit Hours</th>
+                                    <th className="pb-3 pr-4 font-semibold">Type</th>
+                                    <th className="pb-3 font-semibold">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/60">
+                                {history.currentCourses.map((c) => (
+                                    <tr key={c.courseCode} className="hover:bg-muted/30 transition-colors">
+                                        <td className="py-3 pr-4 font-mono font-medium text-primary">{val(c.courseCode)}</td>
+                                        <td className="py-3 pr-4 font-medium">{val(c.name)}</td>
+                                        <td className="py-3 pr-4 text-center font-mono">{val(c.creditHours)} Cr</td>
+                                        <td className="py-3 pr-4 text-muted-foreground">{statusLabel(c.courseType?.toLowerCase())}</td>
+                                        <td className="py-3">
+                                            <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                                                Enrolled
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
 
-            {/* Current courses */}
-            <SectionHeading>Currently registered courses</SectionHeading>
-            {history.currentCoursesNote
-                ? <p className="text-sm text-muted-foreground">{history.currentCoursesNote}</p>
-                : !history.currentCourses?.length
-                    ? <p className="text-sm text-muted-foreground">No current courses.</p>
-                    : (
-                        <CourseTable caption="Current courses" columns={['Code', 'Name', 'Credits', 'Type']}>
-                            {history.currentCourses.map((c) => <CourseRow key={c.courseCode} course={c} />)}
-                        </CourseTable>
-                    )
-            }
+            {/* ── 2. Completed courses ── */}
+            <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                    <div>
+                        <h2 className="text-base font-semibold">Completed Courses History</h2>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                            Official graded courses successfully completed across previous academic terms.
+                        </p>
+                    </div>
+                    <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                        {history.completedCourses?.length ?? 0} Courses Completed
+                    </span>
+                </div>
 
-            {/* Remaining courses */}
-            <SectionHeading>Remaining courses ({history.remainingCourses?.length ?? 0})</SectionHeading>
-            <CourseTable
-                caption="Remaining courses"
-                columns={['Code', 'Name', 'Credits', 'Prerequisites', 'Offered in']}
-                empty={!history.remainingCourses?.length ? 'No remaining courses found.' : null}
-            >
-                {history.remainingCourses?.map((c) => <RemainingRow key={c.courseCode} course={c} />)}
-            </CourseTable>
-        </section>
+                {!history.completedCourses?.length ? (
+                    <div className="rounded-lg bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                        No completed courses on record.
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-border text-xs text-muted-foreground uppercase">
+                                    <th className="pb-3 pr-4 font-semibold">Code</th>
+                                    <th className="pb-3 pr-4 font-semibold">Course Title</th>
+                                    <th className="pb-3 pr-4 font-semibold text-center">Credits</th>
+                                    <th className="pb-3 pr-4 font-semibold text-center">Grade</th>
+                                    <th className="pb-3 font-semibold">Term Completed</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/60">
+                                {history.completedCourses.map((c, i) => (
+                                    <tr key={`${c.courseCode}-${i}`} className="hover:bg-muted/30 transition-colors">
+                                        <td className="py-2.5 pr-4 font-mono font-medium text-foreground">{val(c.courseCode)}</td>
+                                        <td className="py-2.5 pr-4 text-foreground">{val(c.name)}</td>
+                                        <td className="py-2.5 pr-4 text-center font-mono text-muted-foreground">{val(c.creditHours)}</td>
+                                        <td className="py-2.5 pr-4 text-center">
+                                            <GradeBadge grade={c.grade} />
+                                        </td>
+                                        <td className="py-2.5 text-muted-foreground text-xs font-medium">{termLabel(c.term)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            {/* ── 3. Remaining catalogue courses ── */}
+            <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+                    <div>
+                        <h2 className="text-base font-semibold">Remaining Curriculum Requirements</h2>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                            Degree audit courses required for the {val(history.major)} major that are not yet completed.
+                        </p>
+                    </div>
+                    <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-semibold">
+                        {history.remainingCourses?.length ?? 0} Courses Remaining
+                    </span>
+                </div>
+
+                {!history.remainingCourses?.length ? (
+                    <div className="rounded-lg bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                        All curriculum requirements fulfilled!
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                            <thead>
+                                <tr className="border-b border-border text-xs text-muted-foreground uppercase">
+                                    <th className="pb-3 pr-4 font-semibold">Code</th>
+                                    <th className="pb-3 pr-4 font-semibold">Course Title</th>
+                                    <th className="pb-3 pr-4 font-semibold text-center">Credits</th>
+                                    <th className="pb-3 pr-4 font-semibold">Prerequisites</th>
+                                    <th className="pb-3 font-semibold">Offered Seasons</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border/60">
+                                {history.remainingCourses.map((c) => {
+                                    const seasons = c.offeringSeasons?.length
+                                        ? c.offeringSeasons.map((s) => s.charAt(0) + s.slice(1).toLowerCase()).join(', ')
+                                        : 'Not available';
+                                    return (
+                                        <tr key={c.courseCode} className="hover:bg-muted/30 transition-colors">
+                                            <td className="py-2.5 pr-4 font-mono font-medium text-foreground">{val(c.courseCode)}</td>
+                                            <td className="py-2.5 pr-4 text-foreground">{val(c.name)}</td>
+                                            <td className="py-2.5 pr-4 text-center font-mono text-muted-foreground">{val(c.creditHours)}</td>
+                                            <td className="py-2.5 pr-4 text-xs">
+                                                {c.prerequisites?.length ? (
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {c.prerequisites.map((p) => (
+                                                            <span key={p.courseCode} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                                                                {p.courseCode}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-muted-foreground">None</span>
+                                                )}
+                                            </td>
+                                            <td className="py-2.5 text-muted-foreground text-xs">{seasons}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+        </div>
     );
 }

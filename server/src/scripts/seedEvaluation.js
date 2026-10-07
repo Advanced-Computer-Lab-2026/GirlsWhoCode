@@ -23,6 +23,12 @@ import { User } from '../models/User.js';
 import { Student } from '../models/Student.js';
 import { Course } from '../models/Course.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
+import { CourseOffering } from '../models/CourseOffering.js';
+import { Schedule } from '../models/Schedule.js';
+import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
+import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
+import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
+import { ExitExamRequest } from '../models/ExitExamRequest.js';
 
 // ─── constants ────────────────────────────────────────────────────────────────
 const PASSWORD = 'Password123!';
@@ -30,6 +36,30 @@ const SALT_ROUNDS = 10;
 
 // ─── academic terms ───────────────────────────────────────────────────────────
 const TERMS = [
+    {
+        academicYear: '2023/2024',
+        season: 'WINTER',
+        registrationStartDate: '2023-09-01',
+        registrationEndDate: '2023-09-15',
+        termStartDate: '2023-09-16',
+        termEndDate: '2024-01-31',
+        teachingStartDate: '2023-09-16',
+        teachingEndDate: '2024-01-10',
+        advisingDeadline: '2023-10-01',
+        wholeScheduleSwapDeadline: '2023-09-30',
+    },
+    {
+        academicYear: '2023/2024',
+        season: 'SPRING',
+        registrationStartDate: '2024-01-20',
+        registrationEndDate: '2024-02-05',
+        termStartDate: '2024-02-10',
+        termEndDate: '2024-06-30',
+        teachingStartDate: '2024-02-10',
+        teachingEndDate: '2024-06-15',
+        advisingDeadline: '2024-02-25',
+        wholeScheduleSwapDeadline: '2024-02-20',
+    },
     {
         academicYear: '2024/2025',
         season: 'WINTER',
@@ -185,16 +215,17 @@ const ADVISING_STUDENTS = [
         email: 'layla.nasser@student.guc.edu.eg',
         studentNumber: '64-10001',
         major: 'CS', faculty: 'MET', currentSemester: 5,
-        gpa: 2.8, completedHours: 96,
+        gpa: 2.8, completedHours: 106,
         academicStanding: 'good_academic_standing',
         advisingReason: 'MORE_THAN_TWO_FAILED_COURSES_IN_A_SEASON',
         workflowStatus: 'not_started',
         advisorEmail: 'advisor1@guc.edu.eg',
-        // Course records: completed semesters 1–4
+        // Course records: completed semesters 1–4, plus semester 5 Winter
         completedCourseCodes: ['CSEN102','MATH103','PHYS101','CHEMP102','CHEMT102','EDPT201','AS102',
             'MATH203','PHYS202','CSEN202','ENGD301','ELCT201','SM101',
             'MATH301','ELCT301','CSEN301','CPS402',
-            'MATH401','CSEN403','CSIS402','CSEN401','COMM401','RPW401'],
+            'MATH401','CSEN403','CSIS402','CSEN401','COMM401','RPW401',
+            'MATH501','CSEN501'],
         failedCourseCodes: ['ELCT401'],
     },
     {
@@ -440,6 +471,7 @@ async function seed() {
 
     // First pass: create without prereqs to get all IDs
     const courseMap = new Map(); // courseCode → ObjectId
+    const courseSemesterMap = new Map(); // courseCode → semester
     for (const c of allCourseDefs) {
         const course = await Course.findOneAndUpdate(
             { courseCode: c.courseCode },
@@ -456,6 +488,7 @@ async function seed() {
             { upsert: true, new: true }
         );
         courseMap.set(c.courseCode, course._id);
+        courseSemesterMap.set(c.courseCode, c.semester);
         console.log(`  ${c.courseCode} — ${c.name}`);
     }
 
@@ -484,6 +517,17 @@ async function seed() {
         );
 
         // Build course records from completed + failed + unattended lists
+        const getTermForCourse = (code) => {
+            const sem = courseSemesterMap.get(code);
+            if (sem === 1) return termMap.get('2023/2024|WINTER');
+            if (sem === 2) return termMap.get('2023/2024|SPRING');
+            if (sem === 3) return termMap.get('2024/2025|WINTER');
+            if (sem === 4) return termMap.get('2024/2025|SPRING');
+            if (sem === 5) return termMap.get('2025/2026|WINTER');
+            if (sem === 6) return termMap.get('2025/2026|SPRING');
+            return termMap.get('2024/2025|WINTER');
+        };
+
         const courseRecords = [];
         const addRecords = (codes, status) => {
             for (const code of (codes ?? [])) {
@@ -491,8 +535,7 @@ async function seed() {
                 if (!courseId) { console.warn(`    ⚠ course not found: ${code}`); continue; }
                 courseRecords.push({
                     courseId,
-                    // Spread completed courses across two historical terms
-                    academicTermId: courseRecords.length % 2 === 0 ? winterTerm2425 : springTerm2425,
+                    academicTermId: getTermForCourse(code),
                     status,
                     grade: status === 'completed' ? pickGrade() : null,
                     attemptType: 'REGULAR',
@@ -532,6 +575,198 @@ async function seed() {
             { upsert: true, new: true, runValidators: true }
         );
         console.log(`  ${s.studentNumber} ${s.fullName} (${s.major}, sem ${s.currentSemester}, GPA ${s.gpa})`);
+    }
+
+    // 5. Course Offerings & Processed Schedules (Req 54 Current Courses)
+    console.log('\n── Course Offerings & Processed Schedules');
+    const currentTermId = termMap.get('2025/2026|SPRING');
+    if (currentTermId) {
+        const currentCourseCodes = ['CSEN501', 'CSEN502', 'CSEN503', 'CSEN605', 'MATH501', 'DMET501', 'DMET502'];
+        const offeringMap = new Map();
+        for (const code of currentCourseCodes) {
+            const courseId = courseMap.get(code);
+            if (!courseId) continue;
+            const slotId = new mongoose.Types.ObjectId();
+            const offering = await CourseOffering.findOneAndUpdate(
+                { courseId, academicTermId: currentTermId },
+                {
+                    $set: {
+                        isPublished: true,
+                        slots: [
+                            {
+                                _id: slotId,
+                                type: 'LECTURE',
+                                groupNumber: 1,
+                                day: 1,
+                                startTime: '08:30',
+                                endTime: '10:00',
+                                room: 'C3.201',
+                                maximumCapacity: 35,
+                                assignedStudentCount: 5,
+                            },
+                        ],
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            offeringMap.set(code, offering);
+        }
+
+        // Processed schedules for Layla (64-10001) and Youssef (64-10004)
+        const layla = await Student.findOne({ studentNumber: '64-10001' });
+        if (layla) {
+            const laylaOfferings = ['CSEN502', 'CSEN503', 'CSEN605', 'DMET501']
+                .map((code) => offeringMap.get(code))
+                .filter(Boolean);
+            await Schedule.findOneAndUpdate(
+                { studentId: layla._id, academicTermId: currentTermId },
+                {
+                    $set: {
+                        scheduleType: 'ADVISING',
+                        state: 'PROCESSED',
+                        version: 1,
+                        courseAssignments: laylaOfferings.map((offering) => ({
+                            courseOfferingId: offering._id,
+                            assignedSlotIds: [offering.slots[0]._id],
+                            selectionType: 'MANDATORY',
+                        })),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            console.log(`  Processed schedule seeded for Layla Nasser (64-10001) with ${laylaOfferings.length} courses`);
+        }
+
+        const youssef = await Student.findOne({ studentNumber: '64-10004' });
+        if (youssef) {
+            const youssefOfferings = ['DMET501', 'DMET502', 'CSEN501', 'CSEN503']
+                .map((code) => offeringMap.get(code))
+                .filter(Boolean);
+            await Schedule.findOneAndUpdate(
+                { studentId: youssef._id, academicTermId: currentTermId },
+                {
+                    $set: {
+                        scheduleType: 'ADVISING',
+                        state: 'PROCESSED',
+                        version: 1,
+                        courseAssignments: youssefOfferings.map((offering) => ({
+                            courseOfferingId: offering._id,
+                            assignedSlotIds: [offering.slots[0]._id],
+                            selectionType: 'MANDATORY',
+                        })),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            console.log(`  Processed schedule seeded for Youssef Adel (64-10004) with ${youssefOfferings.length} courses`);
+        }
+
+        // 6. Pending Requests (Req 52 Pending-Request Filter)
+        console.log('\n── Pending Requests (Req 52)');
+        const advisor1Id = advisorMap.get('advisor1@guc.edu.eg');
+
+        // 6.1 Slot Change Request for Mariam Tarek (64-10005)
+        const mariam = await Student.findOne({ studentNumber: '64-10005' });
+        const mariamOffering = offeringMap.get('CSEN501');
+        if (mariam && mariamOffering) {
+            const mariamSchedule = await Schedule.findOneAndUpdate(
+                { studentId: mariam._id, academicTermId: currentTermId },
+                {
+                    $set: {
+                        scheduleType: 'ADVISING',
+                        state: 'READY_FOR_STUDENT_REVIEW',
+                        version: 1,
+                        courseAssignments: [{
+                            courseOfferingId: mariamOffering._id,
+                            assignedSlotIds: [mariamOffering.slots[0]._id],
+                            selectionType: 'MANDATORY',
+                        }],
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            await SlotChangeRequest.findOneAndUpdate(
+                { studentId: mariam._id, courseOfferingId: mariamOffering._id },
+                {
+                    $set: {
+                        scheduleId: mariamSchedule._id,
+                        componentType: 'LECTURE',
+                        currentSlotId: mariamOffering.slots[0]._id,
+                        preferenceNote: 'Prefer afternoon slot due to commute time',
+                        status: 'PENDING',
+                        submittedAt: new Date(),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            console.log(`  Pending SlotChangeRequest seeded for Mariam Tarek (64-10005)`);
+        }
+
+        // 6.2 Extra Hours Request for Salma Wael (64-10009)
+        const salma = await Student.findOne({ studentNumber: '64-10009' });
+        const extraCourseId = courseMap.get('CSEN605');
+        if (salma && extraCourseId && advisor1Id) {
+            await ExtraHoursRequest.findOneAndUpdate(
+                { studentId: salma._id, academicTermId: currentTermId },
+                {
+                    $set: {
+                        requestedByUserId: advisor1Id,
+                        requestedHours: 4,
+                        requestedCourses: [{
+                            courseId: extraCourseId,
+                            requestedHours: 4,
+                            courseCategory: 'NEW',
+                            costPerHour: 800,
+                            calculatedCost: 3200,
+                        }],
+                        eligibilitySnapshot: { eligible: true, checks: { gpa: salma.gpa } },
+                        requestStatus: 'SUBMITTED',
+                        coordinatorDecision: 'PENDING',
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            console.log(`  Pending ExtraHoursRequest seeded for Salma Wael (64-10009)`);
+        }
+
+        // 6.3 Mandatory Course Removal Request for Mohamed Fathy (64-10002)
+        const mohamed = await Student.findOne({ studentNumber: '64-10002' });
+        const removalCourseId = courseMap.get('MATH401');
+        if (mohamed && removalCourseId && advisor1Id) {
+            await MandatoryCourseRemovalRequest.findOneAndUpdate(
+                { studentId: mohamed._id, courseId: removalCourseId, academicTermId: currentTermId },
+                {
+                    $set: {
+                        requestedByUserId: advisor1Id,
+                        reason: 'Student eligible for makeup examination before semester enrollment',
+                        status: 'PENDING',
+                        submittedAt: new Date(),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            console.log(`  Pending MandatoryCourseRemovalRequest seeded for Mohamed Fathy (64-10002)`);
+        }
+
+        // 6.4 Exit Exam Request for Karim Sherif (64-10008)
+        const karim = await Student.findOne({ studentNumber: '64-10008' });
+        const exitCourseId = courseMap.get('CSEN901');
+        const advisor4Id = advisorMap.get('advisor4@guc.edu.eg');
+        if (karim && exitCourseId && advisor4Id) {
+            await ExitExamRequest.findOneAndUpdate(
+                { studentId: karim._id, courseId: exitCourseId },
+                {
+                    $set: {
+                        requestedByAdvisorId: advisor4Id,
+                        reason: 'Final failed course preventing graduation in 8th semester',
+                        status: 'PENDING',
+                        submittedAt: new Date(),
+                    },
+                },
+                { upsert: true, new: true }
+            );
+            console.log(`  Pending ExitExamRequest seeded for Karim Sherif (64-10008)`);
+        }
     }
 
     console.log('\n✓ Seed complete.');

@@ -17,7 +17,7 @@ test('typing waits for Search; applying trims and resets the page without losing
 
 test('filters combine, clear individually, and clear all resets applied and draft search', () => {
     let state = createDirectoryState();
-    for (const [name, value] of Object.entries({ advisorId: 'advisor-1', major: 'CS', advisingReason: 'probation', workflowStatus: 'draft' })) {
+    for (const [name, value] of Object.entries({ advisorId: 'advisor-1', major: 'CS', advisingReason: 'probation', workflowStatus: 'draft', pendingRequestType: 'slot_change' })) {
         state = reduce(state, { type: 'pageChanged', page: 3 });
         state = reduce(state, { type: 'filterChanged', name, value });
         assert.equal(state.criteria.page, 1);
@@ -26,6 +26,7 @@ test('filters combine, clear individually, and clear all resets applied and draf
     assert.equal(state.criteria.advisorId, 'advisor-1');
     assert.equal(state.criteria.advisingReason, 'probation');
     assert.equal(state.criteria.workflowStatus, 'draft');
+    assert.equal(state.criteria.pendingRequestType, 'slot_change');
     state = reduce(state, { type: 'searchEdited', value: 'name' });
     state = reduce(state, { type: 'searchApplied' });
     state = reduce(state, { type: 'searchEdited', value: 'unsent search' });
@@ -55,7 +56,7 @@ test('clearing search preserves filters and invalid navigation/filter actions ar
     assert.equal(state.criteria.page, 1);
     for (const action of [
         { type: 'pageChanged', page: 0 }, { type: 'pageChanged', page: 1.5 },
-        { type: 'filterChanged', name: 'pendingRequestType', value: 'anything' },
+        { type: 'filterChanged', name: 'unsupportedFilter', value: 'anything' },
         { type: 'studentSelected', id: null },
     ]) assert.equal(reduce(state, action), state);
 });

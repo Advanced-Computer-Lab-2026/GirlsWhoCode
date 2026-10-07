@@ -4,6 +4,8 @@ import { assignAdvisor } from "../controllers/advisingStudentController.js";
 import { validateRequest } from "../middleware/validateRequest.js";
 import { assignAdvisorSchema } from "../validation/advisingStudentSchema.js";
 import { requireAdvisingReader } from '../middleware/requireAdvisingReader.js';
+import { getMyAssignedAdvisor } from "../controllers/studentAdvisorController.js";
+import { getMyAssignedAdvisorSchema } from "../validation/studentAdvisorSchema.js";
 import {
     directoryListSchema,
     directoryDetailsSchema,
@@ -38,6 +40,13 @@ router.patch(
     // TODO: Add shared Coordinator auth middleware once implemented.
     validateRequest(assignAdvisorSchema),
     assignAdvisor,
+);
+
+router.get(
+  '/me/advisor',
+  // TODO: Add requireActor('advising_student') when Gina's auth middleware is ready.
+  validateRequest(getMyAssignedAdvisorSchema),
+  getMyAssignedAdvisor,
 );
 
 export { router as advisingStudentRouter };

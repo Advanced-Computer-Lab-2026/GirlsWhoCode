@@ -20,7 +20,6 @@ export async function getTranscript(studentId, academicYear, { signal } = {}) {
 export function toDirectoryView(student) {
     return { ...student, advisorName: student.assignedAdvisor?.fullName, workflowStatus: student.scheduleStatus, workflowLastUpdatedAt: student.workflowUpdatedAt };
 }
-
 export async function downloadTranscript(studentId, academicYear) {
     try {
         return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/transcript/pdf`, { params: { academicYear }, responseType: 'blob' })).data;
@@ -30,4 +29,10 @@ export async function downloadTranscript(studentId, academicYear) {
         }
         throw error;
     }
+}
+
+export async function getMyAssignedAdvisor({ signal } = {}) {
+    return (
+        await http.get('/advising-students/me/advisor', { signal })
+    ).data;
 }

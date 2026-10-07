@@ -74,3 +74,42 @@ export async function deleteCourse(courseId) {
     );
   }
 }
+
+export async function importCoursesCsv(
+  file,
+) {
+  try {
+    const csvText =
+      await file.text();
+
+    const response =
+      await api.post(
+        '/courses/import',
+
+        csvText,
+
+        {
+          headers: {
+            'Content-Type':
+              'text/csv',
+          },
+        },
+      );
+
+    return response.data.data;
+  } catch (error) {
+    const importError =
+      new Error(
+        error.response?.data
+          ?.error?.message ||
+          'Unable to import courses.',
+      );
+
+    importError.rowErrors =
+      error.response?.data
+        ?.error?.details?.rows ??
+      [];
+
+    throw importError;
+  }
+}

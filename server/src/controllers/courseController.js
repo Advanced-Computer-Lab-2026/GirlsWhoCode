@@ -1,4 +1,6 @@
 import {createCourse,getCourses,getCourseById,updateCourse,deleteCourse,} from '../services/courseService.js';
+import {CourseCsvImportValidationError,importCoursesFromCsv,
+} from '../services/courseCsvImportService.js';
 
 //for requirement 18 (create course)
 export async function createCourseController(req, res, next) {
@@ -141,4 +143,86 @@ export async function deleteCourseController(req, res, next) {
     } catch (error) {
         next(error);
     }
+}
+
+export async function importCoursesController(
+  req,
+  res,
+  next,
+) {
+  try {
+    if (
+      typeof req.body !==
+        'string' ||
+      req.body.trim().length ===
+        0
+    ) {
+      return res
+        .status(400)
+        .json({
+          error: {
+            code:
+              'CSV_FILE_REQUIRED',
+
+            message:
+              'Please upload a non-empty CSV file.',
+          },
+        });
+    }
+
+    const result =
+      await importCoursesFromCsv(
+        req.body,
+      );
+
+    return res
+      .status(200)
+      .json({
+        data: {
+          message:
+            'Courses imported successfully.',
+
+          ...result,
+        },
+      });
+  } catch (error) {
+    if (
+      error instanceof
+      CourseCsvImportValidationError
+    ) {
+      return res
+        .status(400)
+        .json({
+          error: {
+            code: error.code,
+
+            message:
+              error.message,
+
+            details: {
+              rows:
+                error.rowErrors,
+            },
+          },
+        });
+    }
+
+    if (
+      error.code === 11000
+    ) {
+      return res
+        .status(409)
+        .json({
+          error: {
+            code:
+              'COURSE_CONFLICT',
+
+            message:
+              'A course code conflict occurred while importing the CSV.',
+          },
+        });
+    }
+
+    next(error);
+  }
 }

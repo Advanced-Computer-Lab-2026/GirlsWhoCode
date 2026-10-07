@@ -6,15 +6,17 @@ async function request(path, { method = 'GET', body, csrfToken = '', signal } = 
   try {
     response = await fetch(`/api/course-offerings${path}`, {
       method, credentials: 'include', signal,
-      ...(body === undefined ? {} : {
-        headers: { 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
-        body: JSON.stringify(body),
-      }),
+      ...((body !== undefined || (method !== 'GET' && csrfToken)) ? { headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(method !== 'GET' && csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+      } } : {}),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch (error) {
     if (signal?.aborted || error.name === 'AbortError') throw error;
     throw { code: 'NETWORK_ERROR', message: 'Cannot reach the server.' };
   }
+  if (response.ok && response.status === 204) return undefined;
   let envelope;
   try { envelope = await response.json(); }
   catch {
@@ -35,3 +37,8 @@ export const updateOffering = (offeringId, termId, body, options) =>
   request(`/${encodeURIComponent(offeringId)}?${new URLSearchParams({ termId })}`, { ...options, method: 'PATCH', body });
 export const updateSlot = (offeringId, slotId, termId, body, options) =>
   request(`/${encodeURIComponent(offeringId)}/slots/${encodeURIComponent(slotId)}?${new URLSearchParams({ termId })}`, { ...options, method: 'PATCH', body });
+
+export const deleteOffering = (offeringId, termId, options) =>
+  request(`/${encodeURIComponent(offeringId)}?${new URLSearchParams({ termId })}`, { ...options, method: 'DELETE' });
+export const deleteSlot = (offeringId, slotId, termId, options) =>
+  request(`/${encodeURIComponent(offeringId)}/slots/${encodeURIComponent(slotId)}?${new URLSearchParams({ termId })}`, { ...options, method: 'DELETE' });

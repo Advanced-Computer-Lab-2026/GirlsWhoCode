@@ -4,7 +4,7 @@ import { updateOffering, updateSlot } from '@/api/courseOfferingsApi';
 import { EligibleGroupsFields, OfferingError, OfferingField, SlotFields } from './CourseOfferingFields';
 import { offeringChanges, slotChanges } from './offeringFormValues';
 
-export function OfferingUpdateForm({ offering, onUpdated, onBusyChange, csrfToken, setCsrfToken, onUnauthorized }) {
+export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyChange, csrfToken, setCsrfToken, onUnauthorized }) {
   const [groups, setGroups] = useState(() => offering.eligibleGroups.map((value) => ({ ...value, key: crypto.randomUUID() })));
   const [published, setPublished] = useState(offering.isPublished);
   const [selectedId, setSelectedId] = useState(offering.slots[0]?._id ?? '');
@@ -23,7 +23,7 @@ export function OfferingUpdateForm({ offering, onUpdated, onBusyChange, csrfToke
   }
   async function save(event, kind) {
     event.preventDefault();
-    if (request.current) return;
+    if (request.current || busy) return;
     const controller = new AbortController(); request.current = controller;
     setConfirmUnpublish(false); setPending(true); onBusyChange(true); setError(null);
     try {
@@ -51,14 +51,15 @@ export function OfferingUpdateForm({ offering, onUpdated, onBusyChange, csrfToke
       <summary className="cursor-pointer">Temporary session integration</summary>
       <p className="my-2 text-sm text-muted-foreground">The shared session client is not available on this branch. Submission remains protected by the server.</p>
       <OfferingField label="Existing session CSRF token" field="csrfToken">{(props) =>
-        <input {...props} type="password" autoComplete="off" value={csrfToken} disabled={pending} onChange={(event) => setCsrfToken(event.target.value)} />}</OfferingField>
+        <input {...props} type="password" autoComplete="off" value={csrfToken} disabled={pending || busy} onChange={(event) => setCsrfToken(event.target.value)} />}</OfferingField>
     </details>
     <OfferingError error={error} />
     <form onSubmit={(event) => {
+      if (busy || pending) { event.preventDefault(); return; }
       if (offering.isPublished && !published) { event.preventDefault(); setConfirmUnpublish(true); }
       else save(event, 'offering');
     }}>
-      <fieldset disabled={pending || confirmUnpublish} className="space-y-3">
+      <fieldset disabled={pending || busy || confirmUnpublish} className="space-y-3">
         <legend className="font-semibold">Offering information</legend>
         <OfferingField label="Published" field="body.isPublished" error={error}>{(props) =>
           <input {...props} className="mt-1 block" type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} />}</OfferingField>
@@ -68,13 +69,13 @@ export function OfferingUpdateForm({ offering, onUpdated, onBusyChange, csrfToke
       {confirmUnpublish && <section role="alert" aria-label="Confirm unpublishing" className="mt-3 space-y-3 rounded border border-border p-3">
         <p>Unpublish this offering? Any referencing schedule or published template will block this change.</p>
         <div className="flex gap-3">
-          <Button type="button" variant="destructive" onClick={(event) => save(event, 'offering')}>Confirm unpublishing</Button>
-          <Button type="button" variant="outline" onClick={() => setConfirmUnpublish(false)}>Keep editing</Button>
+          <Button type="button" variant="destructive" disabled={pending || busy} onClick={(event) => save(event, 'offering')}>Confirm unpublishing</Button>
+          <Button type="button" variant="outline" disabled={pending || busy} onClick={() => setConfirmUnpublish(false)}>Keep editing</Button>
         </div>
       </section>}
     </form>
     {slot ? <form onSubmit={(event) => save(event, 'slot')}>
-      <fieldset disabled={pending} className="space-y-3">
+      <fieldset disabled={pending || busy} className="space-y-3">
         <legend className="font-semibold">Existing slot</legend>
         <OfferingField label="Select existing slot" field="selectedSlot">{(props) =>
           <select {...props} value={selectedId} onChange={(event) => selectSlot(event.target.value)}>{offering.slots.map((value) => <option key={value._id} value={value._id}>{value.type} {value.groupNumber} — {value._id}</option>)}</select>}</OfferingField>

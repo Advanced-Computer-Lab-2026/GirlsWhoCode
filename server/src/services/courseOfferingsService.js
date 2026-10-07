@@ -1,3 +1,6 @@
+import { CalendarIntegration } from '../models/CalendarIntegration.js';
+import { StudentSchedulingPreference } from '../models/StudentSchedulingPreferences.js';
+import { GraduationPlan } from '../models/graduationPlan.js';
 import { Schedule } from '../models/Schedule.js';
 import { StandardScheduleTemplate } from '../models/StandardScheduleTemplate.js';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
@@ -69,6 +72,39 @@ const repository = {
       SlotChangeRequest.exists({ courseOfferingId: offeringId, $or: [{ currentSlotId: slotId }, { replacementSlotId: slotId }] }),
     ]);
     return references.some(Boolean);
+  },
+  deletionReferences: async (offering, slot) => {
+    const offeringId = offering._id;
+    const assignment = slot
+      ? { courseAssignments: { $elemMatch: { courseOfferingId: offeringId, assignedSlotIds: slot._id } } }
+      : { 'courseAssignments.courseOfferingId': offeringId };
+    const request = { courseOfferingId: offeringId,
+      ...(slot ? { $or: [{ currentSlotId: slot._id }, { replacementSlotId: slot._id }] } : {}) };
+    const mapping = { eventMappings: { $elemMatch: { courseOfferingId: offeringId,
+      ...(slot ? { slotId: slot._id } : {}) } } };
+    // Preferences identify group numbers, not component types or slot IDs.
+    const groupSurvives = slot && offering.slots.some((other) => id(other._id) !== id(slot._id) && other.groupNumber === slot.groupNumber);
+    const results = await Promise.all([
+      Schedule.exists(assignment), StandardScheduleTemplate.exists(assignment),
+      SlotChangeRequest.exists(request), CalendarIntegration.exists(mapping),
+      groupSurvives ? null : StudentSchedulingPreference.exists({ preferredGroups: { $elemMatch: {
+        courseOfferingId: offeringId, ...(slot ? { groupNumber: slot.groupNumber } : {}),
+      } } }),
+      slot ? null : GraduationPlan.exists({ courseAssignments: { $elemMatch: {
+        courseId: offering.courseId, targetAcademicTermId: offering.academicTermId, fulfillmentType: 'COURSE',
+      } } }),
+    ]);
+    return ['schedule', 'template', 'slot-change request', 'calendar mapping', 'preferred group', 'graduation plan']
+      .filter((_name, index) => !!results[index]);
+  },
+  remove: async (previous, slotId) => {
+    const filter = { _id: previous._id, courseId: previous.courseId, academicTermId: previous.academicTermId,
+      slots: previous.slots, eligibleGroups: previous.eligibleGroups,
+      isPublished: previous.isPublished, updatedAt: previous.updatedAt };
+    // The snapshot includes every count and slot; concurrent changes match nothing.
+    if (slotId) return CourseOffering.findOneAndUpdate(filter, { $pull: { slots: { _id: slotId } } },
+      { new: true, runValidators: true }).lean();
+    return CourseOffering.findOneAndDelete(filter).lean();
   },
   update: async (previous, patch, slotId) => {
     // Compare the authoritative snapshot on write: concurrent seat/count or
@@ -156,6 +192,24 @@ export function createCourseOfferingsService(store = repository) {
       return (await enrich([saved], term))[0];
     });
   }
+  async function remove({ termId, offeringId, slotId }) {
+    return serializeMutation(async () => {
+      await selectedTerm(termId);
+      const current = await store.offering(offeringId, termId);
+      if (!current) throw new CourseOfferingError(404, 'COURSE_OFFERING_NOT_FOUND', 'Course offering not found in the selected term.');
+      const slot = slotId ? current.slots.find((value) => id(value._id) === id(slotId)) : undefined;
+      if (slotId && !slot) throw new CourseOfferingError(404, 'SLOT_NOT_FOUND', 'Slot not found in the selected offering.');
+      const code = slot ? 'SLOT_IN_USE' : 'OFFERING_IN_USE';
+      if ((slot ? [slot] : current.slots).some((value) => value.assignedStudentCount !== 0)) {
+        throw new CourseOfferingError(409, code, 'Move or remove assigned students before deleting this resource.');
+      }
+      if (slot && current.slots.length <= 1) throw new CourseOfferingError(409, 'FINAL_SLOT_REQUIRED', 'The final teaching slot cannot be deleted.');
+      const references = await store.deletionReferences(current, slot);
+      if (references.length) throw new CourseOfferingError(409, code,
+        `Deletion is blocked by an existing ${references.join(', ')} reference.`);
+      if (!await store.remove(current, slotId)) throw new CourseOfferingError(409, 'STALE_OFFERING', 'The offering changed during deletion. Reload it and try again.');
+    });
+  }
   async function selectedTerm(termId) {
     const term = await store.term(termId);
     if (!term) throw new CourseOfferingError(404, 'ACADEMIC_TERM_NOT_FOUND', 'Academic term not found.');
@@ -179,6 +233,8 @@ export function createCourseOfferingsService(store = repository) {
     });
   }
   return {
+    deleteOffering: ({ termId, offeringId }) => remove({ termId, offeringId }),
+    deleteSlot: (input) => remove(input),
     updateOffering: ({ termId, offeringId, patch }) => update({ termId, offeringId, patch }),
     updateSlot: (input) => update(input),
     async list({ termId, page, pageSize }) {

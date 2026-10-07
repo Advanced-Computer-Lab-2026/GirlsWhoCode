@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { OfferingDeleteActions } from '@/features/course-offerings/OfferingDeleteActions';
+import { offeringAfterSlotDeletion, listAfterOfferingDeletion } from '@/features/course-offerings/offeringDeletion';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { getOffering, listOfferings } from '@/api/courseOfferingsApi';
@@ -10,6 +12,7 @@ import { LINK_CLASS } from '@/features/course-offerings/offeringPresentation';
 import { useOfferingRequest } from '@/features/course-offerings/useOfferingRequest';
 
 export function CourseOfferingsPage() {
+  const heading = useRef(null);
   const [searchParams] = useSearchParams();
   const initialTerm = searchParams.get('termId') ?? '';
   const initialOffering = searchParams.get('offeringId');
@@ -55,13 +58,33 @@ export function CourseOfferingsPage() {
     setSuccess(''); setMutationError(null);
     run((signal) => getOffering(offeringId, termId, { signal }), (value) => setDetail(value.data), rejected);
   }
+  function deleted({ slotId }) {
+    const offeringId = detail._id;
+    heading.current?.focus();
+    setMutationError(null);
+    setSuccess(slotId ? 'Slot deleted successfully.' : 'Offering deleted successfully.');
+    if (slotId) {
+      // DELETE has succeeded; keep the remaining data visible while refreshing.
+      setDetail((previous) => offeringAfterSlotDeletion(previous, slotId));
+      setResult((previous) => previous ? { ...previous, data: previous.data.map((value) =>
+        value._id === offeringId ? offeringAfterSlotDeletion(value, slotId) : value) } : previous);
+      run((signal) => getOffering(offeringId, termId, { signal }), (value) => {
+        setDetail(value.data);
+        setResult((previous) => previous ? { ...previous, data: previous.data.map((item) => item._id === offeringId ? value.data : item) } : previous);
+      }, rejected);
+    } else {
+      const remaining = listAfterOfferingDeletion(result, offeringId);
+      setDetail(null); setResult(remaining);
+      run((signal) => listOfferings({ termId, page: remaining?.meta.page ?? 1 }, { signal }), setResult, rejected);
+    }
+  }
   const term = detail?.academicTerm ?? result?.data[0]?.academicTerm;
   return <main className="mx-auto max-w-6xl space-y-6 p-6 text-foreground" aria-busy={loading || mutating}>
     <nav aria-label="Course Offerings navigation" className="flex flex-wrap gap-4">
       <Link className={LINK_CLASS} to="/">Return home</Link>
       <Link className={LINK_CLASS} to="/admin/course-offerings">Create a course offering</Link>
     </nav>
-    <h1 className="text-2xl font-semibold">View course offerings</h1>
+    <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold focus-visible:outline-2 focus-visible:outline-ring">View course offerings</h1>
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
       <OfferingField label="Academic term ID" field="query.termId" error={error}>{(props) =>
         <input {...props} required pattern="[a-fA-F0-9]{24}" value={termInput} disabled={mutating} onChange={(event) => {
@@ -81,12 +104,16 @@ export function CourseOfferingsPage() {
         <Button type="button" variant="outline" disabled={mutating || loading} onClick={() => select(detail._id)}>Reload offering</Button>
       </div>
       <CourseOfferingDetails offering={detail} />
-      {!loading && <OfferingUpdateForm key={`${detail._id}:${detail.updatedAt}`} offering={detail} csrfToken={csrfToken} setCsrfToken={setCsrfToken} onBusyChange={setMutating} onUnauthorized={(failure) => {
+      {!loading && <OfferingUpdateForm key={`${detail._id}:${detail.updatedAt}:${detail.slots.length}`} busy={mutating} offering={detail} csrfToken={csrfToken} setCsrfToken={setCsrfToken} onBusyChange={setMutating} onUnauthorized={(failure) => {
         cancel(); clearProtectedData(); setMutationError(failure);
       }} onUpdated={(updated) => {
         setDetail(updated); setSuccess('Offering updated successfully.');
         setResult((previous) => previous ? { ...previous, data: previous.data.map((value) => value._id === updated._id ? updated : value) } : previous);
       }} />}
+      {!loading && <OfferingDeleteActions key={`delete:${detail._id}:${detail.updatedAt}:${detail.slots.length}`} offering={detail} csrfToken={csrfToken} busy={mutating}
+        onBusyChange={setMutating} onDeleted={deleted} onUnauthorized={(failure) => {
+          cancel(); clearProtectedData(); setMutationError(failure);
+        }} />}
     </section>}
   </main>;
 }

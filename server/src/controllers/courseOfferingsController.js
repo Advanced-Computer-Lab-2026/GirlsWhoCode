@@ -19,3 +19,16 @@ export function updateOfferingController(service) {
 export function updateSlotController(service) {
   return async (req, res) => res.json({ data: await service.updateSlot({ ...req.validated.params, ...req.validated.query, patch: req.validated.body }) });
 }
+
+export function deleteOfferingController(service) {
+  return async (req, res) => {
+    await service.deleteOffering({ ...req.validated.params, ...req.validated.query });
+    res.status(204).end();
+  };
+}
+export function deleteSlotController(service) {
+  return async (req, res) => {
+    await service.deleteSlot({ ...req.validated.params, ...req.validated.query });
+    res.status(204).end();
+  };
+}

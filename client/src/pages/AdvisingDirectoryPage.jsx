@@ -59,14 +59,33 @@ export function AdvisingDirectoryPage() {
     const refresh = () => setRetry((value) => value + 1);
 
     return (
-        <main className="mx-auto max-w-7xl space-y-5 p-4 text-foreground sm:p-8">
-            <Link to="/login" className="text-sm underline">Back to sign in</Link>
+        <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8 text-foreground">
+            {/* ── Top Bar ── */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4 text-sm">
+                <Link to="/login" className="text-muted-foreground hover:underline">
+                    Back to sign in
+                </Link>
+                <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
+                    German University in Cairo · Faculty of Media Engineering & Technology
+                </div>
+            </div>
+
+            {/* ── Page Title Banner ── */}
+            {!studentId && (
+                <div className="space-y-1">
+                    <h1 className="text-2xl font-bold tracking-tight">Academic Advising Directory</h1>
+                    <p className="text-sm text-muted-foreground">
+                        Official advising roster — Search, filter, and review student progress, workflow statuses, and pending advising requests.
+                    </p>
+                </div>
+            )}
+
             {authError ? (
-                <div role="alert" className="space-y-3">
-                    <h1 className="text-2xl font-semibold">
+                <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
+                    <h2 className="text-lg font-semibold text-destructive">
                         {authError.response.status === 401 ? 'Please sign in' : 'Advisor access required'}
-                    </h1>
-                    <p>{authError.response.data?.error?.message || 'This account cannot access the advising directory.'}</p>
+                    </h2>
+                    <p className="text-sm">{authError.response.data?.error?.message || 'This account cannot access the advising directory.'}</p>
                     <Button type="button" onClick={refresh}>Check access again</Button>
                 </div>
             ) : (

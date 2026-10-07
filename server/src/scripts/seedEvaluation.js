@@ -37,6 +37,30 @@ const SALT_ROUNDS = 10;
 // ─── academic terms ───────────────────────────────────────────────────────────
 const TERMS = [
     {
+        academicYear: '2023/2024',
+        season: 'WINTER',
+        registrationStartDate: '2023-09-01',
+        registrationEndDate: '2023-09-15',
+        termStartDate: '2023-09-16',
+        termEndDate: '2024-01-31',
+        teachingStartDate: '2023-09-16',
+        teachingEndDate: '2024-01-10',
+        advisingDeadline: '2023-10-01',
+        wholeScheduleSwapDeadline: '2023-09-30',
+    },
+    {
+        academicYear: '2023/2024',
+        season: 'SPRING',
+        registrationStartDate: '2024-01-20',
+        registrationEndDate: '2024-02-05',
+        termStartDate: '2024-02-10',
+        termEndDate: '2024-06-30',
+        teachingStartDate: '2024-02-10',
+        teachingEndDate: '2024-06-15',
+        advisingDeadline: '2024-02-25',
+        wholeScheduleSwapDeadline: '2024-02-20',
+    },
+    {
         academicYear: '2024/2025',
         season: 'WINTER',
         registrationStartDate: '2024-09-01',
@@ -191,16 +215,17 @@ const ADVISING_STUDENTS = [
         email: 'layla.nasser@student.guc.edu.eg',
         studentNumber: '64-10001',
         major: 'CS', faculty: 'MET', currentSemester: 5,
-        gpa: 2.8, completedHours: 96,
+        gpa: 2.8, completedHours: 106,
         academicStanding: 'good_academic_standing',
         advisingReason: 'MORE_THAN_TWO_FAILED_COURSES_IN_A_SEASON',
         workflowStatus: 'not_started',
         advisorEmail: 'advisor1@guc.edu.eg',
-        // Course records: completed semesters 1–4
+        // Course records: completed semesters 1–4, plus semester 5 Winter
         completedCourseCodes: ['CSEN102','MATH103','PHYS101','CHEMP102','CHEMT102','EDPT201','AS102',
             'MATH203','PHYS202','CSEN202','ENGD301','ELCT201','SM101',
             'MATH301','ELCT301','CSEN301','CPS402',
-            'MATH401','CSEN403','CSIS402','CSEN401','COMM401','RPW401'],
+            'MATH401','CSEN403','CSIS402','CSEN401','COMM401','RPW401',
+            'MATH501','CSEN501'],
         failedCourseCodes: ['ELCT401'],
     },
     {
@@ -446,6 +471,7 @@ async function seed() {
 
     // First pass: create without prereqs to get all IDs
     const courseMap = new Map(); // courseCode → ObjectId
+    const courseSemesterMap = new Map(); // courseCode → semester
     for (const c of allCourseDefs) {
         const course = await Course.findOneAndUpdate(
             { courseCode: c.courseCode },
@@ -462,6 +488,7 @@ async function seed() {
             { upsert: true, new: true }
         );
         courseMap.set(c.courseCode, course._id);
+        courseSemesterMap.set(c.courseCode, c.semester);
         console.log(`  ${c.courseCode} — ${c.name}`);
     }
 
@@ -490,6 +517,17 @@ async function seed() {
         );
 
         // Build course records from completed + failed + unattended lists
+        const getTermForCourse = (code) => {
+            const sem = courseSemesterMap.get(code);
+            if (sem === 1) return termMap.get('2023/2024|WINTER');
+            if (sem === 2) return termMap.get('2023/2024|SPRING');
+            if (sem === 3) return termMap.get('2024/2025|WINTER');
+            if (sem === 4) return termMap.get('2024/2025|SPRING');
+            if (sem === 5) return termMap.get('2025/2026|WINTER');
+            if (sem === 6) return termMap.get('2025/2026|SPRING');
+            return termMap.get('2024/2025|WINTER');
+        };
+
         const courseRecords = [];
         const addRecords = (codes, status) => {
             for (const code of (codes ?? [])) {
@@ -497,8 +535,7 @@ async function seed() {
                 if (!courseId) { console.warn(`    ⚠ course not found: ${code}`); continue; }
                 courseRecords.push({
                     courseId,
-                    // Spread completed courses across two historical terms
-                    academicTermId: courseRecords.length % 2 === 0 ? winterTerm2425 : springTerm2425,
+                    academicTermId: getTermForCourse(code),
                     status,
                     grade: status === 'completed' ? pickGrade() : null,
                     attemptType: 'REGULAR',
@@ -578,7 +615,7 @@ async function seed() {
         // Processed schedules for Layla (64-10001) and Youssef (64-10004)
         const layla = await Student.findOne({ studentNumber: '64-10001' });
         if (layla) {
-            const laylaOfferings = ['CSEN501', 'CSEN502', 'CSEN503', 'CSEN605']
+            const laylaOfferings = ['CSEN502', 'CSEN503', 'CSEN605', 'DMET501']
                 .map((code) => offeringMap.get(code))
                 .filter(Boolean);
             await Schedule.findOneAndUpdate(

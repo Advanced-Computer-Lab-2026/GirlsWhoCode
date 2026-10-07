@@ -16,12 +16,6 @@ import { Button } from '@/components/ui/button';
 const loadList = (key, signal) => listAdvisingStudents(JSON.parse(key), { signal });
 const loadDetails = (key, signal) => getAdvisingStudent(key, { signal });
 const loadOptions = (_key, signal) => getAdvisingDirectoryOptions({ signal });
-const loadHistory = (key, signal) => getAcademicHistory(key, { signal });
-// Transcript key is JSON: { studentId, academicYear }
-const loadTranscript = (key, signal) => {
-    const { studentId, academicYear } = JSON.parse(key);
-    return getTranscript(studentId, academicYear, { signal });
-};
 
 export function AdvisingDirectoryPage() {
     const [params] = useSearchParams();
@@ -29,8 +23,6 @@ export function AdvisingDirectoryPage() {
     const navigate = useNavigate();
     const [draft, setDraft] = useState(null);
     const [retry, setRetry] = useState(0);
-    // Transcript year selection â€” local to the detail view
-    const [selectedYear, setSelectedYear] = useState(null);
 
     const criteria = createDirectoryState().criteria;
     for (const key of Object.keys(criteria)) {
@@ -42,12 +34,6 @@ export function AdvisingDirectoryPage() {
     const list = useDirectoryResource(loadList, studentId ? null : JSON.stringify(criteria), retry);
     const detail = useDirectoryResource(loadDetails, studentId ?? null, retry);
     const options = useDirectoryResource(loadOptions, studentId ? null : 'options', retry);
-    const history = useDirectoryResource(loadHistory, studentId ?? null, retry);
-    // Only fire transcript request when a year is selected
-    const transcriptKey = studentId && selectedYear
-        ? JSON.stringify({ studentId, academicYear: selectedYear })
-        : null;
-    const transcript = useDirectoryResource(loadTranscript, transcriptKey, retry);
 
     const active = studentId ? detail : list;
     const authError = [401, 403].includes(active.error?.response?.status) ? active.error :
@@ -58,10 +44,6 @@ export function AdvisingDirectoryPage() {
         if (action.type === 'searchEdited') {
             setDraft({ key: searchKey, value: next.searchInput });
             return;
-        }
-        // Reset transcript selection when leaving a detail view
-        if (action.type === 'returnedToDirectory' || action.type === 'studentSelected') {
-            setSelectedYear(null);
         }
         const query = new URLSearchParams();
         for (const [key, value] of Object.entries(next.criteria)) {
@@ -76,13 +58,8 @@ export function AdvisingDirectoryPage() {
 
     const refresh = () => setRetry((value) => value + 1);
 
-    // Collect available years from the history response so the year picker
-    // is populated as soon as history loads, before a year is selected.
-    const availableYears = history.value?.data?.availableYears ?? [];
-
     return (
         <main className="mx-auto max-w-7xl space-y-5 p-4 text-foreground sm:p-8">
-            {studentId && <Link className="block underline" to={`/advisor/students/${studentId}/academic-records`}>Open academic records and term selection</Link>}
             <Link to="/login" className="text-sm underline">Back to sign in</Link>
             {authError ? (
                 <div role="alert" className="space-y-3">
@@ -120,23 +97,8 @@ export function AdvisingDirectoryPage() {
                             studentId,
                             student: detail.value ? toDirectoryView(detail.value.data) : null,
                         }}
-                        academicHistory={{
-                            status: history.status,
-                            data: history.value?.data ?? null,
-                            error: history.status === 'error',
-                        }}
-                        transcriptProps={{
-                            availableYears,
-                            selectedYear,
-                            onSelectYear: setSelectedYear,
-                            transcript: transcript.value?.data ?? null,
-                            loading: transcript.status === 'loading',
-                            error: transcript.status === 'error',
-                            onRetry: refresh,
-                        }}
                         onRetryList={refresh}
                         onRetryDetails={refresh}
-                        onRetryHistory={refresh}
                     />
                 </>
             )}

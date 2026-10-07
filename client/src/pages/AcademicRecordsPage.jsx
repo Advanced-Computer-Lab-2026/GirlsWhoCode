@@ -33,7 +33,14 @@ export function AcademicRecordsPage() {
     const accessDenied = [401, 403].includes(error?.response?.status);
     return (
         <main className="mx-auto max-w-7xl space-y-5 p-6 text-foreground">
-            <Link className="underline" to="/login">Back to sign in</Link>
+            <div className="flex flex-wrap items-center gap-4 text-sm">
+                {studentId !== 'me' && (
+                    <Link className="underline font-medium" to={`/advisor/students/${encodeURIComponent(studentId)}`}>
+                        ← Back to student details
+                    </Link>
+                )}
+                <Link className="underline text-muted-foreground" to="/login">Back to sign in</Link>
+            </div>
             <h1 className="text-2xl font-semibold">Academic records</h1>
             {(termId || year) && <Button variant="outline" onClick={() => setParams({})}>Clear term and year selection</Button>}
             {accessDenied ? <div role="alert"><p>{error.response.data?.error?.message || 'Access denied.'}</p><Button onClick={refresh}>Check access again</Button></div> : <>

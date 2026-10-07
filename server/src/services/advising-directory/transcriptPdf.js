@@ -1,5 +1,11 @@
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import PDFDocument from 'pdfkit';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const defaultFontPath = join(__dirname, '../../assets/fonts/Amiri-Regular.ttf');
 
 const labels = { WINTER: 'Winter', SPRING: 'Spring', SUMMER: 'Summer', FIRST_MAKEUP: 'First makeup', SECOND_MAKEUP: 'Second makeup' };
 const sanitize = (str) => String(str).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
@@ -8,7 +14,7 @@ const value = (input) => input === null || input === undefined || input === '' ?
 export function transcriptPdf(transcript, options = {}) {
     return new Promise((resolve, reject) => {
         const doc = new PDFDocument({ size: 'A4', margin: 48, bufferPages: true });
-        const fontPath = options.fontPath || process.env.TRANSCRIPT_PDF_FONT_PATH;
+        const fontPath = options.fontPath || process.env.TRANSCRIPT_PDF_FONT_PATH || (fs.existsSync(defaultFontPath) ? defaultFontPath : null);
         if (fontPath && fs.existsSync(fontPath)) {
             doc.font(fontPath);
         }

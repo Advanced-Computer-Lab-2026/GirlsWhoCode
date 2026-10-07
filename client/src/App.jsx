@@ -1,8 +1,15 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import { AddAdvisorPage } from './pages/AddAdvisorPage.jsx';
 import { RemoveAdvisorPage } from './pages/RemoveAdvisorPage.jsx';
 import { AssignAdvisorPage } from './pages/AssignAdvisorPage.jsx';
+import { AdvisingDirectoryPage } from './pages/AdvisingDirectoryPage.jsx';
+import { AdminAcademicTermsPage } from './pages/AdminAcademicTermsPage.jsx';
+import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
+
+import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 
 function HomePage() {
   return <Login />;
@@ -23,19 +30,41 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<Login />} />
 
-        <Route
-        path="/coordinator/advisors/add"
-        element={<AddAdvisorPage />}
-      />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route
+        <Route path="/student/academic-records" element={<AcademicRecordsPage />} />
+        <Route path="/coordinator/students/:studentId/academic-records" element={<AcademicRecordsPage />} />
+        <Route path="/advisor/students/:studentId/academic-records" element={<AcademicRecordsPage />} />
+        <Route path="/advisor/students" element={<AdvisingDirectoryPage />} />
+        <Route
+          path="/advisor/students/:studentId"
+          element={<AdvisingDirectoryPage />}
+        />
+
+        <Route
+          path="/coordinator/advisors/add"
+          element={<AddAdvisorPage />}
+        />
+
+        <Route
           path="/coordinator/advisors/remove"
           element={<RemoveAdvisorPage />}
         />
 
-      <Route
+        <Route
           path="/coordinator/advisors/assign"
           element={<AssignAdvisorPage />}
+        />
+
+        <Route
+          path="/admin/academic-terms"
+          element={<AdminAcademicTermsPage />}
+        />
+
+        <Route
+          path="/admin/courses"
+          element={<AdminCoursesPage />}
         />
 
         <Route path="*" element={<NotFoundPage />} />

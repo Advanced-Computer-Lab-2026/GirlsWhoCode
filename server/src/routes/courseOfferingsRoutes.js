@@ -1,5 +1,6 @@
+import { validateOfferingUpdate, validateSlotUpdate } from '../validators/courseOfferingUpdateSchema.js';
 import { Router } from 'express';
-import { createCourseOfferingsController, listCourseOfferingsController, detailCourseOfferingController } from '../controllers/courseOfferingsController.js';
+import { createCourseOfferingsController, listCourseOfferingsController, detailCourseOfferingController, updateOfferingController, updateSlotController } from '../controllers/courseOfferingsController.js';
 import { validateCourseOfferingCreate } from '../validators/courseOfferingCreateSchema.js';
 
 import { validateCourseOfferingList, validateCourseOfferingDetail } from '../validators/courseOfferingViewSchema.js';
@@ -22,5 +23,8 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
   const readChain = readProtections?.length ? readProtections : [readUnavailable];
   router.get('/', ...readChain, validateCourseOfferingList, listCourseOfferingsController(service));
   router.get('/:offeringId', ...readChain, validateCourseOfferingDetail, detailCourseOfferingController(service));
+  const mutationChain = protections?.length ? protections : [unavailable];
+  router.patch('/:offeringId', ...mutationChain, validateOfferingUpdate, updateOfferingController(service));
+  router.patch('/:offeringId/slots/:slotId', ...mutationChain, validateSlotUpdate, updateSlotController(service));
   return router;
 }

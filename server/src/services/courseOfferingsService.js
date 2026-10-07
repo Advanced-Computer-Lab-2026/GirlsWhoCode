@@ -1,3 +1,8 @@
+import { Schedule } from '../models/Schedule.js';
+import { StandardScheduleTemplate } from '../models/StandardScheduleTemplate.js';
+import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
+import { courseOfferingCreateSchema } from '../validators/courseOfferingCreateSchema.js';
+import { assertCanUnpublish } from './courseOfferingPublicationPolicy.js';
 import { Course } from '../models/Course.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { Instructor } from '../models/Instructor.js';
@@ -49,6 +54,44 @@ const repository = {
   instructors: (ids) => Instructor.find({ _id: { $in: ids } }).select('_id').lean(),
   offerings: (termId) => CourseOffering.find({ academicTermId: termId }).lean(),
   create: (value) => CourseOffering.create(value),
+  publicationReferences: async (offeringId) => {
+    const reference = { 'courseAssignments.courseOfferingId': offeringId };
+    const [referencedSchedule, publishedTemplate] = await Promise.all([
+      Schedule.exists(reference),
+      StandardScheduleTemplate.exists({ ...reference, publicationStatus: 'PUBLISHED' }),
+    ]);
+    return { referencedSchedule: !!referencedSchedule, publishedTemplate: !!publishedTemplate };
+  },
+  slotReferences: async (offeringId, slotId) => {
+    const assignment = { courseAssignments: { $elemMatch: { courseOfferingId: offeringId, assignedSlotIds: slotId } } };
+    const references = await Promise.all([
+      Schedule.exists(assignment), StandardScheduleTemplate.exists(assignment),
+      SlotChangeRequest.exists({ courseOfferingId: offeringId, $or: [{ currentSlotId: slotId }, { replacementSlotId: slotId }] }),
+    ]);
+    return references.some(Boolean);
+  },
+  update: async (previous, patch, slotId) => {
+    // Compare the authoritative snapshot on write: concurrent seat/count or
+    // offering changes must never be overwritten by an earlier read.
+    const filter = { _id: previous._id, courseId: previous.courseId, academicTermId: previous.academicTermId,
+      slots: previous.slots, eligibleGroups: previous.eligibleGroups,
+      isPublished: previous.isPublished, updatedAt: previous.updatedAt };
+    let fields = patch;
+    const options = { new: true, runValidators: true };
+    if (slotId) {
+      options.arrayFilters = [{ 'target._id': slotId }];
+      fields = Object.fromEntries(Object.entries(patch).map(([key, value]) => [`slots.$[target].${key}`, value]));
+    }
+    const query = CourseOffering.findOneAndUpdate(filter, { $set: fields }, options);
+    if (slotId) {
+      // The canonical capacity validator reads this.assignedStudentCount.
+      // Update validators bind `this` to the Query, not the stored subdocument.
+      // Supply only the server-read count as validation context; it is not a
+      // database update field. The snapshot filter rechecks this count on write.
+      query.assignedStudentCount = previous.slots.find((slot) => id(slot._id) === id(slotId)).assignedStudentCount;
+    }
+    return query.lean();
+  },
   list: async (termId, page, pageSize) => {
     const filter = { academicTermId: termId };
     const [documents, total] = await Promise.all([
@@ -68,6 +111,51 @@ export function createCourseOfferingsService(store = repository) {
   // protects course/term duplicates across processes. Distributed timetable
   // conflict protection needs the team's approved shared locking strategy.
   let pending = Promise.resolve();
+  function serializeMutation(operation) {
+    const result = pending.then(operation);
+    pending = result.catch(() => {});
+    return result;
+  }
+  async function update({ termId, offeringId, slotId, patch }) {
+    return serializeMutation(async () => {
+      const term = await selectedTerm(termId);
+      const current = await store.offering(offeringId, termId);
+      if (!current) throw new CourseOfferingError(404, 'COURSE_OFFERING_NOT_FOUND', 'Course offering not found in the selected term.');
+      if (!await store.courseExists(current.courseId)) throw new CourseOfferingError(404, 'COURSE_NOT_FOUND', 'Catalogue course not found.');
+      if (slotId) {
+        const existing = current.slots.find((slot) => id(slot._id) === id(slotId));
+        if (!existing) throw new CourseOfferingError(404, 'SLOT_NOT_FOUND', 'Slot not found in the selected offering.');
+        const merged = { ...existing, ...patch };
+        const publicSlot = Object.fromEntries(Object.keys(courseOfferingCreateSchema.shape.slots.element.shape).map((key) => [key, merged[key]]));
+        publicSlot.instructorIds = publicSlot.instructorIds.map(String);
+        const parsed = courseOfferingCreateSchema.shape.slots.element.safeParse(publicSlot);
+        if (!parsed.success) throw new CourseOfferingError(400, 'VALIDATION_ERROR', 'Check the submitted fields.',
+          parsed.error.issues.map((issue) => ({ field: ['body', ...issue.path].join('.'), message: issue.message })));
+        if (merged.maximumCapacity < existing.assignedStudentCount) throw new CourseOfferingError(409, 'CAPACITY_CONFLICT', 'Maximum capacity cannot be less than the assigned student count.');
+        const ids = [...new Set(merged.instructorIds.map(id))];
+        const found = new Set((await store.instructors(ids)).map((value) => id(value._id)));
+        if (ids.some((value) => !found.has(value))) throw new CourseOfferingError(404, 'INSTRUCTOR_NOT_FOUND', 'One or more instructors do not exist.');
+        if (merged.type !== existing.type && (existing.assignedStudentCount > 0 || await store.slotReferences(offeringId, slotId))) {
+          throw new CourseOfferingError(409, 'SLOT_IN_USE', 'Changing the type would invalidate existing slot assignments or request references.');
+        }
+        const offerings = await store.offerings(termId);
+        for (const offering of offerings) for (const other of offering.slots) {
+          if (id(offering._id) === id(offeringId) && id(other._id) === id(slotId)) continue;
+          checkConflict(merged, other, 'body');
+        }
+      } else if (current.isPublished && patch.isPublished === false) {
+        assertCanUnpublish(await store.publicationReferences(offeringId));
+      }
+      let saved;
+      try { saved = await store.update(current, patch, slotId); }
+      catch (error) {
+        if (error.code === 11000) throw new CourseOfferingError(409, 'COURSE_OFFERING_EXISTS', 'This course already has an offering in the selected term.');
+        throw error;
+      }
+      if (!saved) throw new CourseOfferingError(409, 'STALE_OFFERING', 'The offering changed during this update. Reload it and try again.');
+      return (await enrich([saved], term))[0];
+    });
+  }
   async function selectedTerm(termId) {
     const term = await store.term(termId);
     if (!term) throw new CourseOfferingError(404, 'ACADEMIC_TERM_NOT_FOUND', 'Academic term not found.');
@@ -91,6 +179,8 @@ export function createCourseOfferingsService(store = repository) {
     });
   }
   return {
+    updateOffering: ({ termId, offeringId, patch }) => update({ termId, offeringId, patch }),
+    updateSlot: (input) => update(input),
     async list({ termId, page, pageSize }) {
       const term = await selectedTerm(termId);
       const { documents, total } = await store.list(termId, page, pageSize);

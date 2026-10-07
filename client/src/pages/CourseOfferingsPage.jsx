@@ -1,3 +1,4 @@
+import { OfferingUpdateForm } from '../features/course-offerings/OfferingUpdateForm';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listOfferingsDemo, getOfferingDemo } from '../features/course-offerings/viewOfferingsDemoApi';
@@ -7,6 +8,9 @@ export function CourseOfferingsPage() {
   const [termId, setTermId] = useState('');
   const [result, setResult] = useState(null);
   const [detail, setDetail] = useState(null);
+  const [csrfToken, setCsrfToken] = useState('');
+  const [mutating, setMutating] = useState(false);
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const request = useRef(null);
@@ -33,7 +37,8 @@ export function CourseOfferingsPage() {
   }
   function submit(event) {
     event.preventDefault();
-    setResult(null); setDetail(null);
+    if (mutating || loading) return;
+    setResult(null); setDetail(null); setSuccess('');
     list(termInput.trim());
   }
   const term = detail?.academicTerm ?? result?.data[0]?.academicTerm;
@@ -43,8 +48,9 @@ export function CourseOfferingsPage() {
       <Link className="underline" to="/admin/course-offerings">Create a course offering</Link>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
         <label>Academic term ID<input className="block rounded border p-2" required value={termInput} onChange={(event) => setTermInput(event.target.value)} /></label>
-        <button className="rounded border px-4 py-2" disabled={loading}>View offerings</button>
+        <button className="rounded border px-4 py-2" disabled={loading || mutating}>View offerings</button>
       </form>
+      {success && <p role="status">{success}</p>}
       {loading && <p role="status">Loading…</p>}
       {error && <div role="alert"><p>{error.status ? `${error.status}: ` : ''}{error.message ?? 'Could not load offerings.'}</p>
         {error.details?.map((item, index) => <p key={index}>{item.field}: {item.message}</p>)}
@@ -55,7 +61,7 @@ export function CourseOfferingsPage() {
         <ul className="space-y-3">{result.data.map((offering) => <li key={offering._id} className="rounded border p-3">
           <p>{offering.course?.courseCode ?? offering.courseId} — {offering.course?.name ?? 'Course reference unavailable'}</p>
           <p>{offering.isPublished ? 'Published' : 'Unpublished'}</p>
-          <button className="underline" disabled={loading} onClick={() => load(
+          <button className="underline" disabled={loading || mutating} onClick={() => load(
             (signal) => getOfferingDemo(offering._id, termId, { signal }), (value) => setDetail(value.data),
           )}>View full details</button>
         </li>)}</ul>
@@ -64,10 +70,14 @@ export function CourseOfferingsPage() {
         <button className="underline" disabled={loading || result.meta.page >= result.meta.totalPages} onClick={() => list(termId, result.meta.page + 1)}>Next</button>
       </section>}
       {detail && <section aria-label="Offering details" className="space-y-4">
-        <button className="underline" onClick={() => setDetail(null)}>Return to offering list</button>
+        <button className="underline" disabled={mutating} onClick={() => setDetail(null)}>Return to offering list</button>
         <h2 className="text-xl font-semibold">{detail.course?.courseCode ?? detail.courseId} — {detail.course?.name ?? 'Course reference unavailable'}</h2>
         <p>Offering ID: {detail._id}</p><p>Course ID: {detail.courseId} · Academic term ID: {detail.academicTermId}</p>
         <p>Publication status: {detail.isPublished ? 'Published' : 'Unpublished'}</p>
+        <OfferingUpdateForm key={`${detail._id}:${detail.updatedAt}`} offering={detail} csrfToken={csrfToken} setCsrfToken={setCsrfToken} onBusyChange={setMutating} onUpdated={(updated) => {
+          setDetail(updated); setSuccess('Offering updated successfully.');
+          setResult((previous) => previous ? { ...previous, data: previous.data.map((value) => value._id === updated._id ? updated : value) } : previous);
+        }} />
         <h3 className="font-semibold">Eligible major/semester groups</h3>
         <ul>{detail.eligibleGroups.map((group, index) => <li key={index}>{group.major} · Semester {group.semester}</li>)}</ul>
         <h3 className="font-semibold">All lecture, tutorial and lab slots</h3>

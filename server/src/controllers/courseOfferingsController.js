@@ -12,3 +12,10 @@ export function listCourseOfferingsController(service) {
 export function detailCourseOfferingController(service) {
   return async (req, res) => res.json({ data: await service.detail({ ...req.validated.query, ...req.validated.params }) });
 }
+
+export function updateOfferingController(service) {
+  return async (req, res) => res.json({ data: await service.updateOffering({ ...req.validated.params, ...req.validated.query, patch: req.validated.body }) });
+}
+export function updateSlotController(service) {
+  return async (req, res) => res.json({ data: await service.updateSlot({ ...req.validated.params, ...req.validated.query, patch: req.validated.body }) });
+}

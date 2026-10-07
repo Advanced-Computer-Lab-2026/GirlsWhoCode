@@ -30,6 +30,13 @@ export function AdvisorNavigation() {
       >
         Assign / Reassign Advisor
       </NavLink>
+
+      <NavLink
+        to="/profile"
+        className={getLinkClassName}
+      >
+        My Profile
+      </NavLink>
     </nav>
   );
 }

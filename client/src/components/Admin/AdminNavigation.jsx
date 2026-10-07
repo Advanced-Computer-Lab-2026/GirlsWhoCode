@@ -17,6 +17,10 @@ return (
         <NavLink to="/admin/courses" className={getLinkClassName}>
         Courses
         </NavLink>
+
+        <NavLink to="/profile" className={getLinkClassName}>
+        My Profile
+        </NavLink>
     </nav>
 );
 }

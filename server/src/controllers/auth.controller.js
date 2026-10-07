@@ -80,3 +80,30 @@ export const login = async (req, res, next) => {
         next(error);
     }
 };
+
+export const logout = (req, res, next) => {
+    try {
+        if (req.session) {
+            req.session.destroy((err) => {
+                if (err) {
+                    return next(err);
+                }
+                res.clearCookie('connect.sid');
+                return res.json({
+                    data: {
+                        message: 'Logout successful',
+                    },
+                });
+            });
+        } else {
+            return res.status(400).json({
+                error: {
+                    code: 'NO_SESSION',
+                    message: 'No active session found.',
+                },
+            });
+        }
+    } catch (error) {
+        next(error);
+    }
+};

@@ -144,3 +144,13 @@ as explicitly directed by the Scrum Master strategy.
 
 Shared middleware/client integration is a delivery dependency, not a request to
 invent new authentication policy. Separate publication workflows remain out of scope.
+
+## Current frontend handoff — 7 October 2026
+
+The [Req22/23/25 frontend compliance follow-up](course-offerings-frontend-compliance.md)
+supersedes the temporary frontend/adapter descriptions above. Resource calls now
+live in client/src/api/courseOfferingsApi.js; the three DemoApi files are removed.
+Shared http.js/auth/role-layout and form-library integration remain unavailable
+and explicitly blocked pending Yasmin's shared handoff. Backend behavior and
+canonical data conventions are unchanged. See the follow-up for current UI
+behavior, safe verification results and remaining compliance gaps.

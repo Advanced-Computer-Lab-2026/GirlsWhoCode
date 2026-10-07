@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import { createApp } from '../src/app.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { createCourseOfferingsService, serializeCourseOffering } from '../src/services/courseOfferingsService.js';
-import { createOfferingDemo } from '../../client/src/features/course-offerings/createOfferingDemoApi.js';
+import { createOffering } from '../../client/src/api/courseOfferingsApi.js';
 
 const ids = { course: '100000000000000000000001', course2: '100000000000000000000002',
   term: '200000000000000000000001', term2: '200000000000000000000002',
@@ -225,14 +225,14 @@ test('remaining calculation reflects maintained counts without storing another f
   assert.equal('remainingCapacity' in document.slots[0], false);
 });
 
-test('temporary frontend API helper submits to HTTP endpoint and reports success/errors', async (t) => {
+test('Course Offerings resource API submits to HTTP endpoint and reports success/errors', async (t) => {
   const { url } = await fixture(t); const nativeFetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', (path, options) => nativeFetch(new URL(path, url), {
     ...options, headers: { ...options.headers, 'x-test-actor': 'administrator' },
   }));
-  const result = await createOfferingDemo(payload(), { csrfToken: 'test-token' });
+  const result = await createOffering(payload(), { csrfToken: 'test-token' });
   assert.equal(result.data.slots[0].remainingCapacity, 30);
-  await assert.rejects(createOfferingDemo(payload(), { csrfToken: 'test-token' }), (error) => error.status === 409);
+  await assert.rejects(createOffering(payload(), { csrfToken: 'test-token' }), (error) => error.status === 409);
 });
 
 test('canonical Mongoose validator rejects count exceeding capacity', async () => {

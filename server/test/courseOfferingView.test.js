@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createApp } from '../src/app.js';
 import { createCourseOfferingsService } from '../src/services/courseOfferingsService.js';
-import { listOfferingsDemo, getOfferingDemo } from '../../client/src/features/course-offerings/viewOfferingsDemoApi.js';
+import { listOfferings, getOffering } from '../../client/src/api/courseOfferingsApi.js';
 
 const termId = '200000000000000000000001';
 const otherTerm = '200000000000000000000002';
@@ -127,32 +127,32 @@ test('database failure gives sanitized 500', async (t) => {
   const { get } = await fixture(t, { fail: true }); const result = await get();
   assert.equal(result.status, 500); assert.deepEqual(result.body, { error: { code: 'INTERNAL_ERROR', message: 'An unexpected server error occurred.' } });
 });
-test('temporary read adapter preserves envelopes, credentials, abort signals and omits CSRF', async (t) => {
+test('Course Offerings read resource functions preserve envelopes, credentials, abort signals and omits CSRF', async (t) => {
   const original = globalThis.fetch; t.after(() => { globalThis.fetch = original; });
   const signal = new AbortController().signal; const calls = [];
   globalThis.fetch = async (url, options) => { calls.push({ url, options }); return { ok: true, json: async () => ({ data: [], meta: {} }) }; };
-  assert.deepEqual(await listOfferingsDemo({ termId }, { signal }), { data: [], meta: {} });
-  await getOfferingDemo(offeringId(1), termId);
+  assert.deepEqual(await listOfferings({ termId }, { signal }), { data: [], meta: {} });
+  await getOffering(offeringId(1), termId);
   assert.equal(calls[0].options.credentials, 'include'); assert.equal(calls[0].options.signal, signal);
   assert.equal(calls[0].options.headers, undefined); assert.equal(calls[0].url, `/api/course-offerings?termId=${termId}&page=1&pageSize=20`);
   assert.equal(calls[1].url, `/api/course-offerings/${offeringId(1)}?termId=${termId}`);
   globalThis.fetch = async () => ({ ok: false, status: 403, json: async () => ({ error: { code: 'FORBIDDEN', message: 'Forbidden' } }) });
-  await assert.rejects(listOfferingsDemo({ termId }), (e) => e.status === 403 && e.code === 'FORBIDDEN');
+  await assert.rejects(listOfferings({ termId }), (e) => e.status === 403 && e.code === 'FORBIDDEN');
   globalThis.fetch = async () => { throw new TypeError('offline'); };
-  await assert.rejects(listOfferingsDemo({ termId }), (e) => e.code === 'NETWORK_ERROR');
+  await assert.rejects(listOfferings({ termId }), (e) => e.code === 'NETWORK_ERROR');
   const aborted = new DOMException('Aborted', 'AbortError'); globalThis.fetch = async () => { throw aborted; };
-  await assert.rejects(listOfferingsDemo({ termId }), (e) => e === aborted);
+  await assert.rejects(listOfferings({ termId }), (e) => e === aborted);
 });
 
-test('frontend read adapter retrieves list and selected detail through the actual HTTP routes', async (t) => {
+test('Course Offerings read resource functions retrieve list and selected detail through the actual HTTP routes', async (t) => {
   const { url } = await fixture(t);
   const original = globalThis.fetch;
   t.after(() => { globalThis.fetch = original; });
   globalThis.fetch = (path, options) => original(url + path.replace('/api/course-offerings', ''), {
     ...options, headers: { 'x-test-actor': 'administrator' },
   });
-  const list = await listOfferingsDemo({ termId });
-  const detail = await getOfferingDemo(list.data[0]._id, termId);
+  const list = await listOfferings({ termId });
+  const detail = await getOffering(list.data[0]._id, termId);
   assert.equal(list.data.length, 2);
   assert.deepEqual(detail.data, list.data[0]);
 });

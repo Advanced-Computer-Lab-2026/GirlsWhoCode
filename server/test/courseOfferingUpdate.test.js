@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { createApp } from '../src/app.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
 import { createCourseOfferingsService } from '../src/services/courseOfferingsService.js';
-import { updateOfferingDemo, updateSlotDemo } from '../../client/src/features/course-offerings/updateOfferingsDemoApi.js';
+import { getOffering, updateOffering, updateSlot } from '../../client/src/api/courseOfferingsApi.js';
 const ids = { offering: '400000000000000000000001', other: '400000000000000000000002', slot: '500000000000000000000001',
   course: '100000000000000000000001', term: '200000000000000000000001', term2: '200000000000000000000002',
   instructor: '300000000000000000000001', instructor2: '300000000000000000000002', missing: '900000000000000000000001' };
@@ -45,7 +45,7 @@ async function fixture(t, options = {}) {
     },
   };
   if (options.configure) options.configure(store);
-  const server = createApp({ service: createCourseOfferingsService(store), protections: options.unprotected ? undefined : protections }).listen(0, '127.0.0.1');
+  const server = createApp({ service: createCourseOfferingsService(store), protections: options.unprotected ? undefined : protections, readProtections: options.readProtections }).listen(0, '127.0.0.1');
   await once(server, 'listening');t.after(() => new Promise((resolve) => server.close(resolve)));
   const url = `http://127.0.0.1:${server.address().port}/api/course-offerings`;
   const patch = async (body, { slotId, offeringId = ids.offering, termId = ids.term, query = '', headers = {} } = {}) => {
@@ -176,14 +176,14 @@ for (const [code, status] of [[11000, 409], [undefined, 500]]) test(`database er
 test('malformed JSON rejected', async (t) => {
   const { patch, store } = await fixture(t);assert.equal((await patch('{')).status, 400);assert.equal(store.writes, 0);
 });
-test('temporary frontend adapters update through actual HTTP endpoints', async (t) => {
+test('Course Offerings resource API functions update through actual HTTP endpoints', async (t) => {
   const { url } = await fixture(t);const native = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', (path, options) => native(new URL(path, url), { ...options,
     headers: { ...options.headers, 'x-test-actor': 'administrator', Origin: 'http://test.local' } }));
-  assert.equal((await updateOfferingDemo(ids.offering, ids.term, { isPublished: true }, { csrfToken: 'test-token' })).data.isPublished, true);
-  const response = await updateSlotDemo(ids.offering, ids.slot, ids.term, { maximumCapacity: 50 }, { csrfToken: 'test-token' });
+  assert.equal((await updateOffering(ids.offering, ids.term, { isPublished: true }, { csrfToken: 'test-token' })).data.isPublished, true);
+  const response = await updateSlot(ids.offering, ids.slot, ids.term, { maximumCapacity: 50 }, { csrfToken: 'test-token' });
   assert.equal(response.data.slots[0].remainingCapacity, 43);
-  await assert.rejects(updateSlotDemo(ids.offering, ids.slot, ids.term, { maximumCapacity: 0 }, { csrfToken: 'test-token' }), (error) => error.status === 409);
+  await assert.rejects(updateSlot(ids.offering, ids.slot, ids.term, { maximumCapacity: 0 }, { csrfToken: 'test-token' }), (error) => error.status === 409);
 });
 
 test('canonical repository uses conditional snapshot and filtered single-slot updates with validators', async (t) => {
@@ -262,4 +262,21 @@ for (const state of ['DRAFT', 'READY_FOR_STUDENT_REVIEW', 'PROCESSED']) test(`ca
   await assert.rejects(createCourseOfferingsService().updateOffering({ offeringId: ids.offering, termId: ids.term, patch: { isPublished: false } }),
     (error) => error.status === 409 && error.code === 'OFFERING_IN_USE');
   assert.equal(reads, 1);
+});
+
+test('Course Offerings update responses agree with subsequent independent detail reloads', async (t) => {
+  const readProtections = [(req, res, next) => req.headers['x-test-actor'] === 'administrator'
+    ? next() : res.status(401).json({ error: { code: 'UNAUTHENTICATED', message: 'Authentication required.' } })];
+  const { url, store } = await fixture(t, { readProtections });
+  const native = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (path, options) => native(new URL(path, url), { ...options,
+    headers: { ...options.headers, 'x-test-actor': 'administrator', Origin: 'http://test.local' } }));
+  const changedOffering = await updateOffering(ids.offering, ids.term, { eligibleGroups: [{ major: 'DMET', semester: 5 }] }, { csrfToken: 'test-token' });
+  assert.deepEqual(await getOffering(ids.offering, ids.term), changedOffering);
+  const changedSlot = await updateSlot(ids.offering, ids.slot, ids.term, { maximumCapacity: 50, room: 'D1' }, { csrfToken: 'test-token' });
+  const reloaded = await getOffering(ids.offering, ids.term);
+  assert.deepEqual(reloaded, changedSlot);
+  assert.deepEqual(reloaded.data.eligibleGroups, changedOffering.data.eligibleGroups);
+  assert.equal(reloaded.data.slots[0].remainingCapacity, 43);
+  assert.equal(store.writes, 2);
 });

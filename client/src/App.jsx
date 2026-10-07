@@ -8,7 +8,7 @@ function HomePage() {
       <h1 className="text-3xl font-semibold tracking-tight">
         University Scheduling System
       </h1>
-      <Link to="/admin/course-offerings" className="mt-4 inline-block underline">Test Requirement 22: create course offering</Link>
+      <Link to="/admin/course-offerings" className="mt-4 inline-block underline">Create course offering</Link>
       <Link to="/admin/course-offerings/view" className="mt-4 block underline">View course offerings</Link>
     </main>
   );

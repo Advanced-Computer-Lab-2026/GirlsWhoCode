@@ -96,3 +96,13 @@ fail-closed integration boundary. Shared authentication/CSRF/client wiring, live
 integration verification and merge remain team delivery dependencies; local test
 results do not establish integrated course-level Done. Yasmin still coordinates
 cross-process timetable/reference write protection with the scheduling owners.
+
+## Current frontend handoff — 7 October 2026
+
+The [Req22/23/25 frontend compliance follow-up](course-offerings-frontend-compliance.md)
+supersedes the temporary frontend/adapter descriptions above. Resource calls now
+live in client/src/api/courseOfferingsApi.js; the three DemoApi files are removed.
+Shared http.js/auth/role-layout and form-library integration remain unavailable
+and explicitly blocked pending Yasmin's shared handoff. Backend behavior and
+canonical data conventions are unchanged. See the follow-up for current UI
+behavior, safe verification results and remaining compliance gaps.

@@ -66,3 +66,13 @@ Run `node --test server/test/courseOfferingCreate.test.js server/test/courseOffe
 Tests use injected repositories and localhost HTTP; they neither connect to MongoDB nor mutate shared data. Each read fixture asserts zero writes and unchanged offering data. Tests cover all required offering/slot fields, visibility, term isolation, list/detail errors, pagination, security, response envelopes, and temporary adapter behavior. Requirement 22 tests remain regression coverage.
 
 Live MongoDB and authenticated browser E2E verification are separate integration checks. Missing shared auth/client and the previously reported MongoDB DNS issue are not bypassed here. No database connection/index initialization is run by these tests.
+
+## Current frontend handoff — 7 October 2026
+
+The [Req22/23/25 frontend compliance follow-up](course-offerings-frontend-compliance.md)
+supersedes the temporary frontend/adapter descriptions above. Resource calls now
+live in client/src/api/courseOfferingsApi.js; the three DemoApi files are removed.
+Shared http.js/auth/role-layout and form-library integration remain unavailable
+and explicitly blocked pending Yasmin's shared handoff. Backend behavior and
+canonical data conventions are unchanged. See the follow-up for current UI
+behavior, safe verification results and remaining compliance gaps.

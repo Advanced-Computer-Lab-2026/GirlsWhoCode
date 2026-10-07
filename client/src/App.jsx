@@ -9,6 +9,8 @@ import { AdvisingDirectoryPage } from './pages/AdvisingDirectoryPage.jsx';
 import { AdminAcademicTermsPage } from './pages/AdminAcademicTermsPage.jsx';
 import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
 
+import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
+
 function HomePage() {
   return <Login />;
 }
@@ -31,6 +33,9 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
+        <Route path="/student/academic-records" element={<AcademicRecordsPage />} />
+        <Route path="/coordinator/students/:studentId/academic-records" element={<AcademicRecordsPage />} />
+        <Route path="/advisor/students/:studentId/academic-records" element={<AcademicRecordsPage />} />
         <Route path="/advisor/students" element={<AdvisingDirectoryPage />} />
         <Route
           path="/advisor/students/:studentId"

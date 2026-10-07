@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { downloadTranscript } from '../../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -84,7 +86,23 @@ function YearPicker({ availableYears, selectedYear, onSelect }) {
 //   loading         – bool
 //   error           – bool
 //   onRetry         – fn
-export function Transcript({ availableYears, selectedYear, onSelectYear, transcript, loading, error, onRetry }) {
+export function Transcript({ studentId, availableYears, selectedYear, onSelectYear, transcript, loading, error, onRetry }) {
+    const [download, setDownload] = useState({ pending: false, error: null });
+    async function savePdf() {
+        setDownload({ pending: true, error: null });
+        try {
+            const blob = await downloadTranscript(studentId, transcript.academicYear);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `transcript-${transcript.studentNumber}-${transcript.academicYear.replace('/', '-')}.pdf`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setDownload({ pending: false, error: null });
+        } catch (error) {
+            setDownload({ pending: false, error: error.response?.data?.error?.message || 'Unable to download transcript. Try again.' });
+        }
+    }
     const hasResults = transcript?.results &&
         Object.values(transcript.results).some((bucket) => bucket.length > 0);
 
@@ -109,6 +127,8 @@ export function Transcript({ availableYears, selectedYear, onSelectYear, transcr
 
             {!loading && !error && transcript && (
                 <>
+                    {studentId && <Button type="button" disabled={download.pending} onClick={savePdf}>{download.pending ? 'Preparing PDF…' : 'Download PDF'}</Button>}
+                    {download.error && <p role="alert">{download.error}</p>}
                     {!hasResults ? (
                         <p className="text-sm text-muted-foreground">No records found for {transcript.academicYear}.</p>
                     ) : (

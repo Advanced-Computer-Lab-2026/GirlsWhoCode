@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import { User } from '../../models/User.js';
+import { Student } from '../../models/Student.js';
+import { requireAcademicReader } from '../../middleware/requireAcademicReader.js';
+import { validateRequest } from '../../middleware/validateRequest.js';
+import { academicHistorySchema, transcriptSchema } from '../../validation/advisingDirectorySchemas.js';
+import { attendedYears, registeredCourses } from './academicRecords.js';
+import { transcriptPdf } from './transcriptPdf.js';
+import { readAcademicHistory } from './readAcademicHistory.js';
+import { Course } from '../../models/Course.js';
+import { AcademicTerm } from '../../models/AcademicTerm.js';
+import { Schedule } from '../../models/Schedule.js';
+
+test('academic routes enforce database identity, active membership and self ownership', async (t) => {
+    const studentId = '111111111111111111111111';
+    let user = { _id: '222222222222222222222222', role: 'STUDENT', accountStatus: 'ACTIVE' };
+    let student = { _id: studentId, studentType: 'ADVISING' };
+    const query = (get) => ({ select: () => ({ lean: async () => get() }) });
+    t.mock.method(User, 'findById', () => query(() => user));
+    t.mock.method(Student, 'findOne', () => query(() => student));
+    const app = express();
+    app.use((req, _res, next) => { req.session = { userId: user?._id, role: 'COORDINATOR' }; next(); });
+    app.get('/:studentId', validateRequest(academicHistorySchema), requireAcademicReader, (req, res) => res.json(req.validated.params));
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const read = (id) => fetch(`http://127.0.0.1:${server.address().port}/${id}`);
+    assert.equal((await read(studentId)).status, 200);
+    assert.deepEqual(await (await read('me')).json(), { studentId });
+    assert.equal((await read('333333333333333333333333')).status, 403);
+    student.studentType = 'NORMAL';
+    assert.equal((await read(studentId)).status, 403);
+    user.role = 'ADMINISTRATOR';
+    assert.equal((await read(studentId)).status, 403);
+    user.role = 'COORDINATOR';
+    assert.equal((await read(studentId)).status, 200);
+    user.role = 'ADVISOR';
+    assert.equal((await read(studentId)).status, 403);
+    user.advisorMembership = { isActive: true };
+    assert.equal((await read(studentId)).status, 200);
+    user.accountStatus = 'INACTIVE';
+    assert.equal((await read(studentId)).status, 401);
+    user = null;
+    assert.equal((await read(studentId)).status, 401);
+    assert.equal((await read('bad')).status, 400);
+});
+
+test('year options include failed and unattended attempts without duplicates', () => {
+    assert.deepEqual(attendedYears([
+        { status: 'failed', academicTermId: { academicYear: '2025/2026' } },
+        { status: 'unattended', academicTermId: { academicYear: '2024/2025' } },
+        { status: 'completed', academicTermId: { academicYear: '2025/2026' } },
+    ]), ['2024/2025', '2025/2026']);
+    assert.deepEqual(attendedYears(), []);
+    for (const academicYear of ['2025/2027', 'bad', ['2025/2026']]) {
+        assert.equal(transcriptSchema.safeParse({ body: {}, params: { studentId: 'me' }, query: { academicYear } }).success, false);
+    }
+});
+
+test('registered courses exclude drafts and other terms, deduplicate offerings and retain zero credits', () => {
+    const assignment = { courseOfferingId: { academicTermId: 'term', courseId: { _id: 'course', courseCode: 'CS1', name: 'Course', creditHours: 0 } } };
+    assert.deepEqual(registeredCourses({ state: 'DRAFT', courseAssignments: [assignment] }, 'term'), []);
+    assert.deepEqual(registeredCourses({ state: 'READY_FOR_STUDENT_REVIEW', courseAssignments: [assignment] }, 'term'), []);
+    const result = registeredCourses({ state: 'PROCESSED', courseAssignments: [assignment, assignment] }, 'term');
+    assert.equal(result.length, 1);
+    assert.equal(result[0].creditHours, 0);
+    assert.throws(() => registeredCourses({ state: 'PROCESSED', courseAssignments: [assignment] }, 'other'), { code: 'ACADEMIC_DATA_INCOMPLETE' });
+});
+
+test('PDF renderer produces a multipage PDF for a long transcript', async () => {
+    const pdf = await transcriptPdf({ fullName: 'Test Student', studentNumber: '01-01234', academicYear: '2025/2026', results: { WINTER: Array.from({ length: 90 }, (_, index) => ({ courseCode: `CS${index}`, name: 'Long course title for pagination verification', grade: 'A', status: 'completed', creditHours: 3 })) } });
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    assert.ok((pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length > 1);
+});
+
+test('readAcademicHistory reads current courses from a processed schedule fixture and handles term selection', async (t) => {
+    const studentId = '111111111111111111111111';
+    const termId = '444444444444444444444444';
+    const courseId = '555555555555555555555555';
+
+    const mockStudent = {
+        _id: studentId,
+        studentNumber: '64-12345',
+        studentType: 'ADVISING',
+        major: 'CS',
+        faculty: 'MET',
+        currentSemester: 5,
+        gpa: 2.1,
+        completedHours: 60,
+        academicStanding: 'good_academic_standing',
+        userId: { _id: 'user1', fullName: 'Dimyana Student', gucEmail: 'dimyana@student.guc.edu.eg' },
+        assignedAdvisorId: { _id: 'advisor1', fullName: 'Dr Advisor', gucEmail: 'advisor@guc.edu.eg' },
+        courseRecords: [
+            {
+                status: 'completed',
+                grade: 'A',
+                attemptType: 'REGULAR',
+                courseId: { _id: courseId, courseCode: 'CSEN102', name: 'Intro CS', creditHours: 4, courseType: 'core' },
+                academicTermId: { _id: termId, academicYear: '2025/2026', season: 'WINTER' },
+            },
+        ],
+    };
+
+    const mockTerms = [{ _id: termId, academicYear: '2025/2026', season: 'WINTER' }];
+
+    const mockSchedule = {
+        studentId,
+        academicTermId: termId,
+        scheduleType: 'ADVISING',
+        state: 'PROCESSED',
+        courseAssignments: [
+            {
+                courseOfferingId: {
+                    academicTermId: termId,
+                    courseId: { _id: 'c2', courseCode: 'CSEN202', name: 'Intro Prog', creditHours: 4, courseType: 'core' },
+                },
+            },
+        ],
+    };
+
+    const chainable = (result) => ({
+        select: () => chainable(result),
+        populate: () => chainable(result),
+        sort: () => chainable(result),
+        lean: async () => result,
+    });
+
+    t.mock.method(Student, 'findOne', () => chainable(mockStudent));
+    t.mock.method(AcademicTerm, 'find', () => chainable(mockTerms));
+    t.mock.method(Schedule, 'findOne', () => chainable(mockSchedule));
+    t.mock.method(Course, 'find', () => chainable([]));
+
+    // When termId is provided, current courses are populated from the processed schedule
+    const historyWithTerm = await readAcademicHistory(studentId, termId);
+    assert.equal(historyWithTerm.studentNumber, '64-12345');
+    assert.equal(historyWithTerm.completedCourses.length, 1);
+    assert.equal(historyWithTerm.completedCourses[0].courseCode, 'CSEN102');
+    assert.equal(historyWithTerm.currentCourses.length, 1);
+    assert.equal(historyWithTerm.currentCourses[0].courseCode, 'CSEN202');
+    assert.equal(historyWithTerm.currentCourses[0].name, 'Intro Prog');
+    assert.equal(historyWithTerm.currentCoursesNote, null);
+
+    // When no termId is provided, current courses is empty and a prompt note is provided
+    const historyNoTerm = await readAcademicHistory(studentId, null);
+    assert.equal(historyNoTerm.currentCourses.length, 0);
+    assert.equal(historyNoTerm.currentCoursesNote, 'Select a term to view registered courses.');
+});

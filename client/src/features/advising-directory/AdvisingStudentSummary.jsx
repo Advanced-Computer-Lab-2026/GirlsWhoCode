@@ -71,6 +71,8 @@ export function AdvisingStudentSummary({
             {/* ── Transcript (req 55) ── */}
             {student && transcriptProps && (
                 <Transcript
+                    key={`${student.id}-${transcriptProps.selectedYear}`}
+                    studentId={student.id}
                     availableYears={transcriptProps.availableYears}
                     selectedYear={transcriptProps.selectedYear}
                     onSelectYear={transcriptProps.onSelectYear}

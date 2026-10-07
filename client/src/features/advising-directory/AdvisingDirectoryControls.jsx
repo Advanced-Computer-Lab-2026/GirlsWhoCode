@@ -6,6 +6,7 @@ const filterFields = [
     ['major', 'Major'],
     ['advisingReason', 'Advising reason'],
     ['workflowStatus', 'Schedule status'],
+    ['pendingRequestType', 'Pending request'],
 ];
 const controlClass = 'w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 

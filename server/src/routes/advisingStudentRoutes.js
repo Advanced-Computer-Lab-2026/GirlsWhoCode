@@ -19,14 +19,18 @@ import {
     getTranscript,
 } from '../controllers/advisingDirectoryController.js';
 
+import { requireAcademicReader } from '../middleware/requireAcademicReader.js';
+import { downloadTranscript } from '../controllers/transcriptPdfController.js';
+
 const router = Router();
 
 router.get('/', requireAdvisingReader, validateRequest(directoryListSchema), listAdvisingStudents);
 router.get('/filter-options', requireAdvisingReader, validateRequest(directoryOptionsSchema), getDirectoryOptions);
 
 // Specific sub-resource routes must come before /:studentId to avoid shadowing
-router.get('/:studentId/academic-history', requireAdvisingReader, validateRequest(academicHistorySchema), getAcademicHistory);
-router.get('/:studentId/transcript', requireAdvisingReader, validateRequest(transcriptSchema), getTranscript);
+router.get('/:studentId/academic-history', validateRequest(academicHistorySchema), requireAcademicReader, getAcademicHistory);
+router.get('/:studentId/transcript/pdf', validateRequest(transcriptSchema), requireAcademicReader, downloadTranscript);
+router.get('/:studentId/transcript', validateRequest(transcriptSchema), requireAcademicReader, getTranscript);
 router.get('/:studentId', requireAdvisingReader, validateRequest(directoryDetailsSchema), getAdvisingStudent);
 
 router.patch(

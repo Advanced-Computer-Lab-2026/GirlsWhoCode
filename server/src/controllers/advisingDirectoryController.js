@@ -27,10 +27,13 @@ export async function getDirectoryOptions(_req, res, next) {
 
 export async function getAcademicHistory(req, res, next) {
     try {
-        const history = await readAcademicHistory(req.validated.params.studentId);
+        const history = await readAcademicHistory(req.validated.params.studentId, req.validated.query.termId);
         if (!history) return res.status(404).json({ error: { code: 'STUDENT_NOT_FOUND', message: 'Advising student not found.' } });
         res.json({ data: history });
-    } catch (error) { next(error); }
+    } catch (error) {
+        if (['INVALID_TERM', 'INVALID_ACADEMIC_YEAR', 'ACADEMIC_DATA_INCOMPLETE'].includes(error.code)) return res.status(error.status).json({ error: { code: error.code, message: error.message } });
+        next(error);
+    }
 }
 
 export async function getTranscript(req, res, next) {
@@ -40,5 +43,8 @@ export async function getTranscript(req, res, next) {
         const transcript = await readTranscript(studentId, academicYear);
         if (!transcript) return res.status(404).json({ error: { code: 'STUDENT_NOT_FOUND', message: 'Advising student not found.' } });
         res.json({ data: transcript });
-    } catch (error) { next(error); }
+    } catch (error) {
+        if (['INVALID_TERM', 'INVALID_ACADEMIC_YEAR', 'ACADEMIC_DATA_INCOMPLETE'].includes(error.code)) return res.status(error.status).json({ error: { code: error.code, message: error.message } });
+        next(error);
+    }
 }

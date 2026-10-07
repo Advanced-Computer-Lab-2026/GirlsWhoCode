@@ -29,7 +29,7 @@ export function AdvisingDirectoryPage() {
     const navigate = useNavigate();
     const [draft, setDraft] = useState(null);
     const [retry, setRetry] = useState(0);
-    // Transcript year selection — local to the detail view
+    // Transcript year selection â€” local to the detail view
     const [selectedYear, setSelectedYear] = useState(null);
 
     const criteria = createDirectoryState().criteria;
@@ -78,16 +78,11 @@ export function AdvisingDirectoryPage() {
 
     // Collect available years from the history response so the year picker
     // is populated as soon as history loads, before a year is selected.
-    const availableYears = history.status === 'success'
-        ? (transcript.status === 'success'
-            ? transcript.value.data.availableYears
-            : deriveAvailableYearsFromHistory(history.value?.data))
-        : transcript.status === 'success'
-            ? transcript.value.data.availableYears
-            : [];
+    const availableYears = history.value?.data?.availableYears ?? [];
 
     return (
         <main className="mx-auto max-w-7xl space-y-5 p-4 text-foreground sm:p-8">
+            {studentId && <Link className="block underline" to={`/advisor/students/${studentId}/academic-records`}>Open academic records and term selection</Link>}
             <Link to="/login" className="text-sm underline">Back to sign in</Link>
             {authError ? (
                 <div role="alert" className="space-y-3">
@@ -105,9 +100,6 @@ export function AdvisingDirectoryPage() {
                             <Button type="button" onClick={refresh}>Retry</Button>
                         </div>
                     )}
-                    {!studentId && (
-                        <p className="text-sm text-muted-foreground">Pending-request filtering is not available yet.</p>
-                    )}
                     <AdvisingDirectory
                         state={state}
                         dispatch={dispatch}
@@ -116,6 +108,7 @@ export function AdvisingDirectoryPage() {
                             major: options.value.data.majors,
                             advisingReason: options.value.data.advisingReasons,
                             workflowStatus: options.value.data.scheduleStatuses,
+                            pendingRequestType: options.value.data.pendingRequestTypes,
                         } : {}}
                         results={{
                             status: list.status,
@@ -149,15 +142,4 @@ export function AdvisingDirectoryPage() {
             )}
         </main>
     );
-}
-
-// Extract available academic years from course records in the history payload
-// so the transcript year picker can be shown before a year is explicitly loaded.
-function deriveAvailableYearsFromHistory(historyData) {
-    if (!historyData) return [];
-    const years = new Set();
-    for (const course of historyData.completedCourses ?? []) {
-        if (course.term?.academicYear) years.add(course.term.academicYear);
-    }
-    return [...years].sort();
 }

@@ -14,6 +14,10 @@ import {
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
 } from "../controllers/studentScheduleController.js";
+
+
+const router = Router();
+
 // TODO: Add shared authentication + student ownership authorization
 // when the approved auth middleware is available.
 // TODO: Add authentication and student-ownership checks to Req 32/33 routes.

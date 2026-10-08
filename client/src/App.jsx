@@ -11,6 +11,7 @@ import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
+import StudentManagementPage from './pages/StudentManagementPage.jsx';
 
 function HomePage() {
   return <Login />;
@@ -74,6 +75,15 @@ export default function App() {
       />
 
         <Route path="*" element={<NotFoundPage />} />
+        <Route
+          path="/admin/students"
+          element={<StudentManagementPage />}
+        />
+
+        <Route
+          path="/coordinator/students"
+          element={<StudentManagementPage />}
+        />
       </Routes>
     </BrowserRouter>
   );

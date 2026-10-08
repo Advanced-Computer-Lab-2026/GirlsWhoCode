@@ -103,3 +103,11 @@ export const studentDetailsSchema = z
         query: empty,
     })
     .strict();
+
+export const studentDirectoryOptionsSchema = z
+    .object({
+        body: empty,
+        params: empty,
+        query: empty,
+    })
+    .strict();

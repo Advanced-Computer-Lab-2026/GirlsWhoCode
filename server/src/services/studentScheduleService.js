@@ -2,7 +2,7 @@ import { Schedule } from "../models/Schedule.js";
 import { Student } from "../models/Student.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Course } from "../models/Course.js";
-
+import { isScheduleVisibleToStudent } from "./studentFeaturePolicy.js";
 async function getStudentVisibleSchedule(studentId, academicTermId) {
   const student = await Student.findById(studentId);
 
@@ -23,23 +23,7 @@ async function getStudentVisibleSchedule(studentId, academicTermId) {
     throw error;
   }
 
-  if (
-    student.studentType === "NORMAL" &&
-    schedule.state !== "PROCESSED"
-  ) {
-    const error = new Error(
-      "The student's schedule is not available yet.",
-    );
-    error.code = "SCHEDULE_NOT_VISIBLE";
-    throw error;
-  }
-
-  if (
-    student.studentType === "ADVISING" &&
-    !["READY_FOR_STUDENT_REVIEW", "PROCESSED"].includes(
-      schedule.state,
-    )
-  ) {
+  if (!isScheduleVisibleToStudent(student.studentType, schedule)) {
     const error = new Error(
       "The student's schedule is not available yet.",
     );

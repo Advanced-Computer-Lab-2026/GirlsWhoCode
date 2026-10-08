@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { validateRequest } from "../middleware/validateRequest.js";
-
+import {
+  requireFeatureUser,
+  requireFeatureActors,
+} from "../middleware/requireFeatureUser.js";
 import {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
@@ -21,6 +24,19 @@ router.get(
   "/:studentId/registered-courses",
   validateRequest(getRegisteredCoursesSchema),
   getRegisteredCoursesController,
+);
+router.get(
+  "/:studentId/schedule",
+  requireFeatureUser,
+  requireFeatureActors(
+    "normal_student",
+    "advising_student",
+    "advisor",
+    "coordinator",
+    "administrator",
+  ),
+  validateRequest(getStudentScheduleSchema),
+  getStudentScheduleController,
 );
 
 // Req 33: view assigned lecture/tutorial/lab details for one registered course

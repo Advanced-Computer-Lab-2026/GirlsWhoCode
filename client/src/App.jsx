@@ -24,6 +24,9 @@ import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
 import MandatoryCourseCandidatesPage from './pages/MandatoryCourseCandidatesPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 
+import { StudentPreferencesPage } from './pages/StudentPreferencesPage.jsx';
+import { StaffStudentSchedulingPage } from './pages/StaffStudentSchedulingPage.jsx';
+
 import AppLayout from './layouts/AppLayout.jsx';
 import AdminRoute from './components/AdminRoute.jsx';
 
@@ -75,6 +78,12 @@ export default function App() {
               element={<StudentWalletPage />}
             />
 
+            {/* Requirement 57: Advising Student preferences */}
+            <Route
+              path="/student/scheduling-preferences"
+              element={<StudentPreferencesPage />}
+            />
+
             {/* Advisor and Coordinator academic records */}
             <Route
               path="/advisor/students/:studentId/academic-records"
@@ -85,7 +94,7 @@ export default function App() {
               element={<AcademicRecordsPage />}
             />
 
-            {/* Advisor, Coordinator and Administrator schedules */}
+            {/* Existing student schedule routes */}
             <Route
               path="/advisor/students/:studentId/schedule"
               element={<StudentSchedulePage />}
@@ -97,6 +106,16 @@ export default function App() {
             <Route
               path="/admin/students/:studentId/schedule"
               element={<StudentSchedulePage />}
+            />
+
+            {/* Requirement 58: staff scheduling review */}
+            <Route
+              path="/advisor/students/:studentId/scheduling-review"
+              element={<StaffStudentSchedulingPage />}
+            />
+            <Route
+              path="/coordinator/students/:studentId/scheduling-review"
+              element={<StaffStudentSchedulingPage />}
             />
 
             {/* Advisor routes */}
@@ -133,7 +152,7 @@ export default function App() {
               element={<AssignAdvisorPage />}
             />
 
-            {/* Administrator-only course and academic-term management */}
+            {/* Administrator-only management */}
             <Route element={<AdminRoute />}>
               <Route
                 path="/admin/academic-terms"

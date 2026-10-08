@@ -582,36 +582,68 @@ async function seed() {
     const currentTermId = termMap.get('2025/2026|SPRING');
     if (currentTermId) {
         const currentCourseCodes = ['CSEN501', 'CSEN502', 'CSEN503', 'CSEN605', 'MATH501', 'DMET501', 'DMET502'];
-        const offeringMap = new Map();
-        for (const code of currentCourseCodes) {
-            const courseId = courseMap.get(code);
-            if (!courseId) continue;
-            const slotId = new mongoose.Types.ObjectId();
-            const offering = await CourseOffering.findOneAndUpdate(
-                { courseId, academicTermId: currentTermId },
-                {
-                    $set: {
-                        isPublished: true,
-                        slots: [
-                            {
-                                _id: slotId,
-                                type: 'LECTURE',
-                                groupNumber: 1,
-                                day: 1,
-                                startTime: '08:30',
-                                endTime: '10:00',
-                                room: 'C3.201',
-                                maximumCapacity: 35,
-                                assignedStudentCount: 5,
-                            },
-                        ],
-                    },
-                },
-                { upsert: true, new: true }
-            );
-            offeringMap.set(code, offering);
-        }
+       const offeringMap = new Map();
 
+const demoMeetingsByCourse = {
+    CSEN501: [
+        { type: 'LECTURE', day: 1, startTime: '08:30', endTime: '10:00' },
+        { type: 'TUTORIAL', day: 3, startTime: '10:30', endTime: '12:00' },
+    ],
+    CSEN502: [
+        { type: 'LECTURE', day: 2, startTime: '08:30', endTime: '10:00' },
+        { type: 'TUTORIAL', day: 4, startTime: '10:30', endTime: '12:00' },
+    ],
+    CSEN503: [
+        { type: 'LECTURE', day: 3, startTime: '12:30', endTime: '14:00' },
+        { type: 'TUTORIAL', day: 5, startTime: '08:30', endTime: '10:00' },
+        { type: 'LAB', day: 6, startTime: '10:30', endTime: '12:00' },
+    ],
+    CSEN605: [
+        { type: 'LECTURE', day: 4, startTime: '08:30', endTime: '10:00' },
+        { type: 'TUTORIAL', day: 6, startTime: '12:30', endTime: '14:00' },
+        { type: 'LAB', day: 1, startTime: '14:30', endTime: '16:00' },
+    ],
+    MATH501: [
+        { type: 'LECTURE', day: 5, startTime: '12:30', endTime: '14:00' },
+        { type: 'TUTORIAL', day: 2, startTime: '14:30', endTime: '16:00' },
+    ],
+    DMET501: [
+        { type: 'LECTURE', day: 6, startTime: '14:30', endTime: '16:00' },
+        { type: 'LAB', day: 2, startTime: '12:30', endTime: '14:00' },
+    ],
+    DMET502: [
+        { type: 'LECTURE', day: 1, startTime: '10:30', endTime: '12:00' },
+        { type: 'TUTORIAL', day: 3, startTime: '14:30', endTime: '16:00' },
+        { type: 'LAB', day: 5, startTime: '10:30', endTime: '12:00' },
+    ],
+};
+
+for (const code of currentCourseCodes) {
+    const courseId = courseMap.get(code);
+    if (!courseId) continue;
+
+    const slots = (demoMeetingsByCourse[code] ?? []).map((meeting, index) => ({
+        _id: new mongoose.Types.ObjectId(),
+        ...meeting,
+        groupNumber: 1,
+        room: `C3.${201 + index}`,
+        maximumCapacity: 35,
+        assignedStudentCount: 5,
+    }));
+
+    const offering = await CourseOffering.findOneAndUpdate(
+        { courseId, academicTermId: currentTermId },
+        {
+            $set: {
+                isPublished: true,
+                slots,
+            },
+        },
+        { upsert: true, new: true },
+    );
+
+    offeringMap.set(code, offering);
+}
         // Processed schedules for Layla (64-10001) and Youssef (64-10004)
         const layla = await Student.findOne({ studentNumber: '64-10001' });
         if (layla) {
@@ -627,7 +659,9 @@ async function seed() {
                         version: 1,
                         courseAssignments: laylaOfferings.map((offering) => ({
                             courseOfferingId: offering._id,
-                            assignedSlotIds: [offering.slots[0]._id],
+                   assignedSlotIds: offering.slots
+    .filter((slot) => slot.groupNumber === 1)
+    .map((slot) => slot._id),
                             selectionType: 'MANDATORY',
                         })),
                     },
@@ -651,7 +685,9 @@ async function seed() {
                         version: 1,
                         courseAssignments: youssefOfferings.map((offering) => ({
                             courseOfferingId: offering._id,
-                            assignedSlotIds: [offering.slots[0]._id],
+                            assignedSlotIds: offering.slots
+    .filter((slot) => slot.groupNumber === 1)
+    .map((slot) => slot._id),
                             selectionType: 'MANDATORY',
                         })),
                     },

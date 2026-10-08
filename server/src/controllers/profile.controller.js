@@ -25,6 +25,7 @@ export const getMe = async (req, res, next) => {
                 .lean();
 
             if (student) {
+                profile.studentId = String(student._id);
                 profile.studentNumber = student.studentNumber;
                 profile.studentType = student.studentType;
                 profile.major = student.major;

@@ -1,4 +1,7 @@
-import { updateCourseOfferingPublication } from "../services/courseOfferingService.js";
+import {
+  updateCourseOfferingPublication,
+  listCourseOfferingsByTerm,
+} from "../services/courseOfferingService.js";
 
 export async function updateCourseOfferingPublicationController(
   req,
@@ -33,6 +36,28 @@ export async function updateCourseOfferingPublicationController(
       });
     }
 
+    next(error);
+  }
+}
+export async function listCourseOfferingsController(
+  req,
+  res,
+  next,
+) {
+  try {
+    const { termId, page, pageSize } = req.validated.query;
+
+    const result = await listCourseOfferingsByTerm(
+      termId,
+      page,
+      pageSize,
+    );
+
+    return res.status(200).json({
+      data: result.offerings,
+      meta: result.meta,
+    });
+  } catch (error) {
     next(error);
   }
 }

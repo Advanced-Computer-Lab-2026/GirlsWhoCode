@@ -18,7 +18,13 @@ import {
     validateRequest,
 } from '../middleware/validateRequest.js';
 
+import { isAuthenticated } from '../middleware/isAuthenticated.js';
+import { requireAdministrator } from '../middleware/requireAdministrator.js';
+
 const router = Router();
+
+// Only authenticated administrators can access academic-term management.
+router.use(isAuthenticated, requireAdministrator);
 
 // Requirement 16 - create academic term
 router.post(

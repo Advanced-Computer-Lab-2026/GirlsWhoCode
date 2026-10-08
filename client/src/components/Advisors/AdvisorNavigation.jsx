@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/context/AuthContext';
 import {
   UserPlus,
   UserMinus,
@@ -10,6 +11,8 @@ import {
 
 export function AdvisorNavigation() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isCoordinator = user?.role === 'COORDINATOR';
 
   const getLinkClassName = ({ isActive }) =>
     `inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
@@ -34,29 +37,33 @@ export function AdvisorNavigation() {
       aria-label="Advisor navigation"
     >
       <div className="flex flex-wrap gap-3">
-        <NavLink
-          to="/coordinator/advisors/add"
-          className={getLinkClassName}
-        >
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
-          Add Advisor
-        </NavLink>
+        {isCoordinator && (
+          <>
+            <NavLink
+              to="/coordinator/advisors/add"
+              className={getLinkClassName}
+            >
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              Add Advisor
+            </NavLink>
 
-        <NavLink
-          to="/coordinator/advisors/remove"
-          className={getLinkClassName}
-        >
-          <UserMinus className="h-4 w-4" aria-hidden="true" />
-          Remove Advisor
-        </NavLink>
+            <NavLink
+              to="/coordinator/advisors/remove"
+              className={getLinkClassName}
+            >
+              <UserMinus className="h-4 w-4" aria-hidden="true" />
+              Remove Advisor
+            </NavLink>
 
-        <NavLink
-          to="/coordinator/advisors/assign"
-          className={getLinkClassName}
-        >
-          <UserRoundCog className="h-4 w-4" aria-hidden="true" />
-          Assign / Reassign Advisor
-        </NavLink>
+            <NavLink
+              to="/coordinator/advisors/assign"
+              className={getLinkClassName}
+            >
+              <UserRoundCog className="h-4 w-4" aria-hidden="true" />
+              Assign / Reassign Advisor
+            </NavLink>
+          </>
+        )}
 
         <NavLink
           to="/profile"

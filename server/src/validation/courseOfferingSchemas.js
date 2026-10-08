@@ -24,5 +24,33 @@ const updatePublicationSchema = z
       .strict(),
   })
   .strict();
+const listCourseOfferingsSchema = z
+  .object({
+    params: z.object({}).strict(),
 
-export { updatePublicationSchema };
+    query: z
+      .object({
+        termId: objectIdSchema,
+
+        page: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .default(1),
+
+        pageSize: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .default(20),
+      })
+      .strict(),
+
+    body: z.object({}).strict(),
+  })
+  .strict();
+export {
+  updatePublicationSchema,
+  listCourseOfferingsSchema,
+};

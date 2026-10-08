@@ -23,6 +23,7 @@ import {
 
 import { requireAcademicReader } from '../middleware/requireAcademicReader.js';
 import { downloadTranscript } from '../controllers/transcriptPdfController.js';
+import { requireFeatureUser, requireFeatureActors } from '../middleware/requireFeatureUser.js';
 
 const router = Router();
 
@@ -37,14 +38,16 @@ router.get('/:studentId', requireAdvisingReader, validateRequest(directoryDetail
 
 router.patch(
     "/advisor",
-    // TODO: Add shared Coordinator auth middleware once implemented.
+    requireFeatureUser,
+    requireFeatureActors('coordinator'),
     validateRequest(assignAdvisorSchema),
     assignAdvisor,
 );
 
 router.get(
   '/me/advisor',
-  // TODO: Add requireActor('advising_student') when Gina's auth middleware is ready.
+  requireFeatureUser,
+  requireFeatureActors('advising_student'),
   validateRequest(getMyAssignedAdvisorSchema),
   getMyAssignedAdvisor,
 );

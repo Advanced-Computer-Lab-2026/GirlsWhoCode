@@ -1,18 +1,31 @@
+
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+
+import { StudentWalletPage } from './pages/StudentWalletPage.jsx';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+
 import { AddAdvisorPage } from './pages/AddAdvisorPage.jsx';
 import { RemoveAdvisorPage } from './pages/RemoveAdvisorPage.jsx';
 import { AssignAdvisorPage } from './pages/AssignAdvisorPage.jsx';
 import { AdvisingDirectoryPage } from './pages/AdvisingDirectoryPage.jsx';
+
 import { AdminAcademicTermsPage } from './pages/AdminAcademicTermsPage.jsx';
 import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
+
 import ProfilePage from './pages/ProfilePage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
-import { AuthProvider } from './context/AuthContext';
+
+import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
+import MandatoryCourseCandidatesPage from './pages/MandatoryCourseCandidatesPage.jsx';
+import NotificationsPage from './pages/NotificationsPage.jsx';
+
+import AppLayout from './layouts/AppLayout.jsx';
+import AdminRoute from './components/AdminRoute.jsx';
 
 function HomePage() {
   return <Login />;
@@ -21,7 +34,9 @@ function HomePage() {
 function NotFoundPage() {
   return (
     <main className="min-h-screen bg-background px-8 py-12 text-foreground">
-      <h1 className="text-3xl font-semibold tracking-tight">Page not found</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        Page not found
+      </h1>
     </main>
   );
 }
@@ -31,75 +46,118 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
+          {/* Public routes */}
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<Login />} />
-
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
-          <Route
-            path="/student/academic-records"
-            element={<AcademicRecordsPage />}
-          />
-          <Route
-            path="/coordinator/students/:studentId/academic-records"
-            element={<AcademicRecordsPage />}
-          />
-          <Route
-            path="/advisor/students/:studentId/academic-records"
-            element={<AcademicRecordsPage />}
-          />
-          <Route
-            path="/advisor/students"
-            element={<AdvisingDirectoryPage />}
-          />
-          <Route
-            path="/advisor/students/:studentId"
-            element={<AdvisingDirectoryPage />}
-          />
+          {/* Shared application layout */}
+          <Route element={<AppLayout />}>
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
 
-          <Route
-            path="/coordinator/advisors/add"
-            element={<AddAdvisorPage />}
-          />
+            {/* Student routes */}
+            <Route
+              path="/student/academic-records"
+              element={<AcademicRecordsPage />}
+            />
+            <Route
+              path="/student/my-assigned-advisor"
+              element={<MyAssignedAdvisorPage />}
+            />
+            <Route
+              path="/student/schedule"
+              element={<StudentSchedulePage />}
+            />
+            <Route
+              path="/student/wallet"
+              element={<StudentWalletPage />}
+            />
 
-          <Route
-            path="/coordinator/advisors/remove"
-            element={<RemoveAdvisorPage />}
-          />
+            {/* Advisor and Coordinator academic records */}
+            <Route
+              path="/advisor/students/:studentId/academic-records"
+              element={<AcademicRecordsPage />}
+            />
+            <Route
+              path="/coordinator/students/:studentId/academic-records"
+              element={<AcademicRecordsPage />}
+            />
 
-          <Route
-            path="/coordinator/advisors/assign"
-            element={<AssignAdvisorPage />}
-          />
+            {/* Advisor, Coordinator and Administrator schedules */}
+            <Route
+              path="/advisor/students/:studentId/schedule"
+              element={<StudentSchedulePage />}
+            />
+            <Route
+              path="/coordinator/students/:studentId/schedule"
+              element={<StudentSchedulePage />}
+            />
+            <Route
+              path="/admin/students/:studentId/schedule"
+              element={<StudentSchedulePage />}
+            />
 
-          <Route
-            path="/admin/academic-terms"
-            element={<AdminAcademicTermsPage />}
-          />
+            {/* Advisor routes */}
+            <Route
+              path="/advisor/students"
+              element={<AdvisingDirectoryPage />}
+            />
+            <Route
+              path="/advisor/students/:studentId"
+              element={<AdvisingDirectoryPage />}
+            />
+            <Route
+              path="/advisor/students/:studentId/mandatory-courses"
+              element={<MandatoryCourseCandidatesPage />}
+            />
 
-          <Route
-            path="/admin/courses"
-            element={<AdminCoursesPage />}
-          />
+            {/* Coordinator mandatory-course candidates */}
+            <Route
+              path="/coordinator/students/:studentId/mandatory-courses"
+              element={<MandatoryCourseCandidatesPage />}
+            />
 
-          <Route path="/profile" element={<ProfilePage />} />
+            {/* Coordinator advisor management */}
+            <Route
+              path="/coordinator/advisors/add"
+              element={<AddAdvisorPage />}
+            />
+            <Route
+              path="/coordinator/advisors/remove"
+              element={<RemoveAdvisorPage />}
+            />
+            <Route
+              path="/coordinator/advisors/assign"
+              element={<AssignAdvisorPage />}
+            />
 
-          <Route
-            path="/student/my-assigned-advisor"
-            element={<MyAssignedAdvisorPage />}
-          />
+            {/* Administrator-only course and academic-term management */}
+            <Route element={<AdminRoute />}>
+              <Route
+                path="/admin/academic-terms"
+                element={<AdminAcademicTermsPage />}
+              />
+              <Route
+                path="/admin/courses"
+                element={<AdminCoursesPage />}
+              />
+            </Route>
 
+            {/* Student management */}
+            <Route
+              path="/admin/students"
+              element={<StudentManagementPage />}
+            />
+            <Route
+              path="/coordinator/students"
+              element={<StudentManagementPage />}
+            />
+          </Route>
+
+          {/* Unmatched routes */}
           <Route path="*" element={<NotFoundPage />} />
-          <Route
-            path="/admin/students"
-            element={<StudentManagementPage />}
-          />
-
-          <Route
-            path="/coordinator/students"
-            element={<StudentManagementPage />}
-          />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

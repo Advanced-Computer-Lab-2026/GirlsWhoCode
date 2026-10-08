@@ -4,7 +4,7 @@ import { StudentDirectoryControls } from '../features/student-management/Student
 import { StudentDirectoryTable } from '../features/student-management/StudentDirectoryTable.jsx';
 import { StudentDetails } from '../features/student-management/StudentDetails.jsx';
 import { useStudentDirectory } from '../features/student-management/useStudentDirectory.js';
-
+import { useLocation } from 'react-router-dom';
 export default function StudentManagementPage() {
     const {
     criteria,
@@ -18,7 +18,7 @@ export default function StudentManagementPage() {
     updateCriterion,
     resetFilters,
 } = useStudentDirectory();
-
+    const location = useLocation();
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [detailsStatus, setDetailsStatus] = useState('idle');
     const [detailsError, setDetailsError] = useState('');
@@ -48,14 +48,21 @@ export default function StudentManagementPage() {
         setDetailsError('');
     }
 
-    if (selectedStudent) {
-        return (
-            <StudentDetails
-                student={selectedStudent}
-                onBack={handleBack}
-            />
-        );
-    }
+if (selectedStudent) {
+    return (
+        <StudentDetails
+            student={selectedStudent}
+            onBack={handleBack}
+            mandatoryCoursesPath={
+                location.pathname.startsWith('/coordinator/')
+                    ? `/coordinator/students/${encodeURIComponent(
+                          selectedStudent.id ?? selectedStudent._id,
+                      )}/mandatory-courses`
+                    : null
+            }
+        />
+    );
+}
 
     return (
         <main className="space-y-6">

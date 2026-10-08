@@ -57,4 +57,11 @@ router.get(
   validateRequest(getEligibleSwapGroupsSchema),
   getEligibleSwapGroupsController,
 );
+router.get(
+  "/:studentId/mandatory-course-candidates",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getMandatoryCourseCandidatesSchema),
+  getMandatoryCourseCandidatesController,
+);
 export default router;

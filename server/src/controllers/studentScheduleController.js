@@ -2,7 +2,10 @@ import {
   getRegisteredCourses,
   getRegisteredCourseDetails,
 } from "../services/studentScheduleService.js";
-import { readEligibleSwapGroups } from "../services/studentFeatureService.js";
+import {
+  readEligibleSwapGroups,
+  readMandatoryCourseCandidates,
+} from "../services/studentFeatureService.js";
 import { getStudentScheduleView } from "../services/studentScheduleService.js";
 export async function getRegisteredCoursesController(
   req,
@@ -43,7 +46,25 @@ export async function getRegisteredCoursesController(
     next(error);
   }
 }
+export async function getMandatoryCourseCandidatesController(req, res, next) {
+  try {
+    const data = await readMandatoryCourseCandidates({
+      actor: req.user.actor,
+      studentId: req.validated.params.studentId,
+      termId: req.validated.query.termId,
+    });
 
+    return res.status(200).json({ data });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: { code: error.code, message: error.message },
+      });
+    }
+
+    next(error);
+  }
+}
 export async function getRegisteredCourseDetailsController(
   req,
   res,

@@ -15,6 +15,7 @@ import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
 import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
+import StudentLayout from './layouts/StudentLayout.jsx';
 
 function HomePage() {
   return <Login />;
@@ -37,27 +38,25 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-
           <Route path="/profile" element={<ProfilePage />} />
 
+          <Route path="/student" element={<StudentLayout />}>
+            <Route path="academic-records" element={<AcademicRecordsPage />} />
+            <Route
+              path="my-assigned-advisor"
+              element={<MyAssignedAdvisorPage />}
+            />
+            <Route path="schedule" element={<StudentSchedulePage />} />
+          </Route>
+
           <Route
-            path="/student/academic-records"
+            path="/advisor/students/:studentId/academic-records"
             element={<AcademicRecordsPage />}
           />
           <Route
             path="/coordinator/students/:studentId/academic-records"
             element={<AcademicRecordsPage />}
           />
-          <Route
-            path="/advisor/students/:studentId/academic-records"
-            element={<AcademicRecordsPage />}
-          />
-
-          <Route
-            path="/student/my-assigned-advisor"
-            element={<MyAssignedAdvisorPage />}
-          />
-          <Route path="/student/schedule" element={<StudentSchedulePage />} />
           <Route
             path="/advisor/students/:studentId/schedule"
             element={<StudentSchedulePage />}
@@ -95,7 +94,6 @@ export default function App() {
             element={<AdminAcademicTermsPage />}
           />
           <Route path="/admin/courses" element={<AdminCoursesPage />} />
-
           <Route
             path="/admin/students"
             element={<StudentManagementPage />}

@@ -8,17 +8,16 @@ import {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
+  getEligibleSwapGroupsSchema,
+  getMandatoryCourseCandidatesSchema,
 } from "../validation/studentScheduleSchemas.js";
 import {
   getRegisteredCoursesController,
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
+  getEligibleSwapGroupsController,
+  getMandatoryCourseCandidatesController,
 } from "../controllers/studentScheduleController.js";
-import { getEligibleSwapGroupsController } from  "../controllers/studentScheduleController.js";
-import { getEligibleSwapGroupsSchema } from "../validation/studentScheduleSchemas.js";
-
-
-
 const router = Router();
 
 // TODO: Add shared authentication + student ownership authorization

@@ -27,3 +27,4 @@ export const lookupAdvisorSchema = z
       .strict(),
   })
   .strict();
+  export const addAdvisorSchema = removeAdvisorSchema;

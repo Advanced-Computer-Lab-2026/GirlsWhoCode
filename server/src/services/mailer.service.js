@@ -21,3 +21,29 @@ export const sendPasswordResetOTP = async (email, otp) => {
 
     return await transport.sendMail(mailOptions);
 };
+
+export const sendAdvisorAddedEmail = async (advisor) => {
+  return transport.sendMail({
+    from: `"GUC ACL Support" <${process.env.EMAIL_USER}>`,
+    to: advisor.gucEmail,
+    subject: 'Added to GUC Advising System',
+    text: `Dear ${advisor.fullName},
+
+You have been added to the GUC advising system.
+
+GUC ACL Support`,
+  });
+};
+
+export const sendAdvisorRemovedEmail = async (advisor) => {
+  return transport.sendMail({
+    from: `"GUC ACL Support" <${process.env.EMAIL_USER}>`,
+    to: advisor.gucEmail,
+    subject: 'Removed from GUC Advising System',
+    text: `Dear ${advisor.fullName},
+
+You have been removed from the GUC advising system.
+
+GUC ACL Support`,
+  });
+};

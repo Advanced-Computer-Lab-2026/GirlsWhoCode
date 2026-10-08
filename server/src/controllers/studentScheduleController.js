@@ -2,6 +2,7 @@ import {
   getRegisteredCourses,
   getRegisteredCourseDetails,
 } from "../services/studentScheduleService.js";
+import { readEligibleSwapGroups } from "../services/studentFeatureService.js";
 import { getStudentScheduleView } from "../services/studentScheduleService.js";
 export async function getRegisteredCoursesController(
   req,
@@ -103,6 +104,26 @@ export async function getStudentScheduleController(req, res, next) {
           code: error.code,
           message: error.message,
         },
+      });
+    }
+
+    next(error);
+  }
+}
+export async function getEligibleSwapGroupsController(req, res, next) {
+  try {
+    const data = await readEligibleSwapGroups({
+      actor: req.user.actor,
+      currentStudentId: req.user.studentId,
+      studentId: req.validated.params.studentId,
+      termId: req.validated.query.termId,
+    });
+
+    return res.status(200).json({ data });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: { code: error.code, message: error.message },
       });
     }
 

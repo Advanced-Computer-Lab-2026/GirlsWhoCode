@@ -24,7 +24,9 @@ export async function getRegisteredCoursesController(
   } catch (error) {
     if (
       error.code === "STUDENT_NOT_FOUND" ||
-      error.code === "SCHEDULE_NOT_FOUND"
+      error.code === "SCHEDULE_NOT_FOUND" ||
+      error.code === "COURSE_OFFERING_NOT_FOUND" ||
+      error.code === "COURSE_NOT_FOUND"
     ) {
       return res.status(404).json({
         error: {

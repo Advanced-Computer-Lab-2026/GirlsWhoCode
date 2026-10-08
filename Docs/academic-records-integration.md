@@ -37,3 +37,15 @@ PDF reads fresh data through the same service as the displayed transcript; it is
 - No Git write commands, commits, pushes, database resets, or unauthorized dependencies were executed.
 
 Keep this conversation for the course AI chatlog, with secrets removed. No Git writes, seeds, account changes or shared model changes were performed.
+
+## Requirement 54 decisions from Farida (8 October 2026)
+
+- Remaining catalogue lookup includes major-specific and faculty-common placements; major placement takes precedence for recommended semester. Completed records are excluded, without duplicating courses matching both placements.
+- The existing API remainingCourses array is preserved. The frontend separates ELECTIVE courses into Available Elective Choices and displays non-electives separately. An empty list does not establish degree completion. No elective quotas or fulfilment calculations are inferred.
+- Transfer credit counts only through explicitly recorded completed Course references. The transfer advising reason does not establish equivalency or recognized credits.
+- Undeclared-major curriculum selection remains unresolved: major is required and an undeclared-reason seed record has DMET stored. The advising reason does not override major. No schema change is made.
+- A future elective-fulfilment calculation would require an approved curriculum-level quota/slot rule; no additional persistent field is needed for the current display correction.
+
+### Browser verification and data limitation
+
+Advisor access to another advisor's student, coordinator access, student self-access, cross-student denial, normal-student denial, processed-term registrations, empty-term switching and persisted reload were verified against the connected frontend. The sampled database has 60 CS placements, 3 DMET placements and no MET placements; this prevents live verification of faculty-common curriculum coverage. Schema/seed owners should correct or complete curriculum data through the coordinated process. No database records were edited during these tests.

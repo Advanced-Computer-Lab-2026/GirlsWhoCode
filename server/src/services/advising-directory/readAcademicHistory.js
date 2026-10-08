@@ -74,10 +74,10 @@ export async function readAcademicHistory(studentId, termId) {
     );
 
     // â”€â”€ Remaining courses â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    // All catalogue courses that have a placement for the student's major
+    // All catalogue courses that have a placement for the student's major or faculty
     // and have NOT been completed yet.
     const allCourses = await Course.find({
-        'curriculumPlacements.facultyOrMajor': student.major,
+        'curriculumPlacements.facultyOrMajor': { $in: [student.major, student.faculty] },
     })
         .select('courseCode name creditHours courseType offeringSeasons prerequisites isEnglishRequirement curriculumPlacements')
         .populate({ path: 'prerequisites', select: 'courseCode name' })
@@ -88,6 +88,8 @@ export async function readAcademicHistory(studentId, termId) {
         .map((c) => {
             const placement = c.curriculumPlacements.find(
                 (p) => p.facultyOrMajor === student.major
+            ) ?? c.curriculumPlacements.find(
+                (p) => p.facultyOrMajor === student.faculty
             );
             return {
                 courseCode: c.courseCode,

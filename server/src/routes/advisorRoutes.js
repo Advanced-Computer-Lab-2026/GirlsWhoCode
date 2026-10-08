@@ -1,29 +1,38 @@
-import { Router } from "express";
+import { Router } from 'express';
 
 import {
   lookupAdvisor,
+  addAdvisor,
   removeAdvisor,
-} from "../controllers/advisorController.js";
+} from '../controllers/advisorController.js';
 
-import { validateRequest } from "../middleware/validateRequest.js";
+import { validateRequest } from '../middleware/validateRequest.js';
 
 import {
   lookupAdvisorSchema,
+  addAdvisorSchema,
   removeAdvisorSchema,
-} from "../validation/advisorSchema.js";
+} from '../validation/advisorSchema.js';
 
 const router = Router();
 
 router.get(
-  "/lookup",
-  // TODO: Add shared Coordinator auth middleware once implemented.
+  '/lookup',
+  // TODO: Integrate shared Coordinator auth middleware.
   validateRequest(lookupAdvisorSchema),
   lookupAdvisor,
 );
 
 router.patch(
-  "/remove",
-  // TODO: Add shared Coordinator auth middleware once implemented.
+  '/add',
+  // TODO: Integrate shared Coordinator auth middleware.
+  validateRequest(addAdvisorSchema),
+  addAdvisor,
+);
+
+router.patch(
+  '/remove',
+  // TODO: Integrate shared Coordinator auth middleware.
   validateRequest(removeAdvisorSchema),
   removeAdvisor,
 );

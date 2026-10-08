@@ -13,6 +13,56 @@ import { Course } from '../../models/Course.js';
 import { AcademicTerm } from '../../models/AcademicTerm.js';
 import { Schedule } from '../../models/Schedule.js';
 
+for (const major of ['CS', 'DMET']) {
+    test(`req 54: ${major} remaining courses include MET and prefer major placement without duplicates`, async (t) => {
+        const placement = (facultyOrMajor, recommendedSemester) => ({ facultyOrMajor, recommendedSemester });
+        const course = (courseCode, curriculumPlacements) => ({
+            courseCode, name: courseCode, creditHours: 4, courseType: 'core',
+            offeringSeasons: ['WINTER'], isEnglishRequirement: false,
+            prerequisites: [{ courseCode: 'INTRO', name: 'Introduction' }], curriculumPlacements,
+        });
+        const catalogue = [
+            course('CS_ONLY', [placement('CS', 5)]),
+            course('DMET_ONLY', [placement('DMET', 5)]),
+            course('COMMON', [placement('MET', 2)]),
+            // Faculty is deliberately first: array order must not override specificity.
+            course('BOTH', [placement('MET', 1), placement(major, 4)]),
+            course('COMPLETED_COMMON', [placement('MET', 1)]),
+            course('COMPLETED_MAJOR', [placement(major, 3)]),
+            course('UNRELATED', [placement('OTHER', 1)]),
+        ];
+        const records = ['COMPLETED_COMMON', 'COMPLETED_MAJOR'].map((code) => ({
+            status: 'completed', grade: 'A', attemptType: 'REGULAR',
+            courseId: catalogue.find((entry) => entry.courseCode === code),
+            academicTermId: { academicYear: '2025/2026', season: 'WINTER' },
+        }));
+        const chain = (result) => ({
+            select() { return this; }, populate() { return this; }, sort() { return this; },
+            lean: async () => result,
+        });
+        t.mock.method(Student, 'findOne', () => chain({ major, faculty: 'MET', courseRecords: records }));
+        t.mock.method(AcademicTerm, 'find', () => chain([]));
+        t.mock.method(Course, 'find', (query) => {
+            assert.deepEqual(query, { 'curriculumPlacements.facultyOrMajor': { $in: [major, 'MET'] } });
+            // Match documents once, as MongoDB does even when multiple placements match.
+            return chain(catalogue.filter((entry) => entry.curriculumPlacements.some(
+                (item) => query['curriculumPlacements.facultyOrMajor'].$in.includes(item.facultyOrMajor)
+            )));
+        });
+        const history = await readAcademicHistory('111111111111111111111111');
+        assert.deepEqual(history.remainingCourses.map((entry) => [entry.courseCode, entry.recommendedSemester]), [
+            ['COMMON', 2], ['BOTH', 4], [`${major}_ONLY`, 5],
+        ]);
+        assert.equal(new Set(history.remainingCourses.map((entry) => entry.courseCode)).size, 3);
+        assert.deepEqual(history.remainingCourses[0], {
+            courseCode: 'COMMON', name: 'COMMON', creditHours: 4, courseType: 'core',
+            recommendedSemester: 2, offeringSeasons: ['WINTER'], isEnglishRequirement: false,
+            prerequisites: [{ courseCode: 'INTRO', name: 'Introduction' }],
+        });
+        assert.deepEqual(history.completedCourses.map((entry) => entry.courseCode), ['COMPLETED_COMMON', 'COMPLETED_MAJOR']);
+    });
+}
+
 test('academic routes enforce database identity, active membership and self ownership', async (t) => {
     const studentId = '111111111111111111111111';
     let user = { _id: '222222222222222222222222', role: 'STUDENT', accountStatus: 'ACTIVE' };

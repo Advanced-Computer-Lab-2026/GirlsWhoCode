@@ -1,3 +1,4 @@
+import { groupRemainingCourses } from './courseGrouping.js';
 import { Button } from '@/components/ui/button';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -47,6 +48,11 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
         </div>
     );
     if (!history) return null;
+    const groups = groupRemainingCourses(history.remainingCourses);
+    const sections = [
+        { title: 'Remaining Non-Elective Courses', courses: groups.nonElectives, description: `Uncompleted catalogue courses for the stored ${val(history.major)} major and ${val(history.faculty)} faculty.`, empty: 'No uncompleted non-elective courses found in the supplied curriculum.' },
+        { title: 'Available Elective Choices', courses: groups.electives, description: 'Uncompleted elective choices from the applicable catalogue. These are options, not individually mandatory requirements. Required elective slots or credits are not supplied, so elective fulfilment cannot be determined.', empty: 'No uncompleted elective choices found in the supplied curriculum.' },
+    ];
 
     return (
         <div className="space-y-6">
@@ -155,22 +161,23 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
             </div>
 
             {/* ── 3. Remaining catalogue courses ── */}
-            <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+            {sections.map((section) => (
+            <div key={section.title} className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                     <div>
-                        <h2 className="text-base font-semibold">Remaining Curriculum Requirements</h2>
+                        <h2 className="text-base font-semibold">{section.title}</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                            Degree audit courses required for the {val(history.major)} major that are not yet completed.
+                            {section.description}
                         </p>
                     </div>
                     <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-semibold">
-                        {history.remainingCourses?.length ?? 0} Courses Remaining
+                        {section.courses.length} Courses
                     </span>
                 </div>
 
-                {!history.remainingCourses?.length ? (
+                {!section.courses.length ? (
                     <div className="rounded-lg bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-                        All curriculum requirements fulfilled!
+                        {section.empty}
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
@@ -185,7 +192,7 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
-                                {history.remainingCourses.map((c) => {
+                                {section.courses.map((c) => {
                                     const seasons = c.offeringSeasons?.length
                                         ? c.offeringSeasons.map((s) => s.charAt(0) + s.slice(1).toLowerCase()).join(', ')
                                         : 'Not available';
@@ -216,6 +223,8 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                     </div>
                 )}
             </div>
+            ))}
+            <p className="text-sm text-muted-foreground">Transfer credit is included only when explicitly recorded as a completed course. Undeclared-major curriculum selection awaits confirmation; this view uses the stored faculty and major.</p>
         </div>
     );
 }

@@ -47,3 +47,34 @@ export async function updateCourseOfferingPublication(
 
   return courseOffering;
 }
+export async function listCourseOfferingsByTerm(
+  termId,
+  page = 1,
+  pageSize = 20,
+) {
+  const skip = (page - 1) * pageSize;
+
+  const [offerings, total] = await Promise.all([
+    CourseOffering.find({
+      academicTermId: termId,
+    })
+      .populate("courseId", "courseCode name creditHours")
+      .sort({ _id: 1 })
+      .skip(skip)
+      .limit(pageSize),
+
+    CourseOffering.countDocuments({
+      academicTermId: termId,
+    }),
+  ]);
+
+  return {
+    offerings,
+    meta: {
+      page,
+      pageSize,
+      total,
+      totalPages: Math.ceil(total / pageSize),
+    },
+  };
+}

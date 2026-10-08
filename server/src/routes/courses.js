@@ -1,3 +1,4 @@
+
 import { Router, text } from 'express';
 
 import {
@@ -19,7 +20,14 @@ import {
 
 import { validateRequest } from '../middleware/validateRequest.js';
 
+import { isAuthenticated } from '../middleware/isAuthenticated.js';
+import { requireAdministrator } from '../middleware/requireAdministrator.js';
+
 const router = Router();
+
+// Protect all course routes.
+// First authenticate the user, then verify administrator privileges.
+router.use(isAuthenticated, requireAdministrator);
 
 // Requirement 18 - create course
 router.post(

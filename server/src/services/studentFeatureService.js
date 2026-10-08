@@ -45,12 +45,6 @@ function assertAdvisingStaff(actor, student) {
     }
 }
 
-function assertAssignedAdvisor(actor, currentUserId, student) {
-    if (actor === 'advisor' && String(student.assignedAdvisorId) !== String(currentUserId)) {
-        throw featureError(403, 'FORBIDDEN', 'Advisors may access only students assigned to them.');
-    }
-}
-
 function buildAssignedCourses(schedule) {
     return schedule.courseAssignments.map((assignment) => {
         const offering = assignment.courseOfferingId;
@@ -236,7 +230,7 @@ export async function readEligibleSwapGroups({ actor, currentStudentId, studentI
     };
 }
 
-export async function readStudentPreferences({ actor, currentUserId, currentStudentId, studentId, termId }) {
+export async function readStudentPreferences({ actor, currentStudentId, studentId, termId }) {
     const term = await requireTerm(termId);
     const student = await requireStudent(studentId);
     if (actor === 'advising_student') {
@@ -246,7 +240,6 @@ export async function readStudentPreferences({ actor, currentUserId, currentStud
         }
     } else {
         assertAdvisingStaff(actor, student);
-        assertAssignedAdvisor(actor, currentUserId, student);
     }
 
     const preferences = await StudentSchedulingPreference.findOne({ studentId, academicTermId: termId })
@@ -348,6 +341,7 @@ export async function updateStudentPreferences({ actor, currentStudentId, studen
         throw error;
     }
 }
+
 export async function readMandatoryCourseCandidates({
     actor,
     studentId,
@@ -402,6 +396,7 @@ export async function readMandatoryCourseCandidates({
         ),
     };
 }
+
 export async function listInAppNotifications({ userId, page, pageSize }) {
     const filter = { recipientUserId: userId, channel: 'IN_APP' };
     const [notifications, total] = await Promise.all([

@@ -7,6 +7,9 @@ import MongoStore from 'connect-mongo';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
+
+
+
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import coursesRouter from './routes/courses.js';
@@ -53,6 +56,7 @@ app.use(
 );
 
 app.use(errorHandler);
+
 
 
 async function startServer() {

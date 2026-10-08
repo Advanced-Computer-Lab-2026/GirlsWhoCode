@@ -28,5 +28,12 @@ export async function readDirectoryOptions() {
             if (!advisors.some((advisor) => advisor.value === String(id))) advisors.push({ value: String(id), label: 'Advisor information unavailable', accountStatus: null, advisorMembershipActive: false });
         }
         const options = (values) => values.map((value) => ({ value: value.toLowerCase(), label: value.toLowerCase().replaceAll('_', ' ') }));
-        return { advisors, majors: majors.sort().map((value) => ({ value, label: value })), advisingReasons: options(directoryReasons), scheduleStatuses: options(directoryStatuses), pendingRequestTypes: [] };
+        const pendingRequestTypes = [
+            { value: 'any', label: 'Any pending request' },
+            { value: 'slot_change', label: 'Slot change' },
+            { value: 'extra_hours', label: 'Extra hours' },
+            { value: 'mandatory_course_removal', label: 'Mandatory course removal' },
+            { value: 'exit_exam', label: 'Exit exam' },
+        ];
+        return { advisors, majors: majors.sort().map((value) => ({ value, label: value })), advisingReasons: options(directoryReasons), scheduleStatuses: options(directoryStatuses), pendingRequestTypes };
 }

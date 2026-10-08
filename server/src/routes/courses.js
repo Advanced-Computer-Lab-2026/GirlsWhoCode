@@ -1,28 +1,69 @@
-import { Router } from 'express';
+import { Router, text } from 'express';
 
-import {createCourseController,getCoursesController,getCourseController,updateCourseController,deleteCourseController,
+import {
+  createCourseController,
+  getCoursesController,
+  getCourseController,
+  updateCourseController,
+  deleteCourseController,
+  importCoursesController,
 } from '../controllers/courseController.js';
 
-import {createCourseSchema,getCoursesSchema,getCourseSchema,updateCourseSchema,deleteCourseSchema,} from '../validation/courseSchemas.js';
+import {
+  createCourseSchema,
+  getCoursesSchema,
+  getCourseSchema,
+  updateCourseSchema,
+  deleteCourseSchema,
+} from '../validation/courseSchemas.js';
 
 import { validateRequest } from '../middleware/validateRequest.js';
 
 const router = Router();
 
-//for requirement 18 (create course)
-router.post('/',validateRequest(createCourseSchema),createCourseController);
-
-//for requirement 19 (view course catalog plus details of each course)
-router.get('/',validateRequest(getCoursesSchema),getCoursesController
+// Requirement 18 - create course
+router.post(
+  '/',
+  validateRequest(createCourseSchema),
+  createCourseController,
 );
 
-//for requirement 19 (view course catalog plus details of each course)
-router.get('/:courseId',validateRequest(getCourseSchema),getCourseController);
+// Requirement 19 - view course catalogue
+router.get(
+  '/',
+  validateRequest(getCoursesSchema),
+  getCoursesController,
+);
 
-//for requirement 20 (update course details)
-router.patch('/:courseId',validateRequest(updateCourseSchema),updateCourseController);
+// Requirement 128 - import courses from CSV
+router.post(
+  '/import',
+  text({
+    type: 'text/csv',
+    limit: '1mb',
+  }),
+  importCoursesController,
+);
 
-//for requirement 21 (delete course)
-router.delete('/:courseId',validateRequest(deleteCourseSchema),deleteCourseController);
+// Requirement 19 - view details of one course
+router.get(
+  '/:courseId',
+  validateRequest(getCourseSchema),
+  getCourseController,
+);
+
+// Requirement 20 - update course
+router.patch(
+  '/:courseId',
+  validateRequest(updateCourseSchema),
+  updateCourseController,
+);
+
+// Requirement 21 - delete course
+router.delete(
+  '/:courseId',
+  validateRequest(deleteCourseSchema),
+  deleteCourseController,
+);
 
 export default router;

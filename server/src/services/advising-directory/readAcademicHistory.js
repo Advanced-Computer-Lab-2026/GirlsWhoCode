@@ -1,21 +1,22 @@
 // Academic history service for requirements 54 and 55.
-// Authorization is enforced at the route level via requireAdvisingReader.
+// Authorization is enforced at the route level via requireAcademicReader.
 // This service only reads; it never mutates student data.
-import mongoose from 'mongoose';
+import { Schedule } from '../../models/Schedule.js';
+import '../../models/CourseOffering.js';
+import { attendedYears, registeredCourses } from './academicRecords.js';
 import { Student } from '../../models/Student.js';
 import { Course } from '../../models/Course.js';
 import { AcademicTerm } from '../../models/AcademicTerm.js';
 
-// ─── Req 54: full academic history ───────────────────────────────────────────
+// â”€â”€â”€ Req 54: full academic history â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Returns:
-//   advisor         – { id, fullName, gucEmail }
+//   advisor         â€“ { id, fullName, gucEmail }
 //   major, gpa, completedHours, currentSemester
-//   completedCourses  – courses with status 'completed', with grade + term label
-//   currentCourses    – courses currently registered (from the active schedule)
-//                       We don't have schedule data wired yet, so we return []
-//                       with a clear note; this is an explicit tracked gap.
-//   remainingCourses  – catalogue courses not yet completed for the student's major
-export async function readAcademicHistory(studentId) {
+//   completedCourses  â€“ courses with status 'completed', with grade + term label
+//   currentCourses    â€“ courses currently registered (from the active schedule)
+//                       Only processed schedules in the explicitly selected term count.
+//   remainingCourses  â€“ catalogue courses not yet completed for the student's major
+export async function readAcademicHistory(studentId, termId) {
     // Fetch student with populated courseRecords
     const student = await Student.findOne({
         _id: studentId,
@@ -39,8 +40,18 @@ export async function readAcademicHistory(studentId) {
         .lean();
 
     if (!student) return null;
+    if (student.courseRecords.some((record) => !record.courseId || !record.academicTermId)) {
+        throw Object.assign(new Error('Academic records contain missing course or term references.'), { status: 409, code: 'ACADEMIC_DATA_INCOMPLETE' });
+    }
 
-    // ── Completed courses (status = 'completed') ──────────────────────────────
+    const availableTerms = await AcademicTerm.find({}).select('_id academicYear season').sort({ academicYear: -1, season: 1 }).lean();
+    if (termId && !availableTerms.some((term) => String(term._id) === termId)) {
+        throw Object.assign(new Error('Select an existing academic term.'), { status: 400, code: 'INVALID_TERM' });
+    }
+    const schedule = termId ? await Schedule.findOne({ studentId, academicTermId: termId, scheduleType: 'ADVISING', state: 'PROCESSED' })
+        .populate({ path: 'courseAssignments.courseOfferingId', select: 'courseId academicTermId', populate: { path: 'courseId', select: 'courseCode name creditHours courseType' } }).lean() : null;
+
+    // â”€â”€ Completed courses (status = 'completed') â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const completedCourses = student.courseRecords
         .filter((r) => r.status === 'completed' && r.courseId)
         .map((r) => ({
@@ -62,7 +73,7 @@ export async function readAcademicHistory(studentId) {
             .map((r) => r.courseId.courseCode)
     );
 
-    // ── Remaining courses ─────────────────────────────────────────────────────
+    // â”€â”€ Remaining courses â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // All catalogue courses that have a placement for the student's major
     // and have NOT been completed yet.
     const allCourses = await Course.find({
@@ -112,15 +123,17 @@ export async function readAcademicHistory(studentId) {
               }
             : null,
         completedCourses,
-        // Current courses come from the schedule collection (not yet wired).
-        // Return empty array with a flag so the frontend can show a clear note.
-        currentCourses: [],
-        currentCoursesNote: 'Current registered courses require schedule integration (not yet implemented).',
+        // No implicit current term: the caller must select one for registrations.
+        availableYears: attendedYears(student.courseRecords),
+        availableTerms: availableTerms.map((term) => ({ id: String(term._id), academicYear: term.academicYear, season: term.season })),
+        selectedTermId: termId ?? null,
+        currentCourses: registeredCourses(schedule, termId),
+        currentCoursesNote: termId ? null : 'Select a term to view registered courses.',
         remainingCourses,
     };
 }
 
-// ─── Req 55: year-specific transcript ────────────────────────────────────────
+// â”€â”€â”€ Req 55: year-specific transcript â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Groups all course records for the requested academicYear into
 // WINTER / SPRING / SUMMER / FIRST_MAKEUP / SECOND_MAKEUP buckets.
 // academicYear format: "2025/2026"
@@ -142,13 +155,16 @@ export async function readTranscript(studentId, academicYear) {
         .lean();
 
     if (!student) return null;
+    if (student.courseRecords.some((record) => !record.courseId || !record.academicTermId)) {
+        throw Object.assign(new Error('Academic records contain missing course or term references.'), { status: 409, code: 'ACADEMIC_DATA_INCOMPLETE' });
+    }
 
     // Filter to records that belong to the requested academic year
     const yearRecords = student.courseRecords.filter(
         (r) => r.academicTermId?.academicYear === academicYear && r.courseId
     );
 
-    // Build a map: season → records[]
+    // Build a map: season â†’ records[]
     // The schema stores attempt types REGULAR, FIRST_MAKEUP, SECOND_MAKEUP.
     // REGULAR records group by their season (WINTER/SPRING/SUMMER).
     // Makeup records get their own bucket by attemptType.
@@ -176,7 +192,7 @@ export async function readTranscript(studentId, academicYear) {
         } else if (r.attemptType === 'SECOND_MAKEUP') {
             buckets.SECOND_MAKEUP.push(entry);
         } else {
-            // REGULAR — bucket by the term's season
+            // REGULAR â€” bucket by the term's season
             const season = r.academicTermId?.season;
             if (season && buckets[season]) {
                 buckets[season].push(entry);
@@ -186,13 +202,10 @@ export async function readTranscript(studentId, academicYear) {
 
     // Get the distinct academic years that have any records, so the frontend
     // can render a year picker with only valid options.
-    const allTermIds = student.courseRecords
-        .map((r) => r.academicTermId?._id)
-        .filter(Boolean);
-    const terms = await AcademicTerm.find({ _id: { $in: allTermIds } })
-        .select('academicYear')
-        .lean();
-    const availableYears = [...new Set(terms.map((t) => t.academicYear))].sort();
+    const availableYears = attendedYears(student.courseRecords);
+    if (!availableYears.includes(academicYear)) {
+        throw Object.assign(new Error('No attendance records exist for this academic year.'), { status: 400, code: 'INVALID_ACADEMIC_YEAR' });
+    }
 
     return {
         studentNumber: student.studentNumber,

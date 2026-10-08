@@ -11,12 +11,28 @@ export async function getAdvisingStudent(studentId, { signal } = {}) {
 export async function getAdvisingDirectoryOptions({ signal } = {}) {
     return (await http.get('/advising-students/filter-options', { signal })).data;
 }
-export async function getAcademicHistory(studentId, { signal } = {}) {
-    return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/academic-history`, { signal })).data;
+export async function getAcademicHistory(studentId, { signal, termId } = {}) {
+    return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/academic-history`, { params: { termId }, signal })).data;
 }
 export async function getTranscript(studentId, academicYear, { signal } = {}) {
     return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/transcript`, { params: { academicYear }, signal })).data;
 }
 export function toDirectoryView(student) {
     return { ...student, advisorName: student.assignedAdvisor?.fullName, workflowStatus: student.scheduleStatus, workflowLastUpdatedAt: student.workflowUpdatedAt };
+}
+export async function downloadTranscript(studentId, academicYear) {
+    try {
+        return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/transcript/pdf`, { params: { academicYear }, responseType: 'blob' })).data;
+    } catch (error) {
+        if (error.response?.data instanceof Blob) {
+            try { error.response.data = JSON.parse(await error.response.data.text()); } catch { /* Preserve the original HTTP error. */ }
+        }
+        throw error;
+    }
+}
+
+export async function getMyAssignedAdvisor({ signal } = {}) {
+    return (
+        await http.get('/advising-students/me/advisor', { signal })
+    ).data;
 }

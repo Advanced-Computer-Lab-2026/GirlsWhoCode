@@ -11,11 +11,8 @@ export function AdvisingDirectory({
     options,
     results,
     details,
-    academicHistory,
-    transcriptProps,
     onRetryList,
     onRetryDetails,
-    onRetryHistory,
 }) {
     const heading = useRef(null);
     const previousSelection = useRef(state.selectedStudentId);
@@ -44,9 +41,6 @@ export function AdvisingDirectory({
                     error={matchingDetails && details.status === 'error'}
                     onRetry={onRetryDetails}
                     onBack={() => dispatch({ type: 'returnedToDirectory' })}
-                    academicHistory={academicHistory}
-                    onRetryHistory={onRetryHistory}
-                    transcriptProps={transcriptProps}
                 />
             ) : (
                 <>

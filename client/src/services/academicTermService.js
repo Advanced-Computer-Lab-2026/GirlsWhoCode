@@ -1,17 +1,57 @@
 import api from '../lib/api.js';
 
-export async function createAcademicTerm(termData) {
+export async function createAcademicTerm(
+  termData,
+) {
   try {
-    const response = await api.post(
-      '/academic-terms',
-      termData,
-    );
+    const response =
+      await api.post(
+        '/academic-terms',
+        termData,
+      );
 
     return response.data.data;
   } catch (error) {
     throw new Error(
-      error.response?.data?.error?.message ||
+      error.response?.data?.error
+        ?.message ||
         'Unable to create academic term.',
+    );
+  }
+}
+
+export async function getAcademicTerms() {
+  try {
+    const response =
+      await api.get(
+        '/academic-terms',
+      );
+
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error
+        ?.message ||
+        'Unable to load academic terms.',
+    );
+  }
+}
+
+export async function getAcademicTermById(
+  termId,
+) {
+  try {
+    const response =
+      await api.get(
+        `/academic-terms/${termId}`,
+      );
+
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error
+        ?.message ||
+        'Unable to load academic term.',
     );
   }
 }
@@ -21,20 +61,22 @@ export async function getAcademicTerm(
   season,
 ) {
   try {
-    const response = await api.get(
-      '/academic-terms',
-      {
-        params: {
-          academicYear,
-          season,
+    const response =
+      await api.get(
+        '/academic-terms',
+        {
+          params: {
+            academicYear,
+            season,
+          },
         },
-      },
-    );
+      );
 
     return response.data.data;
   } catch (error) {
     throw new Error(
-      error.response?.data?.error?.message ||
+      error.response?.data?.error
+        ?.message ||
         'Unable to find academic term.',
     );
   }
@@ -45,15 +87,17 @@ export async function updateAcademicTerm(
   termData,
 ) {
   try {
-    const response = await api.patch(
-      `/academic-terms/${termId}`,
-      termData,
-    );
+    const response =
+      await api.patch(
+        `/academic-terms/${termId}`,
+        termData,
+      );
 
     return response.data.data;
   } catch (error) {
     throw new Error(
-      error.response?.data?.error?.message ||
+      error.response?.data?.error
+        ?.message ||
         'Unable to update academic term.',
     );
   }

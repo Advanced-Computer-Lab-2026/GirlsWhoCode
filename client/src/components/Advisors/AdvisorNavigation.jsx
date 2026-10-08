@@ -59,6 +59,13 @@ export function AdvisorNavigation() {
         </NavLink>
 
         <NavLink
+          to="/profile"
+          className={getLinkClassName}
+        >
+          My Profile
+        </NavLink>
+
+        <NavLink
           to="/student/my-assigned-advisor"
           className={getLinkClassName}
         >

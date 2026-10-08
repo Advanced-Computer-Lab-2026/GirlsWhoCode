@@ -1,301 +1,237 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import api from '../lib/api.js';
-import { getStudentSchedule } from '../services/studentScheduleApi.js';
+import { Button } from '../components/ui/button.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { StudentFeatureNavigation } from '../features/student-scheduling/StudentFeatureNavigation.jsx';
+import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
+import {
+    downloadStudentSchedule,
+    getEligibleSwapGroups,
+    getStudentSchedule,
+} from '../api/studentFeatures.js';
 
-const DAYS = [
-  { number: 1, name: 'Saturday' },
-  { number: 2, name: 'Sunday' },
-  { number: 3, name: 'Monday' },
-  { number: 4, name: 'Tuesday' },
-  { number: 5, name: 'Wednesday' },
-  { number: 6, name: 'Thursday' },
-  { number: 7, name: 'Friday' },
-];
+function messageFrom(error, fallback) {
+    return error.response?.data?.error?.message || fallback;
+}
 
-export default function StudentSchedulePage() {
-  const { studentId: routeStudentId } = useParams();
-  const navigate = useNavigate();
+export function StudentSchedulePage() {
+    const { status: authStatus, user } = useAuth();
+    const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
+    const [termId, setTermId] = useState('');
+    const [retry, setRetry] = useState(0);
+    const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', value: null, error: '' });
+    const [groups, setGroups] = useState({ status: 'idle', requestKey: '', value: null, error: '' });
+    const [downloadState, setDownloadState] = useState({ loading: false, error: '' });
+    const selectedTermId = termId || String(terms[0]?._id ?? '');
+    const requestKey = `${user?.studentId ?? ''}:${selectedTermId}:${retry}`;
 
-  const [profile, setProfile] = useState(null);
-  const [terms, setTerms] = useState([]);
-  const [termId, setTermId] = useState('');
-  const [pageStatus, setPageStatus] = useState('loading');
-  const [pageError, setPageError] = useState('');
+    useEffect(() => {
+        if (!user?.studentId || !selectedTermId) return undefined;
 
-  const [scheduleResult, setScheduleResult] = useState({
-    requestKey: '',
-    status: 'idle',
-    schedule: null,
-    error: '',
-  });
+        const controller = new AbortController();
 
-  useEffect(() => {
-    const controller = new AbortController();
+        getStudentSchedule(user.studentId, selectedTermId, { signal: controller.signal })
+            .then((result) => {
+                if (!controller.signal.aborted) {
+                    setSchedule({ status: 'success', requestKey, value: result.data.schedule, error: '' });
+                }
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) {
+                    setSchedule({
+                        status: 'error',
+                        requestKey,
+                        value: null,
+                        error: messageFrom(error, 'Your schedule could not be loaded.'),
+                    });
+                }
+            });
 
-    Promise.all([
-      api.get('/profile/me', { signal: controller.signal }),
-      api.get('/academic-terms', { signal: controller.signal }),
-    ])
-      .then(([profileResponse, termsResponse]) => {
-        setProfile(profileResponse.data.data);
-        setTerms(termsResponse.data.data);
-        setPageStatus('ready');
-      })
-      .catch((requestError) => {
-        if (requestError.code === 'ERR_CANCELED') return;
-
-        if (requestError.response?.status === 401) {
-          navigate('/login', { replace: true });
-          return;
+        if (user.actor === 'normal_student') {
+            getEligibleSwapGroups(user.studentId, selectedTermId, { signal: controller.signal })
+                .then((result) => {
+                    if (!controller.signal.aborted) {
+                        setGroups({ status: 'success', requestKey, value: result.data, error: '' });
+                    }
+                })
+                .catch((error) => {
+                    if (!controller.signal.aborted) {
+                        setGroups({
+                            status: 'error',
+                            requestKey,
+                            value: null,
+                            error: messageFrom(error, 'Eligible groups could not be loaded.'),
+                        });
+                    }
+                });
         }
 
-        setPageError('Could not load your profile or academic terms.');
-        setPageStatus('error');
-      });
+        return () => controller.abort();
+    }, [user?.studentId, user?.actor, selectedTermId, retry, requestKey]);
 
-    return () => controller.abort();
-  }, [navigate]);
+    const visibleSchedule = schedule.requestKey === requestKey
+        ? schedule
+        : { ...schedule, status: selectedTermId ? 'loading' : 'idle' };
 
-  const studentId = routeStudentId || profile?.studentId;
-  const selectedTermId = termId || String(terms[0]?._id || '');
-  const scheduleRequestKey =
-    studentId && selectedTermId ? `${studentId}:${selectedTermId}` : '';
+    const visibleGroups = groups.requestKey === requestKey
+        ? groups
+        : { ...groups, status: selectedTermId ? 'loading' : 'idle' };
 
-  const requestMatchesCurrentSelection =
-    scheduleRequestKey !== '' &&
-    scheduleResult.requestKey === scheduleRequestKey;
+    async function handleDownload() {
+        if (!user?.studentId || !selectedTermId) return;
 
-  const schedule = requestMatchesCurrentSelection
-    ? scheduleResult.schedule
-    : null;
+        setDownloadState({ loading: true, error: '' });
 
-  const scheduleStatus = !scheduleRequestKey
-    ? 'idle'
-    : requestMatchesCurrentSelection
-      ? scheduleResult.status
-      : 'loading';
+        try {
+            const file = await downloadStudentSchedule(user.studentId, selectedTermId);
+            const url = URL.createObjectURL(file);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `schedule-${user.studentNumber}-${selectedTermId}.pdf`;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            setDownloadState({
+                loading: false,
+                error: messageFrom(error, 'The schedule could not be downloaded.'),
+            });
+            return;
+        }
 
-  const scheduleError = requestMatchesCurrentSelection
-    ? scheduleResult.error
-    : '';
+        setDownloadState({ loading: false, error: '' });
+    }
 
-  useEffect(() => {
-    if (pageStatus !== 'ready' || !scheduleRequestKey) return;
+    if (authStatus === 'loading') {
+        return <main className="mx-auto max-w-7xl p-6" role="status">Checking your session…</main>;
+    }
 
-    const controller = new AbortController();
+    if (authStatus === 'error') {
+        return (
+            <main className="mx-auto max-w-7xl p-6" role="alert">
+                {user ? 'Your account cannot access this page.' : 'Your session could not be checked. Reload and try again.'}
+            </main>
+        );
+    }
 
-    getStudentSchedule(studentId, selectedTermId, {
-      signal: controller.signal,
-    })
-      .then((result) => {
-        setScheduleResult({
-          requestKey: scheduleRequestKey,
-          status: 'success',
-          schedule: result,
-          error: '',
-        });
-      })
-      .catch((requestError) => {
-        if (requestError.code === 'ERR_CANCELED') return;
+    if (authStatus !== 'authenticated' || !user?.studentId) {
+        return (
+            <main className="mx-auto max-w-7xl p-6" role="alert">
+                Please sign in with an active student account to view your schedule.
+            </main>
+        );
+    }
 
-        setScheduleResult({
-          requestKey: scheduleRequestKey,
-          status: 'error',
-          schedule: null,
-          error:
-            requestError.response?.data?.error?.message ||
-            'Could not load this schedule.',
-        });
-      });
-
-    return () => controller.abort();
-  }, [pageStatus, studentId, selectedTermId, scheduleRequestKey]);
-
-  const timePeriods = Array.from(
-    new Map(
-      (schedule?.courses ?? []).flatMap((course) =>
-        (course.slots ?? []).map((slot) => {
-          const key = `${slot.startTime}-${slot.endTime}`;
-          return [
-            key,
-            { key, startTime: slot.startTime, endTime: slot.endTime },
-          ];
-        }),
-      ),
-    ).values(),
-  ).sort((a, b) => a.startTime.localeCompare(b.startTime));
-
-  if (pageStatus === 'loading') {
     return (
-      <main className="p-8" role="status">
-        Loading schedule page…
-      </main>
-    );
-  }
+        <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
+            <header className="space-y-2 print:hidden">
+                <p className="text-sm font-medium text-muted-foreground">Student portal</p>
+                <h1 className="text-3xl font-semibold tracking-tight">My schedule</h1>
+                <p className="text-muted-foreground">View your assigned classes for an academic term.</p>
+            </header>
 
-  if (pageStatus === 'error') {
-    return (
-      <main className="p-8" role="alert">
-        {pageError}
-      </main>
-    );
-  }
+            <div className="print:hidden">
+                <StudentFeatureNavigation actor={user.actor} />
+            </div>
 
-  if (!studentId) {
-    return (
-      <main className="p-8" role="alert">
-        A student profile is required to view this schedule.
-      </main>
-    );
-  }
-
-  return (
-    <main className="mx-auto max-w-7xl space-y-6 p-6 text-foreground">
-      <header>
-        <h1 className="text-3xl font-semibold">Weekly schedule</h1>
-        {schedule?.studentNumber && (
-          <p className="text-muted-foreground">
-            Student {schedule.studentNumber}
-          </p>
-        )}
-      </header>
-
-      {terms.length > 0 && (
-        <div className="max-w-sm space-y-2">
-          <label htmlFor="schedule-term" className="text-sm font-medium">
-            Academic term
-          </label>
-          <select
-            id="schedule-term"
-            value={selectedTermId}
-            onChange={(event) => setTermId(event.target.value)}
-            className="w-full rounded-md border border-border bg-background px-3 py-2"
-          >
-            {terms.map((term) => (
-              <option key={term._id} value={term._id}>
-                {term.academicYear} · {term.season}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {terms.length === 0 && (
-        <p className="text-muted-foreground">
-          No academic terms are available.
-        </p>
-      )}
-
-      {scheduleStatus === 'loading' && (
-        <p role="status">Loading schedule…</p>
-      )}
-
-      {scheduleStatus === 'error' && (
-        <p role="alert" className="text-destructive">
-          {scheduleError}
-        </p>
-      )}
-
-      {scheduleStatus === 'success' && schedule && (
-        <>
-          <p>
-            {schedule.scheduleType} schedule · {schedule.state}
-          </p>
-
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="min-w-full border-collapse text-sm">
-              <thead className="bg-muted">
-                <tr>
-                  <th className="sticky left-0 min-w-32 border-b border-r border-border bg-muted p-3 text-left">
-                    Day
-                  </th>
-                  {timePeriods.map((period) => (
-                    <th
-                      key={period.key}
-                      className="min-w-44 border-b border-r border-border p-3 text-center"
+            <div className="flex flex-wrap items-end gap-3 print:hidden">
+                <div className="min-w-64 space-y-2">
+                    <label htmlFor="schedule-term" className="text-sm font-medium">Academic term</label>
+                    <select
+                        id="schedule-term"
+                        value={selectedTermId}
+                        onChange={(event) => setTermId(event.target.value)}
+                        disabled={termsStatus !== 'success'}
+                        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {period.startTime}–{period.endTime}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
+                        {terms.map((term) => (
+                            <option key={term._id} value={term._id}>
+                                {term.academicYear} · {term.season}
+                            </option>
+                        ))}
+                    </select>
+                </div>
 
-              <tbody>
-                {DAYS.map((day) => {
-                  const daySlots = (schedule.courses ?? []).flatMap(
-                    (course) =>
-                      (course.slots ?? [])
-                        .filter((slot) => slot.day === day.number)
-                        .map((slot) => ({ course, slot })),
-                  );
+                {visibleSchedule.status === 'success' && visibleSchedule.value?.state === 'PROCESSED' && (
+                    <Button type="button" onClick={handleDownload} disabled={downloadState.loading}>
+                        {downloadState.loading ? 'Preparing PDF…' : 'Download processed schedule'}
+                    </Button>
+                )}
 
-                  if (daySlots.length === 0) {
-                    return (
-                      <tr key={day.number}>
-                        <th className="sticky left-0 border-b border-r border-border bg-card p-3 text-left font-medium">
-                          {day.name}
-                        </th>
-                        <td
-                          colSpan={Math.max(timePeriods.length, 1)}
-                          className="border-b border-border p-3 text-center text-muted-foreground"
-                        >
-                          {(schedule.daysOff ?? []).includes(day.number)
-                            ? 'Day off'
-                            : 'No scheduled classes'}
-                        </td>
-                      </tr>
-                    );
-                  }
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => window.print()}
+                    disabled={visibleSchedule.status !== 'success' || visibleSchedule.value?.state !== 'PROCESSED'}
+                >
+                    Print schedule
+                </Button>
+            </div>
 
-                  return (
-                    <tr key={day.number}>
-                      <th className="sticky left-0 border-b border-r border-border bg-card p-3 text-left font-medium">
-                        {day.name}
-                      </th>
+            {termsStatus === 'loading' && <p role="status">Loading academic terms…</p>}
+            {termsStatus === 'error' && <p role="alert" className="text-destructive">{termsError}</p>}
+            {termsStatus === 'success' && !terms.length && (
+                <p className="rounded-lg border border-border p-5 text-muted-foreground">
+                    No academic terms are available yet.
+                </p>
+            )}
+            {downloadState.error && <p role="alert" className="text-destructive">{downloadState.error}</p>}
+            {visibleSchedule.status === 'loading' && <p role="status">Loading your schedule…</p>}
 
-                      {timePeriods.map((period) => {
-                        const periodSlots = daySlots.filter(
-                          ({ slot }) =>
-                            slot.startTime === period.startTime &&
-                            slot.endTime === period.endTime,
-                        );
+            {visibleSchedule.status === 'error' && (
+                <section role="alert" className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5">
+                    <p>{visibleSchedule.error}</p>
+                    <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}>
+                        Try again
+                    </Button>
+                </section>
+            )}
 
-                        return (
-                          <td
-                            key={`${day.number}-${period.key}`}
-                            className="border-b border-r border-border p-2 align-top"
-                          >
-                            <div className="space-y-2">
-                              {periodSlots.map(({ course, slot }) => (
-                                <article
-                                  key={`${course.courseOfferingId}-${slot.slotId}`}
-                                  className="rounded-md border border-border bg-card p-2"
-                                >
-                                  <p className="font-medium">
-                                    {course.courseCode} · {course.courseName}
-                                  </p>
-                                  <p className="text-muted-foreground">
-                                    {slot.type.toLowerCase()} · Group{' '}
-                                    {slot.groupNumber}
-                                  </p>
-                                  <p className="text-muted-foreground">
-                                    {slot.room}
-                                  </p>
-                                </article>
-                              ))}
+            {visibleSchedule.status === 'success' && visibleSchedule.value && (
+                <ScheduleCalendar schedule={visibleSchedule.value} />
+            )}
+
+            {user.actor === 'normal_student' && (
+                <section className="space-y-4 border-t border-border pt-6 print:hidden">
+                    <div>
+                        <h2 className="text-xl font-semibold">Eligible destination groups</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Only published groups in this term with exactly the same course codes are shown.
+                        </p>
+                    </div>
+
+                    {visibleGroups.status === 'success' && (
+                        <p className="text-sm text-muted-foreground">
+                            Your current group:{' '}
+                            <span className="font-medium text-foreground">
+                                {visibleGroups.value.currentGroupNumber}
+                            </span>
+                        </p>
+                    )}
+
+                    {visibleGroups.status === 'loading' && <p role="status">Checking eligible groups…</p>}
+                    {visibleGroups.status === 'error' && (
+                        <p role="alert" className="text-destructive">{visibleGroups.error}</p>
+                    )}
+                    {visibleGroups.status === 'success' && !visibleGroups.value.groups.length && (
+                        <p className="rounded-lg border border-border p-5 text-muted-foreground">
+                            No eligible destination groups are available for this term.
+                        </p>
+                    )}
+
+                    {visibleGroups.status === 'success' && visibleGroups.value.groups.map((group) => (
+                        <details key={group.templateId} className="rounded-lg border border-border bg-card p-5">
+                            <summary className="cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                Group {group.studyGroupNumber} · {group.major} · Semester {group.semester}
+                            </summary>
+                            <div className="mt-4">
+                                <ScheduleCalendar schedule={{ ...group, state: 'eligible destination group' }} />
                             </div>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </main>
-  );
+                        </details>
+                    ))}
+                </section>
+            )}
+        </main>
+    );
 }

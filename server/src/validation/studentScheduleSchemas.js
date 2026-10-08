@@ -20,6 +20,8 @@ const getStudentScheduleSchema = z
     body: z.object({}).strict(),
   })
   .strict();
+
+  const getEligibleSwapGroupsSchema = getStudentScheduleSchema;
 const getRegisteredCoursesSchema = z
   .object({
     params: z
@@ -61,4 +63,5 @@ export {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
+  getEligibleSwapGroupsSchema
 };

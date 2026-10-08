@@ -7,18 +7,16 @@ import {
 import {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
+  getStudentScheduleSchema,
 } from "../validation/studentScheduleSchemas.js";
-
 import {
   getRegisteredCoursesController,
   getRegisteredCourseDetailsController,
+  getStudentScheduleController,
 } from "../controllers/studentScheduleController.js";
-
-const router = Router();
-
 // TODO: Add shared authentication + student ownership authorization
 // when the approved auth middleware is available.
-
+// TODO: Add authentication and student-ownership checks to Req 32/33 routes.
 // Req 32: view registered courses + credit hours
 router.get(
   "/:studentId/registered-courses",

@@ -1,16 +1,20 @@
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '../context/AuthContext';
+
 const Login = () => {
-    const { initAuth  } = useAuth();
+    const { initAuth } = useAuth();
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [userRole, setUserRole] = useState(null);
     const [loading, setLoading] = useState(false);
+
     const navigate = useNavigate();
 
     const handleSubmit = async (e) => {
@@ -19,15 +23,18 @@ const Login = () => {
         setLoading(true);
 
         const cleanEmail = email.trim();
+
         try {
             const response = await api.post('/auth/login', {
                 email: cleanEmail,
                 password,
             });
+
             const role = response.data?.data?.role;
             setUserRole(role);
-            await initAuth();
 
+            // Synchronize the authenticated session with AuthContext.
+            await initAuth();
 
             if (role === 'ADVISOR') {
                 navigate('/advisor/students');
@@ -41,7 +48,9 @@ const Login = () => {
                 navigate('/admin/academic-terms');
             }
         } catch (err) {
-            const detailedMsg = err.response?.data?.error?.details?.[0]?.message;
+            const detailedMsg =
+                err.response?.data?.error?.details?.[0]?.message;
+
             setError(
                 detailedMsg ||
                     err.response?.data?.error?.message ||
@@ -65,12 +74,15 @@ const Login = () => {
                     <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         German University in Cairo
                     </div>
+
                     <div className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-2xl font-bold text-emerald-600">
                         ✓
                     </div>
+
                     <h1 className="text-2xl font-bold text-foreground">
                         Login Successful!
                     </h1>
+
                     <p className="text-sm text-muted-foreground">
                         Authenticated as{' '}
                         <span className="font-semibold text-foreground">
@@ -97,6 +109,7 @@ const Login = () => {
                                 >
                                     Open Academic Records &amp; Transcript →
                                 </Link>
+
                                 <Link
                                     to="/student/my-assigned-advisor"
                                     className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium transition-all hover:bg-muted"
@@ -145,9 +158,11 @@ const Login = () => {
                     <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         German University in Cairo
                     </div>
+
                     <h1 className="text-2xl font-bold tracking-tight text-foreground">
                         Academic Scheduling System
                     </h1>
+
                     <p className="text-xs text-muted-foreground">
                         Sign in with your university GUC credentials
                     </p>
@@ -170,6 +185,7 @@ const Login = () => {
                         <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             GUC Email Address
                         </label>
+
                         <input
                             type="email"
                             value={email}
@@ -185,6 +201,7 @@ const Login = () => {
                             <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                                 Password
                             </label>
+
                             <Link
                                 to="/forgot-password"
                                 className="text-xs text-primary hover:underline"
@@ -192,6 +209,7 @@ const Login = () => {
                                 Forgot password?
                             </Link>
                         </div>
+
                         <div className="relative">
                             <input
                                 type={showPassword ? 'text' : 'password'}
@@ -201,6 +219,7 @@ const Login = () => {
                                 placeholder="••••••••••••"
                                 required
                             />
+
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
@@ -223,6 +242,7 @@ const Login = () => {
                         <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                             Quick fill credentials for testing:
                         </span>
+
                         <div className="flex flex-wrap gap-1.5">
                             <button
                                 type="button"
@@ -233,6 +253,7 @@ const Login = () => {
                             >
                                 Advisor 1
                             </button>
+
                             <button
                                 type="button"
                                 onClick={() =>
@@ -244,6 +265,7 @@ const Login = () => {
                             >
                                 Student Layla
                             </button>
+
                             <button
                                 type="button"
                                 onClick={() =>

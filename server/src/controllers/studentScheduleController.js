@@ -5,22 +5,19 @@ import {
 import {
   readEligibleSwapGroups,
   readMandatoryCourseCandidates,
+  readStudentPreferences,
+  updateStudentPreferences,
 } from "../services/studentFeatureService.js";
 import { getStudentScheduleView } from "../services/studentScheduleService.js";
-export async function getRegisteredCoursesController(
-  req,
-  res,
-  next,
-) {
+
+export async function getRegisteredCoursesController(req, res, next) {
   try {
     const result = await getRegisteredCourses(
       req.validated.params.studentId,
       req.validated.query.termId,
     );
 
-    return res.status(200).json({
-      data: result,
-    });
+    return res.status(200).json({ data: result });
   } catch (error) {
     if (
       error.code === "STUDENT_NOT_FOUND" ||
@@ -29,25 +26,20 @@ export async function getRegisteredCoursesController(
       error.code === "COURSE_NOT_FOUND"
     ) {
       return res.status(404).json({
-        error: {
-          code: error.code,
-          message: error.message,
-        },
+        error: { code: error.code, message: error.message },
       });
     }
 
     if (error.code === "SCHEDULE_NOT_VISIBLE") {
       return res.status(403).json({
-        error: {
-          code: error.code,
-          message: error.message,
-        },
+        error: { code: error.code, message: error.message },
       });
     }
 
     next(error);
   }
 }
+
 export async function getMandatoryCourseCandidatesController(req, res, next) {
   try {
     const data = await readMandatoryCourseCandidates({
@@ -67,11 +59,8 @@ export async function getMandatoryCourseCandidatesController(req, res, next) {
     next(error);
   }
 }
-export async function getRegisteredCourseDetailsController(
-  req,
-  res,
-  next,
-) {
+
+export async function getRegisteredCourseDetailsController(req, res, next) {
   try {
     const result = await getRegisteredCourseDetails(
       req.validated.params.studentId,
@@ -79,9 +68,7 @@ export async function getRegisteredCourseDetailsController(
       req.validated.params.courseOfferingId,
     );
 
-    return res.status(200).json({
-      data: result,
-    });
+    return res.status(200).json({ data: result });
   } catch (error) {
     if (
       error.code === "STUDENT_NOT_FOUND" ||
@@ -91,25 +78,20 @@ export async function getRegisteredCourseDetailsController(
       error.code === "COURSE_NOT_FOUND"
     ) {
       return res.status(404).json({
-        error: {
-          code: error.code,
-          message: error.message,
-        },
+        error: { code: error.code, message: error.message },
       });
     }
 
     if (error.code === "SCHEDULE_NOT_VISIBLE") {
       return res.status(403).json({
-        error: {
-          code: error.code,
-          message: error.message,
-        },
+        error: { code: error.code, message: error.message },
       });
     }
 
     next(error);
   }
 }
+
 export async function getStudentScheduleController(req, res, next) {
   try {
     const result = await getStudentScheduleView({
@@ -123,16 +105,14 @@ export async function getStudentScheduleController(req, res, next) {
   } catch (error) {
     if (error.status) {
       return res.status(error.status).json({
-        error: {
-          code: error.code,
-          message: error.message,
-        },
+        error: { code: error.code, message: error.message },
       });
     }
 
     next(error);
   }
 }
+
 export async function getEligibleSwapGroupsController(req, res, next) {
   try {
     const data = await readEligibleSwapGroups({
@@ -140,6 +120,48 @@ export async function getEligibleSwapGroupsController(req, res, next) {
       currentStudentId: req.user.studentId,
       studentId: req.validated.params.studentId,
       termId: req.validated.query.termId,
+    });
+
+    return res.status(200).json({ data });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: { code: error.code, message: error.message },
+      });
+    }
+
+    next(error);
+  }
+}
+
+export async function getStudentPreferencesController(req, res, next) {
+  try {
+    const data = await readStudentPreferences({
+      actor: req.user.actor,
+      currentStudentId: req.user.studentId,
+      studentId: req.validated.params.studentId,
+      termId: req.validated.query.termId,
+    });
+
+    return res.status(200).json({ data });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: { code: error.code, message: error.message },
+      });
+    }
+
+    next(error);
+  }
+}
+
+export async function updateStudentPreferencesController(req, res, next) {
+  try {
+    const data = await updateStudentPreferences({
+      actor: req.user.actor,
+      currentStudentId: req.user.studentId,
+      studentId: req.validated.params.studentId,
+      input: req.validated.body,
     });
 
     return res.status(200).json({ data });

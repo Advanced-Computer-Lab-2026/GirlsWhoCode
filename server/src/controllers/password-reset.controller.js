@@ -8,10 +8,20 @@ export const forgotPassword = async (req, res, next) => {
         const { email } = req.validated.body;
         const user = await findUserByEmail(email);
 
+        let devOtp = null;
         if (user) {
             const otp = crypto.randomInt(100000, 999999).toString();
             await createPasswordResetOTP(user._id, otp);
-            await sendPasswordResetOTP(user.gucEmail, otp);
+            try {
+                const mailRes = await sendPasswordResetOTP(user.gucEmail, otp);
+                if (mailRes?.devMode || process.env.NODE_ENV !== 'production') {
+                    devOtp = otp;
+                }
+            } catch (mailError) {
+                console.error('[MAILER ERROR]', mailError.message);
+                if (process.env.NODE_ENV === 'production') throw mailError;
+                devOtp = otp;
+            }
         }
 
         // Generic response to prevent email enumeration

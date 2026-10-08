@@ -12,7 +12,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
 import studentSchedulesRouter from './routes/studentSchedules.js';
-
+import notificationsRouter from './routes/notifications.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
@@ -45,7 +45,7 @@ app.use(
     },
   }),
 );
-
+app.use('/api/notifications', notificationsRouter);
 const {
   generateToken,
   getTokenFromRequest,

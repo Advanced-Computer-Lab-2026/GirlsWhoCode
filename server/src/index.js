@@ -8,7 +8,9 @@ import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 
-
+import courseOfferingsRouter from "./routes/courseOfferings.js";
+import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
+import studentSchedulesRouter from './routes/studentSchedules.js';
 
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
@@ -44,7 +46,13 @@ app.use(
 app.use('/api/auth', authRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
+app.use('/api/course-offerings', courseOfferingsRouter);
 app.use('/api/advisors', advisorRouter);
+app.use(
+  '/api/standard-schedule-templates',
+  standardScheduleTemplatesRouter,
+);
+app.use('/api/students', studentSchedulesRouter);
 
 app.get('/api/health', (_req, res) => {
   res.json({ data: { service: 'acl-api', status: 'ok' } });

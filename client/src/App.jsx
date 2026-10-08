@@ -11,7 +11,9 @@ import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
-
+import AdminCourseOfferingsPage from './pages/AdminCourseOfferingsPage.jsx';
+import CoordinatorStandardScheduleTemplatesPage from './pages/CoordinatorStandardScheduleTemplatesPage.jsx';
+import StudentRegisteredCoursesPage from './pages/StudentRegisteredCoursesPage.jsx';
 function HomePage() {
   return <Login />;
 }
@@ -86,7 +88,18 @@ export default function App() {
           path="/student/my-assigned-advisor"
           element={<MyAssignedAdvisorPage />}
         />
-
+       <Route
+         path="/admin/course-offerings"
+        element={<AdminCourseOfferingsPage />}
+       />
+       <Route
+  path="/student/registered-courses"
+  element={<StudentRegisteredCoursesPage />}
+/>
+       <Route
+  path="/coordinator/standard-schedule-templates"
+  element={<CoordinatorStandardScheduleTemplatesPage />}
+/>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>

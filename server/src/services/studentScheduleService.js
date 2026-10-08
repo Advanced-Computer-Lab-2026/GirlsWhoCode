@@ -3,7 +3,10 @@ import { Student } from "../models/Student.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Course } from "../models/Course.js";
 
-async function getStudentVisibleSchedule(studentId, academicTermId) {
+async function getStudentVisibleSchedule(
+  studentId,
+  academicTermId,
+) {
   const student = await Student.findById(studentId);
 
   if (!student) {
@@ -67,28 +70,34 @@ export async function getRegisteredCourses(
     );
 
     if (!offering) {
-      continue;
+      const error = new Error("Course offering not found.");
+      error.code = "COURSE_OFFERING_NOT_FOUND";
+      throw error;
     }
 
     const course = await Course.findById(offering.courseId);
 
     if (!course) {
-      continue;
+      const error = new Error("Course not found.");
+      error.code = "COURSE_NOT_FOUND";
+      throw error;
     }
 
     registeredCourses.push({
       courseId: course._id,
       courseOfferingId: offering._id,
-      code: course.code,
+      courseCode: course.courseCode,
       name: course.name,
       creditHours: course.creditHours,
     });
   }
 
-  const totalRegisteredCreditHours = registeredCourses.reduce(
-    (total, course) => total + course.creditHours,
-    0,
-  );
+  const totalRegisteredCreditHours =
+    registeredCourses.reduce(
+      (total, course) =>
+        total + course.creditHours,
+      0,
+    );
 
   return {
     courses: registeredCourses,
@@ -108,7 +117,8 @@ export async function getRegisteredCourseDetails(
 
   const assignment = schedule.courseAssignments.find(
     (item) =>
-      item.courseOfferingId.toString() === courseOfferingId,
+      item.courseOfferingId.toString() ===
+      courseOfferingId,
   );
 
   if (!assignment) {
@@ -129,7 +139,9 @@ export async function getRegisteredCourseDetails(
     throw error;
   }
 
-  const course = await Course.findById(offering.courseId);
+  const course = await Course.findById(
+    offering.courseId,
+  );
 
   if (!course) {
     const error = new Error("Course not found.");
@@ -138,7 +150,9 @@ export async function getRegisteredCourseDetails(
   }
 
   const assignedSlotIds = new Set(
-    assignment.assignedSlotIds.map((id) => id.toString()),
+    assignment.assignedSlotIds.map((id) =>
+      id.toString(),
+    ),
   );
 
   const assignedSlots = offering.slots
@@ -146,7 +160,7 @@ export async function getRegisteredCourseDetails(
       assignedSlotIds.has(slot._id.toString()),
     )
     .map((slot) => ({
-      id: slot._id,
+      _id: slot._id,
       type: slot.type,
       groupNumber: slot.groupNumber,
       day: slot.day,
@@ -160,7 +174,7 @@ export async function getRegisteredCourseDetails(
     course: {
       courseId: course._id,
       courseOfferingId: offering._id,
-      code: course.code,
+      courseCode: course.courseCode,
       name: course.name,
       creditHours: course.creditHours,
     },

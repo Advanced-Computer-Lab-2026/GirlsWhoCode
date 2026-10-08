@@ -8,10 +8,13 @@ import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 
-
+import courseOfferingsRouter from "./routes/courseOfferings.js";
+import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
+import studentSchedulesRouter from './routes/studentSchedules.js';
 
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
+import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
 import studentsRouter from './routes/students.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
@@ -43,9 +46,17 @@ app.use(
 );
 
 app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
+app.use('/api/course-offerings', courseOfferingsRouter);
 app.use('/api/advisors', advisorRouter);
+app.use(
+  '/api/standard-schedule-templates',
+  standardScheduleTemplatesRouter,
+);
+
+app.use('/api/students', studentSchedulesRouter);
 app.use('/api/students', studentsRouter);
 
 app.get('/api/health', (_req, res) => {

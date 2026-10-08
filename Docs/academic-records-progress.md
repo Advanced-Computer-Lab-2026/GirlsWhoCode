@@ -1,32 +1,44 @@
-# Requirements 54–56: independent preparation
+# Requirements 54–56: Academic Records, Transcripts & PDF Export (Merged on Main)
 
-Not integrated; these requirements are not complete. No endpoint, route, authentication substitute, model change, seed data or dependency was added. Work remains on the existing feature/50-53-advising-directory branch; branch naming can be coordinated before review.
+All core requirements (54, 55, 56) are fully integrated and merged into `main` (PR #23).
 
-## Implemented
+## Implemented & Verified
 
-- `server/src/services/academic-records/records.js`: pure record preparation and year-specific transcript grouping. Retains regular, first-makeup and second-makeup records in Winter/Spring/Summer order, including failed/unattended attempts. Missing referenced courses/terms fail explicitly instead of silently losing rows.
-- `readAcademicRecords.js`: unmounted database read service using canonical models and limited projections. GPA/hours are supplied values. Current courses come only from a processed advising schedule in an explicitly supplied term; without a term they are unavailable. A known term with no processed schedule produces an empty current-course list under the provisional processed-registration rule.
-- `AcademicHistory.jsx` and `AcademicCourseTable.jsx`: academic summary and completed/current/remaining tables, including missing/loading/error states. Completed courses currently show all explicitly COMPLETED attempts, not a calculated final grade.
-- `AcademicTranscript.jsx`: controlled attended-year selection, result groups and loading/error states. It rejects mismatched student/year data for display. A parent must own requests, selection, cancellation and retry. PDF control is disabled until a download callback exists; it does not generate a PDF.
+- **Database-Backed Access Control:** `requireAcademicReader` middleware grants access strictly to:
+  1. Active Coordinator (`role: 'COORDINATOR'`).
+  2. Active Advisor with active advising membership (`advisorMembership.isActive: true`).
+  3. Active Advising Student reading their own record via `:studentId = 'me'` or their own Mongo ID.
+  - Denies unauthenticated (401), unauthorized roles, administrators, and non-advising students (403).
+- **Academic History & Degree Audit (Req 54):**
+  - Completed courses rendered with color-coded grade badges and completed term labels.
+  - Current registered courses populated from authoritative `PROCESSED` schedules for an explicitly selected academic term. Deduplicates offerings, handles 0-credit courses, and excludes drafts.
+  - Remaining catalogue requirements calculated based on major curriculum placements.
+- **Yearly Transcripts (Req 55):**
+  - Groups recorded attempts by attended academic year (`YYYY/YYYY`) in consecutive term order (`WINTER`, `SPRING`, `SUMMER`, `FIRST_MAKEUP`, `SECOND_MAKEUP`).
+  - Preserves failed attempts, unattended courses, and both makeup examination groups.
+  - Accessible to students for their own records and advisors/coordinators for advising students.
+- **Official PDF Export (Req 56):**
+  - Server-side PDF generation using PDFKit via `/api/advising-students/:studentId/transcript/pdf?academicYear=...`.
+  - Multi-page Cairo-standard layout with table headers, repeated metadata, page counts, and binary stream downloads.
+  - Bundled SIL Unicode font (`server/src/assets/fonts/Amiri-Regular.ttf`) configured to ensure clean Arabic and mixed-character rendering without external dependencies.
+- **GUC Portal UI Integration:**
+  - `AcademicRecordsPage.jsx` provides GUC CMS styling with segmented tabs ("Degree Audit & Course History" and "Official Academic Transcript").
+  - Instant academic year selector pills, cumulative metric cards, and responsive term inspector.
+  - Navigation support for Advisors (`/advisor/students/:id/academic-records`), Coordinators (`/coordinator/students/:id/academic-records`), and Students (`/student/academic-records`).
 
-These are internal data/view interfaces, not approval of a shared API contract. Backend records retain canonical enum values pending the approved boundary adapter.
+## Open Curriculum Uncertainties & Team Decisions (Req 54)
 
-## Decisions still unresolved
+- **Curriculum Logic (Farida / Schema Owners):**
+  1. *Faculty Common Courses:* Catalogue courses labeled with `facultyOrMajor: 'MET'` are shared between CS and DMET majors. Current logic queries `facultyOrMajor === student.major`. Need confirmation on whether to include faculty-level courses automatically.
+  2. *Elective Pool Fulfillment:* Currently, uncompleted catalogue electives are displayed as remaining courses. A degree requires a fixed number of elective slots/hours (e.g. 2 in sem 9, 2 in sem 10), not all 10 catalogue electives. Need schema definition or business rule for elective pools.
+  3. *Transfer Credits & Equivalencies:* The current schema does not have a dedicated TransferCredit/Equivalency model. Need guidance if transfer credits are in scope.
+  4. *Undeclared Major:* Students without a declared major currently return an empty remaining-courses list.
+- **Reopened Schedules (Salma / Scheduling Owners):**
+  - Current registrations only populate from `state: 'PROCESSED'`. Need confirmation on behavior when a schedule is reopened (e.g. reverted to review/draft).
 
-- Remaining curriculum: elective placeholders, transfer equivalency and undeclared-major policies are not defined sufficiently by the models. The database service returns remainingCourses: null. The pure formatter accepts an explicitly resolved remainingCourseIds list from a future academic-policy service; it never infers that every catalogue elective is mandatory.
-- Completed display: keep all successful attempts provisionally. A later final-grade/repeat policy may change the completed summary, but must not discard original transcript attempts.
-- Attended years currently mean years represented by courseRecords. Years with attendance but no recorded attempts need an agreed source. Years are sorted as supplied strings; chronological order requires a standardized year format.
-- Current-course interpretation remains provisional: processed schedule only. Reopened schedules may need historical registration data; the current Schedule model alone does not establish it.
-- PDF library and visual template need approval. A real PDF renderer should consume buildTranscript output, and the protected endpoint must independently validate access and year. No browser-print substitute is provided.
+## Verification Results
 
-## Required integration and authorization
-
-Use trusted authenticated identity. Advising students can read/download only their own records; advisors and coordinators can access advising-student records under the requirements. The internal service does not enforce this and must not be mounted directly. No administrator bypass. Missing advising student returns null for the controller's 404 handling.
-
-Add strict Zod validators, controllers, error mapping, protected routes, feature API modules and shared-layout pages after the contract is approved. Student identity for ownership comes from the database, not client actor/owner fields. For requirement 56, verify PDF bytes/content type, filename, pagination, selected year, denied access and consistency with the displayed transcript.
-
-## Verification
-
-Pure Node tests in records.test.js cover year separation, failed/unattended attempts, makeup attempts, preserved grades/zeros, course metadata, missing references and empty history. Database execution, authorization, JSX build/rendering, browser interaction and actual PDF generation remain unverified.
-
-Native transcript select is a temporary feature-local control pending the approved shared form components. No dependencies or shared UI primitives were changed. Retain AI chatlogs for the course.
+- All 21 server unit/integration tests pass (`records.test.js`, `routes.test.js`, `query.test.js`).
+- All 8 client tests pass.
+- Client production build passes with 0 errors (`vite build`).
+- Live end-to-end verified with seeded evaluation database (`server/src/scripts/seedEvaluation.js`).

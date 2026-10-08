@@ -8,8 +8,8 @@ import { AssignAdvisorPage } from './pages/AssignAdvisorPage.jsx';
 import { AdvisingDirectoryPage } from './pages/AdvisingDirectoryPage.jsx';
 import { AdminAcademicTermsPage } from './pages/AdminAcademicTermsPage.jsx';
 import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
-
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
 
@@ -35,10 +35,22 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
-        <Route path="/student/academic-records" element={<AcademicRecordsPage />} />
-        <Route path="/coordinator/students/:studentId/academic-records" element={<AcademicRecordsPage />} />
-        <Route path="/advisor/students/:studentId/academic-records" element={<AcademicRecordsPage />} />
-        <Route path="/advisor/students" element={<AdvisingDirectoryPage />} />
+        <Route
+          path="/student/academic-records"
+          element={<AcademicRecordsPage />}
+        />
+        <Route
+          path="/coordinator/students/:studentId/academic-records"
+          element={<AcademicRecordsPage />}
+        />
+        <Route
+          path="/advisor/students/:studentId/academic-records"
+          element={<AcademicRecordsPage />}
+        />
+        <Route
+          path="/advisor/students"
+          element={<AdvisingDirectoryPage />}
+        />
         <Route
           path="/advisor/students/:studentId"
           element={<AdvisingDirectoryPage />}
@@ -69,10 +81,12 @@ export default function App() {
           element={<AdminCoursesPage />}
         />
 
+        <Route path="/profile" element={<ProfilePage />} />
+
         <Route
-        path="/student/my-assigned-advisor"
-        element={<MyAssignedAdvisorPage />}
-      />
+          path="/student/my-assigned-advisor"
+          element={<MyAssignedAdvisorPage />}
+        />
 
         <Route path="*" element={<NotFoundPage />} />
         <Route

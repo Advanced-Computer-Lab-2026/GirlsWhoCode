@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 const Login = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [userRole, setUserRole] = useState(null);
     const [loading, setLoading] = useState(false);
@@ -16,8 +17,9 @@ const Login = () => {
         setError('');
         setLoading(true);
 
+        const cleanEmail = email.trim();
         try {
-            const response = await api.post('/auth/login', { email, password });
+            const response = await api.post('/auth/login', { email: cleanEmail, password });
             const role = response.data?.data?.role;
             setUserRole(role);
             // Quick role redirect
@@ -31,10 +33,17 @@ const Login = () => {
                 navigate('/admin/academic-terms');
             }
         } catch (err) {
-            setError(err.response?.data?.error?.message || 'Invalid email or password.');
+            const detailedMsg = err.response?.data?.error?.details?.[0]?.message;
+            setError(detailedMsg || err.response?.data?.error?.message || 'Invalid email or password.');
         } finally {
             setLoading(false);
         }
+    };
+
+    const fillCredentials = (fillEmail) => {
+        setEmail(fillEmail);
+        setPassword('Password123!');
+        setError('');
     };
 
     if (userRole) {
@@ -144,19 +153,58 @@ const Login = () => {
                                 Forgot password?
                             </Link>
                         </div>
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            placeholder="••••••••••••"
-                            required
-                        />
+                        <div className="relative">
+                            <input
+                                type={showPassword ? 'text' : 'password'}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="w-full rounded-md border border-border bg-background px-3 py-2 pr-16 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring font-mono"
+                                placeholder="••••••••••••"
+                                required
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground font-medium"
+                            >
+                                {showPassword ? 'Hide' : 'Show'}
+                            </button>
+                        </div>
                     </div>
 
                     <Button type="submit" className="w-full" disabled={loading}>
                         {loading ? 'Authenticating…' : 'Sign In'}
                     </Button>
+
+                    {/* Quick Test Accounts Hint */}
+                    <div className="pt-2 border-t border-border/60 space-y-1.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
+                            Quick fill credentials for testing:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => fillCredentials('advisor1@guc.edu.eg')}
+                                className="rounded-md border border-border bg-muted/60 px-2 py-1 text-xs hover:bg-muted text-foreground"
+                            >
+                                Advisor 1
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => fillCredentials('layla.nasser@student.guc.edu.eg')}
+                                className="rounded-md border border-border bg-muted/60 px-2 py-1 text-xs hover:bg-muted text-foreground"
+                            >
+                                Student Layla
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => fillCredentials('advisor5@guc.edu.eg')}
+                                className="rounded-md border border-border bg-muted/60 px-2 py-1 text-xs hover:bg-muted text-foreground"
+                            >
+                                Inactive Advisor 5
+                            </button>
+                        </div>
+                    </div>
                 </form>
 
                 <div className="text-center text-xs text-muted-foreground">

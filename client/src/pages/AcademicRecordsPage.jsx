@@ -54,7 +54,14 @@ export function AcademicRecordsPage() {
             {/* ── Top Bar & Breadcrumb ── */}
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4 text-sm">
                 <div>
-                    {studentId !== 'me' ? (
+                    {window.location.pathname.startsWith('/coordinator') ? (
+                        <Link
+                            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                            to="/coordinator/advisors/assign"
+                        >
+                            ← Back to coordinator portal
+                        </Link>
+                    ) : studentId !== 'me' ? (
                         <Link
                             className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                             to={`/advisor/students/${encodeURIComponent(studentId)}`}

@@ -12,6 +12,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
+import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
@@ -42,6 +43,7 @@ app.use(
 );
 
 app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
 app.use('/api/advisors', advisorRouter);

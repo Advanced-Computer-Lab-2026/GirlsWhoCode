@@ -28,7 +28,7 @@ function messageFrom(error, fallback) {
   return error.response?.data?.error?.message || fallback;
 }
 
-export function StudentSchedulePage() {
+export default function StudentSchedulePage() {
   const { studentId: routeStudentId } = useParams();
   const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
 
@@ -80,10 +80,7 @@ export function StudentSchedulePage() {
         setProfileState({
           status: 'error',
           profile: null,
-          error: messageFrom(
-            error,
-            'Your account profile could not be loaded.',
-          ),
+          error: messageFrom(error, 'Your account profile could not be loaded.'),
         });
       });
 
@@ -120,7 +117,7 @@ export function StudentSchedulePage() {
           setSchedule({
             status: 'success',
             requestKey,
-            value: result.data.schedule,
+            value: result.schedule,
             error: '',
           });
         }
@@ -145,7 +142,7 @@ export function StudentSchedulePage() {
             setGroups({
               status: 'success',
               requestKey,
-              value: result.data,
+              value: result,
               error: '',
             });
           }
@@ -188,76 +185,48 @@ export function StudentSchedulePage() {
         };
 
   if (profileStatus === 'loading') {
-    return (
-      <main className="mx-auto max-w-7xl p-6" role="status">
-        Checking your session…
-      </main>
-    );
+    return <main className="mx-auto max-w-7xl p-6" role="status">Checking your session…</main>;
   }
 
   if (profileStatus === 'unauthenticated') {
-    return (
-      <main className="mx-auto max-w-7xl p-6" role="alert">
-        Please sign in to view this schedule.
-      </main>
-    );
+    return <main className="mx-auto max-w-7xl p-6" role="alert">Please sign in to view this schedule.</main>;
   }
 
   if (profileStatus === 'error') {
-    return (
-      <main className="mx-auto max-w-7xl p-6" role="alert">
-        {profileState.error}
-      </main>
-    );
+    return <main className="mx-auto max-w-7xl p-6" role="alert">{profileState.error}</main>;
   }
 
   if (!actor) {
-    return (
-      <main className="mx-auto max-w-7xl p-6" role="alert">
-        This account cannot access scheduling.
-      </main>
-    );
+    return <main className="mx-auto max-w-7xl p-6" role="alert">This account cannot access scheduling.</main>;
   }
 
   if (!targetStudentId) {
-    return (
-      <main className="mx-auto max-w-7xl p-6" role="alert">
-        A student profile is required to view this schedule.
-      </main>
-    );
+    return <main className="mx-auto max-w-7xl p-6" role="alert">A student profile is required to view this schedule.</main>;
   }
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
       <header className="space-y-2 print:hidden">
-        <p className="text-sm font-medium text-muted-foreground">
-          Student portal
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Weekly schedule
-        </h1>
+        <p className="text-sm font-medium text-muted-foreground">Student portal</p>
+        <h1 className="text-3xl font-semibold tracking-tight">Weekly schedule</h1>
         {profile.studentNumber && (
-          <p className="text-sm text-muted-foreground">
-            Student {profile.studentNumber}
-          </p>
+          <p className="text-sm text-muted-foreground">Student {profile.studentNumber}</p>
         )}
       </header>
 
       <div className="print:hidden">
-        <StudentFeatureNavigation actor={actor} />
+        <StudentFeatureNavigation actor={actor} studentId={targetStudentId} />
       </div>
 
       <div className="flex flex-wrap items-end gap-3 print:hidden">
         <div className="min-w-64 space-y-2">
-          <label htmlFor="schedule-term" className="text-sm font-medium">
-            Academic term
-          </label>
+          <label htmlFor="schedule-term" className="text-sm font-medium">Academic term</label>
           <select
             id="schedule-term"
             value={selectedTermId}
             onChange={(event) => setTermId(event.target.value)}
             disabled={termsStatus !== 'success'}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
           >
             {terms.map((term) => (
               <option key={term._id} value={term._id}>
@@ -280,34 +249,19 @@ export function StudentSchedulePage() {
         </Button>
       </div>
 
-      {termsStatus === 'loading' && (
-        <p role="status">Loading academic terms…</p>
-      )}
-      {termsStatus === 'error' && (
-        <p role="alert" className="text-destructive">
-          {termsError}
-        </p>
-      )}
+      {termsStatus === 'loading' && <p role="status">Loading academic terms…</p>}
+      {termsStatus === 'error' && <p role="alert" className="text-destructive">{termsError}</p>}
       {termsStatus === 'success' && !terms.length && (
         <p className="rounded-lg border border-border p-5 text-muted-foreground">
           No academic terms are available yet.
         </p>
       )}
-      {visibleSchedule.status === 'loading' && (
-        <p role="status">Loading schedule…</p>
-      )}
+      {visibleSchedule.status === 'loading' && <p role="status">Loading schedule…</p>}
 
       {visibleSchedule.status === 'error' && (
-        <section
-          role="alert"
-          className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5"
-        >
+        <section role="alert" className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5">
           <p>{visibleSchedule.error}</p>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setRetry((value) => value + 1)}
-          >
+          <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}>
             Try again
           </Button>
         </section>
@@ -320,12 +274,9 @@ export function StudentSchedulePage() {
       {canViewEligibleGroups && (
         <section className="space-y-4 border-t border-border pt-6 print:hidden">
           <div>
-            <h2 className="text-xl font-semibold">
-              Eligible destination groups
-            </h2>
+            <h2 className="text-xl font-semibold">Eligible destination groups</h2>
             <p className="text-sm text-muted-foreground">
-              Only published groups in this term with exactly the same course
-              codes are shown.
+              Only published groups in this term with exactly the same course codes are shown.
             </p>
           </div>
 
@@ -337,36 +288,22 @@ export function StudentSchedulePage() {
               </span>
             </p>
           )}
-
-          {visibleGroups.status === 'loading' && (
-            <p role="status">Checking eligible groups…</p>
-          )}
-          {visibleGroups.status === 'error' && (
-            <p role="alert" className="text-destructive">
-              {visibleGroups.error}
+          {visibleGroups.status === 'loading' && <p role="status">Checking eligible groups…</p>}
+          {visibleGroups.status === 'error' && <p role="alert" className="text-destructive">{visibleGroups.error}</p>}
+          {visibleGroups.status === 'success' && !visibleGroups.value.groups.length && (
+            <p className="rounded-lg border border-border p-5 text-muted-foreground">
+              No eligible destination groups are available for this term.
             </p>
           )}
-          {visibleGroups.status === 'success' &&
-            !visibleGroups.value.groups.length && (
-              <p className="rounded-lg border border-border p-5 text-muted-foreground">
-                No eligible destination groups are available for this term.
-              </p>
-            )}
 
           {visibleGroups.status === 'success' &&
             visibleGroups.value.groups.map((group) => (
-              <details
-                key={group.templateId}
-                className="rounded-lg border border-border bg-card p-5"
-              >
-                <summary className="cursor-pointer font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  Group {group.studyGroupNumber} · {group.major} · Semester{' '}
-                  {group.semester}
+              <details key={group.templateId} className="rounded-lg border border-border bg-card p-5">
+                <summary className="cursor-pointer font-semibold">
+                  Group {group.studyGroupNumber} · {group.major} · Semester {group.semester}
                 </summary>
                 <div className="mt-4">
-                  <ScheduleCalendar
-                    schedule={{ ...group, state: 'eligible destination group' }}
-                  />
+                  <ScheduleCalendar schedule={{ ...group, state: 'eligible destination group' }} />
                 </div>
               </details>
             ))}

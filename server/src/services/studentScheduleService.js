@@ -1,8 +1,13 @@
+import mongoose from "mongoose";
 import { Schedule } from "../models/Schedule.js";
 import { Student } from "../models/Student.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Course } from "../models/Course.js";
-import { isScheduleVisibleToStudent } from "./studentFeaturePolicy.js";
+import {
+  clockTimeToMinutes,
+  isScheduleVisibleToStudent,
+} from "./studentFeaturePolicy.js";
+
 async function getStudentVisibleSchedule(studentId, academicTermId) {
   const student = await Student.findById(studentId);
 
@@ -34,10 +39,7 @@ async function getStudentVisibleSchedule(studentId, academicTermId) {
   return { student, schedule };
 }
 
-export async function getRegisteredCourses(
-  studentId,
-  academicTermId,
-) {
+export async function getRegisteredCourses(studentId, academicTermId) {
   const { schedule } = await getStudentVisibleSchedule(
     studentId,
     academicTermId,
@@ -63,7 +65,7 @@ export async function getRegisteredCourses(
     registeredCourses.push({
       courseId: course._id,
       courseOfferingId: offering._id,
-      code: course.code,
+      code: course.courseCode,
       name: course.name,
       creditHours: course.creditHours,
     });
@@ -103,9 +105,7 @@ export async function getRegisteredCourseDetails(
     throw error;
   }
 
-  const offering = await CourseOffering.findById(
-    courseOfferingId,
-  );
+  const offering = await CourseOffering.findById(courseOfferingId);
 
   if (!offering) {
     const error = new Error("Course offering not found.");
@@ -144,13 +144,14 @@ export async function getRegisteredCourseDetails(
     course: {
       courseId: course._id,
       courseOfferingId: offering._id,
-      code: course.code,
+      code: course.courseCode,
       name: course.name,
       creditHours: course.creditHours,
     },
     assignedSlots,
   };
 }
+
 function scheduleViewError(status, code, message) {
   const error = new Error(message);
   error.status = status;
@@ -176,28 +177,49 @@ export async function getStudentScheduleView({
 
   if (studentActors.includes(actor)) {
     if (String(currentStudentId) !== String(student._id)) {
-      throw scheduleViewError(403, "FORBIDDEN", "You can view only your own schedule.");
+      throw scheduleViewError(
+        403,
+        "FORBIDDEN",
+        "You can view only your own schedule.",
+      );
     }
 
-    const expectedType = actor === "normal_student" ? "NORMAL" : "ADVISING";
+    const expectedType =
+      actor === "normal_student" ? "NORMAL" : "ADVISING";
+
     if (student.studentType !== expectedType) {
-      throw scheduleViewError(403, "FORBIDDEN", "Your account does not match this student profile.");
+      throw scheduleViewError(
+        403,
+        "FORBIDDEN",
+        "Your account does not match this student profile.",
+      );
     }
   } else if (actor === "advisor" || actor === "coordinator") {
     if (student.studentType !== "ADVISING") {
-      throw scheduleViewError(404, "SCHEDULE_NOT_FOUND", "No advising schedule was found.");
+      throw scheduleViewError(
+        404,
+        "SCHEDULE_NOT_FOUND",
+        "No advising schedule was found.",
+      );
     }
   } else if (actor !== "administrator") {
-    throw scheduleViewError(403, "FORBIDDEN", "You cannot view this schedule.");
+    throw scheduleViewError(
+      403,
+      "FORBIDDEN",
+      "You cannot view this schedule.",
+    );
   }
 
-  const schedule = await Schedule.findOne({ studentId, academicTermId })
+  const schedule = await Schedule.findOne({
+    studentId,
+    academicTermId,
+  })
     .populate({
       path: "courseAssignments.courseOfferingId",
       select: "_id academicTermId courseId slots",
       populate: {
         path: "courseId",
-        select: "_id code name creditHours",
+        select: "_id courseCode name creditHours",
       },
     })
     .lean();
@@ -218,10 +240,15 @@ export async function getStudentScheduleView({
     (actor === "advisor" || actor === "coordinator") &&
     schedule.scheduleType !== "ADVISING"
   ) {
-    throw scheduleViewError(404, "SCHEDULE_NOT_FOUND", "No advising schedule was found.");
+    throw scheduleViewError(
+      404,
+      "SCHEDULE_NOT_FOUND",
+      "No advising schedule was found.",
+    );
   }
 
   const scheduledDays = new Set();
+
   const courses = schedule.courseAssignments.map((assignment) => {
     const offering = assignment.courseOfferingId;
 
@@ -252,20 +279,42 @@ export async function getStudentScheduleView({
 
       scheduledDays.add(slot.day);
 
+      let startMinute;
+      let endMinute;
+
+      try {
+        startMinute = clockTimeToMinutes(slot.startTime);
+        endMinute = clockTimeToMinutes(slot.endTime);
+      } catch {
+        throw scheduleViewError(
+          409,
+          "SCHEDULE_DATA_INCONSISTENT",
+          "A schedule slot has an invalid time.",
+        );
+      }
+
+      if (endMinute <= startMinute) {
+        throw scheduleViewError(
+          409,
+          "SCHEDULE_DATA_INCONSISTENT",
+          "A schedule slot ends before it starts.",
+        );
+      }
+
       return {
         slotId: String(slot._id),
         type: slot.type,
         groupNumber: slot.groupNumber,
         day: slot.day,
-        startTime: slot.startTime,
-        endTime: slot.endTime,
+        startMinute,
+        endMinute,
         room: slot.room,
       };
     });
 
     return {
       courseOfferingId: String(offering._id),
-      courseCode: offering.courseId.code,
+      courseCode: offering.courseId.courseCode,
       courseName: offering.courseId.name,
       creditHours: offering.courseId.creditHours,
       selectionType: assignment.selectionType,

@@ -48,10 +48,35 @@ export async function readAcademicHistory(studentId, termId) {
     if (termId && !availableTerms.some((term) => String(term._id) === termId)) {
         throw Object.assign(new Error('Select an existing academic term.'), { status: 400, code: 'INVALID_TERM' });
     }
-    const schedule = termId ? await Schedule.findOne({ studentId, academicTermId: termId, scheduleType: 'ADVISING', state: 'PROCESSED' })
+    const schedule = termId ? await Schedule.findOne({ studentId, academicTermId: termId, scheduleType: 'ADVISING' })
         .populate({ path: 'courseAssignments.courseOfferingId', select: 'courseId academicTermId', populate: { path: 'courseId', select: 'courseCode name creditHours courseType' } }).lean() : null;
 
-    // â”€â”€ Completed courses (status = 'completed') â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    let currentCourses = [];
+    let currentCoursesNote = null;
+    let scheduleState = null;
+
+    if (!termId) {
+        currentCoursesNote = 'Select a term to view registered courses.';
+    } else if (!schedule) {
+        currentCoursesNote = 'No advising schedule found for the selected term.';
+    } else {
+        scheduleState = schedule.state;
+        if (schedule.state === 'PROCESSED') {
+            currentCourses = registeredCourses(schedule, termId);
+            currentCoursesNote = null;
+        } else if (schedule.state === 'DRAFT') {
+            currentCourses = [];
+            currentCoursesNote = 'Advising schedule for this term is currently under revision (DRAFT). Registered courses will appear once processed.';
+        } else if (schedule.state === 'READY_FOR_STUDENT_REVIEW') {
+            currentCourses = [];
+            currentCoursesNote = 'Advising schedule is currently under student review and awaiting final processing.';
+        } else {
+            currentCourses = [];
+            currentCoursesNote = `Advising schedule is currently in ${schedule.state.replace(/_/g, ' ').toLowerCase()} state. Registered courses will appear once processed.`;
+        }
+    }
+
+    // ── Completed courses (status = 'completed') ──────────────────────────────
     const completedCourses = student.courseRecords
         .filter((r) => r.status === 'completed' && r.courseId)
         .map((r) => ({
@@ -73,15 +98,17 @@ export async function readAcademicHistory(studentId, termId) {
             .map((r) => r.courseId.courseCode)
     );
 
-    // â”€â”€ Remaining courses â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Remaining courses ─────────────────────────────────────────────────────
     // All catalogue courses that have a placement for the student's major or faculty
     // and have NOT been completed yet.
-    const allCourses = await Course.find({
-        'curriculumPlacements.facultyOrMajor': { $in: [student.major, student.faculty] },
+    const isMajorUndeclared = !student.major || String(student.major).trim().toUpperCase() === 'UNDECLARED';
+    const majorsToMatch = [student.major, student.faculty].filter(Boolean);
+    const allCourses = majorsToMatch.length > 0 ? await Course.find({
+        'curriculumPlacements.facultyOrMajor': { $in: majorsToMatch },
     })
         .select('courseCode name creditHours courseType offeringSeasons prerequisites isEnglishRequirement curriculumPlacements')
         .populate({ path: 'prerequisites', select: 'courseCode name' })
-        .lean();
+        .lean() : [];
 
     const remainingCourses = allCourses
         .filter((c) => !completedCodes.has(c.courseCode))
@@ -113,6 +140,7 @@ export async function readAcademicHistory(studentId, termId) {
         gucEmail: student.userId?.gucEmail ?? null,
         major: student.major,
         faculty: student.faculty,
+        isMajorUndeclared,
         currentSemester: student.currentSemester,
         gpa: student.gpa,
         completedHours: student.completedHours,
@@ -129,8 +157,9 @@ export async function readAcademicHistory(studentId, termId) {
         availableYears: attendedYears(student.courseRecords),
         availableTerms: availableTerms.map((term) => ({ id: String(term._id), academicYear: term.academicYear, season: term.season })),
         selectedTermId: termId ?? null,
-        currentCourses: registeredCourses(schedule, termId),
-        currentCoursesNote: termId ? null : 'Select a term to view registered courses.',
+        scheduleState,
+        currentCourses,
+        currentCoursesNote,
         remainingCourses,
     };
 }

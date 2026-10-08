@@ -14,6 +14,9 @@ import {
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
 } from "../controllers/studentScheduleController.js";
+import { getEligibleSwapGroupsController } from  "../controllers/studentScheduleController.js";
+import { getEligibleSwapGroupsSchema } from "../validation/studentScheduleSchemas.js";
+
 
 
 const router = Router();
@@ -47,5 +50,11 @@ router.get(
   validateRequest(getRegisteredCourseDetailsSchema),
   getRegisteredCourseDetailsController,
 );
-
+router.get(
+  "/:studentId/eligible-swap-groups",
+  requireFeatureUser,
+  requireFeatureActors("normal_student"),
+  validateRequest(getEligibleSwapGroupsSchema),
+  getEligibleSwapGroupsController,
+);
 export default router;

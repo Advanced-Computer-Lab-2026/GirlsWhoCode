@@ -20,10 +20,15 @@ export default function StudentSchedulePage() {
   const [profile, setProfile] = useState(null);
   const [terms, setTerms] = useState([]);
   const [termId, setTermId] = useState('');
-  const [schedule, setSchedule] = useState(null);
   const [pageStatus, setPageStatus] = useState('loading');
-  const [scheduleStatus, setScheduleStatus] = useState('idle');
-  const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+
+  const [scheduleResult, setScheduleResult] = useState({
+    requestKey: '',
+    status: 'idle',
+    schedule: null,
+    error: '',
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,7 +50,7 @@ export default function StudentSchedulePage() {
           return;
         }
 
-        setError('Could not load your profile or academic terms.');
+        setPageError('Could not load your profile or academic terms.');
         setPageStatus('error');
       });
 
@@ -54,40 +59,65 @@ export default function StudentSchedulePage() {
 
   const studentId = routeStudentId || profile?.studentId;
   const selectedTermId = termId || String(terms[0]?._id || '');
+  const scheduleRequestKey =
+    studentId && selectedTermId ? `${studentId}:${selectedTermId}` : '';
+
+  const requestMatchesCurrentSelection =
+    scheduleRequestKey !== '' &&
+    scheduleResult.requestKey === scheduleRequestKey;
+
+  const schedule = requestMatchesCurrentSelection
+    ? scheduleResult.schedule
+    : null;
+
+  const scheduleStatus = !scheduleRequestKey
+    ? 'idle'
+    : requestMatchesCurrentSelection
+      ? scheduleResult.status
+      : 'loading';
+
+  const scheduleError = requestMatchesCurrentSelection
+    ? scheduleResult.error
+    : '';
 
   useEffect(() => {
-    if (pageStatus !== 'ready' || !studentId || !selectedTermId) return;
+    if (pageStatus !== 'ready' || !scheduleRequestKey) return;
 
     const controller = new AbortController();
-    setScheduleStatus('loading');
-    setError('');
 
     getStudentSchedule(studentId, selectedTermId, {
       signal: controller.signal,
     })
       .then((result) => {
-        setSchedule(result);
-        setScheduleStatus('success');
+        setScheduleResult({
+          requestKey: scheduleRequestKey,
+          status: 'success',
+          schedule: result,
+          error: '',
+        });
       })
       .catch((requestError) => {
         if (requestError.code === 'ERR_CANCELED') return;
 
-        setError(
-          requestError.response?.data?.error?.message ||
+        setScheduleResult({
+          requestKey: scheduleRequestKey,
+          status: 'error',
+          schedule: null,
+          error:
+            requestError.response?.data?.error?.message ||
             'Could not load this schedule.',
-        );
-        setScheduleStatus('error');
+        });
       });
 
     return () => controller.abort();
-  }, [pageStatus, studentId, selectedTermId]);
+  }, [pageStatus, studentId, selectedTermId, scheduleRequestKey]);
 
   if (pageStatus === 'loading') {
     return <main className="p-8" role="status">Loading schedule page…</main>;
   }
 
   if (pageStatus === 'error') {
-    return <main className="p-8" role="alert">{error}</main>;
+    return <main className="p-8" role="alert">{pageError}</main>;
   }
 
   if (!studentId) {
@@ -109,39 +139,43 @@ export default function StudentSchedulePage() {
         )}
       </header>
 
-      <div className="max-w-sm space-y-2">
-        <label htmlFor="schedule-term" className="text-sm font-medium">
-          Academic term
-        </label>
-        <select
-          id="schedule-term"
-          value={selectedTermId}
-          onChange={(event) => setTermId(event.target.value)}
-          className="w-full rounded-md border border-border bg-background px-3 py-2"
-        >
-          {terms.map((term) => (
-            <option key={term._id} value={term._id}>
-              {term.academicYear} · {term.season}
-            </option>
-          ))}
-        </select>
-      </div>
+      {terms.length > 0 && (
+        <div className="max-w-sm space-y-2">
+          <label htmlFor="schedule-term" className="text-sm font-medium">
+            Academic term
+          </label>
+          <select
+            id="schedule-term"
+            value={selectedTermId}
+            onChange={(event) => setTermId(event.target.value)}
+            className="w-full rounded-md border border-border bg-background px-3 py-2"
+          >
+            {terms.map((term) => (
+              <option key={term._id} value={term._id}>
+                {term.academicYear} · {term.season}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {terms.length === 0 && (
+        <p className="text-muted-foreground">No academic terms are available.</p>
+      )}
 
       {scheduleStatus === 'loading' && (
         <p role="status">Loading schedule…</p>
       )}
 
       {scheduleStatus === 'error' && (
-        <p role="alert" className="text-destructive">{error}</p>
+        <p role="alert" className="text-destructive">{scheduleError}</p>
       )}
 
       {scheduleStatus === 'success' && schedule && (
         <>
-          <p>
-            {schedule.scheduleType} schedule · {schedule.state}
-          </p>
+          <p>{schedule.scheduleType} schedule · {schedule.state}</p>
 
-          <div className="grid grid-cols-1 gap-3 overflow-x-auto md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             {DAYS.map((day) => {
               const slots = schedule.courses
                 .flatMap((course) =>
@@ -163,7 +197,7 @@ export default function StudentSchedulePage() {
 
                   {slots.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                      {schedule.daysOff.includes(day.number)
+                      {(schedule.daysOff ?? []).includes(day.number)
                         ? 'Day off'
                         : 'No scheduled classes'}
                     </p>
@@ -195,10 +229,6 @@ export default function StudentSchedulePage() {
             })}
           </div>
         </>
-      )}
-
-      {terms.length === 0 && (
-        <p className="text-muted-foreground">No academic terms are available.</p>
       )}
     </main>
   );

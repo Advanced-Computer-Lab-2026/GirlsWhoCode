@@ -3,7 +3,10 @@ import express from 'express';
 import helmet from 'helmet';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
-import { doubleCsrf } from 'csrf-csrf';
+import {
+  issueCsrfToken,
+  requireCsrfToken,
+} from './middleware/csrfProtection.js';
 import { walletRouter } from './routes/walletRoutes.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -46,36 +49,23 @@ app.use(
   }),
 );
 app.use('/api/notifications', notificationsRouter);
-const {
-  generateToken,
-  getTokenFromRequest,
-  doubleCsrfProtection,
-} = doubleCsrf({
-  getSecret: () => process.env.SESSION_SECRET || 'csrf-secret-fallback',
-  cookieName: 'x-csrf-token',
-  cookieOptions: {
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'Lax',
-    httpOnly: false,
-  },
-  getTokenFromRequest: (req) => getTokenFromRequest(req),
-});
-
-app.get('/api/auth/csrf-token', (req, res) => {
-  res.json({
-    data: {
-      csrfToken: generateToken(req, res),
-    },
-  });
-});
+app.get('/api/auth/csrf-token', issueCsrfToken);
 
 app.use((req, res, next) => {
-    if (req.path === '/api/auth/login' || req.path === '/api/auth/forgot-password' || req.path === '/api/auth/reset-password') {
-        return next();
-    }
-    doubleCsrfProtection(req, res, next);
-});
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return next();
+  }
 
+  if (
+    req.path === '/api/auth/login' ||
+    req.path === '/api/auth/forgot-password' ||
+    req.path === '/api/auth/reset-password'
+  ) {
+    return next();
+  }
+
+  return requireCsrfToken(req, res, next);
+});
 app.use('/api/auth', authRoutes);
 
 app.use('/api/profile', profileRoutes);

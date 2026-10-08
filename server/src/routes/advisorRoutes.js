@@ -6,6 +6,11 @@ import {
   removeAdvisor,
 } from '../controllers/advisorController.js';
 
+import {
+  requireFeatureUser,
+  requireFeatureActors,
+} from '../middleware/requireFeatureUser.js';
+
 import { validateRequest } from '../middleware/validateRequest.js';
 
 import {
@@ -16,23 +21,29 @@ import {
 
 const router = Router();
 
+// All advisor management routes require an active Coordinator account.
+router.use(
+  requireFeatureUser,
+  requireFeatureActors('coordinator'),
+);
+
+// Req 11: Look up advisor by GUC email
 router.get(
   '/lookup',
-  // TODO: Integrate shared Coordinator auth middleware.
   validateRequest(lookupAdvisorSchema),
   lookupAdvisor,
 );
 
+// Req 11: Add advisor to advising system
 router.patch(
   '/add',
-  // TODO: Integrate shared Coordinator auth middleware.
   validateRequest(addAdvisorSchema),
   addAdvisor,
 );
 
+// Req 12: Remove advisor from advising system
 router.patch(
   '/remove',
-  // TODO: Integrate shared Coordinator auth middleware.
   validateRequest(removeAdvisorSchema),
   removeAdvisor,
 );

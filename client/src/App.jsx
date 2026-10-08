@@ -1,4 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -12,7 +14,8 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
-import { AuthProvider } from './context/AuthContext';
+import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
+import StudentLayout from './layouts/StudentLayout.jsx';
 
 function HomePage() {
   return <Login />;
@@ -33,12 +36,21 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<Login />} />
-
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/profile" element={<ProfilePage />} />
+
+          <Route path="/student" element={<StudentLayout />}>
+            <Route path="academic-records" element={<AcademicRecordsPage />} />
+            <Route
+              path="my-assigned-advisor"
+              element={<MyAssignedAdvisorPage />}
+            />
+            <Route path="schedule" element={<StudentSchedulePage />} />
+          </Route>
 
           <Route
-            path="/student/academic-records"
+            path="/advisor/students/:studentId/academic-records"
             element={<AcademicRecordsPage />}
           />
           <Route
@@ -46,13 +58,19 @@ export default function App() {
             element={<AcademicRecordsPage />}
           />
           <Route
-            path="/advisor/students/:studentId/academic-records"
-            element={<AcademicRecordsPage />}
+            path="/advisor/students/:studentId/schedule"
+            element={<StudentSchedulePage />}
           />
           <Route
-            path="/advisor/students"
-            element={<AdvisingDirectoryPage />}
+            path="/coordinator/students/:studentId/schedule"
+            element={<StudentSchedulePage />}
           />
+          <Route
+            path="/admin/students/:studentId/schedule"
+            element={<StudentSchedulePage />}
+          />
+
+          <Route path="/advisor/students" element={<AdvisingDirectoryPage />} />
           <Route
             path="/advisor/students/:studentId"
             element={<AdvisingDirectoryPage />}
@@ -62,12 +80,10 @@ export default function App() {
             path="/coordinator/advisors/add"
             element={<AddAdvisorPage />}
           />
-
           <Route
             path="/coordinator/advisors/remove"
             element={<RemoveAdvisorPage />}
           />
-
           <Route
             path="/coordinator/advisors/assign"
             element={<AssignAdvisorPage />}
@@ -77,29 +93,17 @@ export default function App() {
             path="/admin/academic-terms"
             element={<AdminAcademicTermsPage />}
           />
-
-          <Route
-            path="/admin/courses"
-            element={<AdminCoursesPage />}
-          />
-
-          <Route path="/profile" element={<ProfilePage />} />
-
-          <Route
-            path="/student/my-assigned-advisor"
-            element={<MyAssignedAdvisorPage />}
-          />
-
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="/admin/courses" element={<AdminCoursesPage />} />
           <Route
             path="/admin/students"
             element={<StudentManagementPage />}
           />
-
           <Route
             path="/coordinator/students"
             element={<StudentManagementPage />}
           />
+
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

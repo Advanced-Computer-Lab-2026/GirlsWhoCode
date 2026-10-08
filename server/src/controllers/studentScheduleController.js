@@ -2,7 +2,7 @@ import {
   getRegisteredCourses,
   getRegisteredCourseDetails,
 } from "../services/studentScheduleService.js";
-
+import { getStudentScheduleView } from "../services/studentScheduleService.js";
 export async function getRegisteredCoursesController(
   req,
   res,
@@ -76,6 +76,29 @@ export async function getRegisteredCourseDetailsController(
 
     if (error.code === "SCHEDULE_NOT_VISIBLE") {
       return res.status(403).json({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    next(error);
+  }
+}
+export async function getStudentScheduleController(req, res, next) {
+  try {
+    const result = await getStudentScheduleView({
+      actor: req.user.actor,
+      currentStudentId: req.user.studentId,
+      studentId: req.validated.params.studentId,
+      academicTermId: req.validated.query.termId,
+    });
+
+    return res.status(200).json({ data: result });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
         error: {
           code: error.code,
           message: error.message,

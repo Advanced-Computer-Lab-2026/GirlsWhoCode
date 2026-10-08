@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-
+import { StudentWalletPage } from './pages/StudentWalletPage.jsx';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -102,6 +102,11 @@ export default function App() {
             path="/coordinator/students"
             element={<StudentManagementPage />}
           />
+
+          <Route
+          path="/student/wallet"
+          element={<StudentWalletPage />}
+        />
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
 import { doubleCsrf } from 'csrf-csrf';
-
+import { walletRouter } from './routes/walletRoutes.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -100,6 +100,7 @@ app.use(
   advisingStudentRouter,
 );
 
+app.use('/api/wallets', walletRouter);
 app.use(errorHandler);
 
 async function startServer() {

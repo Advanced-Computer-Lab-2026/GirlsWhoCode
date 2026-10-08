@@ -16,6 +16,7 @@ import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
+import studentsRouter from './routes/students.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 const app = express();
@@ -54,7 +55,9 @@ app.use(
   '/api/standard-schedule-templates',
   standardScheduleTemplatesRouter,
 );
+
 app.use('/api/students', studentSchedulesRouter);
+app.use('/api/students', studentsRouter);
 
 app.get('/api/health', (_req, res) => {
   res.json({ data: { service: 'acl-api', status: 'ok' } });

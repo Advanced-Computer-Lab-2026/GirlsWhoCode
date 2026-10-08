@@ -14,7 +14,7 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
-import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
+import StudentSchedulePage from "./pages/StudentSchedulePage.jsx";
 import StudentLayout from './layouts/StudentLayout.jsx';
 
 function HomePage() {

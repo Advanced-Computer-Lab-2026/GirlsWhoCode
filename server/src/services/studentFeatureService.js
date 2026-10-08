@@ -348,34 +348,60 @@ export async function updateStudentPreferences({ actor, currentStudentId, studen
         throw error;
     }
 }
-
-export async function readMandatoryCourseCandidates({ actor, currentUserId, studentId, termId }) {
+export async function readMandatoryCourseCandidates({
+    actor,
+    studentId,
+    termId,
+}) {
     await requireTerm(termId);
+
     const student = await requireStudent(studentId);
     assertAdvisingStaff(actor, student);
-    assertAssignedAdvisor(actor, currentUserId, student);
 
     const removals = await MandatoryCourseRemovalRequest.find({
         studentId,
         academicTermId: termId,
         status: 'APPROVED',
-    }).select('courseId').lean();
-    const approvedRemovalCourseIds = removals.map((request) => request.courseId);
-    const candidateRecords = student.courseRecords.filter((record) =>
-        ['failed', 'unattended'].includes(record.status));
-    const courseIds = [...new Set(candidateRecords.map((record) => String(record.courseId)))];
-    const courses = await Course.find({ _id: { $in: courseIds } })
+    })
+        .select('courseId')
+        .lean();
+
+    const approvedRemovalCourseIds = removals.map(
+        (request) => request.courseId,
+    );
+
+    const candidateCourseIds = [
+        ...new Set(
+            student.courseRecords
+                .filter((record) =>
+                    ['failed', 'unattended'].includes(
+                        record.status?.toLowerCase(),
+                    ),
+                )
+                .map((record) => String(record.courseId)),
+        ),
+    ];
+
+    const courses = await Course.find({
+        _id: { $in: candidateCourseIds },
+    })
         .select('_id courseCode name creditHours')
         .lean();
-    const coursesById = new Map(courses.map((course) => [String(course._id), course]));
+
+    const coursesById = new Map(
+        courses.map((course) => [String(course._id), course]),
+    );
 
     return {
         studentId: String(student._id),
         termId: String(termId),
-        courses: toMandatoryCandidates(candidateRecords, coursesById, approvedRemovalCourseIds),
+        courses: toMandatoryCandidates(
+            student.courseRecords,
+            coursesById,
+            approvedRemovalCourseIds,
+        ),
     };
 }
-
 export async function listInAppNotifications({ userId, page, pageSize }) {
     const filter = { recipientUserId: userId, channel: 'IN_APP' };
     const [notifications, total] = await Promise.all([

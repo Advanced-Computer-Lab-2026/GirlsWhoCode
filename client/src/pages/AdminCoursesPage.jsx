@@ -5,6 +5,7 @@ import { CourseForm } from '../components/Courses/CourseForm.jsx';
 import { CourseTable } from '../components/Courses/CourseTable.jsx';
 import { CourseDetails } from '../components/Courses/CourseDetails.jsx';
 import { DeleteCourseDialog } from '../components/Courses/DeleteCourseDialog.jsx';
+import { CourseCsvImport } from '../components/Courses/CourseCsvImport.jsx';
 import { Button } from '../components/ui/button.jsx';
 
 import {
@@ -12,6 +13,7 @@ import {
   deleteCourse,
   getCourse,
   getCourses,
+  importCoursesCsv,
   updateCourse,
 } from '../services/courseService.js';
 
@@ -87,14 +89,20 @@ export function AdminCoursesPage() {
     setSelectedCourse,
   ] = useState(null);
 
-  const [detailsLoading, setDetailsLoading] =
-    useState(false);
+  const [
+    detailsLoading,
+    setDetailsLoading,
+  ] = useState(false);
 
-  const [deleteOpen, setDeleteOpen] =
-    useState(false);
+  const [
+    deleteOpen,
+    setDeleteOpen,
+  ] = useState(false);
 
-  const [deleting, setDeleting] =
-    useState(false);
+  const [
+    deleting,
+    setDeleting,
+  ] = useState(false);
 
   const pageSize = 10;
 
@@ -109,6 +117,7 @@ export function AdminCoursesPage() {
       );
 
       setCourses(result.data);
+
       setTotalPages(
         result.meta.totalPages || 1,
       );
@@ -123,13 +132,34 @@ export function AdminCoursesPage() {
     loadCourses();
   }, [page]);
 
+  function handleImportCourses() {
+    setSelectedCourse(null);
+    setError('');
+    setMode('import');
+  }
+
+  async function handleCsvImport(file) {
+    const result =
+      await importCoursesCsv(file);
+
+    if (page === 1) {
+      await loadCourses();
+    } else {
+      setPage(1);
+    }
+
+    return result;
+  }
+
   function handleAddCourse() {
     setSelectedCourse(null);
     setError('');
     setMode('create');
   }
 
-  async function handleCreate(courseData) {
+  async function handleCreate(
+    courseData,
+  ) {
     const createdCourse =
       await createCourse(courseData);
 
@@ -140,7 +170,9 @@ export function AdminCoursesPage() {
     return createdCourse;
   }
 
-  async function handleSelectCourse(course) {
+  async function handleSelectCourse(
+    course,
+  ) {
     setDetailsLoading(true);
     setError('');
 
@@ -149,6 +181,7 @@ export function AdminCoursesPage() {
         await getCourse(course._id);
 
       setSelectedCourse(fullCourse);
+
       setMode('details');
     } catch (error) {
       setError(error.message);
@@ -161,34 +194,40 @@ export function AdminCoursesPage() {
     setMode('edit');
   }
 
-async function handleUpdate(courseData) {
-  if (!selectedCourse) {
-    throw new Error(
-      'No course selected.',
+  async function handleUpdate(
+    courseData,
+  ) {
+    if (!selectedCourse) {
+      throw new Error(
+        'No course selected.',
+      );
+    }
+
+    const updatedCourse =
+      await updateCourse(
+        selectedCourse._id,
+        courseData,
+      );
+
+    setSelectedCourse(
+      updatedCourse,
     );
+
+    await loadCourses();
+
+    setMode('details');
+
+    return updatedCourse;
   }
-
-  const updatedCourse =
-    await updateCourse(
-      selectedCourse._id,
-      courseData,
-    );
-
-  setSelectedCourse(updatedCourse);
-
-  await loadCourses();
-
-  setMode('details');
-
-  return updatedCourse;
-}
 
   function handleDeleteRequest() {
     setDeleteOpen(true);
   }
 
   async function handleDeleteConfirm() {
-    if (!selectedCourse) return;
+    if (!selectedCourse) {
+      return;
+    }
 
     setDeleting(true);
     setError('');
@@ -199,6 +238,7 @@ async function handleUpdate(courseData) {
       );
 
       setDeleteOpen(false);
+
       setSelectedCourse(null);
 
       if (
@@ -255,12 +295,26 @@ async function handleUpdate(courseData) {
                   </p>
                 </div>
 
-                <Button
-                  type="button"
-                  onClick={handleAddCourse}
-                >
-                  Add Course
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={
+                      handleImportCourses
+                    }
+                  >
+                    Import CSV
+                  </Button>
+
+                  <Button
+                    type="button"
+                    onClick={
+                      handleAddCourse
+                    }
+                  >
+                    Add Course
+                  </Button>
+                </div>
               </div>
 
               <section className="mt-8 rounded-lg border border-border bg-background p-6">
@@ -293,6 +347,28 @@ async function handleUpdate(courseData) {
             </>
           )}
 
+          {mode === 'import' && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={
+                  handleBackToCatalogue
+                }
+              >
+                ← Back to Catalogue
+              </Button>
+
+              <div className="mt-6">
+                <CourseCsvImport
+                  onImport={
+                    handleCsvImport
+                  }
+                />
+              </div>
+            </>
+          )}
+
           {mode === 'create' && (
             <>
               <Button
@@ -309,7 +385,9 @@ async function handleUpdate(courseData) {
                 <CourseForm
                   title="Add Course"
                   submitLabel="Create Course"
-                  onSubmit={handleCreate}
+                  onSubmit={
+                    handleCreate
+                  }
                 />
               </div>
             </>
@@ -318,11 +396,15 @@ async function handleUpdate(courseData) {
           {mode === 'details' &&
             selectedCourse && (
               <CourseDetails
-                course={selectedCourse}
+                course={
+                  selectedCourse
+                }
                 onBack={
                   handleBackToCatalogue
                 }
-                onEdit={handleEdit}
+                onEdit={
+                  handleEdit
+                }
                 onDelete={
                   handleDeleteRequest
                 }
@@ -344,10 +426,14 @@ async function handleUpdate(courseData) {
 
                 <div className="mt-6">
                   <CourseForm
-                    key={selectedCourse._id}
+                    key={
+                      selectedCourse._id
+                    }
                     title={`Edit ${selectedCourse.courseCode}`}
                     submitLabel="Update Course"
-                    onSubmit={handleUpdate}
+                    onSubmit={
+                      handleUpdate
+                    }
                     initialValues={courseToFormValues(
                       selectedCourse,
                     )}
@@ -367,7 +453,9 @@ async function handleUpdate(courseData) {
         <DeleteCourseDialog
           course={selectedCourse}
           open={deleteOpen}
-          onOpenChange={setDeleteOpen}
+          onOpenChange={
+            setDeleteOpen
+          }
           onConfirm={
             handleDeleteConfirm
           }

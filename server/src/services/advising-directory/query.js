@@ -1,12 +1,19 @@
 // Internal query builder, not an HTTP contract. Call only after route authorization
 // and strict request validation have been supplied by the shared foundation.
-export function buildDirectoryPipeline(options, { userCollection, castId }) {
+const validPendingTypes = ['slot_change', 'extra_hours', 'mandatory_course_removal', 'exit_exam', 'any'];
+
+export function buildDirectoryPipeline(options, { userCollection, requestCollections, castId }) {
     const {
         search = '', advisorId, major, advisingReason, workflowStatus,
         page = 1, pageSize = 20, pendingRequestType,
     } = options;
-    if (pendingRequestType) {
-        throw new Error('Pending-request filtering is not implemented.');
+    if (pendingRequestType !== undefined) {
+        if (typeof pendingRequestType !== 'string' || !validPendingTypes.includes(pendingRequestType)) {
+            throw new TypeError('Invalid pendingRequestType.');
+        }
+        if (!requestCollections) {
+            throw new Error('requestCollections context is required for pending-request filtering.');
+        }
     }
     if (!Number.isSafeInteger(page) || page < 1 ||
         !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100 ||
@@ -35,11 +42,72 @@ export function buildDirectoryPipeline(options, { userCollection, castId }) {
             pipeline: [{ $project: { _id: 1, fullName: 1, gucEmail: 1, accountStatus: 1 } }],
         },
     });
-    const pipeline = [
-        { $match: match },
+
+    function makePendingLookup(type, as) {
+        if (type === 'slot_change') {
+            return {
+                $lookup: {
+                    from: requestCollections.slot_change, localField: '_id', foreignField: 'studentId', as,
+                    pipeline: [{ $match: { status: 'PENDING' } }, { $limit: 1 }],
+                },
+            };
+        }
+        if (type === 'extra_hours') {
+            return {
+                $lookup: {
+                    from: requestCollections.extra_hours, localField: '_id', foreignField: 'studentId', as,
+                    pipeline: [{ $match: { requestStatus: 'SUBMITTED', coordinatorDecision: 'PENDING' } }, { $limit: 1 }],
+                },
+            };
+        }
+        if (type === 'mandatory_course_removal') {
+            return {
+                $lookup: {
+                    from: requestCollections.mandatory_course_removal, localField: '_id', foreignField: 'studentId', as,
+                    pipeline: [{ $match: { status: 'PENDING' } }, { $limit: 1 }],
+                },
+            };
+        }
+        if (type === 'exit_exam') {
+            return {
+                $lookup: {
+                    from: requestCollections.exit_exam, localField: '_id', foreignField: 'studentId', as,
+                    pipeline: [{ $match: { status: 'PENDING' } }, { $limit: 1 }],
+                },
+            };
+        }
+    }
+
+    const pipeline = [{ $match: match }];
+
+    if (pendingRequestType === 'any') {
+        pipeline.push(
+            makePendingLookup('slot_change', '_p_slot'),
+            makePendingLookup('extra_hours', '_p_extra'),
+            makePendingLookup('mandatory_course_removal', '_p_mcr'),
+            makePendingLookup('exit_exam', '_p_exit'),
+            {
+                $match: {
+                    $or: [
+                        { '_p_slot.0': { $exists: true } },
+                        { '_p_extra.0': { $exists: true } },
+                        { '_p_mcr.0': { $exists: true } },
+                        { '_p_exit.0': { $exists: true } },
+                    ],
+                },
+            }
+        );
+    } else if (pendingRequestType) {
+        pipeline.push(
+            makePendingLookup(pendingRequestType, '_pendingRequests'),
+            { $match: { '_pendingRequests.0': { $exists: true } } }
+        );
+    }
+
+    pipeline.push(
         join('userId', 'studentUser'),
-        { $unwind: { path: '$studentUser', preserveNullAndEmptyArrays: true } },
-    ];
+        { $unwind: { path: '$studentUser', preserveNullAndEmptyArrays: true } }
+    );
     const text = search.trim();
     if (text) {
         const literal = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

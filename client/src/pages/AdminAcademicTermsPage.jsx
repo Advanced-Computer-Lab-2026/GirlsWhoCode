@@ -1,94 +1,208 @@
-import { useState } from 'react';
+import {
+  useEffect,
+  useState,
+} from 'react';
 
-import { AdminNavigation } from '../components/Admin/AdminNavigation.jsx';
-import { AcademicTermForm } from '../components/AcademicTerms/AcademicTermForm.jsx';
-import { Button } from '../components/ui/button.jsx';
+import {
+  AdminNavigation,
+} from '../components/Admin/AdminNavigation.jsx';
+
+import {
+  AcademicTermForm,
+} from '../components/AcademicTerms/AcademicTermForm.jsx';
+
+import {
+  AcademicTermList,
+} from '../components/AcademicTerms/AcademicTermList.jsx';
+
+import {
+  Button,
+} from '../components/ui/button.jsx';
 
 import {
   createAcademicTerm,
-  getAcademicTerm,
+  getAcademicTermById,
+  getAcademicTerms,
   updateAcademicTerm,
 } from '../services/academicTermService.js';
 
-function isValidAcademicYear(academicYear) {
-  const match = /^(\d{4})\/(\d{4})$/.exec(academicYear);
-
-  if (!match) return false;
-
-  const startYear = Number(match[1]);
-  const endYear = Number(match[2]);
-
-  return endYear === startYear + 1;
-}
-
 function toDateInputValue(value) {
-  if (!value) return '';
+  if (!value) {
+    return '';
+  }
 
   return value.slice(0, 10);
 }
 
+function termToFormValues(term) {
+  return {
+    academicYear:
+      term.academicYear ?? '',
+
+    season:
+      term.season ?? 'WINTER',
+
+    registrationStartDate:
+      toDateInputValue(
+        term.registrationStartDate,
+      ),
+
+    registrationEndDate:
+      toDateInputValue(
+        term.registrationEndDate,
+      ),
+
+    termStartDate:
+      toDateInputValue(
+        term.termStartDate,
+      ),
+
+    termEndDate:
+      toDateInputValue(
+        term.termEndDate,
+      ),
+
+    teachingStartDate:
+      toDateInputValue(
+        term.teachingStartDate,
+      ),
+
+    teachingEndDate:
+      toDateInputValue(
+        term.teachingEndDate,
+      ),
+
+    advisingDeadline:
+      toDateInputValue(
+        term.advisingDeadline,
+      ),
+
+    wholeScheduleSwapDeadline:
+      toDateInputValue(
+        term.wholeScheduleSwapDeadline,
+      ),
+  };
+}
+
 export function AdminAcademicTermsPage() {
-  const [lookupYear, setLookupYear] = useState('');
-  const [lookupSeason, setLookupSeason] = useState('WINTER');
+  const [mode, setMode] =
+    useState('list');
 
-  const [selectedTerm, setSelectedTerm] = useState(null);
+  const [terms, setTerms] =
+    useState([]);
 
-  const [lookupError, setLookupError] = useState('');
-  const [lookupLoading, setLookupLoading] = useState(false);
+  const [
+    selectedTerm,
+    setSelectedTerm,
+  ] = useState(null);
 
-  async function handleCreate(termData) {
-    return createAcademicTerm(termData);
-  }
+  const [loading, setLoading] =
+    useState(true);
 
-  async function handleFindTerm(event) {
-    event.preventDefault();
+  const [
+    detailsLoading,
+    setDetailsLoading,
+  ] = useState(false);
 
-    setLookupError('');
-    setSelectedTerm(null);
+  const [error, setError] =
+    useState('');
 
-    if (!isValidAcademicYear(lookupYear)) {
-      setLookupError(
-        'Academic year must use consecutive years in YYYY/YYYY format, for example 2026/2027.',
-      );
-      return;
-    }
-
-    setLookupLoading(true);
+  async function loadTerms() {
+    setLoading(true);
+    setError('');
 
     try {
-      const term = await getAcademicTerm(
-        lookupYear,
-        lookupSeason,
-      );
+      const result =
+        await getAcademicTerms();
 
-      setSelectedTerm(term);
+      setTerms(result);
     } catch (error) {
-      setLookupError(error.message);
+      setError(error.message);
     } finally {
-      setLookupLoading(false);
+      setLoading(false);
     }
   }
 
-  async function handleUpdate(termData) {
+  useEffect(() => {
+    loadTerms();
+  }, []);
+
+  function handleAddTerm() {
+    setSelectedTerm(null);
+    setError('');
+    setMode('create');
+  }
+
+  async function handleCreate(
+    termData,
+  ) {
+    const createdTerm =
+      await createAcademicTerm(
+        termData,
+      );
+
+    await loadTerms();
+
+    setMode('list');
+
+    return createdTerm;
+  }
+
+  async function handleSelectTerm(
+    term,
+  ) {
+    setDetailsLoading(true);
+    setError('');
+
+    try {
+      const fullTerm =
+        await getAcademicTermById(
+          term._id,
+        );
+
+      setSelectedTerm(fullTerm);
+
+      setMode('edit');
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setDetailsLoading(false);
+    }
+  }
+
+  async function handleUpdate(
+    termData,
+  ) {
     if (!selectedTerm) {
       throw new Error(
-        'Please find an academic term first.',
+        'No academic term selected.',
       );
     }
 
-    const updatedTerm = await updateAcademicTerm(
-      selectedTerm._id,
-      termData,
+    const updatedTerm =
+      await updateAcademicTerm(
+        selectedTerm._id,
+        termData,
+      );
+
+    setSelectedTerm(
+      updatedTerm,
     );
 
-    setSelectedTerm(updatedTerm);
+    await loadTerms();
 
     return updatedTerm;
   }
 
+  function handleBackToTerms() {
+    setSelectedTerm(null);
+    setError('');
+    setMode('list');
+  }
+
   return (
     <main className="min-h-screen bg-background px-8 py-12 text-foreground">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-6xl">
         <h1 className="text-3xl font-semibold tracking-tight">
           Admin Management
         </h1>
@@ -96,163 +210,107 @@ export function AdminAcademicTermsPage() {
         <AdminNavigation />
 
         <section className="mt-8">
-          <h2 className="text-2xl font-semibold tracking-tight">
-            Academic Terms
-          </h2>
+          {mode === 'list' && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-semibold tracking-tight">
+                    Academic Terms
+                  </h2>
 
-          <p className="mt-2 text-muted-foreground">
-            Create and update academic terms.
-          </p>
-
-          <div className="mt-8 space-y-8">
-            <AcademicTermForm
-              title="Create Academic Term"
-              submitLabel="Create Term"
-              onSubmit={handleCreate}
-            />
-
-            <section className="rounded-lg border border-border bg-background p-6">
-              <h3 className="text-xl font-semibold">
-                Find Academic Term to Update
-              </h3>
-
-              <form
-                onSubmit={handleFindTerm}
-                className="mt-6 space-y-4"
-              >
-                <div className="space-y-2">
-                  <label
-                    htmlFor="lookupAcademicYear"
-                    className="text-sm font-medium"
-                  >
-                    Academic Year
-                  </label>
-
-                  <input
-                    id="lookupAcademicYear"
-                    type="text"
-                    value={lookupYear}
-                    onChange={(event) => {
-                      setLookupYear(event.target.value);
-                      setLookupError('');
-                      setSelectedTerm(null);
-                    }}
-                    placeholder="2026/2027"
-                    pattern="[0-9]{4}/[0-9]{4}"
-                    required
-                    className="w-full rounded-md border border-border bg-background px-3 py-2"
-                  />
-
-                  <p className="text-sm text-muted-foreground">
-                    Format: YYYY/YYYY, for example 2026/2027.
+                  <p className="mt-2 text-muted-foreground">
+                    View, create, and
+                    update academic terms.
                   </p>
                 </div>
 
-                <div className="space-y-2">
-                  <label
-                    htmlFor="lookupSeason"
-                    className="text-sm font-medium"
-                  >
-                    Season
-                  </label>
-
-                  <select
-                    id="lookupSeason"
-                    value={lookupSeason}
-                    onChange={(event) => {
-                      setLookupSeason(event.target.value);
-                      setLookupError('');
-                      setSelectedTerm(null);
-                    }}
-                    className="w-full rounded-md border border-border bg-background px-3 py-2"
-                  >
-                    <option value="WINTER">
-                      Winter
-                    </option>
-
-                    <option value="SPRING">
-                      Spring
-                    </option>
-
-                    <option value="SUMMER">
-                      Summer
-                    </option>
-                  </select>
-                </div>
-
                 <Button
-                  type="submit"
-                  disabled={lookupLoading}
+                  type="button"
+                  onClick={
+                    handleAddTerm
+                  }
                 >
-                  {lookupLoading
-                    ? 'Finding...'
-                    : 'Find Term'}
+                  Add Academic Term
                 </Button>
-              </form>
+              </div>
 
-              {lookupError && (
-                <p className="mt-4 text-sm text-destructive">
-                  {lookupError}
-                </p>
-              )}
-            </section>
+              <section className="mt-8 rounded-lg border border-border bg-background p-6">
+                <AcademicTermList
+                  terms={terms}
+                  loading={
+                    loading ||
+                    detailsLoading
+                  }
+                  error={error}
+                  onSelectTerm={
+                    handleSelectTerm
+                  }
+                />
+              </section>
+            </>
+          )}
 
-            {selectedTerm && (
-              <AcademicTermForm
-                key={selectedTerm._id}
-                title="Update Academic Term"
-                submitLabel="Update Term"
-                onSubmit={handleUpdate}
-                initialValues={{
-                  academicYear:
-                    selectedTerm.academicYear ?? '',
+          {mode === 'create' && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={
+                  handleBackToTerms
+                }
+              >
+                ← Back to Academic Terms
+              </Button>
 
-                  season:
-                    selectedTerm.season ?? 'WINTER',
+              <div className="mt-6">
+                <AcademicTermForm
+                  title="Create Academic Term"
+                  submitLabel="Create Term"
+                  onSubmit={
+                    handleCreate
+                  }
+                />
+              </div>
+            </>
+          )}
 
-                  registrationStartDate:
-                    toDateInputValue(
-                      selectedTerm.registrationStartDate,
-                    ),
+          {mode === 'edit' &&
+            selectedTerm && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={
+                    handleBackToTerms
+                  }
+                >
+                  ← Back to Academic Terms
+                </Button>
 
-                  registrationEndDate:
-                    toDateInputValue(
-                      selectedTerm.registrationEndDate,
-                    ),
-
-                  termStartDate:
-                    toDateInputValue(
-                      selectedTerm.termStartDate,
-                    ),
-
-                  termEndDate:
-                    toDateInputValue(
-                      selectedTerm.termEndDate,
-                    ),
-
-                  teachingStartDate:
-                    toDateInputValue(
-                      selectedTerm.teachingStartDate,
-                    ),
-
-                  teachingEndDate:
-                    toDateInputValue(
-                      selectedTerm.teachingEndDate,
-                    ),
-
-                  advisingDeadline:
-                    toDateInputValue(
-                      selectedTerm.advisingDeadline,
-                    ),
-
-                  wholeScheduleSwapDeadline:
-                    toDateInputValue(
-                      selectedTerm.wholeScheduleSwapDeadline,
-                    ),
-                }}
-              />
+                <div className="mt-6">
+                  <AcademicTermForm
+                    key={
+                      selectedTerm._id
+                    }
+                    title={`Edit ${selectedTerm.academicYear} — ${selectedTerm.season}`}
+                    submitLabel="Update Term"
+                    onSubmit={
+                      handleUpdate
+                    }
+                    initialValues={termToFormValues(
+                      selectedTerm,
+                    )}
+                  />
+                </div>
+              </>
             )}
-          </div>
+
+          {error &&
+            mode !== 'list' && (
+              <p className="mt-4 text-sm text-destructive">
+                {error}
+              </p>
+            )}
         </section>
       </div>
     </main>

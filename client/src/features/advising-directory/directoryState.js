@@ -1,9 +1,9 @@
-const filterNames = ['advisorId', 'major', 'advisingReason', 'workflowStatus'];
+const filterNames = ['advisorId', 'major', 'advisingReason', 'workflowStatus', 'pendingRequestType'];
 
 export function createDirectoryState() {
     return {
         searchInput: '',
-        criteria: { search: '', advisorId: '', major: '', advisingReason: '', workflowStatus: '', page: 1, pageSize: 20 },
+        criteria: { search: '', advisorId: '', major: '', advisingReason: '', workflowStatus: '', pendingRequestType: '', page: 1, pageSize: 20 },
         selectedStudentId: null,
     };
 }

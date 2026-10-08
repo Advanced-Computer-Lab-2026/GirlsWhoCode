@@ -51,3 +51,18 @@ export async function assignAdvisor(
     );
   }
 }
+
+export async function addAdvisor(gucEmail) {
+  try {
+    const response = await api.patch('/advisors/add', {
+      gucEmail,
+    });
+
+    return response.data.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error?.message ||
+        'Unable to add advisor.',
+    );
+  }
+}

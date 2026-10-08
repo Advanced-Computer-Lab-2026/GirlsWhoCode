@@ -17,3 +17,15 @@ export async function getEligibleSwapGroups(studentId, termId, { signal } = {}) 
 
   return response.data.data;
 }
+export async function getMandatoryCourseCandidates(
+  studentId,
+  termId,
+  { signal } = {},
+) {
+  const response = await api.get(
+    `/students/${encodeURIComponent(studentId)}/mandatory-course-candidates`,
+    { params: { termId }, signal },
+  );
+
+  return response.data.data;
+}

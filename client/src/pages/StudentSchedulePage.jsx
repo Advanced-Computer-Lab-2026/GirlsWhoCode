@@ -4,13 +4,13 @@ import api from '../lib/api.js';
 import { getStudentSchedule } from '../services/studentScheduleApi.js';
 
 const DAYS = [
-  { number: 1, name: 'Monday' },
-  { number: 2, name: 'Tuesday' },
-  { number: 3, name: 'Wednesday' },
-  { number: 4, name: 'Thursday' },
-  { number: 5, name: 'Friday' },
-  { number: 6, name: 'Saturday' },
-  { number: 7, name: 'Sunday' },
+  { number: 1, name: 'Saturday' },
+  { number: 2, name: 'Sunday' },
+  { number: 3, name: 'Monday' },
+  { number: 4, name: 'Tuesday' },
+  { number: 5, name: 'Wednesday' },
+  { number: 6, name: 'Thursday' },
+  { number: 7, name: 'Friday' },
 ];
 
 export default function StudentSchedulePage() {
@@ -112,12 +112,34 @@ export default function StudentSchedulePage() {
     return () => controller.abort();
   }, [pageStatus, studentId, selectedTermId, scheduleRequestKey]);
 
+  const timePeriods = Array.from(
+    new Map(
+      (schedule?.courses ?? []).flatMap((course) =>
+        (course.slots ?? []).map((slot) => {
+          const key = `${slot.startTime}-${slot.endTime}`;
+          return [
+            key,
+            { key, startTime: slot.startTime, endTime: slot.endTime },
+          ];
+        }),
+      ),
+    ).values(),
+  ).sort((a, b) => a.startTime.localeCompare(b.startTime));
+
   if (pageStatus === 'loading') {
-    return <main className="p-8" role="status">Loading schedule page…</main>;
+    return (
+      <main className="p-8" role="status">
+        Loading schedule page…
+      </main>
+    );
   }
 
   if (pageStatus === 'error') {
-    return <main className="p-8" role="alert">{pageError}</main>;
+    return (
+      <main className="p-8" role="alert">
+        {pageError}
+      </main>
+    );
   }
 
   if (!studentId) {
@@ -160,7 +182,9 @@ export default function StudentSchedulePage() {
       )}
 
       {terms.length === 0 && (
-        <p className="text-muted-foreground">No academic terms are available.</p>
+        <p className="text-muted-foreground">
+          No academic terms are available.
+        </p>
       )}
 
       {scheduleStatus === 'loading' && (
@@ -168,65 +192,107 @@ export default function StudentSchedulePage() {
       )}
 
       {scheduleStatus === 'error' && (
-        <p role="alert" className="text-destructive">{scheduleError}</p>
+        <p role="alert" className="text-destructive">
+          {scheduleError}
+        </p>
       )}
 
       {scheduleStatus === 'success' && schedule && (
         <>
-          <p>{schedule.scheduleType} schedule · {schedule.state}</p>
+          <p>
+            {schedule.scheduleType} schedule · {schedule.state}
+          </p>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {DAYS.map((day) => {
-              const slots = schedule.courses
-                .flatMap((course) =>
-                  course.slots
-                    .filter((slot) => slot.day === day.number)
-                    .map((slot) => ({ course, slot })),
-                )
-                .sort((a, b) =>
-                  a.slot.startTime.localeCompare(b.slot.startTime),
-                );
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="min-w-full border-collapse text-sm">
+              <thead className="bg-muted">
+                <tr>
+                  <th className="sticky left-0 min-w-32 border-b border-r border-border bg-muted p-3 text-left">
+                    Day
+                  </th>
+                  {timePeriods.map((period) => (
+                    <th
+                      key={period.key}
+                      className="min-w-44 border-b border-r border-border p-3 text-center"
+                    >
+                      {period.startTime}–{period.endTime}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
 
-              return (
-                <section
-                  key={day.number}
-                  aria-label={day.name}
-                  className="min-h-48 rounded-lg border border-border bg-card p-4"
-                >
-                  <h2 className="mb-3 font-semibold">{day.name}</h2>
+              <tbody>
+                {DAYS.map((day) => {
+                  const daySlots = (schedule.courses ?? []).flatMap(
+                    (course) =>
+                      (course.slots ?? [])
+                        .filter((slot) => slot.day === day.number)
+                        .map((slot) => ({ course, slot })),
+                  );
 
-                  {slots.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      {(schedule.daysOff ?? []).includes(day.number)
-                        ? 'Day off'
-                        : 'No scheduled classes'}
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {slots.map(({ course, slot }) => (
-                        <article
-                          key={`${course.courseOfferingId}-${slot.slotId}`}
-                          className="rounded-md border border-border p-3"
+                  if (daySlots.length === 0) {
+                    return (
+                      <tr key={day.number}>
+                        <th className="sticky left-0 border-b border-r border-border bg-card p-3 text-left font-medium">
+                          {day.name}
+                        </th>
+                        <td
+                          colSpan={Math.max(timePeriods.length, 1)}
+                          className="border-b border-border p-3 text-center text-muted-foreground"
                         >
-                          <p className="font-medium">
-                            {course.courseCode} · {course.courseName}
-                          </p>
-                          <p className="text-sm">
-                            {slot.startTime}–{slot.endTime}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {slot.type.toLowerCase()} · Group {slot.groupNumber}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {slot.room}
-                          </p>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </section>
-              );
-            })}
+                          {(schedule.daysOff ?? []).includes(day.number)
+                            ? 'Day off'
+                            : 'No scheduled classes'}
+                        </td>
+                      </tr>
+                    );
+                  }
+
+                  return (
+                    <tr key={day.number}>
+                      <th className="sticky left-0 border-b border-r border-border bg-card p-3 text-left font-medium">
+                        {day.name}
+                      </th>
+
+                      {timePeriods.map((period) => {
+                        const periodSlots = daySlots.filter(
+                          ({ slot }) =>
+                            slot.startTime === period.startTime &&
+                            slot.endTime === period.endTime,
+                        );
+
+                        return (
+                          <td
+                            key={`${day.number}-${period.key}`}
+                            className="border-b border-r border-border p-2 align-top"
+                          >
+                            <div className="space-y-2">
+                              {periodSlots.map(({ course, slot }) => (
+                                <article
+                                  key={`${course.courseOfferingId}-${slot.slotId}`}
+                                  className="rounded-md border border-border bg-card p-2"
+                                >
+                                  <p className="font-medium">
+                                    {course.courseCode} · {course.courseName}
+                                  </p>
+                                  <p className="text-muted-foreground">
+                                    {slot.type.toLowerCase()} · Group{' '}
+                                    {slot.groupNumber}
+                                  </p>
+                                  <p className="text-muted-foreground">
+                                    {slot.room}
+                                  </p>
+                                </article>
+                              ))}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </>
       )}

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { Button } from '@/components/ui/button';
-
+import { useAuth } from '../context/AuthContext';
 const Login = () => {
+    const { initAuth  } = useAuth();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
@@ -25,6 +26,8 @@ const Login = () => {
             });
             const role = response.data?.data?.role;
             setUserRole(role);
+            await initAuth();
+
 
             if (role === 'ADVISOR') {
                 navigate('/advisor/students');

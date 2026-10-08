@@ -14,9 +14,10 @@ import ProfilePage from './pages/ProfilePage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
-import StudentSchedulePage from "./pages/StudentSchedulePage.jsx";
-import StudentLayout from './layouts/StudentLayout.jsx';
+import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
 import MandatoryCourseCandidatesPage from './pages/MandatoryCourseCandidatesPage.jsx';
+import AppLayout from './layouts/AppLayout.jsx';
+import NotificationsPage from './pages/NotificationsPage.jsx';
 
 function HomePage() {
   return <Login />;
@@ -39,83 +40,87 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/profile" element={<ProfilePage />} />
 
-          <Route path="/student" element={<StudentLayout />}>
-            <Route path="academic-records" element={<AcademicRecordsPage />} />
+          <Route element={<AppLayout />}>
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+
             <Route
-              path="my-assigned-advisor"
+              path="/student/academic-records"
+              element={<AcademicRecordsPage />}
+            />
+            <Route
+              path="/student/my-assigned-advisor"
               element={<MyAssignedAdvisorPage />}
             />
-            <Route path="schedule" element={<StudentSchedulePage />} />
+            <Route
+              path="/student/schedule"
+              element={<StudentSchedulePage />}
+            />
+            <Route path="/student/wallet" element={<StudentWalletPage />} />
+
+            <Route
+              path="/advisor/students/:studentId/academic-records"
+              element={<AcademicRecordsPage />}
+            />
+            <Route
+              path="/coordinator/students/:studentId/academic-records"
+              element={<AcademicRecordsPage />}
+            />
+            <Route
+              path="/advisor/students/:studentId/schedule"
+              element={<StudentSchedulePage />}
+            />
+            <Route
+              path="/coordinator/students/:studentId/schedule"
+              element={<StudentSchedulePage />}
+            />
+            <Route
+              path="/admin/students/:studentId/schedule"
+              element={<StudentSchedulePage />}
+            />
+
+            <Route path="/advisor/students" element={<AdvisingDirectoryPage />} />
+            <Route
+              path="/advisor/students/:studentId"
+              element={<AdvisingDirectoryPage />}
+            />
+            <Route
+              path="/advisor/students/:studentId/mandatory-courses"
+              element={<MandatoryCourseCandidatesPage />}
+            />
+            <Route
+              path="/coordinator/students/:studentId/mandatory-courses"
+              element={<MandatoryCourseCandidatesPage />}
+            />
+
+            <Route
+              path="/coordinator/advisors/add"
+              element={<AddAdvisorPage />}
+            />
+            <Route
+              path="/coordinator/advisors/remove"
+              element={<RemoveAdvisorPage />}
+            />
+            <Route
+              path="/coordinator/advisors/assign"
+              element={<AssignAdvisorPage />}
+            />
+
+            <Route
+              path="/admin/academic-terms"
+              element={<AdminAcademicTermsPage />}
+            />
+            <Route path="/admin/courses" element={<AdminCoursesPage />} />
+            <Route
+              path="/admin/students"
+              element={<StudentManagementPage />}
+            />
+            <Route
+              path="/coordinator/students"
+              element={<StudentManagementPage />}
+            />
           </Route>
-
-          <Route
-            path="/advisor/students/:studentId/academic-records"
-            element={<AcademicRecordsPage />}
-          />
-          <Route
-            path="/coordinator/students/:studentId/academic-records"
-            element={<AcademicRecordsPage />}
-          />
-          <Route
-            path="/advisor/students/:studentId/schedule"
-            element={<StudentSchedulePage />}
-          />
-          <Route
-            path="/coordinator/students/:studentId/schedule"
-            element={<StudentSchedulePage />}
-          />
-          <Route
-            path="/admin/students/:studentId/schedule"
-            element={<StudentSchedulePage />}
-          />
-
-          <Route path="/advisor/students" element={<AdvisingDirectoryPage />} />
-          <Route
-            path="/advisor/students/:studentId"
-            element={<AdvisingDirectoryPage />}
-          />
-
-          <Route
-            path="/coordinator/advisors/add"
-            element={<AddAdvisorPage />}
-          />
-          <Route
-            path="/coordinator/advisors/remove"
-            element={<RemoveAdvisorPage />}
-          />
-          <Route
-            path="/coordinator/advisors/assign"
-            element={<AssignAdvisorPage />}
-          />
-
-          <Route
-            path="/admin/academic-terms"
-            element={<AdminAcademicTermsPage />}
-          />
-          <Route path="/admin/courses" element={<AdminCoursesPage />} />
-          <Route
-            path="/admin/students"
-            element={<StudentManagementPage />}
-          />
-          <Route
-            path="/coordinator/students"
-            element={<StudentManagementPage />}
-          />
-
-          <Route
-          path="/student/wallet"
-          element={<StudentWalletPage />}
-        />
-        <Route
-  path="/advisor/students/:studentId/mandatory-courses"
-  element={<MandatoryCourseCandidatesPage />}
-/>
-<Route
-  path="/coordinator/students/:studentId/mandatory-courses"
-  element={<MandatoryCourseCandidatesPage />}
-/>
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

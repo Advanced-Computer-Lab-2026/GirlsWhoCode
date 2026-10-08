@@ -11,7 +11,7 @@ import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
 import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
-
+import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
 function HomePage() {
   return <Login />;
 }
@@ -86,6 +86,19 @@ export default function App() {
           path="/student/my-assigned-advisor"
           element={<MyAssignedAdvisorPage />}
         />
+        <Route path="/student/schedule" element={<StudentSchedulePage />} />
+<Route
+  path="/advisor/students/:studentId/schedule"
+  element={<StudentSchedulePage />}
+/>
+<Route
+  path="/coordinator/students/:studentId/schedule"
+  element={<StudentSchedulePage />}
+/>
+<Route
+  path="/admin/students/:studentId/schedule"
+  element={<StudentSchedulePage />}
+/>
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

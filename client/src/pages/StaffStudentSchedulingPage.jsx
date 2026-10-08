@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import api from '../lib/api.js';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '../components/ui/button.jsx';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
@@ -22,34 +23,48 @@ function formatDays(days) {
 
 export function StaffStudentSchedulingPage() {
     const { studentId } = useParams();
-    const { status: authStatus, user } = useAuth();
+    const { loading: authLoading, isAuthenticated } = useAuth();
+    const [profileState, setProfileState] = useState({ status: 'loading', profile: null, error: '' });
+    useEffect(() => {
+        if (authLoading || !isAuthenticated) return undefined;
+        const controller = new AbortController();
+        api.get('/profile/me', { signal: controller.signal })
+            .then((response) => {
+                if (!controller.signal.aborted) setProfileState({ status: 'success', profile: response.data.data, error: '' });
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) setProfileState({ status: 'error', profile: null, error: messageFrom(error) });
+            });
+        return () => controller.abort();
+    }, [authLoading, isAuthenticated]);
+    const actor = { ADVISOR: 'advisor', COORDINATOR: 'coordinator' }[profileState.profile?.role] ?? null;
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
-    const portalPath = user?.actor === 'advisor'
+    const portalPath = actor === 'advisor'
         ? '/advisor/students'
-        : user?.actor === 'coordinator'
+        : actor === 'coordinator'
             ? '/coordinator/advisors/assign'
             : '/admin/academic-terms';
 
     const selectedTermId = termId || String(terms[0]?._id ?? '');
-    const requestKey = `${studentId ?? ''}:${selectedTermId}:${user?.id ?? ''}:${retry}`;
+    const requestKey = `${studentId ?? ''}:${selectedTermId}:${profileState.profile?.userId ?? ''}:${retry}`;
 
     useEffect(() => {
-        if (!studentId || !selectedTermId || !user) return undefined;
+        if (!studentId || !selectedTermId || !actor) return undefined;
         const controller = new AbortController();
         getStudentSchedule(studentId, selectedTermId, { signal: controller.signal })
             .then((response) => {
-                if (!controller.signal.aborted) setSchedule({ status: 'success', requestKey, data: response.data.schedule, error: '' });
+                if (!controller.signal.aborted) setSchedule({ status: 'success', requestKey, data: response.schedule, error: '' });
             })
             .catch((error) => {
                 if (!controller.signal.aborted) setSchedule({ status: 'error', requestKey, data: null, error: messageFrom(error) });
             });
 
-        if (['advisor', 'coordinator'].includes(user.actor)) {
+        if (['advisor', 'coordinator'].includes(actor)) {
             getStudentPreferences(studentId, selectedTermId, { signal: controller.signal })
                 .then((response) => {
                     if (!controller.signal.aborted) setPreferences({ status: 'success', requestKey, data: response.data, error: '' });
@@ -60,22 +75,23 @@ export function StaffStudentSchedulingPage() {
 
             getMandatoryCourseCandidates(studentId, selectedTermId, { signal: controller.signal })
                 .then((response) => {
-                    if (!controller.signal.aborted) setMandatory({ status: 'success', requestKey, data: response.data, error: '' });
+                    if (!controller.signal.aborted) setMandatory({ status: 'success', requestKey, data: response, error: '' });
                 })
                 .catch((error) => {
                     if (!controller.signal.aborted) setMandatory({ status: 'error', requestKey, data: null, error: messageFrom(error) });
                 });
         }
         return () => controller.abort();
-    }, [studentId, selectedTermId, user, retry, requestKey]);
+    }, [studentId, selectedTermId, actor, retry, requestKey]);
 
     const visibleSchedule = schedule.requestKey === requestKey ? schedule : { ...schedule, status: 'loading' };
     const visiblePreferences = preferences.requestKey === requestKey ? preferences : { ...preferences, status: 'loading' };
     const visibleMandatory = mandatory.requestKey === requestKey ? mandatory : { ...mandatory, status: 'loading' };
 
-    if (authStatus === 'loading') return <main className="mx-auto max-w-7xl p-6" role="status">Checking your session…</main>;
-    if (authStatus !== 'authenticated' || !user) return <main className="mx-auto max-w-7xl p-6" role="alert">Sign in with an authorized staff account to review a student’s scheduling information.</main>;
-    if (!['advisor', 'coordinator', 'administrator'].includes(user.actor)) return <main className="mx-auto max-w-7xl p-6" role="alert">Staff access is required for this page.</main>;
+    if (authLoading || (isAuthenticated && profileState.status === 'loading')) return <main className="mx-auto max-w-7xl p-6" role="status">Checking your session…</main>;
+    if (!isAuthenticated) return <main className="mx-auto max-w-7xl p-6" role="alert">Sign in with an authorized staff account to review a student’s scheduling information.</main>;
+    if (profileState.status === 'error') return <main className="mx-auto max-w-7xl p-6" role="alert">{profileState.error}</main>;
+    if (!['advisor', 'coordinator'].includes(actor)) return <main className="mx-auto max-w-7xl p-6" role="alert">Staff access is required for this page.</main>;
 
     return (
         <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
@@ -103,7 +119,7 @@ export function StaffStudentSchedulingPage() {
                 {visibleSchedule.status === 'success' && visibleSchedule.data && <ScheduleCalendar schedule={visibleSchedule.data} />}
             </section>
 
-            {['advisor', 'coordinator'].includes(user.actor) && (
+            {['advisor', 'coordinator'].includes(actor) && (
                 <div className="grid gap-6 lg:grid-cols-2">
                     <section className="space-y-3 rounded-xl border border-border bg-card p-5">
                         <h2 className="text-xl font-semibold">Submitted preferences</h2>

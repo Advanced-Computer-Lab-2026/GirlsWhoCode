@@ -1,3 +1,4 @@
+
 import { Router } from 'express';
 
 import {
@@ -14,53 +15,47 @@ import {
     updateAcademicTermSchema,
 } from '../validation/academicTermSchemas.js';
 
-import {
-    validateRequest,
-} from '../middleware/validateRequest.js';
-
+import { validateRequest } from '../middleware/validateRequest.js';
 import { isAuthenticated } from '../middleware/isAuthenticated.js';
 import { requireAdministrator } from '../middleware/requireAdministrator.js';
 
 const router = Router();
 
-// Only authenticated administrators can access academic-term management.
-router.use(isAuthenticated, requireAdministrator);
+// All academic-term endpoints require authentication.
+// Reading terms is available to all authenticated roles.
+router.use(isAuthenticated);
 
 // Requirement 16 - create academic term
+// Administrators only.
 router.post(
     '/',
-    validateRequest(
-        createAcademicTermSchema
-    ),
+    requireAdministrator,
+    validateRequest(createAcademicTermSchema),
     createAcademicTermController
 );
 
-// Requirements 16–17 - list terms,
-// or preserve the existing year/season lookup
+// Requirements 16–17 - list academic terms.
+// All authenticated users.
 router.get(
     '/',
-    validateRequest(
-        getAcademicTermsSchema
-    ),
+    validateRequest(getAcademicTermsSchema),
     getAcademicTermsController
 );
 
-// Supporting endpoint for cleaner
-// term-details/edit UI
+// Get academic term details.
+// All authenticated users.
 router.get(
     '/:termId',
-    validateRequest(
-        getAcademicTermByIdSchema
-    ),
+    validateRequest(getAcademicTermByIdSchema),
     getAcademicTermByIdController
 );
 
-// Requirement 17 - update academic term
+// Requirement 17 - update academic term.
+// Administrators only.
 router.patch(
     '/:termId',
-    validateRequest(
-        updateAcademicTermSchema
-    ),
+    requireAdministrator,
+    validateRequest(updateAcademicTermSchema),
     updateAcademicTermController
 );
 

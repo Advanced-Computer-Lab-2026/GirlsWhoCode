@@ -16,6 +16,7 @@ import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
 import StudentSchedulePage from "./pages/StudentSchedulePage.jsx";
 import StudentLayout from './layouts/StudentLayout.jsx';
+import MandatoryCourseCandidatesPage from './pages/MandatoryCourseCandidatesPage.jsx';
 
 function HomePage() {
   return <Login />;
@@ -107,6 +108,14 @@ export default function App() {
           path="/student/wallet"
           element={<StudentWalletPage />}
         />
+        <Route
+  path="/advisor/students/:studentId/mandatory-courses"
+  element={<MandatoryCourseCandidatesPage />}
+/>
+<Route
+  path="/coordinator/students/:studentId/mandatory-courses"
+  element={<MandatoryCourseCandidatesPage />}
+/>
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

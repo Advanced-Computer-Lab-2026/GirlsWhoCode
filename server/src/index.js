@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
+import { doubleCsrf } from 'csrf-csrf';
 
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -33,7 +34,7 @@ app.use(express.json());
 
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || 'guc-acl-secret-key',
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({ mongoUrl: mongoUri }),
@@ -45,7 +46,38 @@ app.use(
   }),
 );
 
+const {
+  generateToken,
+  getTokenFromRequest,
+  doubleCsrfProtection,
+} = doubleCsrf({
+  getSecret: () => process.env.SESSION_SECRET || 'csrf-secret-fallback',
+  cookieName: 'x-csrf-token',
+  cookieOptions: {
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'Lax',
+    httpOnly: false,
+  },
+  getTokenFromRequest: (req) => getTokenFromRequest(req),
+});
+
+app.get('/api/auth/csrf-token', (req, res) => {
+  res.json({
+    data: {
+      csrfToken: generateToken(req, res),
+    },
+  });
+});
+
+app.use((req, res, next) => {
+    if (req.path === '/api/auth/login' || req.path === '/api/auth/forgot-password' || req.path === '/api/auth/reset-password') {
+        return next();
+    }
+    doubleCsrfProtection(req, res, next);
+});
+
 app.use('/api/auth', authRoutes);
+
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
@@ -69,8 +101,6 @@ app.use(
 );
 
 app.use(errorHandler);
-
-
 
 async function startServer() {
   try {

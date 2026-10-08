@@ -3,7 +3,26 @@ import { z } from "zod";
 const objectIdSchema = z
   .string()
   .regex(/^[0-9a-fA-F]{24}$/, "Invalid MongoDB ObjectId.");
+const getStudentScheduleSchema = z
+  .object({
+    params: z
+      .object({
+        studentId: objectIdSchema,
+      })
+      .strict(),
 
+    query: z
+      .object({
+        termId: objectIdSchema,
+      })
+      .strict(),
+
+    body: z.object({}).strict(),
+  })
+  .strict();
+
+  const getEligibleSwapGroupsSchema = getStudentScheduleSchema;
+  const getMandatoryCourseCandidatesSchema = getStudentScheduleSchema;
 const getRegisteredCoursesSchema = z
   .object({
     params: z
@@ -44,4 +63,7 @@ const getRegisteredCourseDetailsSchema = z
 export {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
+  getStudentScheduleSchema,
+  getEligibleSwapGroupsSchema,
+  getMandatoryCourseCandidatesSchema
 };

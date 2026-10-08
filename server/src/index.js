@@ -3,7 +3,11 @@ import express from 'express';
 import helmet from 'helmet';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
-
+import {
+  issueCsrfToken,
+  requireCsrfToken,
+} from './middleware/csrfProtection.js';
+import { walletRouter } from './routes/walletRoutes.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -11,11 +15,12 @@ import { errorHandler } from './middleware/errorHandler.js';
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
 import studentSchedulesRouter from './routes/studentSchedules.js';
-
+import notificationsRouter from './routes/notifications.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
+import studentsRouter from './routes/students.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 const app = express();
@@ -32,7 +37,7 @@ app.use(express.json());
 
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || 'guc-acl-secret-key',
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({ mongoUrl: mongoUri }),
@@ -43,8 +48,26 @@ app.use(
     },
   }),
 );
+app.use('/api/notifications', notificationsRouter);
+app.get('/api/auth/csrf-token', issueCsrfToken);
 
+app.use((req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    return next();
+  }
+
+  if (
+    req.path === '/api/auth/login' ||
+    req.path === '/api/auth/forgot-password' ||
+    req.path === '/api/auth/reset-password'
+  ) {
+    return next();
+  }
+
+  return requireCsrfToken(req, res, next);
+});
 app.use('/api/auth', authRoutes);
+
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
@@ -54,7 +77,9 @@ app.use(
   '/api/standard-schedule-templates',
   standardScheduleTemplatesRouter,
 );
+
 app.use('/api/students', studentSchedulesRouter);
+app.use('/api/students', studentsRouter);
 
 app.get('/api/health', (_req, res) => {
   res.json({ data: { service: 'acl-api', status: 'ok' } });
@@ -65,9 +90,8 @@ app.use(
   advisingStudentRouter,
 );
 
+app.use('/api/wallets', walletRouter);
 app.use(errorHandler);
-
-
 
 async function startServer() {
   try {

@@ -74,8 +74,55 @@ const updateStandardScheduleTemplateSchema = z
           .int()
           .min(1, "Study group number must be at least 1."),
 
-        courseAssignments: z
-          .array(courseAssignmentSchema),
+        courseAssignments: z.array(courseAssignmentSchema),
+      })
+      .strict(),
+  })
+  .strict();
+
+const listStandardScheduleTemplatesSchema = z
+  .object({
+    params: z.object({}).strict(),
+
+    query: z
+      .object({
+        termId: objectIdSchema,
+
+        page: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .default(1),
+
+        pageSize: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .default(20),
+      })
+      .strict(),
+
+    body: z.object({}).strict(),
+  })
+  .strict();
+
+const updateStandardScheduleTemplatePublicationSchema = z
+  .object({
+    params: z
+      .object({
+        templateId: objectIdSchema,
+      })
+      .strict(),
+
+    query: z.object({}).strict(),
+
+    body: z
+      .object({
+        publicationStatus: z.enum([
+          "DRAFT",
+          "PUBLISHED",
+        ]),
       })
       .strict(),
   })
@@ -84,4 +131,6 @@ const updateStandardScheduleTemplateSchema = z
 export {
   createStandardScheduleTemplateSchema,
   updateStandardScheduleTemplateSchema,
+  listStandardScheduleTemplatesSchema,
+  updateStandardScheduleTemplatePublicationSchema,
 };

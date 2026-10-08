@@ -1,0 +1,132 @@
+import {
+  getRegisteredCourses,
+  getRegisteredCourseDetails,
+} from "../services/studentScheduleService.js";
+import { readEligibleSwapGroups } from "../services/studentFeatureService.js";
+import { getStudentScheduleView } from "../services/studentScheduleService.js";
+export async function getRegisteredCoursesController(
+  req,
+  res,
+  next,
+) {
+  try {
+    const result = await getRegisteredCourses(
+      req.validated.params.studentId,
+      req.validated.query.termId,
+    );
+
+    return res.status(200).json({
+      data: result,
+    });
+  } catch (error) {
+    if (
+      error.code === "STUDENT_NOT_FOUND" ||
+      error.code === "SCHEDULE_NOT_FOUND"
+    ) {
+      return res.status(404).json({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    if (error.code === "SCHEDULE_NOT_VISIBLE") {
+      return res.status(403).json({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    next(error);
+  }
+}
+
+export async function getRegisteredCourseDetailsController(
+  req,
+  res,
+  next,
+) {
+  try {
+    const result = await getRegisteredCourseDetails(
+      req.validated.params.studentId,
+      req.validated.query.termId,
+      req.validated.params.courseOfferingId,
+    );
+
+    return res.status(200).json({
+      data: result,
+    });
+  } catch (error) {
+    if (
+      error.code === "STUDENT_NOT_FOUND" ||
+      error.code === "SCHEDULE_NOT_FOUND" ||
+      error.code === "REGISTERED_COURSE_NOT_FOUND" ||
+      error.code === "COURSE_OFFERING_NOT_FOUND" ||
+      error.code === "COURSE_NOT_FOUND"
+    ) {
+      return res.status(404).json({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    if (error.code === "SCHEDULE_NOT_VISIBLE") {
+      return res.status(403).json({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    next(error);
+  }
+}
+export async function getStudentScheduleController(req, res, next) {
+  try {
+    const result = await getStudentScheduleView({
+      actor: req.user.actor,
+      currentStudentId: req.user.studentId,
+      studentId: req.validated.params.studentId,
+      academicTermId: req.validated.query.termId,
+    });
+
+    return res.status(200).json({ data: result });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    next(error);
+  }
+}
+export async function getEligibleSwapGroupsController(req, res, next) {
+  try {
+    const data = await readEligibleSwapGroups({
+      actor: req.user.actor,
+      currentStudentId: req.user.studentId,
+      studentId: req.validated.params.studentId,
+      termId: req.validated.query.termId,
+    });
+
+    return res.status(200).json({ data });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: { code: error.code, message: error.message },
+      });
+    }
+
+    next(error);
+  }
+}

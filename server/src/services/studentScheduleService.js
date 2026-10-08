@@ -1,0 +1,340 @@
+import mongoose from "mongoose";
+import { Schedule } from "../models/Schedule.js";
+import { Student } from "../models/Student.js";
+import { CourseOffering } from "../models/CourseOffering.js";
+import { Course } from "../models/Course.js";
+import {
+  clockTimeToMinutes,
+  isScheduleVisibleToStudent,
+} from "./studentFeaturePolicy.js";
+
+async function getStudentVisibleSchedule(studentId, academicTermId) {
+  const student = await Student.findById(studentId);
+
+  if (!student) {
+    const error = new Error("Student not found.");
+    error.code = "STUDENT_NOT_FOUND";
+    throw error;
+  }
+
+  const schedule = await Schedule.findOne({
+    studentId,
+    academicTermId,
+  });
+
+  if (!schedule) {
+    const error = new Error("Schedule not found.");
+    error.code = "SCHEDULE_NOT_FOUND";
+    throw error;
+  }
+
+  if (!isScheduleVisibleToStudent(student.studentType, schedule)) {
+    const error = new Error(
+      "The student's schedule is not available yet.",
+    );
+    error.code = "SCHEDULE_NOT_VISIBLE";
+    throw error;
+  }
+
+  return { student, schedule };
+}
+
+export async function getRegisteredCourses(studentId, academicTermId) {
+  const { schedule } = await getStudentVisibleSchedule(
+    studentId,
+    academicTermId,
+  );
+
+  const registeredCourses = [];
+
+  for (const assignment of schedule.courseAssignments) {
+    const offering = await CourseOffering.findById(
+      assignment.courseOfferingId,
+    );
+
+    if (!offering) {
+      continue;
+    }
+
+    const course = await Course.findById(offering.courseId);
+
+    if (!course) {
+      continue;
+    }
+
+    registeredCourses.push({
+      courseId: course._id,
+      courseOfferingId: offering._id,
+      code: course.courseCode,
+      name: course.name,
+      creditHours: course.creditHours,
+    });
+  }
+
+  const totalRegisteredCreditHours = registeredCourses.reduce(
+    (total, course) => total + course.creditHours,
+    0,
+  );
+
+  return {
+    courses: registeredCourses,
+    totalRegisteredCreditHours,
+  };
+}
+
+export async function getRegisteredCourseDetails(
+  studentId,
+  academicTermId,
+  courseOfferingId,
+) {
+  const { schedule } = await getStudentVisibleSchedule(
+    studentId,
+    academicTermId,
+  );
+
+  const assignment = schedule.courseAssignments.find(
+    (item) =>
+      item.courseOfferingId.toString() === courseOfferingId,
+  );
+
+  if (!assignment) {
+    const error = new Error(
+      "This course is not registered in the student's schedule.",
+    );
+    error.code = "REGISTERED_COURSE_NOT_FOUND";
+    throw error;
+  }
+
+  const offering = await CourseOffering.findById(courseOfferingId);
+
+  if (!offering) {
+    const error = new Error("Course offering not found.");
+    error.code = "COURSE_OFFERING_NOT_FOUND";
+    throw error;
+  }
+
+  const course = await Course.findById(offering.courseId);
+
+  if (!course) {
+    const error = new Error("Course not found.");
+    error.code = "COURSE_NOT_FOUND";
+    throw error;
+  }
+
+  const assignedSlotIds = new Set(
+    assignment.assignedSlotIds.map((id) => id.toString()),
+  );
+
+  const assignedSlots = offering.slots
+    .filter((slot) =>
+      assignedSlotIds.has(slot._id.toString()),
+    )
+    .map((slot) => ({
+      id: slot._id,
+      type: slot.type,
+      groupNumber: slot.groupNumber,
+      day: slot.day,
+      startTime: slot.startTime,
+      endTime: slot.endTime,
+      room: slot.room,
+      instructorIds: slot.instructorIds,
+    }));
+
+  return {
+    course: {
+      courseId: course._id,
+      courseOfferingId: offering._id,
+      code: course.courseCode,
+      name: course.name,
+      creditHours: course.creditHours,
+    },
+    assignedSlots,
+  };
+}
+
+function scheduleViewError(status, code, message) {
+  const error = new Error(message);
+  error.status = status;
+  error.code = code;
+  return error;
+}
+
+export async function getStudentScheduleView({
+  actor,
+  currentStudentId,
+  studentId,
+  academicTermId,
+}) {
+  const student = await Student.findById(studentId)
+    .select("_id studentType studentNumber")
+    .lean();
+
+  if (!student) {
+    throw scheduleViewError(404, "STUDENT_NOT_FOUND", "Student not found.");
+  }
+
+  const studentActors = ["normal_student", "advising_student"];
+
+  if (studentActors.includes(actor)) {
+    if (String(currentStudentId) !== String(student._id)) {
+      throw scheduleViewError(
+        403,
+        "FORBIDDEN",
+        "You can view only your own schedule.",
+      );
+    }
+
+    const expectedType =
+      actor === "normal_student" ? "NORMAL" : "ADVISING";
+
+    if (student.studentType !== expectedType) {
+      throw scheduleViewError(
+        403,
+        "FORBIDDEN",
+        "Your account does not match this student profile.",
+      );
+    }
+  } else if (actor === "advisor" || actor === "coordinator") {
+    if (student.studentType !== "ADVISING") {
+      throw scheduleViewError(
+        404,
+        "SCHEDULE_NOT_FOUND",
+        "No advising schedule was found.",
+      );
+    }
+  } else if (actor !== "administrator") {
+    throw scheduleViewError(
+      403,
+      "FORBIDDEN",
+      "You cannot view this schedule.",
+    );
+  }
+
+  const schedule = await Schedule.findOne({
+    studentId,
+    academicTermId,
+  })
+    .populate({
+      path: "courseAssignments.courseOfferingId",
+      select: "_id academicTermId courseId slots",
+      populate: {
+        path: "courseId",
+        select: "_id courseCode name creditHours",
+      },
+    })
+    .lean();
+
+  if (!schedule) {
+    throw scheduleViewError(404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+  }
+
+  if (studentActors.includes(actor)) {
+    if (!isScheduleVisibleToStudent(student.studentType, schedule)) {
+      throw scheduleViewError(
+        403,
+        "SCHEDULE_NOT_VISIBLE",
+        "The student's schedule is not available yet.",
+      );
+    }
+  } else if (
+    (actor === "advisor" || actor === "coordinator") &&
+    schedule.scheduleType !== "ADVISING"
+  ) {
+    throw scheduleViewError(
+      404,
+      "SCHEDULE_NOT_FOUND",
+      "No advising schedule was found.",
+    );
+  }
+
+  const scheduledDays = new Set();
+
+  const courses = schedule.courseAssignments.map((assignment) => {
+    const offering = assignment.courseOfferingId;
+
+    if (
+      !offering ||
+      !offering.courseId ||
+      String(offering.academicTermId) !== String(academicTermId)
+    ) {
+      throw scheduleViewError(
+        409,
+        "SCHEDULE_DATA_INCONSISTENT",
+        "The schedule references an unavailable course offering.",
+      );
+    }
+
+    const slots = assignment.assignedSlotIds.map((slotId) => {
+      const slot = offering.slots.find(
+        (candidate) => String(candidate._id) === String(slotId),
+      );
+
+      if (!slot) {
+        throw scheduleViewError(
+          409,
+          "SCHEDULE_DATA_INCONSISTENT",
+          "The schedule references an unavailable slot.",
+        );
+      }
+
+      scheduledDays.add(slot.day);
+
+      let startMinute;
+      let endMinute;
+
+      try {
+        startMinute = clockTimeToMinutes(slot.startTime);
+        endMinute = clockTimeToMinutes(slot.endTime);
+      } catch {
+        throw scheduleViewError(
+          409,
+          "SCHEDULE_DATA_INCONSISTENT",
+          "A schedule slot has an invalid time.",
+        );
+      }
+
+      if (endMinute <= startMinute) {
+        throw scheduleViewError(
+          409,
+          "SCHEDULE_DATA_INCONSISTENT",
+          "A schedule slot ends before it starts.",
+        );
+      }
+
+      return {
+        slotId: String(slot._id),
+        type: slot.type,
+        groupNumber: slot.groupNumber,
+        day: slot.day,
+        startMinute,
+        endMinute,
+        room: slot.room,
+      };
+    });
+
+    return {
+      courseOfferingId: String(offering._id),
+      courseCode: offering.courseId.courseCode,
+      courseName: offering.courseId.name,
+      creditHours: offering.courseId.creditHours,
+      selectionType: assignment.selectionType,
+      slots,
+    };
+  });
+
+  return {
+    schedule: {
+      id: String(schedule._id),
+      studentId: String(student._id),
+      studentNumber: student.studentNumber,
+      termId: String(schedule.academicTermId),
+      scheduleType: schedule.scheduleType,
+      state: schedule.state,
+      version: schedule.version,
+      daysOff: [1, 2, 3, 4, 5, 6, 7].filter(
+        (day) => !scheduledDays.has(day),
+      ),
+      courses,
+    },
+  };
+}

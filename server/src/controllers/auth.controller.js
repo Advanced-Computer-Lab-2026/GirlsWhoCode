@@ -1,0 +1,109 @@
+import bcrypt from 'bcrypt';
+import { findUserByEmail } from '../services/auth.service.js';
+import { Student } from '../models/Student.js';
+
+export const login = async (req, res, next) => {
+    try {
+        const { email, password } = req.validated.body;
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = await findUserByEmail(email);
+
+        if (!user) {
+            return res.status(401).json({
+                error: {
+                    code: 'INVALID_CREDENTIALS',
+                    message: 'Invalid email or password.',
+                },
+            });
+        }
+
+        // Explicit domain enforcement during login
+        if (user.role === 'STUDENT') {
+            if (!normalizedEmail.endsWith('@student.guc.edu.eg')) {
+                return res.status(401).json({
+                    error: {
+                        code: 'INVALID_DOMAIN',
+                        message: 'Student emails must end with @student.guc.edu.eg',
+                    },
+                });
+            }
+        } else {
+            if (!normalizedEmail.endsWith('@guc.edu.eg')) {
+                return res.status(401).json({
+                    error: {
+                        code: 'INVALID_DOMAIN',
+                        message: 'Staff emails must end with @guc.edu.eg',
+                    },
+                });
+            }
+        }
+
+        if (user.accountStatus !== 'ACTIVE') {
+            return res.status(403).json({
+                error: {
+                    code: 'ACCOUNT_INACTIVE',
+                    message: 'Your account is inactive. Please contact administration.',
+                },
+            });
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                error: {
+                    code: 'INVALID_CREDENTIALS',
+                    message: 'Invalid email or password.',
+                },
+            });
+        }
+
+        let resolvedRole = user.role;
+        if (user.role === 'STUDENT') {
+            const student = await Student.findOne({ userId: user._id });
+            if (student) {
+                resolvedRole = student.studentType === 'ADVISING' ? 'ADVISING_STUDENT' : 'NORMAL_STUDENT';
+            } else {
+                resolvedRole = 'NORMAL_STUDENT';
+            }
+        }
+
+        req.session.userId = user._id;
+        req.session.role = resolvedRole;
+
+        return res.json({
+            data: {
+                message: 'Login successful',
+                role: resolvedRole,
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const logout = (req, res, next) => {
+    try {
+        if (req.session) {
+            req.session.destroy((err) => {
+                if (err) {
+                    return next(err);
+                }
+                res.clearCookie('connect.sid');
+                return res.json({
+                    data: {
+                        message: 'Logout successful',
+                    },
+                });
+            });
+        } else {
+            return res.status(400).json({
+                error: {
+                    code: 'NO_SESSION',
+                    message: 'No active session found.',
+                },
+            });
+        }
+    } catch (error) {
+        next(error);
+    }
+};

@@ -1,7 +1,21 @@
 import mongoose from 'mongoose';
 
+function isValidAcademicYear(academicYear) {
+    const match = /^(\d{4})\/(\d{4})$/.exec(academicYear);
+
+    if (!match) return false;
+
+    const startYear = Number(match[1]);
+    const endYear = Number(match[2]);
+
+    return endYear === startYear + 1;
+}
+
 const academicTermSchema = new mongoose.Schema({
-    academicYear: {type: String,required: true,trim: true,},
+    academicYear: {type: String,required: true,trim: true, validate: {
+        validator: isValidAcademicYear,
+        message: 'Academic year must use YYYY/YYYY with consecutive years.',
+    },},
     season: {type: String,required: true,enum: ['WINTER', 'SPRING', 'SUMMER'],},
     registrationStartDate: {type: Date,required: true,},
     registrationEndDate: {type: Date,required: true,},

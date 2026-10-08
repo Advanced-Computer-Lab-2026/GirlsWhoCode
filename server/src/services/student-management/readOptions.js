@@ -9,13 +9,15 @@ function toLabel(value) {
 }
 
 export async function readStudentDirectoryOptions() {
-    const [majors, semesters, blockingSteps, assignedAdvisorIds] =
-        await Promise.all([
-            Student.distinct('major'),
-            Student.distinct('currentSemester'),
-            Student.distinct('blockingStep'),
-            Student.distinct('assignedAdvisorId'),
-        ]);
+    const [majors, semesters, assignedAdvisorIds] =
+    await Promise.all([
+        Student.distinct('major'),
+        Student.distinct('currentSemester'),
+        Student.distinct('assignedAdvisorId'),
+    ]);
+
+    const blockingSteps =
+        Student.schema.path('blockingStep').enumValues;
 
     const advisors = await User.find({
         $or: [

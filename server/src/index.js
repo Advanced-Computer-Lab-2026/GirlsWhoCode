@@ -12,7 +12,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
 import studentSchedulesRouter from './routes/studentSchedules.js';
-
+import usersRouter from './routes/users.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
@@ -83,6 +83,7 @@ app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
 app.use('/api/course-offerings', courseOfferingsRouter);
 app.use('/api/advisors', advisorRouter);
+app.use('/api/users', usersRouter);
 app.use(
   '/api/standard-schedule-templates',
   standardScheduleTemplatesRouter,

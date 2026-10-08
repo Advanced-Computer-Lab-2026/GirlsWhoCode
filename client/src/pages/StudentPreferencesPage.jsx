@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import api from '../lib/api.js';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Button } from '../components/ui/button.jsx';
@@ -53,22 +54,22 @@ function preferenceError(error) {
 function mapSavedPreferences(preferences) {
     if (!preferences) return blankPreferences();
     return {
-        preferredDays: preferences.preferredDays,
-        avoidedDays: preferences.avoidedDays,
-        preferredTimeRanges: preferences.preferredTimeRanges.map((range) => ({
+        preferredDays: preferences.preferredDays ?? [],
+        avoidedDays: preferences.avoidedDays ?? [],
+        preferredTimeRanges: (preferences.preferredTimeRanges ?? []).map((range) => ({
             startTime: minutesToClock(range.startTime),
             endTime: minutesToClock(range.endTime),
         })),
-        avoidedTimeRanges: preferences.avoidedTimeRanges.map((range) => ({
+        avoidedTimeRanges: (preferences.avoidedTimeRanges ?? []).map((range) => ({
             startTime: minutesToClock(range.startTime),
             endTime: minutesToClock(range.endTime),
         })),
-        preferredGroups: preferences.preferredGroups.map((group) => ({
+        preferredGroups: (preferences.preferredGroups ?? []).map((group) => ({
             courseOfferingId: String(group.courseOfferingId),
             groupNumber: group.groupNumber,
         })),
-        desiredDaysOff: preferences.desiredDaysOff,
-        priorityOrder: preferences.priorityOrder.length ? preferences.priorityOrder : CATEGORIES.map(([value]) => value),
+        desiredDaysOff: preferences.desiredDaysOff ?? [],
+        priorityOrder: (preferences.priorityOrder ?? []).length ? preferences.priorityOrder : CATEGORIES.map(([value]) => value),
         note: preferences.note ?? '',
     };
 }
@@ -79,7 +80,24 @@ function FieldError({ children }) {
 }
 
 export function StudentPreferencesPage() {
-    const { status: authStatus, user } = useAuth();
+    const { loading: authLoading, isAuthenticated } = useAuth();
+    const [profileState, setProfileState] = useState({ status: 'loading', profile: null, error: '' });
+    useEffect(() => {
+        if (authLoading || !isAuthenticated) return undefined;
+        const controller = new AbortController();
+        api.get('/profile/me', { signal: controller.signal })
+            .then((response) => {
+                if (!controller.signal.aborted) setProfileState({ status: 'success', profile: response.data.data, error: '' });
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) setProfileState({ status: 'error', profile: null, error: preferenceError(error) });
+            });
+        return () => controller.abort();
+    }, [authLoading, isAuthenticated]);
+    const profile = profileState.profile;
+    const studentId = profile?.studentId;
+    const actor = profile?.role === 'STUDENT' && profile?.studentType === 'ADVISING'
+        ? 'advising_student' : null;
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
     const [termId, setTermId] = useState('');
     const [readState, setReadState] = useState({ status: 'idle', requestKey: '', result: null, error: '' });
@@ -109,10 +127,10 @@ export function StudentPreferencesPage() {
     const selectedTermId = termId || String(terms[0]?._id ?? '');
 
     useEffect(() => {
-        if (!user?.studentId || !selectedTermId) return undefined;
+        if (!studentId || !selectedTermId) return undefined;
         const controller = new AbortController();
-        const requestKey = `${user.studentId}:${selectedTermId}:${retry}`;
-        getStudentPreferences(user.studentId, selectedTermId, { signal: controller.signal })
+        const requestKey = `${studentId}:${selectedTermId}:${retry}`;
+        getStudentPreferences(studentId, selectedTermId, { signal: controller.signal })
             .then((response) => {
                 if (controller.signal.aborted) return;
                 setReadState({ status: 'success', requestKey, result: response.data, error: '' });
@@ -124,10 +142,10 @@ export function StudentPreferencesPage() {
                 if (!controller.signal.aborted) setReadState({ status: 'error', requestKey, result: null, error: preferenceError(error) });
             });
         return () => controller.abort();
-    }, [user?.studentId, selectedTermId, retry, reset]);
+    }, [studentId, selectedTermId, retry, reset]);
 
     const selectedTerm = useMemo(() => terms.find((term) => String(term._id) === selectedTermId) ?? null, [terms, selectedTermId]);
-    const requestKey = `${user?.studentId ?? ''}:${selectedTermId}:${retry}`;
+    const requestKey = `${studentId ?? ''}:${selectedTermId}:${retry}`;
     const visibleReadState = readState.requestKey === requestKey
         ? readState
         : { ...readState, status: selectedTermId ? 'loading' : 'idle' };
@@ -182,7 +200,7 @@ export function StudentPreferencesPage() {
             note: formValues.note.trim() || null,
         };
         try {
-            const result = await updateStudentPreferences(user.studentId, body);
+            const result = await updateStudentPreferences(studentId, body);
             setReadState((current) => ({ ...current, status: 'success', result: { ...current.result, preferences: result.data.preferences } }));
             setSuccess('Your preferences have been saved.');
         } catch (error) {
@@ -190,9 +208,10 @@ export function StudentPreferencesPage() {
         }
     }
 
-    if (authStatus === 'loading') return <main className="mx-auto max-w-5xl p-6" role="status">Checking your session…</main>;
-    if (authStatus !== 'authenticated' || !user?.studentId) return <main className="mx-auto max-w-5xl p-6" role="alert">Please sign in with an active student account to manage preferences.</main>;
-    if (user.actor !== 'advising_student') return <main className="mx-auto max-w-5xl p-6" role="alert">Scheduling preferences are available to Advising Students.</main>;
+    if (authLoading || (isAuthenticated && profileState.status === 'loading')) return <main className="mx-auto max-w-5xl p-6" role="status">Checking your session…</main>;
+    if (!isAuthenticated) return <main className="mx-auto max-w-5xl p-6" role="alert">Please sign in with an active student account to manage preferences.</main>;
+    if (profileState.status === 'error') return <main className="mx-auto max-w-5xl p-6" role="alert">{profileState.error}</main>;
+    if (actor !== 'advising_student' || !studentId) return <main className="mx-auto max-w-5xl p-6" role="alert">Scheduling preferences are available to Advising Students.</main>;
 
     return (
         <main className="mx-auto max-w-5xl space-y-6 p-4 text-foreground sm:p-8">
@@ -201,7 +220,7 @@ export function StudentPreferencesPage() {
                 <h1 className="text-3xl font-semibold tracking-tight">Scheduling preferences</h1>
                 <p className="max-w-3xl text-muted-foreground">Preferences are optional. Your Advisor may follow them when feasible, but academic and scheduling requirements always take priority.</p>
             </header>
-            <StudentFeatureNavigation actor={user.actor} />
+            <StudentFeatureNavigation actor={actor} />
 
             <div className="max-w-md space-y-2">
                 <label htmlFor="preferences-term" className="text-sm font-medium">Academic term</label>

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
 function formatValue(value) {
@@ -21,9 +22,11 @@ export function StudentDetails({
 }) {
     if (!student) return null;
 
+    const studentRecordId = student.id || student._id;
+
     return (
         <section className="space-y-6">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h2 className="text-2xl font-semibold">
                         {student.fullName ?? 'Student details'}
@@ -34,13 +37,23 @@ export function StudentDetails({
                     </p>
                 </div>
 
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={onBack}
-                >
-                    Back to students
-                </Button>
+                <div className="flex items-center gap-3">
+                    {studentRecordId && (
+                        <Button asChild variant="default">
+                            <Link to={`/coordinator/students/${encodeURIComponent(studentRecordId)}/academic-records`}>
+                                View Academic Records →
+                            </Link>
+                        </Button>
+                    )}
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onBack}
+                    >
+                        Back to students
+                    </Button>
+                </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

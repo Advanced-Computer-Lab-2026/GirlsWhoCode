@@ -16,6 +16,7 @@ import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
 import StudentManagementPage from './pages/StudentManagementPage.jsx';
 import StudentSchedulePage from "./pages/StudentSchedulePage.jsx";
 import StudentLayout from './layouts/StudentLayout.jsx';
+import AdminRoute from './components/AdminRoute.jsx';
 
 function HomePage() {
   return <Login />;
@@ -89,11 +90,19 @@ export default function App() {
             element={<AssignAdvisorPage />}
           />
 
-          <Route
-            path="/admin/academic-terms"
-            element={<AdminAcademicTermsPage />}
-          />
-          <Route path="/admin/courses" element={<AdminCoursesPage />} />
+          
+{/* Administrator-only course and academic-term management */}
+<Route element={<AdminRoute />}>
+  <Route
+    path="/admin/academic-terms"
+    element={<AdminAcademicTermsPage />}
+  />
+  <Route
+    path="/admin/courses"
+    element={<AdminCoursesPage />}
+  />
+</Route>
+
           <Route
             path="/admin/students"
             element={<StudentManagementPage />}

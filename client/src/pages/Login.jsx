@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -11,6 +12,7 @@ const Login = () => {
     const [userRole, setUserRole] = useState(null);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -19,9 +21,27 @@ const Login = () => {
 
         const cleanEmail = email.trim();
         try {
-            const response = await api.post('/auth/login', { email: cleanEmail, password });
-            const role = response.data?.data?.role;
-            setUserRole(role);
+            
+const response = await api.post('/auth/login', {
+  email: cleanEmail,
+  password,
+});
+
+const role = response.data?.data?.role;
+
+// Retrieve the authenticated user's details from Gina's backend.
+const meResponse = await api.get('/auth/me');
+const authenticatedUser = meResponse.data?.data?.user;
+
+if (!authenticatedUser) {
+  throw new Error('Unable to retrieve authenticated user.');
+}
+
+// Update the shared authentication state.
+login(authenticatedUser);
+
+setUserRole(role);
+
             // Quick role redirect
             if (role === 'ADVISOR') {
                 navigate('/advisor/students');

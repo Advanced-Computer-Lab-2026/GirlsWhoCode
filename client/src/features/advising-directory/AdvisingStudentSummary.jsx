@@ -142,6 +142,12 @@ export function AdvisingStudentSummary({
     </Link>
 
     <Link
+        to={`/advisor/students/${encodeURIComponent(student.id)}/schedule`}
+        className="inline-flex rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold hover:bg-muted"
+    >
+        View Schedule →
+    </Link>
+    <Link
         to={`/advisor/students/${encodeURIComponent(student.id)}/mandatory-courses`}
         className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold hover:bg-muted whitespace-nowrap"
     >

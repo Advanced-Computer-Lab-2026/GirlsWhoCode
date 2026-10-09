@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 import { Student } from "../models/Student.js";
@@ -6,6 +7,7 @@ import { User } from "../models/User.js";
 export const assignAdvisorToStudent = async (
   studentGucEmail,
   advisorGucEmail,
+  action,
 ) => {
   const normalizedStudentEmail = studentGucEmail.trim().toLowerCase();
   const normalizedAdvisorEmail = advisorGucEmail.trim().toLowerCase();
@@ -16,9 +18,7 @@ export const assignAdvisorToStudent = async (
   }).select("_id fullName gucEmail");
 
   if (!studentUser) {
-    return {
-      error: "STUDENT_NOT_FOUND",
-    };
+    return { error: "STUDENT_NOT_FOUND" };
   }
 
   const student = await Student.findOne({
@@ -27,9 +27,7 @@ export const assignAdvisorToStudent = async (
   });
 
   if (!student) {
-    return {
-      error: "NOT_ADVISING_STUDENT",
-    };
+    return { error: "NOT_ADVISING_STUDENT" };
   }
 
   const advisor = await User.findOne({
@@ -40,33 +38,46 @@ export const assignAdvisorToStudent = async (
   }).select("_id fullName gucEmail");
 
   if (!advisor) {
-    return {
-      error: "ADVISOR_NOT_AVAILABLE",
-    };
+    return { error: "ADVISOR_NOT_AVAILABLE" };
+  }
+
+  if (action === "assign" && student.assignedAdvisorId) {
+    return { error: "STUDENT_ALREADY_HAS_ADVISOR" };
+  }
+
+  if (action === "reassign" && !student.assignedAdvisorId) {
+    return { error: "STUDENT_HAS_NO_ADVISOR" };
   }
 
   if (
-    student.assignedAdvisorId &&
+    action === "reassign" &&
     student.assignedAdvisorId.equals(advisor._id)
   ) {
-    return {
-      error: "ADVISOR_ALREADY_ASSIGNED",
-    };
+    return { error: "ADVISOR_ALREADY_ASSIGNED" };
   }
 
   const now = new Date();
-
   const session = await mongoose.startSession();
 
   try {
     let updatedStudent;
 
     await session.withTransaction(async () => {
-      if (student.assignedAdvisorId) {
-        await Student.updateOne(
+      const filter = {
+        _id: student._id,
+        assignedAdvisorId: student.assignedAdvisorId ?? null,
+      };
+
+      if (action === "reassign") {
+        const closeResult = await Student.updateOne(
           {
-            _id: student._id,
-            assignedAdvisorId: student.assignedAdvisorId,
+            ...filter,
+            advisorHistory: {
+              $elemMatch: {
+                advisorId: student.assignedAdvisorId,
+                unassignedAt: null,
+              },
+            },
           },
           {
             $set: {
@@ -83,13 +94,14 @@ export const assignAdvisorToStudent = async (
             session,
           },
         );
+
+        if (closeResult.matchedCount !== 1) {
+          throw new Error("ADVISOR_ASSIGNMENT_CONFLICT");
+        }
       }
 
       updatedStudent = await Student.findOneAndUpdate(
-        {
-          _id: student._id,
-          assignedAdvisorId: student.assignedAdvisorId,
-        },
+        filter,
         {
           $set: {
             assignedAdvisorId: advisor._id,
@@ -115,15 +127,24 @@ export const assignAdvisorToStudent = async (
     });
 
     await updatedStudent.populate({
-  path: "advisorHistory.advisorId",
-  select: "fullName gucEmail",
-});
+      path: "advisorHistory.advisorId",
+      select: "fullName gucEmail",
+    });
 
     return {
       student: updatedStudent,
       studentUser,
       advisor,
     };
+  } catch (error) {
+    if (
+      error.code === 112 ||
+      error.hasErrorLabel?.("TransientTransactionError")
+    ) {
+      throw new Error("ADVISOR_ASSIGNMENT_CONFLICT");
+    }
+
+    throw error;
   } finally {
     await session.endSession();
   }

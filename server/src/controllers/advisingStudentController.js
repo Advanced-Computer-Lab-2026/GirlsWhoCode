@@ -3,15 +3,36 @@ import { assignAdvisorToStudent } from "../services/advisingStudentService.js";
 export const assignAdvisor = async (req, res, next) => {
   try {
     const {
-      studentGucEmail,
-      advisorGucEmail,
-    } = req.validated.body;
+  studentGucEmail,
+  advisorGucEmail,
+  action,
+} = req.validated.body;
 
     const result = await assignAdvisorToStudent(
-      studentGucEmail,
-      advisorGucEmail,
-    );
+  studentGucEmail,
+  advisorGucEmail,
+  action,
+);
 
+if (result.error === "STUDENT_ALREADY_HAS_ADVISOR") {
+  return res.status(409).json({
+    error: {
+      code: "STUDENT_ALREADY_HAS_ADVISOR",
+      message:
+        "This student already has an advisor. Use Reassign Advisor instead.",
+    },
+  });
+}
+
+if (result.error === "STUDENT_HAS_NO_ADVISOR") {
+  return res.status(409).json({
+    error: {
+      code: "STUDENT_HAS_NO_ADVISOR",
+      message:
+        "This student has no assigned advisor. Use Assign Advisor instead.",
+    },
+  });
+}
     if (result.error === "STUDENT_NOT_FOUND") {
       return res.status(404).json({
         error: {

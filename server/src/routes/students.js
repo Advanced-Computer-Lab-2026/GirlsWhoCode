@@ -6,6 +6,11 @@ import {
     listStudents,
 } from '../controllers/studentManagementController.js';
 
+import {
+    requireFeatureActors,
+    requireFeatureUser,
+} from '../middleware/requireFeatureUser.js';
+
 import { validateRequest } from '../middleware/validateRequest.js';
 
 import {
@@ -16,30 +21,30 @@ import {
 
 const router = Router();
 
-// TODO:
-// Add shared Coordinator/Administrator authentication middleware
-// once the shared auth foundation is merged.
-//
-// Requirements 6-9 allow:
-// - coordinator
-// - administrator
+const requireStudentManagementAccess = [
+    requireFeatureUser,
+    requireFeatureActors('coordinator', 'administrator'),
+];
 
 router.get(
     '/',
+    ...requireStudentManagementAccess,
     validateRequest(studentDirectoryListSchema),
-    listStudents
+    listStudents,
 );
 
 router.get(
     '/options',
+    ...requireStudentManagementAccess,
     validateRequest(studentDirectoryOptionsSchema),
-    getStudentDirectoryOptions
+    getStudentDirectoryOptions,
 );
 
 router.get(
     '/:studentId',
+    ...requireStudentManagementAccess,
     validateRequest(studentDetailsSchema),
-    getStudentDetails
+    getStudentDetails,
 );
 
 export default router;

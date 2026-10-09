@@ -10,6 +10,9 @@ import {
 import { walletRouter } from './routes/walletRoutes.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { CourseOffering } from './models/CourseOffering.js';
+import { createCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
+import { createCourseOfferingsService } from './services/courseOfferingsService.js';
 
 
 import courseOfferingsRouter from "./routes/courseOfferings.js";
@@ -72,6 +75,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
+// Keep CRUD fail-closed: shared auth/authz/CSRF integration is still pending.
+// Its exact CRUD paths do not match the separate /:offeringId/publication route.
+app.use('/api/course-offerings', createCourseOfferingsRouter({
+  service: createCourseOfferingsService(),
+}));
 app.use('/api/course-offerings', courseOfferingsRouter);
 app.use('/api/advisors', advisorRouter);
 app.use('/api/users', usersRouter);
@@ -98,6 +106,8 @@ app.use(errorHandler);
 async function startServer() {
   try {
     await connectToDatabase();
+
+    await CourseOffering.init();
 
     app.listen(port, () => {
       console.log(`API running at http://localhost:${port}`);

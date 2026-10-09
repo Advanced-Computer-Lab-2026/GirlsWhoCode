@@ -80,10 +80,14 @@ if (selectedStudent) {
                 : null
         }
         schedulePath={
-            isCoordinator && studentId
-                ? `/coordinator/students/${encodeURIComponent(
-                      studentId,
-                  )}/schedule`
+            studentId
+                ? (isCoordinator
+                      ? `/coordinator/students/${encodeURIComponent(
+                            studentId,
+                        )}/schedule`
+                      : `/admin/students/${encodeURIComponent(
+                            studentId,
+                        )}/schedule`)
                 : null
         }
         mandatoryCoursesPath={
@@ -93,20 +97,16 @@ if (selectedStudent) {
                   )}/mandatory-courses`
                 : null
         }
+        schedulingReviewPath={
+            isCoordinator &&
+            studentId &&
+            selectedStudent.studentType === 'ADVISING'
+                ? `/coordinator/students/${encodeURIComponent(
+                      studentId,
+                  )}/scheduling-review`
+                : null
+        }
     />
-
-    {isCoordinator &&
-        studentId &&
-        selectedStudent.studentType === 'ADVISING' && (
-            <Link
-                to={`/coordinator/students/${encodeURIComponent(
-                    studentId,
-                )}/scheduling-review`}
-                className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
-            >
-                View Scheduling Preferences
-            </Link>
-        )}
 </div>
     );
 }

@@ -40,10 +40,6 @@ export function AdminNavigation() {
           My Profile
         </NavLink>
       </div>
-
-      <Button variant="outline" size="sm" onClick={handleLogout}>
-        Logout
-      </Button>
     </nav>
   );
 }

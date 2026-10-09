@@ -21,6 +21,7 @@ export function StudentDetails({
     canManageAccount = false,
     academicRecordsPath,
     schedulePath,
+    schedulingReviewPath,
 }) {
     if (!student) return null;
 
@@ -37,7 +38,7 @@ export function StudentDetails({
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     {academicRecordsPath &&
                         student.studentType === 'ADVISING' && (
                             <Button asChild variant="default">
@@ -47,13 +48,19 @@ export function StudentDetails({
                             </Button>
                         )}
 
-                    {schedulePath && (
+                    {schedulingReviewPath ? (
+                        <Button asChild variant="outline">
+                            <Link to={schedulingReviewPath}>
+                                Schedule & Preferences Review →
+                            </Link>
+                        </Button>
+                    ) : schedulePath ? (
                         <Button asChild variant="outline">
                             <Link to={schedulePath}>
                                 View Schedule
                             </Link>
                         </Button>
-                    )}
+                    ) : null}
 
                     <Button
                         type="button"

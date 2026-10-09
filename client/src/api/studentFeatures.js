@@ -1,6 +1,11 @@
+
 import api from '../lib/api.js';
 
-export async function getStudentSchedule(studentId, termId, { signal } = {}) {
+export async function getStudentSchedule(
+  studentId,
+  termId,
+  { signal } = {},
+) {
   const response = await api.get(
     `/students/${encodeURIComponent(studentId)}/schedule`,
     { params: { termId }, signal },
@@ -9,7 +14,11 @@ export async function getStudentSchedule(studentId, termId, { signal } = {}) {
   return response.data.data;
 }
 
-export async function getEligibleSwapGroups(studentId, termId, { signal } = {}) {
+export async function getEligibleSwapGroups(
+  studentId,
+  termId,
+  { signal } = {},
+) {
   const response = await api.get(
     `/students/${encodeURIComponent(studentId)}/eligible-swap-groups`,
     { params: { termId }, signal },
@@ -17,6 +26,7 @@ export async function getEligibleSwapGroups(studentId, termId, { signal } = {}) 
 
   return response.data.data;
 }
+
 export async function getMandatoryCourseCandidates(
   studentId,
   termId,
@@ -28,4 +38,32 @@ export async function getMandatoryCourseCandidates(
   );
 
   return response.data.data;
+}
+
+export async function getStudentPreferences(
+  studentId,
+  termId,
+  { signal } = {},
+) {
+  const response = await api.get(
+    `/students/${encodeURIComponent(studentId)}/scheduling-preferences`,
+    {
+      params: { termId },
+      signal,
+    },
+  );
+
+  return response.data;
+}
+
+export async function updateStudentPreferences(
+  studentId,
+  preferences,
+) {
+  const response = await api.put(
+    `/students/${encodeURIComponent(studentId)}/scheduling-preferences`,
+    preferences,
+  );
+
+  return response.data;
 }

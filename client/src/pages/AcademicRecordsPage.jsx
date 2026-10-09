@@ -57,9 +57,9 @@ export function AcademicRecordsPage() {
                     {window.location.pathname.startsWith('/coordinator') ? (
                         <Link
                             className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                            to="/coordinator/advisors/assign"
+                            to="/coordinator/students"
                         >
-                            ← Back to coordinator portal
+                            ← Back to students
                         </Link>
                     ) : studentId !== 'me' ? (
                         <Link
@@ -69,8 +69,8 @@ export function AcademicRecordsPage() {
                             ← Back to student details
                         </Link>
                     ) : (
-                        <Link className="text-muted-foreground hover:underline" to="/login">
-                            Back to sign in
+                        <Link className="text-muted-foreground hover:underline" to="/student/schedule">
+                            Back to schedule
                         </Link>
                     )}
                 </div>

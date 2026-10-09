@@ -1,3 +1,4 @@
+
 import { NavLink, Outlet } from 'react-router-dom';
 import { Button } from '../components/ui/button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -10,32 +11,32 @@ const navigation = {
         { to: '/student/wallet', label: 'Wallet' },
         { to: '/notifications', label: 'Notifications' },
     ],
+
     ADVISING_STUDENT: [
         { to: '/student/academic-records', label: 'Academic Records' },
         { to: '/student/schedule', label: 'My Schedule' },
+        {
+            to: '/student/scheduling-preferences',
+            label: 'Scheduling Preferences',
+        },
         { to: '/student/my-assigned-advisor', label: 'My Advisor' },
         { to: '/student/wallet', label: 'Wallet' },
         { to: '/notifications', label: 'Notifications' },
     ],
+
     ADVISOR: [
         { to: '/advisor/students', label: 'Advising Students' },
         { to: '/notifications', label: 'Notifications' },
     ],
-   COORDINATOR: [
-  { to: '/coordinator/students', label: 'Students' },
-  {
-    to: '/coordinator/standard-schedule-templates',
-    label: 'Standard Schedule Templates',
-  },
-  {
-    to: '/coordinator/student-group-assignment',
-    label: 'Student Group Assignment',
-  },
-  { to: '/coordinator/advisors/add', label: 'Add Advisor' },
-  { to: '/coordinator/advisors/remove', label: 'Remove Advisor' },
-  { to: '/coordinator/advisors/assign', label: 'Assign Advisor' },
-  { to: '/notifications', label: 'Notifications' },
-],
+
+    COORDINATOR: [
+        { to: '/coordinator/students', label: 'Students' },
+        { to: '/coordinator/advisors/add', label: 'Add Advisor' },
+        { to: '/coordinator/advisors/remove', label: 'Remove Advisor' },
+        { to: '/coordinator/advisors/assign', label: 'Assign Advisor' },
+        { to: '/notifications', label: 'Notifications' },
+    ],
+
     ADMINISTRATOR: [
         { to: '/admin/students', label: 'Students' },
         { to: '/admin/academic-terms', label: 'Academic Terms' },
@@ -60,12 +61,20 @@ export default function AppLayout() {
     return (
         <div className="min-h-screen bg-background text-foreground">
             <header className="flex items-center justify-between border-b border-border bg-card px-5 py-4">
-                <span className="font-semibold">GUC Academic Scheduling</span>
+                <span className="font-semibold">
+                    GUC Academic Scheduling
+                </span>
+
                 <div className="flex items-center gap-4">
                     <span className="hidden text-sm text-muted-foreground sm:inline">
                         {user?.fullName}
                     </span>
-                    <Button type="button" variant="outline" onClick={logout}>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={logout}
+                    >
                         Logout
                     </Button>
                 </div>
@@ -76,9 +85,17 @@ export default function AppLayout() {
                     <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                         {user?.role?.replaceAll('_', ' ') ?? 'Portal'}
                     </p>
-                    <nav aria-label="Main navigation" className="flex gap-2 overflow-x-auto md:flex-col">
+
+                    <nav
+                        aria-label="Main navigation"
+                        className="flex gap-2 overflow-x-auto md:flex-col"
+                    >
                         {links.map((link) => (
-                            <NavLink key={link.to} to={link.to} className={linkClass}>
+                            <NavLink
+                                key={link.to}
+                                to={link.to}
+                                className={linkClass}
+                            >
                                 {link.label}
                             </NavLink>
                         ))}

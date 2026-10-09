@@ -26,6 +26,10 @@ function isAllowedOrigin(req) {
         return configuredOrigins.includes(parsed.origin);
     }
 
+    if (process.env.NODE_ENV !== 'production' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+        return true;
+    }
+
     // In development, Vite proxies /api without changing the browser's Host.
     // Production deployments behind a reverse proxy should set CLIENT_ORIGINS.
     return parsed.host === req.get('host');

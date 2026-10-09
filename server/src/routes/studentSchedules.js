@@ -12,6 +12,8 @@ import {
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
   assignStandardScheduleSchema,
+  getStudentPreferencesSchema,
+  updateStudentPreferencesSchema,
 } from "../validation/studentScheduleSchemas.js";
 
 import {
@@ -21,6 +23,8 @@ import {
   getEligibleSwapGroupsController,
   getMandatoryCourseCandidatesController,
   assignStandardScheduleController,
+  getStudentPreferencesController,
+  updateStudentPreferencesController,
 } from "../controllers/studentScheduleController.js";
 
 const router = Router();
@@ -32,7 +36,7 @@ router.get(
   getRegisteredCoursesController,
 );
 
-// View student schedule
+// Req 31: view a student's weekly schedule
 router.get(
   "/:studentId/schedule",
   requireFeatureUser,
@@ -54,7 +58,7 @@ router.get(
   getRegisteredCourseDetailsController,
 );
 
-// Normal Student: view eligible whole-schedule swap groups
+// Req 34: view eligible swap groups
 router.get(
   "/:studentId/eligible-swap-groups",
   requireFeatureUser,
@@ -63,7 +67,7 @@ router.get(
   getEligibleSwapGroupsController,
 );
 
-// Advising: view mandatory course candidates
+// Req 61: view mandatory-course candidates
 router.get(
   "/:studentId/mandatory-course-candidates",
   requireFeatureUser,
@@ -81,6 +85,21 @@ router.patch(
   requireFeatureActors("coordinator"),
   validateRequest(assignStandardScheduleSchema),
   assignStandardScheduleController,
+// Req 58: staff view; Req 57: student view and update
+router.get(
+  "/:studentId/scheduling-preferences",
+  requireFeatureUser,
+  requireFeatureActors("advising_student", "advisor", "coordinator"),
+  validateRequest(getStudentPreferencesSchema),
+  getStudentPreferencesController,
+);
+
+router.put(
+  "/:studentId/scheduling-preferences",
+  requireFeatureUser,
+  requireFeatureActors("advising_student"),
+  validateRequest(updateStudentPreferencesSchema),
+  updateStudentPreferencesController,
 );
 
 export default router;

@@ -40,7 +40,9 @@ export async function readStudentDetails(studentId) {
 
     return {
         id: String(student._id),
-
+        userId: student.userId?._id
+        ? String(student.userId._id)
+        : null,
         studentNumber: student.studentNumber,
         fullName: student.userId?.fullName ?? null,
         gucEmail: student.userId?.gucEmail ?? null,

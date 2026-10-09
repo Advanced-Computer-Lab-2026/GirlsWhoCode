@@ -8,6 +8,7 @@ export async function createCourse(courseData) {
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to create course.',
+      { cause: error },
     );
   }
 }
@@ -26,6 +27,7 @@ export async function getCourses(page = 1, pageSize = 20) {
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to load courses.',
+      { cause: error },
     );
   }
 }
@@ -41,6 +43,7 @@ export async function getCourse(courseId) {
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to load course.',
+      { cause: error },
     );
   }
 }
@@ -60,6 +63,7 @@ export async function updateCourse(
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to update course.',
+      { cause: error },
     );
   }
 }
@@ -71,6 +75,7 @@ export async function deleteCourse(courseId) {
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to delete course.',
+      { cause: error },
     );
   }
 }

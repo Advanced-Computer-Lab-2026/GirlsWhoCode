@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useState,
 } from 'react';
@@ -107,7 +108,7 @@ export function AdminAcademicTermsPage() {
   const [error, setError] =
     useState('');
 
-  async function loadTerms() {
+  const loadTerms = useCallback(async () => {
     setLoading(true);
     setError('');
 
@@ -121,11 +122,15 @@ export function AdminAcademicTermsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    loadTerms();
-  }, []);
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) return loadTerms();
+    });
+    return () => { cancelled = true; };
+  }, [loadTerms]);
 
   function handleAddTerm() {
     setSelectedTerm(null);

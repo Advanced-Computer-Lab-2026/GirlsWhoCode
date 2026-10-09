@@ -14,10 +14,7 @@ export default function AdminCourseOfferingsPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!termId) {
-      setOfferings([]);
-      return;
-    }
+    if (!termId) return;
 
     const controller = new AbortController();
 
@@ -81,6 +78,16 @@ export default function AdminCourseOfferingsPage() {
     }
   }
 
+  function handleTermChange(event) {
+    const value = event.target.value;
+
+    setTermId(value);
+
+    if (!value) {
+      setOfferings([]);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6">
       <div>
@@ -105,7 +112,7 @@ export default function AdminCourseOfferingsPage() {
           id="termId"
           type="text"
           value={termId}
-          onChange={(e) => setTermId(e.target.value)}
+          onChange={handleTermChange}
           placeholder="Enter academic term ID"
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
         />

@@ -43,11 +43,7 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
-    if (!termId) {
-      setTemplates([]);
-      setOfferings([]);
-      return;
-    }
+    if (!termId) return;
 
     const controller = new AbortController();
 
@@ -91,6 +87,17 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
 
     return () => controller.abort();
   }, [termId]);
+
+  function handleTermChange(event) {
+    const value = event.target.value;
+
+    setTermId(value);
+
+    if (!value) {
+      setTemplates([]);
+      setOfferings([]);
+    }
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -173,6 +180,7 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
       studyGroupNumber: String(
         template.studyGroupNumber ?? "",
       ),
+
       courseAssignments:
         template.courseAssignments?.map(
           (assignment) => ({
@@ -346,9 +354,7 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
           id="termId"
           type="text"
           value={termId}
-          onChange={(event) =>
-            setTermId(event.target.value)
-          }
+          onChange={handleTermChange}
           placeholder="Enter academic term ID"
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
         />

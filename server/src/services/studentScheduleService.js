@@ -3,6 +3,7 @@ import { Schedule } from "../models/Schedule.js";
 import { Student } from "../models/Student.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Course } from "../models/Course.js";
+import { StandardScheduleTemplate } from "../models/StandardScheduleTemplate.js";
 import {
   clockTimeToMinutes,
   isScheduleVisibleToStudent,
@@ -42,7 +43,10 @@ async function getStudentVisibleSchedule(
   return { student, schedule };
 }
 
-export async function getRegisteredCourses(studentId, academicTermId) {
+export async function getRegisteredCourses(
+  studentId,
+  academicTermId,
+) {
   const { schedule } = await getStudentVisibleSchedule(
     studentId,
     academicTermId,
@@ -115,7 +119,9 @@ export async function getRegisteredCourseDetails(
     throw error;
   }
 
-  const offering = await CourseOffering.findById(courseOfferingId);
+  const offering = await CourseOffering.findById(
+    courseOfferingId,
+  );
 
   if (!offering) {
     const error = new Error("Course offering not found.");
@@ -184,13 +190,23 @@ export async function getStudentScheduleView({
     .lean();
 
   if (!student) {
-    throw scheduleViewError(404, "STUDENT_NOT_FOUND", "Student not found.");
+    throw scheduleViewError(
+      404,
+      "STUDENT_NOT_FOUND",
+      "Student not found.",
+    );
   }
 
-  const studentActors = ["normal_student", "advising_student"];
+  const studentActors = [
+    "normal_student",
+    "advising_student",
+  ];
 
   if (studentActors.includes(actor)) {
-    if (String(currentStudentId) !== String(student._id)) {
+    if (
+      String(currentStudentId) !==
+      String(student._id)
+    ) {
       throw scheduleViewError(
         403,
         "FORBIDDEN",
@@ -199,7 +215,9 @@ export async function getStudentScheduleView({
     }
 
     const expectedType =
-      actor === "normal_student" ? "NORMAL" : "ADVISING";
+      actor === "normal_student"
+        ? "NORMAL"
+        : "ADVISING";
 
     if (student.studentType !== expectedType) {
       throw scheduleViewError(
@@ -208,7 +226,10 @@ export async function getStudentScheduleView({
         "Your account does not match this student profile.",
       );
     }
-  } else if (actor === "advisor" || actor === "coordinator") {
+  } else if (
+    actor === "advisor" ||
+    actor === "coordinator"
+  ) {
     if (student.studentType !== "ADVISING") {
       throw scheduleViewError(
         404,
@@ -233,17 +254,27 @@ export async function getStudentScheduleView({
       select: "_id academicTermId courseId slots",
       populate: {
         path: "courseId",
-        select: "_id courseCode name creditHours",
+        select:
+          "_id courseCode name creditHours",
       },
     })
     .lean();
 
   if (!schedule) {
-    throw scheduleViewError(404, "SCHEDULE_NOT_FOUND", "Schedule not found.");
+    throw scheduleViewError(
+      404,
+      "SCHEDULE_NOT_FOUND",
+      "Schedule not found.",
+    );
   }
 
   if (studentActors.includes(actor)) {
-    if (!isScheduleVisibleToStudent(student.studentType, schedule)) {
+    if (
+      !isScheduleVisibleToStudent(
+        student.studentType,
+        schedule,
+      )
+    ) {
       throw scheduleViewError(
         403,
         "SCHEDULE_NOT_VISIBLE",
@@ -251,7 +282,8 @@ export async function getStudentScheduleView({
       );
     }
   } else if (
-    (actor === "advisor" || actor === "coordinator") &&
+    (actor === "advisor" ||
+      actor === "coordinator") &&
     schedule.scheduleType !== "ADVISING"
   ) {
     throw scheduleViewError(
@@ -263,85 +295,113 @@ export async function getStudentScheduleView({
 
   const scheduledDays = new Set();
 
-  const courses = schedule.courseAssignments.map((assignment) => {
-    const offering = assignment.courseOfferingId;
+  const courses =
+    schedule.courseAssignments.map(
+      (assignment) => {
+        const offering =
+          assignment.courseOfferingId;
 
-    if (
-      !offering ||
-      !offering.courseId ||
-      String(offering.academicTermId) !== String(academicTermId)
-    ) {
-      throw scheduleViewError(
-        409,
-        "SCHEDULE_DATA_INCONSISTENT",
-        "The schedule references an unavailable course offering.",
-      );
-    }
+        if (
+          !offering ||
+          !offering.courseId ||
+          String(offering.academicTermId) !==
+            String(academicTermId)
+        ) {
+          throw scheduleViewError(
+            409,
+            "SCHEDULE_DATA_INCONSISTENT",
+            "The schedule references an unavailable course offering.",
+          );
+        }
 
-    const slots = assignment.assignedSlotIds.map((slotId) => {
-      const slot = offering.slots.find(
-        (candidate) => String(candidate._id) === String(slotId),
-      );
+        const slots =
+          assignment.assignedSlotIds.map(
+            (slotId) => {
+              const slot = offering.slots.find(
+                (candidate) =>
+                  String(candidate._id) ===
+                  String(slotId),
+              );
 
-      if (!slot) {
-        throw scheduleViewError(
-          409,
-          "SCHEDULE_DATA_INCONSISTENT",
-          "The schedule references an unavailable slot.",
-        );
-      }
+              if (!slot) {
+                throw scheduleViewError(
+                  409,
+                  "SCHEDULE_DATA_INCONSISTENT",
+                  "The schedule references an unavailable slot.",
+                );
+              }
 
-      scheduledDays.add(slot.day);
+              scheduledDays.add(slot.day);
 
-      let startMinute;
-      let endMinute;
+              let startMinute;
+              let endMinute;
 
-      try {
-        startMinute = clockTimeToMinutes(slot.startTime);
-        endMinute = clockTimeToMinutes(slot.endTime);
-      } catch {
-        throw scheduleViewError(
-          409,
-          "SCHEDULE_DATA_INCONSISTENT",
-          "A schedule slot has an invalid time.",
-        );
-      }
+              try {
+                startMinute =
+                  clockTimeToMinutes(
+                    slot.startTime,
+                  );
 
-      if (endMinute <= startMinute) {
-        throw scheduleViewError(
-          409,
-          "SCHEDULE_DATA_INCONSISTENT",
-          "A schedule slot ends before it starts.",
-        );
-      }
+                endMinute =
+                  clockTimeToMinutes(
+                    slot.endTime,
+                  );
+              } catch {
+                throw scheduleViewError(
+                  409,
+                  "SCHEDULE_DATA_INCONSISTENT",
+                  "A schedule slot has an invalid time.",
+                );
+              }
 
-      return {
-        slotId: String(slot._id),
-        type: slot.type,
-        groupNumber: slot.groupNumber,
-        day: slot.day,
-        startMinute,
-        endMinute,
-        room: slot.room,
-      };
-    });
+              if (
+                endMinute <= startMinute
+              ) {
+                throw scheduleViewError(
+                  409,
+                  "SCHEDULE_DATA_INCONSISTENT",
+                  "A schedule slot ends before it starts.",
+                );
+              }
 
-    return {
-      courseOfferingId: String(offering._id),
-      courseCode: offering.courseId.courseCode,
-      courseName: offering.courseId.name,
-      creditHours: offering.courseId.creditHours,
-      selectionType: assignment.selectionType,
-      slots,
-    };
-  });
+              return {
+                slotId: String(slot._id),
+                type: slot.type,
+                groupNumber:
+                  slot.groupNumber,
+                day: slot.day,
+                startMinute,
+                endMinute,
+                room: slot.room,
+              };
+            },
+          );
+
+        return {
+          courseOfferingId: String(
+            offering._id,
+          ),
+          courseCode:
+            offering.courseId.courseCode,
+          courseName:
+            offering.courseId.name,
+          creditHours:
+            offering.courseId.creditHours,
+          selectionType:
+            assignment.selectionType,
+          slots,
+        };
+      },
+    );
 
   return {
     schedule: {
       id: String(schedule._id),
       studentId: String(student._id),
       studentNumber: student.studentNumber,
-      termId: String(schedule.academicTermId),
+      termId: String(
+        schedule.academicTermId,
+      ),
       scheduleType: schedule.scheduleType,
       state: schedule.state,
       version: schedule.version,
@@ -351,4 +411,326 @@ export async function getStudentScheduleView({
       courses,
     },
   };
+}
+
+/*
+ * Requirement 30:
+ * Coordinator assigns/reassigns a Normal Student
+ * to a published standard schedule template.
+ */
+export async function assignStandardSchedule({
+  studentId,
+  academicTermId,
+  templateId,
+}) {
+  const session =
+    await mongoose.startSession();
+
+  try {
+    let result;
+
+    await session.withTransaction(
+      async () => {
+        const student =
+          await Student.findById(
+            studentId,
+          ).session(session);
+
+        if (!student) {
+          throw scheduleViewError(
+            404,
+            "STUDENT_NOT_FOUND",
+            "Student not found.",
+          );
+        }
+
+        if (
+          student.studentType !== "NORMAL"
+        ) {
+          throw scheduleViewError(
+            409,
+            "NORMAL_STUDENT_REQUIRED",
+            "Standard schedule groups can only be assigned to Normal Students.",
+          );
+        }
+
+        const template =
+          await StandardScheduleTemplate.findOne(
+            {
+              _id: templateId,
+              academicTermId,
+              publicationStatus:
+                "PUBLISHED",
+            },
+          ).session(session);
+
+        if (!template) {
+          throw scheduleViewError(
+            404,
+            "PUBLISHED_TEMPLATE_NOT_FOUND",
+            "Published standard schedule template not found for this term.",
+          );
+        }
+
+        if (
+          template.major !== student.major
+        ) {
+          throw scheduleViewError(
+            409,
+            "TEMPLATE_MAJOR_MISMATCH",
+            "The template major does not match the student's major.",
+          );
+        }
+
+        if (
+          template.semester !==
+          student.currentSemester
+        ) {
+          throw scheduleViewError(
+            409,
+            "TEMPLATE_SEMESTER_MISMATCH",
+            "The template semester does not match the student's current semester.",
+          );
+        }
+
+        const existingSchedule =
+          await Schedule.findOne({
+            studentId,
+            academicTermId,
+          }).session(session);
+
+        if (
+          existingSchedule &&
+          existingSchedule.scheduleType !==
+            "STANDARD"
+        ) {
+          throw scheduleViewError(
+            409,
+            "SCHEDULE_TYPE_CONFLICT",
+            "This student already has a non-standard schedule for this term.",
+          );
+        }
+
+        /*
+         * If this is a reassignment,
+         * decrement counts from old slots.
+         */
+        if (existingSchedule) {
+          for (const assignment of
+            existingSchedule.courseAssignments) {
+            for (const slotId of
+              assignment.assignedSlotIds) {
+              const decrementResult =
+                await CourseOffering.updateOne(
+                  {
+                    _id:
+                      assignment.courseOfferingId,
+                    slots: {
+                      $elemMatch: {
+                        _id: slotId,
+                        assignedStudentCount:
+                          { $gt: 0 },
+                      },
+                    },
+                  },
+                  {
+                    $inc: {
+                      "slots.$.assignedStudentCount":
+                        -1,
+                    },
+                  },
+                  { session },
+                );
+
+              if (
+                decrementResult.modifiedCount !==
+                1
+              ) {
+                throw scheduleViewError(
+                  409,
+                  "SLOT_COUNT_INCONSISTENT",
+                  "An existing slot assignment has an invalid student count.",
+                );
+              }
+            }
+          }
+        }
+
+        /*
+         * Validate new template slots
+         * and reserve capacity.
+         */
+        for (const assignment of
+          template.courseAssignments) {
+          const offering =
+            await CourseOffering.findOne({
+              _id:
+                assignment.courseOfferingId,
+              academicTermId,
+              isPublished: true,
+            }).session(session);
+
+          if (!offering) {
+            throw scheduleViewError(
+              409,
+              "UNAVAILABLE_COURSE_OFFERING",
+              "The selected template references an unavailable course offering.",
+            );
+          }
+
+          for (const slotId of
+            assignment.assignedSlotIds) {
+            const slot =
+              offering.slots.id(slotId);
+
+            if (!slot) {
+              throw scheduleViewError(
+                409,
+                "INVALID_TEMPLATE_SLOT",
+                "The selected template references a slot that does not belong to its course offering.",
+              );
+            }
+
+            const incrementResult =
+              await CourseOffering.updateOne(
+                {
+                  _id: offering._id,
+                  slots: {
+                    $elemMatch: {
+                      _id: slotId,
+                      assignedStudentCount: {
+                        $lt:
+                          slot.maximumCapacity,
+                      },
+                    },
+                  },
+                },
+                {
+                  $inc: {
+                    "slots.$.assignedStudentCount":
+                      1,
+                  },
+                },
+                { session },
+              );
+
+            if (
+              incrementResult.modifiedCount !==
+              1
+            ) {
+              throw scheduleViewError(
+                409,
+                "SLOT_FULL",
+                "One or more selected slots are already at maximum capacity.",
+              );
+            }
+          }
+        }
+
+        /*
+         * Standard template assignments become
+         * mandatory assignments in the student's
+         * copied schedule.
+         */
+        const copiedAssignments =
+          template.courseAssignments.map(
+            (assignment) => ({
+              courseOfferingId:
+                assignment.courseOfferingId,
+
+              assignedSlotIds: [
+                ...assignment.assignedSlotIds,
+              ],
+
+              selectionType:
+                "MANDATORY",
+
+              addedByExtraHoursRequestId:
+                null,
+            }),
+          );
+
+        let schedule;
+
+        if (existingSchedule) {
+          existingSchedule.standardTemplateId =
+            template._id;
+
+          existingSchedule.courseAssignments =
+            copiedAssignments;
+
+          existingSchedule.state =
+            "PROCESSED";
+
+          existingSchedule.version += 1;
+
+          schedule =
+            await existingSchedule.save({
+              session,
+            });
+        } else {
+          const createdSchedules =
+            await Schedule.create(
+              [
+                {
+                  studentId,
+                  academicTermId,
+                  scheduleType:
+                    "STANDARD",
+                  standardTemplateId:
+                    template._id,
+                  state: "PROCESSED",
+                  version: 1,
+                  courseAssignments:
+                    copiedAssignments,
+                },
+              ],
+              { session },
+            );
+
+          schedule =
+            createdSchedules[0];
+        }
+
+        student.workflowStatus =
+          "schedule_assigned";
+
+        student.workflowLastUpdatedAt =
+          new Date();
+
+        await student.save({
+          session,
+        });
+
+        result = {
+          scheduleId: String(
+            schedule._id,
+          ),
+
+          studentId: String(
+            student._id,
+          ),
+
+          academicTermId: String(
+            academicTermId,
+          ),
+
+          standardTemplateId: String(
+            template._id,
+          ),
+
+          studyGroupNumber:
+            template.studyGroupNumber,
+
+          state: schedule.state,
+
+          version: schedule.version,
+        };
+      },
+    );
+
+    return result;
+  } finally {
+    await session.endSession();
+  }
 }

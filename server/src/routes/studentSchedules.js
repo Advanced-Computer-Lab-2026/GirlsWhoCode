@@ -4,21 +4,25 @@ import {
   requireFeatureUser,
   requireFeatureActors,
 } from "../middleware/requireFeatureUser.js";
+
 import {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
+  assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,
 } from "../validation/studentScheduleSchemas.js";
+
 import {
   getRegisteredCoursesController,
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
   getEligibleSwapGroupsController,
   getMandatoryCourseCandidatesController,
+  assignStandardScheduleController,
   getStudentPreferencesController,
   updateStudentPreferencesController,
 } from "../controllers/studentScheduleController.js";
@@ -47,7 +51,7 @@ router.get(
   getStudentScheduleController,
 );
 
-// Req 33: view assigned lecture/tutorial/lab details for one registered course
+// Req 33: view assigned lecture/tutorial/lab details
 router.get(
   "/:studentId/registered-courses/:courseOfferingId",
   validateRequest(getRegisteredCourseDetailsSchema),
@@ -72,6 +76,15 @@ router.get(
   getMandatoryCourseCandidatesController,
 );
 
+// Req 30:
+// Coordinator assigns/reassigns a Normal Student
+// to a published standard schedule group.
+router.patch(
+  "/:studentId/standard-schedule",
+  requireFeatureUser,
+  requireFeatureActors("coordinator"),
+  validateRequest(assignStandardScheduleSchema),
+  assignStandardScheduleController,
 // Req 58: staff view; Req 57: student view and update
 router.get(
   "/:studentId/scheduling-preferences",

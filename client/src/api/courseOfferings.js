@@ -15,7 +15,11 @@ export async function getCourseOfferings(
     signal,
   });
 
-  return response.data;
+  return { ...response.data, data: response.data.data.map((offering) => ({
+    ...offering,
+    // Keep this legacy consumer contract while Req23 retains its immutable ID.
+    courseId: offering.course === undefined ? offering.courseId : offering.course,
+  })) };
 }
 
 export async function updateCourseOfferingPublication(

@@ -16,7 +16,6 @@ export function CreateCourseOfferingForm() {
   const [groups, setGroups] = useState(() => [{ key: crypto.randomUUID(), major: '', semester: 1 }]);
   const [slots, setSlots] = useState(() => [newSlot()]);
   const [isPublished, setIsPublished] = useState(false);
-  const [csrfToken, setCsrfToken] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
@@ -32,7 +31,7 @@ export function CreateCourseOfferingForm() {
       const response = await createOffering({
         courseId: courseId.trim(), termId: termId.trim(), isPublished,
         eligibleGroups: toEligibleGroups(groups), slots: slots.map(toSlotInput),
-      }, { csrfToken, signal: controller.signal });
+      }, { signal: controller.signal });
       if (!controller.signal.aborted) setResult(response.data);
     } catch (failure) {
       if (!controller.signal.aborted) setError(failure);
@@ -51,12 +50,7 @@ export function CreateCourseOfferingForm() {
           <OfferingField label="Academic Term ID" field="body.termId" error={error}>{(props) =>
             <input {...props} required pattern="[a-fA-F0-9]{24}" value={termId} onChange={(event) => setTermId(event.target.value)} />}</OfferingField>
         </div>
-        <details className="rounded border border-border p-3">
-          <summary className="cursor-pointer">Temporary session integration</summary>
-          <p className="my-2 text-sm text-muted-foreground">The shared session client is not available on this branch. Submission remains protected by the server.</p>
-          <OfferingField label="Existing session CSRF token" field="csrfToken">{(props) =>
-            <input {...props} type="password" value={csrfToken} onChange={(event) => setCsrfToken(event.target.value)} autoComplete="off" />}</OfferingField>
-        </details>
+
         <label className="flex items-center gap-2"><input name="isPublished" type="checkbox" checked={isPublished} onChange={(event) => setIsPublished(event.target.checked)} /> Published on creation</label>
         <EligibleGroupsFields groups={groups} setGroups={setGroups} error={error} />
         <section aria-label="Teaching slots" className="space-y-3">

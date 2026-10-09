@@ -11,13 +11,14 @@ import { walletRouter } from './routes/walletRoutes.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
-import { createCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
+import { createAuthenticatedCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { createCourseOfferingsService } from './services/courseOfferingsService.js';
 
 
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
 import studentSchedulesRouter from './routes/studentSchedules.js';
+import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
@@ -74,13 +75,14 @@ app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
-// Keep CRUD fail-closed: shared auth/authz/CSRF integration is still pending.
+// CRUD uses shared session authentication, Administrator authorization and CSRF.
 // Its exact CRUD paths do not match the separate /:offeringId/publication route.
-app.use('/api/course-offerings', createCourseOfferingsRouter({
+app.use('/api/course-offerings', createAuthenticatedCourseOfferingsRouter({
   service: createCourseOfferingsService(),
 }));
 app.use('/api/course-offerings', courseOfferingsRouter);
 app.use('/api/advisors', advisorRouter);
+app.use('/api/users', usersRouter);
 app.use(
   '/api/standard-schedule-templates',
   standardScheduleTemplatesRouter,

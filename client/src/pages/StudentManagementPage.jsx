@@ -22,6 +22,8 @@ export default function StudentManagementPage() {
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [detailsStatus, setDetailsStatus] = useState('idle');
     const [detailsError, setDetailsError] = useState('');
+    const isAdministratorView =
+    location.pathname.startsWith('/admin/');
 
     async function handleViewStudent(studentId) {
         setDetailsStatus('loading');
@@ -41,7 +43,16 @@ export default function StudentManagementPage() {
             setDetailsStatus('error');
         }
     }
+    function handleAccountStatusUpdated(updatedUser) {
+    setSelectedStudent((currentStudent) => {
+        if (!currentStudent) return currentStudent;
 
+        return {
+            ...currentStudent,
+            accountStatus: updatedUser.accountStatus,
+        };
+    });
+}
     function handleBack() {
         setSelectedStudent(null);
         setDetailsStatus('idle');
@@ -53,23 +64,50 @@ if (selectedStudent) {
     const studentId = selectedStudent.id ?? selectedStudent._id;
 
     return (
-        <div className="space-y-4">
-            <StudentDetails
-                student={selectedStudent}
-                onBack={handleBack}
-                academicRecordsPath={isCoordinator && studentId && selectedStudent.studentType === 'ADVISING'
-                    ? `/coordinator/students/${encodeURIComponent(studentId)}/academic-records` : null}
-                schedulePath={studentId
-                    ? (isCoordinator ? `/coordinator/students/${encodeURIComponent(studentId)}/schedule` : `/admin/students/${encodeURIComponent(studentId)}/schedule`) : null}
-                mandatoryCoursesPath={
-                    isCoordinator && studentId
-                        ? `/coordinator/students/${encodeURIComponent(studentId)}/mandatory-courses`
-                        : null
-                }
-                schedulingReviewPath={isCoordinator && studentId && selectedStudent.studentType === 'ADVISING'
-                    ? `/coordinator/students/${encodeURIComponent(studentId)}/scheduling-review` : null}
-            />
-        </div>
+<div className="space-y-4">
+    <StudentDetails
+        student={selectedStudent}
+        onBack={handleBack}
+        onAccountStatusUpdated={handleAccountStatusUpdated}
+        canManageAccount={isAdministratorView}
+        academicRecordsPath={
+            isCoordinator &&
+            studentId &&
+            selectedStudent.studentType === 'ADVISING'
+                ? `/coordinator/students/${encodeURIComponent(
+                      studentId,
+                  )}/academic-records`
+                : null
+        }
+        schedulePath={
+            studentId
+                ? (isCoordinator
+                      ? `/coordinator/students/${encodeURIComponent(
+                            studentId,
+                        )}/schedule`
+                      : `/admin/students/${encodeURIComponent(
+                            studentId,
+                        )}/schedule`)
+                : null
+        }
+        mandatoryCoursesPath={
+            isCoordinator && studentId
+                ? `/coordinator/students/${encodeURIComponent(
+                      studentId,
+                  )}/mandatory-courses`
+                : null
+        }
+        schedulingReviewPath={
+            isCoordinator &&
+            studentId &&
+            selectedStudent.studentType === 'ADVISING'
+                ? `/coordinator/students/${encodeURIComponent(
+                      studentId,
+                  )}/scheduling-review`
+                : null
+        }
+    />
+</div>
     );
 }
 

@@ -4,31 +4,35 @@ import {
   requireFeatureUser,
   requireFeatureActors,
 } from "../middleware/requireFeatureUser.js";
+
 import {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
+  assignStandardScheduleSchema,
 } from "../validation/studentScheduleSchemas.js";
+
 import {
   getRegisteredCoursesController,
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
   getEligibleSwapGroupsController,
   getMandatoryCourseCandidatesController,
+  assignStandardScheduleController,
 } from "../controllers/studentScheduleController.js";
+
 const router = Router();
 
-// TODO: Add shared authentication + student ownership authorization
-// when the approved auth middleware is available.
-// TODO: Add authentication and student-ownership checks to Req 32/33 routes.
 // Req 32: view registered courses + credit hours
 router.get(
   "/:studentId/registered-courses",
   validateRequest(getRegisteredCoursesSchema),
   getRegisteredCoursesController,
 );
+
+// View student schedule
 router.get(
   "/:studentId/schedule",
   requireFeatureUser,
@@ -43,12 +47,14 @@ router.get(
   getStudentScheduleController,
 );
 
-// Req 33: view assigned lecture/tutorial/lab details for one registered course
+// Req 33: view assigned lecture/tutorial/lab details
 router.get(
   "/:studentId/registered-courses/:courseOfferingId",
   validateRequest(getRegisteredCourseDetailsSchema),
   getRegisteredCourseDetailsController,
 );
+
+// Normal Student: view eligible whole-schedule swap groups
 router.get(
   "/:studentId/eligible-swap-groups",
   requireFeatureUser,
@@ -56,6 +62,8 @@ router.get(
   validateRequest(getEligibleSwapGroupsSchema),
   getEligibleSwapGroupsController,
 );
+
+// Advising: view mandatory course candidates
 router.get(
   "/:studentId/mandatory-course-candidates",
   requireFeatureUser,
@@ -63,4 +71,16 @@ router.get(
   validateRequest(getMandatoryCourseCandidatesSchema),
   getMandatoryCourseCandidatesController,
 );
+
+// Req 30:
+// Coordinator assigns/reassigns a Normal Student
+// to a published standard schedule group.
+router.patch(
+  "/:studentId/standard-schedule",
+  requireFeatureUser,
+  requireFeatureActors("coordinator"),
+  validateRequest(assignStandardScheduleSchema),
+  assignStandardScheduleController,
+);
+
 export default router;

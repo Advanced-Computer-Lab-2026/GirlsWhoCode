@@ -21,13 +21,21 @@ const navigation = {
         { to: '/advisor/students', label: 'Advising Students' },
         { to: '/notifications', label: 'Notifications' },
     ],
-    COORDINATOR: [
-        { to: '/coordinator/students', label: 'Students' },
-        { to: '/coordinator/advisors/add', label: 'Add Advisor' },
-        { to: '/coordinator/advisors/remove', label: 'Remove Advisor' },
-        { to: '/coordinator/advisors/assign', label: 'Assign Advisor' },
-        { to: '/notifications', label: 'Notifications' },
-    ],
+   COORDINATOR: [
+  { to: '/coordinator/students', label: 'Students' },
+  {
+    to: '/coordinator/standard-schedule-templates',
+    label: 'Standard Schedule Templates',
+  },
+  {
+    to: '/coordinator/student-group-assignment',
+    label: 'Student Group Assignment',
+  },
+  { to: '/coordinator/advisors/add', label: 'Add Advisor' },
+  { to: '/coordinator/advisors/remove', label: 'Remove Advisor' },
+  { to: '/coordinator/advisors/assign', label: 'Assign Advisor' },
+  { to: '/notifications', label: 'Notifications' },
+],
     ADMINISTRATOR: [
         { to: '/admin/students', label: 'Students' },
         { to: '/admin/academic-terms', label: 'Academic Terms' },

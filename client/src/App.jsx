@@ -7,6 +7,9 @@ import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 
+
+import CoordinatorStandardScheduleTemplatesPage from './pages/CoordinatorStandardScheduleTemplatesPage.jsx';
+
 import { AddAdvisorPage } from './pages/AddAdvisorPage.jsx';
 import { RemoveAdvisorPage } from './pages/RemoveAdvisorPage.jsx';
 import { AssignAdvisorPage } from './pages/AssignAdvisorPage.jsx';
@@ -26,7 +29,7 @@ import NotificationsPage from './pages/NotificationsPage.jsx';
 
 import AppLayout from './layouts/AppLayout.jsx';
 import AdminRoute from './components/AdminRoute.jsx';
-
+import StudentGroupAssignmentPage from './pages/StudentGroupAssignmentPage.jsx';
 function HomePage() {
   return <Login />;
 }
@@ -132,6 +135,15 @@ export default function App() {
               path="/coordinator/advisors/assign"
               element={<AssignAdvisorPage />}
             />
+            <Route
+              path="/coordinator/student-group-assignment"
+              element={<StudentGroupAssignmentPage />}
+             />
+           
+              <Route
+  path="/coordinator/standard-schedule-templates"
+  element={<CoordinatorStandardScheduleTemplatesPage />}
+/>
 
             {/* Administrator-only course and academic-term management */}
             <Route element={<AdminRoute />}>

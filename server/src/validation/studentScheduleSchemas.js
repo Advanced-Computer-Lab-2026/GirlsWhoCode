@@ -59,11 +59,29 @@ const getRegisteredCourseDetailsSchema = z
     body: z.object({}).strict(),
   })
   .strict();
+ const assignStandardScheduleSchema = z
+  .object({
+    params: z
+      .object({
+        studentId: objectIdSchema,
+      })
+      .strict(),
 
+    query: z.object({}).strict(),
+
+    body: z
+      .object({
+        termId: objectIdSchema,
+        templateId: objectIdSchema,
+      })
+      .strict(),
+  })
+  .strict();
 export {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
   getEligibleSwapGroupsSchema,
-  getMandatoryCourseCandidatesSchema
+  getMandatoryCourseCandidatesSchema,
+  assignStandardScheduleSchema,
 };

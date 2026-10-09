@@ -1,7 +1,8 @@
 
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-
+import { CourseOfferingsPage } from './pages/CourseOfferingsPage';
+import { CreateCourseOfferingPage } from './pages/CreateCourseOfferingPage';
 import { StudentWalletPage } from './pages/StudentWalletPage.jsx';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
@@ -154,6 +155,14 @@ export default function App() {
 
             {/* Administrator-only management */}
             <Route element={<AdminRoute />}>
+              <Route
+                path="/admin/course-offerings"
+                element={<CreateCourseOfferingPage />}
+              />
+              <Route
+                path="/admin/course-offerings/view"
+                element={<CourseOfferingsPage />}
+              />
               <Route
                 path="/admin/academic-terms"
                 element={<AdminAcademicTermsPage />}

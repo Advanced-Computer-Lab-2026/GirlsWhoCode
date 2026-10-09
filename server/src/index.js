@@ -18,6 +18,7 @@ import { createCourseOfferingsService } from './services/courseOfferingsService.
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
 import studentSchedulesRouter from './routes/studentSchedules.js';
+import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
@@ -81,6 +82,7 @@ app.use('/api/course-offerings', createAuthenticatedCourseOfferingsRouter({
 }));
 app.use('/api/course-offerings', courseOfferingsRouter);
 app.use('/api/advisors', advisorRouter);
+app.use('/api/users', usersRouter);
 app.use(
   '/api/standard-schedule-templates',
   standardScheduleTemplatesRouter,

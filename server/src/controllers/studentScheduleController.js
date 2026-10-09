@@ -1,16 +1,22 @@
 import {
   getRegisteredCourses,
   getRegisteredCourseDetails,
+  getStudentScheduleView,
+  assignStandardSchedule,
 } from "../services/studentScheduleService.js";
+
 import {
   readEligibleSwapGroups,
   readMandatoryCourseCandidates,
   readStudentPreferences,
   updateStudentPreferences,
 } from "../services/studentFeatureService.js";
-import { getStudentScheduleView } from "../services/studentScheduleService.js";
 
-export async function getRegisteredCoursesController(req, res, next) {
+export async function getRegisteredCoursesController(
+  req,
+  res,
+  next,
+) {
   try {
     const result = await getRegisteredCourses(
       req.validated.params.studentId,
@@ -48,11 +54,16 @@ export async function getMandatoryCourseCandidatesController(req, res, next) {
       termId: req.validated.query.termId,
     });
 
-    return res.status(200).json({ data });
+    return res.status(200).json({
+      data,
+    });
   } catch (error) {
     if (error.status) {
       return res.status(error.status).json({
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: error.message,
+        },
       });
     }
 
@@ -101,7 +112,9 @@ export async function getStudentScheduleController(req, res, next) {
       academicTermId: req.validated.query.termId,
     });
 
-    return res.status(200).json({ data: result });
+    return res.status(200).json({
+      data: result,
+    });
   } catch (error) {
     if (error.status) {
       return res.status(error.status).json({
@@ -122,11 +135,48 @@ export async function getEligibleSwapGroupsController(req, res, next) {
       termId: req.validated.query.termId,
     });
 
-    return res.status(200).json({ data });
+    return res.status(200).json({
+      data,
+    });
   } catch (error) {
     if (error.status) {
       return res.status(error.status).json({
-        error: { code: error.code, message: error.message },
+        error: {
+          code: error.code,
+          message: error.message,
+        },
+      });
+    }
+
+    next(error);
+  }
+}
+
+// Requirement 30:
+// Coordinator assigns/reassigns a Normal Student
+// to a published standard schedule template.
+export async function assignStandardScheduleController(
+  req,
+  res,
+  next,
+) {
+  try {
+    const data = await assignStandardSchedule({
+      studentId: req.validated.params.studentId,
+      academicTermId: req.validated.body.termId,
+      templateId: req.validated.body.templateId,
+    });
+
+    return res.status(200).json({
+      data,
+    });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: {
+          code: error.code,
+          message: error.message,
+        },
       });
     }
 

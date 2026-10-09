@@ -2,6 +2,8 @@ import {
   findAdvisorCandidateByEmail,
   activateAdvisorByEmail,
   deactivateAdvisorByEmail,
+  notifyAdvisorAdded,
+  notifyAdvisorRemoved,
 } from '../services/advisorService.js';
 
 export const lookupAdvisor = async (req, res, next) => {
@@ -74,7 +76,12 @@ export const addAdvisor = async (req, res, next) => {
       });
     }
 
-   
+   try {
+  await notifyAdvisorAdded(addedAdvisor);
+  console.log("Advisor addition email sent to:", addedAdvisor.gucEmail);
+} catch (emailError) {
+  console.error("Failed to send advisor addition email:", emailError);
+}
 
     return res.status(200).json({
       data: {
@@ -87,6 +94,7 @@ export const addAdvisor = async (req, res, next) => {
     next(error);
   }
 };
+
 
 export const removeAdvisor = async (req, res, next) => {
   try {
@@ -132,7 +140,12 @@ export const removeAdvisor = async (req, res, next) => {
       });
     }
 
-    
+    try {
+  await notifyAdvisorRemoved(removedAdvisor);
+  console.log("Advisor removal email sent to:", removedAdvisor.gucEmail);
+} catch (emailError) {
+  console.error("Failed to send advisor removal email:", emailError);
+}
 
     return res.status(200).json({
       data: {

@@ -82,7 +82,7 @@ export function CourseOfferingsPage() {
   return <main className="mx-auto max-w-6xl space-y-6 p-6 text-foreground" aria-busy={loading || mutating}>
     <nav aria-label="Course Offerings navigation" className="flex flex-wrap gap-4">
       <Link className={LINK_CLASS} to="/">Return home</Link>
-      <Link className={LINK_CLASS} to="/admin/course-offerings">Create a course offering</Link>
+      <Button render={<Link to="/admin/course-offerings" />} nativeButton={false}>Create a course offering</Button>
     </nav>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold focus-visible:outline-2 focus-visible:outline-ring">View course offerings</h1>
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3">

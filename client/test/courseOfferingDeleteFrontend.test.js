@@ -44,14 +44,14 @@ test('actual deletion workflow changes state only after success and identifies s
   const result = { data: [offering], meta: { page: 2, pageSize: 20, total: 21, totalPages: 2 } };
   let resolve; let accepted = [];
   t.mock.method(globalThis, 'fetch', () => new Promise((done) => { resolve = done; }));
-  const pending = deleteOfferingResource(offering, slotId, {}, (value) => accepted.push(value));
+  const pending = deleteOfferingResource(offering, slotId, { csrfToken: 'test-token' }, (value) => accepted.push(value));
   assert.deepEqual(accepted, []); assert.equal(offering.slots.length, 2);
   resolve({ ok: true, status: 204 }); await pending;
   assert.deepEqual(accepted, [{ slotId }]);
   const changed = offeringAfterSlotDeletion(offering, slotId);
   assert.deepEqual(changed.slots, [offering.slots[1]]); assert.equal(offering.slots.length, 2);
   t.mock.method(globalThis, 'fetch', async () => ({ ok: true, status: 204 }));
-  await deleteOfferingResource(offering, undefined, {}, (value) => accepted.push(value));
+  await deleteOfferingResource(offering, undefined, { csrfToken: 'test-token' }, (value) => accepted.push(value));
   assert.deepEqual(accepted[1], { slotId: undefined });
   assert.deepEqual(listAfterOfferingDeletion(result, offeringId), { data: [], meta: { page: 1, pageSize: 20, total: 20, totalPages: 1 } });
   assert.equal(result.data.length, 1);
@@ -59,10 +59,10 @@ test('actual deletion workflow changes state only after success and identifies s
 test('failed or aborted deletion cannot invoke success or remove UI data', async (t) => {
   const { deleteOfferingResource } = await modules(t);
   t.mock.method(globalThis, 'fetch', async () => ({ ok: false, status: 409, json: async () => ({ error: { code: 'SLOT_IN_USE', message: 'Assigned.' } }) }));
-  await assert.rejects(deleteOfferingResource(offering, slotId, {}, () => assert.fail()), (error) => error.status === 409);
+  await assert.rejects(deleteOfferingResource(offering, slotId, { csrfToken: 'test-token' }, () => assert.fail()), (error) => error.status === 409);
   const controller = new AbortController(); controller.abort();
   t.mock.method(globalThis, 'fetch', async () => ({ ok: true, status: 204 }));
-  await deleteOfferingResource(offering, slotId, { signal: controller.signal }, () => assert.fail());
+  await deleteOfferingResource(offering, slotId, { signal: controller.signal, csrfToken: 'test-token' }, () => assert.fail());
   assert.equal(offering.slots.length, 2);
 });
 test('deletion coordinator prevents duplicate submission before render and supports cancellation', async (t) => {

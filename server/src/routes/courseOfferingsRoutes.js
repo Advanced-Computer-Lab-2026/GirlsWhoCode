@@ -1,3 +1,7 @@
+import { isAuthenticated } from '../middleware/isAuthenticated.js';
+import { requireAdministrator } from '../middleware/requireAdministrator.js';
+import { requireCsrfToken } from '../middleware/csrfProtection.js';
+import { CourseOfferingError } from '../services/courseOfferingsService.js';
 import { validateOfferingDelete, validateSlotDelete } from '../validators/courseOfferingDeleteSchema.js';
 import { validateOfferingUpdate, validateSlotUpdate } from '../validators/courseOfferingUpdateSchema.js';
 import { Router } from 'express';
@@ -29,5 +33,21 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
   router.patch('/:offeringId/slots/:slotId', ...mutationChain, validateSlotUpdate, updateSlotController(service));
   router.delete('/:offeringId', ...mutationChain, validateOfferingDelete, deleteOfferingController(service));
   router.delete('/:offeringId/slots/:slotId', ...mutationChain, validateSlotDelete, deleteSlotController(service));
+  router.use((error, _req, res, next) => {
+    if (!(error instanceof CourseOfferingError)) return next(error);
+    return res.status(error.status).json({ error: {
+      code: error.code, message: error.message,
+      ...(error.details ? { details: error.details } : {}),
+    } });
+  });
   return router;
+}
+
+// Production composition uses the same trusted session loader and role check as
+// the shared Administrator endpoints. The unconfigured factory stays fail-closed.
+export function createAuthenticatedCourseOfferingsRouter({ service }) {
+  return createCourseOfferingsRouter({ service,
+    readProtections: [isAuthenticated, requireAdministrator],
+    protections: [isAuthenticated, requireAdministrator, requireCsrfToken],
+  });
 }

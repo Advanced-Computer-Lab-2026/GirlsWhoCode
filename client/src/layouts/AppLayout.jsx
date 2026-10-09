@@ -41,6 +41,7 @@ const navigation = {
         { to: '/admin/students', label: 'Students' },
         { to: '/admin/academic-terms', label: 'Academic Terms' },
         { to: '/admin/courses', label: 'Courses' },
+        { to: '/admin/course-offerings/view', label: 'Course Offerings' },
         { to: '/notifications', label: 'Notifications' },
     ],
 };

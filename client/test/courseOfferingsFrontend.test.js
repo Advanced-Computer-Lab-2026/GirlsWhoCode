@@ -129,3 +129,29 @@ test('actual rendered feature components expose accessible fields, read-only cou
   for (const name of ['body.courseId', 'body.termId', 'body.slots.0.room', 'body.slots.0.instructorIds']) assert.ok(create.includes(`name="${name}"`));
   assert.ok(create.includes('View course offerings')); assert.ok(!create.includes('<pre'));
 });
+
+test('mutations issue the current session CSRF token automatically, including bodyless DELETE', async (t) => {
+  const { deleteOffering } = await import('../src/api/courseOfferingsApi.js');
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    calls.push({ url, options });
+    if (url === '/api/auth/csrf-token') return { ok: true, status: 200, json: async () => ({ data: { csrfToken: `session-token-${calls.length}` } }) };
+    return { ok: true, status: options.method === 'DELETE' ? 204 : 200, json: async () => ({ data: offering }) };
+  });
+  await createOffering({ courseId: offering.courseId });
+  await updateOffering(offeringId, termId, { isPublished: false });
+  await deleteOffering(offeringId, termId);
+  assert.deepEqual(calls.map(({ options }) => options.method), ['GET', 'POST', 'GET', 'PATCH', 'GET', 'DELETE']);
+  for (const i of [1, 3, 5]) assert.equal(calls[i].options.headers['X-CSRF-Token'], `session-token-${i}`);
+  for (const { options } of calls) assert.equal(options.credentials, 'include');
+  assert.equal(calls[5].options.body, undefined);
+});
+test('failed or missing CSRF issuance prevents mutation submission', async (t) => {
+  for (const response of [{ ok: false, status: 403, json: async () => ({ error: { code: 'CSRF_INVALID', message: 'Denied' } }) },
+    { ok: true, status: 200, json: async () => ({ data: {} }) }]) {
+    let calls = 0;
+    t.mock.method(globalThis, 'fetch', async (url) => { calls++; assert.equal(url, '/api/auth/csrf-token'); return response; });
+    await assert.rejects(createOffering({}), (error) => ['CSRF_INVALID', 'CSRF_TOKEN_UNAVAILABLE'].includes(error.code));
+    assert.equal(calls, 1);
+  }
+});

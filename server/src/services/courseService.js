@@ -1,3 +1,4 @@
+
 import { Course } from '../models/Course.js';
 
 const ENGLISH_COURSE_CODES = new Set([
@@ -25,7 +26,7 @@ async function resolvePrerequisites(prerequisiteCodes) {
     }
 
     const prerequisiteCourses = await Course.find({
-        courseCode: {$in: normalizedCodes},
+        courseCode: { $in: normalizedCodes },
     });
 
     const foundCodes = new Set(
@@ -48,7 +49,7 @@ async function resolvePrerequisites(prerequisiteCodes) {
     return prerequisiteCourses.map((course) => course._id);
 }
 
-//requirement 18
+// Requirement 18 - Create course
 export async function createCourse(data) {
     const normalizedCourseCode = normalizeCourseCode(data.courseCode);
     const prerequisiteIds = await resolvePrerequisites(data.prerequisites);
@@ -61,15 +62,14 @@ export async function createCourse(data) {
     });
 }
 
-//for requirement 19 (view course catalog plus details of each course)
-//get one page of courses from MongoDB, plus enough information to build pagination metadata.
+// Requirement 19 - View course catalogue
 export async function getCourses(page, pageSize) {
     const skip = (page - 1) * pageSize;
 
     const [courses, total] = await Promise.all([
         Course.find()
-            .populate('prerequisites', 'courseCode name') //replace each prerequisite ObjectId with the referenced course, but only include its courseCode and name.
-            .sort({courseCode: 1, _id: 1})
+            .populate('prerequisites', 'courseCode name')
+            .sort({ courseCode: 1, _id: 1 })
             .skip(skip)
             .limit(pageSize),
         Course.countDocuments(),
@@ -82,13 +82,13 @@ export async function getCourses(page, pageSize) {
     };
 }
 
+// Requirement 19 - View course details
 export async function getCourseById(courseId) {
     return Course.findById(courseId)
         .populate('prerequisites', 'courseCode name');
-        //replace each prerequisite ObjectId with the referenced course, but only include its courseCode and name.
 }
 
-//requirement 20 (update course details)
+// Requirement 20 - Update course
 export async function updateCourse(courseId, updates) {
     const course = await Course.findById(courseId);
 
@@ -112,7 +112,21 @@ export async function updateCourse(courseId, updates) {
     return course.populate('prerequisites', 'courseCode name');
 }
 
-//requirement 21 (delete course)
+// Requirement 21 - Delete course
 export async function deleteCourse(courseId) {
-    return Course.findByIdAndDelete(courseId);
+    // Delete the selected course without blocking deletion.
+    const deletedCourse = await Course.findByIdAndDelete(courseId);
+
+    if (!deletedCourse) {
+        return null;
+    }
+
+    // Remove its ObjectId from other courses' prerequisites arrays.
+    await Course.updateMany(
+        { prerequisites: deletedCourse._id },
+        { $pull: { prerequisites: deletedCourse._id } }
+    );
+
+    // Preserve all other collections, including student academic history.
+    return deletedCourse;
 }

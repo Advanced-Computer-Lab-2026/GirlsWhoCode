@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '../ui/button.jsx';
 
@@ -29,10 +29,6 @@ export function CourseForm({
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    setFormData(initialValues);
-  }, [initialValues]);
 
   function handleChange(event) {
     const { name, value } = event.target;

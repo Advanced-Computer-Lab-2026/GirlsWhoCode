@@ -16,6 +16,7 @@ export async function createAcademicTerm(
       error.response?.data?.error
         ?.message ||
         'Unable to create academic term.',
+      { cause: error },
     );
   }
 }
@@ -33,6 +34,7 @@ export async function getAcademicTerms() {
       error.response?.data?.error
         ?.message ||
         'Unable to load academic terms.',
+      { cause: error },
     );
   }
 }
@@ -52,6 +54,7 @@ export async function getAcademicTermById(
       error.response?.data?.error
         ?.message ||
         'Unable to load academic term.',
+      { cause: error },
     );
   }
 }
@@ -78,6 +81,7 @@ export async function getAcademicTerm(
       error.response?.data?.error
         ?.message ||
         'Unable to find academic term.',
+      { cause: error },
     );
   }
 }
@@ -99,6 +103,7 @@ export async function updateAcademicTerm(
       error.response?.data?.error
         ?.message ||
         'Unable to update academic term.',
+      { cause: error },
     );
   }
 }

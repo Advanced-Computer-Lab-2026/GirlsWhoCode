@@ -10,7 +10,7 @@ import { validateCourseOfferingCreate } from '../validators/courseOfferingCreate
 
 import { validateCourseOfferingList, validateCourseOfferingDetail } from '../validators/courseOfferingViewSchema.js';
 
-export function createCourseOfferingsRouter({ service, protections, readProtections }) {
+export function createCourseOfferingsRouter({ service, protections, readProtections, listProtections }) {
   const router = Router();
   const unavailable = (_req, res) => res.status(503).json({ error: {
     code: 'AUTH_INTEGRATION_REQUIRED',
@@ -26,7 +26,8 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
   } });
   // GET requires shared authentication/Administrator authorization, not mutation CSRF.
   const readChain = readProtections?.length ? readProtections : [readUnavailable];
-  router.get('/', ...readChain, validateCourseOfferingList, listCourseOfferingsController(service));
+  const listChain = listProtections?.length ? listProtections : readChain;
+  router.get('/', ...listChain, validateCourseOfferingList, listCourseOfferingsController(service));
   router.get('/:offeringId', ...readChain, validateCourseOfferingDetail, detailCourseOfferingController(service));
   const mutationChain = protections?.length ? protections : [unavailable];
   router.patch('/:offeringId', ...mutationChain, validateOfferingUpdate, updateOfferingController(service));
@@ -47,6 +48,10 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
 // the shared Administrator endpoints. The unconfigured factory stays fail-closed.
 export function createAuthenticatedCourseOfferingsRouter({ service }) {
   return createCourseOfferingsRouter({ service,
+    listProtections: [isAuthenticated, (req, res, next) => {
+      if (req.user?.role === 'COORDINATOR') return next();
+      return requireAdministrator(req, res, next);
+    }],
     readProtections: [isAuthenticated, requireAdministrator],
     protections: [isAuthenticated, requireAdministrator, requireCsrfToken],
   });

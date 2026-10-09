@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import express from 'express';
 import session from 'express-session';
+import publicationRouter from '../src/routes/courseOfferings.js';
+import { CourseOffering } from '../src/models/CourseOffering.js';
+import { Schedule } from '../src/models/Schedule.js';
 import { User } from '../src/models/User.js';
 import { createAuthenticatedCourseOfferingsRouter } from '../src/routes/courseOfferingsRoutes.js';
 import { issueCsrfToken } from '../src/middleware/csrfProtection.js';
@@ -31,8 +34,9 @@ async function fixture(t, role, active = true) {
   let writes = 0;
   const result = { _id: id };
   const service = Object.fromEntries(['create', 'detail', 'updateOffering', 'updateSlot', 'deleteOffering', 'deleteSlot'].map((name) => [name, async () => { writes++; return result; }]));
-  service.list = async () => ({ data: [result], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } });
+  service.list = async () => ({ data: [{ ...result, isPublished: true }, { ...result, _id: slot, isPublished: false }], meta: { page: 1, pageSize: 20, total: 1, totalPages: 1 } });
   app.use('/api/course-offerings', createAuthenticatedCourseOfferingsRouter({ service }));
+  app.use('/api/course-offerings', publicationRouter);
   const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -68,4 +72,24 @@ test('domain conflicts retain structured status through production router', asyn
   f.service.deleteOffering = async () => { throw new CourseOfferingError(409, 'OFFERING_IN_USE', 'Protected reference.'); };
   const response = await f.request(calls[5]); assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), { error: { code: 'OFFERING_IN_USE', message: 'Protected reference.' } });
+});
+
+test('Coordinator lists both publication states but cannot access details or any mutation', async (t) => {
+  const f = await fixture(t, 'COORDINATOR');
+  const response = await f.request(calls[1]); assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).data.map((value) => value.isPublished), [true, false]);
+  for (const call of calls.filter((_, i) => i !== 1)) assert.equal((await f.request(call)).status, 403);
+  assert.equal((await f.request(['PATCH', `/${id}/publication`, { isPublished: true }])).status, 403);
+  assert.equal(f.writes(), 0);
+});
+test('Req27 publication remains reachable for Administrator with CSRF and its conflict rules', async (t) => {
+  const f = await fixture(t, 'ADMINISTRATOR'); let saves = 0;
+  t.mock.method(CourseOffering, 'findById', async () => ({ _id: id, isPublished: false, save: async () => { saves++; } }));
+  t.mock.method(Schedule, 'exists', async () => true);
+  const publish = ['PATCH', `/${id}/publication`, { isPublished: true }];
+  assert.equal((await f.request(publish, { token: null })).status, 403);
+  assert.equal((await f.request(publish, { origin: 'https://untrusted.invalid' })).status, 403);
+  assert.equal((await f.request(publish)).status, 200);
+  assert.equal((await f.request(['PATCH', `/${id}/publication`, { isPublished: false }])).status, 409);
+  assert.equal(saves, 1);
 });

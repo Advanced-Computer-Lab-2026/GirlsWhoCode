@@ -100,6 +100,11 @@ const getRegisteredCourseDetailsSchema = z
       .object({
         termId: objectIdSchema,
         templateId: objectIdSchema,
+      })
+      .strict(),
+  })
+  .strict();
+
 const getStudentPreferencesSchema = z
   .object({
     params: z.object({ studentId: objectIdSchema }).strict(),

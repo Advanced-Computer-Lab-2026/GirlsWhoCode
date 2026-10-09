@@ -16,10 +16,11 @@ export function StudentDetails({
     student,
     onBack,
     mandatoryCoursesPath,
+    academicRecordsPath,
+    schedulePath,
 }) {
     if (!student) return null;
 
-    const studentRecordId = student.id || student._id;
 
     return (
         <section className="space-y-6">
@@ -35,12 +36,15 @@ export function StudentDetails({
                 </div>
 
                 <div className="flex items-center gap-3">
-                    {studentRecordId && (
-                        <Button asChild variant="default">
-                            <Link to={`/coordinator/students/${encodeURIComponent(studentRecordId)}/academic-records`}>
-                                View Academic Records →
-                            </Link>
-                        </Button>
+                    {academicRecordsPath && student.studentType === 'ADVISING' && (
+                        <Link className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90" to={academicRecordsPath}>
+                            View Academic Records →
+                        </Link>
+                    )}
+                    {schedulePath && (
+                        <Link className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted" to={schedulePath}>
+                            View Schedule
+                        </Link>
                     )}
 
                     <Button

@@ -57,6 +57,10 @@ if (selectedStudent) {
             <StudentDetails
                 student={selectedStudent}
                 onBack={handleBack}
+                academicRecordsPath={isCoordinator && studentId && selectedStudent.studentType === 'ADVISING'
+                    ? `/coordinator/students/${encodeURIComponent(studentId)}/academic-records` : null}
+                schedulePath={isCoordinator && studentId
+                    ? `/coordinator/students/${encodeURIComponent(studentId)}/schedule` : null}
                 mandatoryCoursesPath={
                     isCoordinator && studentId
                         ? `/coordinator/students/${encodeURIComponent(studentId)}/mandatory-courses`

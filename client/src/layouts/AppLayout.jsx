@@ -5,9 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 const navigation = {
     NORMAL_STUDENT: [
-        { to: '/student/academic-records', label: 'Academic Records' },
         { to: '/student/schedule', label: 'My Schedule' },
-        { to: '/student/my-assigned-advisor', label: 'My Advisor' },
         { to: '/student/wallet', label: 'Wallet' },
         { to: '/notifications', label: 'Notifications' },
     ],

@@ -71,19 +71,7 @@ export function AdvisorNavigation() {
         >
           My Profile
         </NavLink>
-
-        <NavLink
-          to="/student/my-assigned-advisor"
-          className={getLinkClassName}
-        >
-          <ContactRound className="h-4 w-4" aria-hidden="true" />
-          My Assigned Advisor
-        </NavLink>
       </div>
-
-      <Button variant="outline" size="sm" onClick={handleLogout}>
-        Logout
-      </Button>
     </nav>
   );
 }

@@ -18,6 +18,7 @@ export function StudentDetails({
     mandatoryCoursesPath,
     academicRecordsPath,
     schedulePath,
+    schedulingReviewPath,
 }) {
     if (!student) return null;
 
@@ -35,17 +36,21 @@ export function StudentDetails({
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     {academicRecordsPath && student.studentType === 'ADVISING' && (
                         <Link className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90" to={academicRecordsPath}>
                             View Academic Records →
                         </Link>
                     )}
-                    {schedulePath && (
+                    {schedulingReviewPath ? (
+                        <Link className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted" to={schedulingReviewPath}>
+                            Schedule & Preferences Review →
+                        </Link>
+                    ) : schedulePath ? (
                         <Link className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted" to={schedulePath}>
                             View Schedule
                         </Link>
-                    )}
+                    ) : null}
 
                     <Button
                         type="button"

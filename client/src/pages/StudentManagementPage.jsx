@@ -8,7 +8,6 @@ import { StudentDirectoryControls } from '../features/student-management/Student
 import { StudentDirectoryTable } from '../features/student-management/StudentDirectoryTable.jsx';
 import { StudentDetails } from '../features/student-management/StudentDetails.jsx';
 import { useStudentDirectory } from '../features/student-management/useStudentDirectory.js';
-
 export default function StudentManagementPage() {
     const {
         criteria,

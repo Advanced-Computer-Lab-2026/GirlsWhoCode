@@ -1,0 +1,27 @@
+{
+  "documents": 748,
+  "checks": [
+    "748 documents pass real Mongoose async validation, unique-index and reference checks.",
+    "Catalogue prerequisites form a directed acyclic graph.",
+    "Academic history totals, GPA/standing, advisor assignments, complete schedules, prerequisites, credit limits, resource clashes and capacity counters pass.",
+    "Preferences, refund/payment ledger, request price calculations and notification ownership/timestamps pass.",
+    "Official coded curriculum and evaluation minimums pass, subject to documented source ambiguities."
+  ],
+  "counts": {
+    "Course": 81,
+    "AcademicTerm": 15,
+    "User": 52,
+    "Student": 40,
+    "Instructor": 249,
+    "CourseOffering": 155,
+    "StandardScheduleTemplate": 6,
+    "Schedule": 40,
+    "StudentWallet": 21,
+    "StudentSchedulingPreference": 11,
+    "ExtraHoursRequest": 6,
+    "ExtraHoursFinancialRecord": 12,
+    "MandatoryCourseRemovalRequest": 3,
+    "SlotChangeRequest": 3,
+    "Notification": 54
+  }
+}

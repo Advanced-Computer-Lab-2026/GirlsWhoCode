@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { updateUserAccountStatus } from '../../api/users.js';
 
 export default function AccountStatusAction({
@@ -50,9 +51,10 @@ export default function AccountStatusAction({
     }
 
     return (
-        <div>
-            <button
+        <div className="space-y-2">
+            <Button
                 type="button"
+                variant={isActive ? 'destructive' : 'default'}
                 onClick={handleUpdate}
                 disabled={pending || !userId}
             >
@@ -61,10 +63,13 @@ export default function AccountStatusAction({
                     : isActive
                         ? 'Deactivate Account'
                         : 'Activate Account'}
-            </button>
+            </Button>
 
             {error && (
-                <p role="alert">
+                <p
+                    role="alert"
+                    className="text-sm text-destructive"
+                >
                     {error}
                 </p>
             )}

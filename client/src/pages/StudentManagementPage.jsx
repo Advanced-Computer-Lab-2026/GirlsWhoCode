@@ -22,6 +22,8 @@ export default function StudentManagementPage() {
     const [selectedStudent, setSelectedStudent] = useState(null);
     const [detailsStatus, setDetailsStatus] = useState('idle');
     const [detailsError, setDetailsError] = useState('');
+    const isAdministratorView =
+    location.pathname.startsWith('/admin/');
 
     async function handleViewStudent(studentId) {
         setDetailsStatus('loading');
@@ -41,7 +43,16 @@ export default function StudentManagementPage() {
             setDetailsStatus('error');
         }
     }
+    function handleAccountStatusUpdated(updatedUser) {
+    setSelectedStudent((currentStudent) => {
+        if (!currentStudent) return currentStudent;
 
+        return {
+            ...currentStudent,
+            accountStatus: updatedUser.accountStatus,
+        };
+    });
+}
     function handleBack() {
         setSelectedStudent(null);
         setDetailsStatus('idle');
@@ -53,11 +64,13 @@ if (selectedStudent) {
         <StudentDetails
             student={selectedStudent}
             onBack={handleBack}
+            onAccountStatusUpdated={handleAccountStatusUpdated}
+            canManageAccount={isAdministratorView}
             mandatoryCoursesPath={
                 location.pathname.startsWith('/coordinator/')
                     ? `/coordinator/students/${encodeURIComponent(
-                          selectedStudent.id ?? selectedStudent._id,
-                      )}/mandatory-courses`
+                        selectedStudent.id ?? selectedStudent._id,
+                    )}/mandatory-courses`
                     : null
             }
         />

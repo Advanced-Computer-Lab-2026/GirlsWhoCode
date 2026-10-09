@@ -27,50 +27,50 @@ export function StudentDirectoryTable({
 
     return (
         <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[1100px] text-sm">
+            <table className="w-full min-w-[1050px] text-sm">
                 <thead className="bg-muted/50">
                     <tr>
-                        <th className="px-4 py-3 text-left">
+                        <th className="whitespace-nowrap px-3 py-3 text-left font-medium">
                             Student ID
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="whitespace-nowrap px-3 py-3 text-left font-medium">
                             Name
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="min-w-[220px] px-3 py-3 text-left font-medium">
                             Email
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="whitespace-nowrap px-3 py-3 text-left font-medium">
                             Type
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="whitespace-nowrap px-3 py-3 text-left font-medium">
                             Major
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="whitespace-nowrap px-3 py-3 text-left font-medium">
                             Semester
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="min-w-[140px] px-3 py-3 text-left font-medium">
                             Advisor
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="min-w-[150px] px-3 py-3 text-left font-medium">
                             Workflow status
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="min-w-[170px] px-3 py-3 text-left font-medium">
                             Blocking step
                         </th>
 
-                        <th className="px-4 py-3 text-left">
+                        <th className="whitespace-nowrap px-3 py-3 text-left font-medium">
                             Account
                         </th>
 
-                        <th className="px-4 py-3 text-right">
+                        <th className="sticky right-0 z-20 whitespace-nowrap border-l border-border bg-muted px-3 py-3 text-right font-medium">
                             Action
                         </th>
                     </tr>
@@ -80,59 +80,59 @@ export function StudentDirectoryTable({
                     {students.map((student) => (
                         <tr
                             key={student.id}
-                            className="border-t border-border"
+                            className="border-t border-border hover:bg-muted/30"
                         >
-                            <td className="px-4 py-3">
+                            <td className="whitespace-nowrap px-3 py-3">
                                 {student.studentNumber}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="min-w-[140px] px-3 py-3 font-medium">
                                 {student.fullName ?? '—'}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="min-w-[220px] px-3 py-3 text-muted-foreground">
                                 {student.gucEmail ?? '—'}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="whitespace-nowrap px-3 py-3">
                                 {formatStatus(
                                     student.studentType
                                 )}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="whitespace-nowrap px-3 py-3">
                                 {student.major ?? '—'}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="whitespace-nowrap px-3 py-3">
                                 {student.currentSemester ??
                                     '—'}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="min-w-[140px] px-3 py-3">
                                 {student.assignedAdvisor
                                     ?.fullName ?? '—'}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="min-w-[150px] px-3 py-3">
                                 {formatStatus(
                                     student.workflowStatus
                                 )}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="min-w-[170px] px-3 py-3">
                                 {formatStatus(
                                     student.blockingStep
                                 )}
                             </td>
 
-                            <td className="px-4 py-3">
+                            <td className="whitespace-nowrap px-3 py-3">
                                 {formatStatus(
                                     student.accountStatus
                                 )}
                             </td>
 
-                            <td className="px-4 py-3 text-right">
+                            <td className="sticky right-0 z-10 border-l border-border bg-background px-3 py-3 text-right">
                                 <Button
                                     type="button"
                                     variant="outline"

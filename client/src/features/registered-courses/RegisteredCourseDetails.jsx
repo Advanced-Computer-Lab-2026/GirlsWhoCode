@@ -31,7 +31,7 @@ export default function RegisteredCourseDetails({
         <div className="flex items-center justify-between gap-4">
           <div>
             <CardTitle>
-              {courseDetails.course?.courseCode ?? "Course Details"}
+              {courseDetails.course?.code ?? "Course Details"}
             </CardTitle>
 
             <p className="mt-1 text-sm text-muted-foreground">

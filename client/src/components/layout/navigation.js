@@ -20,6 +20,11 @@ export const navigationByRole = {
             icon: CalendarDays,
         },
         {
+            to: '/student/registered-courses',
+            label: 'Registered Courses',
+            icon: BookOpen,
+        },
+        {
             to: '/student/wallet',
             label: 'Wallet',
             icon: WalletCards,
@@ -85,12 +90,12 @@ export const navigationByRole = {
         },
         {
             to: '/coordinator/student-group-assignment',
-            label: 'Group Assignment',
+            label: 'Student Group Assignment',
             icon: LayoutList,
         },
         {
             to: '/coordinator/standard-schedule-templates',
-            label: 'Schedule Templates',
+            label: 'Standard Schedule Templates',
             icon: CalendarDays,
         },
     ],

@@ -17,6 +17,7 @@ export function AcademicHistory({ history, loading = false, error = false, onRet
                     ['GPA', displayValue(history.gpa)], ['Completed hours', displayValue(history.completedHours)],
                     ['Current semester', displayValue(history.currentSemester)],
                 ].map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}
+            </dl>
             <AcademicCourseTable title="Completed course attempts" courses={history.completedCourses} mode="attempts" />
             <AcademicCourseTable title="Current courses" courses={history.currentCourses} />
             <AcademicCourseTable title="Remaining courses" courses={history.remainingCourses} mode="remaining" />

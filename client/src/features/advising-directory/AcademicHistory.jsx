@@ -60,10 +60,6 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
     if (!history) return null;
 
     const groups = groupRemainingCourses(history.remainingCourses);
-    const completedElectives = (history.completedCourses || []).filter((c) => c.courseType?.toUpperCase() === 'ELECTIVE');
-    const completedElectivesCount = completedElectives.length;
-    const targetElectives = 4; // Standard GUC MET curriculum quota (Semesters 9 & 10 = 16 Cr)
-    const remainingElectiveSlots = Math.max(0, targetElectives - completedElectivesCount);
     const isScheduleInRevision = history.scheduleState && history.scheduleState !== 'PROCESSED';
 
     return (
@@ -193,7 +189,7 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                         ⚠️ Undeclared Major (General {val(history.faculty)})
                     </div>
                     <p className="text-xs opacity-90">
-                        Displaying Faculty-wide foundation requirements only. The student must declare a specialization major (CS or DMET) to unlock upper-level curriculum requirements.
+                        Curriculum selection for undeclared majors is awaiting confirmation. The catalogue shown reflects the stored faculty and major information.
                     </p>
                 </div>
             )}
@@ -265,55 +261,25 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                 )}
             </div>
 
-            {/* ── 5. Elective Degree Quota & Options Pool ── */}
+            {/* ── 5. Available elective choices ── */}
             <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                     <div>
-                        <h2 className="text-base font-semibold">Elective Course Requirements</h2>
+                        <h2 className="text-base font-semibold">Available Elective Choices</h2>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                            Standard GUC MET curriculum requires 4 electives (16 credit hours) across Semesters 9 and 10.
+                            Uncompleted catalogue choices, not individually mandatory courses. The supplied curriculum places two elective slots in semester 9 and two in semester 10 for both CS and DMET majors within MET. Elective fulfilment rules are awaiting confirmation.
                         </p>
                     </div>
                     <span className="rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                        {completedElectivesCount} of {targetElectives} Fulfilled
+                        {groups.electives.length} Choices
                     </span>
                 </div>
 
-                {completedElectivesCount >= targetElectives ? (
-                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-5 flex items-center justify-between">
-                        <div>
-                            <h3 className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">✓ Elective Degree Requirement Met</h3>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                                The student has successfully completed all {completedElectivesCount} required electives ({completedElectivesCount * 4} Credits).
-                            </p>
-                        </div>
-                        <span className="rounded-full bg-emerald-500/20 border border-emerald-500/30 px-3 py-1 font-mono text-xs font-bold text-emerald-800 dark:text-emerald-200">
-                            {completedElectivesCount} / {targetElectives} Completed
-                        </span>
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        {/* Progress Bar & Summary */}
-                        <div className="rounded-lg border border-border bg-muted/40 p-4 space-y-2">
-                            <div className="flex items-center justify-between text-sm">
-                                <span className="font-medium">Elective Graduation Progress</span>
-                                <span className="font-mono text-xs font-semibold">{completedElectivesCount} of {targetElectives} Completed ({remainingElectiveSlots} more needed)</span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                                <div
-                                    className="h-full bg-primary rounded-full transition-all"
-                                    style={{ width: `${Math.min(100, (completedElectivesCount / targetElectives) * 100)}%` }}
-                                />
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                Select {remainingElectiveSlots} course{remainingElectiveSlots === 1 ? '' : 's'} from the available elective catalogue choices below to complete degree requirements:
-                            </p>
-                        </div>
-
+                <div className="space-y-4">
                         {/* Elective Pool Table */}
                         {!groups.electives.length ? (
                             <div className="rounded-lg bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-                                No elective subjects currently found in the catalogue.
+                                No uncompleted elective choices found for this curriculum. This does not establish that elective requirements are fulfilled.
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
@@ -339,7 +305,7 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                                                     <td className="py-2.5 pr-4 text-foreground">{val(c.name)}</td>
                                                     <td className="py-2.5 pr-4 text-center font-mono text-muted-foreground">{val(c.creditHours)}</td>
                                                     <td className="py-2.5 pr-4 text-center font-mono text-xs">
-                                                        {c.recommendedSemester ? `Sem ${c.recommendedSemester}` : 'Sem 9–10'}
+                                                        {c.recommendedSemester ? `Sem ${c.recommendedSemester}` : 'Not available'}
                                                     </td>
                                                     <td className="py-2.5 pr-4 text-xs">
                                                         {c.prerequisites?.length ? (
@@ -362,12 +328,11 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                                 </table>
                             </div>
                         )}
-                    </div>
-                )}
+                </div>
             </div>
 
             <p className="text-xs text-muted-foreground">
-                Transfer credit is reflected in completed courses. Undeclared-major curriculum defaults to Faculty foundation requirements.
+                Transfer credit is counted only when explicitly recorded as a completed course. Curriculum selection for undeclared majors remains subject to confirmation.
             </p>
         </div>
     );

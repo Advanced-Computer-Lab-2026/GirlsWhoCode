@@ -3,7 +3,7 @@ import api from '../lib/api.js';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '../components/ui/button.jsx';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 

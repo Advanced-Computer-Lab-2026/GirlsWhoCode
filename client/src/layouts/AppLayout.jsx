@@ -1,7 +1,7 @@
 
-import { NavLink, Outlet } from 'react-router-dom';
+import { Navigate, NavLink, Outlet } from 'react-router-dom';
 import { Button } from '../components/ui/button.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth';
 
 const navigation = {
     NORMAL_STUDENT: [
@@ -55,7 +55,9 @@ function linkClass({ isActive }) {
 }
 
 export default function AppLayout() {
-    const { user, logout } = useAuth();
+    const { user, logout, loading } = useAuth();
+    if (loading) return <p>Checking authentication...</p>;
+    if (!user) return <Navigate to="/login" replace />;
     const links = navigation[user?.role] ?? [];
 
     return (

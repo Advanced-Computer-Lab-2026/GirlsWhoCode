@@ -3,7 +3,7 @@ import api from '../lib/api.js';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Button } from '../components/ui/button.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth';
 import { getStudentPreferences, updateStudentPreferences } from '../api/studentFeatures.js';
 import { StudentFeatureNavigation } from '../features/student-scheduling/StudentFeatureNavigation.jsx';
 import { preferencesFormSchema } from '../features/student-scheduling/preferencesSchema.js';

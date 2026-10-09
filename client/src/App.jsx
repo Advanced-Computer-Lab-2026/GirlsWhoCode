@@ -1,4 +1,3 @@
-
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 
@@ -28,7 +27,12 @@ import { StudentPreferencesPage } from './pages/StudentPreferencesPage.jsx';
 import { StaffStudentSchedulingPage } from './pages/StaffStudentSchedulingPage.jsx';
 
 import AppLayout from './layouts/AppLayout.jsx';
-import AdminRoute from './components/AdminRoute.jsx';
+import RoleGuard from './components/RoleGuard.jsx';
+
+const STUDENT_ROLES = ['NORMAL_STUDENT', 'ADVISING_STUDENT'];
+const ADVISOR_ROLES = ['ADVISOR'];
+const COORDINATOR_ROLES = ['COORDINATOR'];
+const ADMIN_ROLES = ['ADMINISTRATOR'];
 
 function HomePage() {
   return <Login />;
@@ -55,105 +59,110 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
 
-          {/* Shared application layout */}
+          {/* All authenticated pages */}
           <Route element={<AppLayout />}>
+            {/* Shared routes */}
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
 
-            {/* Student routes */}
-            <Route
-              path="/student/academic-records"
-              element={<AcademicRecordsPage />}
-            />
-            <Route
-              path="/student/my-assigned-advisor"
-              element={<MyAssignedAdvisorPage />}
-            />
-            <Route
-              path="/student/schedule"
-              element={<StudentSchedulePage />}
-            />
-            <Route
-              path="/student/wallet"
-              element={<StudentWalletPage />}
-            />
+            {/* Normal and Advising Student routes */}
+            <Route element={<RoleGuard roles={STUDENT_ROLES} />}>
+              <Route
+                path="/student/academic-records"
+                element={<AcademicRecordsPage />}
+              />
+              <Route
+                path="/student/my-assigned-advisor"
+                element={<MyAssignedAdvisorPage />}
+              />
+              <Route
+                path="/student/schedule"
+                element={<StudentSchedulePage />}
+              />
+              <Route
+                path="/student/wallet"
+                element={<StudentWalletPage />}
+              />
+            </Route>
 
-            {/* Requirement 57: Advising Student preferences */}
+            {/* Advising Student only */}
             <Route
-              path="/student/scheduling-preferences"
-              element={<StudentPreferencesPage />}
-            />
+              element={<RoleGuard roles={['ADVISING_STUDENT']} />}
+            >
+              <Route
+                path="/student/scheduling-preferences"
+                element={<StudentPreferencesPage />}
+              />
+            </Route>
 
-            {/* Advisor and Coordinator academic records */}
-            <Route
-              path="/advisor/students/:studentId/academic-records"
-              element={<AcademicRecordsPage />}
-            />
-            <Route
-              path="/coordinator/students/:studentId/academic-records"
-              element={<AcademicRecordsPage />}
-            />
+            {/* Advisor only */}
+            <Route element={<RoleGuard roles={ADVISOR_ROLES} />}>
+              <Route
+                path="/advisor/students"
+                element={<AdvisingDirectoryPage />}
+              />
+              <Route
+                path="/advisor/students/:studentId"
+                element={<AdvisingDirectoryPage />}
+              />
+              <Route
+                path="/advisor/students/:studentId/academic-records"
+                element={<AcademicRecordsPage />}
+              />
+              <Route
+                path="/advisor/students/:studentId/schedule"
+                element={<StudentSchedulePage />}
+              />
+              <Route
+                path="/advisor/students/:studentId/scheduling-review"
+                element={<StaffStudentSchedulingPage />}
+              />
+              <Route
+                path="/advisor/students/:studentId/mandatory-courses"
+                element={<MandatoryCourseCandidatesPage />}
+              />
+            </Route>
 
-            {/* Existing student schedule routes */}
+            {/* Coordinator only */}
             <Route
-              path="/advisor/students/:studentId/schedule"
-              element={<StudentSchedulePage />}
-            />
-            <Route
-              path="/coordinator/students/:studentId/schedule"
-              element={<StudentSchedulePage />}
-            />
-            <Route
-              path="/admin/students/:studentId/schedule"
-              element={<StudentSchedulePage />}
-            />
+              element={<RoleGuard roles={COORDINATOR_ROLES} />}
+            >
+              <Route
+                path="/coordinator/advisors/add"
+                element={<AddAdvisorPage />}
+              />
+              <Route
+                path="/coordinator/advisors/remove"
+                element={<RemoveAdvisorPage />}
+              />
+              <Route
+                path="/coordinator/advisors/assign"
+                element={<AssignAdvisorPage />}
+              />
+              <Route
+                path="/coordinator/students"
+                element={<StudentManagementPage />}
+              />
+              <Route
+                path="/coordinator/students/:studentId/academic-records"
+                element={<AcademicRecordsPage />}
+              />
+              <Route
+                path="/coordinator/students/:studentId/schedule"
+                element={<StudentSchedulePage />}
+              />
+              <Route
+                path="/coordinator/students/:studentId/scheduling-review"
+                element={<StaffStudentSchedulingPage />}
+              />
+              <Route
+                path="/coordinator/students/:studentId/mandatory-courses"
+                element={<MandatoryCourseCandidatesPage />}
+              />
+            </Route>
 
-            {/* Requirement 58: staff scheduling review */}
-            <Route
-              path="/advisor/students/:studentId/scheduling-review"
-              element={<StaffStudentSchedulingPage />}
-            />
-            <Route
-              path="/coordinator/students/:studentId/scheduling-review"
-              element={<StaffStudentSchedulingPage />}
-            />
-
-            {/* Advisor routes */}
-            <Route
-              path="/advisor/students"
-              element={<AdvisingDirectoryPage />}
-            />
-            <Route
-              path="/advisor/students/:studentId"
-              element={<AdvisingDirectoryPage />}
-            />
-            <Route
-              path="/advisor/students/:studentId/mandatory-courses"
-              element={<MandatoryCourseCandidatesPage />}
-            />
-
-            {/* Coordinator mandatory-course candidates */}
-            <Route
-              path="/coordinator/students/:studentId/mandatory-courses"
-              element={<MandatoryCourseCandidatesPage />}
-            />
-
-            {/* Coordinator advisor management */}
-            <Route
-              path="/coordinator/advisors/add"
-              element={<AddAdvisorPage />}
-            />
-            <Route
-              path="/coordinator/advisors/remove"
-              element={<RemoveAdvisorPage />}
-            />
-            <Route
-              path="/coordinator/advisors/assign"
-              element={<AssignAdvisorPage />}
-            />
-
-            {/* Administrator-only management */}
-            <Route element={<AdminRoute />}>
+            {/* Administrator only */}
+            <Route element={<RoleGuard roles={ADMIN_ROLES} />}>
               <Route
                 path="/admin/academic-terms"
                 element={<AdminAcademicTermsPage />}
@@ -162,17 +171,15 @@ export default function App() {
                 path="/admin/courses"
                 element={<AdminCoursesPage />}
               />
+              <Route
+                path="/admin/students"
+                element={<StudentManagementPage />}
+              />
+              <Route
+                path="/admin/students/:studentId/schedule"
+                element={<StudentSchedulePage />}
+              />
             </Route>
-
-            {/* Student management */}
-            <Route
-              path="/admin/students"
-              element={<StudentManagementPage />}
-            />
-            <Route
-              path="/coordinator/students"
-              element={<StudentManagementPage />}
-            />
           </Route>
 
           {/* Unmatched routes */}

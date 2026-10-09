@@ -1,55 +1,103 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../lib/api';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const AuthContext = createContext(null);
+import api from '../lib/api';
+import { AuthContext } from './authContextValue';
 
-export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const navigate = useNavigate();
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-    const initAuth = async () => {
-        try {
-            const response = await api.get('/auth/me');
-            const userData = response.data?.data?.user;
-            if (userData) {
-                setUser(userData);
-                setIsAuthenticated(true);
-            }
-        } catch (err) {
-            setUser(null);
-            setIsAuthenticated(false);
-        } finally {
-            setLoading(false);
-        }
-    };
+  // Prevent older authentication requests from
+  // overwriting newer login/logout state.
+  const version = useRef(0);
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        initAuth();
-    }, []);
+  const readSession = useCallback(async (current) => {
+    try {
+      const response = await api.get('/auth/me');
+      const account = response.data?.data?.user;
 
-    const login = (userData) => {
-        setUser(userData);
-        setIsAuthenticated(true);
-    };
+      if (current === version.current) {
+        setUser(account?.role ? account : null);
+      }
 
-    const logout = async () => {
-        try {
-            await api.post('/auth/logout');
-        } finally {
-            setUser(null);
-            setIsAuthenticated(false);
-            navigate('/login');
-        }
-    };
+      return account;
+    } catch (error) {
+      if (
+        current === version.current &&
+        error.response?.status === 401
+      ) {
+        setUser(null);
+      }
 
-    return (
-        <AuthContext.Provider value={{ user, isAuthenticated, loading, login, logout, initAuth }}>
-            {children}
-        </AuthContext.Provider>
-    );
-};
+      throw error;
+    } finally {
+      if (current === version.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
 
-export const useAuth = () => useContext(AuthContext);
+  const initAuth = useCallback(() => {
+    const current = ++version.current;
+    setLoading(true);
+
+    return readSession(current);
+  }, [readSession]);
+
+  // Restore the authenticated session on application startup.
+ useEffect(() => {
+  const current = ++version.current;
+
+  readSession(current).catch(() => {
+    // Preserve the current identity on transient network errors.
+  });
+
+  return () => {
+    if (version.current === current) {
+      version.current = current + 1;
+    }
+  };
+}, [readSession]);
+
+  const login = (account) => {
+    ++version.current;
+    setUser(account);
+    setLoading(false);
+  };
+
+  const logout = async () => {
+    ++version.current;
+    setLoading(true);
+
+    try {
+      await api.post('/auth/logout');
+
+      setUser(null);
+      navigate('/login', { replace: true });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: Boolean(user),
+        loading,
+        login,
+        logout,
+        initAuth,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}

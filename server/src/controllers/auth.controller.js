@@ -67,9 +67,11 @@ export const login = async (req, res, next) => {
             }
         }
 
-        req.session.userId = user._id;
-        req.session.role = resolvedRole;
+        await new Promise((resolve, reject) => req.session.regenerate((error) => error ? reject(error) : resolve()));
+        req.session.userId = String(user._id);
+        await new Promise((resolve, reject) => req.session.save((error) => error ? reject(error) : resolve()));
 
+        res.set('Cache-Control', 'no-store');
         return res.json({
             data: {
                 message: 'Login successful',
@@ -88,7 +90,7 @@ export const logout = (req, res, next) => {
                 if (err) {
                     return next(err);
                 }
-                res.clearCookie('connect.sid');
+                res.clearCookie('connect.sid', { path: '/', httpOnly: true, secure: process.env.NODE_ENV === 'production' });
                 return res.json({
                     data: {
                         message: 'Logout successful',

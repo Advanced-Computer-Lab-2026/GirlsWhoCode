@@ -133,14 +133,21 @@ export function AdvisingStudentSummary({
                                     Inspect completed courses, term-by-term registration schedule, remaining degree requirements, and download official PDF transcripts.
                                 </p>
                             </div>
-                            <div>
-                                <Link
-                                    to={`/advisor/students/${encodeURIComponent(student.id)}/academic-records`}
-                                    className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
-                                >
-                                    View Academic Records & Transcript →
-                                </Link>
-                            </div>
+                           <div className="flex flex-wrap gap-2">
+    <Link
+        to={`/advisor/students/${encodeURIComponent(student.id)}/academic-records`}
+        className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
+    >
+        View Academic Records & Transcript →
+    </Link>
+
+    <Link
+        to={`/advisor/students/${encodeURIComponent(student.id)}/mandatory-courses`}
+        className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold hover:bg-muted whitespace-nowrap"
+    >
+        View Mandatory Courses →
+    </Link>
+</div>
                         </div>
                     </div>
                 </div>

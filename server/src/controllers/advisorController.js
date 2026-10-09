@@ -2,8 +2,6 @@ import {
   findAdvisorCandidateByEmail,
   activateAdvisorByEmail,
   deactivateAdvisorByEmail,
-  notifyAdvisorAdded,
-  notifyAdvisorRemoved,
 } from '../services/advisorService.js';
 
 export const lookupAdvisor = async (req, res, next) => {
@@ -76,7 +74,7 @@ export const addAdvisor = async (req, res, next) => {
       });
     }
 
-    await notifyAdvisorAdded(addedAdvisor);
+   
 
     return res.status(200).json({
       data: {
@@ -134,7 +132,7 @@ export const removeAdvisor = async (req, res, next) => {
       });
     }
 
-    await notifyAdvisorRemoved(removedAdvisor);
+    
 
     return res.status(200).json({
       data: {

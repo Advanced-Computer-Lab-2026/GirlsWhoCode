@@ -45,12 +45,6 @@ function assertAdvisingStaff(actor, student) {
     }
 }
 
-function assertAssignedAdvisor(actor, currentUserId, student) {
-    if (actor === 'advisor' && String(student.assignedAdvisorId) !== String(currentUserId)) {
-        throw featureError(403, 'FORBIDDEN', 'Advisors may access only students assigned to them.');
-    }
-}
-
 function buildAssignedCourses(schedule) {
     return schedule.courseAssignments.map((assignment) => {
         const offering = assignment.courseOfferingId;
@@ -236,7 +230,7 @@ export async function readEligibleSwapGroups({ actor, currentStudentId, studentI
     };
 }
 
-export async function readStudentPreferences({ actor, currentUserId, currentStudentId, studentId, termId }) {
+export async function readStudentPreferences({ actor, currentStudentId, studentId, termId }) {
     const term = await requireTerm(termId);
     const student = await requireStudent(studentId);
     if (actor === 'advising_student') {
@@ -246,7 +240,6 @@ export async function readStudentPreferences({ actor, currentUserId, currentStud
         }
     } else {
         assertAdvisingStaff(actor, student);
-        assertAssignedAdvisor(actor, currentUserId, student);
     }
 
     const preferences = await StudentSchedulingPreference.findOne({ studentId, academicTermId: termId })
@@ -349,30 +342,58 @@ export async function updateStudentPreferences({ actor, currentStudentId, studen
     }
 }
 
-export async function readMandatoryCourseCandidates({ actor, currentUserId, studentId, termId }) {
+export async function readMandatoryCourseCandidates({
+    actor,
+    studentId,
+    termId,
+}) {
     await requireTerm(termId);
+
     const student = await requireStudent(studentId);
     assertAdvisingStaff(actor, student);
-    assertAssignedAdvisor(actor, currentUserId, student);
 
     const removals = await MandatoryCourseRemovalRequest.find({
         studentId,
         academicTermId: termId,
         status: 'APPROVED',
-    }).select('courseId').lean();
-    const approvedRemovalCourseIds = removals.map((request) => request.courseId);
-    const candidateRecords = student.courseRecords.filter((record) =>
-        ['failed', 'unattended'].includes(record.status));
-    const courseIds = [...new Set(candidateRecords.map((record) => String(record.courseId)))];
-    const courses = await Course.find({ _id: { $in: courseIds } })
+    })
+        .select('courseId')
+        .lean();
+
+    const approvedRemovalCourseIds = removals.map(
+        (request) => request.courseId,
+    );
+
+    const candidateCourseIds = [
+        ...new Set(
+            student.courseRecords
+                .filter((record) =>
+                    ['failed', 'unattended'].includes(
+                        record.status?.toLowerCase(),
+                    ),
+                )
+                .map((record) => String(record.courseId)),
+        ),
+    ];
+
+    const courses = await Course.find({
+        _id: { $in: candidateCourseIds },
+    })
         .select('_id courseCode name creditHours')
         .lean();
-    const coursesById = new Map(courses.map((course) => [String(course._id), course]));
+
+    const coursesById = new Map(
+        courses.map((course) => [String(course._id), course]),
+    );
 
     return {
         studentId: String(student._id),
         termId: String(termId),
-        courses: toMandatoryCandidates(candidateRecords, coursesById, approvedRemovalCourseIds),
+        courses: toMandatoryCandidates(
+            student.courseRecords,
+            coursesById,
+            approvedRemovalCourseIds,
+        ),
     };
 }
 

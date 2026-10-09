@@ -7,8 +7,7 @@ import {
     listAdvisingStudents,
     getAdvisingStudent,
     getAdvisingDirectoryOptions,
-    getAcademicHistory,
-    getTranscript,
+
     toDirectoryView,
 } from '../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
@@ -94,6 +93,16 @@ export function AdvisingDirectoryPage() {
                         <div role="alert">
                             <p>Filter options could not be loaded.</p>
                             <Button type="button" onClick={refresh}>Retry</Button>
+                        </div>
+                    )}
+                    {studentId && detail.status === 'success' && (
+                        <div className="flex flex-wrap gap-3">
+                            <Link
+                                to={`/advisor/students/${encodeURIComponent(studentId)}/scheduling-review`}
+                                className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+                            >
+                                View Scheduling Preferences
+                            </Link>
                         </div>
                     )}
                     <AdvisingDirectory

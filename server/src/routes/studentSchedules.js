@@ -8,28 +8,31 @@ import {
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
+  getEligibleSwapGroupsSchema,
+  getMandatoryCourseCandidatesSchema,
+  getStudentPreferencesSchema,
+  updateStudentPreferencesSchema,
 } from "../validation/studentScheduleSchemas.js";
 import {
   getRegisteredCoursesController,
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
+  getEligibleSwapGroupsController,
+  getMandatoryCourseCandidatesController,
+  getStudentPreferencesController,
+  updateStudentPreferencesController,
 } from "../controllers/studentScheduleController.js";
-import { getEligibleSwapGroupsController } from  "../controllers/studentScheduleController.js";
-import { getEligibleSwapGroupsSchema } from "../validation/studentScheduleSchemas.js";
-
-
 
 const router = Router();
 
-// TODO: Add shared authentication + student ownership authorization
-// when the approved auth middleware is available.
-// TODO: Add authentication and student-ownership checks to Req 32/33 routes.
 // Req 32: view registered courses + credit hours
 router.get(
   "/:studentId/registered-courses",
   validateRequest(getRegisteredCoursesSchema),
   getRegisteredCoursesController,
 );
+
+// Req 31: view a student's weekly schedule
 router.get(
   "/:studentId/schedule",
   requireFeatureUser,
@@ -50,6 +53,8 @@ router.get(
   validateRequest(getRegisteredCourseDetailsSchema),
   getRegisteredCourseDetailsController,
 );
+
+// Req 34: view eligible swap groups
 router.get(
   "/:studentId/eligible-swap-groups",
   requireFeatureUser,
@@ -57,4 +62,31 @@ router.get(
   validateRequest(getEligibleSwapGroupsSchema),
   getEligibleSwapGroupsController,
 );
+
+// Req 61: view mandatory-course candidates
+router.get(
+  "/:studentId/mandatory-course-candidates",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getMandatoryCourseCandidatesSchema),
+  getMandatoryCourseCandidatesController,
+);
+
+// Req 58: staff view; Req 57: student view and update
+router.get(
+  "/:studentId/scheduling-preferences",
+  requireFeatureUser,
+  requireFeatureActors("advising_student", "advisor", "coordinator"),
+  validateRequest(getStudentPreferencesSchema),
+  getStudentPreferencesController,
+);
+
+router.put(
+  "/:studentId/scheduling-preferences",
+  requireFeatureUser,
+  requireFeatureActors("advising_student"),
+  validateRequest(updateStudentPreferencesSchema),
+  updateStudentPreferencesController,
+);
+
 export default router;

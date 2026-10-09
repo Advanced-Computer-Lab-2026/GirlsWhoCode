@@ -1,4 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { Button } from '../components/ui/button.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 function linkClass({ isActive }) {
   return [
@@ -10,6 +12,16 @@ function linkClass({ isActive }) {
 }
 
 export default function StudentLayout() {
+  const { logout } = useAuth();
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto grid max-w-[1700px] gap-4 p-4 md:grid-cols-[220px_minmax(0,1fr)] lg:gap-6">
@@ -29,6 +41,17 @@ export default function StudentLayout() {
               My Schedule
             </NavLink>
           </nav>
+
+          <div className="mt-6 border-t border-border pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleLogout}
+            >
+              Logout
+            </Button>
+          </div>
         </aside>
 
         <div className="min-w-0">

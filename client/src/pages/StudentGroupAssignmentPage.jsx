@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Button } from "../components/ui/button.jsx";
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
@@ -72,12 +72,22 @@ export default function StudentGroupAssignmentPage() {
     );
   }, [templates, selectedStudent]);
 
-  useEffect(() => {
+  function resetAssignmentResult() {
     setSelectedTemplateId("");
     setSuccess("");
     setError("");
     setResult(null);
-  }, [selectedStudentId, termId]);
+  }
+
+  function handleStudentChange(event) {
+    setSelectedStudentId(event.target.value);
+    resetAssignmentResult();
+  }
+
+  function handleTermChange(event) {
+    setTermId(event.target.value);
+    resetAssignmentResult();
+  }
 
   async function handleLoadTemplates() {
     if (!termId.trim()) {
@@ -202,11 +212,7 @@ export default function StudentGroupAssignmentPage() {
               <select
                 id="studentId"
                 value={selectedStudentId}
-                onChange={(event) =>
-                  setSelectedStudentId(
-                    event.target.value,
-                  )
-                }
+                onChange={handleStudentChange}
                 required
                 className="w-full rounded-md border border-border bg-background px-3 py-2"
               >
@@ -276,9 +282,7 @@ export default function StudentGroupAssignmentPage() {
                 id="termId"
                 type="text"
                 value={termId}
-                onChange={(event) =>
-                  setTermId(event.target.value)
-                }
+                onChange={handleTermChange}
                 placeholder="Enter Academic Term ID"
                 required
                 className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2"

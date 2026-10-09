@@ -24,13 +24,7 @@ export default function StudentRegisteredCoursesPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!studentId || !termId) {
-      setCourses([]);
-      setTotalCreditHours(0);
-      setSelectedCourse(null);
-      setCourseDetails(null);
-      return;
-    }
+    if (!studentId || !termId) return;
 
     const controller = new AbortController();
 
@@ -65,6 +59,33 @@ export default function StudentRegisteredCoursesPage() {
 
     return () => controller.abort();
   }, [studentId, termId]);
+
+  function resetCourseData() {
+    setCourses([]);
+    setTotalCreditHours(0);
+    setSelectedCourse(null);
+    setCourseDetails(null);
+  }
+
+  function handleStudentIdChange(event) {
+    const value = event.target.value;
+
+    setStudentId(value);
+
+    if (!value || !termId) {
+      resetCourseData();
+    }
+  }
+
+  function handleTermIdChange(event) {
+    const value = event.target.value;
+
+    setTermId(value);
+
+    if (!studentId || !value) {
+      resetCourseData();
+    }
+  }
 
   async function handleViewDetails(course) {
     try {
@@ -121,9 +142,7 @@ export default function StudentRegisteredCoursesPage() {
             id="studentId"
             type="text"
             value={studentId}
-            onChange={(event) =>
-              setStudentId(event.target.value)
-            }
+            onChange={handleStudentIdChange}
             placeholder="Enter student MongoDB ID"
             className="w-full rounded-md border bg-background px-3 py-2 text-sm"
           />
@@ -141,9 +160,7 @@ export default function StudentRegisteredCoursesPage() {
             id="termId"
             type="text"
             value={termId}
-            onChange={(event) =>
-              setTermId(event.target.value)
-            }
+            onChange={handleTermIdChange}
             placeholder="Enter academic term ID"
             className="w-full rounded-md border bg-background px-3 py-2 text-sm"
           />

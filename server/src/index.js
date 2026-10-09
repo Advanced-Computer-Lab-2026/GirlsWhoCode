@@ -31,6 +31,10 @@ const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
 
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+  throw new Error('SESSION_SECRET must be at least 32 characters');
+}
+
 if (!mongoUri) {
   console.error('MONGO_URI is missing. Check server/.env.');
   process.exit(1);
@@ -52,7 +56,7 @@ app.use(
     },
   }),
 );
-app.use('/api/notifications', notificationsRouter);
+
 app.get('/api/auth/csrf-token', issueCsrfToken);
 
 app.use((req, res, next) => {
@@ -71,6 +75,7 @@ app.use((req, res, next) => {
   return requireCsrfToken(req, res, next);
 });
 app.use('/api/auth', authRoutes);
+app.use('/api/notifications', notificationsRouter);
 
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);

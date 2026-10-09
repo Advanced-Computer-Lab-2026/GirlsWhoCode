@@ -1,23 +1,20 @@
 import axios from 'axios';
-
-const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || '/api',
-    withCredentials: true,
+const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api', withCredentials: true });
+let csrfPromise = null;
+async function csrfToken() {
+  if (!csrfPromise) {
+    csrfPromise = api.get('/auth/csrf-token').then(r => {
+      const token = r.data?.data?.csrfToken;
+      if (!token) throw new Error('CSRF token missing from server response');
+      return token;
+    }).finally(() => { csrfPromise = null; });
+  }
+  return csrfPromise;
+}
+api.interceptors.request.use(async config => {
+  if (['post','put','patch','delete'].includes(config.method?.toLowerCase())) {
+    config.headers['X-CSRF-Token'] = await csrfToken();
+  }
+  return config;
 });
-
-api.interceptors.request.use(async (config) => {
-    if (['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase())) {
-        try {
-            const response = await api.get('/auth/csrf-token');
-            const token = response.data?.data?.csrfToken;
-            if (token) {
-                config.headers['X-CSRF-Token'] = token;
-            }
-        } catch (err) {
-            console.error('CSRF token fetch failed', err);
-        }
-    }
-    return config;
-});
-
 export default api;

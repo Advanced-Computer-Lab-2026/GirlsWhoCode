@@ -1,45 +1,80 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+
+import { Button } from '@/components/ui/button';
+
 import { getStudent } from '../api/students.js';
 import { StudentDirectoryControls } from '../features/student-management/StudentDirectoryControls.jsx';
 import { StudentDirectoryTable } from '../features/student-management/StudentDirectoryTable.jsx';
 import { StudentDetails } from '../features/student-management/StudentDetails.jsx';
 import { useStudentDirectory } from '../features/student-management/useStudentDirectory.js';
-import { Link, useLocation } from 'react-router-dom';
 export default function StudentManagementPage() {
     const {
-    criteria,
-    students,
-    meta,
-    status,
-    error,
-    options,
-    optionsStatus,
-    optionsError,
-    updateCriterion,
-    resetFilters,
-} = useStudentDirectory();
+        criteria,
+        students,
+        meta,
+        status,
+        error,
+        options,
+        optionsStatus,
+        optionsError,
+        updateCriterion,
+        resetFilters,
+    } = useStudentDirectory();
+
     const location = useLocation();
-    const [selectedStudent, setSelectedStudent] = useState(null);
-    const [detailsStatus, setDetailsStatus] = useState('idle');
-    const [detailsError, setDetailsError] = useState('');
+
+    const [selectedStudent, setSelectedStudent] =
+        useState(null);
+
+    const [detailsStatus, setDetailsStatus] =
+        useState('idle');
+
+    const [detailsError, setDetailsError] =
+        useState('');
+
+    const isAdministratorView =
+        location.pathname.startsWith('/admin/');
+
+    const isCoordinatorView =
+        location.pathname.startsWith('/coordinator/');
 
     async function handleViewStudent(studentId) {
         setDetailsStatus('loading');
         setDetailsError('');
 
         try {
-            const result = await getStudent(studentId);
+            const result =
+                await getStudent(studentId);
 
             setSelectedStudent(result.data);
             setDetailsStatus('success');
         } catch (requestError) {
             setSelectedStudent(null);
+
             setDetailsError(
                 requestError?.message ??
                     'Unable to load student details.'
             );
+
             setDetailsStatus('error');
         }
+    }
+
+    function handleAccountStatusUpdated(
+        updatedUser
+    ) {
+        setSelectedStudent((currentStudent) => {
+            if (!currentStudent) {
+                return currentStudent;
+            }
+
+            return {
+                ...currentStudent,
+                accountStatus:
+                    updatedUser.accountStatus,
+            };
+        });
     }
 
     function handleBack() {
@@ -48,55 +83,96 @@ export default function StudentManagementPage() {
         setDetailsError('');
     }
 
-if (selectedStudent) {
-    const isCoordinator = location.pathname.startsWith('/coordinator/');
-    const studentId = selectedStudent.id ?? selectedStudent._id;
+    if (selectedStudent) {
+        const studentId =
+            selectedStudent.id ??
+            selectedStudent._id;
 
-    return (
-        <div className="space-y-4">
-            <StudentDetails
-                student={selectedStudent}
-                onBack={handleBack}
-                mandatoryCoursesPath={
-                    isCoordinator && studentId
-                        ? `/coordinator/students/${encodeURIComponent(studentId)}/mandatory-courses`
-                        : null
-                }
-            />
-            {isCoordinator && studentId && selectedStudent.studentType === 'ADVISING' && (
-                <Link
-                    to={`/coordinator/students/${encodeURIComponent(studentId)}/scheduling-review`}
-                    className="inline-flex rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
-                >
-                    View Scheduling Preferences
-                </Link>
-            )}
-        </div>
-    );
-}
+        return (
+            <div className="space-y-6">
+                <StudentDetails
+                    student={selectedStudent}
+                    onBack={handleBack}
+                    onAccountStatusUpdated={
+                        handleAccountStatusUpdated
+                    }
+                    canManageAccount={
+                        isAdministratorView
+                    }
+                    academicRecordsPath={
+                        isCoordinatorView &&
+                        studentId &&
+                        selectedStudent.studentType ===
+                            'ADVISING'
+                            ? `/coordinator/students/${encodeURIComponent(
+                                  studentId
+                              )}/academic-records`
+                            : null
+                    }
+                    schedulePath={
+                        studentId
+                            ? isCoordinatorView
+                                ? `/coordinator/students/${encodeURIComponent(
+                                      studentId
+                                  )}/schedule`
+                                : `/admin/students/${encodeURIComponent(
+                                      studentId
+                                  )}/schedule`
+                            : null
+                    }
+                    mandatoryCoursesPath={
+                        isCoordinatorView &&
+                        studentId
+                            ? `/coordinator/students/${encodeURIComponent(
+                                  studentId
+                              )}/mandatory-courses`
+                            : null
+                    }
+                    schedulingReviewPath={
+                        isCoordinatorView &&
+                        studentId &&
+                        selectedStudent.studentType ===
+                            'ADVISING'
+                            ? `/coordinator/students/${encodeURIComponent(
+                                  studentId
+                              )}/scheduling-review`
+                            : null
+                    }
+                />
+            </div>
+        );
+    }
 
     return (
         <main className="space-y-6">
-            <div>
-                <h1 className="text-3xl font-semibold">
-                    Student Management
+            <div className="space-y-1">
+                <h1 className="text-3xl font-semibold tracking-tight">
+                    Students
                 </h1>
 
-                <p className="mt-1 text-muted-foreground">
-                    Search, filter, and review GUC student records.
+                <p className="text-sm text-muted-foreground">
+                    Search, filter, and review GUC
+                    student records.
                 </p>
             </div>
 
-            <StudentDirectoryControls
-                criteria={criteria}
-                options={options}
-                optionsStatus={optionsStatus}
-                updateCriterion={updateCriterion}
-                resetFilters={resetFilters}
-            />
+            <section className="rounded-xl border border-border bg-card p-5">
+                <StudentDirectoryControls
+                    criteria={criteria}
+                    options={options}
+                    optionsStatus={optionsStatus}
+                    updateCriterion={
+                        updateCriterion
+                    }
+                    resetFilters={resetFilters}
+                />
+            </section>
 
             {optionsStatus === 'error' && (
-                <div className="rounded-lg border border-destructive/40 p-4">
+                <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/40 p-4"
+                >
                     <p className="font-medium">
                         Unable to load filter options
                     </p>
@@ -106,14 +182,21 @@ if (selectedStudent) {
                     </p>
                 </div>
             )}
+
             {status === 'loading' && (
-                <div className="rounded-lg border border-border p-6 text-muted-foreground">
+                <div
+                    role="status"
+                    className="rounded-lg border border-border p-6 text-muted-foreground"
+                >
                     Loading students...
                 </div>
             )}
 
             {status === 'error' && (
-                <div className="rounded-lg border border-destructive/40 p-6">
+                <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/40 p-6"
+                >
                     <p className="font-medium">
                         Unable to load students
                     </p>
@@ -125,15 +208,22 @@ if (selectedStudent) {
             )}
 
             {detailsStatus === 'loading' && (
-                <div className="rounded-lg border border-border p-6 text-muted-foreground">
+                <div
+                    role="status"
+                    className="rounded-lg border border-border p-6 text-muted-foreground"
+                >
                     Loading student details...
                 </div>
             )}
 
             {detailsStatus === 'error' && (
-                <div className="rounded-lg border border-destructive/40 p-6">
+                <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/40 p-6"
+                >
                     <p className="font-medium">
-                        Unable to load student details
+                        Unable to load student
+                        details
                     </p>
 
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -143,23 +233,31 @@ if (selectedStudent) {
             )}
 
             {status === 'success' && (
-                <>
+                <section className="space-y-4">
                     <StudentDirectoryTable
                         students={students}
-                        onViewStudent={handleViewStudent}
+                        onViewStudent={
+                            handleViewStudent
+                        }
                     />
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-                        <p>
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <p className="text-muted-foreground">
                             {meta.total} student
-                            {meta.total === 1 ? '' : 's'} found
+                            {meta.total === 1
+                                ? ''
+                                : 's'}{' '}
+                            found
                         </p>
 
-                        <div className="flex items-center gap-2">
-                            <button
+                        <div className="flex items-center gap-3">
+                            <Button
                                 type="button"
-                                className="rounded-md border border-input px-3 py-2 disabled:opacity-50"
-                                disabled={meta.page <= 1}
+                                variant="outline"
+                                size="sm"
+                                disabled={
+                                    meta.page <= 1
+                                }
                                 onClick={() =>
                                     updateCriterion(
                                         'page',
@@ -168,9 +266,9 @@ if (selectedStudent) {
                                 }
                             >
                                 Previous
-                            </button>
+                            </Button>
 
-                            <span>
+                            <span className="text-sm text-muted-foreground">
                                 Page {meta.page} of{' '}
                                 {Math.max(
                                     meta.totalPages,
@@ -178,9 +276,10 @@ if (selectedStudent) {
                                 )}
                             </span>
 
-                            <button
+                            <Button
                                 type="button"
-                                className="rounded-md border border-input px-3 py-2 disabled:opacity-50"
+                                variant="outline"
+                                size="sm"
                                 disabled={
                                     meta.page >=
                                     meta.totalPages
@@ -193,10 +292,10 @@ if (selectedStudent) {
                                 }
                             >
                                 Next
-                            </button>
+                            </Button>
                         </div>
                     </div>
-                </>
+                </section>
             )}
         </main>
     );

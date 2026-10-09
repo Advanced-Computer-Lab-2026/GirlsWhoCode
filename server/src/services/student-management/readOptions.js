@@ -16,8 +16,9 @@ export async function readStudentDirectoryOptions() {
         Student.distinct('assignedAdvisorId'),
     ]);
 
-    const blockingSteps =
-        Student.schema.path('blockingStep').enumValues;
+    const blockingSteps = await Student.distinct('blockingStep', {
+        blockingStep: { $ne: null },
+    });
 
     const advisors = await User.find({
         $or: [

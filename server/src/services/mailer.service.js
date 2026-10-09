@@ -25,7 +25,7 @@ export const sendPasswordResetOTP = async (email, otp) => {
 export const sendAdvisorAddedEmail = async (advisor) => {
   return transport.sendMail({
     from: `"GUC ACL Support" <${process.env.EMAIL_USER}>`,
-    to: advisor.gucEmail,
+    to: process.env.EMAIL_TEST_RECIPIENT || advisor.gucEmail,
     subject: 'Added to GUC Advising System',
     text: `Dear ${advisor.fullName},
 
@@ -38,7 +38,7 @@ GUC ACL Support`,
 export const sendAdvisorRemovedEmail = async (advisor) => {
   return transport.sendMail({
     from: `"GUC ACL Support" <${process.env.EMAIL_USER}>`,
-    to: advisor.gucEmail,
+    to: process.env.EMAIL_TEST_RECIPIENT || advisor.gucEmail,
     subject: 'Removed from GUC Advising System',
     text: `Dear ${advisor.fullName},
 

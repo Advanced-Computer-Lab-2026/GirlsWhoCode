@@ -1,16 +1,13 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import api from '@/lib/api';
-import { Button } from '@/components/ui/button';
+
+import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import {
   UserPlus,
   UserMinus,
   UserRoundCog,
-  ContactRound,
 } from 'lucide-react';
 
 export function AdvisorNavigation() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const isCoordinator = user?.role === 'COORDINATOR';
 
@@ -20,16 +17,6 @@ export function AdvisorNavigation() {
         ? 'bg-primary text-primary-foreground'
         : 'border border-border bg-background text-foreground hover:bg-accent'
     }`;
-
-  const handleLogout = async () => {
-    try {
-      await api.post('/auth/logout');
-    } catch (error) {
-      console.error('Logout failed:', error);
-    } finally {
-      navigate('/login');
-    }
-  };
 
   return (
     <nav
@@ -71,19 +58,7 @@ export function AdvisorNavigation() {
         >
           My Profile
         </NavLink>
-
-        <NavLink
-          to="/student/my-assigned-advisor"
-          className={getLinkClassName}
-        >
-          <ContactRound className="h-4 w-4" aria-hidden="true" />
-          My Assigned Advisor
-        </NavLink>
       </div>
-
-      <Button variant="outline" size="sm" onClick={handleLogout}>
-        Logout
-      </Button>
     </nav>
   );
 }

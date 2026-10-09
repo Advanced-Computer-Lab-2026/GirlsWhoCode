@@ -1,57 +1,160 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
 
-import { StudentWalletPage } from './pages/StudentWalletPage.jsx';
-import Login from './pages/Login';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
+import { lazy, Suspense } from 'react';
+import {
+    BrowserRouter,
+    Route,
+    Routes,
+} from 'react-router-dom';
 
-import { AddAdvisorPage } from './pages/AddAdvisorPage.jsx';
-import { RemoveAdvisorPage } from './pages/RemoveAdvisorPage.jsx';
-import { AssignAdvisorPage } from './pages/AssignAdvisorPage.jsx';
-import { AdvisingDirectoryPage } from './pages/AdvisingDirectoryPage.jsx';
-
-import { AdminAcademicTermsPage } from './pages/AdminAcademicTermsPage.jsx';
-import { AdminCoursesPage } from './pages/AdminCoursesPage.jsx';
-
-import ProfilePage from './pages/ProfilePage.jsx';
-import { MyAssignedAdvisorPage } from './pages/MyAssignedAdvisorPage.jsx';
-import { AcademicRecordsPage } from './pages/AcademicRecordsPage.jsx';
-import StudentManagementPage from './pages/StudentManagementPage.jsx';
-
-import StudentSchedulePage from './pages/StudentSchedulePage.jsx';
-import MandatoryCourseCandidatesPage from './pages/MandatoryCourseCandidatesPage.jsx';
-import NotificationsPage from './pages/NotificationsPage.jsx';
-
-import { StudentPreferencesPage } from './pages/StudentPreferencesPage.jsx';
-import { StaffStudentSchedulingPage } from './pages/StaffStudentSchedulingPage.jsx';
-
+import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
+import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 
+
+// Public pages
+const Login = lazy(() => import('./pages/Login.jsx'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword.jsx'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'));
+
+// Shared pages
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
+const NotificationsPage = lazy(() =>
+    import('./pages/NotificationsPage.jsx')
+);
+
+// Student pages
+const StudentSchedulePage = lazy(() =>
+    import('./pages/StudentSchedulePage.jsx')
+);
+
+const StudentWalletPage = lazy(() =>
+    import('./pages/StudentWalletPage.jsx').then((module) => ({
+        default: module.StudentWalletPage,
+    }))
+);
+
+const AcademicRecordsPage = lazy(() =>
+    import('./pages/AcademicRecordsPage.jsx').then((module) => ({
+        default: module.AcademicRecordsPage,
+    }))
+);
+
+const MyAssignedAdvisorPage = lazy(() =>
+    import('./pages/MyAssignedAdvisorPage.jsx').then((module) => ({
+        default: module.MyAssignedAdvisorPage,
+    }))
+);
+
+
+const StudentPreferencesPage = lazy(() =>
+    import('./pages/StudentPreferencesPage.jsx').then((module) => ({
+        default: module.StudentPreferencesPage,
+    }))
+);
+
+// Student management
+const StudentManagementPage = lazy(() =>
+    import('./pages/StudentManagementPage.jsx')
+);
+
+const MandatoryCourseCandidatesPage = lazy(() =>
+    import('./pages/MandatoryCourseCandidatesPage.jsx')
+);
+
+const StaffStudentSchedulingPage = lazy(() =>
+    import('./pages/StaffStudentSchedulingPage.jsx').then((module) => ({
+        default: module.StaffStudentSchedulingPage,
+    }))
+);
+
+// Advisor pages
+const AdvisingDirectoryPage = lazy(() =>
+    import('./pages/AdvisingDirectoryPage.jsx').then((module) => ({
+        default: module.AdvisingDirectoryPage,
+    }))
+);
+
+// Coordinator pages
+const AddAdvisorPage = lazy(() =>
+    import('./pages/AddAdvisorPage.jsx').then((module) => ({
+        default: module.AddAdvisorPage,
+    }))
+);
+
+const RemoveAdvisorPage = lazy(() =>
+    import('./pages/RemoveAdvisorPage.jsx').then((module) => ({
+        default: module.RemoveAdvisorPage,
+    }))
+);
+
+const AssignAdvisorPage = lazy(() =>
+    import('./pages/AssignAdvisorPage.jsx').then((module) => ({
+        default: module.AssignAdvisorPage,
+    }))
+);
+
+const StudentGroupAssignmentPage = lazy(() =>
+    import('./pages/StudentGroupAssignmentPage.jsx')
+);
+
+const CoordinatorStandardScheduleTemplatesPage = lazy(() =>
+    import('./pages/CoordinatorStandardScheduleTemplatesPage.jsx')
+);
+
+// Administrator pages
+const AdminAcademicTermsPage = lazy(() =>
+    import('./pages/AdminAcademicTermsPage.jsx').then((module) => ({
+        default: module.AdminAcademicTermsPage,
+    }))
+);
+
+const AdminCoursesPage = lazy(() =>
+    import('./pages/AdminCoursesPage.jsx').then((module) => ({
+        default: module.AdminCoursesPage,
+    }))
+);
+
+const CreateCourseOfferingPage = lazy(() =>
+    import('./pages/CreateCourseOfferingPage.jsx').then((module) => ({
+        default: module.CreateCourseOfferingPage,
+    }))
+);
+
+const CourseOfferingsPage = lazy(() =>
+    import('./pages/CourseOfferingsPage.jsx').then((module) => ({
+        default: module.CourseOfferingsPage,
+    }))
+);
 const STUDENT_ROLES = ['NORMAL_STUDENT', 'ADVISING_STUDENT'];
 const ADVISOR_ROLES = ['ADVISOR'];
 const COORDINATOR_ROLES = ['COORDINATOR'];
 const ADMIN_ROLES = ['ADMINISTRATOR'];
 
 function HomePage() {
-  return <Login />;
+    return <Login />;
 }
 
 function NotFoundPage() {
-  return (
-    <main className="min-h-screen bg-background px-8 py-12 text-foreground">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Page not found
-      </h1>
-    </main>
-  );
+    return (
+        <main className="min-h-screen bg-background px-8 py-12 text-foreground">
+            <h1 className="text-3xl font-semibold tracking-tight">
+                Page not found
+            </h1>
+
+            <p className="mt-2 text-sm text-muted-foreground">
+                The page you requested could not be found.
+            </p>
+        </main>
+    );
 }
 
 export default function App() {
+
   return (
     <BrowserRouter>
       <AuthProvider>
+        <Suspense fallback={<PageLoadingFallback />}>
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<HomePage />} />
@@ -159,6 +262,14 @@ export default function App() {
                 path="/coordinator/students/:studentId/mandatory-courses"
                 element={<MandatoryCourseCandidatesPage />}
               />
+              <Route
+                path="/coordinator/student-group-assignment"
+                element={<StudentGroupAssignmentPage />}
+              />
+              <Route
+                path="/coordinator/standard-schedule-templates"
+                element={<CoordinatorStandardScheduleTemplatesPage />}
+              />
             </Route>
 
             {/* Administrator only */}
@@ -170,6 +281,14 @@ export default function App() {
               <Route
                 path="/admin/courses"
                 element={<AdminCoursesPage />}
+              />
+              <Route
+                path="/admin/course-offerings"
+                element={<CreateCourseOfferingPage />}
+              />
+              <Route
+                path="/admin/course-offerings/view"
+                element={<CourseOfferingsPage />}
               />
               <Route
                 path="/admin/students"
@@ -185,6 +304,7 @@ export default function App() {
           {/* Unmatched routes */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -1,4 +1,5 @@
 
+
 import api from '../lib/api.js';
 
 export async function lookupAdvisor(gucEmail) {
@@ -12,6 +13,7 @@ export async function lookupAdvisor(gucEmail) {
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to find advisor.',
+      { cause: error },
     );
   }
 }
@@ -27,6 +29,7 @@ export async function addAdvisor(gucEmail) {
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to add advisor.',
+      { cause: error },
     );
   }
 }
@@ -42,6 +45,7 @@ export async function removeAdvisor(gucEmail) {
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to remove advisor.',
+      { cause: error },
     );
   }
 }
@@ -66,6 +70,7 @@ export async function assignAdvisor(
     throw new Error(
       error.response?.data?.error?.message ||
         'Unable to assign or reassign advisor.',
+      { cause: error },
     );
   }
 }

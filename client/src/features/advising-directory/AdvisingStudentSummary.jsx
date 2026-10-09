@@ -124,30 +124,40 @@ export function AdvisingStudentSummary({
                         </div>
                     </div>
 
-                    {/* ── Action Card: Academic Records & Transcript ── */}
-                    <div className="rounded-xl border border-primary/20 bg-primary/5 p-6 space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                            <div>
+                    {/* ── Student Actions: Academic Records & Schedule Review ── */}
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 space-y-3 flex flex-col justify-between">
+                            <div className="space-y-1">
                                 <h3 className="text-base font-semibold text-foreground">Academic Records & Degree Audit</h3>
-                                <p className="text-sm text-muted-foreground mt-0.5">
-                                    Inspect completed courses, term-by-term registration schedule, remaining degree requirements, and download official PDF transcripts.
+                                <p className="text-sm text-muted-foreground">
+                                    Inspect completed courses, term history, remaining degree requirements, and download official PDF transcripts.
                                 </p>
                             </div>
-                           <div className="flex flex-wrap gap-2">
-    <Link
-        to={`/advisor/students/${encodeURIComponent(student.id)}/academic-records`}
-        className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
-    >
-        View Academic Records & Transcript →
-    </Link>
+                            <div>
+                                <Link
+                                    to={`/advisor/students/${encodeURIComponent(student.id)}/academic-records`}
+                                    className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
+                                >
+                                    View Academic Records & Transcript →
+                                </Link>
+                            </div>
+                        </div>
 
-    <Link
-        to={`/advisor/students/${encodeURIComponent(student.id)}/mandatory-courses`}
-        className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-5 py-2.5 text-sm font-semibold hover:bg-muted whitespace-nowrap"
-    >
-        View Mandatory Courses →
-    </Link>
-</div>
+                        <div className="rounded-xl border border-border bg-card p-5 space-y-3 flex flex-col justify-between">
+                            <div className="space-y-1">
+                                <h3 className="text-base font-semibold text-foreground">Student Schedule & Preferences</h3>
+                                <p className="text-sm text-muted-foreground">
+                                    Review the student's current schedule calendar, submitted scheduling preferences, and mandatory courses.
+                                </p>
+                            </div>
+                            <div>
+                                <Link
+                                    to={`/advisor/students/${encodeURIComponent(student.id)}/scheduling-review`}
+                                    className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-all whitespace-nowrap"
+                                >
+                                    Open Schedule & Preferences Review →
+                                </Link>
+                            </div>
                         </div>
                     </div>
                 </div>

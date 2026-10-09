@@ -19,44 +19,47 @@ const formatDate = (value) =>
 
 export function StudentWalletPage() {
   const [page, setPage] = useState(1);
-  const [wallet, setWallet] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+const [wallet, setWallet] = useState(null);
+const [loadedPage, setLoadedPage] = useState(null);
+const [error, setError] = useState('');
 
-  useEffect(() => {
-    const controller = new AbortController();
+const loading = loadedPage !== page;
 
-    setLoading(true);
-    setError('');
+  
+useEffect(() => {
+  const controller = new AbortController();
 
-    getMyWallet({
-      page,
-      signal: controller.signal,
+  getMyWallet({
+    page,
+    signal: controller.signal,
+  })
+    .then((response) => {
+      if (!controller.signal.aborted) {
+        setWallet(response.data);
+        setError('');
+      }
     })
-      .then((response) => {
-        if (!controller.signal.aborted) {
-          setWallet(response.data);
-        }
-      })
-      .catch((err) => {
-        if (
-          !controller.signal.aborted &&
-          err.name !== 'CanceledError'
-        ) {
-          setError(
-            err.response?.data?.error?.message ||
-              'Unable to load wallet.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      });
+    .catch((err) => {
+      if (
+        !controller.signal.aborted &&
+        err.name !== 'CanceledError'
+      ) {
+        setWallet(null);
+        setError(
+          err.response?.data?.error?.message ||
+            'Unable to load wallet.',
+        );
+      }
+    })
+    .finally(() => {
+      if (!controller.signal.aborted) {
+        setLoadedPage(page);
+      }
+    });
 
-    return () => controller.abort();
-  }, [page]);
+  return () => controller.abort();
+}, [page]);
+
 
   return (
     <main className="min-h-screen bg-background px-6 py-12 text-foreground">

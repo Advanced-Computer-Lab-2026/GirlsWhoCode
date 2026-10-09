@@ -4,7 +4,7 @@ import { updateOffering, updateSlot } from '@/api/courseOfferingsApi';
 import { EligibleGroupsFields, OfferingError, OfferingField, SlotFields } from './CourseOfferingFields';
 import { offeringChanges, slotChanges } from './offeringFormValues';
 
-export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyChange, csrfToken, setCsrfToken, onUnauthorized }) {
+export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyChange, csrfToken, onUnauthorized }) {
   const [groups, setGroups] = useState(() => offering.eligibleGroups.map((value) => ({ ...value, key: crypto.randomUUID() })));
   const [published, setPublished] = useState(offering.isPublished);
   const [selectedId, setSelectedId] = useState(offering.slots[0]?._id ?? '');
@@ -47,12 +47,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
   return <section className="space-y-4 rounded border border-border p-4" aria-label="Update offering and slots" aria-busy={pending}>
     <h2 className="text-xl font-semibold">Update offering / slot</h2>
     <p className="text-sm text-muted-foreground">Course, term and slot IDs remain unchanged. Assigned counts and remaining capacity come from the server.</p>
-    <details className="rounded border border-border p-3">
-      <summary className="cursor-pointer">Temporary session integration</summary>
-      <p className="my-2 text-sm text-muted-foreground">The shared session client is not available on this branch. Submission remains protected by the server.</p>
-      <OfferingField label="Existing session CSRF token" field="csrfToken">{(props) =>
-        <input {...props} type="password" autoComplete="off" value={csrfToken} disabled={pending || busy} onChange={(event) => setCsrfToken(event.target.value)} />}</OfferingField>
-    </details>
+
     <OfferingError error={error} />
     <form onSubmit={(event) => {
       if (busy || pending) { event.preventDefault(); return; }

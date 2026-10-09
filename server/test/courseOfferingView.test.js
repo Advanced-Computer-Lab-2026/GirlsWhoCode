@@ -156,3 +156,14 @@ test('Course Offerings read resource functions retrieve list and selected detail
   assert.equal(list.data.length, 2);
   assert.deepEqual(detail.data, list.data[0]);
 });
+
+test('canonical list enriches course credit hours without replacing the immutable course ID', async (t) => {
+  const { get, store } = await fixture(t);
+  store.courses = async () => [{ _id: courseId, courseCode: 'CSEN 102', name: 'Computer Science', creditHours: 4 }];
+  const response = await get();
+  assert.equal(response.status, 200);
+  for (const offering of response.body.data) {
+    assert.equal(offering.courseId, courseId);
+    assert.equal(offering.course.creditHours, 4);
+  }
+});

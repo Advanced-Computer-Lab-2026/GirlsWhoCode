@@ -1,10 +1,15 @@
-// Course Offerings resource boundary. The approved shared http.js is absent on
-// this branch; retain the existing fetch transport until its owner supplies it.
-// This module neither authenticates users nor issues CSRF tokens.
-async function request(path, { method = 'GET', body, csrfToken = '', signal } = {}) {
+async function request(path, { method = 'GET', body, csrfToken = '', signal, absolute = false } = {}) {
+  // Obtain the current session token for each mutation; never continue if issuance fails.
+  if (method !== 'GET' && !csrfToken) {
+    const issued = await request('/api/auth/csrf-token', { signal, absolute: true });
+    csrfToken = issued?.data?.csrfToken;
+    if (typeof csrfToken !== 'string' || !csrfToken) throw {
+      code: 'CSRF_TOKEN_UNAVAILABLE', message: 'Refresh your session before submitting this change.',
+    };
+  }
   let response;
   try {
-    response = await fetch(`/api/course-offerings${path}`, {
+    response = await fetch(absolute ? path : `/api/course-offerings${path}`, {
       method, credentials: 'include', signal,
       ...((body !== undefined || (method !== 'GET' && csrfToken)) ? { headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),

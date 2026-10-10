@@ -54,6 +54,7 @@ export function StaffStudentSchedulingPage() {
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
+    const [activeTab, setActiveTab] = useState('schedule');
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
@@ -161,196 +162,256 @@ export function StaffStudentSchedulingPage() {
                 {termsStatus === 'success' && !terms.length && <p className="text-xs text-muted-foreground mt-2">No academic terms are available yet.</p>}
             </Card>
 
-            <section className="space-y-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
-                        <Calendar className="size-5 text-primary" />
-                        Current Schedule
-                    </h2>
-                </div>
-                {visibleSchedule.status === 'loading' && (
-                    <Card className="p-8 text-center text-sm text-muted-foreground">
-                        Loading schedule…
-                    </Card>
-                )}
-                {visibleSchedule.status === 'error' && (
-                    visibleSchedule.error?.toLowerCase().includes('schedule not found') ? (
-                        <Card className="border-dashed p-6 text-center">
-                            <p className="text-sm font-medium text-foreground">No Schedule Found</p>
-                            <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">
-                                No schedule has been generated or drafted for this student for the selected term yet. Select a different term from the dropdown above or proceed with schedule planning.
-                            </p>
-                        </Card>
-                    ) : (
-                        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-                            {visibleSchedule.error}
-                        </div>
-                    )
-                )}
-                {visibleSchedule.status === 'success' && visibleSchedule.data && (
-                    <ScheduleCalendar schedule={visibleSchedule.data} />
-                )}
-            </section>
+            {/* Navigation Tabs */}
+            <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">
+                <button
+                    type="button"
+                    onClick={() => setActiveTab('schedule')}
+                    className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                        activeTab === 'schedule'
+                            ? 'border-primary font-semibold text-primary'
+                            : 'border-transparent text-muted-foreground hover:text-foreground'
+                    }`}
+                >
+                    <Calendar className="size-4" />
+                    <span>Weekly Schedule</span>
+                    {visibleSchedule.data?.courses?.length > 0 && (
+                        <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                            {visibleSchedule.data.courses.length}
+                        </span>
+                    )}
+                </button>
 
-            {['advisor', 'coordinator'].includes(actor) && (
-                <div className="grid gap-6 lg:grid-cols-2">
-                    <Card className="p-5 space-y-4">
-                        <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                            <div className="flex items-center gap-2">
-                                <SlidersHorizontal className="size-4 text-primary" />
-                                <h2 className="text-base font-semibold">Submitted Preferences</h2>
-                            </div>
-                            {visiblePreferences.status === 'success' && visiblePreferences.data?.preferences && (
-                                <Badge variant="outline" className="text-xs border-primary/30 bg-primary/10 text-primary">
+                {['advisor', 'coordinator'].includes(actor) && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('preferences')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'preferences'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <SlidersHorizontal className="size-4" />
+                            <span>Submitted Preferences</span>
+                            {visiblePreferences.data?.preferences && (
+                                <span className="ml-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                                     Submitted
-                                </Badge>
+                                </span>
                             )}
-                        </div>
-                        {visiblePreferences.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading preferences…</p>}
-                        {visiblePreferences.status === 'error' && <p role="alert" className="text-sm text-destructive">{visiblePreferences.error}</p>}
-                        {visiblePreferences.status === 'success' && !visiblePreferences.data?.preferences && (
-                            <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
-                                <p className="text-xs text-muted-foreground">The student has not submitted preferences for this term. Continue schedule planning without them.</p>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('mandatory')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'mandatory'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <BookOpen className="size-4" />
+                            <span>Mandatory Courses</span>
+                            {visibleMandatory.data?.courses?.length > 0 && (
+                                <span className="ml-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
+                                    {visibleMandatory.data.courses.length}
+                                </span>
+                            )}
+                        </button>
+                    </>
+                )}
+            </div>
+
+            {/* Tab 1: Weekly Schedule */}
+            {activeTab === 'schedule' && (
+                <section className="space-y-4">
+                    {visibleSchedule.status === 'loading' && (
+                        <Card className="p-8 text-center text-sm text-muted-foreground">
+                            Loading schedule…
+                        </Card>
+                    )}
+                    {visibleSchedule.status === 'error' && (
+                        visibleSchedule.error?.toLowerCase().includes('schedule not found') ? (
+                            <Card className="border-dashed p-6 text-center">
+                                <p className="text-sm font-medium text-foreground">No Schedule Found</p>
+                                <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">
+                                    No schedule has been generated or drafted for this student for the selected term yet. Select a different term from the dropdown above or proceed with schedule planning.
+                                </p>
+                            </Card>
+                        ) : (
+                            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+                                {visibleSchedule.error}
                             </div>
-                        )}
+                        )
+                    )}
+                    {visibleSchedule.status === 'success' && visibleSchedule.data && (
+                        <ScheduleCalendar schedule={visibleSchedule.data} />
+                    )}
+                </section>
+            )}
+
+            {/* Tab 2: Submitted Preferences */}
+            {activeTab === 'preferences' && ['advisor', 'coordinator'].includes(actor) && (
+                <Card className="p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                        <div className="flex items-center gap-2">
+                            <SlidersHorizontal className="size-4 text-primary" />
+                            <h2 className="text-base font-semibold">Submitted Preferences</h2>
+                        </div>
                         {visiblePreferences.status === 'success' && visiblePreferences.data?.preferences && (
-                            <>
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                                    <span>Last updated: {formatTimestamp(visiblePreferences.data.preferences.updatedAt)}</span>
-                                    {visiblePreferences.data.preferences.submittedAt && (
-                                        <span>First submitted: {formatTimestamp(visiblePreferences.data.preferences.submittedAt)}</span>
+                            <Badge variant="outline" className="text-xs border-primary/30 bg-primary/10 text-primary">
+                                Submitted
+                            </Badge>
+                        )}
+                    </div>
+                    {visiblePreferences.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading preferences…</p>}
+                    {visiblePreferences.status === 'error' && <p role="alert" className="text-sm text-destructive">{visiblePreferences.error}</p>}
+                    {visiblePreferences.status === 'success' && !visiblePreferences.data?.preferences && (
+                        <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
+                            <p className="text-xs text-muted-foreground">The student has not submitted preferences for this term. Continue schedule planning without them.</p>
+                        </div>
+                    )}
+                    {visiblePreferences.status === 'success' && visiblePreferences.data?.preferences && (
+                        <>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                <span>Last updated: {formatTimestamp(visiblePreferences.data.preferences.updatedAt)}</span>
+                                {visiblePreferences.data.preferences.submittedAt && (
+                                    <span>First submitted: {formatTimestamp(visiblePreferences.data.preferences.submittedAt)}</span>
+                                )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <span className="text-xs font-semibold text-muted-foreground">Priority Order:</span>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {visiblePreferences.data.preferences.priorityOrder?.length > 0 ? (
+                                        visiblePreferences.data.preferences.priorityOrder.map((p, idx) => (
+                                            <Badge key={idx} variant="outline" className="text-xs capitalize font-medium">
+                                                {idx + 1}. {p.replaceAll('_', ' ').toLowerCase()}
+                                            </Badge>
+                                        ))
+                                    ) : (
+                                        <span className="text-xs text-muted-foreground">No order selected</span>
                                     )}
                                 </div>
-
-                                <div className="space-y-1.5">
-                                    <span className="text-xs font-semibold text-muted-foreground">Priority Order:</span>
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        {visiblePreferences.data.preferences.priorityOrder?.length > 0 ? (
-                                            visiblePreferences.data.preferences.priorityOrder.map((p, idx) => (
-                                                <Badge key={idx} variant="outline" className="text-xs capitalize font-medium">
-                                                    {idx + 1}. {p.replaceAll('_', ' ').toLowerCase()}
-                                                </Badge>
-                                            ))
-                                        ) : (
-                                            <span className="text-xs text-muted-foreground">No order selected</span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
-                                        <span className="font-semibold text-muted-foreground">Preferred Days</span>
-                                        <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.preferredDays)}</p>
-                                    </div>
-                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
-                                        <span className="font-semibold text-muted-foreground">Avoided Days</span>
-                                        <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.avoidedDays)}</p>
-                                    </div>
-                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
-                                        <span className="font-semibold text-muted-foreground">Desired Days Off</span>
-                                        <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.desiredDaysOff)}</p>
-                                    </div>
-                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
-                                        <span className="font-semibold text-muted-foreground">Preferred Times</span>
-                                        <p className="font-medium text-foreground">
-                                            {visiblePreferences.data.preferences.preferredTimeRanges?.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ') || 'None'}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {visiblePreferences.data.preferences.avoidedTimeRanges?.length > 0 && (
-                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1 text-xs">
-                                        <span className="font-semibold text-muted-foreground">Avoided Times</span>
-                                        <p className="font-medium text-foreground">
-                                            {visiblePreferences.data.preferences.avoidedTimeRanges.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ')}
-                                        </p>
-                                    </div>
-                                )}
-
-                                {visiblePreferences.data.preferences.note && (
-                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1 text-xs">
-                                        <span className="font-semibold text-muted-foreground">Note from student:</span>
-                                        <p className="italic text-foreground">{visiblePreferences.data.preferences.note}</p>
-                                    </div>
-                                )}
-
-                                <div>
-                                    <span className="text-xs font-semibold text-muted-foreground block mb-1.5">Preferred course groups:</span>
-                                    {visiblePreferences.data.preferences.preferredGroups?.length ? (
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {visiblePreferences.data.preferences.preferredGroups.map((group) => {
-                                                const details = visiblePreferences.data.availableGroups?.find((item) =>
-                                                    item.courseOfferingId === String(group.courseOfferingId)
-                                                    && item.groupNumber === group.groupNumber);
-                                                return (
-                                                    <Badge key={`${group.courseOfferingId}-${group.groupNumber}`} variant="secondary" className="text-xs font-mono">
-                                                        {details?.courseCode ?? 'Course'} · Grp {group.groupNumber}
-                                                    </Badge>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : <span className="text-xs text-muted-foreground">None</span>}
-                                </div>
-
-                                <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-                                    <Info className="size-4 shrink-0 mt-0.5 text-muted-foreground/70" />
-                                    <p>Preferences are guidance only. They do not override mandatory courses, prerequisites, offerings, capacity, conflicts or credit-hour limits.</p>
-                                </div>
-                            </>
-                        )}
-                    </Card>
-
-                    <Card className="p-5 space-y-4">
-                        <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                            <div className="flex items-center gap-2">
-                                <BookOpen className="size-4 text-primary" />
-                                <h2 className="text-base font-semibold">Mandatory-Course Candidates</h2>
                             </div>
-                            {visibleMandatory.status === 'success' && (
-                                <Badge variant="outline" className="text-xs">
-                                    {visibleMandatory.data?.courses?.length ?? 0} {visibleMandatory.data?.courses?.length === 1 ? 'Course' : 'Courses'}
-                                </Badge>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                                <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
+                                    <span className="font-semibold text-muted-foreground">Preferred Days</span>
+                                    <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.preferredDays)}</p>
+                                </div>
+                                <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
+                                    <span className="font-semibold text-muted-foreground">Avoided Days</span>
+                                    <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.avoidedDays)}</p>
+                                </div>
+                                <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
+                                    <span className="font-semibold text-muted-foreground">Desired Days Off</span>
+                                    <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.desiredDaysOff)}</p>
+                                </div>
+                                <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
+                                    <span className="font-semibold text-muted-foreground">Preferred Times</span>
+                                    <p className="font-medium text-foreground">
+                                        {visiblePreferences.data.preferences.preferredTimeRanges?.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ') || 'None'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            {visiblePreferences.data.preferences.avoidedTimeRanges?.length > 0 && (
+                                <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1 text-xs">
+                                    <span className="font-semibold text-muted-foreground">Avoided Times</span>
+                                    <p className="font-medium text-foreground">
+                                        {visiblePreferences.data.preferences.avoidedTimeRanges.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ')}
+                                    </p>
+                                </div>
                             )}
-                        </div>
-                        {visibleMandatory.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading candidates…</p>}
-                        {visibleMandatory.status === 'error' && <p role="alert" className="text-sm text-destructive">{visibleMandatory.error}</p>}
-                        {visibleMandatory.status === 'success' && !visibleMandatory.data?.courses?.length && (
-                            <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
-                                <CheckCircle2 className="size-8 mx-auto text-emerald-500 mb-2 opacity-80" />
-                                <p className="text-xs text-muted-foreground">There are no failed or unattended courses that remain mandatory after approved removals.</p>
+
+                            {visiblePreferences.data.preferences.note && (
+                                <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1 text-xs">
+                                    <span className="font-semibold text-muted-foreground">Note from student:</span>
+                                    <p className="italic text-foreground">{visiblePreferences.data.preferences.note}</p>
+                                </div>
+                            )}
+
+                            <div>
+                                <span className="text-xs font-semibold text-muted-foreground block mb-1.5">Preferred course groups:</span>
+                                {visiblePreferences.data.preferences.preferredGroups?.length ? (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {visiblePreferences.data.preferences.preferredGroups.map((group) => {
+                                            const details = visiblePreferences.data.availableGroups?.find((item) =>
+                                                item.courseOfferingId === String(group.courseOfferingId)
+                                                && item.groupNumber === group.groupNumber);
+                                            return (
+                                                <Badge key={`${group.courseOfferingId}-${group.groupNumber}`} variant="secondary" className="text-xs font-mono">
+                                                    {details?.courseCode ?? 'Course'} · Grp {group.groupNumber}
+                                                </Badge>
+                                            );
+                                        })}
+                                    </div>
+                                ) : <span className="text-xs text-muted-foreground">None</span>}
                             </div>
+
+                            <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+                                <Info className="size-4 shrink-0 mt-0.5 text-muted-foreground/70" />
+                                <p>Preferences are guidance only. They do not override mandatory courses, prerequisites, offerings, capacity, conflicts or credit-hour limits.</p>
+                            </div>
+                        </>
+                    )}
+                </Card>
+            )}
+
+            {/* Tab 3: Mandatory Courses */}
+            {activeTab === 'mandatory' && ['advisor', 'coordinator'].includes(actor) && (
+                <Card className="p-5 space-y-4">
+                    <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                        <div className="flex items-center gap-2">
+                            <BookOpen className="size-4 text-primary" />
+                            <h2 className="text-base font-semibold">Mandatory-Course Candidates</h2>
+                        </div>
+                        {visibleMandatory.status === 'success' && (
+                            <Badge variant="outline" className="text-xs">
+                                {visibleMandatory.data?.courses?.length ?? 0} {visibleMandatory.data?.courses?.length === 1 ? 'Course' : 'Courses'}
+                            </Badge>
                         )}
-                        {visibleMandatory.status === 'success' && visibleMandatory.data?.courses?.length > 0 && (
-                            <ul className="space-y-2.5">
-                                {visibleMandatory.data.courses.map((course) => (
-                                    <li key={course.courseId} className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-2">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div>
-                                                <p className="font-semibold text-sm text-foreground">{course.courseCode} · {course.name}</p>
-                                                <p className="text-xs text-muted-foreground">{course.creditHours} credit hours</p>
-                                            </div>
-                                            <Badge variant="destructive" className="text-[11px] font-semibold">
-                                                Mandatory Retake
-                                            </Badge>
+                    </div>
+                    {visibleMandatory.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading candidates…</p>}
+                    {visibleMandatory.status === 'error' && <p role="alert" className="text-sm text-destructive">{visibleMandatory.error}</p>}
+                    {visibleMandatory.status === 'success' && !visibleMandatory.data?.courses?.length && (
+                        <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
+                            <CheckCircle2 className="size-8 mx-auto text-emerald-500 mb-2 opacity-80" />
+                            <p className="text-xs text-muted-foreground">There are no failed or unattended courses that remain mandatory after approved removals.</p>
+                        </div>
+                    )}
+                    {visibleMandatory.status === 'success' && visibleMandatory.data?.courses?.length > 0 && (
+                        <ul className="space-y-2.5">
+                            {visibleMandatory.data.courses.map((course) => (
+                                <li key={course.courseId} className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p className="font-semibold text-sm text-foreground">{course.courseCode} · {course.name}</p>
+                                            <p className="text-xs text-muted-foreground">{course.creditHours} credit hours</p>
                                         </div>
-                                        {course.attempts && course.attempts.length > 0 && (
-                                            <div className="border-t border-border/40 pt-2">
-                                                <span className="text-[11px] font-semibold text-muted-foreground block mb-1">Previous Attempts:</span>
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {course.attempts.map((attempt, index) => (
-                                                        <Badge key={`${attempt.academicTermId}-${attempt.attemptType}-${index}`} variant="outline" className="text-[11px] font-mono bg-background">
-                                                            {attempt.status} · {attempt.attemptType.replaceAll('_', ' ')}
-                                                        </Badge>
-                                                    ))}
-                                                </div>
+                                        <Badge variant="destructive" className="text-[11px] font-semibold">
+                                            Mandatory Retake
+                                        </Badge>
+                                    </div>
+                                    {course.attempts && course.attempts.length > 0 && (
+                                        <div className="border-t border-border/40 pt-2">
+                                            <span className="text-[11px] font-semibold text-muted-foreground block mb-1">Previous Attempts:</span>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {course.attempts.map((attempt, index) => (
+                                                    <Badge key={`${attempt.academicTermId}-${attempt.attemptType}-${index}`} variant="outline" className="text-[11px] font-mono bg-background">
+                                                        {attempt.status} · {attempt.attemptType.replaceAll('_', ' ')}
+                                                    </Badge>
+                                                ))}
                                             </div>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Card>
-                </div>
+                                        </div>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
             )}
             {[visibleSchedule.status, visiblePreferences.status, visibleMandatory.status].includes('error') && (
                 <div className="pt-2">

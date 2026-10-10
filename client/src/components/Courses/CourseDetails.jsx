@@ -1,3 +1,4 @@
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 
 export function CourseDetails({
@@ -7,7 +8,7 @@ export function CourseDetails({
   onDelete,
 }) {
   return (
-    <section className="rounded-lg border border-border bg-background p-6">
+    <section className="rounded-lg border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Button
@@ -15,7 +16,7 @@ export function CourseDetails({
             variant="outline"
             onClick={onBack}
           >
-            ← Back to Catalogue
+            <ArrowLeft aria-hidden="true" className="size-4" /> Back to Catalogue
           </Button>
 
           <h2 className="mt-6 text-2xl font-semibold tracking-tight">
@@ -30,20 +31,22 @@ export function CourseDetails({
             variant="outline"
             onClick={onEdit}
           >
+            <Pencil aria-hidden="true" className="size-4" />
             Edit
           </Button>
 
           <Button
             type="button"
-            variant="outline"
+            variant="destructive"
             onClick={onDelete}
           >
+            <Trash2 aria-hidden="true" className="size-4" />
             Delete
           </Button>
         </div>
       </div>
 
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
         <DetailItem
           label="Course Code"
           value={course.courseCode}
@@ -65,14 +68,14 @@ export function CourseDetails({
         />
       </div>
 
-      <div className="mt-8 space-y-8">
+      <div className="mt-6 space-y-6">
         <div>
           <h3 className="font-medium">
             Faculty / Major and Recommended
             Semester
           </h3>
 
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {course
               .curriculumPlacements
               ?.length ? (

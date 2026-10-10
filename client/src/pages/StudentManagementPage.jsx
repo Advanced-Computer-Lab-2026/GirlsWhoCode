@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 
@@ -23,6 +23,7 @@ export default function StudentManagementPage() {
     } = useStudentDirectory();
 
     const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const [selectedStudent, setSelectedStudent] =
         useState(null);
@@ -39,17 +40,25 @@ export default function StudentManagementPage() {
     const isCoordinatorView =
         location.pathname.startsWith('/coordinator/');
 
-    async function handleViewStudent(studentId) {
+    const profileStudentId = isAdministratorView
+        ? searchParams.get('studentId')
+        : null;
+
+    const handleViewStudent = useCallback(async (studentId, { signal } = {}) => {
+        if (signal?.aborted) return;
         setDetailsStatus('loading');
         setDetailsError('');
+        setSelectedStudent(null);
 
         try {
             const result =
-                await getStudent(studentId);
+                await getStudent(studentId, { signal });
 
+            if (signal?.aborted) return;
             setSelectedStudent(result.data);
             setDetailsStatus('success');
         } catch (requestError) {
+            if (signal?.aborted) return;
             setSelectedStudent(null);
 
             setDetailsError(
@@ -59,7 +68,21 @@ export default function StudentManagementPage() {
 
             setDetailsStatus('error');
         }
-    }
+    }, []);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        Promise.resolve().then(() => {
+            if (controller.signal.aborted) return;
+            if (profileStudentId) {
+                return handleViewStudent(profileStudentId, { signal: controller.signal });
+            }
+            setSelectedStudent(null);
+            setDetailsStatus('idle');
+            setDetailsError('');
+        });
+        return () => controller.abort();
+    }, [profileStudentId, handleViewStudent]);
 
     function handleAccountStatusUpdated(
         updatedUser
@@ -78,6 +101,11 @@ export default function StudentManagementPage() {
     }
 
     function handleBack() {
+        if (profileStudentId) {
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('studentId');
+            setSearchParams(nextParams, { replace: true });
+        }
         setSelectedStudent(null);
         setDetailsStatus('idle');
         setDetailsError('');

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { StudentFeatureNavigation } from '../features/student-scheduling/StudentFeatureNavigation.jsx';
@@ -30,6 +31,7 @@ function messageFrom(error, fallback) {
 
 export default function StudentSchedulePage() {
   const { studentId: routeStudentId } = useParams();
+  const location = useLocation();
   const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
 
   const [profileState, setProfileState] = useState({
@@ -207,6 +209,15 @@ export default function StudentSchedulePage() {
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
       <header className="space-y-2 print:hidden">
+        {actor === 'administrator' && routeStudentId && location.pathname.startsWith('/admin/students/') && (
+          <Button
+            variant="outline"
+            render={<Link to={`/admin/students?${new URLSearchParams({ studentId: routeStudentId })}`} />}
+          >
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Back to Student Profile
+          </Button>
+        )}
         <p className="text-sm font-medium text-muted-foreground">Student portal</p>
         <h1 className="text-3xl font-semibold tracking-tight">Weekly schedule</h1>
         {profile.studentNumber && (

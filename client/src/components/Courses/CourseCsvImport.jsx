@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Upload, LoaderCircle } from 'lucide-react';
 
 import { Button } from '../ui/button.jsx';
 
@@ -89,10 +90,10 @@ export function CourseCsvImport({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-background p-6">
-      <h3 className="text-xl font-semibold">
+    <section className="rounded-lg border border-border bg-card p-4 sm:p-6">
+      <h2 className="text-xl font-semibold">
         Import Courses from CSV
-      </h3>
+      </h2>
 
       <p className="mt-2 text-sm text-muted-foreground">
         Upload a CSV file to create
@@ -102,7 +103,7 @@ export function CourseCsvImport({
         imported.
       </p>
 
-      <div className="mt-5 rounded-md border border-border p-4">
+      <div id="csv-columns" className="mt-5 rounded-md border border-border bg-muted/30 p-4">
         <p className="text-sm font-medium">
           Required columns
         </p>
@@ -133,6 +134,7 @@ export function CourseCsvImport({
 
       <form
         onSubmit={handleSubmit}
+        aria-busy={loading}
         className="mt-6 space-y-4"
       >
         <div className="space-y-2">
@@ -147,10 +149,12 @@ export function CourseCsvImport({
             id="course-csv-file"
             type="file"
             accept=".csv,text/csv"
+            disabled={loading}
+            aria-describedby="csv-columns"
             onChange={
               handleFileChange
             }
-            className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+            className="block w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
 
@@ -158,6 +162,7 @@ export function CourseCsvImport({
           type="submit"
           disabled={loading}
         >
+          {loading ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Upload aria-hidden="true" className="size-4" />}
           {loading
             ? 'Importing...'
             : 'Import Courses'}
@@ -165,7 +170,7 @@ export function CourseCsvImport({
       </form>
 
       {error && (
-        <div className="mt-5 rounded-md border border-destructive p-4">
+        <div role="alert" className="mt-5 rounded-md border border-destructive p-4">
           <p className="text-sm font-medium text-destructive">
             {error}
           </p>
@@ -202,7 +207,7 @@ export function CourseCsvImport({
       )}
 
       {result && (
-        <div className="mt-5 rounded-md border border-border p-4">
+        <div role="status" className="mt-5 rounded-md border border-border p-4">
           <p className="text-sm font-medium">
             {result.message}
           </p>

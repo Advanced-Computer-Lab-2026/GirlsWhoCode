@@ -1,16 +1,19 @@
-
-
 import { useState } from 'react';
 
 import { Button } from '../ui/button.jsx';
 import { assignAdvisor } from '../../services/advisorService.js';
 import { AdvisorAssignmentResult } from './AdvisorAssignmentResult.jsx';
+import {
+  getAdvisorDraft,
+  setAdvisorDraft,
+} from './advisorDraftStore.js';
 
 export function AdvisorAssignmentForm() {
-  const [studentGucEmail, setStudentGucEmail] = useState('');
-  const [advisorGucEmail, setAdvisorGucEmail] = useState('');
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
+  const draft = getAdvisorDraft('assign');
+  const [studentGucEmail, setStudentGucEmail] = useState(draft.studentGucEmail || '');
+  const [advisorGucEmail, setAdvisorGucEmail] = useState(draft.advisorGucEmail || '');
+  const [result, setResult] = useState(draft.result || null);
+  const [error, setError] = useState(draft.error || '');
   const [pendingAction, setPendingAction] = useState(null);
 
   async function handleSubmit(event) {
@@ -28,17 +31,20 @@ export function AdvisorAssignmentForm() {
     setPendingAction(action);
     setError('');
     setResult(null);
+    setAdvisorDraft('assign', { error: '', result: null });
 
     try {
       const data = await assignAdvisor(
-        studentGucEmail,
-        advisorGucEmail,
+        studentGucEmail.trim(),
+        advisorGucEmail.trim(),
         action,
       );
 
       setResult(data);
-    } catch (error) {
-      setError(error.message);
+      setAdvisorDraft('assign', { result: data, error: '' });
+    } catch (err) {
+      setError(err.message);
+      setAdvisorDraft('assign', { error: err.message, result: null });
     } finally {
       setPendingAction(null);
     }
@@ -60,7 +66,12 @@ export function AdvisorAssignmentForm() {
             name="studentGucEmail"
             type="email"
             value={studentGucEmail}
-            onChange={(event) => setStudentGucEmail(event.target.value)}
+            onChange={(event) => {
+              const val = event.target.value;
+              setStudentGucEmail(val);
+              setError('');
+              setAdvisorDraft('assign', { studentGucEmail: val, error: '' });
+            }}
             placeholder="student@student.guc.edu.eg"
             required
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
@@ -80,7 +91,12 @@ export function AdvisorAssignmentForm() {
             name="advisorGucEmail"
             type="email"
             value={advisorGucEmail}
-            onChange={(event) => setAdvisorGucEmail(event.target.value)}
+            onChange={(event) => {
+              const val = event.target.value;
+              setAdvisorGucEmail(val);
+              setError('');
+              setAdvisorDraft('assign', { advisorGucEmail: val, error: '' });
+            }}
             placeholder="advisor@guc.edu.eg"
             required
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"

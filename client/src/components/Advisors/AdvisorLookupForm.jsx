@@ -20,12 +20,17 @@ import {
   addAdvisor,
 } from '../../services/advisorService.js';
 import { AdvisorLookupResult } from './AdvisorLookupResult.jsx';
+import {
+  getAdvisorDraft,
+  setAdvisorDraft,
+} from './advisorDraftStore.js';
 
 export function AdvisorLookupForm() {
-  const [gucEmail, setGucEmail] = useState('');
-  const [advisor, setAdvisor] = useState(null);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const draft = getAdvisorDraft('add');
+  const [gucEmail, setGucEmail] = useState(draft.gucEmail || '');
+  const [advisor, setAdvisor] = useState(draft.advisor || null);
+  const [error, setError] = useState(draft.error || '');
+  const [success, setSuccess] = useState(draft.success || '');
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
 
@@ -36,12 +41,15 @@ export function AdvisorLookupForm() {
     setError('');
     setSuccess('');
     setAdvisor(null);
+    setAdvisorDraft('add', { error: '', success: '', advisor: null });
 
     try {
       const data = await lookupAdvisor(gucEmail.trim());
       setAdvisor(data);
+      setAdvisorDraft('add', { advisor: data, error: '', success: '' });
     } catch (err) {
       setError(err.message);
+      setAdvisorDraft('add', { error: err.message, advisor: null });
     } finally {
       setLoading(false);
     }
@@ -57,9 +65,13 @@ export function AdvisorLookupForm() {
     try {
       const result = await addAdvisor(advisor.gucEmail);
       setAdvisor(result);
-      setSuccess(`${result.fullName} was added to the advising system.`);
+      const successMsg = `${result.fullName} was added to the advising system.`;
+      setSuccess(successMsg);
+      setAdvisorDraft('add', { advisor: result, success: successMsg, error: '' });
     } catch (err) {
-      setError(err.message || 'Unable to add advisor.');
+      const errorMsg = err.message || 'Unable to add advisor.';
+      setError(errorMsg);
+      setAdvisorDraft('add', { error: errorMsg });
     } finally {
       setAdding(false);
     }
@@ -93,10 +105,17 @@ export function AdvisorLookupForm() {
                   type="email"
                   value={gucEmail}
                   onChange={(event) => {
-                    setGucEmail(event.target.value);
+                    const val = event.target.value;
+                    setGucEmail(val);
                     setAdvisor(null);
                     setSuccess('');
                     setError('');
+                    setAdvisorDraft('add', {
+                      gucEmail: val,
+                      advisor: null,
+                      success: '',
+                      error: '',
+                    });
                   }}
                   placeholder="name@guc.edu.eg"
                   required

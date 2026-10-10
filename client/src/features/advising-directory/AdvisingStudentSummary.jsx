@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AlertTriangle, GraduationCap, Mail, School } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { displayAdvisor, displayBlockingStep, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
@@ -16,7 +18,7 @@ export function AdvisingStudentSummary({
             <div>
                 <Button type="button" variant="outline" size="sm" onClick={onBack} disabled={!onBack} className="h-8 gap-1.5 text-xs font-medium">
                     <ArrowLeft className="size-3.5" />
-                    Back to student roster
+                    Back to student directory
                 </Button>
             </div>
 
@@ -36,32 +38,68 @@ export function AdvisingStudentSummary({
             ) : (
                 <div className="space-y-6">
                     {/* ── Student Header Card ── */}
-                    <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="space-y-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h2 className="text-2xl font-bold tracking-tight">{displayValue(student.fullName)}</h2>
-                                    <span className="rounded-md bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-primary">
-                                        {displayValue(student.studentNumber)}
-                                    </span>
+                    <Card className="p-6">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary font-bold text-lg shadow-xs">
+                                    {student.fullName
+                                        ? student.fullName
+                                              .split(' ')
+                                              .filter(Boolean)
+                                              .slice(0, 2)
+                                              .map((part) => part[0])
+                                              .join('')
+                                              .toUpperCase()
+                                        : <GraduationCap className="size-6" />}
                                 </div>
-                                <p className="text-sm text-muted-foreground font-mono">{displayValue(student.gucEmail)}</p>
+                                <div className="space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2.5">
+                                        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                                            {displayValue(student.fullName)}
+                                        </h2>
+                                        <Badge variant="outline" className="font-mono text-xs font-semibold">
+                                            {displayValue(student.studentNumber)}
+                                        </Badge>
+                                        {String(student.enrollmentStatus || '').toLowerCase() === 'active' ? (
+                                            <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold">
+                                                Active
+                                            </Badge>
+                                        ) : (
+                                            <Badge variant="outline" className="border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-400 font-semibold">
+                                                Inactive
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 text-sm text-muted-foreground font-mono">
+                                        <Mail className="size-3.5 text-muted-foreground/80 shrink-0" />
+                                        <span>{displayValue(student.gucEmail)}</span>
+                                    </div>
+                                </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium">
-                                    Faculty: {displayValue(student.faculty)}
-                                </span>
-                                <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium">
-                                    Major: {displayValue(student.major)}
-                                </span>
+
+                            <div className="flex flex-wrap items-center gap-3 sm:self-center">
+                                <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm">
+                                    <School className="size-4 text-muted-foreground shrink-0" />
+                                    <div>
+                                        <span className="block text-[10px] uppercase font-semibold text-muted-foreground leading-none">Faculty</span>
+                                        <span className="font-semibold text-foreground">{displayValue(student.faculty)}</span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm">
+                                    <GraduationCap className="size-4 text-muted-foreground shrink-0" />
+                                    <div>
+                                        <span className="block text-[10px] uppercase font-semibold text-muted-foreground leading-none">Major</span>
+                                        <span className="font-semibold text-foreground">{displayValue(student.major)}</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    </Card>
 
                     {/* ── Details Grid (Two Cards: Academic vs Workflow) ── */}
                     <div className="grid gap-6 md:grid-cols-2">
                         {/* Card 1: Academic Standing & Status */}
-                        <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+                        <Card className="p-5 space-y-4">
                             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
                                 Academic Standing & Registration
                             </h3>
@@ -93,45 +131,48 @@ export function AdvisingStudentSummary({
                                     <dd className="font-medium text-foreground">{displayAdvisor(student)}</dd>
                                 </div>
                             </dl>
-                        </div>
+                        </Card>
 
-                        {/* Card 2: Advising Workflow & Hold */}
-                        <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+                        {/* Card 2: Advising Workflow & Requests */}
+                        <Card className="p-5 space-y-4">
                             <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground border-b border-border pb-2">
                                 Advising Workflow & Requests
                             </h3>
                             <dl className="grid grid-cols-2 gap-4 text-sm">
-                                <div className="col-span-2">
-                                    <dt className="text-xs text-muted-foreground">Advising Reason</dt>
-                                    <dd className="font-semibold text-foreground">{displayStatus(student.advisingReason)}</dd>
-                                </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Schedule Workflow Status</dt>
-                                    <dd className="font-semibold text-primary">{displayStatus(student.workflowStatus)}</dd>
+                                    <dd className="font-semibold text-primary mt-0.5">{displayStatus(student.workflowStatus)}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-xs text-muted-foreground">Blocking Hold / Step</dt>
+                                    <dt className="text-xs text-muted-foreground">Blocking Step</dt>
                                     <dd className="font-medium text-foreground mt-0.5">
                                         {student.blockingStep === null || !student.blockingStep || student.blockingStep === 'none' ? (
-                                            <span className="text-muted-foreground">—</span>
+                                            <Badge variant="outline" className="border-border bg-muted/60 text-muted-foreground font-medium">
+                                                None
+                                            </Badge>
                                         ) : (
-                                            <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                                            <Badge variant="outline" className="gap-1 border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-400 font-medium whitespace-nowrap">
+                                                <AlertTriangle className="size-3 shrink-0" />
                                                 {displayBlockingStep(student.blockingStep)}
-                                            </span>
+                                            </Badge>
                                         )}
                                     </dd>
                                 </div>
-                                <div className="col-span-2">
+                                <div>
+                                    <dt className="text-xs text-muted-foreground">Advising Reason</dt>
+                                    <dd className="font-semibold text-foreground mt-0.5">{displayStatus(student.advisingReason)}</dd>
+                                </div>
+                                <div>
                                     <dt className="text-xs text-muted-foreground">Last Workflow Update (Cairo Time)</dt>
-                                    <dd className="text-xs text-muted-foreground">{displayUpdatedAt(student.workflowLastUpdatedAt)}</dd>
+                                    <dd className="text-xs text-muted-foreground mt-0.5">{displayUpdatedAt(student.workflowLastUpdatedAt)}</dd>
                                 </div>
                             </dl>
-                        </div>
+                        </Card>
                     </div>
 
                     {/* ── Student Actions: Academic Records & Schedule Review ── */}
                     <div className="grid gap-4 md:grid-cols-2">
-                        <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 space-y-3 flex flex-col justify-between">
+                        <Card className="border-primary/20 bg-primary/5 p-5 space-y-3 flex flex-col justify-between">
                             <div className="space-y-1">
                                 <h3 className="text-base font-semibold text-foreground">Academic Records & Degree Audit</h3>
                                 <p className="text-sm text-muted-foreground">
@@ -147,9 +188,9 @@ export function AdvisingStudentSummary({
                                     <ArrowRight className="size-4" />
                                 </Link>
                             </div>
-                        </div>
+                        </Card>
 
-                        <div className="rounded-xl border border-border bg-card p-5 space-y-3 flex flex-col justify-between">
+                        <Card className="p-5 space-y-3 flex flex-col justify-between">
                             <div className="space-y-1">
                                 <h3 className="text-base font-semibold text-foreground">Student Schedule & Preferences</h3>
                                 <p className="text-sm text-muted-foreground">
@@ -165,7 +206,7 @@ export function AdvisingStudentSummary({
                                     <ArrowRight className="size-4" />
                                 </Link>
                             </div>
-                        </div>
+                        </Card>
                     </div>
                 </div>
             )}

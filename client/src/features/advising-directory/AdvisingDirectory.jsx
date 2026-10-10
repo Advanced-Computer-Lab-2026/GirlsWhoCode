@@ -32,7 +32,7 @@ export function AdvisingDirectory({
     return (
         <section className="space-y-6">
             <h2 ref={heading} tabIndex={-1} className="sr-only">
-                {state.selectedStudentId ? 'Advising student details' : 'Advising students roster'}
+                {state.selectedStudentId ? 'Advising student details' : 'Advising student directory'}
             </h2>
             {state.selectedStudentId ? (
                 <Suspense fallback={<PageLoadingFallback />}>

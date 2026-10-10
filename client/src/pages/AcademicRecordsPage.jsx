@@ -1,6 +1,17 @@
-import { lazy, Suspense, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, FileText, RotateCcw } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+    ArrowLeft,
+    BookOpen,
+    Calendar,
+    CheckCircle2,
+    FileText,
+    GraduationCap,
+    ListFilter,
+    Mail,
+    RotateCcw,
+    School,
+} from 'lucide-react';
 
 import {
     getAcademicHistory,
@@ -9,16 +20,37 @@ import {
 
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { groupRemainingCourses } from '../features/advising-directory/courseGrouping.js';
 
 import {
     displayStatus,
     displayValue,
 } from '../features/advising-directory/presentation.js';
 
-const AcademicHistory = lazy(() =>
-    import('../features/advising-directory/AcademicHistory.jsx').then((m) => ({
-        default: m.AcademicHistory,
+const RegisteredCoursesSection = lazy(() =>
+    import('../features/advising-directory/RegisteredCoursesSection.jsx').then((m) => ({
+        default: m.RegisteredCoursesSection,
+    }))
+);
+
+const CompletedCoursesSection = lazy(() =>
+    import('../features/advising-directory/CompletedCoursesSection.jsx').then((m) => ({
+        default: m.CompletedCoursesSection,
+    }))
+);
+
+const RemainingRequirementsSection = lazy(() =>
+    import('../features/advising-directory/RemainingRequirementsSection.jsx').then((m) => ({
+        default: m.RemainingRequirementsSection,
+    }))
+);
+
+const ElectiveChoicesSection = lazy(() =>
+    import('../features/advising-directory/ElectiveChoicesSection.jsx').then((m) => ({
+        default: m.ElectiveChoicesSection,
     }))
 );
 
@@ -29,10 +61,9 @@ const Transcript = lazy(() =>
 );
 
 const loadHistory = (key, signal) => {
-    const { studentId, termId } = JSON.parse(key);
+    const { studentId } = JSON.parse(key);
 
     return getAcademicHistory(studentId, {
-        termId: termId || undefined,
         signal,
     });
 };
@@ -47,22 +78,21 @@ const loadTranscript = (key, signal) => {
 
 export function AcademicRecordsPage() {
     const { studentId = 'me' } = useParams();
+    const navigate = useNavigate();
 
     const [params, setParams] = useSearchParams();
     const [retry, setRetry] = useState(0);
 
-    const termId = params.get('termId') || '';
     const year = params.get('year') || '';
 
     const activeTab =
         params.get('tab') ||
-        (year ? 'transcript' : 'audit');
+        (year ? 'transcript' : 'registration');
 
     const history = useDirectoryResource(
         loadHistory,
         JSON.stringify({
             studentId,
-            termId,
         }),
         retry
     );
@@ -95,9 +125,7 @@ export function AcademicRecordsPage() {
 
     function switchTab(tab) {
         const next = new URLSearchParams(params);
-
         next.set('tab', tab);
-
         setParams(next);
     }
 
@@ -110,6 +138,16 @@ export function AcademicRecordsPage() {
     );
 
     const student = history.value?.data;
+
+    const remainingGroups = student?.remainingCourses
+        ? groupRemainingCourses(student.remainingCourses)
+        : { nonElectives: [], electives: [] };
+
+    const registeredCount = student?.currentCourses?.length ?? 0;
+    const completedCount = student?.completedCourses?.length ?? 0;
+    const nonElectivesCount = remainingGroups.nonElectives.length;
+    const electivesCount = remainingGroups.electives.length;
+    const yearsCount = student?.availableYears?.length ?? 0;
 
     const showCoordinatorBackLink =
         window.location.pathname.startsWith(
@@ -125,35 +163,26 @@ export function AcademicRecordsPage() {
             {(showCoordinatorBackLink ||
                 showAdvisorBackLink) && (
                 <div>
-                    {showCoordinatorBackLink ? (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            asChild
-                            className="h-8 gap-1.5 text-xs font-medium"
-                        >
-                            <Link to="/coordinator/students">
-                                <ArrowLeft className="size-3.5" />
-                                Back to students
-                            </Link>
-                        </Button>
-                    ) : (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            asChild
-                            className="h-8 gap-1.5 text-xs font-medium"
-                        >
-                            <Link
-                                to={`/advisor/students/${encodeURIComponent(
-                                    studentId
-                                )}`}
-                            >
-                                <ArrowLeft className="size-3.5" />
-                                Back to student details
-                            </Link>
-                        </Button>
-                    )}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                            navigate(
+                                showCoordinatorBackLink
+                                    ? '/coordinator/students'
+                                    : `/advisor/students/${encodeURIComponent(
+                                          studentId
+                                      )}`
+                            )
+                        }
+                        className="h-8 gap-1.5 text-xs font-medium"
+                    >
+                        <ArrowLeft className="size-3.5" />
+                        {showCoordinatorBackLink
+                            ? 'Back to students'
+                            : 'Back to student details'}
+                    </Button>
                 </div>
             )}
 
@@ -178,44 +207,63 @@ export function AcademicRecordsPage() {
             ) : (
                 <>
                     {student && (
-                        <div className="space-y-5 rounded-xl border border-border bg-card p-6 shadow-xs">
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="space-y-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <h1 className="text-2xl font-bold tracking-tight">
-                                            {displayValue(
-                                                student.fullName
-                                            )}
-                                        </h1>
-
-                                        <span className="rounded-md bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-primary">
-                                            {displayValue(
-                                                student.studentNumber
-                                            )}
-                                        </span>
+                        <Card className="space-y-5 p-6">
+                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary font-bold text-lg shadow-xs">
+                                        {student.fullName
+                                            ? student.fullName
+                                                  .split(' ')
+                                                  .filter(Boolean)
+                                                  .slice(0, 2)
+                                                  .map((part) => part[0])
+                                                  .join('')
+                                                  .toUpperCase()
+                                            : <GraduationCap className="size-6" />}
                                     </div>
-
-                                    <p className="text-sm text-muted-foreground">
-                                        {displayValue(
-                                            student.gucEmail
-                                        )}
-                                    </p>
+                                    <div className="space-y-1">
+                                        <div className="flex flex-wrap items-center gap-2.5">
+                                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                                                {displayValue(student.fullName)}
+                                            </h1>
+                                            <Badge variant="outline" className="font-mono text-xs font-semibold">
+                                                {displayValue(student.studentNumber)}
+                                            </Badge>
+                                            {student.enrollmentStatus && (
+                                                <Badge
+                                                    variant="outline"
+                                                    className={
+                                                        String(student.enrollmentStatus).toLowerCase() === 'active'
+                                                            ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold'
+                                                            : 'border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-400 font-semibold'
+                                                    }
+                                                >
+                                                    {displayStatus(student.enrollmentStatus)}
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground font-mono">
+                                            <Mail className="size-3.5 text-muted-foreground/80 shrink-0" />
+                                            <span>{displayValue(student.gucEmail)}</span>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium">
-                                        Faculty:{' '}
-                                        {displayValue(
-                                            student.faculty
-                                        )}
-                                    </span>
-
-                                    <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium">
-                                        Major:{' '}
-                                        {displayValue(
-                                            student.major
-                                        )}
-                                    </span>
+                                <div className="flex flex-wrap items-center gap-3 sm:self-center">
+                                    <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm">
+                                        <School className="size-4 text-muted-foreground shrink-0" />
+                                        <div>
+                                            <span className="block text-[10px] uppercase font-semibold text-muted-foreground leading-none">Faculty</span>
+                                            <span className="font-semibold text-foreground">{displayValue(student.faculty)}</span>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm">
+                                        <GraduationCap className="size-4 text-muted-foreground shrink-0" />
+                                        <div>
+                                            <span className="block text-[10px] uppercase font-semibold text-muted-foreground leading-none">Major</span>
+                                            <span className="font-semibold text-foreground">{displayValue(student.major)}</span>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
 
@@ -282,216 +330,193 @@ export function AcademicRecordsPage() {
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </Card>
                     )}
 
-                    <div className="flex border-b border-border">
+                    {/* Section Navigation Tabs */}
+                    <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">
                         <button
                             type="button"
-                            onClick={() =>
-                                switchTab('audit')
-                            }
-                            className={`-mb-px flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-medium transition-colors ${
+                            onClick={() => switchTab('registration')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'registration'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <Calendar className="size-4" />
+                            <span>Current Registration</span>
+                            {registeredCount > 0 && (
+                                <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                                    {registeredCount}
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => switchTab('completed')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'completed'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <CheckCircle2 className="size-4" />
+                            <span>Completed Courses</span>
+                            {completedCount > 0 && (
+                                <span className="ml-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                                    {completedCount}
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => switchTab('audit')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
                                 activeTab === 'audit'
                                     ? 'border-primary font-semibold text-primary'
                                     : 'border-transparent text-muted-foreground hover:text-foreground'
                             }`}
                         >
                             <BookOpen className="size-4" />
-                            <span>
-                                Degree Audit & Course
-                                History
-                            </span>
+                            <span>Degree Audit (Core)</span>
+                            {nonElectivesCount > 0 && (
+                                <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+                                    {nonElectivesCount}
+                                </span>
+                            )}
                         </button>
 
                         <button
                             type="button"
-                            onClick={() =>
-                                switchTab(
-                                    'transcript'
-                                )
-                            }
-                            className={`-mb-px flex items-center gap-2 border-b-2 px-5 py-3 text-sm font-medium transition-colors ${
-                                activeTab ===
-                                'transcript'
+                            onClick={() => switchTab('electives')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'electives'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <ListFilter className="size-4" />
+                            <span>Elective Choices</span>
+                            {electivesCount > 0 && (
+                                <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+                                    {electivesCount}
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => switchTab('transcript')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'transcript'
                                     ? 'border-primary font-semibold text-primary'
                                     : 'border-transparent text-muted-foreground hover:text-foreground'
                             }`}
                         >
                             <FileText className="size-4" />
-                            <span>
-                                Official Academic
-                                Transcript
-                            </span>
-
-                            {student?.availableYears
-                                ?.length > 0 && (
-                                <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
-                                    {
-                                        student
-                                            .availableYears
-                                            .length
-                                    }{' '}
-                                    yrs
+                            <span>Official Transcript</span>
+                            {yearsCount > 0 && (
+                                <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                                    {yearsCount} yrs
                                 </span>
                             )}
                         </button>
                     </div>
 
-                    {activeTab === 'audit' && (
-                        <div className="space-y-6">
-                            {student && (
-                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-xs">
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <label
-                                            htmlFor="academicTerm"
-                                            className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                                        >
-                                            Inspect Registration
-                                            Term:
-                                        </label>
-
-                                        <select
-                                            id="academicTerm"
-                                            className="h-9 rounded-md border border-border bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                            value={
-                                                termId
-                                            }
-                                            onChange={(
-                                                event
-                                            ) =>
-                                                select(
-                                                    'termId',
-                                                    event
-                                                        .target
-                                                        .value
-                                                )
-                                            }
-                                        >
-                                            <option value="">
-                                                Select a term to
-                                                view
-                                                schedule…
-                                            </option>
-
-                                            {student.availableTerms?.map(
-                                                (
-                                                    term
-                                                ) => (
-                                                    <option
-                                                        key={
-                                                            term.id
-                                                        }
-                                                        value={
-                                                            term.id
-                                                        }
-                                                    >
-                                                        {
-                                                            term.academicYear
-                                                        }{' '}
-                                                        —{' '}
-                                                        {
-                                                            term.season
-                                                        }
-                                                    </option>
-                                                )
-                                            )}
-                                        </select>
-                                    </div>
-
-                                    {termId && (
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() =>
-                                                select(
-                                                    'termId',
-                                                    ''
-                                                )
-                                            }
-                                            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                                        >
-                                            <RotateCcw className="size-3.5" />
-                                            Reset term selection
-                                        </Button>
-                                    )}
+                    {/* Section Tab Panels */}
+                    {activeTab === 'registration' && (
+                        <Suspense
+                            fallback={
+                                <div className="rounded-xl border border-border bg-card p-12">
+                                    <PageLoadingFallback />
                                 </div>
-                            )}
-
-                            <Suspense
-                                fallback={
-                                    <div className="rounded-xl border border-border bg-card p-12">
-                                        <PageLoadingFallback />
-                                    </div>
-                                }
-                            >
-                                <AcademicHistory
-                                    history={student}
-                                    loading={
-                                        history.status ===
-                                        'loading'
-                                    }
-                                    error={
-                                        history.status ===
-                                        'error'
-                                    }
-                                    onRetry={refresh}
-                                />
-                            </Suspense>
-                        </div>
+                            }
+                        >
+                            <RegisteredCoursesSection
+                                history={student}
+                                loading={history.status === 'loading'}
+                                error={history.status === 'error'}
+                                onRetry={refresh}
+                            />
+                        </Suspense>
                     )}
 
-                    {activeTab ===
-                        'transcript' && (
-                        <div className="space-y-6">
-                            <Suspense
-                                fallback={
-                                    <div className="rounded-xl border border-border bg-card p-12">
-                                        <PageLoadingFallback />
-                                    </div>
-                                }
-                            >
-                                {history.status ===
-                                    'success' && (
-                                    <Transcript
-                                        key={`${studentId}-${year}`}
-                                        studentId={
-                                            studentId
-                                        }
-                                        availableYears={
-                                            student?.availableYears ??
-                                            []
-                                        }
-                                        selectedYear={
-                                            year
-                                        }
-                                        onSelectYear={(
-                                            value
-                                        ) =>
-                                            select(
-                                                'year',
-                                                value
-                                            )
-                                        }
-                                        transcript={
-                                            transcript.value
-                                                ?.data
-                                        }
-                                        loading={
-                                            transcript.status ===
-                                            'loading'
-                                        }
-                                        error={
-                                            transcript.status ===
-                                            'error'
-                                        }
-                                        onRetry={
-                                            refresh
-                                        }
-                                    />
-                                )}
-                            </Suspense>
-                        </div>
+                    {activeTab === 'completed' && (
+                        <Suspense
+                            fallback={
+                                <div className="rounded-xl border border-border bg-card p-12">
+                                    <PageLoadingFallback />
+                                </div>
+                            }
+                        >
+                            <CompletedCoursesSection
+                                history={student}
+                                loading={history.status === 'loading'}
+                                error={history.status === 'error'}
+                                onRetry={refresh}
+                            />
+                        </Suspense>
+                    )}
+
+                    {activeTab === 'audit' && (
+                        <Suspense
+                            fallback={
+                                <div className="rounded-xl border border-border bg-card p-12">
+                                    <PageLoadingFallback />
+                                </div>
+                            }
+                        >
+                            <RemainingRequirementsSection
+                                history={student}
+                                loading={history.status === 'loading'}
+                                error={history.status === 'error'}
+                                onRetry={refresh}
+                            />
+                        </Suspense>
+                    )}
+
+                    {activeTab === 'electives' && (
+                        <Suspense
+                            fallback={
+                                <div className="rounded-xl border border-border bg-card p-12">
+                                    <PageLoadingFallback />
+                                </div>
+                            }
+                        >
+                            <ElectiveChoicesSection
+                                history={student}
+                                loading={history.status === 'loading'}
+                                error={history.status === 'error'}
+                                onRetry={refresh}
+                            />
+                        </Suspense>
+                    )}
+
+                    {activeTab === 'transcript' && (
+                        <Suspense
+                            fallback={
+                                <div className="rounded-xl border border-border bg-card p-12">
+                                    <PageLoadingFallback />
+                                </div>
+                            }
+                        >
+                            {history.status === 'success' && (
+                                <Transcript
+                                    key={`${studentId}-${year}`}
+                                    studentId={studentId}
+                                    availableYears={student?.availableYears ?? []}
+                                    selectedYear={year}
+                                    onSelectYear={(value) => select('year', value)}
+                                    transcript={transcript.value?.data}
+                                    loading={transcript.status === 'loading'}
+                                    error={transcript.status === 'error'}
+                                    onRetry={refresh}
+                                />
+                            )}
+                        </Suspense>
                     )}
                 </>
             )}

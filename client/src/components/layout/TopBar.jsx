@@ -1,11 +1,13 @@
 import { Bell, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
 
 export default function TopBar({
     user,
 }) {
+    const navigate = useNavigate();
+
     return (
         <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
             <div className="min-w-0">
@@ -16,27 +18,23 @@ export default function TopBar({
 
             <div className="flex items-center gap-2">
                 <Button
-                    asChild
                     type="button"
                     variant="ghost"
                     size="icon"
                     aria-label="Notifications"
+                    onClick={() => navigate('/notifications')}
                 >
-                    <Link to="/notifications">
-                        <Bell className="h-5 w-5" />
-                    </Link>
+                    <Bell className="h-5 w-5" />
                 </Button>
 
                 <Button
-                    asChild
                     type="button"
                     variant="ghost"
                     size="icon"
                     aria-label="Profile"
+                    onClick={() => navigate('/profile')}
                 >
-                    <Link to="/profile">
-                        <UserRound className="h-5 w-5" />
-                    </Link>
+                    <UserRound className="h-5 w-5" />
                 </Button>
 
                 <div className="hidden min-w-0 px-2 sm:block">

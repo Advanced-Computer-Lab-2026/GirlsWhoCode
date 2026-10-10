@@ -44,25 +44,42 @@ export async function readAcademicHistory(studentId, termId) {
         throw Object.assign(new Error('Academic records contain missing course or term references.'), { status: 409, code: 'ACADEMIC_DATA_INCOMPLETE' });
     }
 
-    const availableTerms = await AcademicTerm.find({}).select('_id academicYear season').sort({ academicYear: -1, season: 1 }).lean();
+    const availableTerms = await AcademicTerm.find({})
+        .select('_id academicYear season termStartDate termEndDate')
+        .sort({ academicYear: -1, season: 1 })
+        .lean();
     if (termId && !availableTerms.some((term) => String(term._id) === termId)) {
         throw Object.assign(new Error('Select an existing academic term.'), { status: 400, code: 'INVALID_TERM' });
     }
-    const schedule = termId ? await Schedule.findOne({ studentId, academicTermId: termId, scheduleType: 'ADVISING' })
-        .populate({ path: 'courseAssignments.courseOfferingId', select: 'courseId academicTermId', populate: { path: 'courseId', select: 'courseCode name creditHours courseType' } }).lean() : null;
+
+    const now = new Date();
+    const activeTerm = availableTerms.find(
+        (t) => t.termStartDate && t.termEndDate && new Date(t.termStartDate) <= now && now <= new Date(t.termEndDate)
+    );
+    const effectiveTermId = termId || (activeTerm ? String(activeTerm._id) : null);
+
+    const schedule = effectiveTermId
+        ? await Schedule.findOne({ studentId, academicTermId: effectiveTermId, scheduleType: 'ADVISING' })
+              .populate({
+                  path: 'courseAssignments.courseOfferingId',
+                  select: 'courseId academicTermId',
+                  populate: { path: 'courseId', select: 'courseCode name creditHours courseType' },
+              })
+              .lean()
+        : null;
 
     let currentCourses = [];
     let currentCoursesNote = null;
     let scheduleState = null;
 
-    if (!termId) {
+    if (!effectiveTermId) {
         currentCoursesNote = 'Select a term to view registered courses.';
     } else if (!schedule) {
         currentCoursesNote = 'No advising schedule found for the selected term.';
     } else {
         scheduleState = schedule.state;
         if (schedule.state === 'PROCESSED') {
-            currentCourses = registeredCourses(schedule, termId);
+            currentCourses = registeredCourses(schedule, effectiveTermId);
             currentCoursesNote = null;
         } else if (schedule.state === 'DRAFT') {
             currentCourses = [];
@@ -156,7 +173,10 @@ export async function readAcademicHistory(studentId, termId) {
         // No implicit current term: the caller must select one for registrations.
         availableYears: attendedYears(student.courseRecords),
         availableTerms: availableTerms.map((term) => ({ id: String(term._id), academicYear: term.academicYear, season: term.season })),
-        selectedTermId: termId ?? null,
+        selectedTermId: effectiveTermId ?? null,
+        activeTerm: activeTerm
+            ? { id: String(activeTerm._id), academicYear: activeTerm.academicYear, season: activeTerm.season }
+            : null,
         scheduleState,
         currentCourses,
         currentCoursesNote,

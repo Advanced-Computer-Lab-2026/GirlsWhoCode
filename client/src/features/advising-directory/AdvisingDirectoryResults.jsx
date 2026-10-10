@@ -69,7 +69,7 @@ export function AdvisingDirectoryResults({
                 <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[1050px] text-left text-sm">
-                            <caption className="sr-only">Advising students roster. Times are in Cairo.</caption>
+                            <caption className="sr-only">Advising student directory. Times are in Cairo.</caption>
                             <thead className="bg-muted/60 text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
                                 <tr>
                                     <th scope="col" className="p-3.5 font-semibold whitespace-nowrap">Student ID</th>

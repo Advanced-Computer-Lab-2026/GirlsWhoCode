@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
 import { useAuth } from '../context/useAuth';
 import {
@@ -18,6 +19,7 @@ function formatTimestamp(value) {
 }
 
 export default function NotificationsPage() {
+    const navigate = useNavigate();
     const { loading: authLoading, isAuthenticated } = useAuth();
     const [page, setPage] = useState(1);
     const [retry, setRetry] = useState(0);
@@ -106,6 +108,19 @@ export default function NotificationsPage() {
 
     return (
         <section className="space-y-6 p-4 sm:p-8">
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(-1)}
+                    className="h-8 gap-1.5 text-xs font-medium"
+                >
+                    <ArrowLeft className="size-3.5" />
+                    Back
+                </Button>
+            </div>
+
             <header>
                 <h1 className="text-3xl font-semibold tracking-tight">Notifications</h1>
                 <p className="mt-1 text-muted-foreground">

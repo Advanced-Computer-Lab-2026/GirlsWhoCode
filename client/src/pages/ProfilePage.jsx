@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
@@ -37,6 +39,7 @@ function ProfileField({ label, value }) {
 }
 
 export default function ProfilePage() {
+    const navigate = useNavigate();
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -114,7 +117,20 @@ export default function ProfilePage() {
     const isStudent = profile.role === 'STUDENT';
 
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-8">
+        <main className="mx-auto w-full max-w-5xl space-y-6">
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(-1)}
+                    className="h-8 gap-1.5 text-xs font-medium"
+                >
+                    <ArrowLeft className="size-3.5" />
+                    Back
+                </Button>
+            </div>
+
             <div>
                 <h1 className="text-3xl font-semibold tracking-tight">
                     My Profile

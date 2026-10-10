@@ -117,7 +117,15 @@ export function StaffStudentSchedulingPage() {
             <section className="space-y-4">
                 <h2 className="text-xl font-semibold">Current schedule</h2>
                 {visibleSchedule.status === 'loading' && <p role="status">Loading schedule…</p>}
-                {visibleSchedule.status === 'error' && <p role="alert" className="text-destructive">{visibleSchedule.error}</p>}
+                {visibleSchedule.status === 'error' && (
+                    visibleSchedule.error?.toLowerCase().includes('schedule not found') ? (
+                        <div className="rounded-lg border border-border bg-muted/30 p-5 text-sm text-muted-foreground">
+                            No schedule has been generated or drafted for this student for the selected term yet. Select a different term from the dropdown above or proceed with schedule planning.
+                        </div>
+                    ) : (
+                        <p role="alert" className="text-destructive">{visibleSchedule.error}</p>
+                    )
+                )}
                 {visibleSchedule.status === 'success' && visibleSchedule.data && <ScheduleCalendar schedule={visibleSchedule.data} />}
             </section>
 

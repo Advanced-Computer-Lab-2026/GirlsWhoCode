@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
 import api from '../lib/api.js';
-import { Link, useParams } from 'react-router-dom';
-import { Button } from '../components/ui/button.jsx';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+    ArrowLeft,
+    BookOpen,
+    Calendar,
+    CheckCircle2,
+    Info,
+    SlidersHorizontal,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
 import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
@@ -23,8 +33,10 @@ function formatDays(days) {
 
 export function StaffStudentSchedulingPage() {
     const { studentId } = useParams();
+    const navigate = useNavigate();
     const { loading: authLoading, isAuthenticated } = useAuth();
     const [profileState, setProfileState] = useState({ status: 'loading', profile: null, error: '' });
+
     useEffect(() => {
         if (authLoading || !isAuthenticated) return undefined;
         const controller = new AbortController();
@@ -37,6 +49,7 @@ export function StaffStudentSchedulingPage() {
             });
         return () => controller.abort();
     }, [authLoading, isAuthenticated]);
+
     const actor = { ADVISOR: 'advisor', COORDINATOR: 'coordinator' }[profileState.profile?.role] ?? null;
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
     const [termId, setTermId] = useState('');
@@ -44,13 +57,18 @@ export function StaffStudentSchedulingPage() {
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
+
     const portalPath = actor === 'advisor'
         ? (studentId ? `/advisor/students/${encodeURIComponent(studentId)}` : '/advisor/students')
         : actor === 'coordinator'
-            ? (studentId ? `/coordinator/students` : '/coordinator/students')
+            ? '/coordinator/students'
             : '/admin/academic-terms';
 
-    const selectedTermId = termId || String(terms[0]?._id ?? '');
+    const now = new Date();
+    const activeTerm = terms.find(
+        (t) => t.termStartDate && t.termEndDate && new Date(t.termStartDate) <= now && now <= new Date(t.termEndDate)
+    );
+    const selectedTermId = termId || (activeTerm ? String(activeTerm._id) : String(terms[0]?._id ?? ''));
     const requestKey = `${studentId ?? ''}:${selectedTermId}:${profileState.profile?.userId ?? ''}:${retry}`;
 
     useEffect(() => {
@@ -95,103 +113,251 @@ export function StaffStudentSchedulingPage() {
 
     return (
         <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
-            <header className="space-y-2">
-                <Link to={portalPath} className="text-sm text-primary hover:underline">
-                    {actor === 'advisor' ? '← Back to student profile' : '← Back to students'}
-                </Link>
-                <p className="text-sm font-medium text-muted-foreground">Staff scheduling workspace</p>
-                <h1 className="text-3xl font-semibold tracking-tight">Student schedule review</h1>
-                <p className="text-sm text-muted-foreground">Student record: <span className="font-mono">{studentId}</span></p>
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(portalPath)}
+                    className="h-8 gap-1.5 text-xs font-medium"
+                >
+                    <ArrowLeft className="size-3.5" />
+                    {actor === 'advisor' ? 'Back to student profile' : 'Back to students'}
+                </Button>
+            </div>
+
+            <header className="space-y-1">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Student Schedule Review</h1>
+                <p className="text-sm text-muted-foreground">Review drafted or generated course schedules, student scheduling preferences, and mandatory retake candidates.</p>
             </header>
 
-            <div className="max-w-md space-y-2">
-                <label htmlFor="staff-term" className="text-sm font-medium">Academic term</label>
-                <select id="staff-term" value={selectedTermId} onChange={(event) => setTermId(event.target.value)} disabled={termsStatus !== 'success'} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    {terms.map((term) => <option key={term._id} value={term._id}>{term.academicYear} · {term.season}</option>)}
-                </select>
-            </div>
-            {termsStatus === 'loading' && <p role="status">Loading academic terms…</p>}
-            {termsStatus === 'error' && <p role="alert" className="text-destructive">{termsError}</p>}
-            {termsStatus === 'success' && !terms.length && <p className="rounded-lg border border-border p-5 text-muted-foreground">No academic terms are available yet.</p>}
+            <Card className="p-4 sm:p-5">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="space-y-1">
+                        <label htmlFor="staff-term" className="text-sm font-semibold flex items-center gap-2">
+                            <Calendar className="size-4 text-muted-foreground" />
+                            Academic Term
+                        </label>
+                        <p className="text-xs text-muted-foreground">Select the term to inspect schedule, preferences, and mandatory courses</p>
+                    </div>
+                    <div className="w-full sm:w-72">
+                        <select
+                            id="staff-term"
+                            value={selectedTermId}
+                            onChange={(event) => setTermId(event.target.value)}
+                            disabled={termsStatus !== 'success'}
+                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                        >
+                            {terms.map((term) => (
+                                <option key={term._id} value={term._id}>
+                                    {term.academicYear} · {term.season}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+                {termsStatus === 'loading' && <p role="status" className="text-xs text-muted-foreground mt-2">Loading academic terms…</p>}
+                {termsStatus === 'error' && <p role="alert" className="text-xs text-destructive mt-2">{termsError}</p>}
+                {termsStatus === 'success' && !terms.length && <p className="text-xs text-muted-foreground mt-2">No academic terms are available yet.</p>}
+            </Card>
 
             <section className="space-y-4">
-                <h2 className="text-xl font-semibold">Current schedule</h2>
-                {visibleSchedule.status === 'loading' && <p role="status">Loading schedule…</p>}
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold tracking-tight flex items-center gap-2">
+                        <Calendar className="size-5 text-primary" />
+                        Current Schedule
+                    </h2>
+                </div>
+                {visibleSchedule.status === 'loading' && (
+                    <Card className="p-8 text-center text-sm text-muted-foreground">
+                        Loading schedule…
+                    </Card>
+                )}
                 {visibleSchedule.status === 'error' && (
                     visibleSchedule.error?.toLowerCase().includes('schedule not found') ? (
-                        <div className="rounded-lg border border-border bg-muted/30 p-5 text-sm text-muted-foreground">
-                            No schedule has been generated or drafted for this student for the selected term yet. Select a different term from the dropdown above or proceed with schedule planning.
-                        </div>
+                        <Card className="border-dashed p-6 text-center">
+                            <p className="text-sm font-medium text-foreground">No Schedule Found</p>
+                            <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">
+                                No schedule has been generated or drafted for this student for the selected term yet. Select a different term from the dropdown above or proceed with schedule planning.
+                            </p>
+                        </Card>
                     ) : (
-                        <p role="alert" className="text-destructive">{visibleSchedule.error}</p>
+                        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+                            {visibleSchedule.error}
+                        </div>
                     )
                 )}
-                {visibleSchedule.status === 'success' && visibleSchedule.data && <ScheduleCalendar schedule={visibleSchedule.data} />}
+                {visibleSchedule.status === 'success' && visibleSchedule.data && (
+                    <ScheduleCalendar schedule={visibleSchedule.data} />
+                )}
             </section>
 
             {['advisor', 'coordinator'].includes(actor) && (
                 <div className="grid gap-6 lg:grid-cols-2">
-                    <section className="space-y-3 rounded-xl border border-border bg-card p-5">
-                        <h2 className="text-xl font-semibold">Submitted preferences</h2>
-                        {visiblePreferences.status === 'loading' && <p role="status">Loading preferences…</p>}
-                        {visiblePreferences.status === 'error' && <p role="alert" className="text-destructive">{visiblePreferences.error}</p>}
-                        {visiblePreferences.status === 'success' && !visiblePreferences.data.preferences && <p className="text-sm text-muted-foreground">The student has not submitted preferences for this term. Continue schedule planning without them.</p>}
-                        {visiblePreferences.status === 'success' && visiblePreferences.data.preferences && (
+                    <Card className="p-5 space-y-4">
+                        <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                            <div className="flex items-center gap-2">
+                                <SlidersHorizontal className="size-4 text-primary" />
+                                <h2 className="text-base font-semibold">Submitted Preferences</h2>
+                            </div>
+                            {visiblePreferences.status === 'success' && visiblePreferences.data?.preferences && (
+                                <Badge variant="outline" className="text-xs border-primary/30 bg-primary/10 text-primary">
+                                    Submitted
+                                </Badge>
+                            )}
+                        </div>
+                        {visiblePreferences.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading preferences…</p>}
+                        {visiblePreferences.status === 'error' && <p role="alert" className="text-sm text-destructive">{visiblePreferences.error}</p>}
+                        {visiblePreferences.status === 'success' && !visiblePreferences.data?.preferences && (
+                            <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
+                                <p className="text-xs text-muted-foreground">The student has not submitted preferences for this term. Continue schedule planning without them.</p>
+                            </div>
+                        )}
+                        {visiblePreferences.status === 'success' && visiblePreferences.data?.preferences && (
                             <>
-                                <p className="text-sm text-muted-foreground">Last updated {formatTimestamp(visiblePreferences.data.preferences.updatedAt)}</p>
-                                {visiblePreferences.data.preferences.submittedAt && <p className="text-sm text-muted-foreground">First submitted {formatTimestamp(visiblePreferences.data.preferences.submittedAt)}</p>}
-                                <p className="text-sm"><strong>Priority:</strong> {visiblePreferences.data.preferences.priorityOrder.join(' → ').replaceAll('_', ' ').toLowerCase() || 'No order selected'}</p>
-                                <div className="space-y-2 text-sm">
-                                    <p><strong>Preferred days:</strong> {formatDays(visiblePreferences.data.preferences.preferredDays)}</p>
-                                    <p><strong>Avoided days:</strong> {formatDays(visiblePreferences.data.preferences.avoidedDays)}</p>
-                                    <p><strong>Desired days off:</strong> {formatDays(visiblePreferences.data.preferences.desiredDaysOff)}</p>
-                                    <p><strong>Preferred time ranges:</strong> {visiblePreferences.data.preferences.preferredTimeRanges.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ') || 'None'}</p>
-                                    <p><strong>Avoided time ranges:</strong> {visiblePreferences.data.preferences.avoidedTimeRanges.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ') || 'None'}</p>
-                                    <p><strong>Note:</strong> {visiblePreferences.data.preferences.note || 'None'}</p>
-                                    <div>
-                                        <strong>Preferred course groups:</strong>
-                                        {visiblePreferences.data.preferences.preferredGroups.length ? (
-                                            <ul className="mt-1 list-inside list-disc">
-                                                {visiblePreferences.data.preferences.preferredGroups.map((group) => {
-                                                    const details = visiblePreferences.data.availableGroups.find((item) =>
-                                                        item.courseOfferingId === String(group.courseOfferingId)
-                                                        && item.groupNumber === group.groupNumber);
-                                                    return <li key={`${group.courseOfferingId}-${group.groupNumber}`}>{details?.courseCode ?? 'Course'} · Group {group.groupNumber}</li>;
-                                                })}
-                                            </ul>
-                                        ) : <span> None</span>}
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                    <span>Last updated: {formatTimestamp(visiblePreferences.data.preferences.updatedAt)}</span>
+                                    {visiblePreferences.data.preferences.submittedAt && (
+                                        <span>First submitted: {formatTimestamp(visiblePreferences.data.preferences.submittedAt)}</span>
+                                    )}
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <span className="text-xs font-semibold text-muted-foreground">Priority Order:</span>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        {visiblePreferences.data.preferences.priorityOrder?.length > 0 ? (
+                                            visiblePreferences.data.preferences.priorityOrder.map((p, idx) => (
+                                                <Badge key={idx} variant="outline" className="text-xs capitalize font-medium">
+                                                    {idx + 1}. {p.replaceAll('_', ' ').toLowerCase()}
+                                                </Badge>
+                                            ))
+                                        ) : (
+                                            <span className="text-xs text-muted-foreground">No order selected</span>
+                                        )}
                                     </div>
                                 </div>
-                                <p className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">Preferences are guidance only. They do not override mandatory courses, prerequisites, offerings, capacity, conflicts or credit-hour limits.</p>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
+                                        <span className="font-semibold text-muted-foreground">Preferred Days</span>
+                                        <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.preferredDays)}</p>
+                                    </div>
+                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
+                                        <span className="font-semibold text-muted-foreground">Avoided Days</span>
+                                        <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.avoidedDays)}</p>
+                                    </div>
+                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
+                                        <span className="font-semibold text-muted-foreground">Desired Days Off</span>
+                                        <p className="font-medium text-foreground">{formatDays(visiblePreferences.data.preferences.desiredDaysOff)}</p>
+                                    </div>
+                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1">
+                                        <span className="font-semibold text-muted-foreground">Preferred Times</span>
+                                        <p className="font-medium text-foreground">
+                                            {visiblePreferences.data.preferences.preferredTimeRanges?.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ') || 'None'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {visiblePreferences.data.preferences.avoidedTimeRanges?.length > 0 && (
+                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1 text-xs">
+                                        <span className="font-semibold text-muted-foreground">Avoided Times</span>
+                                        <p className="font-medium text-foreground">
+                                            {visiblePreferences.data.preferences.avoidedTimeRanges.map((range) => `${Math.floor(range.startTime / 60).toString().padStart(2, '0')}:${(range.startTime % 60).toString().padStart(2, '0')}–${Math.floor(range.endTime / 60).toString().padStart(2, '0')}:${(range.endTime % 60).toString().padStart(2, '0')}`).join(', ')}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {visiblePreferences.data.preferences.note && (
+                                    <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 space-y-1 text-xs">
+                                        <span className="font-semibold text-muted-foreground">Note from student:</span>
+                                        <p className="italic text-foreground">{visiblePreferences.data.preferences.note}</p>
+                                    </div>
+                                )}
+
+                                <div>
+                                    <span className="text-xs font-semibold text-muted-foreground block mb-1.5">Preferred course groups:</span>
+                                    {visiblePreferences.data.preferences.preferredGroups?.length ? (
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {visiblePreferences.data.preferences.preferredGroups.map((group) => {
+                                                const details = visiblePreferences.data.availableGroups?.find((item) =>
+                                                    item.courseOfferingId === String(group.courseOfferingId)
+                                                    && item.groupNumber === group.groupNumber);
+                                                return (
+                                                    <Badge key={`${group.courseOfferingId}-${group.groupNumber}`} variant="secondary" className="text-xs font-mono">
+                                                        {details?.courseCode ?? 'Course'} · Grp {group.groupNumber}
+                                                    </Badge>
+                                                );
+                                            })}
+                                        </div>
+                                    ) : <span className="text-xs text-muted-foreground">None</span>}
+                                </div>
+
+                                <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+                                    <Info className="size-4 shrink-0 mt-0.5 text-muted-foreground/70" />
+                                    <p>Preferences are guidance only. They do not override mandatory courses, prerequisites, offerings, capacity, conflicts or credit-hour limits.</p>
+                                </div>
                             </>
                         )}
-                    </section>
+                    </Card>
 
-                    <section className="space-y-3 rounded-xl border border-border bg-card p-5">
-                        <h2 className="text-xl font-semibold">Mandatory-course candidates</h2>
-                        {visibleMandatory.status === 'loading' && <p role="status">Loading candidates…</p>}
-                        {visibleMandatory.status === 'error' && <p role="alert" className="text-destructive">{visibleMandatory.error}</p>}
-                        {visibleMandatory.status === 'success' && !visibleMandatory.data.courses.length && <p className="text-sm text-muted-foreground">There are no failed or unattended courses that remain mandatory after approved removals.</p>}
-                        {visibleMandatory.status === 'success' && visibleMandatory.data.courses.length > 0 && (
-                            <ul className="space-y-3">
+                    <Card className="p-5 space-y-4">
+                        <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                            <div className="flex items-center gap-2">
+                                <BookOpen className="size-4 text-primary" />
+                                <h2 className="text-base font-semibold">Mandatory-Course Candidates</h2>
+                            </div>
+                            {visibleMandatory.status === 'success' && (
+                                <Badge variant="outline" className="text-xs">
+                                    {visibleMandatory.data?.courses?.length ?? 0} {visibleMandatory.data?.courses?.length === 1 ? 'Course' : 'Courses'}
+                                </Badge>
+                            )}
+                        </div>
+                        {visibleMandatory.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading candidates…</p>}
+                        {visibleMandatory.status === 'error' && <p role="alert" className="text-sm text-destructive">{visibleMandatory.error}</p>}
+                        {visibleMandatory.status === 'success' && !visibleMandatory.data?.courses?.length && (
+                            <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
+                                <CheckCircle2 className="size-8 mx-auto text-emerald-500 mb-2 opacity-80" />
+                                <p className="text-xs text-muted-foreground">There are no failed or unattended courses that remain mandatory after approved removals.</p>
+                            </div>
+                        )}
+                        {visibleMandatory.status === 'success' && visibleMandatory.data?.courses?.length > 0 && (
+                            <ul className="space-y-2.5">
                                 {visibleMandatory.data.courses.map((course) => (
-                                    <li key={course.courseId} className="rounded-md border border-border p-3">
-                                        <p className="font-medium">{course.courseCode} · {course.name}</p>
-                                        <p className="text-sm text-muted-foreground">{course.creditHours} credit hours</p>
-                                        <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                                            {course.attempts.map((attempt, index) => <li key={`${attempt.academicTermId}-${attempt.attemptType}-${index}`}>{attempt.status} · {attempt.attemptType.replaceAll('_', ' ')} · term {attempt.academicTermId}</li>)}
-                                        </ul>
+                                    <li key={course.courseId} className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-2">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div>
+                                                <p className="font-semibold text-sm text-foreground">{course.courseCode} · {course.name}</p>
+                                                <p className="text-xs text-muted-foreground">{course.creditHours} credit hours</p>
+                                            </div>
+                                            <Badge variant="destructive" className="text-[11px] font-semibold">
+                                                Mandatory Retake
+                                            </Badge>
+                                        </div>
+                                        {course.attempts && course.attempts.length > 0 && (
+                                            <div className="border-t border-border/40 pt-2">
+                                                <span className="text-[11px] font-semibold text-muted-foreground block mb-1">Previous Attempts:</span>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {course.attempts.map((attempt, index) => (
+                                                        <Badge key={`${attempt.academicTermId}-${attempt.attemptType}-${index}`} variant="outline" className="text-[11px] font-mono bg-background">
+                                                            {attempt.status} · {attempt.attemptType.replaceAll('_', ' ')}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </li>
                                 ))}
                             </ul>
                         )}
-                    </section>
+                    </Card>
                 </div>
             )}
             {[visibleSchedule.status, visiblePreferences.status, visibleMandatory.status].includes('error') && (
-                <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}>
-                    Reload this student’s scheduling data
-                </Button>
+                <div className="pt-2">
+                    <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}>
+                        Reload this student’s scheduling data
+                    </Button>
+                </div>
             )}
         </main>
     );

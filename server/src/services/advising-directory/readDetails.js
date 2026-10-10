@@ -27,6 +27,7 @@ export async function readDirectoryOptions() {
         for (const id of assigned.filter(Boolean)) {
             if (!advisors.some((advisor) => advisor.value === String(id))) advisors.push({ value: String(id), label: 'Advisor information unavailable', accountStatus: null, advisorMembershipActive: false });
         }
+        advisors.sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
         const options = (values) => values.map((value) => ({ value: value.toLowerCase(), label: value.toLowerCase().replaceAll('_', ' ') }));
         const pendingRequestTypes = [
             { value: 'any', label: 'Any pending request' },

@@ -74,7 +74,10 @@ export function AdvisingDirectoryControls({ state, dispatch, options = {} }) {
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     {filterFields.map(([name, label]) => {
-                        const choices = options[name];
+                        const rawChoices = options[name];
+                        const choices = name === 'advisorId' && rawChoices
+                            ? [...rawChoices].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+                            : rawChoices;
                         const selected = state.criteria[name];
                         const missingSelection = selected && !choices?.some((choice) => choice.value === selected);
                         return (

@@ -85,6 +85,7 @@ router.patch(
   requireFeatureActors("coordinator"),
   validateRequest(assignStandardScheduleSchema),
   assignStandardScheduleController,
+);
 // Req 58: staff view; Req 57: student view and update
 router.get(
   "/:studentId/scheduling-preferences",

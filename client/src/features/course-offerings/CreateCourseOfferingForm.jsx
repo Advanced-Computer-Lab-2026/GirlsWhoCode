@@ -1,3 +1,4 @@
+import { CheckCircle2, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -44,33 +45,36 @@ export function CreateCourseOfferingForm() {
     <form onSubmit={submit} aria-busy={pending}>
       <fieldset disabled={pending} className="space-y-6">
         <legend className="sr-only">New course offering</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <section aria-label="Course and term" className="space-y-4 rounded-lg border border-border bg-card p-4">
+          <h2 className="text-lg font-semibold">Course and academic term</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
           <OfferingField label="Catalogue Course ID" field="body.courseId" error={error}>{(props) =>
             <input {...props} required pattern="[a-fA-F0-9]{24}" value={courseId} onChange={(event) => setCourseId(event.target.value)} />}</OfferingField>
           <OfferingField label="Academic Term ID" field="body.termId" error={error}>{(props) =>
             <input {...props} required pattern="[a-fA-F0-9]{24}" value={termId} onChange={(event) => setTermId(event.target.value)} />}</OfferingField>
-        </div>
+          </div>
+        </section>
 
         <label className="flex items-center gap-2"><input name="isPublished" type="checkbox" checked={isPublished} onChange={(event) => setIsPublished(event.target.checked)} /> Published on creation</label>
         <EligibleGroupsFields groups={groups} setGroups={setGroups} error={error} />
         <section aria-label="Teaching slots" className="space-y-3">
           <h2 className="text-xl font-semibold">Teaching slots</h2>
-          {slots.map((slot, index) => <fieldset key={slot.key} className="space-y-3 rounded border border-border p-4">
-            <legend>Slot {index + 1}</legend>
+          {slots.map((slot, index) => <fieldset key={slot.key} className="space-y-4 rounded-lg border border-border bg-card p-4">
+            <legend className="px-2 text-sm font-semibold">Slot {index + 1}</legend>
             <SlotFields slot={slot} prefix={`body.slots.${index}`} error={error} onChange={(field, value) =>
               setSlots((items) => items.map((item) => item.key === slot.key ? { ...item, [field]: value } : item))} />
             <p className="text-sm text-muted-foreground">Assigned-student count starts at 0 on the server. Remaining capacity is calculated after creation.</p>
-            <Button type="button" variant="outline" disabled={slots.length <= 1} onClick={() => setSlots((items) => items.filter((item) => item.key !== slot.key))}>Remove unsaved slot {index + 1}</Button>
+            <Button type="button" variant="outline" disabled={slots.length <= 1} onClick={() => setSlots((items) => items.filter((item) => item.key !== slot.key))}><Trash2 className="size-4" aria-hidden="true" />Remove unsaved slot {index + 1}</Button>
           </fieldset>)}
-          <Button type="button" variant="outline" onClick={() => setSlots((items) => [...items, newSlot()])}>Add lecture/tutorial/lab slot</Button>
+          <Button type="button" variant="outline" onClick={() => setSlots((items) => [...items, newSlot()])}><Plus className="size-4" aria-hidden="true" />Add lecture/tutorial/lab slot</Button>
         </section>
-        <Button type="submit">{pending ? 'Creating…' : 'Create offering'}</Button>
+        <Button type="submit">{pending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{pending ? 'Creating…' : 'Create offering'}</Button>
       </fieldset>
     </form>
     {pending && <p role="status">Creating course offering…</p>}
     <OfferingError error={error} />
     {result && <section className="space-y-3">
-      <p role="status">Course offering created successfully.</p>
+      <p role="status" className="flex items-center gap-2 rounded-lg border border-border bg-muted p-3 text-sm"><CheckCircle2 className="size-4" aria-hidden="true" />Course offering created successfully.</p>
       <CourseOfferingDetails offering={result} />
       <Link className={LINK_CLASS} to={`/admin/course-offerings/view?${new URLSearchParams({ termId: result.academicTermId, offeringId: result._id })}`}>View this offering in its academic term</Link>
     </section>}

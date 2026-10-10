@@ -1,10 +1,10 @@
-
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import {
   UserPlus,
   UserMinus,
   UserRoundCog,
+  CircleUserRound,
 } from 'lucide-react';
 
 export function AdvisorNavigation() {
@@ -12,53 +12,52 @@ export function AdvisorNavigation() {
   const isCoordinator = user?.role === 'COORDINATOR';
 
   const getLinkClassName = ({ isActive }) =>
-    `inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
+    `inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
       isActive
-        ? 'bg-primary text-primary-foreground'
-        : 'border border-border bg-background text-foreground hover:bg-accent'
+        ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
+        : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
     }`;
 
   return (
     <nav
-      className="mt-6 flex flex-wrap items-center justify-between gap-3"
-      aria-label="Advisor navigation"
+      className="flex flex-wrap items-center gap-2 border-b border-border pb-4"
+      aria-label="Advisor management navigation"
     >
-      <div className="flex flex-wrap gap-3">
-        {isCoordinator && (
-          <>
-            <NavLink
-              to="/coordinator/advisors/add"
-              className={getLinkClassName}
-            >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              Add Advisor
-            </NavLink>
+      {isCoordinator && (
+        <>
+          <NavLink
+            to="/coordinator/advisors/add"
+            className={getLinkClassName}
+          >
+            <UserPlus className="size-4 shrink-0" aria-hidden="true" />
+            Add Advisor
+          </NavLink>
 
-            <NavLink
-              to="/coordinator/advisors/remove"
-              className={getLinkClassName}
-            >
-              <UserMinus className="h-4 w-4" aria-hidden="true" />
-              Remove Advisor
-            </NavLink>
+          <NavLink
+            to="/coordinator/advisors/remove"
+            className={getLinkClassName}
+          >
+            <UserMinus className="size-4 shrink-0" aria-hidden="true" />
+            Remove Advisor
+          </NavLink>
 
-            <NavLink
-              to="/coordinator/advisors/assign"
-              className={getLinkClassName}
-            >
-              <UserRoundCog className="h-4 w-4" aria-hidden="true" />
-              Assign / Reassign Advisor
-            </NavLink>
-          </>
-        )}
+          <NavLink
+            to="/coordinator/advisors/assign"
+            className={getLinkClassName}
+          >
+            <UserRoundCog className="size-4 shrink-0" aria-hidden="true" />
+            Assign / Reassign Advisor
+          </NavLink>
+        </>
+      )}
 
-        <NavLink
-          to="/profile"
-          className={getLinkClassName}
-        >
-          My Profile
-        </NavLink>
-      </div>
+      <NavLink
+        to="/profile"
+        className={getLinkClassName}
+      >
+        <CircleUserRound className="size-4 shrink-0" aria-hidden="true" />
+        My Profile
+      </NavLink>
     </nav>
   );
 }

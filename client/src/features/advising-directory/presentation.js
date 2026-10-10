@@ -8,14 +8,23 @@ export function displayAdvisor(student) {
 }
 
 export function toSentenceCase(value) {
-    if (!value) return 'Not available';
+    if (!value || value === 'none' || value === 'null') return 'Not available';
     const text = String(value).trim().toLowerCase().replaceAll('_', ' ');
     const formatted = text.charAt(0).toUpperCase() + text.slice(1);
-    return formatted.replace(/\bcs\b/g, 'CS').replace(/\bdmet\b/g, 'DMET');
+    return formatted.replace(/\bcs\b/g, 'CS').replace(/\bdmet\b/g, 'DMET').replace(/\bgpa\b/g, 'GPA');
 }
 
 export function displayStatus(value) {
+    if (!value) return 'Not available';
     return toSentenceCase(value);
+}
+
+export function displayBlockingStep(value) {
+    if (!value || value === 'none' || value === 'null') return '—';
+    return String(value)
+        .split(/[_\s]+/)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+        .join(' ');
 }
 
 export function displayUpdatedAt(value) {

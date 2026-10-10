@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { displayAdvisor, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
+import { displayAdvisor, displayBlockingStep, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
 export function AdvisingStudentSummary({
@@ -13,8 +14,9 @@ export function AdvisingStudentSummary({
     return (
         <section className="space-y-6" aria-label="Advising-student details">
             <div>
-                <Button type="button" variant="outline" size="sm" onClick={onBack} disabled={!onBack}>
-                    ← Back to student roster
+                <Button type="button" variant="outline" size="sm" onClick={onBack} disabled={!onBack} className="h-8 gap-1.5 text-xs font-medium">
+                    <ArrowLeft className="size-3.5" />
+                    Back to student roster
                 </Button>
             </div>
 
@@ -109,11 +111,13 @@ export function AdvisingStudentSummary({
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Blocking Hold / Step</dt>
-                                    <dd className="font-medium text-foreground">
-                                        {student.blockingStep === null ? (
-                                            <span className="text-muted-foreground">None</span>
+                                    <dd className="font-medium text-foreground mt-0.5">
+                                        {student.blockingStep === null || !student.blockingStep || student.blockingStep === 'none' ? (
+                                            <span className="text-muted-foreground">—</span>
                                         ) : (
-                                            <span className="text-destructive font-semibold">{displayValue(student.blockingStep)}</span>
+                                            <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                                                {displayBlockingStep(student.blockingStep)}
+                                            </span>
                                         )}
                                     </dd>
                                 </div>
@@ -137,9 +141,10 @@ export function AdvisingStudentSummary({
                             <div>
                                 <Link
                                     to={`/advisor/students/${encodeURIComponent(student.id)}/academic-records`}
-                                    className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
                                 >
-                                    View Academic Records & Transcript →
+                                    View Academic Records & Transcript
+                                    <ArrowRight className="size-4" />
                                 </Link>
                             </div>
                         </div>
@@ -154,9 +159,10 @@ export function AdvisingStudentSummary({
                             <div>
                                 <Link
                                     to={`/advisor/students/${encodeURIComponent(student.id)}/scheduling-review`}
-                                    className="inline-flex items-center justify-center rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-all whitespace-nowrap"
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-all whitespace-nowrap"
                                 >
-                                    Open Schedule & Preferences Review →
+                                    Open Schedule & Preferences Review
+                                    <ArrowRight className="size-4" />
                                 </Link>
                             </div>
                         </div>

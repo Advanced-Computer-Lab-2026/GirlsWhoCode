@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Search, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toSentenceCase } from './presentation.js';
 
@@ -9,7 +10,7 @@ const filterFields = [
     ['workflowStatus', 'Schedule Status'],
     ['pendingRequestType', 'Pending Request'],
 ];
-const controlClass = 'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+const controlClass = 'w-full h-9 rounded-md border border-border bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 
 export function AdvisingDirectoryControls({ state, dispatch, options = {} }) {
     const id = useId();
@@ -32,22 +33,24 @@ export function AdvisingDirectoryControls({ state, dispatch, options = {} }) {
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="relative flex-1 min-w-64">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                         <input
                             id={`${id}-search`}
                             type="search"
                             maxLength={200}
                             placeholder="Enter student ID (e.g. 64-10001), full name, or GUC email…"
                             value={state.searchInput}
-                            className={`${controlClass} pl-3`}
+                            className={`${controlClass} pl-9`}
                             aria-describedby={`${id}-search-help`}
                             onChange={(event) => dispatch({ type: 'searchEdited', value: event.target.value })}
                         />
                     </div>
-                    <Button type="submit">Search</Button>
+                    <Button type="submit" className="h-9 text-xs">Search</Button>
                     {(state.searchInput || state.criteria.search) && (
                         <Button
                             type="button"
                             variant="ghost"
+                            className="h-9 text-xs"
                             onClick={() => dispatch({ type: 'searchCleared' })}
                         >
                             Clear
@@ -63,7 +66,7 @@ export function AdvisingDirectoryControls({ state, dispatch, options = {} }) {
                         Filter By Academic Criteria
                     </legend>
                     {activeFilterCount > 0 && (
-                        <span className="rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs font-medium">
+                        <span className="rounded-md bg-primary/10 text-primary px-2 py-0.5 text-xs font-medium">
                             {activeFilterCount} active {activeFilterCount === 1 ? 'filter' : 'filters'}
                         </span>
                     )}
@@ -106,7 +109,9 @@ export function AdvisingDirectoryControls({ state, dispatch, options = {} }) {
                             variant="outline"
                             size="sm"
                             onClick={() => dispatch({ type: 'criteriaCleared' })}
+                            className="h-8 gap-1.5 text-xs font-medium"
                         >
+                            <RotateCcw className="size-3.5 text-muted-foreground" />
                             Reset all filters
                         </Button>
                     </div>

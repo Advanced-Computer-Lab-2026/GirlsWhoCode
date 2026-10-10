@@ -1,5 +1,6 @@
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { displayAdvisor, displayStatus, displayUpdatedAt, displayValue } from './presentation.js';
+import { displayAdvisor, displayBlockingStep, displayStatus, displayUpdatedAt, displayValue } from './presentation.js';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
 function StatusBadge({ status }) {
@@ -17,8 +18,19 @@ function StatusBadge({ status }) {
         colorClass = 'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30';
     }
     return (
-        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${colorClass}`}>
+        <span className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${colorClass}`}>
             {displayStatus(status)}
+        </span>
+    );
+}
+
+function BlockingStepBadge({ step }) {
+    if (!step || step === 'none' || step === 'null') {
+        return <span className="text-muted-foreground text-xs">—</span>;
+    }
+    return (
+        <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
+            {displayBlockingStep(step)}
         </span>
     );
 }
@@ -56,38 +68,37 @@ export function AdvisingDirectoryResults({
             ) : (
                 <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
                     <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
+                        <table className="w-full min-w-[1050px] text-left text-sm">
                             <caption className="sr-only">Advising students roster. Times are in Cairo.</caption>
                             <thead className="bg-muted/60 text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
                                 <tr>
-                                    {['Student ID', 'Student Name', 'GUC Email', 'Advisor', 'Schedule Status', 'Blocking Step', 'Last Cairo Update', 'Actions'].map((label) => (
-                                        <th key={label} scope="col" className="p-3.5 font-semibold">{label}</th>
-                                    ))}
+                                    <th scope="col" className="p-3.5 font-semibold whitespace-nowrap">Student ID</th>
+                                    <th scope="col" className="p-3.5 font-semibold">Student Name</th>
+                                    <th scope="col" className="p-3.5 font-semibold">GUC Email</th>
+                                    <th scope="col" className="p-3.5 font-semibold">Advisor</th>
+                                    <th scope="col" className="p-3.5 font-semibold min-w-[180px]">Schedule Status</th>
+                                    <th scope="col" className="p-3.5 font-semibold min-w-[180px]">Blocking Step</th>
+                                    <th scope="col" className="p-3.5 font-semibold min-w-[160px]">Last Cairo Update</th>
+                                    <th scope="col" className="p-3.5 font-semibold whitespace-nowrap text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
                                 {students.map((student) => (
                                     <tr key={student.id} className="hover:bg-muted/30 transition-colors">
-                                        <th scope="row" className="p-3.5 font-mono font-medium text-primary">
+                                        <th scope="row" className="p-3.5 font-mono text-xs font-semibold text-primary">
                                             {displayValue(student.studentNumber)}
                                         </th>
-                                        <td className="p-3.5 font-medium text-foreground">{displayValue(student.fullName)}</td>
+                                        <td className="p-3.5 text-sm font-medium text-foreground">{displayValue(student.fullName)}</td>
                                         <td className="p-3.5 text-xs text-muted-foreground font-mono">{displayValue(student.gucEmail)}</td>
-                                        <td className="p-3.5 text-foreground">{displayAdvisor(student)}</td>
+                                        <td className="p-3.5 text-sm text-foreground">{displayAdvisor(student)}</td>
                                         <td className="p-3.5">
                                             <StatusBadge status={student.workflowStatus} />
                                         </td>
                                         <td className="p-3.5">
-                                            {student.blockingStep === null ? (
-                                                <span className="text-xs text-muted-foreground">None</span>
-                                            ) : (
-                                                <span className="rounded-md bg-destructive/10 text-destructive border border-destructive/20 px-2 py-0.5 text-xs font-medium">
-                                                    {displayValue(student.blockingStep)}
-                                                </span>
-                                            )}
+                                            <BlockingStepBadge step={student.blockingStep} />
                                         </td>
-                                        <td className="p-3.5 text-xs text-muted-foreground">{displayUpdatedAt(student.workflowLastUpdatedAt)}</td>
-                                        <td className="p-3.5">
+                                        <td className="p-3.5 text-xs text-muted-foreground whitespace-nowrap">{displayUpdatedAt(student.workflowLastUpdatedAt)}</td>
+                                        <td className="p-3.5 text-right">
                                             <Button
                                                 type="button"
                                                 variant="outline"
@@ -95,9 +106,10 @@ export function AdvisingDirectoryResults({
                                                 disabled={!onSelectStudent}
                                                 onClick={() => onSelectStudent(student.id)}
                                                 aria-label={`View details for ${student.fullName || student.studentNumber}`}
-                                                className="text-xs"
+                                                className="h-8 gap-1.5 text-xs font-medium"
                                             >
-                                                View Details →
+                                                View Details
+                                                <ArrowRight className="size-3.5 text-muted-foreground" />
                                             </Button>
                                         </td>
                                     </tr>
@@ -118,7 +130,9 @@ export function AdvisingDirectoryResults({
                                     size="sm"
                                     disabled={meta.page <= 1 || !onPageChange}
                                     onClick={() => onPageChange(meta.page - 1)}
+                                    className="h-8 gap-1 text-xs"
                                 >
+                                    <ChevronLeft className="size-3.5" />
                                     Previous
                                 </Button>
                                 <Button
@@ -127,8 +141,10 @@ export function AdvisingDirectoryResults({
                                     size="sm"
                                     disabled={meta.page >= meta.totalPages || !onPageChange}
                                     onClick={() => onPageChange(meta.page + 1)}
+                                    className="h-8 gap-1 text-xs"
                                 >
                                     Next
+                                    <ChevronRight className="size-3.5" />
                                 </Button>
                             </nav>
                         </div>

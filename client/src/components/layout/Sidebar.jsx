@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -8,20 +8,29 @@ import LogoutConfirmationDialog from './LogoutConfirmationDialog.jsx';
 
 function SidebarLink({ item, collapsed }) {
     const Icon = item.icon;
+    const location = useLocation();
+
+    const isMatch = item.matchPrefix
+        ? location.pathname.startsWith(item.matchPrefix)
+        : item.to === '/'
+          ? location.pathname === '/'
+          : location.pathname.startsWith(item.to);
 
     return (
         <NavLink
             to={item.to}
-            className={({ isActive }) =>
-                [
+            className={({ isActive: navLinkActive }) => {
+                const isActive = item.matchPrefix ? isMatch : navLinkActive || isMatch;
+
+                return [
                     'flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
                     'hover:bg-muted hover:text-foreground',
                     isActive
                         ? 'bg-muted text-foreground'
                         : 'text-muted-foreground',
                     collapsed ? 'justify-center' : 'gap-3',
-                ].join(' ')
-            }
+                ].join(' ');
+            }}
             title={collapsed ? item.label : undefined}
         >
             <Icon className="h-5 w-5 shrink-0" />
@@ -99,19 +108,12 @@ export default function Sidebar({
                     />
                 ))}
             </nav>
-            <div className="mt-2 p-3">
-                {isExpanded ? (
-                    <LogoutConfirmationDialog
-                        onLogout={onLogout}
-                    />
-                ) : (
-                    <div className="flex justify-center">
-                        <LogoutConfirmationDialog
-                            onLogout={onLogout}
-                            iconOnly
-                        />
-                    </div>
-                )}
+
+            <div className="mt-auto border-t border-border p-3">
+                <LogoutConfirmationDialog
+                    collapsed={!isExpanded}
+                    onConfirm={onLogout}
+                />
             </div>
         </aside>
     );

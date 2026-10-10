@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 
 import {
     BrowserRouter,
+    Navigate,
     Route,
     Routes,
 } from 'react-router-dom';
@@ -332,6 +333,16 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route
+                                    path="/coordinator/advisors"
+                                    element={
+                                        <Navigate
+                                            to="/coordinator/advisors/add"
+                                            replace
+                                        />
+                                    }
+                                />
+
                                 <Route
                                     path="/coordinator/advisors/add"
                                     element={<AddAdvisorPage />}

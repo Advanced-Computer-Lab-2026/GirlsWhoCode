@@ -75,17 +75,8 @@ export const navigationByRole = {
         },
         {
             to: '/coordinator/advisors/add',
-            label: 'Add Advisor',
-            icon: UserRoundCog,
-        },
-        {
-            to: '/coordinator/advisors/remove',
-            label: 'Remove Advisor',
-            icon: UserRoundCog,
-        },
-        {
-            to: '/coordinator/advisors/assign',
-            label: 'Assign Advisor',
+            matchPrefix: '/coordinator/advisors',
+            label: 'Advisor Management',
             icon: UserRoundCog,
         },
         {

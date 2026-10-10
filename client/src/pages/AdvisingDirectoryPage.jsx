@@ -1,16 +1,21 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AdvisingDirectory } from '../features/advising-directory/AdvisingDirectory.jsx';
+import { useState, lazy, Suspense } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { createDirectoryState, directoryReducer } from '../features/advising-directory/directoryState.js';
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
 import {
     listAdvisingStudents,
     getAdvisingStudent,
     getAdvisingDirectoryOptions,
-
     toDirectoryView,
 } from '../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
+import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+
+const AdvisingDirectory = lazy(() =>
+    import('../features/advising-directory/AdvisingDirectory.jsx').then((module) => ({
+        default: module.AdvisingDirectory,
+    }))
+);
 
 const loadList = (key, signal) => listAdvisingStudents(JSON.parse(key), { signal });
 const loadDetails = (key, signal) => getAdvisingStudent(key, { signal });
@@ -58,23 +63,15 @@ export function AdvisingDirectoryPage() {
     const refresh = () => setRetry((value) => value + 1);
 
     return (
-        <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8 text-foreground">
-            {/* ── Top Bar ── */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4 text-sm">
-                <Link to="/login" className="text-muted-foreground hover:underline">
-                    Back to sign in
-                </Link>
-                <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
-                    German University in Cairo · Faculty of Media Engineering & Technology
-                </div>
-            </div>
-
-            {/* ── Page Title Banner ── */}
+        <div className="space-y-6">
+            {/* ── Page Header ── */}
             {!studentId && (
                 <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight">Academic Advising Directory</h1>
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+                        Advising Students
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        Official advising roster — Search, filter, and review student progress, workflow statuses, and pending advising requests.
+                        Search, filter, and review academic advising student records and progress.
                     </p>
                 </div>
             )}
@@ -82,44 +79,48 @@ export function AdvisingDirectoryPage() {
             {authError ? (
                 <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
                     <h2 className="text-lg font-semibold text-destructive">
-                        {authError.response.status === 401 ? 'Please sign in' : 'Advisor access required'}
+                        {authError.response?.status === 401 ? 'Please sign in' : 'Advisor access required'}
                     </h2>
-                    <p className="text-sm">{authError.response.data?.error?.message || 'This account cannot access the advising directory.'}</p>
+                    <p className="text-sm text-muted-foreground">
+                        {authError.response?.data?.error?.message || 'This account cannot access the advising directory.'}
+                    </p>
                     <Button type="button" onClick={refresh}>Check access again</Button>
                 </div>
             ) : (
                 <>
                     {!studentId && options.status === 'error' && (
-                        <div role="alert">
-                            <p>Filter options could not be loaded.</p>
-                            <Button type="button" onClick={refresh}>Retry</Button>
+                        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 space-y-2">
+                            <p className="text-sm font-medium text-destructive">Filter options could not be loaded.</p>
+                            <Button type="button" size="sm" variant="outline" onClick={refresh}>Retry</Button>
                         </div>
                     )}
-                    <AdvisingDirectory
-                        state={state}
-                        dispatch={dispatch}
-                        options={options.status === 'success' ? {
-                            advisorId: options.value.data.advisors,
-                            major: options.value.data.majors,
-                            advisingReason: options.value.data.advisingReasons,
-                            workflowStatus: options.value.data.scheduleStatuses,
-                            pendingRequestType: options.value.data.pendingRequestTypes,
-                        } : {}}
-                        results={{
-                            status: list.status,
-                            students: list.value?.data.map(toDirectoryView) ?? [],
-                            meta: list.value?.meta,
-                        }}
-                        details={{
-                            status: detail.status,
-                            studentId,
-                            student: detail.value ? toDirectoryView(detail.value.data) : null,
-                        }}
-                        onRetryList={refresh}
-                        onRetryDetails={refresh}
-                    />
+                    <Suspense fallback={<PageLoadingFallback />}>
+                        <AdvisingDirectory
+                            state={state}
+                            dispatch={dispatch}
+                            options={options.status === 'success' ? {
+                                advisorId: options.value.data.advisors,
+                                major: options.value.data.majors,
+                                advisingReason: options.value.data.advisingReasons,
+                                workflowStatus: options.value.data.scheduleStatuses,
+                                pendingRequestType: options.value.data.pendingRequestTypes,
+                            } : {}}
+                            results={{
+                                status: list.status,
+                                students: list.value?.data.map(toDirectoryView) ?? [],
+                                meta: list.value?.meta,
+                            }}
+                            details={{
+                                status: detail.status,
+                                studentId,
+                                student: detail.value ? toDirectoryView(detail.value.data) : null,
+                            }}
+                            onRetryList={refresh}
+                            onRetryDetails={refresh}
+                        />
+                    </Suspense>
                 </>
             )}
-        </main>
+        </div>
     );
 }

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { displayAdvisor, displayStatus, displayUpdatedAt, displayValue } from './presentation.js';
+import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
 function StatusBadge({ status }) {
     const s = String(status || '').toLowerCase();
@@ -16,7 +17,7 @@ function StatusBadge({ status }) {
         colorClass = 'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30';
     }
     return (
-        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${colorClass}`}>
+        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${colorClass}`}>
             {displayStatus(status)}
         </span>
     );
@@ -31,7 +32,11 @@ export function AdvisingDirectoryResults({
     onSelectStudent,
     onPageChange,
 }) {
-    if (loading) return <div className="rounded-xl border border-border bg-card p-12 text-center text-sm text-muted-foreground">Loading advising students directory…</div>;
+    if (loading) return (
+        <div className="rounded-xl border border-border bg-card p-12">
+            <PageLoadingFallback />
+        </div>
+    );
     if (error) return (
         <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
             <p className="text-sm font-medium text-destructive">Unable to load advising students.</p>

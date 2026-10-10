@@ -7,8 +7,15 @@ export function displayAdvisor(student) {
     return displayValue(student.advisorName);
 }
 
+export function toSentenceCase(value) {
+    if (!value) return 'Not available';
+    const text = String(value).trim().toLowerCase().replaceAll('_', ' ');
+    const formatted = text.charAt(0).toUpperCase() + text.slice(1);
+    return formatted.replace(/\bcs\b/g, 'CS').replace(/\bdmet\b/g, 'DMET');
+}
+
 export function displayStatus(value) {
-    return value ? value.toLowerCase().replaceAll('_', ' ') : 'Not available';
+    return toSentenceCase(value);
 }
 
 export function displayUpdatedAt(value) {

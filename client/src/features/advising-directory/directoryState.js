@@ -3,7 +3,7 @@ const filterNames = ['advisorId', 'major', 'advisingReason', 'workflowStatus', '
 export function createDirectoryState() {
     return {
         searchInput: '',
-        criteria: { search: '', advisorId: '', major: '', advisingReason: '', workflowStatus: '', pendingRequestType: '', page: 1, pageSize: 20 },
+        criteria: { search: '', advisorId: '', major: '', advisingReason: '', workflowStatus: '', pendingRequestType: '', page: 1, pageSize: 10 },
         selectedStudentId: null,
     };
 }

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
+import { toSentenceCase } from './presentation.js';
 
 const filterFields = [
     ['advisorId', 'Academic Advisor'],
@@ -86,10 +87,10 @@ export function AdvisingDirectoryControls({ state, dispatch, options = {} }) {
                                     onChange={(event) => dispatch({ type: 'filterChanged', name, value: event.target.value })}
                                 >
                                     <option value="">All</option>
-                                    {missingSelection && <option value={selected}>{selected} (unavailable)</option>}
+                                    {missingSelection && <option value={selected}>{toSentenceCase(selected)} (unavailable)</option>}
                                     {choices?.map((choice) => (
                                         <option key={choice.value} value={choice.value}>
-                                            {choice.label}
+                                            {['advisorId', 'major'].includes(name) ? choice.label : toSentenceCase(choice.label)}
                                         </option>
                                     ))}
                                 </select>

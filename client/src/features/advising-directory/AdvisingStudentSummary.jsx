@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { displayAdvisor, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
+import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
 export function AdvisingStudentSummary({
     student,
@@ -18,8 +19,8 @@ export function AdvisingStudentSummary({
             </div>
 
             {loading ? (
-                <div className="rounded-xl border border-border bg-card p-12 text-center text-sm text-muted-foreground">
-                    Loading student advising profile…
+                <div className="rounded-xl border border-border bg-card p-12">
+                    <PageLoadingFallback />
                 </div>
             ) : error ? (
                 <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
@@ -77,13 +78,13 @@ export function AdvisingStudentSummary({
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Academic Standing</dt>
-                                    <dd className="font-semibold text-emerald-600 dark:text-emerald-400 capitalize">
+                                    <dd className="font-semibold text-emerald-600 dark:text-emerald-400">
                                         {displayStatus(student.academicStanding)}
                                     </dd>
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Enrollment Status</dt>
-                                    <dd className="font-medium text-foreground capitalize">{displayStatus(student.enrollmentStatus)}</dd>
+                                    <dd className="font-medium text-foreground">{displayStatus(student.enrollmentStatus)}</dd>
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Assigned Advisor</dt>
@@ -100,11 +101,11 @@ export function AdvisingStudentSummary({
                             <dl className="grid grid-cols-2 gap-4 text-sm">
                                 <div className="col-span-2">
                                     <dt className="text-xs text-muted-foreground">Advising Reason</dt>
-                                    <dd className="font-semibold text-foreground capitalize">{displayStatus(student.advisingReason)}</dd>
+                                    <dd className="font-semibold text-foreground">{displayStatus(student.advisingReason)}</dd>
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Schedule Workflow Status</dt>
-                                    <dd className="font-semibold text-primary capitalize">{displayStatus(student.workflowStatus)}</dd>
+                                    <dd className="font-semibold text-primary">{displayStatus(student.workflowStatus)}</dd>
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Blocking Hold / Step</dt>

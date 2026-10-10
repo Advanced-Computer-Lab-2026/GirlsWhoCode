@@ -1,7 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, lazy, Suspense } from 'react';
 import { AdvisingDirectoryControls } from './AdvisingDirectoryControls.jsx';
 import { AdvisingDirectoryResults } from './AdvisingDirectoryResults.jsx';
-import { AdvisingStudentSummary } from './AdvisingStudentSummary.jsx';
+import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+
+const AdvisingStudentSummary = lazy(() =>
+    import('./AdvisingStudentSummary.jsx').then((module) => ({
+        default: module.AdvisingStudentSummary,
+    }))
+);
 
 // The page owns resource hooks and passes data down as props.
 // No network calls live here.
@@ -25,28 +31,30 @@ export function AdvisingDirectory({
 
     return (
         <section className="space-y-6">
-            <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold focus-visible:outline-ring">
-                {state.selectedStudentId ? 'Advising student' : 'Advising students'}
-            </h1>
+            <h2 ref={heading} tabIndex={-1} className="sr-only">
+                {state.selectedStudentId ? 'Advising student details' : 'Advising students roster'}
+            </h2>
             {state.selectedStudentId ? (
-                <AdvisingStudentSummary
-                    student={
-                        matchingDetails &&
-                        details.status === 'success' &&
-                        details.student?.id === state.selectedStudentId
-                            ? details.student
-                            : null
-                    }
-                    loading={matchingDetails && details.status === 'loading'}
-                    error={matchingDetails && details.status === 'error'}
-                    onRetry={onRetryDetails}
-                    onBack={() => dispatch({ type: 'returnedToDirectory' })}
-                />
+                <Suspense fallback={<PageLoadingFallback />}>
+                    <AdvisingStudentSummary
+                        student={
+                            matchingDetails &&
+                            details.status === 'success' &&
+                            details.student?.id === state.selectedStudentId
+                                ? details.student
+                                : null
+                        }
+                        loading={matchingDetails && details.status === 'loading'}
+                        error={matchingDetails && details.status === 'error'}
+                        onRetry={onRetryDetails}
+                        onBack={() => dispatch({ type: 'returnedToDirectory' })}
+                    />
+                </Suspense>
             ) : (
                 <>
                     <AdvisingDirectoryControls state={state} dispatch={dispatch} options={options} />
                     {!results || results.status === 'idle' ? (
-                        <p role="status">Search results are not available yet.</p>
+                        <p role="status" className="text-sm text-muted-foreground">Search results are not available yet.</p>
                     ) : (
                         <AdvisingDirectoryResults
                             students={results.status === 'success' ? results.students : []}

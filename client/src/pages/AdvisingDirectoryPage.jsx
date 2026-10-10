@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AdvisingDirectory } from '../features/advising-directory/AdvisingDirectory.jsx';
 import { createDirectoryState, directoryReducer } from '../features/advising-directory/directoryState.js';
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
@@ -58,16 +58,7 @@ export function AdvisingDirectoryPage() {
     const refresh = () => setRetry((value) => value + 1);
 
     return (
-        <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8 text-foreground">
-            {/* ── Top Bar ── */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4 text-sm">
-                <Link to="/login" className="text-muted-foreground hover:underline">
-                    Back to sign in
-                </Link>
-                <div className="text-xs font-semibold tracking-wider uppercase text-muted-foreground">
-                    German University in Cairo · Faculty of Media Engineering & Technology
-                </div>
-            </div>
+        <main className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6">            
 
             {/* ── Page Title Banner ── */}
             {!studentId && (

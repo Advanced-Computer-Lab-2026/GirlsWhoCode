@@ -1,205 +1,143 @@
-import { useEffect, useState } from 'react';
-
+import { useEffect, useState, lazy, Suspense } from 'react';
+import { WalletCards, AlertCircle, RotateCcw } from 'lucide-react';
 import { getMyWallet } from '../api/wallets.js';
 import { Button } from '../components/ui/button.jsx';
+import { Card, CardContent } from '../components/ui/card.jsx';
+import { Badge } from '../components/ui/badge.jsx';
+import PageLoadingFallback from '../components/shared/PageLoadingFallback.jsx';
+
+const WalletTransactionsTable = lazy(() =>
+  import('../components/Wallet/WalletTransactionsTable.jsx').then((module) => ({
+    default: module.WalletTransactionsTable,
+  }))
+);
 
 const formatMoney = (amount) =>
   new Intl.NumberFormat('en-EG', {
     style: 'currency',
     currency: 'EGP',
     minimumFractionDigits: 2,
-  }).format(amount);
-
-const formatDate = (value) =>
-  new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Africa/Cairo',
-  }).format(new Date(value));
+  }).format(amount ?? 0);
 
 export function StudentWalletPage() {
   const [page, setPage] = useState(1);
-const [wallet, setWallet] = useState(null);
-const [loadedPage, setLoadedPage] = useState(null);
-const [error, setError] = useState('');
+  const [wallet, setWallet] = useState(null);
+  const [loadedPage, setLoadedPage] = useState(null);
+  const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
-const loading = loadedPage !== page;
+  const loading = loadedPage !== page;
 
-  
-useEffect(() => {
-  const controller = new AbortController();
+  useEffect(() => {
+    const controller = new AbortController();
 
-  getMyWallet({
-    page,
-    signal: controller.signal,
-  })
-    .then((response) => {
-      if (!controller.signal.aborted) {
-        setWallet(response.data);
-        setError('');
-      }
+    getMyWallet({
+      page,
+      signal: controller.signal,
     })
-    .catch((err) => {
-      if (
-        !controller.signal.aborted &&
-        err.name !== 'CanceledError'
-      ) {
-        setWallet(null);
-        setError(
-          err.response?.data?.error?.message ||
-            'Unable to load wallet.',
-        );
-      }
-    })
-    .finally(() => {
-      if (!controller.signal.aborted) {
-        setLoadedPage(page);
-      }
-    });
+      .then((response) => {
+        if (!controller.signal.aborted) {
+          setWallet(response.data);
+          setError('');
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted && err.name !== 'CanceledError') {
+          setWallet(null);
+          setError(
+            err.response?.data?.error?.message ||
+              'Unable to load your wallet information.',
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoadedPage(page);
+        }
+      });
 
-  return () => controller.abort();
-}, [page]);
-
+    return () => controller.abort();
+  }, [page, reloadKey]);
 
   return (
-    <main className="min-h-screen bg-background px-6 py-12 text-foreground">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <h1 className="text-3xl font-semibold">
-          My Wallet
-        </h1>
-
-        <p className="text-muted-foreground">
-          View your wallet balance and transaction history.
-        </p>
-
-        {loading && (
-          <p role="status">Loading wallet...</p>
-        )}
-
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && wallet && (
-          <>
-            <section className="rounded-lg border border-border p-6">
-              <p className="text-sm text-muted-foreground">
-                Available balance
-              </p>
-
-              <p className="mt-2 text-3xl font-semibold">
-                {formatMoney(wallet.balance)}
-              </p>
-            </section>
-
-            <section className="space-y-4">
-              <h2 className="text-xl font-semibold">
-                Transaction History
-              </h2>
-
-              {wallet.transactions.length === 0 ? (
-                <p className="text-muted-foreground">
-                  No wallet transactions yet.
-                </p>
-              ) : (
-                <div className="overflow-x-auto rounded-lg border border-border">
-                  <table className="w-full min-w-[760px] text-left text-sm">
-                    <thead className="border-b bg-muted/40">
-                      <tr>
-                        <th className="p-3">Date</th>
-                        <th className="p-3">Type</th>
-                        <th className="p-3">
-                          Related Request / Payment
-                        </th>
-                        <th className="p-3">Amount</th>
-                        <th className="p-3">
-                          Resulting Balance
-                        </th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {wallet.transactions.map((transaction) => (
-                        <tr
-                          key={transaction.id}
-                          className="border-b last:border-0"
-                        >
-                          <td className="p-3">
-                            {formatDate(transaction.occurredAt)}
-                          </td>
-
-                          <td className="p-3">
-                            {transaction.type === 'REFUND_CREDIT'
-                              ? 'Refund credit'
-                              : 'Payment debit'}
-                          </td>
-
-                          <td className="p-3 break-all">
-                            <span className="block">
-                              Request: {transaction.extraHoursRequestId}
-                            </span>
-
-                            {transaction.paymentReference && (
-                              <span className="block text-muted-foreground">
-                                Payment: {transaction.paymentReference}
-                              </span>
-                            )}
-                          </td>
-
-                          <td
-                            className={`p-3 font-medium ${
-                              transaction.type === 'REFUND_CREDIT'
-                                ? 'text-green-700'
-                                : 'text-destructive'
-                            }`}
-                          >
-                            {transaction.type === 'REFUND_CREDIT'
-                              ? '+'
-                              : '−'}
-                            {formatMoney(transaction.amount)}
-                          </td>
-
-                          <td className="p-3">
-                            {formatMoney(transaction.balanceAfter)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  disabled={loading || page <= 1}
-                  onClick={() => setPage((previous) => previous - 1)}
-                >
-                  Previous
-                </Button>
-
-                <span>
-                  Page {wallet.pagination.page} of{' '}
-                  {Math.max(wallet.pagination.totalPages, 1)}
-                </span>
-
-                <Button
-                  variant="outline"
-                  disabled={
-                    loading ||
-                    page >= wallet.pagination.totalPages
-                  }
-                  onClick={() => setPage((previous) => previous + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </section>
-          </>
-        )}
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary shadow-xs">
+            <WalletCards className="size-5" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              My Wallet
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Monitor your advising financial balance and course overload transaction ledger.
+            </p>
+          </div>
+        </div>
       </div>
-    </main>
+
+      {loading && !wallet && <PageLoadingFallback />}
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle className="size-5 shrink-0 text-destructive mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-semibold">Unable to load wallet data</p>
+              <p>{error}</p>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="gap-2 shrink-0"
+          >
+            <RotateCcw className="size-4" />
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {wallet && (
+        <>
+          <Card className="border-border bg-card">
+            <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Available Account Balance
+                  </span>
+                  <Badge variant="secondary" className="text-[10px] font-mono">
+                    EGP
+                  </Badge>
+                </div>
+                <div className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+                  {formatMoney(wallet.balance)}
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-border bg-muted/40 p-3.5 text-xs text-muted-foreground max-w-xs">
+                Funds in this wallet apply toward approved extra credit hour fees and course registrations.
+              </div>
+            </CardContent>
+          </Card>
+
+          <Suspense fallback={<PageLoadingFallback />}>
+            <WalletTransactionsTable
+              transactions={wallet.transactions}
+              pagination={wallet.pagination}
+              page={page}
+              loading={loading}
+              onPageChange={setPage}
+            />
+          </Suspense>
+        </>
+      )}
+    </div>
   );
 }

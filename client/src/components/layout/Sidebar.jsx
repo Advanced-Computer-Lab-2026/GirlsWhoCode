@@ -111,8 +111,8 @@ export default function Sidebar({
 
             <div className="mt-auto border-t border-border p-3">
                 <LogoutConfirmationDialog
-                    collapsed={!isExpanded}
-                    onConfirm={onLogout}
+                    iconOnly={!isExpanded}
+                    onLogout={onLogout}
                 />
             </div>
         </aside>

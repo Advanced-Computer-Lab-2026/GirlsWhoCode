@@ -14,7 +14,7 @@ for (const role of ['ADMINISTRATOR', 'ADVISOR', 'COORDINATOR', 'NORMAL_STUDENT',
     const auth = { user: role ? { role } : null, loading: false, isAuthenticated: !!role };
     const vite = await createServer({ root, configFile: `${root}vite.config.js`,
       plugins: [{ name: 'isolated-auth-state', enforce: 'pre', transform(_code, id) {
-        if (id.endsWith('/context/AuthContext.jsx')) return `export function useAuth() { return { ...${JSON.stringify(auth)}, logout() {} }; }`;
+        if (id.endsWith('/context/useAuth.js')) return `export function useAuth() { return { ...${JSON.stringify(auth)}, logout() {} }; }`;
       } }],
       server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error' });
     t.after(() => vite.close());
@@ -24,7 +24,7 @@ for (const role of ['ADMINISTRATOR', 'ADVISOR', 'COORDINATOR', 'NORMAL_STUDENT',
     const nav = render(h(Layout));
     assert.equal(nav.includes(`href="${target}"`), role === 'ADMINISTRATOR');
     if (role === 'ADMINISTRATOR') {
-      assert.match(nav, />Course Offerings<\/a>/);
+      assert.match(nav, /Course Offerings/);
       assert.match(nav, /href="\/admin\/courses"/);
       assert.match(nav, /href="\/admin\/academic-terms"/);
     }
@@ -40,10 +40,19 @@ test('registered management screen provides the existing create navigation contr
   t.after(() => vite.close());
   const { CourseOfferingsPage } = await vite.ssrLoadModule('/src/pages/CourseOfferingsPage.jsx');
   const html = renderToStaticMarkup(h(MemoryRouter, null, h(CourseOfferingsPage)));
-  assert.match(html, /View course offerings/);
+  assert.match(html, /Course Offerings/);
   assert.match(html, /href="\/admin\/course-offerings"/);
   assert.match(html, /data-slot="button"[^>]*|data-slot="button"/);
-  assert.match(html, /Create a course offering/);
+  assert.match(html, /Create Course Offering/);
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.match(app, /path="\/admin\/course-offerings\/view"\s+element=\{<CourseOfferingsPage \/>\}/);
+});
+
+test('Course Offering routes retain the shared page-level lazy loading strategy', async () => {
+  const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  for (const page of ['CourseOfferingsPage', 'CreateCourseOfferingPage']) {
+    assert.ok(app.includes(`const ${page} = lazy(`));
+    assert.ok(app.includes(`import('./pages/${page}.jsx')`));
+  }
+  assert.match(app, /<Suspense fallback=\{<PageLoadingFallback \/>\}>/);
 });

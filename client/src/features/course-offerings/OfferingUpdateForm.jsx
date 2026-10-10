@@ -1,3 +1,4 @@
+import { LoaderCircle, Pencil, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { updateOffering, updateSlot } from '@/api/courseOfferingsApi';
@@ -44,8 +45,8 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
       if (!controller.signal.aborted) { setPending(false); onBusyChange(false); }
     }
   }
-  return <section className="space-y-4 rounded border border-border p-4" aria-label="Update offering and slots" aria-busy={pending}>
-    <h2 className="text-xl font-semibold">Update offering / slot</h2>
+  return <section className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6" aria-label="Update offering and slots" aria-busy={pending}>
+    <h2 className="flex items-center gap-2 text-xl font-semibold"><Pencil className="size-5 text-muted-foreground" aria-hidden="true" />Update offering / slot</h2>
     <p className="text-sm text-muted-foreground">Course, term and slot IDs remain unchanged. Assigned counts and remaining capacity come from the server.</p>
 
     <OfferingError error={error} />
@@ -54,12 +55,12 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
       if (offering.isPublished && !published) { event.preventDefault(); setConfirmUnpublish(true); }
       else save(event, 'offering');
     }}>
-      <fieldset disabled={pending || busy || confirmUnpublish} className="space-y-3">
-        <legend className="font-semibold">Offering information</legend>
+      <fieldset disabled={pending || busy || confirmUnpublish} className="space-y-4 rounded-lg border border-border p-4">
+        <legend className="px-2 font-semibold">Offering information</legend>
         <OfferingField label="Published" field="body.isPublished" error={error}>{(props) =>
           <input {...props} className="mt-1 block" type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} />}</OfferingField>
         <EligibleGroupsFields groups={groups} setGroups={setGroups} error={error} />
-        <Button type="submit">Save offering changes</Button>
+        <Button type="submit"><Save className="size-4" aria-hidden="true" />Save offering changes</Button>
       </fieldset>
       {confirmUnpublish && <section role="alert" aria-label="Confirm unpublishing" className="mt-3 space-y-3 rounded border border-border p-3">
         <p>Unpublish this offering? Any referencing schedule or published template will block this change.</p>
@@ -70,15 +71,15 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
       </section>}
     </form>
     {slot ? <form onSubmit={(event) => save(event, 'slot')}>
-      <fieldset disabled={pending || busy} className="space-y-3">
-        <legend className="font-semibold">Existing slot</legend>
+      <fieldset disabled={pending || busy} className="space-y-4 rounded-lg border border-border p-4">
+        <legend className="px-2 font-semibold">Existing slot</legend>
         <OfferingField label="Select existing slot" field="selectedSlot">{(props) =>
           <select {...props} value={selectedId} onChange={(event) => selectSlot(event.target.value)}>{offering.slots.map((value) => <option key={value._id} value={value._id}>{value.type} {value.groupNumber} — {value._id}</option>)}</select>}</OfferingField>
         <SlotFields slot={slot} error={error} minimumCapacity={authoritativeSlot.assignedStudentCount} onChange={(field, value) => setSlot({ ...slot, [field]: value })} />
         <p>Current assigned students: {authoritativeSlot.assignedStudentCount} · Current remaining capacity: {authoritativeSlot.remainingCapacity}</p>
-        <Button type="submit">Save slot changes</Button>
+        <Button type="submit"><Save className="size-4" aria-hidden="true" />Save slot changes</Button>
       </fieldset>
     </form> : <p>No existing slots to update.</p>}
-    {pending && <p role="status">Saving…</p>}
+    {pending && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Saving…</p>}
   </section>;
 }

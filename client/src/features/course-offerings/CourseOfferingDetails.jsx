@@ -2,18 +2,18 @@ import { DAYS } from './offeringPresentation';
 
 export function CourseOfferingDetails({ offering }) {
   const term = offering.academicTerm;
-  return <section aria-label="Offering details" className="space-y-4 rounded border border-border p-4">
+  return <section aria-label="Offering details" className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-6">
     <h2 className="text-xl font-semibold">{offering.course?.courseCode ?? offering.courseId} — {offering.course === undefined ? 'Course offering' : offering.course?.name ?? 'Course reference unavailable'}</h2>
-    <p className="break-all">Offering ID: {offering._id}<br />Course ID: {offering.courseId} · Academic term ID: {offering.academicTermId}</p>
+    <p className="break-all text-xs leading-relaxed text-muted-foreground">Offering ID: {offering._id}<br />Course ID: {offering.courseId} · Academic term ID: {offering.academicTermId}</p>
     {term && <p>Academic year: {term.academicYear} · Term: {term.season}</p>}
     <p>Publication status: {offering.isPublished ? 'Published' : 'Unpublished'}</p>
     <h3 className="font-semibold">Eligible major/semester groups</h3>
-    {offering.eligibleGroups.length ? <ul>{offering.eligibleGroups.map((group, index) => <li key={index}>{group.major} · Semester {group.semester}</li>)}</ul> : <p>No eligible groups recorded.</p>}
+    {offering.eligibleGroups.length ? <ul className="flex flex-wrap gap-2">{offering.eligibleGroups.map((group, index) => <li key={index} className="rounded-md bg-muted px-3 py-1 text-sm">{group.major} · Semester {group.semester}</li>)}</ul> : <p>No eligible groups recorded.</p>}
     <div className="overflow-x-auto rounded border border-border" role="region" aria-label="Teaching slots" tabIndex={0}>
       <table className="w-full border-collapse text-left text-sm">
         <caption className="p-3 text-left font-semibold">All lecture, tutorial and lab slots · Times in Africa/Cairo</caption>
         <thead className="bg-muted"><tr>{['Type / group / ID', 'Instructors', 'Day', 'Start', 'End', 'Room', 'Maximum capacity', 'Assigned students', 'Remaining capacity'].map((heading) => <th key={heading} scope="col" className="border border-border p-2">{heading}</th>)}</tr></thead>
-        <tbody>{offering.slots.map((slot) => <tr key={slot._id}>
+        <tbody>{offering.slots.map((slot) => <tr key={slot._id} className="align-top hover:bg-muted/30">
           <th scope="row" className="border border-border p-2 font-normal">{slot.type} / {slot.groupNumber}<br />{slot._id}</th>
           <td className="border border-border p-2">{slot.instructorIds.map((instructorId, index) => <p key={instructorId}>{slot.instructors === undefined ? 'Instructor ID' : slot.instructors[index]?.fullName ?? 'Instructor reference unavailable'} ({instructorId})</p>)}</td>
           {[DAYS[slot.day - 1] ?? slot.day, slot.startTime, slot.endTime, slot.room, slot.maximumCapacity, slot.assignedStudentCount, slot.remainingCapacity].map((value, index) => <td key={index} className="border border-border p-2">{value}</td>)}

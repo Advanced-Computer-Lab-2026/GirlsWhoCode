@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Download } from 'lucide-react';
 import { downloadTranscript } from '../../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
+import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 function val(v) {
@@ -19,26 +21,26 @@ function ResultBadge({ status }) {
     const s = String(status || '').toLowerCase();
     if (s === 'completed') {
         return (
-            <span className="inline-flex items-center rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            <span className="inline-flex items-center rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
                 Completed
             </span>
         );
     }
     if (s === 'failed') {
         return (
-            <span className="inline-flex items-center rounded-full bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-400">
+            <span className="inline-flex items-center rounded-md bg-rose-500/15 border border-rose-500/30 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-400 whitespace-nowrap">
                 Failed
             </span>
         );
     }
     if (s === 'unattended') {
         return (
-            <span className="inline-flex items-center rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+            <span className="inline-flex items-center rounded-md bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
                 Unattended
             </span>
         );
     }
-    return <span className="text-xs text-muted-foreground">{val(status)}</span>;
+    return <span className="text-xs text-muted-foreground whitespace-nowrap">{val(status)}</span>;
 }
 
 function GradeBadge({ grade }) {
@@ -182,7 +184,7 @@ export function Transcript({
                             onClick={savePdf}
                             className="inline-flex items-center gap-2"
                         >
-                            <span>📄</span>
+                            <Download className="size-4" />
                             <span>{download.pending ? 'Generating PDF…' : 'Download Official Transcript PDF'}</span>
                         </Button>
                         {download.error && <p role="alert" className="text-xs text-destructive">{download.error}</p>}
@@ -191,8 +193,8 @@ export function Transcript({
             </div>
 
             {loading && (
-                <div className="rounded-xl border border-border bg-card p-12 text-center text-sm text-muted-foreground">
-                    Loading transcript for {selectedYear}…
+                <div className="rounded-xl border border-border bg-card p-12">
+                    <PageLoadingFallback />
                 </div>
             )}
 

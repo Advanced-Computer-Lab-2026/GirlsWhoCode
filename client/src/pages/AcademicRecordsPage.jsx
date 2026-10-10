@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, BookOpen, FileText, RotateCcw } from 'lucide-react';
 
 import {
     getAcademicHistory,
@@ -7,14 +8,25 @@ import {
 } from '../api/advisingStudents.js';
 
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
-import { AcademicHistory } from '../features/advising-directory/AcademicHistory.jsx';
-import { Transcript } from '../features/advising-directory/Transcript.jsx';
 import { Button } from '@/components/ui/button';
+import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
 import {
     displayStatus,
     displayValue,
 } from '../features/advising-directory/presentation.js';
+
+const AcademicHistory = lazy(() =>
+    import('../features/advising-directory/AcademicHistory.jsx').then((m) => ({
+        default: m.AcademicHistory,
+    }))
+);
+
+const Transcript = lazy(() =>
+    import('../features/advising-directory/Transcript.jsx').then((m) => ({
+        default: m.Transcript,
+    }))
+);
 
 const loadHistory = (key, signal) => {
     const { studentId, termId } = JSON.parse(key);
@@ -112,23 +124,35 @@ export function AcademicRecordsPage() {
         <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
             {(showCoordinatorBackLink ||
                 showAdvisorBackLink) && (
-                <div className="text-sm">
+                <div>
                     {showCoordinatorBackLink ? (
-                        <Link
-                            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                            to="/coordinator/students"
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="h-8 gap-1.5 text-xs font-medium"
                         >
-                            ← Back to students
-                        </Link>
+                            <Link to="/coordinator/students">
+                                <ArrowLeft className="size-3.5" />
+                                Back to students
+                            </Link>
+                        </Button>
                     ) : (
-                        <Link
-                            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                            to={`/advisor/students/${encodeURIComponent(
-                                studentId
-                            )}`}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="h-8 gap-1.5 text-xs font-medium"
                         >
-                            ← Back to student details
-                        </Link>
+                            <Link
+                                to={`/advisor/students/${encodeURIComponent(
+                                    studentId
+                                )}`}
+                            >
+                                <ArrowLeft className="size-3.5" />
+                                Back to student details
+                            </Link>
+                        </Button>
                     )}
                 </div>
             )}
@@ -273,7 +297,7 @@ export function AcademicRecordsPage() {
                                     : 'border-transparent text-muted-foreground hover:text-foreground'
                             }`}
                         >
-                            <span>📚</span>
+                            <BookOpen className="size-4" />
                             <span>
                                 Degree Audit & Course
                                 History
@@ -294,7 +318,7 @@ export function AcademicRecordsPage() {
                                     : 'border-transparent text-muted-foreground hover:text-foreground'
                             }`}
                         >
-                            <span>📜</span>
+                            <FileText className="size-4" />
                             <span>
                                 Official Academic
                                 Transcript
@@ -302,7 +326,7 @@ export function AcademicRecordsPage() {
 
                             {student?.availableYears
                                 ?.length > 0 && (
-                                <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-xs">
+                                <span className="ml-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
                                     {
                                         student
                                             .availableYears
@@ -317,11 +341,11 @@ export function AcademicRecordsPage() {
                     {activeTab === 'audit' && (
                         <div className="space-y-6">
                             {student && (
-                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-xs">
                                     <div className="flex flex-wrap items-center gap-3">
                                         <label
                                             htmlFor="academicTerm"
-                                            className="text-sm font-medium"
+                                            className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                                         >
                                             Inspect Registration
                                             Term:
@@ -329,7 +353,7 @@ export function AcademicRecordsPage() {
 
                                         <select
                                             id="academicTerm"
-                                            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                                            className="h-9 rounded-md border border-border bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                             value={
                                                 termId
                                             }
@@ -385,71 +409,88 @@ export function AcademicRecordsPage() {
                                                     ''
                                                 )
                                             }
+                                            className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
                                         >
-                                            Reset term
-                                            selection
+                                            <RotateCcw className="size-3.5" />
+                                            Reset term selection
                                         </Button>
                                     )}
                                 </div>
                             )}
 
-                            <AcademicHistory
-                                history={student}
-                                loading={
-                                    history.status ===
-                                    'loading'
+                            <Suspense
+                                fallback={
+                                    <div className="rounded-xl border border-border bg-card p-12">
+                                        <PageLoadingFallback />
+                                    </div>
                                 }
-                                error={
-                                    history.status ===
-                                    'error'
-                                }
-                                onRetry={refresh}
-                            />
+                            >
+                                <AcademicHistory
+                                    history={student}
+                                    loading={
+                                        history.status ===
+                                        'loading'
+                                    }
+                                    error={
+                                        history.status ===
+                                        'error'
+                                    }
+                                    onRetry={refresh}
+                                />
+                            </Suspense>
                         </div>
                     )}
 
                     {activeTab ===
                         'transcript' && (
                         <div className="space-y-6">
-                            {history.status ===
-                                'success' && (
-                                <Transcript
-                                    key={`${studentId}-${year}`}
-                                    studentId={
-                                        studentId
-                                    }
-                                    availableYears={
-                                        student?.availableYears ??
-                                        []
-                                    }
-                                    selectedYear={
-                                        year
-                                    }
-                                    onSelectYear={(
-                                        value
-                                    ) =>
-                                        select(
-                                            'year',
+                            <Suspense
+                                fallback={
+                                    <div className="rounded-xl border border-border bg-card p-12">
+                                        <PageLoadingFallback />
+                                    </div>
+                                }
+                            >
+                                {history.status ===
+                                    'success' && (
+                                    <Transcript
+                                        key={`${studentId}-${year}`}
+                                        studentId={
+                                            studentId
+                                        }
+                                        availableYears={
+                                            student?.availableYears ??
+                                            []
+                                        }
+                                        selectedYear={
+                                            year
+                                        }
+                                        onSelectYear={(
                                             value
-                                        )
-                                    }
-                                    transcript={
-                                        transcript.value
-                                            ?.data
-                                    }
-                                    loading={
-                                        transcript.status ===
-                                        'loading'
-                                    }
-                                    error={
-                                        transcript.status ===
-                                        'error'
-                                    }
-                                    onRetry={
-                                        refresh
-                                    }
-                                />
-                            )}
+                                        ) =>
+                                            select(
+                                                'year',
+                                                value
+                                            )
+                                        }
+                                        transcript={
+                                            transcript.value
+                                                ?.data
+                                        }
+                                        loading={
+                                            transcript.status ===
+                                            'loading'
+                                        }
+                                        error={
+                                            transcript.status ===
+                                            'error'
+                                        }
+                                        onRetry={
+                                            refresh
+                                        }
+                                    />
+                                )}
+                            </Suspense>
                         </div>
                     )}
                 </>

@@ -1,5 +1,7 @@
+import { AlertTriangle, Info } from 'lucide-react';
 import { groupRemainingCourses } from './courseGrouping.js';
 import { Button } from '@/components/ui/button';
+import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 function val(v) {
@@ -50,7 +52,11 @@ function GradeBadge({ grade, isTransfer }) {
 
 // ─── main component ───────────────────────────────────────────────────────────
 export function AcademicHistory({ history, loading, error, onRetry }) {
-    if (loading) return <p role="status" className="p-8 text-center text-muted-foreground">Loading academic history…</p>;
+    if (loading) return (
+        <div className="rounded-xl border border-border bg-card p-12">
+            <PageLoadingFallback />
+        </div>
+    );
     if (error) return (
         <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-5 space-y-2">
             <p className="text-sm font-medium text-destructive">Unable to load academic history.</p>
@@ -84,7 +90,8 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                     <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 space-y-1.5 text-sm">
                         <div className="flex items-center justify-between">
                             <span className="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                                ℹ️ Advising Schedule Under Revision ({statusLabel(history.scheduleState?.toLowerCase())})
+                                <Info className="size-4 shrink-0" />
+                                Advising Schedule Under Revision ({statusLabel(history.scheduleState?.toLowerCase())})
                             </span>
                             <span className="rounded-md bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-semibold text-amber-800 dark:text-amber-200">
                                 {history.scheduleState}
@@ -95,8 +102,9 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
                         </p>
                     </div>
                 ) : history.currentCoursesNote ? (
-                    <div className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground">
-                        ℹ {history.currentCoursesNote}
+                    <div className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground flex items-center gap-2">
+                        <Info className="size-4 shrink-0 text-muted-foreground" />
+                        <span>{history.currentCoursesNote}</span>
                     </div>
                 ) : !history.currentCourses?.length ? (
                     <div className="rounded-lg bg-muted/30 p-6 text-center text-sm text-muted-foreground">
@@ -186,7 +194,8 @@ export function AcademicHistory({ history, loading, error, onRetry }) {
             {history.isMajorUndeclared && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-300 text-sm space-y-1">
                     <div className="font-semibold flex items-center gap-1.5">
-                        ⚠️ Undeclared Major (General {val(history.faculty)})
+                        <AlertTriangle className="size-4 shrink-0" />
+                        <span>Undeclared Major (General {val(history.faculty)})</span>
                     </div>
                     <p className="text-xs opacity-90">
                         Curriculum selection for undeclared majors is awaiting confirmation. The catalogue shown reflects the stored faculty and major information.

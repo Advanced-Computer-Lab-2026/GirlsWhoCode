@@ -29,10 +29,21 @@ import {
 
 const router = Router();
 
+// Requirements 32 and 33 grant students access to their own registrations only.
+function requireOwnRegisteredCourses(req, res, next) {
+  if (String(req.user.studentId) !== String(req.validated.params.studentId)) {
+    return res.status(403).json({ message: "You can view only your own registered courses." });
+  }
+  next();
+}
+
 // Req 32: view registered courses + credit hours
 router.get(
   "/:studentId/registered-courses",
+  requireFeatureUser,
+  requireFeatureActors("normal_student", "advising_student"),
   validateRequest(getRegisteredCoursesSchema),
+  requireOwnRegisteredCourses,
   getRegisteredCoursesController,
 );
 
@@ -54,7 +65,10 @@ router.get(
 // Req 33: view assigned lecture/tutorial/lab details
 router.get(
   "/:studentId/registered-courses/:courseOfferingId",
+  requireFeatureUser,
+  requireFeatureActors("normal_student", "advising_student"),
   validateRequest(getRegisteredCourseDetailsSchema),
+  requireOwnRegisteredCourses,
   getRegisteredCourseDetailsController,
 );
 
@@ -86,6 +100,7 @@ router.patch(
   validateRequest(assignStandardScheduleSchema),
   assignStandardScheduleController,
 );
+
 // Req 58: staff view; Req 57: student view and update
 router.get(
   "/:studentId/scheduling-preferences",

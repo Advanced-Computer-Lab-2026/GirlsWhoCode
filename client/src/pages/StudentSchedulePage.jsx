@@ -1,325 +1,421 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { CalendarDays, Printer, RefreshCw } from 'lucide-react';
+
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
-import { StudentFeatureNavigation } from '../features/student-scheduling/StudentFeatureNavigation.jsx';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
-import {
-  getEligibleSwapGroups,
-  getStudentSchedule,
-} from '../api/studentFeatures.js';
+import { getEligibleSwapGroups, getStudentSchedule } from '../api/studentFeatures.js';
 import api from '../lib/api.js';
 
 function actorForProfile(profile) {
-  if (profile?.role === 'STUDENT') {
-    if (profile.studentType === 'NORMAL') return 'normal_student';
-    if (profile.studentType === 'ADVISING') return 'advising_student';
-    return null;
-  }
+    if (profile?.role === 'STUDENT') {
+        if (profile.studentType === 'NORMAL') return 'normal_student';
+        if (profile.studentType === 'ADVISING') return 'advising_student';
+        return null;
+    }
 
-  return {
-    ADVISOR: 'advisor',
-    COORDINATOR: 'coordinator',
-    ADMINISTRATOR: 'administrator',
-  }[profile?.role] ?? null;
+    return {
+        ADVISOR: 'advisor',
+        COORDINATOR: 'coordinator',
+        ADMINISTRATOR: 'administrator',
+    }[profile?.role] ?? null;
 }
 
 function messageFrom(error, fallback) {
-  return error.response?.data?.error?.message || fallback;
+    return error.response?.data?.error?.message || fallback;
 }
 
 export default function StudentSchedulePage() {
-  const { studentId: routeStudentId } = useParams();
-  const location = useLocation();
-  const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
+    const { studentId: routeStudentId } = useParams();
+    const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
 
-  const [profileState, setProfileState] = useState({
-    status: 'idle',
-    profile: null,
-    error: '',
-  });
-  const [termId, setTermId] = useState('');
-  const [retry, setRetry] = useState(0);
-  const [schedule, setSchedule] = useState({
-    status: 'idle',
-    requestKey: '',
-    value: null,
-    error: '',
-  });
-  const [groups, setGroups] = useState({
-    status: 'idle',
-    requestKey: '',
-    value: null,
-    error: '',
-  });
+    const [profileState, setProfileState] = useState({
+        status: 'idle',
+        profile: null,
+        error: '',
+    });
 
-  useEffect(() => {
-    const controller = new AbortController();
+    const [termId, setTermId] = useState('');
+    const [retry, setRetry] = useState(0);
 
-    api.get('/profile/me', { signal: controller.signal })
-      .then((response) => {
-        if (!controller.signal.aborted) {
-          setProfileState({
-            status: 'success',
-            profile: response.data.data,
-            error: '',
-          });
-        }
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
+    const [schedule, setSchedule] = useState({
+        status: 'idle',
+        requestKey: '',
+        value: null,
+        error: '',
+    });
 
-        if (error.response?.status === 401) {
-          setProfileState({
-            status: 'unauthenticated',
-            profile: null,
-            error: '',
-          });
-          return;
-        }
+    const [groups, setGroups] = useState({
+        status: 'idle',
+        requestKey: '',
+        value: null,
+        error: '',
+    });
 
-        setProfileState({
-          status: 'error',
-          profile: null,
-          error: messageFrom(error, 'Your account profile could not be loaded.'),
-        });
-      });
+    useEffect(() => {
+        const controller = new AbortController();
 
-    return () => controller.abort();
-  }, []);
+        api.get('/profile/me', { signal: controller.signal })
+            .then((response) => {
+                if (!controller.signal.aborted) {
+                    setProfileState({
+                        status: 'success',
+                        profile: response.data.data,
+                        error: '',
+                    });
+                }
+            })
+            .catch((error) => {
+                if (controller.signal.aborted) return;
 
-  const profile = profileState.profile;
-  const profileStatus =
-    profileState.status === 'idle' ? 'loading' : profileState.status;
-  const actor = actorForProfile(profile);
-  const targetStudentId = routeStudentId || profile?.studentId || '';
-  const canViewEligibleGroups =
-    actor === 'normal_student' && !routeStudentId;
-  const selectedTermId = termId || String(terms[0]?._id ?? '');
-  const requestKey = `${targetStudentId}:${selectedTermId}:${retry}`;
+                if (error.response?.status === 401) {
+                    setProfileState({
+                        status: 'unauthenticated',
+                        profile: null,
+                        error: '',
+                    });
+                    return;
+                }
 
-  useEffect(() => {
-    if (
-      profileStatus !== 'success' ||
-      !actor ||
-      !targetStudentId ||
-      !selectedTermId
-    ) {
-      return undefined;
-    }
-
-    const controller = new AbortController();
-
-    getStudentSchedule(targetStudentId, selectedTermId, {
-      signal: controller.signal,
-    })
-      .then((result) => {
-        if (!controller.signal.aborted) {
-          setSchedule({
-            status: 'success',
-            requestKey,
-            value: result.schedule,
-            error: '',
-          });
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          setSchedule({
-            status: 'error',
-            requestKey,
-            value: null,
-            error: messageFrom(error, 'The schedule could not be loaded.'),
-          });
-        }
-      });
-
-    if (canViewEligibleGroups) {
-      getEligibleSwapGroups(targetStudentId, selectedTermId, {
-        signal: controller.signal,
-      })
-        .then((result) => {
-          if (!controller.signal.aborted) {
-            setGroups({
-              status: 'success',
-              requestKey,
-              value: result,
-              error: '',
+                setProfileState({
+                    status: 'error',
+                    profile: null,
+                    error: messageFrom(error, 'Your account profile could not be loaded.'),
+                });
             });
-          }
+
+        return () => controller.abort();
+    }, []);
+
+    const profile = profileState.profile;
+    const profileStatus = profileState.status === 'idle'
+        ? 'loading'
+        : profileState.status;
+
+    const actor = actorForProfile(profile);
+    const targetStudentId = routeStudentId || profile?.studentId || '';
+    const canViewEligibleGroups = actor === 'normal_student' && !routeStudentId;
+    const selectedTermId = termId || String(terms[0]?._id ?? '');
+    const requestKey = `${targetStudentId}:${selectedTermId}:${retry}`;
+
+    useEffect(() => {
+        if (
+            profileStatus !== 'success' ||
+            !actor ||
+            !targetStudentId ||
+            !selectedTermId
+        ) return undefined;
+
+        const controller = new AbortController();
+
+        getStudentSchedule(targetStudentId, selectedTermId, {
+            signal: controller.signal,
         })
-        .catch((error) => {
-          if (!controller.signal.aborted) {
-            setGroups({
-              status: 'error',
-              requestKey,
-              value: null,
-              error: messageFrom(error, 'Eligible groups could not be loaded.'),
+            .then((result) => {
+                if (!controller.signal.aborted) {
+                    setSchedule({
+                        status: 'success',
+                        requestKey,
+                        value: result.schedule,
+                        error: '',
+                    });
+                }
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) {
+                    setSchedule({
+                        status: 'error',
+                        requestKey,
+                        value: null,
+                        error: messageFrom(error, 'The schedule could not be loaded.'),
+                    });
+                }
             });
-          }
-        });
-    }
 
-    return () => controller.abort();
-  }, [
-    profileStatus,
-    actor,
-    targetStudentId,
-    selectedTermId,
-    retry,
-    requestKey,
-    canViewEligibleGroups,
-  ]);
+        if (canViewEligibleGroups) {
+            getEligibleSwapGroups(targetStudentId, selectedTermId, {
+                signal: controller.signal,
+            })
+                .then((result) => {
+                    if (!controller.signal.aborted) {
+                        setGroups({
+                            status: 'success',
+                            requestKey,
+                            value: result,
+                            error: '',
+                        });
+                    }
+                })
+                .catch((error) => {
+                    if (!controller.signal.aborted) {
+                        setGroups({
+                            status: 'error',
+                            requestKey,
+                            value: null,
+                            error: messageFrom(error, 'Eligible groups could not be loaded.'),
+                        });
+                    }
+                });
+        }
 
-  const visibleSchedule =
-    schedule.requestKey === requestKey
-      ? schedule
-      : { ...schedule, status: selectedTermId ? 'loading' : 'idle' };
+        return () => controller.abort();
+    }, [
+        profileStatus,
+        actor,
+        targetStudentId,
+        selectedTermId,
+        retry,
+        requestKey,
+        canViewEligibleGroups,
+    ]);
 
-  const visibleGroups =
-    groups.requestKey === requestKey
-      ? groups
-      : {
-          ...groups,
-          status:
-            canViewEligibleGroups && selectedTermId ? 'loading' : 'idle',
+    const visibleSchedule = schedule.requestKey === requestKey
+        ? schedule
+        : {
+            ...schedule,
+            status: selectedTermId ? 'loading' : 'idle',
         };
 
-  if (profileStatus === 'loading') {
-    return <main className="mx-auto max-w-7xl p-6" role="status">Checking your session…</main>;
-  }
+    const visibleGroups = groups.requestKey === requestKey
+        ? groups
+        : {
+            ...groups,
+            status: canViewEligibleGroups && selectedTermId ? 'loading' : 'idle',
+        };
 
-  if (profileStatus === 'unauthenticated') {
-    return <main className="mx-auto max-w-7xl p-6" role="alert">Please sign in to view this schedule.</main>;
-  }
+    if (profileStatus === 'loading') {
+        return (
+            <main className="mx-auto max-w-7xl p-6" role="status">
+                Checking your session…
+            </main>
+        );
+    }
 
-  if (profileStatus === 'error') {
-    return <main className="mx-auto max-w-7xl p-6" role="alert">{profileState.error}</main>;
-  }
+    if (profileStatus === 'unauthenticated') {
+        return (
+            <main className="mx-auto max-w-7xl p-6" role="alert">
+                Please sign in to view this schedule.
+            </main>
+        );
+    }
 
-  if (!actor) {
-    return <main className="mx-auto max-w-7xl p-6" role="alert">This account cannot access scheduling.</main>;
-  }
+    if (profileStatus === 'error') {
+        return (
+            <main className="mx-auto max-w-7xl p-6" role="alert">
+                {profileState.error}
+            </main>
+        );
+    }
 
-  if (!targetStudentId) {
-    return <main className="mx-auto max-w-7xl p-6" role="alert">A student profile is required to view this schedule.</main>;
-  }
+    if (!actor) {
+        return (
+            <main className="mx-auto max-w-7xl p-6" role="alert">
+                This account cannot access scheduling.
+            </main>
+        );
+    }
 
-  return (
-    <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
-      <header className="space-y-2 print:hidden">
-        {actor === 'administrator' && routeStudentId && location.pathname.startsWith('/admin/students/') && (
-          <Button
-            variant="outline"
-            render={<Link to={`/admin/students?${new URLSearchParams({ studentId: routeStudentId })}`} />}
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            Back to Student Profile
-          </Button>
-        )}
-        <p className="text-sm font-medium text-muted-foreground">Student portal</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Weekly schedule</h1>
-        {profile.studentNumber && (
-          <p className="text-sm text-muted-foreground">Student {profile.studentNumber}</p>
-        )}
-      </header>
+    if (!targetStudentId) {
+        return (
+            <main className="mx-auto max-w-7xl p-6" role="alert">
+                A student profile is required to view this schedule.
+            </main>
+        );
+    }
 
-      <div className="print:hidden">
-        <StudentFeatureNavigation actor={actor} studentId={targetStudentId} />
-      </div>
+    return (
+        <main className="mx-auto max-w-7xl space-y-6 text-foreground">
+            <header className="space-y-3 print:hidden">
+                <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                        <CalendarDays className="h-5 w-5" />
+                    </div>
 
-      <div className="flex flex-wrap items-end gap-3 print:hidden">
-        <div className="min-w-64 space-y-2">
-          <label htmlFor="schedule-term" className="text-sm font-medium">Academic term</label>
-          <select
-            id="schedule-term"
-            value={selectedTermId}
-            onChange={(event) => setTermId(event.target.value)}
-            disabled={termsStatus !== 'success'}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-          >
-            {terms.map((term) => (
-              <option key={term._id} value={term._id}>
-                {term.academicYear} · {term.season}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => window.print()}
-          disabled={
-            visibleSchedule.status !== 'success' ||
-            visibleSchedule.value?.state !== 'PROCESSED'
-          }
-        >
-          Print schedule
-        </Button>
-      </div>
-
-      {termsStatus === 'loading' && <p role="status">Loading academic terms…</p>}
-      {termsStatus === 'error' && <p role="alert" className="text-destructive">{termsError}</p>}
-      {termsStatus === 'success' && !terms.length && (
-        <p className="rounded-lg border border-border p-5 text-muted-foreground">
-          No academic terms are available yet.
-        </p>
-      )}
-      {visibleSchedule.status === 'loading' && <p role="status">Loading schedule…</p>}
-
-      {visibleSchedule.status === 'error' && (
-        <section role="alert" className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5">
-          <p>{visibleSchedule.error}</p>
-          <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}>
-            Try again
-          </Button>
-        </section>
-      )}
-
-      {visibleSchedule.status === 'success' && visibleSchedule.value && (
-        <ScheduleCalendar schedule={visibleSchedule.value} />
-      )}
-
-      {canViewEligibleGroups && (
-        <section className="space-y-4 border-t border-border pt-6 print:hidden">
-          <div>
-            <h2 className="text-xl font-semibold">Eligible destination groups</h2>
-            <p className="text-sm text-muted-foreground">
-              Only published groups in this term with exactly the same course codes are shown.
-            </p>
-          </div>
-
-          {visibleGroups.status === 'success' && (
-            <p className="text-sm text-muted-foreground">
-              Your current group:{' '}
-              <span className="font-medium text-foreground">
-                {visibleGroups.value.currentGroupNumber}
-              </span>
-            </p>
-          )}
-          {visibleGroups.status === 'loading' && <p role="status">Checking eligible groups…</p>}
-          {visibleGroups.status === 'error' && <p role="alert" className="text-destructive">{visibleGroups.error}</p>}
-          {visibleGroups.status === 'success' && !visibleGroups.value.groups.length && (
-            <p className="rounded-lg border border-border p-5 text-muted-foreground">
-              No eligible destination groups are available for this term.
-            </p>
-          )}
-
-          {visibleGroups.status === 'success' &&
-            visibleGroups.value.groups.map((group) => (
-              <details key={group.templateId} className="rounded-lg border border-border bg-card p-5">
-                <summary className="cursor-pointer font-semibold">
-                  Group {group.studyGroupNumber} · {group.major} · Semester {group.semester}
-                </summary>
-                <div className="mt-4">
-                  <ScheduleCalendar schedule={{ ...group, state: 'eligible destination group' }} />
+                    <div>
+                        <h1 className="text-3xl font-semibold tracking-tight">
+                            Weekly Schedule
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            View the current academic schedule for the selected term.
+                        </p>
+                    </div>
                 </div>
-              </details>
-            ))}
-        </section>
-      )}
-    </main>
-  );
+
+                {profile.studentNumber && !routeStudentId && (
+                    <p className="text-sm text-muted-foreground">
+                        Student ID:{' '}
+                        <span className="font-medium text-foreground">
+                            {profile.studentNumber}
+                        </span>
+                    </p>
+                )}
+            </header>
+
+            <section className="rounded-xl border border-border bg-card p-5 print:hidden">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="w-full max-w-sm space-y-2">
+                        <label htmlFor="schedule-term" className="text-sm font-medium">
+                            Academic Term
+                        </label>
+
+                        <select
+                            id="schedule-term"
+                            value={selectedTermId}
+                            onChange={(event) => setTermId(event.target.value)}
+                            disabled={termsStatus !== 'success'}
+                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            {terms.map((term) => (
+                                <option key={term._id} value={term._id}>
+                                    {term.academicYear} · {term.season}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="gap-2"
+                        onClick={() => window.print()}
+                        disabled={
+                            visibleSchedule.status !== 'success' ||
+                            visibleSchedule.value?.state !== 'PROCESSED'
+                        }
+                    >
+                        <Printer className="h-4 w-4" />
+                        Print Schedule
+                    </Button>
+                </div>
+            </section>
+
+            {termsStatus === 'loading' && (
+                <p role="status" className="text-sm text-muted-foreground">
+                    Loading academic terms…
+                </p>
+            )}
+
+            {termsStatus === 'error' && (
+                <p role="alert" className="text-sm text-destructive">
+                    {termsError}
+                </p>
+            )}
+
+            {termsStatus === 'success' && !terms.length && (
+                <p className="rounded-lg border border-border p-5 text-muted-foreground">
+                    No academic terms are available yet.
+                </p>
+            )}
+
+            <section className="space-y-4">
+                <div>
+                    <h2 className="text-xl font-semibold">Current Schedule</h2>
+                    <p className="text-sm text-muted-foreground">
+                        Weekly classes for the selected academic term.
+                    </p>
+                </div>
+
+                {visibleSchedule.status === 'loading' && (
+                    <div
+                        role="status"
+                        className="rounded-lg border border-border p-5 text-sm text-muted-foreground"
+                    >
+                        Loading schedule…
+                    </div>
+                )}
+
+                {visibleSchedule.status === 'error' && (
+                    <section
+                        role="alert"
+                        className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5"
+                    >
+                        <p>{visibleSchedule.error}</p>
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="gap-2"
+                            onClick={() => setRetry((value) => value + 1)}
+                        >
+                            <RefreshCw className="h-4 w-4" />
+                            Try Again
+                        </Button>
+                    </section>
+                )}
+
+                {visibleSchedule.status === 'success' && visibleSchedule.value && (
+                    <ScheduleCalendar schedule={visibleSchedule.value} />
+                )}
+
+                {visibleSchedule.status === 'success' && !visibleSchedule.value && (
+                    <div className="rounded-lg border border-border p-5 text-sm text-muted-foreground">
+                        No schedule is available for this term.
+                    </div>
+                )}
+            </section>
+
+            {canViewEligibleGroups && (
+                <section className="space-y-4 border-t border-border pt-6 print:hidden">
+                    <div>
+                        <h2 className="text-xl font-semibold">
+                            Eligible Destination Groups
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            View compatible full schedules available for a whole-schedule swap.
+                        </p>
+                    </div>
+
+                    {visibleGroups.status === 'success' && (
+                        <div className="rounded-lg bg-muted/40 p-3 text-sm">
+                            Current Group:{' '}
+                            <span className="font-medium">
+                                {visibleGroups.value.currentGroupNumber}
+                            </span>
+                        </div>
+                    )}
+
+                    {visibleGroups.status === 'loading' && (
+                        <p role="status" className="text-sm text-muted-foreground">
+                            Checking eligible groups…
+                        </p>
+                    )}
+
+                    {visibleGroups.status === 'error' && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {visibleGroups.error}
+                        </p>
+                    )}
+
+                    {visibleGroups.status === 'success' &&
+                        !visibleGroups.value.groups.length && (
+                            <p className="rounded-lg border border-border p-5 text-muted-foreground">
+                                No eligible destination groups are available for this term.
+                            </p>
+                        )}
+
+                    {visibleGroups.status === 'success' &&
+                        visibleGroups.value.groups.map((group) => (
+                            <details
+                                key={group.templateId}
+                                className="rounded-xl border border-border bg-card p-5"
+                            >
+                                <summary className="cursor-pointer font-semibold">
+                                    Group {group.studyGroupNumber} · {group.major} · Semester {group.semester}
+                                </summary>
+
+                                <div className="mt-4">
+                                    <ScheduleCalendar
+                                        schedule={{
+                                            ...group,
+                                            state: 'eligible destination group',
+                                        }}
+                                    />
+                                </div>
+                            </details>
+                        ))}
+                </section>
+            )}
+        </main>
+    );
 }

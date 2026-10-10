@@ -1,196 +1,489 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
+import {
+    BookOpen,
+    GraduationCap,
+} from 'lucide-react';
+
+import api from '@/lib/api.js';
 
 import {
-  getRegisteredCourses,
-  getRegisteredCourseDetails,
-} from "@/api/studentSchedules";
+    getRegisteredCourses,
+    getRegisteredCourseDetails,
+} from '@/api/studentSchedules';
 
-import RegisteredCoursesTable from "@/features/registered-courses/RegisteredCoursesTable";
-import RegisteredCourseDetails from "@/features/registered-courses/RegisteredCourseDetails";
+import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms.js';
+
+import RegisteredCoursesTable from '@/features/registered-courses/RegisteredCoursesTable';
+import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails';
+
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+
+
+function getErrorMessage(error, fallback) {
+    return (
+        error?.response?.data?.error?.message ??
+        error?.message ??
+        fallback
+    );
+}
+
 
 export default function StudentRegisteredCoursesPage() {
-  const [studentId, setStudentId] = useState("");
-  const [termId, setTermId] = useState("");
+    const {
+        status: termsStatus,
+        terms,
+        error: termsError,
+    } = useAcademicTerms();
 
-  const [courses, setCourses] = useState([]);
-  const [totalCreditHours, setTotalCreditHours] = useState(0);
+    const [profileState, setProfileState] = useState({
+        status: 'loading',
+        profile: null,
+        error: '',
+    });
 
-  const [selectedCourse, setSelectedCourse] = useState(null);
-  const [courseDetails, setCourseDetails] = useState(null);
+    const [termId, setTermId] = useState('');
 
-  const [loadingCourses, setLoadingCourses] = useState(false);
-  const [loadingDetails, setLoadingDetails] = useState(false);
+    const [courses, setCourses] = useState([]);
+    const [totalCreditHours, setTotalCreditHours] =
+        useState(0);
 
-  const [error, setError] = useState("");
+    const [selectedCourse, setSelectedCourse] =
+        useState(null);
 
-  useEffect(() => {
-    if (!studentId || !termId) {
-      setCourses([]);
-      setTotalCreditHours(0);
-      setSelectedCourse(null);
-      setCourseDetails(null);
-      return;
-    }
+    const [courseDetails, setCourseDetails] =
+        useState(null);
 
-    const controller = new AbortController();
+    const [loadingCourses, setLoadingCourses] =
+        useState(false);
 
-    async function loadCourses() {
-      try {
-        setLoadingCourses(true);
-        setError("");
+    const [loadingDetails, setLoadingDetails] =
+        useState(false);
 
-        const result = await getRegisteredCourses(
-          studentId,
-          termId,
-          { signal: controller.signal },
-        );
+    const [error, setError] = useState('');
 
-        setCourses(result.data?.courses ?? []);
-        setTotalCreditHours(
-          result.data?.totalRegisteredCreditHours ?? 0,
-        );
-      } catch (err) {
-        if (err.name === "CanceledError") return;
 
-        setError(
-          err?.response?.data?.error?.message ??
-            "Failed to load registered courses.",
-        );
-      } finally {
-        setLoadingCourses(false);
-      }
-    }
+    useEffect(() => {
+        const controller = new AbortController();
 
-    loadCourses();
+        api.get('/profile/me', {
+            signal: controller.signal,
+        })
+            .then((response) => {
+                if (controller.signal.aborted) {
+                    return;
+                }
 
-    return () => controller.abort();
-  }, [studentId, termId]);
+                setProfileState({
+                    status: 'success',
+                    profile: response.data.data,
+                    error: '',
+                });
+            })
+            .catch((requestError) => {
+                if (controller.signal.aborted) {
+                    return;
+                }
 
-  async function handleViewDetails(course) {
-    try {
-      setSelectedCourse(course);
-      setCourseDetails(null);
-      setLoadingDetails(true);
-      setError("");
+                setProfileState({
+                    status: 'error',
+                    profile: null,
+                    error: getErrorMessage(
+                        requestError,
+                        'Your student profile could not be loaded.',
+                    ),
+                });
+            });
 
-      const result = await getRegisteredCourseDetails(
+        return () => controller.abort();
+    }, []);
+
+
+    const profile = profileState.profile;
+
+    const studentId =
+        profile?.studentId ?? '';
+
+    const selectedTermId =
+        termId || String(terms[0]?._id ?? '');
+
+    const selectedTerm = terms.find(
+        (term) =>
+            String(term._id) ===
+            selectedTermId,
+    );
+
+
+    useEffect(() => {
+        if (
+            profileState.status !== 'success' ||
+            !studentId ||
+            !selectedTermId
+        ) {
+            return undefined;
+        }
+
+        const controller = new AbortController();
+
+        async function loadCourses() {
+            try {
+                setLoadingCourses(true);
+                setError('');
+
+                const result =
+                    await getRegisteredCourses(
+                        studentId,
+                        selectedTermId,
+                        {
+                            signal: controller.signal,
+                        },
+                    );
+
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                setCourses(
+                    result.data?.courses ?? [],
+                );
+
+                setTotalCreditHours(
+                    result.data
+                        ?.totalRegisteredCreditHours ??
+                        0,
+                );
+            } catch (requestError) {
+                if (
+                    controller.signal.aborted ||
+                    requestError?.name ===
+                        'CanceledError'
+                ) {
+                    return;
+                }
+
+                setCourses([]);
+                setTotalCreditHours(0);
+
+                setError(
+                    getErrorMessage(
+                        requestError,
+                        'Failed to load registered courses.',
+                    ),
+                );
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoadingCourses(false);
+                }
+            }
+        }
+
+        loadCourses();
+
+        return () => controller.abort();
+    }, [
+        profileState.status,
         studentId,
-        course.courseOfferingId,
-        termId,
-      );
+        selectedTermId,
+    ]);
 
-      setCourseDetails(result.data);
-    } catch (err) {
-      setError(
-        err?.response?.data?.error?.message ??
-          "Failed to load course details.",
-      );
-    } finally {
-      setLoadingDetails(false);
+
+    function handleTermChange(value) {
+        setTermId(value);
+        setSelectedCourse(null);
+        setCourseDetails(null);
+        setError('');
     }
-  }
 
-  function handleCloseDetails() {
-    setSelectedCourse(null);
-    setCourseDetails(null);
-  }
 
-  return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold">
-          Registered Courses
-        </h1>
+    async function handleViewDetails(course) {
+        try {
+            setSelectedCourse(course);
+            setCourseDetails(null);
+            setLoadingDetails(true);
+            setError('');
 
-        <p className="mt-1 text-sm text-muted-foreground">
-          View your registered courses, credit hours, and
-          assigned lecture, tutorial, and lab slots.
-        </p>
-      </div>
+            const result =
+                await getRegisteredCourseDetails(
+                    studentId,
+                    course.courseOfferingId,
+                    selectedTermId,
+                );
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <label
-            htmlFor="studentId"
-            className="text-sm font-medium"
-          >
-            Student ID
-          </label>
+            setCourseDetails(result.data);
+        } catch (requestError) {
+            setError(
+                getErrorMessage(
+                    requestError,
+                    'Failed to load course details.',
+                ),
+            );
+        } finally {
+            setLoadingDetails(false);
+        }
+    }
 
-          <input
-            id="studentId"
-            type="text"
-            value={studentId}
-            onChange={(event) =>
-              setStudentId(event.target.value)
-            }
-            placeholder="Enter student MongoDB ID"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-          />
-        </div>
 
-        <div className="space-y-2">
-          <label
-            htmlFor="termId"
-            className="text-sm font-medium"
-          >
-            Academic Term ID
-          </label>
+    function handleCloseDetails() {
+        setSelectedCourse(null);
+        setCourseDetails(null);
+    }
 
-          <input
-            id="termId"
-            type="text"
-            value={termId}
-            onChange={(event) =>
-              setTermId(event.target.value)
-            }
-            placeholder="Enter academic term ID"
-            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-          />
-        </div>
-      </div>
 
-      {error && (
-        <div className="rounded-md border border-destructive p-3 text-sm text-destructive">
-          {error}
-        </div>
-      )}
+    if (profileState.status === 'loading') {
+        return (
+            <main
+                className="mx-auto max-w-6xl p-6"
+                role="status"
+            >
+                <p className="text-sm text-muted-foreground">
+                    Loading your student profile...
+                </p>
+            </main>
+        );
+    }
 
-      {!studentId || !termId ? (
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
-          Enter the student ID and academic term ID to view
-          registered courses.
-        </div>
-      ) : loadingCourses ? (
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
-          Loading registered courses...
-        </div>
-      ) : (
-        <>
-          <div className="rounded-md border p-4">
-            <p className="text-sm text-muted-foreground">
-              Total Registered Credit Hours
-            </p>
 
-            <p className="mt-1 text-2xl font-semibold">
-              {totalCreditHours}
-            </p>
-          </div>
+    if (profileState.status === 'error') {
+        return (
+            <main
+                className="mx-auto max-w-6xl p-6"
+                role="alert"
+            >
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
+                    {profileState.error}
+                </div>
+            </main>
+        );
+    }
 
-          <RegisteredCoursesTable
-            courses={courses}
-            onViewDetails={handleViewDetails}
-          />
-        </>
-      )}
 
-      {selectedCourse && (
-        <RegisteredCourseDetails
-          courseDetails={courseDetails}
-          loading={loadingDetails}
-          onClose={handleCloseDetails}
-        />
-      )}
-    </div>
-  );
+    if (
+        profile?.role !== 'STUDENT' ||
+        profile?.studentType !== 'NORMAL'
+    ) {
+        return (
+            <main
+                className="mx-auto max-w-6xl p-6"
+                role="alert"
+            >
+                <div className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
+                    Registered Courses is available only
+                    to Normal Students.
+                </div>
+            </main>
+        );
+    }
+
+
+    return (
+        <main className="mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
+            <header className="space-y-2">
+                <div className="flex items-center gap-3">
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+                        <BookOpen className="size-5" />
+                    </div>
+
+                    <div>
+                        <h1 className="text-3xl font-semibold tracking-tight">
+                            Registered Courses
+                        </h1>
+
+                        <p className="text-sm text-muted-foreground">
+                            View your registered courses,
+                            credit hours, and assigned
+                            lecture, tutorial, and lab
+                            slots.
+                        </p>
+                    </div>
+                </div>
+            </header>
+
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">
+                        Registration Overview
+                    </CardTitle>
+                </CardHeader>
+
+                <CardContent className="grid gap-6 md:grid-cols-2">
+                    <div className="space-y-1">
+                        <p className="text-sm font-medium">
+                            Student
+                        </p>
+
+                        <p className="text-sm text-muted-foreground">
+                            {profile.studentNumber ??
+                                'Normal Student'}
+                        </p>
+                    </div>
+
+
+                    <div className="space-y-2">
+                        <label
+                            htmlFor="registered-courses-term"
+                            className="text-sm font-medium"
+                        >
+                            Academic Term
+                        </label>
+
+                        {termsStatus === 'loading' ? (
+                            <p className="text-sm text-muted-foreground">
+                                Loading academic terms...
+                            </p>
+                        ) : termsStatus === 'error' ? (
+                            <p
+                                role="alert"
+                                className="text-sm text-destructive"
+                            >
+                                {termsError}
+                            </p>
+                        ) : terms.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                No academic terms are
+                                available.
+                            </p>
+                        ) : (
+                            <Select
+                                value={selectedTermId}
+                                onValueChange={
+                                    handleTermChange
+                                }
+                            >
+                                <SelectTrigger
+                                    id="registered-courses-term"
+                                    className="w-full"
+                                >
+                                    <SelectValue>
+                                        {selectedTerm
+                                            ? `${selectedTerm.academicYear} · ${selectedTerm.season}`
+                                            : 'Select an academic term'}
+                                    </SelectValue>
+                                </SelectTrigger>
+
+                                <SelectContent>
+                                    {terms.map((term) => (
+                                        <SelectItem
+                                            key={
+                                                term._id
+                                            }
+                                            value={String(
+                                                term._id,
+                                            )}
+                                        >
+                                            {
+                                                term.academicYear
+                                            }{' '}
+                                            · {term.season}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                    </div>
+                </CardContent>
+            </Card>
+
+
+            {error && (
+                <div
+                    role="alert"
+                    className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+                >
+                    {error}
+                </div>
+            )}
+
+
+            {loadingCourses && (
+                <Card>
+                    <CardContent className="p-8 text-center">
+                        <p
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                        >
+                            Loading registered courses...
+                        </p>
+                    </CardContent>
+                </Card>
+            )}
+
+
+            {!loadingCourses &&
+                selectedTermId &&
+                !error && (
+                    <>
+                        <Card>
+                            <CardContent className="flex items-center gap-4 p-6">
+                                <div className="flex size-12 items-center justify-center rounded-lg bg-muted">
+                                    <GraduationCap className="size-6" />
+                                </div>
+
+                                <div>
+                                    <p className="text-sm text-muted-foreground">
+                                        Total Registered
+                                        Credit Hours
+                                    </p>
+
+                                    <p className="text-3xl font-semibold tracking-tight">
+                                        {
+                                            totalCreditHours
+                                        }
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+
+                        {courses.length === 0 ? (
+                            <Card>
+                                <CardContent className="p-8 text-center">
+                                    <BookOpen className="mx-auto mb-3 size-8 text-muted-foreground" />
+
+                                    <p className="font-medium">
+                                        No registered
+                                        courses
+                                    </p>
+
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        You do not have any
+                                        registered courses
+                                        for this academic
+                                        term.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ) : (
+                            <RegisteredCoursesTable
+                                courses={courses}
+                                onViewDetails={
+                                    handleViewDetails
+                                }
+                            />
+                        )}
+                    </>
+                )}
+
+
+            {selectedCourse && (
+                <RegisteredCourseDetails
+                    courseDetails={courseDetails}
+                    loading={loadingDetails}
+                    onClose={handleCloseDetails}
+                />
+            )}
+        </main>
+    );
 }

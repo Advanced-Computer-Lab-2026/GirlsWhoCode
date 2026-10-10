@@ -1,0 +1,58 @@
+{
+  "fixtureDigest": "9cea8fd8fe49acbf995e55765cf9874eba2002f86b71cd075b6f882c88e6da0b",
+  "inserted": {
+    "Course": 0,
+    "AcademicTerm": 0,
+    "User": 0,
+    "Student": 0,
+    "Instructor": 0,
+    "CourseOffering": 0,
+    "StandardScheduleTemplate": 0,
+    "Schedule": 0,
+    "StudentWallet": 0,
+    "StudentSchedulingPreference": 0,
+    "ExtraHoursRequest": 0,
+    "ExtraHoursFinancialRecord": 0,
+    "MandatoryCourseRemovalRequest": 0,
+    "SlotChangeRequest": 0,
+    "Notification": 0
+  },
+  "existing": {
+    "Course": 81,
+    "AcademicTerm": 15,
+    "User": 52,
+    "Student": 40,
+    "Instructor": 249,
+    "CourseOffering": 155,
+    "StandardScheduleTemplate": 6,
+    "Schedule": 40,
+    "StudentWallet": 21,
+    "StudentSchedulingPreference": 11,
+    "ExtraHoursRequest": 6,
+    "ExtraHoursFinancialRecord": 12,
+    "MandatoryCourseRemovalRequest": 3,
+    "SlotChangeRequest": 3,
+    "Notification": 54
+  },
+  "counts": {
+    "Course": 81,
+    "AcademicTerm": 15,
+    "User": 52,
+    "Student": 40,
+    "Instructor": 249,
+    "CourseOffering": 155,
+    "StandardScheduleTemplate": 6,
+    "Schedule": 40,
+    "StudentWallet": 21,
+    "StudentSchedulingPreference": 11,
+    "ExtraHoursRequest": 6,
+    "ExtraHoursFinancialRecord": 12,
+    "MandatoryCourseRemovalRequest": 3,
+    "SlotChangeRequest": 3,
+    "Notification": 54
+  },
+  "passwordMatches": true,
+  "checks": [
+    "Administrator password authenticates."
+  ]
+}

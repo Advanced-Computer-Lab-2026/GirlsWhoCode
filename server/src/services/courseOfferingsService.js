@@ -137,7 +137,7 @@ const repository = {
     return { documents, total };
   },
   offering: (offeringId, termId) => CourseOffering.findOne({ _id: offeringId, academicTermId: termId }).lean(),
-  courses: (ids) => Course.find({ _id: { $in: ids } }).select('_id courseCode name').lean(),
+  courses: (ids) => Course.find({ _id: { $in: ids } }).select('_id courseCode name creditHours').lean(),
   term: (termId) => AcademicTerm.findById(termId).select('_id academicYear season').lean(),
   instructorDetails: (ids) => Instructor.find({ _id: { $in: ids } }).select('_id fullName').lean(),
 };
@@ -221,7 +221,7 @@ export function createCourseOfferingsService(store = repository) {
     const [courses, instructors] = documents.length ? await Promise.all([
       store.courses(courseIds), store.instructorDetails(instructorIds),
     ]) : [[], []];
-    const courseMap = new Map(courses.map((value) => [id(value._id), { _id: String(value._id), courseCode: value.courseCode, name: value.name }]));
+    const courseMap = new Map(courses.map((value) => [id(value._id), { _id: String(value._id), courseCode: value.courseCode, name: value.name, ...(value.creditHours !== undefined ? { creditHours: value.creditHours } : {}) }]));
     const instructorMap = new Map(instructors.map((value) => [id(value._id), { _id: String(value._id), fullName: value.fullName }]));
     return documents.map((document) => {
       const value = serializeCourseOffering(document);

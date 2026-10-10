@@ -11,7 +11,8 @@ function linkClass({ isActive }) {
 
 export function StudentFeatureNavigation({ actor, studentId }) {
   let schedulePath = '/student/schedule';
-  let recordsPath = '/student/academic-records';
+  let recordsPath = actor === 'normal_student' ? null : '/student/academic-records';
+  let preferencesPath = actor === 'advising_student' ? '/student/scheduling-preferences' : null;
 
   if (actor === 'advisor' && studentId) {
     schedulePath = `/advisor/students/${encodeURIComponent(studentId)}/schedule`;
@@ -32,6 +33,11 @@ export function StudentFeatureNavigation({ actor, studentId }) {
       {recordsPath && (
         <NavLink to={recordsPath} className={linkClass}>
           Academic records
+        </NavLink>
+      )}
+      {preferencesPath && (
+        <NavLink to={preferencesPath} className={linkClass}>
+          Scheduling preferences
         </NavLink>
       )}
     </nav>

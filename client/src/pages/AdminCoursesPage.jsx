@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { AdminNavigation } from '../components/Admin/AdminNavigation.jsx';
 import { CourseForm } from '../components/Courses/CourseForm.jsx';
@@ -106,7 +106,7 @@ export function AdminCoursesPage() {
 
   const pageSize = 10;
 
-  async function loadCourses() {
+  const loadCourses = useCallback(async () => {
     setLoading(true);
     setError('');
 
@@ -126,11 +126,17 @@ export function AdminCoursesPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [page]);
 
   useEffect(() => {
-    loadCourses();
-  }, [page]);
+    // Run the request outside the synchronous effect body.
+    // Allow the cleanup to cancel requests superseded by page changes.
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) return loadCourses();
+    });
+    return () => { cancelled = true; };
+  }, [loadCourses]);
 
   function handleImportCourses() {
     setSelectedCourse(null);

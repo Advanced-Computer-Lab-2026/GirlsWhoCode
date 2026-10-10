@@ -3,7 +3,7 @@ import api from '../lib/api.js';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '../components/ui/button.jsx';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 
@@ -45,9 +45,9 @@ export function StaffStudentSchedulingPage() {
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const portalPath = actor === 'advisor'
-        ? '/advisor/students'
+        ? (studentId ? `/advisor/students/${encodeURIComponent(studentId)}` : '/advisor/students')
         : actor === 'coordinator'
-            ? '/coordinator/advisors/assign'
+            ? (studentId ? `/coordinator/students` : '/coordinator/students')
             : '/admin/academic-terms';
 
     const selectedTermId = termId || String(terms[0]?._id ?? '');
@@ -96,7 +96,9 @@ export function StaffStudentSchedulingPage() {
     return (
         <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
             <header className="space-y-2">
-                <Link to={portalPath} className="text-sm text-primary underline underline-offset-4">Return to portal</Link>
+                <Link to={portalPath} className="text-sm text-primary hover:underline">
+                    {actor === 'advisor' ? '← Back to student profile' : '← Back to students'}
+                </Link>
                 <p className="text-sm font-medium text-muted-foreground">Staff scheduling workspace</p>
                 <h1 className="text-3xl font-semibold tracking-tight">Student schedule review</h1>
                 <p className="text-sm text-muted-foreground">Student record: <span className="font-mono">{studentId}</span></p>

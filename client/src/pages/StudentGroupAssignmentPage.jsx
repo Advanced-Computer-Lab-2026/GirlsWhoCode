@@ -1,10 +1,42 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  GraduationCap,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 
 import { Button } from "../components/ui/button.jsx";
+
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card.jsx";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select.jsx";
+
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
+import { useAcademicTerms } from "../features/student-scheduling/useAcademicTerms.js";
 
 import { getStandardScheduleTemplates } from "../api/standardScheduleTemplates.js";
 import { assignStandardSchedule } from "../api/studentGroupAssignments.js";
+
+
+function getErrorMessage(error, fallback) {
+  return (
+    error?.response?.data?.error?.message ??
+    error?.message ??
+    fallback
+  );
+}
+
 
 export default function StudentGroupAssignmentPage() {
   const {
@@ -13,23 +45,33 @@ export default function StudentGroupAssignmentPage() {
     error: studentsError,
   } = useStudentDirectory();
 
+  const {
+    status: termsStatus,
+    terms,
+    error: termsError,
+  } = useAcademicTerms();
+
   const [selectedStudentId, setSelectedStudentId] =
     useState("");
 
   const [termId, setTermId] = useState("");
   const [templates, setTemplates] = useState([]);
+
   const [selectedTemplateId, setSelectedTemplateId] =
     useState("");
 
   const [templatesStatus, setTemplatesStatus] =
     useState("idle");
+
   const [templatesError, setTemplatesError] =
     useState("");
 
   const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [result, setResult] = useState(null);
+
 
   const normalStudents = useMemo(
     () =>
@@ -40,6 +82,7 @@ export default function StudentGroupAssignmentPage() {
     [students],
   );
 
+
   const selectedStudent = useMemo(
     () =>
       normalStudents.find(
@@ -49,6 +92,17 @@ export default function StudentGroupAssignmentPage() {
       ),
     [normalStudents, selectedStudentId],
   );
+
+
+  const selectedTermId =
+    termId || String(terms[0]?._id ?? "");
+
+
+  const selectedTerm = terms.find(
+    (term) =>
+      String(term._id) === selectedTermId,
+  );
+
 
   const eligibleTemplates = useMemo(() => {
     if (!selectedStudent) {
@@ -72,47 +126,80 @@ export default function StudentGroupAssignmentPage() {
     );
   }, [templates, selectedStudent]);
 
+
   useEffect(() => {
+    if (!selectedTermId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+
+    async function loadTemplates() {
+      try {
+        setTemplatesStatus("loading");
+        setTemplatesError("");
+
+        const response =
+          await getStandardScheduleTemplates(
+            selectedTermId,
+            1,
+            100,
+            {
+              signal: controller.signal,
+            },
+          );
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setTemplates(response.data ?? []);
+        setTemplatesStatus("success");
+      } catch (requestError) {
+        if (
+          controller.signal.aborted ||
+          requestError?.name === "CanceledError"
+        ) {
+          return;
+        }
+
+        setTemplates([]);
+        setTemplatesStatus("error");
+
+        setTemplatesError(
+          getErrorMessage(
+            requestError,
+            "Unable to load standard schedule templates.",
+          ),
+        );
+      }
+    }
+
+    loadTemplates();
+
+    return () => controller.abort();
+  }, [selectedTermId]);
+
+
+  function resetAssignmentResult() {
     setSelectedTemplateId("");
     setSuccess("");
     setError("");
     setResult(null);
-  }, [selectedStudentId, termId]);
-
-  async function handleLoadTemplates() {
-    if (!termId.trim()) {
-      setTemplatesError(
-        "Academic Term ID is required.",
-      );
-      return;
-    }
-
-    try {
-      setTemplatesStatus("loading");
-      setTemplatesError("");
-      setTemplates([]);
-
-      const result =
-        await getStandardScheduleTemplates(
-          termId.trim(),
-          1,
-          100,
-        );
-
-      setTemplates(result.data ?? []);
-      setTemplatesStatus("success");
-    } catch (requestError) {
-      setTemplates([]);
-      setTemplatesStatus("error");
-
-      setTemplatesError(
-        requestError?.response?.data?.error
-          ?.message ??
-          requestError?.message ??
-          "Unable to load standard schedule templates.",
-      );
-    }
   }
+
+
+  function handleStudentChange(value) {
+    setSelectedStudentId(value);
+    resetAssignmentResult();
+  }
+
+
+  function handleTermChange(value) {
+    setTermId(value);
+    resetAssignmentResult();
+  }
+
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -121,13 +208,15 @@ export default function StudentGroupAssignmentPage() {
       setError(
         "Please select a Normal Student.",
       );
+
       return;
     }
 
-    if (!termId.trim()) {
+    if (!selectedTermId) {
       setError(
-        "Academic Term ID is required.",
+        "Please select an academic term.",
       );
+
       return;
     }
 
@@ -135,6 +224,7 @@ export default function StudentGroupAssignmentPage() {
       setError(
         "Please select a published study group.",
       );
+
       return;
     }
 
@@ -147,7 +237,7 @@ export default function StudentGroupAssignmentPage() {
       const response =
         await assignStandardSchedule(
           selectedStudentId,
-          termId.trim(),
+          selectedTermId,
           selectedTemplateId,
         );
 
@@ -158,259 +248,426 @@ export default function StudentGroupAssignmentPage() {
       );
     } catch (requestError) {
       setError(
-        requestError?.response?.data?.error
-          ?.message ??
-          requestError?.message ??
+        getErrorMessage(
+          requestError,
           "Unable to assign the standard schedule.",
+        ),
       );
     } finally {
       setSaving(false);
     }
   }
 
+
   return (
-    <main className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Student Group Assignment
-        </h1>
-
-        <p className="mt-1 text-muted-foreground">
-          Assign or reassign a Normal Student to a
-          published standard schedule group.
-        </p>
-      </div>
-
-      <div className="max-w-3xl rounded-xl border border-border bg-card p-6">
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-6"
-        >
-          <div className="space-y-2">
-            <label
-              htmlFor="studentId"
-              className="text-sm font-medium"
-            >
-              Normal Student
-            </label>
-
-            {studentsStatus === "loading" ? (
-              <p className="text-sm text-muted-foreground">
-                Loading students...
-              </p>
-            ) : (
-              <select
-                id="studentId"
-                value={selectedStudentId}
-                onChange={(event) =>
-                  setSelectedStudentId(
-                    event.target.value,
-                  )
-                }
-                required
-                className="w-full rounded-md border border-border bg-background px-3 py-2"
-              >
-                <option value="">
-                  Select a Normal Student
-                </option>
-
-                {normalStudents.map(
-                  (student) => {
-                    const id =
-                      student.id ??
-                      student._id;
-
-                    return (
-                      <option
-                        key={id}
-                        value={id}
-                      >
-                        {student.fullName ??
-                          student.studentNumber ??
-                          id}
-                        {student.studentNumber
-                          ? ` - ${student.studentNumber}`
-                          : ""}
-                      </option>
-                    );
-                  },
-                )}
-              </select>
-            )}
-
-            {studentsStatus === "error" && (
-              <p className="text-sm text-destructive">
-                {studentsError}
-              </p>
-            )}
+    <main className="mx-auto max-w-5xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
+      <header className="space-y-2">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+            <UsersRound className="size-5" />
           </div>
 
-          {selectedStudent && (
-            <div className="rounded-md border border-border bg-muted/30 p-4 text-sm">
-              <p>
-                <span className="font-medium">
-                  Major:
-                </span>{" "}
-                {selectedStudent.major}
-              </p>
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              Student Group Assignment
+            </h1>
 
-              <p className="mt-1">
-                <span className="font-medium">
-                  Semester:
-                </span>{" "}
-                {selectedStudent.currentSemester}
-              </p>
-            </div>
-          )}
-
-          <div className="space-y-2">
-            <label
-              htmlFor="termId"
-              className="text-sm font-medium"
-            >
-              Academic Term ID
-            </label>
-
-            <div className="flex gap-2">
-              <input
-                id="termId"
-                type="text"
-                value={termId}
-                onChange={(event) =>
-                  setTermId(event.target.value)
-                }
-                placeholder="Enter Academic Term ID"
-                required
-                className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2"
-              />
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleLoadTemplates}
-                disabled={
-                  templatesStatus === "loading"
-                }
-              >
-                {templatesStatus === "loading"
-                  ? "Loading..."
-                  : "Load Groups"}
-              </Button>
-            </div>
-
-            {templatesError && (
-              <p className="text-sm text-destructive">
-                {templatesError}
-              </p>
-            )}
+            <p className="text-sm text-muted-foreground">
+              Assign or reassign a Normal
+              Student to a published standard
+              schedule group.
+            </p>
           </div>
+        </div>
+      </header>
 
-          <div className="space-y-2">
-            <label
-              htmlFor="templateId"
-              className="text-sm font-medium"
-            >
-              Published Study Group
-            </label>
 
-            <select
-              id="templateId"
-              value={selectedTemplateId}
-              onChange={(event) =>
-                setSelectedTemplateId(
-                  event.target.value,
-                )
-              }
-              disabled={
-                templatesStatus !== "success"
-              }
-              required
-              className="w-full rounded-md border border-border bg-background px-3 py-2 disabled:opacity-50"
-            >
-              <option value="">
-                Select a study group
-              </option>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserRound className="size-5" />
+            Assignment Details
+          </CardTitle>
+        </CardHeader>
 
-              {eligibleTemplates.map(
-                (template) => (
-                  <option
-                    key={
-                      template._id ??
-                      template.id
-                    }
-                    value={
-                      template._id ??
-                      template.id
-                    }
-                  >
-                    Group{" "}
-                    {
-                      template.studyGroupNumber
-                    }{" "}
-                    — {template.major},
-                    Semester{" "}
-                    {template.semester}
-                  </option>
-                ),
-              )}
-            </select>
+        <CardContent>
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6"
+          >
+            {/* Student */}
+            <div className="space-y-2">
+              <label
+                htmlFor="studentId"
+                className="text-sm font-medium"
+              >
+                Normal Student
+              </label>
 
-            {templatesStatus === "success" &&
-              eligibleTemplates.length === 0 && (
+              {studentsStatus ===
+              "loading" ? (
+                <p
+                  role="status"
+                  className="text-sm text-muted-foreground"
+                >
+                  Loading students...
+                </p>
+              ) : studentsStatus ===
+                "error" ? (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {studentsError}
+                </p>
+              ) : normalStudents.length ===
+                0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No published matching groups
-                  were found for this student.
+                  No Normal Students were
+                  found.
+                </p>
+              ) : (
+                <Select
+                  value={selectedStudentId}
+                  onValueChange={
+                    handleStudentChange
+                  }
+                >
+                  <SelectTrigger
+                    id="studentId"
+                    className="w-full"
+                  >
+                    <SelectValue>
+                      {selectedStudent
+                        ? `${
+                            selectedStudent.fullName ??
+                            selectedStudent.studentNumber ??
+                            "Normal Student"
+                          }${
+                            selectedStudent.studentNumber
+                              ? ` · ${selectedStudent.studentNumber}`
+                              : ""
+                          }`
+                        : "Select a Normal Student"}
+                    </SelectValue>
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {normalStudents.map(
+                      (student) => {
+                        const id = String(
+                          student.id ??
+                            student._id,
+                        );
+
+                        return (
+                          <SelectItem
+                            key={id}
+                            value={id}
+                          >
+                            {student.fullName ??
+                              student.studentNumber ??
+                              "Normal Student"}
+
+                            {student.studentNumber
+                              ? ` · ${student.studentNumber}`
+                              : ""}
+                          </SelectItem>
+                        );
+                      },
+                    )}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+
+
+            {/* Student information */}
+            {selectedStudent && (
+              <div className="rounded-lg border border-border bg-muted/30 p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-sm text-muted-foreground">
+                      Major
+                    </p>
+
+                    <p className="font-medium">
+                      {selectedStudent.major ??
+                        "—"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-muted-foreground">
+                      Current Semester
+                    </p>
+
+                    <p className="font-medium">
+                      {selectedStudent.currentSemester ??
+                        "—"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+
+            {/* Term */}
+            <div className="space-y-2">
+              <label
+                htmlFor="group-term"
+                className="text-sm font-medium"
+              >
+                Academic Term
+              </label>
+
+              {termsStatus === "loading" ? (
+                <p
+                  role="status"
+                  className="text-sm text-muted-foreground"
+                >
+                  Loading academic terms...
+                </p>
+              ) : termsStatus === "error" ? (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {termsError}
+                </p>
+              ) : terms.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No academic terms are
+                  available.
+                </p>
+              ) : (
+                <Select
+                  value={selectedTermId}
+                  onValueChange={
+                    handleTermChange
+                  }
+                >
+                  <SelectTrigger
+                    id="group-term"
+                    className="w-full"
+                  >
+                    <SelectValue>
+                      {selectedTerm
+                        ? `${selectedTerm.academicYear} · ${selectedTerm.season}`
+                        : "Select an academic term"}
+                    </SelectValue>
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {terms.map((term) => (
+                      <SelectItem
+                        key={term._id}
+                        value={String(
+                          term._id,
+                        )}
+                      >
+                        {term.academicYear} ·{" "}
+                        {term.season}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+
+              {templatesError && (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {templatesError}
                 </p>
               )}
-          </div>
-
-          {error && (
-            <div className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
-              {error}
             </div>
-          )}
 
-          {success && (
-            <div className="rounded-md border border-border p-3 text-sm">
-              {success}
+
+            {/* Published group */}
+            <div className="space-y-2">
+              <label
+                htmlFor="templateId"
+                className="text-sm font-medium"
+              >
+                Published Study Group
+              </label>
+
+              {templatesStatus ===
+              "loading" ? (
+                <p
+                  role="status"
+                  className="text-sm text-muted-foreground"
+                >
+                  Loading published groups...
+                </p>
+              ) : (
+                <Select
+                  value={selectedTemplateId}
+                  onValueChange={
+                    setSelectedTemplateId
+                  }
+                  disabled={
+                    !selectedStudent ||
+                    templatesStatus !==
+                      "success" ||
+                    eligibleTemplates.length ===
+                      0
+                  }
+                >
+                  <SelectTrigger
+                    id="templateId"
+                    className="w-full"
+                  >
+                    <SelectValue>
+                      {selectedTemplateId
+                        ? (() => {
+                            const template =
+                              eligibleTemplates.find(
+                                (item) =>
+                                  String(
+                                    item._id ??
+                                      item.id,
+                                  ) ===
+                                  selectedTemplateId,
+                              );
+
+                            return template
+                              ? `Group ${template.studyGroupNumber} · ${template.major} · Semester ${template.semester}`
+                              : "Select a published study group";
+                          })()
+                        : "Select a published study group"}
+                    </SelectValue>
+                  </SelectTrigger>
+
+                  <SelectContent>
+                    {eligibleTemplates.map(
+                      (template) => {
+                        const id = String(
+                          template._id ??
+                            template.id,
+                        );
+
+                        return (
+                          <SelectItem
+                            key={id}
+                            value={id}
+                          >
+                            Group{" "}
+                            {
+                              template.studyGroupNumber
+                            }{" "}
+                            · {template.major} ·
+                            Semester{" "}
+                            {template.semester}
+                          </SelectItem>
+                        );
+                      },
+                    )}
+                  </SelectContent>
+                </Select>
+              )}
+
+              {templatesStatus ===
+                "success" &&
+                selectedStudent &&
+                eligibleTemplates.length ===
+                  0 && (
+                  <p className="text-sm text-muted-foreground">
+                    No published matching
+                    groups were found for
+                    this student's major and
+                    semester.
+                  </p>
+                )}
             </div>
-          )}
 
-          {result && (
-            <div className="rounded-md border border-border bg-muted/30 p-4 text-sm">
-              <p>
-                <span className="font-medium">
-                  Study Group:
-                </span>{" "}
-                {result.studyGroupNumber}
-              </p>
 
-              <p className="mt-1">
-                <span className="font-medium">
-                  Schedule State:
-                </span>{" "}
-                {result.state}
-              </p>
+            {/* Feedback */}
+            {error && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+              >
+                {error}
+              </div>
+            )}
 
-              <p className="mt-1">
-                <span className="font-medium">
-                  Version:
-                </span>{" "}
-                {result.version}
-              </p>
-            </div>
-          )}
+            {success && (
+              <div
+                role="status"
+                className="rounded-lg border border-border bg-card p-4 text-sm"
+              >
+                {success}
+              </div>
+            )}
 
-          <Button
-            type="submit"
-            disabled={saving}
-          >
-            {saving
-              ? "Saving..."
-              : "Assign / Reassign Group"}
-          </Button>
-        </form>
-      </div>
+
+            {/* Result */}
+            {result && (
+              <Card className="bg-muted/20">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <GraduationCap className="size-5" />
+                    Assignment Result
+                  </CardTitle>
+                </CardHeader>
+
+                <CardContent>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <p className="text-sm text-muted-foreground">
+                        Study Group
+                      </p>
+
+                      <p className="font-medium">
+                        {result.studyGroupNumber ??
+                          "—"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-sm text-muted-foreground">
+                        Schedule State
+                      </p>
+
+                      <p className="font-medium">
+                        {result.state ?? "—"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-sm text-muted-foreground">
+                        Version
+                      </p>
+
+                      <p className="font-medium">
+                        {result.version ?? "—"}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+
+            <Button
+              type="submit"
+              disabled={
+                saving ||
+                !selectedStudentId ||
+                !selectedTermId ||
+                !selectedTemplateId
+              }
+            >
+              {saving
+                ? "Saving..."
+                : "Assign / Reassign Group"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   );
 }

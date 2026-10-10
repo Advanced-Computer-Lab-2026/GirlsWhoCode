@@ -1,6 +1,40 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
+
+function formatValue(value) {
+    if (
+        value === null ||
+        value === undefined ||
+        value === ''
+    ) {
+        return '—';
+    }
+
+    return String(value)
+        .split('_')
+        .map(
+            (part) =>
+                part.charAt(0).toUpperCase() +
+                part.slice(1).toLowerCase()
+        )
+        .join(' ');
+}
+
+function ProfileField({ label, value }) {
+    return (
+        <div className="space-y-1">
+            <dt className="text-sm text-muted-foreground">
+                {label}
+            </dt>
+
+            <dd className="font-medium text-foreground">
+                {formatValue(value)}
+            </dd>
+        </div>
+    );
+}
 
 export default function ProfilePage() {
     const [profile, setProfile] = useState(null);
@@ -10,94 +44,184 @@ export default function ProfilePage() {
     useEffect(() => {
         async function fetchProfile() {
             try {
-                const response = await api.get('/profile/me');
+                const response =
+                    await api.get('/profile/me');
+
                 setProfile(response.data.data);
             } catch (err) {
                 if (err.response?.status === 401) {
                     window.location.href = '/login';
-                } else {
-                    setError(err.message || 'Failed to fetch profile data');
+                    return;
                 }
+
+                setError(
+                    err.message ||
+                        'Failed to fetch profile data'
+                );
             } finally {
                 setLoading(false);
             }
         }
+
         fetchProfile();
     }, []);
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center min-h-screen">
-                <p role="status" className="text-muted-foreground">Loading your profile...</p>
+            <div
+                className="flex min-h-[300px] items-center justify-center"
+                role="status"
+            >
+                <p className="text-muted-foreground">
+                    Loading your profile...
+                </p>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-screen gap-4">
-                <div role="alert" className="text-destructive font-medium">
+            <div className="flex min-h-[300px] flex-col items-center justify-center gap-4">
+                <div
+                    role="alert"
+                    className="font-medium text-destructive"
+                >
                     {error}
                 </div>
-                <Button onClick={() => window.location.reload()}>Try Again</Button>
+
+                <Button
+                    type="button"
+                    onClick={() =>
+                        window.location.reload()
+                    }
+                >
+                    Try Again
+                </Button>
             </div>
         );
     }
 
     if (!profile) {
         return (
-            <div className="flex items-center justify-center min-h-screen">
-                <p>Profile information is not available.</p>
+            <div className="flex min-h-[300px] items-center justify-center">
+                <p className="text-muted-foreground">
+                    Profile information is not available.
+                </p>
             </div>
         );
     }
 
+    const isStudent = profile.role === 'STUDENT';
+
     return (
-        <main className="min-h-screen bg-background px-8 py-12 text-foreground">
-            <div className="max-w-2xl mx-auto space-y-6">
-                <h1 className="text-3xl font-semibold tracking-tight">My Profile</h1>
+        <main className="mx-auto w-full max-w-5xl space-y-8">
+            <div>
+                <h1 className="text-3xl font-semibold tracking-tight">
+                    My Profile
+                </h1>
 
-                <section className="space-y-4">
-                    <h2 className="text-xl font-medium border-b pb-2">General Information</h2>
-                    <dl className="grid gap-4 sm:grid-cols-2">
-                        {[
-                            ['Full Name', profile.fullName],
-                            ['GUC Email', profile.gucEmail],
-                            ['Role', profile.role],
-                        ].map(([label, value]) => (
-                            <div key={label}>
-                                <dt className="text-sm text-muted-foreground">{label}</dt>
-                                <dd className="font-medium">{value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </section>
-
-                {profile.role === 'STUDENT' && (
-                    <section className="space-y-4">
-                        <h2 className="text-xl font-medium border-b pb-2">Academic Details</h2>
-                        <dl className="grid gap-4 sm:grid-cols-2">
-                            {[
-                                ['Student ID', profile.studentNumber],
-                                ['Student Type', profile.studentType],
-                                ['Major', profile.major],
-                                ['Current Semester', profile.currentSemester],
-                                ['Academic Standing', profile.academicStanding],
-                                ['Schedule Status', profile.scheduleStatus],
-                                ['Assigned Advisor', profile.assignedAdvisor
-                                    ? `${profile.assignedAdvisor.fullName} (${profile.assignedAdvisor.gucEmail})`
-                                    : 'Not Assigned'
-                                ],
-                            ].map(([label, value]) => (
-                                <div key={label}>
-                                    <dt className="text-sm text-muted-foreground">{label}</dt>
-                                    <dd className="font-medium">{value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </section>
-                )}
+                <p className="mt-2 text-sm text-muted-foreground">
+                    View your personal and academic information.
+                </p>
             </div>
+
+            <section className="space-y-5 rounded-xl border border-border bg-card p-6">
+                <div>
+                    <h2 className="text-xl font-semibold">
+                        General Information
+                    </h2>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Your account information.
+                    </p>
+                </div>
+
+                <div className="border-t border-border pt-5">
+                    <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <ProfileField
+                            label="Full Name"
+                            value={profile.fullName}
+                        />
+
+                        <ProfileField
+                            label="GUC Email"
+                            value={profile.gucEmail}
+                        />
+
+                        <ProfileField
+                            label="Role"
+                            value={profile.role}
+                        />
+                    </dl>
+                </div>
+            </section>
+
+            {isStudent && (
+                <section className="space-y-5 rounded-xl border border-border bg-card p-6">
+                    <div>
+                        <h2 className="text-xl font-semibold">
+                            Academic Information
+                        </h2>
+
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Your current academic and scheduling details.
+                        </p>
+                    </div>
+
+                    <div className="border-t border-border pt-5">
+                        <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            <ProfileField
+                                label="Student ID"
+                                value={
+                                    profile.studentNumber
+                                }
+                            />
+
+                            <ProfileField
+                                label="Student Type"
+                                value={
+                                    profile.studentType
+                                }
+                            />
+
+                            <ProfileField
+                                label="Major"
+                                value={profile.major}
+                            />
+
+                            <ProfileField
+                                label="Current Semester"
+                                value={
+                                    profile.currentSemester
+                                }
+                            />
+
+                            <ProfileField
+                                label="Academic Standing"
+                                value={
+                                    profile.academicStanding
+                                }
+                            />
+
+                            <ProfileField
+                                label="Schedule Status"
+                                value={
+                                    profile.scheduleStatus
+                                }
+                            />
+
+                            <ProfileField
+                                label="Assigned Advisor"
+                                value={
+                                    profile.assignedAdvisor
+                                        ?.fullName ??
+                                    'Not Assigned'
+                                }
+                            />
+                        </dl>
+                    </div>
+                </section>
+            )}
         </main>
     );
 }

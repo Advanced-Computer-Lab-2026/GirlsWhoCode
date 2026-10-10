@@ -14,14 +14,14 @@ export default function RegisteredCoursesTable({
 }) {
   if (!courses.length) {
     return (
-      <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+      <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground">
         No registered courses found for this term.
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border">
+    <div className="overflow-hidden rounded-md border border-border">
       <Table>
         <TableHeader>
           <TableRow>
@@ -38,7 +38,7 @@ export default function RegisteredCoursesTable({
           {courses.map((course) => (
             <TableRow key={course.courseOfferingId}>
               <TableCell className="font-medium">
-                {course.courseCode ?? "—"}
+                {course.code ?? "—"}
               </TableCell>
 
               <TableCell>
@@ -51,6 +51,7 @@ export default function RegisteredCoursesTable({
 
               <TableCell className="text-right">
                 <Button
+                  type="button"
                   variant="outline"
                   onClick={() => onViewDetails(course)}
                 >

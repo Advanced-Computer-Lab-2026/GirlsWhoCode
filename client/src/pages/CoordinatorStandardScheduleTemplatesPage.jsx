@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import {
+  CalendarDays,
+  Layers3,
+  BookOpen,
+} from "lucide-react";
 
 import {
   createStandardScheduleTemplate,
@@ -10,14 +15,25 @@ import {
 import { getCourseOfferings } from "@/api/courseOfferings";
 
 import StandardScheduleTemplatesTable from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
+import { useAcademicTerms } from "@/features/student-scheduling/useAcademicTerms.js";
 
 import { Button } from "@/components/ui/button";
+
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 
 const emptyForm = {
   major: "",
@@ -26,27 +42,56 @@ const emptyForm = {
   courseAssignments: [],
 };
 
+
+function getErrorMessage(error, fallback) {
+  return (
+    error?.response?.data?.error?.message ??
+    error?.message ??
+    fallback
+  );
+}
+
+
 export default function CoordinatorStandardScheduleTemplatesPage() {
+  const {
+    status: termsStatus,
+    terms,
+    error: termsError,
+  } = useAcademicTerms();
+
   const [termId, setTermId] = useState("");
+
   const [templates, setTemplates] = useState([]);
   const [offerings, setOfferings] = useState([]);
 
   const [form, setForm] = useState(emptyForm);
-  const [editingTemplate, setEditingTemplate] = useState(null);
+  const [editingTemplate, setEditingTemplate] =
+    useState(null);
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [updatingPublicationId, setUpdatingPublicationId] =
-    useState(null);
+
+  const [
+    updatingPublicationId,
+    setUpdatingPublicationId,
+  ] = useState(null);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+
+  const selectedTermId =
+    termId || String(terms[0]?._id ?? "");
+
+  const selectedTerm = terms.find(
+    (term) =>
+      String(term._id) === selectedTermId,
+  );
+
+
   useEffect(() => {
-    if (!termId) {
-      setTemplates([]);
-      setOfferings([]);
-      return;
+    if (!selectedTermId) {
+      return undefined;
     }
 
     const controller = new AbortController();
@@ -56,41 +101,83 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
         setLoading(true);
         setError("");
 
-        const [templatesResult, offeringsResult] =
-          await Promise.all([
-            getStandardScheduleTemplates(
-              termId,
-              1,
-              20,
-              { signal: controller.signal },
-            ),
+        const [
+          templatesResult,
+          offeringsResult,
+        ] = await Promise.all([
+          getStandardScheduleTemplates(
+            selectedTermId,
+            1,
+            20,
+            {
+              signal: controller.signal,
+            },
+          ),
 
-            getCourseOfferings(
-              termId,
-              1,
-              100,
-              { signal: controller.signal },
-            ),
-          ]);
+          getCourseOfferings(
+            selectedTermId,
+            1,
+            100,
+            {
+              signal: controller.signal,
+            },
+          ),
+        ]);
 
-        setTemplates(templatesResult.data ?? []);
-        setOfferings(offeringsResult.data ?? []);
-      } catch (err) {
-        if (err.name === "CanceledError") return;
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setTemplates(
+          templatesResult.data ?? [],
+        );
+
+        setOfferings(
+          offeringsResult.data ?? [],
+        );
+      } catch (requestError) {
+        if (
+          controller.signal.aborted ||
+          requestError?.name === "CanceledError"
+        ) {
+          return;
+        }
+
+        setTemplates([]);
+        setOfferings([]);
 
         setError(
-          err?.response?.data?.error?.message ??
+          getErrorMessage(
+            requestError,
             "Failed to load standard schedule template data.",
+          ),
         );
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }
 
     loadData();
 
     return () => controller.abort();
-  }, [termId]);
+  }, [selectedTermId]);
+
+
+  function handleTermChange(value) {
+    setTermId(value);
+
+    setEditingTemplate(null);
+    setForm(emptyForm);
+
+    setTemplates([]);
+    setOfferings([]);
+
+    setError("");
+    setSuccess("");
+  }
+
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -101,29 +188,35 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
     }));
   }
 
+
   function handleOfferingToggle(offering) {
     setForm((current) => {
       const alreadySelected =
         current.courseAssignments.some(
           (assignment) =>
-            assignment.courseOfferingId === offering._id,
+            assignment.courseOfferingId ===
+            offering._id,
         );
 
       if (alreadySelected) {
         return {
           ...current,
+
           courseAssignments:
             current.courseAssignments.filter(
               (assignment) =>
-                assignment.courseOfferingId !== offering._id,
+                assignment.courseOfferingId !==
+                offering._id,
             ),
         };
       }
 
       return {
         ...current,
+
         courseAssignments: [
           ...current.courseAssignments,
+
           {
             courseOfferingId: offering._id,
             assignedSlotIds: [],
@@ -133,46 +226,62 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
     });
   }
 
-  function handleSlotToggle(offeringId, slotId) {
+
+  function handleSlotToggle(
+    offeringId,
+    slotId,
+  ) {
     setForm((current) => ({
       ...current,
 
       courseAssignments:
-        current.courseAssignments.map((assignment) => {
-          if (
-            assignment.courseOfferingId !== offeringId
-          ) {
-            return assignment;
-          }
+        current.courseAssignments.map(
+          (assignment) => {
+            if (
+              assignment.courseOfferingId !==
+              offeringId
+            ) {
+              return assignment;
+            }
 
-          const slotAlreadySelected =
-            assignment.assignedSlotIds.includes(slotId);
+            const slotAlreadySelected =
+              assignment.assignedSlotIds.includes(
+                slotId,
+              );
 
-          return {
-            ...assignment,
+            return {
+              ...assignment,
 
-            assignedSlotIds: slotAlreadySelected
-              ? assignment.assignedSlotIds.filter(
-                  (id) => id !== slotId,
-                )
-              : [
-                  ...assignment.assignedSlotIds,
-                  slotId,
-                ],
-          };
-        }),
+              assignedSlotIds:
+                slotAlreadySelected
+                  ? assignment.assignedSlotIds.filter(
+                      (id) => id !== slotId,
+                    )
+                  : [
+                      ...assignment.assignedSlotIds,
+                      slotId,
+                    ],
+            };
+          },
+        ),
     }));
   }
+
 
   function handleEdit(template) {
     setEditingTemplate(template);
 
     setForm({
       major: template.major ?? "",
-      semester: String(template.semester ?? ""),
+
+      semester: String(
+        template.semester ?? "",
+      ),
+
       studyGroupNumber: String(
         template.studyGroupNumber ?? "",
       ),
+
       courseAssignments:
         template.courseAssignments?.map(
           (assignment) => ({
@@ -182,7 +291,8 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
 
             assignedSlotIds:
               assignment.assignedSlotIds?.map(
-                (slotId) => slotId?._id ?? slotId,
+                (slotId) =>
+                  slotId?._id ?? slotId,
               ) ?? [],
           }),
         ) ?? [],
@@ -192,6 +302,7 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
     setError("");
   }
 
+
   function handleCancelEdit() {
     setEditingTemplate(null);
     setForm(emptyForm);
@@ -199,14 +310,21 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
     setSuccess("");
   }
 
-  async function handleTogglePublication(template) {
+
+  async function handleTogglePublication(
+    template,
+  ) {
     const nextStatus =
-      template.publicationStatus === "PUBLISHED"
+      template.publicationStatus ===
+      "PUBLISHED"
         ? "DRAFT"
         : "PUBLISHED";
 
     try {
-      setUpdatingPublicationId(template._id);
+      setUpdatingPublicationId(
+        template._id,
+      );
+
       setError("");
       setSuccess("");
 
@@ -229,44 +347,58 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
           ? "Standard schedule template published successfully."
           : "Standard schedule template returned to draft successfully.",
       );
-    } catch (err) {
+    } catch (requestError) {
       setError(
-        err?.response?.data?.error?.message ??
+        getErrorMessage(
+          requestError,
           "Failed to update template publication status.",
+        ),
       );
     } finally {
       setUpdatingPublicationId(null);
     }
   }
 
+
   async function handleSubmit(event) {
     event.preventDefault();
 
-    if (!termId) {
-      setError("Academic term ID is required.");
+    if (!selectedTermId) {
+      setError(
+        "Please select an academic term.",
+      );
+
       return;
     }
 
     const invalidAssignment =
       form.courseAssignments.some(
         (assignment) =>
-          assignment.assignedSlotIds.length === 0,
+          assignment.assignedSlotIds
+            .length === 0,
       );
 
     if (invalidAssignment) {
       setError(
         "Every selected course offering must have at least one selected slot.",
       );
+
       return;
     }
 
     const payload = {
       major: form.major.trim(),
-      semester: Number(form.semester),
+
+      semester: Number(
+        form.semester,
+      ),
+
       studyGroupNumber: Number(
         form.studyGroupNumber,
       ),
-      courseAssignments: form.courseAssignments,
+
+      courseAssignments:
+        form.courseAssignments,
     };
 
     try {
@@ -283,7 +415,8 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
 
         setTemplates((current) =>
           current.map((template) =>
-            template._id === editingTemplate._id
+            template._id ===
+            editingTemplate._id
               ? result.data
               : template,
           ),
@@ -295,7 +428,9 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
       } else {
         const result =
           await createStandardScheduleTemplate({
-            academicTermId: termId,
+            academicTermId:
+              selectedTermId,
+
             ...payload,
           });
 
@@ -311,64 +446,144 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
 
       setEditingTemplate(null);
       setForm(emptyForm);
-    } catch (err) {
+    } catch (requestError) {
       setError(
-        err?.response?.data?.error?.message ??
+        getErrorMessage(
+          requestError,
           "Failed to save standard schedule template.",
+        ),
       );
     } finally {
       setSaving(false);
     }
   }
 
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold">
-          Standard Schedule Templates
-        </h1>
+    <main className="mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
+      {/* Page heading */}
+      <header className="space-y-2">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+            <CalendarDays className="size-5" />
+          </div>
 
-        <p className="mt-1 text-sm text-muted-foreground">
-          Create and update standard schedule templates for
-          Normal Students.
-        </p>
-      </div>
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">
+              Standard Schedule Templates
+            </h1>
 
-      <div className="space-y-2">
-        <label
-          htmlFor="termId"
-          className="text-sm font-medium"
-        >
-          Academic Term ID
-        </label>
+            <p className="text-sm text-muted-foreground">
+              Create, edit, and publish
+              reusable schedules for Normal
+              Students.
+            </p>
+          </div>
+        </div>
+      </header>
 
-        <input
-          id="termId"
-          type="text"
-          value={termId}
-          onChange={(event) =>
-            setTermId(event.target.value)
-          }
-          placeholder="Enter academic term ID"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-        />
-      </div>
 
+      {/* Academic term */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <CalendarDays className="size-5" />
+            Academic Term
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          {termsStatus === "loading" ? (
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
+              Loading academic terms...
+            </p>
+          ) : termsStatus === "error" ? (
+            <p
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              {termsError}
+            </p>
+          ) : terms.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No academic terms are
+              available.
+            </p>
+          ) : (
+            <div className="max-w-md space-y-2">
+              <label
+                htmlFor="template-term"
+                className="text-sm font-medium"
+              >
+                Select Academic Term
+              </label>
+
+              <Select
+                value={selectedTermId}
+                onValueChange={
+                  handleTermChange
+                }
+              >
+                <SelectTrigger
+                  id="template-term"
+                  className="w-full"
+                >
+                  <SelectValue>
+                    {selectedTerm
+                      ? `${selectedTerm.academicYear} · ${selectedTerm.season}`
+                      : "Select an academic term"}
+                  </SelectValue>
+                </SelectTrigger>
+
+                <SelectContent>
+                  {terms.map((term) => (
+                    <SelectItem
+                      key={term._id}
+                      value={String(
+                        term._id,
+                      )}
+                    >
+                      {term.academicYear} ·{" "}
+                      {term.season}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+
+      {/* Feedback */}
       {error && (
-        <div className="rounded-md border border-destructive p-3 text-sm text-destructive">
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <div className="rounded-md border p-3 text-sm">
+        <div
+          role="status"
+          className="rounded-lg border border-border bg-card p-4 text-sm"
+        >
           {success}
         </div>
       )}
 
+
+      {/* Create / Edit */}
       <Card>
         <CardHeader>
-          <CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Layers3 className="size-5" />
+
             {editingTemplate
               ? "Edit Standard Schedule Template"
               : "Create Standard Schedule Template"}
@@ -396,10 +611,11 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
                   value={form.major}
                   onChange={handleChange}
                   placeholder="Example: CS"
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                   required
                 />
               </div>
+
 
               <div className="space-y-2">
                 <label
@@ -416,10 +632,11 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
                   min="1"
                   value={form.semester}
                   onChange={handleChange}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                   required
                 />
               </div>
+
 
               <div className="space-y-2">
                 <label
@@ -434,117 +651,196 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
                   name="studyGroupNumber"
                   type="number"
                   min="1"
-                  value={form.studyGroupNumber}
+                  value={
+                    form.studyGroupNumber
+                  }
                   onChange={handleChange}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-3">
-              <h3 className="font-medium">
-                Course Offerings and Slots
-              </h3>
 
-              {!termId ? (
-                <p className="text-sm text-muted-foreground">
-                  Enter an academic term ID first.
+            {/* Course offerings */}
+            <section className="space-y-4">
+              <div>
+                <h3 className="flex items-center gap-2 font-medium">
+                  <BookOpen className="size-4" />
+                  Course Offerings and Slots
+                </h3>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Select the courses and exact
+                  lecture, tutorial, and lab
+                  slots that belong to this
+                  standard schedule.
                 </p>
+              </div>
+
+
+              {!selectedTermId ? (
+                <div className="rounded-lg border border-border p-5 text-sm text-muted-foreground">
+                  Select an academic term
+                  first.
+                </div>
+              ) : loading ? (
+                <div
+                  role="status"
+                  className="rounded-lg border border-border p-5 text-sm text-muted-foreground"
+                >
+                  Loading course offerings...
+                </div>
               ) : offerings.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No course offerings found for this term.
-                </p>
+                <div className="rounded-lg border border-border p-5 text-sm text-muted-foreground">
+                  No course offerings were
+                  found for this academic
+                  term.
+                </div>
               ) : (
                 <div className="space-y-4">
-                  {offerings.map((offering) => {
-                    const assignment =
-                      form.courseAssignments.find(
-                        (item) =>
-                          item.courseOfferingId ===
-                          offering._id,
-                      );
+                  {offerings.map(
+                    (offering) => {
+                      const assignment =
+                        form.courseAssignments.find(
+                          (item) =>
+                            item.courseOfferingId ===
+                            offering._id,
+                        );
 
-                    const selected = Boolean(assignment);
+                      const selected =
+                        Boolean(
+                          assignment,
+                        );
 
-                    return (
-                      <div
-                        key={offering._id}
-                        className="rounded-md border p-4"
-                      >
-                        <label className="flex items-center gap-2 font-medium">
-                          <input
-                            type="checkbox"
-                            checked={selected}
-                            onChange={() =>
-                              handleOfferingToggle(
-                                offering,
-                              )
-                            }
-                          />
+                      return (
+                        <div
+                          key={offering._id}
+                          className="rounded-lg border border-border bg-card p-4"
+                        >
+                          <label className="flex cursor-pointer items-start gap-3">
+                            <input
+                              type="checkbox"
+                              checked={
+                                selected
+                              }
+                              onChange={() =>
+                                handleOfferingToggle(
+                                  offering,
+                                )
+                              }
+                              className="mt-1 size-4 accent-foreground"
+                            />
 
-                          <span>
-                            {offering.courseId
-                              ?.courseCode ?? "—"}{" "}
-                            —{" "}
-                            {offering.courseId?.name ??
-                              "Unknown course"}
-                          </span>
-                        </label>
-
-                        {selected && (
-                          <div className="mt-4 space-y-2 pl-6">
-                            {offering.slots?.length ? (
-                              offering.slots.map(
-                                (slot) => (
-                                  <label
-                                    key={slot._id}
-                                    className="flex items-center gap-2 text-sm"
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      checked={
-                                        assignment.assignedSlotIds.includes(
-                                          slot._id,
-                                        )
-                                      }
-                                      onChange={() =>
-                                        handleSlotToggle(
-                                          offering._id,
-                                          slot._id,
-                                        )
-                                      }
-                                    />
-
-                                    <span>
-                                      {slot.type} - Group{" "}
-                                      {slot.groupNumber} - Day{" "}
-                                      {slot.day} -{" "}
-                                      {slot.startTime} to{" "}
-                                      {slot.endTime} -{" "}
-                                      {slot.room}
-                                    </span>
-                                  </label>
-                                ),
-                              )
-                            ) : (
-                              <p className="text-sm text-muted-foreground">
-                                No slots available for this offering.
+                            <div>
+                              <p className="font-medium">
+                                {offering
+                                  .courseId
+                                  ?.courseCode ??
+                                  "—"}{" "}
+                                —{" "}
+                                {offering
+                                  .courseId
+                                  ?.name ??
+                                  "Unknown course"}
                               </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+
+                              <p className="text-sm text-muted-foreground">
+                                {offering.isPublished
+                                  ? "Published offering"
+                                  : "Unpublished offering"}
+                              </p>
+                            </div>
+                          </label>
+
+
+                          {selected && (
+                            <div className="mt-4 space-y-2 border-t border-border pt-4 pl-7">
+                              {offering
+                                .slots
+                                ?.length ? (
+                                offering.slots.map(
+                                  (
+                                    slot,
+                                  ) => (
+                                    <label
+                                      key={
+                                        slot._id
+                                      }
+                                      className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-muted"
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={assignment.assignedSlotIds.includes(
+                                          slot._id,
+                                        )}
+                                        onChange={() =>
+                                          handleSlotToggle(
+                                            offering._id,
+                                            slot._id,
+                                          )
+                                        }
+                                        className="mt-1 size-4 accent-foreground"
+                                      />
+
+                                      <div className="text-sm">
+                                        <p className="font-medium">
+                                          {
+                                            slot.type
+                                          }{" "}
+                                          · Group{" "}
+                                          {
+                                            slot.groupNumber
+                                          }
+                                        </p>
+
+                                        <p className="text-muted-foreground">
+                                          Day{" "}
+                                          {
+                                            slot.day
+                                          }{" "}
+                                          ·{" "}
+                                          {
+                                            slot.startTime
+                                          }{" "}
+                                          –{" "}
+                                          {
+                                            slot.endTime
+                                          }{" "}
+                                          ·{" "}
+                                          {
+                                            slot.room
+                                          }
+                                        </p>
+                                      </div>
+                                    </label>
+                                  ),
+                                )
+                              ) : (
+                                <p className="text-sm text-muted-foreground">
+                                  No slots are
+                                  available for
+                                  this offering.
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    },
+                  )}
                 </div>
               )}
-            </div>
+            </section>
 
-            <div className="flex gap-2">
+
+            <div className="flex flex-wrap gap-2">
               <Button
                 type="submit"
-                disabled={saving || !termId}
+                disabled={
+                  saving ||
+                  !selectedTermId
+                }
               >
                 {saving
                   ? "Saving..."
@@ -557,7 +853,9 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={handleCancelEdit}
+                  onClick={
+                    handleCancelEdit
+                  }
                   disabled={saving}
                 >
                   Cancel
@@ -568,23 +866,46 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
         </CardContent>
       </Card>
 
-      {!termId ? (
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
-          Enter an academic term ID to view its standard
-          schedule templates.
+
+      {/* Existing templates */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-xl font-semibold">
+            Existing Templates
+          </h2>
+
+          <p className="text-sm text-muted-foreground">
+            Review, edit, publish, or return
+            templates to draft.
+          </p>
         </div>
-      ) : loading ? (
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
-          Loading standard schedule templates...
-        </div>
-      ) : (
-        <StandardScheduleTemplatesTable
-          templates={templates}
-          onEdit={handleEdit}
-          onTogglePublication={handleTogglePublication}
-          updatingPublicationId={updatingPublicationId}
-        />
-      )}
-    </div>
+
+        {!selectedTermId ? (
+          <div className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground">
+            Select an academic term to view
+            its standard schedule templates.
+          </div>
+        ) : loading ? (
+          <div
+            role="status"
+            className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground"
+          >
+            Loading standard schedule
+            templates...
+          </div>
+        ) : (
+          <StandardScheduleTemplatesTable
+            templates={templates}
+            onEdit={handleEdit}
+            onTogglePublication={
+              handleTogglePublication
+            }
+            updatingPublicationId={
+              updatingPublicationId
+            }
+          />
+        )}
+      </section>
+    </main>
   );
 }

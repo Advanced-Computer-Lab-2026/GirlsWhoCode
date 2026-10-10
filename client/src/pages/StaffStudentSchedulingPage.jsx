@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
-import api from '../lib/api.js';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
     ArrowLeft,
     BookOpen,
+    BookOpenCheck,
     Calendar,
+    CalendarDays,
     CheckCircle2,
+    ClipboardList,
     Info,
+    RefreshCw,
     SlidersHorizontal,
 } from 'lucide-react';
+import api from '../lib/api.js';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -23,12 +27,22 @@ function messageFrom(error) {
 
 function formatTimestamp(value) {
     if (!value) return 'Not recorded';
-    return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+    return new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Africa/Cairo',
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    }).format(new Date(value));
 }
 
-function formatDays(days) {
+function formatDays(days = []) {
     const labels = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     return days.map((day) => labels[day - 1] ?? `Day ${day}`).join(', ') || 'None';
+}
+
+function formatTimeRange(range) {
+    const start = `${String(Math.floor(range.startTime / 60)).padStart(2, '0')}:${String(range.startTime % 60).padStart(2, '0')}`;
+    const end = `${String(Math.floor(range.endTime / 60)).padStart(2, '0')}:${String(range.endTime % 60).padStart(2, '0')}`;
+    return `${start}–${end}`;
 }
 
 export function StaffStudentSchedulingPage() {
@@ -40,17 +54,31 @@ export function StaffStudentSchedulingPage() {
     useEffect(() => {
         if (authLoading || !isAuthenticated) return undefined;
         const controller = new AbortController();
+
         api.get('/profile/me', { signal: controller.signal })
             .then((response) => {
-                if (!controller.signal.aborted) setProfileState({ status: 'success', profile: response.data.data, error: '' });
+                if (!controller.signal.aborted) setProfileState({
+                    status: 'success',
+                    profile: response.data.data,
+                    error: '',
+                });
             })
             .catch((error) => {
-                if (!controller.signal.aborted) setProfileState({ status: 'error', profile: null, error: messageFrom(error) });
+                if (!controller.signal.aborted) setProfileState({
+                    status: 'error',
+                    profile: null,
+                    error: messageFrom(error),
+                });
             });
+
         return () => controller.abort();
     }, [authLoading, isAuthenticated]);
 
-    const actor = { ADVISOR: 'advisor', COORDINATOR: 'coordinator' }[profileState.profile?.role] ?? null;
+    const actor = {
+        ADVISOR: 'advisor',
+        COORDINATOR: 'coordinator',
+    }[profileState.profile?.role] ?? null;
+
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
@@ -75,31 +103,61 @@ export function StaffStudentSchedulingPage() {
     useEffect(() => {
         if (!studentId || !selectedTermId || !actor) return undefined;
         const controller = new AbortController();
+
         getStudentSchedule(studentId, selectedTermId, { signal: controller.signal })
             .then((response) => {
-                if (!controller.signal.aborted) setSchedule({ status: 'success', requestKey, data: response.schedule, error: '' });
+                if (!controller.signal.aborted) setSchedule({
+                    status: 'success',
+                    requestKey,
+                    data: response.schedule,
+                    error: '',
+                });
             })
             .catch((error) => {
-                if (!controller.signal.aborted) setSchedule({ status: 'error', requestKey, data: null, error: messageFrom(error) });
+                if (!controller.signal.aborted) setSchedule({
+                    status: 'error',
+                    requestKey,
+                    data: null,
+                    error: messageFrom(error),
+                });
             });
 
-        if (['advisor', 'coordinator'].includes(actor)) {
-            getStudentPreferences(studentId, selectedTermId, { signal: controller.signal })
-                .then((response) => {
-                    if (!controller.signal.aborted) setPreferences({ status: 'success', requestKey, data: response.data, error: '' });
-                })
-                .catch((error) => {
-                    if (!controller.signal.aborted) setPreferences({ status: 'error', requestKey, data: null, error: messageFrom(error) });
+        getStudentPreferences(studentId, selectedTermId, { signal: controller.signal })
+            .then((response) => {
+                if (!controller.signal.aborted) setPreferences({
+                    status: 'success',
+                    requestKey,
+                    data: response.data,
+                    error: '',
                 });
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) setPreferences({
+                    status: 'error',
+                    requestKey,
+                    data: null,
+                    error: messageFrom(error),
+                });
+            });
 
-            getMandatoryCourseCandidates(studentId, selectedTermId, { signal: controller.signal })
-                .then((response) => {
-                    if (!controller.signal.aborted) setMandatory({ status: 'success', requestKey, data: response, error: '' });
-                })
-                .catch((error) => {
-                    if (!controller.signal.aborted) setMandatory({ status: 'error', requestKey, data: null, error: messageFrom(error) });
+        getMandatoryCourseCandidates(studentId, selectedTermId, { signal: controller.signal })
+            .then((response) => {
+                if (!controller.signal.aborted) setMandatory({
+                    status: 'success',
+                    requestKey,
+                    data: response,
+                    error: '',
                 });
-        }
+            })
+            .catch((error) => {
+                if (!controller.signal.aborted) setMandatory({
+                    status: 'error',
+                    requestKey,
+                    data: null,
+                    error: messageFrom(error),
+                });
+            });
+
         return () => controller.abort();
     }, [studentId, selectedTermId, actor, retry, requestKey]);
 
@@ -107,10 +165,21 @@ export function StaffStudentSchedulingPage() {
     const visiblePreferences = preferences.requestKey === requestKey ? preferences : { ...preferences, status: 'loading' };
     const visibleMandatory = mandatory.requestKey === requestKey ? mandatory : { ...mandatory, status: 'loading' };
 
-    if (authLoading || (isAuthenticated && profileState.status === 'loading')) return <main className="mx-auto max-w-7xl p-6" role="status">Checking your session…</main>;
-    if (!isAuthenticated) return <main className="mx-auto max-w-7xl p-6" role="alert">Sign in with an authorized staff account to review a student’s scheduling information.</main>;
-    if (profileState.status === 'error') return <main className="mx-auto max-w-7xl p-6" role="alert">{profileState.error}</main>;
-    if (!['advisor', 'coordinator'].includes(actor)) return <main className="mx-auto max-w-7xl p-6" role="alert">Staff access is required for this page.</main>;
+    if (authLoading || (isAuthenticated && profileState.status === 'loading')) {
+        return <main className="mx-auto max-w-7xl p-6" role="status">Checking your session…</main>;
+    }
+
+    if (!isAuthenticated) {
+        return <main className="mx-auto max-w-7xl p-6" role="alert">Sign in with an authorized staff account to review a student&apos;s scheduling information.</main>;
+    }
+
+    if (profileState.status === 'error') {
+        return <main className="mx-auto max-w-7xl p-6" role="alert">{profileState.error}</main>;
+    }
+
+    if (!['advisor', 'coordinator'].includes(actor)) {
+        return <main className="mx-auto max-w-7xl p-6" role="alert">Staff access is required for this page.</main>;
+    }
 
     return (
         <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
@@ -413,13 +482,38 @@ export function StaffStudentSchedulingPage() {
                     )}
                 </Card>
             )}
+
             {[visibleSchedule.status, visiblePreferences.status, visibleMandatory.status].includes('error') && (
                 <div className="pt-2">
-                    <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}>
-                        Reload this student’s scheduling data
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="gap-2"
+                        onClick={() => setRetry((value) => value + 1)}
+                    >
+                        <RefreshCw className="h-4 w-4" />
+                        Reload Scheduling Data
                     </Button>
                 </div>
             )}
         </main>
+    );
+}
+
+function InfoBox({ label, value }) {
+    return (
+        <div className="rounded-lg bg-muted/40 p-3">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className="mt-1 text-sm font-medium">{value}</p>
+        </div>
+    );
+}
+
+function PreferenceItem({ label, value }) {
+    return (
+        <div>
+            <p className="text-sm font-medium">{label}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{value}</p>
+        </div>
     );
 }

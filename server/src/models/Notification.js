@@ -1,5 +1,14 @@
 import mongoose from 'mongoose';
 
+// Update validators receive a Query, while document validators receive a document.
+// A channel-constrained update can safely validate against that exact channel.
+// Without either a new channel or an equality filter, remain fail-closed.
+function validationChannel(context) {
+    return context instanceof mongoose.Query
+        ? context.get('channel') ?? context.getFilter().channel
+        : context.channel;
+}
+
 const notificationSchema = new mongoose.Schema({
     recipientUserId: {type: mongoose.Schema.Types.ObjectId,ref: 'User',required: true,},
     type: {type: String,required: true,trim: true,},
@@ -14,7 +23,7 @@ const notificationSchema = new mongoose.Schema({
     isRead: {type: Boolean, default: function () {return this.channel === 'IN_APP' ? false : undefined;}
     ,validate: {
     validator: function (value) {
-    if (this.channel === 'IN_APP') {
+    if (validationChannel(this) === 'IN_APP') {
         return typeof value === 'boolean';
     }
     return value == null;
@@ -24,7 +33,7 @@ const notificationSchema = new mongoose.Schema({
     readAt: {type: Date,default: null,
         validate: {
         validator: function (value) {
-        if (this.channel === 'IN_APP') {
+        if (validationChannel(this) === 'IN_APP') {
         return true;
         }
         return value == null;

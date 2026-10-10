@@ -63,7 +63,7 @@ export function AdvisingDirectoryPage() {
     const refresh = () => setRetry((value) => value + 1);
 
     return (
-        <div className="space-y-6">
+        <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
             {/* ── Page Header ── */}
             {!studentId && (
                 <div className="space-y-1">
@@ -121,6 +121,6 @@ export function AdvisingDirectoryPage() {
                     </Suspense>
                 </>
             )}
-        </div>
+        </main>
     );
 }

@@ -1,3 +1,4 @@
+import { LoaderCircle, AlertCircle, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 
 export function CourseTable({
@@ -12,7 +13,8 @@ export function CourseTable({
 }) {
   if (loading) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
         Loading courses...
       </p>
     );
@@ -20,7 +22,8 @@ export function CourseTable({
 
   if (error) {
     return (
-      <p className="text-sm text-destructive">
+      <p role="alert" className="flex items-center gap-2 rounded-md border border-destructive p-4 text-sm text-destructive">
+        <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
         {error}
       </p>
     );
@@ -28,7 +31,7 @@ export function CourseTable({
 
   if (courses.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p role="status" className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
         No courses found.
       </p>
     );
@@ -36,23 +39,24 @@ export function CourseTable({
 
   return (
     <section className="space-y-4">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-md border border-border" role="region" aria-label="Course catalogue" tabIndex={0}>
         <table className="w-full border-collapse">
+          <caption className="sr-only">Course catalogue. Select a course code to view its details.</caption>
           <thead>
             <tr className="border-b border-border text-left">
-              <th className="px-4 py-3 text-sm font-medium">
+              <th scope="col" className="px-4 py-3 text-sm font-medium">
                 Code
               </th>
 
-              <th className="px-4 py-3 text-sm font-medium">
+              <th scope="col" className="px-4 py-3 text-sm font-medium">
                 Name
               </th>
 
-              <th className="px-4 py-3 text-sm font-medium">
+              <th scope="col" className="px-4 py-3 text-sm font-medium">
                 Type
               </th>
 
-              <th className="px-4 py-3 text-sm font-medium">
+              <th scope="col" className="px-4 py-3 text-sm font-medium">
                 Credit Hours
               </th>
             </tr>
@@ -66,7 +70,12 @@ export function CourseTable({
                 className="cursor-pointer border-b border-border transition-colors hover:bg-accent"
               >
                 <td className="px-4 py-3 text-sm">
-                  {course.courseCode}
+                  <Button type="button" variant="link" className="h-auto px-0"
+                    aria-label={`View ${course.courseCode} details`}
+                    onClick={(event) => { event.stopPropagation(); onSelectCourse(course); }}>
+                    <Eye aria-hidden="true" className="size-4" />
+                    {course.courseCode}
+                  </Button>
                 </td>
 
                 <td className="px-4 py-3 text-sm">
@@ -86,14 +95,14 @@ export function CourseTable({
         </table>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Button
           type="button"
           variant="outline"
           onClick={onPreviousPage}
           disabled={page <= 1}
         >
-          Previous
+          <ChevronLeft aria-hidden="true" className="size-4" /> Previous
         </Button>
 
         <p className="text-sm text-muted-foreground">
@@ -109,7 +118,7 @@ export function CourseTable({
             page >= totalPages
           }
         >
-          Next
+          Next <ChevronRight aria-hidden="true" className="size-4" />
         </Button>
       </div>
     </section>

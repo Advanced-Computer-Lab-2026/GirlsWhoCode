@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { validateRequest } from "../middleware/validateRequest.js";
+import { requireFeatureUser, requireFeatureActors } from "../middleware/requireFeatureUser.js";
 
 import {
   createStandardScheduleTemplateSchema,
@@ -17,8 +18,8 @@ import {
 
 const router = Router();
 
-// TODO: Add shared authentication + COORDINATOR authorization
-// when the approved auth middleware is available.
+// Requirements 28 and 29: all template operations are Coordinator-only.
+router.use(requireFeatureUser, requireFeatureActors("coordinator"));
 
 // Req 28 & 29: list standard schedule templates for a term
 router.get(

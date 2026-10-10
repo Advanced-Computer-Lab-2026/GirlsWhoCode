@@ -1,3 +1,4 @@
+import { LoaderCircle, AlertCircle, CalendarDays, Pencil } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 
 function formatDate(value) {
@@ -16,7 +17,8 @@ export function AcademicTermList({
 }) {
   if (loading) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
         Loading academic terms...
       </p>
     );
@@ -24,7 +26,8 @@ export function AcademicTermList({
 
   if (error) {
     return (
-      <p className="text-sm text-destructive">
+      <p role="alert" className="flex items-center gap-2 rounded-md border border-destructive p-4 text-sm text-destructive">
+        <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
         {error}
       </p>
     );
@@ -32,7 +35,7 @@ export function AcademicTermList({
 
   if (terms.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p role="status" className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
         No academic terms have been created yet.
       </p>
     );
@@ -43,17 +46,18 @@ export function AcademicTermList({
       {terms.map((term) => (
         <article
           key={term._id}
-          className="rounded-lg border border-border bg-background p-5"
+          className="rounded-lg border border-border bg-card p-4 sm:p-5"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h3 className="text-lg font-semibold">
+              <h3 className="flex items-center gap-2 text-lg font-semibold">
+                <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
                 {term.academicYear}{' '}
                 —{' '}
                 {term.season}
               </h3>
 
-              <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+              <div className="mt-3 grid gap-2 sm:grid-cols-2 text-sm text-muted-foreground">
                 <p>
                   Registration:{' '}
                   {formatDate(
@@ -109,7 +113,7 @@ export function AcademicTermList({
                 onSelectTerm(term)
               }
             >
-              View / Edit
+              <Pencil aria-hidden="true" className="size-4" /> View / Edit
             </Button>
           </div>
         </article>

@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Bell, Check, RefreshCw } from 'lucide-react';
 import { Button } from '../components/ui/button.jsx';
 import { useAuth } from '../context/useAuth';
-import {
-    listNotifications,
-    markNotificationRead,
-} from '../api/notifications.js';
+import { listNotifications, markNotificationRead } from '../api/notifications.js';
 
 function formatTimestamp(value) {
     if (!value) return 'Time unavailable';
@@ -18,25 +15,36 @@ function formatTimestamp(value) {
     }).format(new Date(value));
 }
 
+function formatType(value) {
+    return value
+        .replaceAll('_', ' ')
+        .toLowerCase()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 export default function NotificationsPage() {
     const navigate = useNavigate();
     const { loading: authLoading, isAuthenticated } = useAuth();
     const [page, setPage] = useState(1);
     const [retry, setRetry] = useState(0);
+    const [pendingId, setPendingId] = useState(null);
+
     const [result, setResult] = useState({
         status: 'loading',
         data: [],
         meta: null,
         error: '',
     });
-    const [pendingId, setPendingId] = useState(null);
 
     useEffect(() => {
         if (authLoading || !isAuthenticated) return undefined;
 
         const controller = new AbortController();
 
-        listNotifications({ page, signal: controller.signal })
+        listNotifications({
+            page,
+            signal: controller.signal,
+        })
             .then((response) => {
                 setResult({
                     status: 'success',
@@ -72,12 +80,13 @@ export default function NotificationsPage() {
                 data: current.data.map((notification) =>
                     notification.id === notificationId
                         ? {
-                              ...notification,
-                              isRead: response.data.isRead,
-                              readAt: response.data.readAt,
-                          }
-                        : notification,
+                            ...notification,
+                            isRead: response.data.isRead,
+                            readAt: response.data.readAt,
+                        }
+                        : notification
                 ),
+                error: '',
             }));
         } catch (error) {
             setResult((current) => ({
@@ -92,7 +101,11 @@ export default function NotificationsPage() {
     }
 
     if (authLoading) {
-        return <section className="p-6" role="status">Checking your session…</section>;
+        return (
+            <section className="p-6" role="status">
+                Checking your session…
+            </section>
+        );
     }
 
     if (!isAuthenticated) {
@@ -107,7 +120,7 @@ export default function NotificationsPage() {
     }
 
     return (
-        <section className="space-y-6 p-4 sm:p-8">
+        <main className="mx-auto max-w-5xl space-y-6 text-foreground p-4 sm:p-8">
             <div>
                 <Button
                     type="button"
@@ -121,57 +134,107 @@ export default function NotificationsPage() {
                 </Button>
             </div>
 
-            <header>
-                <h1 className="text-3xl font-semibold tracking-tight">Notifications</h1>
-                <p className="mt-1 text-muted-foreground">
-                    Review updates related to your account and academic workflow.
-                </p>
+            <header className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <Bell className="h-5 w-5" />
+                </div>
+
+                <div>
+                    <h1 className="text-3xl font-semibold tracking-tight">
+                        Notifications
+                    </h1>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Review updates related to your account and academic workflow.
+                    </p>
+                </div>
             </header>
 
             {result.status === 'loading' && (
-                <p role="status">Loading notifications…</p>
-            )}
-
-            {result.status === 'error' && (
-                <div role="alert" className="space-y-3">
-                    <p>{result.error}</p>
-                    <Button type="button" variant="outline" onClick={() => setRetry((n) => n + 1)}>
-                        Try again
-                    </Button>
+                <div
+                    role="status"
+                    className="rounded-lg border border-border p-5 text-sm text-muted-foreground"
+                >
+                    Loading notifications…
                 </div>
             )}
 
-            {result.status === 'success' && result.error && (
-                <p role="alert">{result.error}</p>
+            {result.status === 'error' && (
+                <section
+                    role="alert"
+                    className="space-y-3 rounded-lg border border-destructive/40 p-5"
+                >
+                    <p className="text-sm text-destructive">
+                        {result.error}
+                    </p>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="gap-2"
+                        onClick={() => setRetry((value) => value + 1)}
+                    >
+                        <RefreshCw className="h-4 w-4" />
+                        Try Again
+                    </Button>
+                </section>
             )}
 
-            {result.status === 'success' && result.data.length === 0 && (
-                <p className="rounded-lg border border-border p-6 text-muted-foreground">
-                    You don’t have any in-app notifications yet.
+            {result.status === 'success' && result.error && (
+                <p
+                    role="alert"
+                    className="rounded-lg border border-destructive/40 p-4 text-sm text-destructive"
+                >
+                    {result.error}
                 </p>
             )}
 
+            {result.status === 'success' && result.data.length === 0 && (
+                <section className="rounded-xl border border-border bg-card p-8 text-center">
+                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
+                        <Bell className="h-5 w-5 text-muted-foreground" />
+                    </div>
+
+                    <h2 className="mt-3 font-semibold">No Notifications</h2>
+
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        You don&apos;t have any in-app notifications yet.
+                    </p>
+                </section>
+            )}
+
             {result.status === 'success' && result.data.length > 0 && (
-                <div className="space-y-3">
+                <section className="space-y-3">
                     {result.data.map((notification) => (
                         <article
                             key={notification.id}
-                            className={`rounded-lg border border-border p-4 ${
-                                notification.isRead ? 'bg-background' : 'bg-primary/5'
+                            className={`rounded-xl border p-5 ${
+                                notification.isRead
+                                    ? 'border-border bg-card'
+                                    : 'border-primary/30 bg-primary/5'
                             }`}
                         >
-                            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                 <div className="space-y-2">
-                                    <h2 className="font-semibold">
-                                        {notification.type.replaceAll('_', ' ')}
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h2 className="font-semibold">
+                                            {formatType(notification.type)}
+                                        </h2>
+
                                         {!notification.isRead && (
-                                            <span className="ml-2 text-xs text-primary">Unread</span>
+                                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                                Unread
+                                            </span>
                                         )}
-                                    </h2>
-                                    <p className="text-sm">{notification.message}</p>
+                                    </div>
+
+                                    <p className="text-sm">
+                                        {notification.message}
+                                    </p>
+
                                     <time
                                         dateTime={notification.createdAt}
-                                        className="text-xs text-muted-foreground"
+                                        className="block text-xs text-muted-foreground"
                                     >
                                         {formatTimestamp(notification.createdAt)}
                                     </time>
@@ -181,10 +244,14 @@ export default function NotificationsPage() {
                                     <Button
                                         type="button"
                                         variant="outline"
+                                        className="shrink-0 gap-2"
                                         disabled={pendingId === notification.id}
                                         onClick={() => handleMarkRead(notification.id)}
                                     >
-                                        {pendingId === notification.id ? 'Saving…' : 'Mark as read'}
+                                        <Check className="h-4 w-4" />
+                                        {pendingId === notification.id
+                                            ? 'Saving…'
+                                            : 'Mark as Read'}
                                     </Button>
                                 )}
                             </div>
@@ -192,32 +259,36 @@ export default function NotificationsPage() {
                     ))}
 
                     {result.meta?.totalPages > 1 && (
-                        <div className="flex items-center justify-between border-t border-border pt-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                             <span className="text-sm text-muted-foreground">
                                 Page {result.meta.page} of {result.meta.totalPages}
                             </span>
+
                             <div className="flex gap-2">
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    size="sm"
                                     disabled={page <= 1}
-                                    onClick={() => setPage((n) => n - 1)}
+                                    onClick={() => setPage((value) => value - 1)}
                                 >
                                     Previous
                                 </Button>
+
                                 <Button
                                     type="button"
                                     variant="outline"
+                                    size="sm"
                                     disabled={page >= result.meta.totalPages}
-                                    onClick={() => setPage((n) => n + 1)}
+                                    onClick={() => setPage((value) => value + 1)}
                                 >
                                     Next
                                 </Button>
                             </div>
                         </div>
                     )}
-                </div>
+                </section>
             )}
-        </section>
+        </main>
     );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LoaderCircle, Save, Plus } from 'lucide-react';
 
 import { Button } from '../ui/button.jsx';
 
@@ -182,115 +183,114 @@ export function CourseForm({
   }
 
   return (
-    <section className="rounded-lg border border-border bg-background p-6">
-      <h3 className="text-xl font-semibold">
+    <section className="rounded-lg border border-border bg-card p-4 sm:p-6">
+      <h2 className="text-xl font-semibold">
         {title}
-      </h3>
+      </h2>
 
       <form
         onSubmit={handleSubmit}
+        aria-busy={loading}
         className="mt-6 space-y-5"
       >
-        <div className="space-y-2">
-          <label
-            htmlFor={`${title}-courseCode`}
-            className="text-sm font-medium"
-          >
-            Course Code
-          </label>
+        <fieldset disabled={loading} className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <legend className="mb-3 text-sm font-semibold">Course information</legend>
+          <div className="space-y-2">
+            <label
+              htmlFor={`${title}-courseCode`}
+              className="text-sm font-medium"
+            >
+              Course Code
+            </label>
 
-          <input
-            id={`${title}-courseCode`}
-            name="courseCode"
-            type="text"
-            value={formData.courseCode}
-            onChange={handleChange}
-            placeholder="CSEN401"
-            required
-            className="w-full rounded-md border border-border bg-background px-3 py-2"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label
-            htmlFor={`${title}-name`}
-            className="text-sm font-medium"
-          >
-            Course Name
-          </label>
-
-          <input
-            id={`${title}-name`}
-            name="name"
-            type="text"
-            value={formData.name}
-            onChange={handleChange}
-            required
-            className="w-full rounded-md border border-border bg-background px-3 py-2"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label
-            htmlFor={`${title}-creditHours`}
-            className="text-sm font-medium"
-          >
-            Credit Hours
-          </label>
-
-          <input
-            id={`${title}-creditHours`}
-            name="creditHours"
-            type="number"
-            min="0"
-            value={formData.creditHours}
-            onChange={handleChange}
-            required
-            className="w-full rounded-md border border-border bg-background px-3 py-2"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label
-            htmlFor={`${title}-courseType`}
-            className="text-sm font-medium"
-          >
-            Course Type
-          </label>
-
-          <select
-            id={`${title}-courseType`}
-            name="courseType"
-            value={formData.courseType}
-            onChange={handleChange}
-            required
-            className="w-full rounded-md border border-border bg-background px-3 py-2"
-          >
-            <option value="CORE">
-              Core
-            </option>
-
-            <option value="ELECTIVE">
-              Elective
-            </option>
-
-            <option value="HUMA">
-              HUMA
-            </option>
-          </select>
-        </div>
-
-        <div className="space-y-4">
-          <div>
-            <h4 className="font-medium">
-              Curriculum Placements
-            </h4>
-
-            <p className="mt-1 text-sm text-muted-foreground">
-              Add each faculty or major in
-              which this course appears.
-            </p>
+            <input
+              id={`${title}-courseCode`}
+              name="courseCode"
+              type="text"
+              value={formData.courseCode}
+              onChange={handleChange}
+              placeholder="CSEN401"
+              required
+              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
           </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor={`${title}-name`}
+              className="text-sm font-medium"
+            >
+              Course Name
+            </label>
+
+            <input
+              id={`${title}-name`}
+              name="name"
+              type="text"
+              value={formData.name}
+              onChange={handleChange}
+              required
+              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor={`${title}-creditHours`}
+              className="text-sm font-medium"
+            >
+              Credit Hours
+            </label>
+
+            <input
+              id={`${title}-creditHours`}
+              name="creditHours"
+              type="number"
+              min="0"
+              value={formData.creditHours}
+              onChange={handleChange}
+              required
+              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor={`${title}-courseType`}
+              className="text-sm font-medium"
+            >
+              Course Type
+            </label>
+
+            <select
+              id={`${title}-courseType`}
+              name="courseType"
+              value={formData.courseType}
+              onChange={handleChange}
+              required
+              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="CORE">
+                Core
+              </option>
+
+              <option value="ELECTIVE">
+                Elective
+              </option>
+
+              <option value="HUMA">
+                HUMA
+              </option>
+            </select>
+          </div>
+
+        </fieldset>
+
+        <fieldset disabled={loading} className="min-w-0 space-y-4 border-t border-border pt-5">
+          <legend className="font-medium">Curriculum Placements</legend>
+          <p className="text-sm text-muted-foreground">
+            Add each faculty or major in which this course appears.
+          </p>
 
           {formData.curriculumPlacements.map(
             (placement, index) => (
@@ -298,7 +298,7 @@ export function CourseForm({
                 key={index}
                 className="rounded-md border border-border p-4"
               >
-                <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <label
                       htmlFor={`${title}-facultyOrMajor-${index}`}
@@ -321,7 +321,7 @@ export function CourseForm({
                         )
                       }
                       required
-                      className="w-full rounded-md border border-border bg-background px-3 py-2"
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </div>
 
@@ -348,7 +348,7 @@ export function CourseForm({
                         )
                       }
                       required
-                      className="w-full rounded-md border border-border bg-background px-3 py-2"
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </div>
 
@@ -375,14 +375,13 @@ export function CourseForm({
             variant="outline"
             onClick={addPlacement}
           >
+            <Plus aria-hidden="true" className="size-4" />
             Add Placement
           </Button>
-        </div>
+        </fieldset>
 
-        <div className="space-y-3">
-          <h4 className="font-medium">
-            Offering Seasons
-          </h4>
+        <fieldset disabled={loading} className="flex min-w-0 flex-wrap gap-4 border-t border-border pt-5">
+          <legend className="font-medium">Offering Seasons (choose at least one)</legend>
 
           {[
             'WINTER',
@@ -408,7 +407,7 @@ export function CourseForm({
               </span>
             </label>
           ))}
-        </div>
+        </fieldset>
 
         <div className="space-y-2">
           <label
@@ -425,7 +424,7 @@ export function CourseForm({
             value={formData.prerequisites}
             onChange={handleChange}
             placeholder="CSEN401, MATH301"
-            className="w-full rounded-md border border-border bg-background px-3 py-2"
+            className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
 
           <p className="text-sm text-muted-foreground">
@@ -435,10 +434,12 @@ export function CourseForm({
           </p>
         </div>
 
+        <p className="text-sm text-muted-foreground">Course information and curriculum placement are required. Prerequisites are optional.</p>
         <Button
           type="submit"
           disabled={loading}
         >
+          {loading ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Save aria-hidden="true" className="size-4" />}
           {loading
             ? 'Saving...'
             : submitLabel}
@@ -446,13 +447,13 @@ export function CourseForm({
       </form>
 
       {error && (
-        <p className="mt-4 text-sm text-destructive">
+        <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">
           {error}
         </p>
       )}
 
       {success && (
-        <p className="mt-4 text-sm text-foreground">
+        <p role="status" className="mt-4 rounded-md border border-border p-3 text-sm text-foreground">
           {success}
         </p>
       )}

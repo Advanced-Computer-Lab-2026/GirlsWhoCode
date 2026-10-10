@@ -1,3 +1,4 @@
+import { ArrowLeft, Plus, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { AdminNavigation } from '../components/Admin/AdminNavigation.jsx';
@@ -69,6 +70,8 @@ export function AdminCoursesPage() {
   const [mode, setMode] =
     useState('list');
 
+  const [feedback, setFeedback] = useState('');
+
   const [courses, setCourses] =
     useState([]);
 
@@ -139,6 +142,7 @@ export function AdminCoursesPage() {
   }, [loadCourses]);
 
   function handleImportCourses() {
+    setFeedback('');
     setSelectedCourse(null);
     setError('');
     setMode('import');
@@ -158,6 +162,7 @@ export function AdminCoursesPage() {
   }
 
   function handleAddCourse() {
+    setFeedback('');
     setSelectedCourse(null);
     setError('');
     setMode('create');
@@ -173,12 +178,14 @@ export function AdminCoursesPage() {
 
     setMode('list');
 
+    setFeedback('Course created successfully.');
     return createdCourse;
   }
 
   async function handleSelectCourse(
     course,
   ) {
+    setFeedback('');
     setDetailsLoading(true);
     setError('');
 
@@ -197,6 +204,7 @@ export function AdminCoursesPage() {
   }
 
   function handleEdit() {
+    setFeedback('');
     setMode('edit');
   }
 
@@ -223,6 +231,7 @@ export function AdminCoursesPage() {
 
     setMode('details');
 
+    setFeedback('Course updated successfully.');
     return updatedCourse;
   }
 
@@ -259,6 +268,7 @@ export function AdminCoursesPage() {
       }
 
       setMode('list');
+      setFeedback('Course deleted successfully.');
     } catch (error) {
       setError(error.message);
     } finally {
@@ -278,21 +288,25 @@ export function AdminCoursesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background px-8 py-12 text-foreground">
+    <main className="bg-background p-4 text-foreground sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Admin Management
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Course Catalogue
         </h1>
+
+        <p className="mt-2 text-sm text-muted-foreground">Manage course information, curriculum placements and CSV imports.</p>
 
         <AdminNavigation />
 
-        <section className="mt-8">
+        {feedback && <p role="status" className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-sm">{feedback}</p>}
+
+        <section className="mt-6">
           {mode === 'list' && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-semibold tracking-tight">
-                    Course Catalogue
+                  <h2 className="text-xl font-semibold tracking-tight">
+                    Available courses
                   </h2>
 
                   <p className="mt-2 text-muted-foreground">
@@ -309,6 +323,7 @@ export function AdminCoursesPage() {
                       handleImportCourses
                     }
                   >
+                    <Upload aria-hidden="true" className="size-4" />
                     Import CSV
                   </Button>
 
@@ -318,12 +333,13 @@ export function AdminCoursesPage() {
                       handleAddCourse
                     }
                   >
+                    <Plus aria-hidden="true" className="size-4" />
                     Add Course
                   </Button>
                 </div>
               </div>
 
-              <section className="mt-8 rounded-lg border border-border bg-background p-6">
+              <section className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-6">
                 <CourseTable
                   courses={courses}
                   loading={
@@ -362,7 +378,7 @@ export function AdminCoursesPage() {
                   handleBackToCatalogue
                 }
               >
-                ← Back to Catalogue
+                <ArrowLeft aria-hidden="true" className="size-4" /> Back to Catalogue
               </Button>
 
               <div className="mt-6">
@@ -384,7 +400,7 @@ export function AdminCoursesPage() {
                   handleBackToCatalogue
                 }
               >
-                ← Back to Catalogue
+                <ArrowLeft aria-hidden="true" className="size-4" /> Back to Catalogue
               </Button>
 
               <div className="mt-6">
@@ -427,7 +443,7 @@ export function AdminCoursesPage() {
                     handleBackToDetails
                   }
                 >
-                  ← Back to Course Details
+                  <ArrowLeft aria-hidden="true" className="size-4" /> Back to Course Details
                 </Button>
 
                 <div className="mt-6">
@@ -450,7 +466,7 @@ export function AdminCoursesPage() {
 
           {error &&
             mode !== 'list' && (
-              <p className="mt-4 text-sm text-destructive">
+              <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">
                 {error}
               </p>
             )}
@@ -465,6 +481,7 @@ export function AdminCoursesPage() {
           onConfirm={
             handleDeleteConfirm
           }
+          error={error}
           deleting={deleting}
         />
       </div>

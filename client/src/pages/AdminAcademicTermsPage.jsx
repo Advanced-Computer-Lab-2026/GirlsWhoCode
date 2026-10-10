@@ -1,3 +1,4 @@
+import { ArrowLeft, Plus } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -89,6 +90,8 @@ export function AdminAcademicTermsPage() {
   const [mode, setMode] =
     useState('list');
 
+  const [feedback, setFeedback] = useState('');
+
   const [terms, setTerms] =
     useState([]);
 
@@ -133,6 +136,7 @@ export function AdminAcademicTermsPage() {
   }, [loadTerms]);
 
   function handleAddTerm() {
+    setFeedback('');
     setSelectedTerm(null);
     setError('');
     setMode('create');
@@ -150,12 +154,14 @@ export function AdminAcademicTermsPage() {
 
     setMode('list');
 
+    setFeedback('Academic term created successfully.');
     return createdTerm;
   }
 
   async function handleSelectTerm(
     term,
   ) {
+    setFeedback('');
     setDetailsLoading(true);
     setError('');
 
@@ -206,21 +212,25 @@ export function AdminAcademicTermsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background px-8 py-12 text-foreground">
+    <main className="bg-background p-4 text-foreground sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Admin Management
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Academic Terms
         </h1>
+
+        <p className="mt-2 text-sm text-muted-foreground">Manage registration, teaching dates and student deadlines.</p>
 
         <AdminNavigation />
 
-        <section className="mt-8">
+        {feedback && <p role="status" className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-sm">{feedback}</p>}
+
+        <section className="mt-6">
           {mode === 'list' && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-semibold tracking-tight">
-                    Academic Terms
+                  <h2 className="text-xl font-semibold tracking-tight">
+                    Available terms
                   </h2>
 
                   <p className="mt-2 text-muted-foreground">
@@ -235,11 +245,12 @@ export function AdminAcademicTermsPage() {
                     handleAddTerm
                   }
                 >
+                  <Plus aria-hidden="true" className="size-4" />
                   Add Academic Term
                 </Button>
               </div>
 
-              <section className="mt-8 rounded-lg border border-border bg-background p-6">
+              <section className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-6">
                 <AcademicTermList
                   terms={terms}
                   loading={
@@ -264,7 +275,7 @@ export function AdminAcademicTermsPage() {
                   handleBackToTerms
                 }
               >
-                ← Back to Academic Terms
+                <ArrowLeft aria-hidden="true" className="size-4" /> Back to Academic Terms
               </Button>
 
               <div className="mt-6">
@@ -289,7 +300,7 @@ export function AdminAcademicTermsPage() {
                     handleBackToTerms
                   }
                 >
-                  ← Back to Academic Terms
+                  <ArrowLeft aria-hidden="true" className="size-4" /> Back to Academic Terms
                 </Button>
 
                 <div className="mt-6">
@@ -312,7 +323,7 @@ export function AdminAcademicTermsPage() {
 
           {error &&
             mode !== 'list' && (
-              <p className="mt-4 text-sm text-destructive">
+              <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">
                 {error}
               </p>
             )}

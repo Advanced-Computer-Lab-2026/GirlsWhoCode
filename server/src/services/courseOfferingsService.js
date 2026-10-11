@@ -65,6 +65,17 @@ const repository = {
     ]);
     return { referencedSchedule: !!referencedSchedule, publishedTemplate: !!publishedTemplate };
   },
+//slotReferences() currently returns only a boolean indicating whether a reference exists. To check clashes, you need the actual schedules and their other assigned slots.
+ assignedSchedulesForSlot: (termId, offeringId, slotId) =>
+  Schedule.find({
+    academicTermId: termId,
+    courseAssignments: {
+      $elemMatch: {
+        courseOfferingId: offeringId,
+        assignedSlotIds: slotId,
+      },
+    },
+  }).lean(),
   slotReferences: async (offeringId, slotId) => {
     const assignment = { courseAssignments: { $elemMatch: { courseOfferingId: offeringId, assignedSlotIds: slotId } } };
     const references = await Promise.all([
@@ -174,11 +185,73 @@ export function createCourseOfferingsService(store = repository) {
         if (merged.type !== existing.type && (existing.assignedStudentCount > 0 || await store.slotReferences(offeringId, slotId))) {
           throw new CourseOfferingError(409, 'SLOT_IN_USE', 'Changing the type would invalidate existing slot assignments or request references.');
         }
-        const offerings = await store.offerings(termId);
-        for (const offering of offerings) for (const other of offering.slots) {
-          if (id(offering._id) === id(offeringId) && id(other._id) === id(slotId)) continue;
-          checkConflict(merged, other, 'body');
+                const offerings = await store.offerings(termId);
+
+        // Existing room and instructor conflict validation.
+        for (const offering of offerings) {
+          for (const other of offering.slots) {
+            if (
+              id(offering._id) === id(offeringId) &&
+              id(other._id) === id(slotId)
+            ) {
+              continue;
+            }
+
+            checkConflict(merged, other, 'body');
+          }
         }
+
+        // New validation: prevent clashes in assigned student schedules.
+       const affectedSchedules = await store.assignedSchedulesForSlot(
+  termId,
+  offeringId,
+  slotId
+);
+
+        for (const schedule of affectedSchedules) {
+          for (const assignment of schedule.courseAssignments ?? []) {
+            for (const assignedSlotId of assignment.assignedSlotIds ?? []) {
+              // Skip the slot currently being updated.
+              if (
+                id(assignment.courseOfferingId) === id(offeringId) &&
+                id(assignedSlotId) === id(slotId)
+              ) {
+                continue;
+              }
+
+              const assignedOffering = offerings.find(
+                (item) =>
+                  id(item._id) === id(assignment.courseOfferingId)
+              );
+
+              const otherSlot = assignedOffering?.slots.find(
+                (slot) => id(slot._id) === id(assignedSlotId)
+              );
+
+              if (!otherSlot) {
+                throw new CourseOfferingError(
+                  409,
+                  'INVALID_SCHEDULE_REFERENCE',
+                  'An assigned schedule references a slot that could not be found.'
+                );
+              }
+
+              const overlaps =
+                merged.day === otherSlot.day &&
+                merged.startTime < otherSlot.endTime &&
+                otherSlot.startTime < merged.endTime;
+
+              if (overlaps) {
+                throw new CourseOfferingError(
+                  409,
+                  'STUDENT_TIMETABLE_CONFLICT',
+                  'Updating this slot would create a timetable clash for an assigned student.'
+                );
+              }
+            }
+          }
+        }
+
       } else if (current.isPublished && patch.isPublished === false) {
         assertCanUnpublish(await store.publicationReferences(offeringId));
       }

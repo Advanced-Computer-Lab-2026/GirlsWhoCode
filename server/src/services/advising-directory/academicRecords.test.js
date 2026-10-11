@@ -15,7 +15,7 @@ import { Schedule } from '../../models/Schedule.js';
 
 for (const major of ['CS', 'DMET']) {
     test(`req 54: ${major} remaining courses include MET and prefer major placement without duplicates`, async (t) => {
-        const placement = (facultyOrMajor, recommendedSemester) => ({ facultyOrMajor, recommendedSemester });
+        const placement = (major, recommendedSemester) => ({ faculty: 'MET', major, recommendedSemester });
         const course = (courseCode, curriculumPlacements) => ({
             courseCode, name: courseCode, creditHours: 4, courseType: 'core',
             offeringSeasons: ['WINTER'], isEnglishRequirement: false,
@@ -43,10 +43,10 @@ for (const major of ['CS', 'DMET']) {
         t.mock.method(Student, 'findOne', () => chain({ major, faculty: 'MET', courseRecords: records }));
         t.mock.method(AcademicTerm, 'find', () => chain([]));
         t.mock.method(Course, 'find', (query) => {
-            assert.deepEqual(query, { 'curriculumPlacements.facultyOrMajor': { $in: [major, 'MET'] } });
+            assert.deepEqual(query, { $or: [{ curriculumPlacements: { $elemMatch: { faculty: 'MET', major } } }, { curriculumPlacements: { $elemMatch: { faculty: 'MET', major: 'MET' } } }] });
             // Match documents once, as MongoDB does even when multiple placements match.
             return chain(catalogue.filter((entry) => entry.curriculumPlacements.some(
-                (item) => query['curriculumPlacements.facultyOrMajor'].$in.includes(item.facultyOrMajor)
+                (item) => item.faculty === 'MET' && [major, 'MET'].includes(item.major)
             )));
         });
         const history = await readAcademicHistory('111111111111111111111111');

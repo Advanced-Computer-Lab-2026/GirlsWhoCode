@@ -8,7 +8,8 @@ const REQUIRED_HEADERS = [
   'name',
   'creditHours',
   'courseType',
-  'facultyOrMajor',
+  'faculty',
+  'major',
   'recommendedSemester',
   'offeringSeason',
   'prerequisites',
@@ -47,12 +48,8 @@ const parsedRowSchema = z
 
     courseType: z.enum(COURSE_TYPES),
 
-    facultyOrMajor: z
-      .string()
-      .min(
-        1,
-        'Faculty / major is required.',
-      ),
+    faculty: z.string().min(1, 'Faculty is required.'),
+    major: z.string().min(1, 'Major is required.'),
 
     recommendedSemester: z
       .number()
@@ -60,7 +57,7 @@ const parsedRowSchema = z
       .min(
         1,
         'Recommended semester must be at least 1.',
-      ),
+      ).optional(),
 
     offeringSeasons: z
       .array(z.enum(OFFERING_SEASONS))
@@ -368,13 +365,11 @@ function parseRow(rowObject) {
         .trim()
         .toUpperCase(),
 
-    facultyOrMajor:
-      rowObject.facultyOrMajor.trim(),
-
-    recommendedSemester:
-      parseNumber(
-        rowObject.recommendedSemester,
-      ),
+    faculty: rowObject.faculty.trim(),
+    major: rowObject.major.trim(),
+    recommendedSemester: rowObject.recommendedSemester.trim()
+      ? parseNumber(rowObject.recommendedSemester)
+      : undefined,
 
     offeringSeasons:
       splitPipeSeparated(
@@ -454,8 +449,8 @@ function duplicatePlacement(
 ) {
   return existingPlacements.some(
     (placement) =>
-      placement.facultyOrMajor ===
-        incomingPlacement.facultyOrMajor &&
+      placement.faculty === incomingPlacement.faculty &&
+      placement.major === incomingPlacement.major &&
       placement.recommendedSemester ===
         incomingPlacement.recommendedSemester,
   );
@@ -553,8 +548,8 @@ export function buildCourseImportPlan(
     }
 
     const placement = {
-      facultyOrMajor:
-        validRow.facultyOrMajor,
+      faculty: validRow.faculty,
+      major: validRow.major,
 
       recommendedSemester:
         validRow.recommendedSemester,
@@ -632,7 +627,7 @@ export function buildCourseImportPlan(
         row: rowNumber,
 
         field:
-          'facultyOrMajor',
+          'curriculumPlacements',
 
         message:
           `Course ${validRow.courseCode} repeats the same faculty/major and ` +

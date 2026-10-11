@@ -1,0 +1,12 @@
+# Course catalogue PM clarification (11 Oct 2026)
+
+- Every curriculum placement stores **faculty** and **major** separately.
+- Multiple placements remain an array in each Course.
+- `recommendedSemester` is optional (missing means not assigned to an exact semester).
+- `creditHours` is the catalogue hour field; there is no need to add lecture/lab/tutorial hours to Course.
+- CSV format: `courseCode,name,creditHours,courseType,faculty,major,recommendedSemester,offeringSeason,prerequisites`.
+- One row per **placement**, repeating shared course details and course code for additional placements. Existing course codes are updated (not duplicated). Blank recommended semester is supported. Use `|` for multiple seasons and prerequisite codes.
+- Faculty mapping of old combined `CS` and `DMET` values to `MET` is an explicit GUC assumption that must be verified against your real database. Review dry-run migration output before applying.
+- Evaluation fixtures and academic-history matching use faculty `MET` for CS/DMET.
+- Back up MongoDB first; run `node --env-file=.env src/scripts/migrateCoursePlacements.js` (preview), then add `--apply` to commit.
+- Existing schedules, study groups and course offerings keep their own required semesters; optional course recommendation does not relax them.

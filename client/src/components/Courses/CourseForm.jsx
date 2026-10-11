@@ -10,7 +10,8 @@ const INITIAL_FORM = {
   courseType: 'CORE',
   curriculumPlacements: [
     {
-      facultyOrMajor: '',
+      faculty: '',
+      major: '',
       recommendedSemester: '',
     },
   ],
@@ -72,7 +73,8 @@ export function CourseForm({
       curriculumPlacements: [
         ...current.curriculumPlacements,
         {
-          facultyOrMajor: '',
+          faculty: '',
+      major: '',
           recommendedSemester: '',
         },
       ],
@@ -147,12 +149,11 @@ export function CourseForm({
       curriculumPlacements:
         formData.curriculumPlacements.map(
           (placement) => ({
-            facultyOrMajor:
-              placement.facultyOrMajor,
-
-            recommendedSemester: Number(
-              placement.recommendedSemester,
-            ),
+            faculty: placement.faculty.trim(),
+            major: placement.major.trim(),
+            ...(String(placement.recommendedSemester).trim()
+              ? { recommendedSemester: Number(placement.recommendedSemester) }
+              : {}),
           }),
         ),
 
@@ -289,7 +290,7 @@ export function CourseForm({
         <fieldset disabled={loading} className="min-w-0 space-y-4 border-t border-border pt-5">
           <legend className="font-medium">Curriculum Placements</legend>
           <p className="text-sm text-muted-foreground">
-            Add each faculty or major in which this course appears.
+            Add each faculty and major combination in which this course appears. Leave the semester blank if no exact semester is assigned.
           </p>
 
           {formData.curriculumPlacements.map(
@@ -299,38 +300,27 @@ export function CourseForm({
                 className="rounded-md border border-border p-4"
               >
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <label
-                      htmlFor={`${title}-facultyOrMajor-${index}`}
-                      className="text-sm font-medium"
-                    >
-                      Faculty / Major
-                    </label>
-
-                    <input
-                      id={`${title}-facultyOrMajor-${index}`}
-                      type="text"
-                      value={
-                        placement.facultyOrMajor
-                      }
-                      onChange={(event) =>
-                        handlePlacementChange(
-                          index,
-                          'facultyOrMajor',
-                          event.target.value,
-                        )
-                      }
-                      required
-                      className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                  </div>
-
+                  {['faculty', 'major'].map((field) => (
+                    <div key={field} className="space-y-2">
+                      <label htmlFor={`${title}-${field}-${index}`} className="text-sm font-medium">
+                        {field === 'faculty' ? 'Faculty' : 'Major'}
+                      </label>
+                      <input
+                        id={`${title}-${field}-${index}`}
+                        type="text"
+                        value={placement[field]}
+                        onChange={(event) => handlePlacementChange(index, field, event.target.value)}
+                        required
+                        className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                    </div>
+                  ))}
                   <div className="space-y-2">
                     <label
                       htmlFor={`${title}-semester-${index}`}
                       className="text-sm font-medium"
                     >
-                      Recommended Semester
+                      Recommended Semester (optional)
                     </label>
 
                     <input
@@ -347,7 +337,6 @@ export function CourseForm({
                           event.target.value,
                         )
                       }
-                      required
                       className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </div>

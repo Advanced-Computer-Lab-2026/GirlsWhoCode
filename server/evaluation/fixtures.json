@@ -8,12 +8,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -32,12 +34,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -56,12 +60,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -80,12 +86,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -104,12 +112,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -128,12 +138,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -152,12 +164,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -178,12 +192,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -204,12 +220,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -230,12 +248,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -254,12 +274,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -278,12 +300,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -305,12 +329,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -329,12 +355,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -356,12 +384,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -380,12 +410,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -407,12 +439,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -435,12 +469,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -461,12 +497,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -487,12 +525,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -514,12 +554,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -540,12 +582,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -566,12 +610,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -590,12 +636,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -616,12 +664,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -640,12 +690,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -666,12 +718,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -690,8 +744,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -712,12 +767,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 5
+          "recommendedSemester": 5,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -739,12 +796,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -766,12 +825,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -792,12 +853,14 @@
       "courseType": "HUMA",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -816,12 +879,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -842,8 +907,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -862,8 +928,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -884,8 +951,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -906,8 +974,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 6
+          "recommendedSemester": 6,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -928,12 +997,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -952,8 +1023,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -972,8 +1044,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -994,8 +1067,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -1014,8 +1088,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1038,8 +1113,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1060,8 +1136,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1082,8 +1159,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 7
+          "recommendedSemester": 7,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1102,12 +1180,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1128,8 +1208,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -1150,8 +1231,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -1170,8 +1252,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1193,8 +1276,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1213,12 +1297,14 @@
       "courseType": "HUMA",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1237,8 +1323,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -1257,8 +1344,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -1277,8 +1365,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -1299,8 +1388,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1321,8 +1411,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1341,8 +1432,9 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1364,12 +1456,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1389,12 +1483,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1414,12 +1510,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1439,12 +1537,14 @@
       "courseType": "CORE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1464,12 +1564,14 @@
       "courseType": "HUMA",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 1
+          "recommendedSemester": 1,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1489,12 +1591,14 @@
       "courseType": "HUMA",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 2
+          "recommendedSemester": 2,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1514,12 +1618,14 @@
       "courseType": "HUMA",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 3
+          "recommendedSemester": 3,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1539,12 +1645,14 @@
       "courseType": "HUMA",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 4
+          "recommendedSemester": 4,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1564,20 +1672,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1600,20 +1712,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1634,20 +1750,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1668,20 +1788,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1704,20 +1828,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1738,20 +1866,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1772,20 +1904,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1808,20 +1944,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1842,20 +1982,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1876,20 +2020,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1912,20 +2060,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1946,20 +2098,24 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "CS"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "DMET"
         },
         {
-          "facultyOrMajor": "DMET",
-          "recommendedSemester": 10
+          "recommendedSemester": 10,
+          "faculty": "MET",
+          "major": "DMET"
         }
       ],
       "offeringSeasons": [
@@ -1980,8 +2136,9 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -2000,8 +2157,9 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -2020,8 +2178,9 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [
@@ -2040,8 +2199,9 @@
       "courseType": "ELECTIVE",
       "curriculumPlacements": [
         {
-          "facultyOrMajor": "CS",
-          "recommendedSemester": 9
+          "recommendedSemester": 9,
+          "faculty": "MET",
+          "major": "CS"
         }
       ],
       "offeringSeasons": [

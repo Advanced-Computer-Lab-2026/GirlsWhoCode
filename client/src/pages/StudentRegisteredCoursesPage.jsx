@@ -11,6 +11,7 @@ import {
     getRegisteredCourseDetails,
 } from '@/api/studentSchedules';
 
+import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms.js';
 
 import RegisteredCoursesTable from '@/features/registered-courses/RegisteredCoursesTable';
@@ -116,8 +117,11 @@ export default function StudentRegisteredCoursesPage() {
     const studentId =
         profile?.studentId ?? '';
 
+    const defaultTerm =
+        selectActiveAcademicTerm(terms) ?? terms[0] ?? null;
+
     const selectedTermId =
-        termId || String(terms[0]?._id ?? '');
+        termId || String(defaultTerm?._id ?? '');
 
     const selectedTerm = terms.find(
         (term) =>

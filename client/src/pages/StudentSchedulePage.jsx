@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Printer, RefreshCw } from 'lucide-react';
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 import { getEligibleSwapGroups, getStudentSchedule } from '../api/studentFeatures.js';
 import api from '../lib/api.js';
@@ -38,8 +39,6 @@ export default function StudentSchedulePage() {
     });
 
     const [termId, setTermId] = useState('');
-    const [resolvedScheduleTermId, setResolvedScheduleTermId] = useState("");
-const [resolvingTerm, setResolvingTerm] = useState(true);
     const [retry, setRetry] = useState(0);
 
     const [schedule, setSchedule] = useState({
@@ -99,7 +98,8 @@ const [resolvingTerm, setResolvingTerm] = useState(true);
     const actor = actorForProfile(profile);
     const targetStudentId = routeStudentId || profile?.studentId || '';
     const canViewEligibleGroups = actor === 'normal_student' && !routeStudentId;
-    const selectedTermId = termId || resolvedScheduleTermId;
+    const defaultTerm = selectActiveAcademicTerm(terms) ?? terms[0] ?? null;
+    const selectedTermId = termId || String(defaultTerm?._id ?? '');
     const requestKey = `${targetStudentId}:${selectedTermId}:${retry}`;
 
     useEffect(() => {

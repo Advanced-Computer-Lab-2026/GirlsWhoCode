@@ -109,7 +109,7 @@ export default function Sidebar({
                 ))}
             </nav>
 
-            <div className="mt-auto border-t border-border p-3">
+            <div className="mt-2 p-3">
                 <LogoutConfirmationDialog
                     iconOnly={!isExpanded}
                     onLogout={onLogout}

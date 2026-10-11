@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarDays, Printer, RefreshCw } from 'lucide-react';
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 import { getEligibleSwapGroups, getStudentSchedule } from '../api/studentFeatures.js';
@@ -131,7 +132,8 @@ export default function StudentSchedulePage() {
                         status: 'error',
                         requestKey,
                         value: null,
-                        error: messageFrom(error, 'The schedule could not be loaded.'),
+                        error: describeScheduleFailure(error).message,
+                        failureKind: describeScheduleFailure(error).kind,
                     });
                 }
             });
@@ -340,8 +342,10 @@ export default function StudentSchedulePage() {
 
                 {visibleSchedule.status === 'error' && (
                     <section
-                        role="alert"
-                        className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5"
+                        role={visibleSchedule.failureKind === 'error' ? 'alert' : 'status'}
+                        className={visibleSchedule.failureKind === 'error'
+                            ? 'space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5'
+                            : 'space-y-3 rounded-lg border border-border bg-muted/30 p-5'}
                     >
                         <p>{visibleSchedule.error}</p>
 

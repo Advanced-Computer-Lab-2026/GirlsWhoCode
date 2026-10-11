@@ -8,8 +8,16 @@ export default function TopBar({
 }) {
     const navigate = useNavigate();
 
+    const formattedRole = user?.role
+        ? user.role
+              .split(/[_\s]+/)
+              .filter(Boolean)
+              .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+              .join(' ')
+        : '';
+
     return (
-        <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6">
+        <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6 print:hidden">
             <div className="min-w-0">
                 <h1 className="truncate text-base font-semibold text-foreground">
                     GUC Academic Scheduling
@@ -43,7 +51,7 @@ export default function TopBar({
                     </p>
 
                     <p className="truncate text-xs text-muted-foreground">
-                        {user?.role?.replaceAll('_', ' ') ?? ''}
+                        {formattedRole}
                     </p>
                 </div>
 

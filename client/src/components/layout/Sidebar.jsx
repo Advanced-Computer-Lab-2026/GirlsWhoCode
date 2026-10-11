@@ -55,12 +55,20 @@ export default function Sidebar({
     const isExpanded = !collapsed || hovered;
     const navigationItems = navigationByRole[role] ?? [];
 
+    const formattedRole = role
+        ? role
+              .split(/[_\s]+/)
+              .filter(Boolean)
+              .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+              .join(' ')
+        : 'User';
+
     return (
         <aside
             onMouseEnter={() => setHovered(true)}
             onMouseLeave={() => setHovered(false)}
             className={[
-                'flex min-h-screen flex-col border-r border-border bg-card transition-[width] duration-200',
+                'flex min-h-screen flex-col border-r border-border bg-card transition-[width] duration-200 print:hidden',
                 isExpanded ? 'w-64' : 'w-16',
             ].join(' ')}
         >
@@ -72,7 +80,7 @@ export default function Sidebar({
                         </p>
 
                         <p className="truncate text-xs text-muted-foreground">
-                            {role?.replaceAll('_', ' ') ?? 'User'}
+                            {formattedRole}
                         </p>
                     </div>
                 )}

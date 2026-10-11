@@ -57,7 +57,12 @@ export default function RegisteredCourseDetails({
               className="rounded-md border p-4"
             >
               <div className="font-medium">
-                {slot.type}
+                {slot.type
+                  ? String(slot.type)
+                      .split(/[_\s]+/)
+                      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+                      .join(' ')
+                  : 'Slot'}
               </div>
 
               <div className="mt-2 grid gap-2 text-sm md:grid-cols-2">

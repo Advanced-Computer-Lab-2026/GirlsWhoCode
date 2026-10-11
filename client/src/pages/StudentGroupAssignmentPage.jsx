@@ -4,7 +4,7 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
-
+import { selectActiveAcademicTerm } from "../features/student-scheduling/selectActiveAcademicTerm.js";
 import { Button } from "../components/ui/button.jsx";
 
 import {
@@ -22,9 +22,8 @@ import {
   SelectValue,
 } from "../components/ui/select.jsx";
 
-import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
 import { useAcademicTerms } from "../features/student-scheduling/useAcademicTerms.js";
-
+import { listStudents } from "../api/students.js";
 import { getStandardScheduleTemplates } from "../api/standardScheduleTemplates.js";
 import { assignStandardSchedule } from "../api/studentGroupAssignments.js";
 
@@ -39,11 +38,9 @@ function getErrorMessage(error, fallback) {
 
 
 export default function StudentGroupAssignmentPage() {
-  const {
-    students,
-    status: studentsStatus,
-    error: studentsError,
-  } = useStudentDirectory();
+  const [students, setStudents] = useState([]);
+const [studentsStatus, setStudentsStatus] = useState("loading");
+const [studentsError, setStudentsError] = useState("");
 
   const {
     status: termsStatus,
@@ -72,6 +69,62 @@ export default function StudentGroupAssignmentPage() {
   const [success, setSuccess] = useState("");
   const [result, setResult] = useState(null);
 
+useEffect(() => {
+  const controller = new AbortController();
+
+  async function loadAllNormalStudents() {
+    setStudentsStatus("loading");
+    setStudentsError("");
+
+    try {
+      const allStudents = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const response = await listStudents(
+          {
+            search: "",
+            studentType: "NORMAL",
+            page,
+            pageSize: 20,
+          },
+          { signal: controller.signal },
+        );
+
+        if (controller.signal.aborted) return;
+
+        allStudents.push(...(response.data ?? []));
+        totalPages = response.meta?.totalPages ?? 1;
+        page += 1;
+      } while (page <= totalPages);
+
+      if (controller.signal.aborted) return;
+
+      setStudents(allStudents);
+      setStudentsStatus("success");
+    } catch (requestError) {
+      if (
+        controller.signal.aborted ||
+        requestError?.code === "ERR_CANCELED"
+      ) {
+        return;
+      }
+
+      setStudents([]);
+      setStudentsStatus("error");
+      setStudentsError(
+        requestError?.response?.data?.error?.message ??
+          requestError?.message ??
+          "Unable to load Normal Students.",
+      );
+    }
+  }
+
+  loadAllNormalStudents();
+
+  return () => controller.abort();
+}, []);
 
   const normalStudents = useMemo(
     () =>
@@ -94,8 +147,10 @@ export default function StudentGroupAssignmentPage() {
   );
 
 
-  const selectedTermId =
-    termId || String(terms[0]?._id ?? "");
+  const activeTerm = selectActiveAcademicTerm(terms);
+
+const selectedTermId =
+  termId || String(activeTerm?._id ?? "");
 
 
   const selectedTerm = terms.find(
@@ -139,22 +194,29 @@ export default function StudentGroupAssignmentPage() {
         setTemplatesStatus("loading");
         setTemplatesError("");
 
-        const response =
-          await getStandardScheduleTemplates(
-            selectedTermId,
-            1,
-            100,
-            {
-              signal: controller.signal,
-            },
-          );
+        const allTemplates = [];
+let page = 1;
+let totalPages = 1;
 
-        if (controller.signal.aborted) {
-          return;
-        }
+do {
+  const response = await getStandardScheduleTemplates(
+    selectedTermId,
+    page,
+    20,
+    { signal: controller.signal },
+  );
 
-        setTemplates(response.data ?? []);
-        setTemplatesStatus("success");
+  if (controller.signal.aborted) return;
+
+  allTemplates.push(...(response.data ?? []));
+  totalPages = response.meta?.totalPages ?? 1;
+  page += 1;
+} while (page <= totalPages);
+
+if (controller.signal.aborted) return;
+
+setTemplates(allTemplates);
+setTemplatesStatus("success");
       } catch (requestError) {
         if (
           controller.signal.aborted ||

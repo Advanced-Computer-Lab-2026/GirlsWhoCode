@@ -13,7 +13,9 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
 import { createAuthenticatedCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { createCourseOfferingsService } from './services/courseOfferingsService.js';
+import dns from "node:dns";
 
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';

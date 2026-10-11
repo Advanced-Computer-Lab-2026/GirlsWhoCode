@@ -270,22 +270,23 @@ export default function StudentSchedulePage() {
                         <label htmlFor="schedule-term" className="text-sm font-medium">
                             Academic Term
                         </label>
-
-                        <select
-                            id="schedule-term"
-                            value={selectedTermId}
-                            onChange={(event) => setTermId(event.target.value)}
-                            disabled={termsStatus !== 'success'}
-                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                            {terms.map((term) => (
-                                <option key={term._id} value={term._id}>
-                                    {term.academicYear} · {term.season}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
+<select
+    id="schedule-term"
+    value={selectedTermId}
+    onChange={(event) => setTermId(event.target.value)}
+    disabled={termsStatus !== 'success'}
+    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+>
+    <option value="" disabled>
+        Select an academic term
+    </option>
+    {terms.map((term) => (
+        <option key={term._id} value={term._id}>
+            {term.academicYear} · {term.season}
+        </option>
+    ))}
+</select>
+</div>
                     <Button
                         type="button"
                         variant="outline"

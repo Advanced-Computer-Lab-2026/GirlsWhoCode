@@ -132,19 +132,29 @@ test('Farida pages render in shared navigation and retain page-level lazy routes
     const module = await vite.ssrLoadModule(`/src/pages/${page}.jsx`);
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(module[page])));
     assert.match(html, new RegExp(`<h1[^>]*>${heading}</h1>`));
-    if (page === 'AdminCoursesPage') {
-      for (const path of ['/admin/courses', '/admin/academic-terms', '/profile']) {
-        assert.ok(!html.includes(`href="${path}"`));
-      }
-      for (const label of ['Available courses', 'Import CSV', 'Add Course']) {
-        assert.ok(html.includes(label));
-      }
-    } else {
-      assert.match(html, /href="\/admin\/courses"/);
-      assert.match(html, /href="\/admin\/academic-terms"/);
+    for (const path of ['/admin/courses', '/admin/academic-terms', '/profile']) {
+      assert.ok(!html.includes(`href="${path}"`));
+    }
+    const actions = page === 'AdminCoursesPage'
+      ? ['Available courses', 'Import CSV', 'Add Course']
+      : ['Available terms', 'Add Academic Term'];
+    for (const label of actions) {
+      assert.ok(html.includes(label));
     }
   }
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   for (const page of ['AdminCoursesPage', 'AdminAcademicTermsPage']) assert.ok(app.includes(`const ${page} = lazy(`));
   assert.match(app, /<Suspense fallback=\{<PageLoadingFallback \/>\}>/);
+});
+
+test('Administrator sidebar and header retain academic terms, courses and profile navigation', async (t) => {
+  const vite = await withVite(t, { user: { role: 'ADMINISTRATOR' }, loading: false, isAuthenticated: true });
+  const { default: Layout } = await vite.ssrLoadModule('/src/layouts/AppLayout.jsx');
+  const html = renderToStaticMarkup(h(MemoryRouter, null, h(Layout)));
+  for (const path of ['/admin/academic-terms', '/admin/courses']) {
+    assert.ok(html.includes(`href="${path}"`));
+  }
+  assert.match(html, /aria-label="Profile"/);
+  const header = await readFile(new URL('../src/components/layout/TopBar.jsx', import.meta.url), 'utf8');
+  assert.ok(header.includes("navigate('/profile')"));
 });

@@ -18,13 +18,23 @@ function intervalKey(slot) {
     return `${slot.startMinute}-${slot.endMinute}`;
 }
 
+function formatTitleCase(value) {
+    if (!value) return '';
+    return String(value)
+        .trim()
+        .split(/[_\s]+/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
+}
+
 export function ScheduleCalendar({ schedule }) {
     if (!schedule) return null;
 
     const daysOff = new Set(schedule.daysOff ?? []);
     const scheduleLabel = schedule.state
-        ? schedule.state.replaceAll('_', ' ').toLowerCase()
-        : 'weekly schedule';
+        ? formatTitleCase(schedule.state)
+        : 'Weekly Schedule';
 
     const courses = schedule.courses ?? [];
 
@@ -57,7 +67,7 @@ export function ScheduleCalendar({ schedule }) {
     return (
         <section
             aria-label="Weekly schedule"
-            className="space-y-4 rounded-xl border border-border bg-card p-5"
+            className="space-y-4 rounded-xl border border-border bg-card p-5 print:border-0 print:p-0 print:shadow-none"
         >
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -79,8 +89,8 @@ export function ScheduleCalendar({ schedule }) {
                 </div>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full min-w-[900px] table-fixed border-collapse text-left">
+            <div className="overflow-x-auto print:overflow-visible rounded-lg border border-border">
+                <table className="w-full min-w-[900px] print:min-w-0 table-fixed border-collapse text-left">
                     <thead>
                         <tr className="bg-muted/40">
                             <th
@@ -236,7 +246,7 @@ export function ScheduleCourseList({ courses }) {
                                 )?.label ?? `Day ${slot.day}`}
                                 , {formatMinute(slot.startMinute)}–
                                 {formatMinute(slot.endMinute)} ·{' '}
-                                {slot.type.toLowerCase()} · Group{' '}
+                                {formatTitleCase(slot.type)} · Group{' '}
                                 {slot.groupNumber} · Room {slot.room}
                             </li>
                         ))}

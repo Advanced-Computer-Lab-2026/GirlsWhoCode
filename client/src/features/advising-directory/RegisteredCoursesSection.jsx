@@ -10,7 +10,12 @@ function val(v) {
 
 function statusLabel(s) {
     if (!s) return 'Not available';
-    return s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ');
+    return String(s)
+        .trim()
+        .split(/[_\s]+/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
 }
 
 export function RegisteredCoursesSection({
@@ -51,7 +56,7 @@ export function RegisteredCoursesSection({
                 <div>
                     <h2 className="text-base font-semibold">
                         {activeTerm
-                            ? `Currently Registered Courses — ${activeTerm.academicYear} (${activeTerm.season})`
+                            ? `Currently Registered Courses — ${activeTerm.academicYear} (${statusLabel(activeTerm.season)})`
                             : 'Currently Registered Courses'}
                     </h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -70,10 +75,10 @@ export function RegisteredCoursesSection({
                     <div className="flex items-center justify-between">
                         <span className="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
                             <Info className="size-4 shrink-0" />
-                            Advising Schedule Under Revision ({statusLabel(history.scheduleState?.toLowerCase())})
+                            Advising Schedule Under Revision
                         </span>
-                        <Badge variant="outline" className="border-amber-500/30 bg-amber-500/20 text-amber-800 dark:text-amber-200 font-mono text-xs font-semibold">
-                            {history.scheduleState}
+                        <Badge variant="outline" className="border-amber-500/30 bg-amber-500/20 text-amber-800 dark:text-amber-200 text-xs font-semibold">
+                            {statusLabel(history.scheduleState)}
                         </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">

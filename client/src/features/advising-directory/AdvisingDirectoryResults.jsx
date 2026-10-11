@@ -68,7 +68,7 @@ export function AdvisingDirectoryResults({
             ) : (
                 <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[1050px] text-left text-sm">
+                        <table className="w-full text-left text-sm">
                             <caption className="sr-only">Advising student directory. Times are in Cairo.</caption>
                             <thead className="bg-muted/60 text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
                                 <tr>
@@ -76,16 +76,16 @@ export function AdvisingDirectoryResults({
                                     <th scope="col" className="p-3.5 font-semibold">Student Name</th>
                                     <th scope="col" className="p-3.5 font-semibold">GUC Email</th>
                                     <th scope="col" className="p-3.5 font-semibold">Advisor</th>
-                                    <th scope="col" className="p-3.5 font-semibold min-w-[180px]">Schedule Status</th>
-                                    <th scope="col" className="p-3.5 font-semibold min-w-[180px]">Blocking Step</th>
-                                    <th scope="col" className="p-3.5 font-semibold min-w-[160px]">Last Cairo Update</th>
+                                    <th scope="col" className="p-3.5 font-semibold">Schedule Status</th>
+                                    <th scope="col" className="p-3.5 font-semibold">Blocking Step</th>
+                                    <th scope="col" className="p-3.5 font-semibold">Last Cairo Update</th>
                                     <th scope="col" className="p-3.5 font-semibold whitespace-nowrap text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">
                                 {students.map((student) => (
                                     <tr key={student.id} className="hover:bg-muted/30 transition-colors">
-                                        <th scope="row" className="p-3.5 font-mono text-xs font-semibold text-primary">
+                                        <th scope="row" className="p-3.5 font-mono text-xs font-semibold text-primary whitespace-nowrap">
                                             {displayValue(student.studentNumber)}
                                         </th>
                                         <td className="p-3.5 text-sm font-medium text-foreground">{displayValue(student.fullName)}</td>

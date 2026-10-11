@@ -83,7 +83,7 @@ export async function readAcademicHistory(studentId, termId) {
             currentCoursesNote = null;
         } else if (schedule.state === 'DRAFT') {
             currentCourses = [];
-            currentCoursesNote = 'Advising schedule for this term is currently under revision (DRAFT). Registered courses will appear once processed.';
+            currentCoursesNote = 'Advising schedule for this term is currently under revision. Registered courses will appear once processed.';
         } else if (schedule.state === 'READY_FOR_STUDENT_REVIEW') {
             currentCourses = [];
             currentCoursesNote = 'Advising schedule is currently under student review and awaiting final processing.';

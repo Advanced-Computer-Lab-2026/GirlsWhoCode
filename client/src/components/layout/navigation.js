@@ -24,11 +24,7 @@ export const navigationByRole = {
             label: 'Registered Courses',
             icon: BookOpen,
         },
-        {
-            to: '/student/wallet',
-            label: 'Wallet',
-            icon: WalletCards,
-        },
+        
     ],
 
     ADVISING_STUDENT: [
@@ -41,6 +37,11 @@ export const navigationByRole = {
             to: '/student/schedule',
             label: 'My Schedule',
             icon: CalendarDays,
+        },
+        {
+            to: '/student/registered-courses',
+            label: 'Registered Courses',
+            icon: BookOpen,
         },
         {
             to: '/student/scheduling-preferences',

@@ -1,7 +1,6 @@
 import { ArrowLeft, Plus, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { AdminNavigation } from '../components/Admin/AdminNavigation.jsx';
 import { CourseForm } from '../components/Courses/CourseForm.jsx';
 import { CourseTable } from '../components/Courses/CourseTable.jsx';
 import { CourseDetails } from '../components/Courses/CourseDetails.jsx';
@@ -296,8 +295,6 @@ export function AdminCoursesPage() {
         </h1>
 
         <p className="mt-2 text-sm text-muted-foreground">Manage course information, curriculum placements and CSV imports.</p>
-
-        <AdminNavigation />
 
         {feedback && <p role="status" className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-sm">{feedback}</p>}
 

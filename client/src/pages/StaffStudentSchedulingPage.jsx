@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
 import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 
 function messageFrom(error) {
@@ -118,7 +119,8 @@ export function StaffStudentSchedulingPage() {
                     status: 'error',
                     requestKey,
                     data: null,
-                    error: messageFrom(error),
+                    error: describeScheduleFailure(error).message,
+                    failureKind: describeScheduleFailure(error).kind,
                 });
             });
 
@@ -296,16 +298,16 @@ export function StaffStudentSchedulingPage() {
             {activeTab === 'schedule' && (
                 <section className="space-y-4">
                     {visibleSchedule.status === 'loading' && (
-                        <Card className="p-8 text-center text-sm text-muted-foreground">
+                        <Card role="status" className="p-8 text-center text-sm text-muted-foreground">
                             Loading schedule…
                         </Card>
                     )}
                     {visibleSchedule.status === 'error' && (
-                        visibleSchedule.error?.toLowerCase().includes('schedule not found') ? (
-                            <Card className="border-dashed p-6 text-center">
+                        visibleSchedule.failureKind === 'missing' ? (
+                            <Card role="status" className="border-dashed p-6 text-center">
                                 <p className="text-sm font-medium text-foreground">No Schedule Found</p>
                                 <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">
-                                    No schedule has been generated or drafted for this student for the selected term yet. Select a different term from the dropdown above or proceed with schedule planning.
+                                    {visibleSchedule.error}
                                 </p>
                             </Card>
                         ) : (

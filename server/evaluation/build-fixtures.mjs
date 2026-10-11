@@ -10,9 +10,9 @@ export function buildFixtures(){
  const stamp=()=>({createdAt:at,updatedAt:at});
  const curriculum=sources.curriculum.map(c=>add('Course',c.courseCode,{...Object.fromEntries(['courseCode','name','creditHours','courseType','curriculumPlacements','offeringSeasons','isEnglishRequirement'].map(k=>[k,c[k]])),prerequisites:c.prerequisiteCodes.map(p=>id('Course',p)),...stamp()}));
  const electiveNames=['Cloud Application Engineering','Applied Machine Learning','Distributed Systems','Mobile Application Design','Information Retrieval','Human Computer Interaction','Computer Audio','Interactive Media','Data Visualization','Secure Software Engineering','Robotics Software','Database Performance'];
- electiveNames.forEach((name,i)=>add('Course',`EVAL${900+i}`,{courseCode:`EVAL${900+i}`,name:`Evaluation Elective: ${name}`,creditHours:4,courseType:'ELECTIVE',curriculumPlacements:['CS','DMET'].flatMap(m=>[9,10].map(s=>({facultyOrMajor:m,recommendedSemester:s}))),offeringSeasons:['WINTER','SPRING','SUMMER'],isEnglishRequirement:false,prerequisites:i%3===0?[id('Course','CSEN301')]:[],...stamp()}));
+ electiveNames.forEach((name,i)=>add('Course',`EVAL${900+i}`,{courseCode:`EVAL${900+i}`,name:`Evaluation Elective: ${name}`,creditHours:4,courseType:'ELECTIVE',curriculumPlacements:['CS','DMET'].flatMap(m=>[9,10].map(s=>({faculty:'MET',major:m,recommendedSemester:s}))),offeringSeasons:['WINTER','SPRING','SUMMER'],isEnglishRequirement:false,prerequisites:i%3===0?[id('Course','CSEN301')]:[],...stamp()}));
  // Disposable course records are isolated from curriculum and all dependencies.
- for(const key of ['EDIT','DELETE','UNPUBLISHED','FINANCE'])add('Course',`EVAL${key}`,{courseCode:`EVAL${key}`,name:`Evaluation disposable ${key.toLowerCase()}`,creditHours:2,courseType:'ELECTIVE',curriculumPlacements:[{facultyOrMajor:'CS',recommendedSemester:9}],offeringSeasons:['WINTER'],isEnglishRequirement:false,prerequisites:[],...stamp()});
+ for(const key of ['EDIT','DELETE','UNPUBLISHED','FINANCE'])add('Course',`EVAL${key}`,{courseCode:`EVAL${key}`,name:`Evaluation disposable ${key.toLowerCase()}`,creditHours:2,courseType:'ELECTIVE',curriculumPlacements:[{faculty:'MET',major:'CS',recommendedSemester:9}],offeringSeasons:['WINTER'],isEnglishRequirement:false,prerequisites:[],...stamp()});
  const courseByCode=new Map(data.Course.map(c=>[c.courseCode,c]));
  const terms=[];
  for(const year of [2023,2024,2025,2026,2027])for(const season of ['WINTER','SPRING','SUMMER']){
@@ -40,9 +40,9 @@ export function buildFixtures(){
   const advisor=studentType==='ADVISING'&&i!==11?staff[i%8]:null;
   const records=[];
   const historyTerms=[term(2023,'WINTER'),term(2023,'SPRING'),term(2024,'WINTER'),term(2024,'SPRING'),term(2025,'WINTER'),term(2025,'SPRING')];
-  const relevant=curriculum.filter(c=>c.curriculumPlacements.some(p=>p.facultyOrMajor===major&&p.recommendedSemester<semester));
+  const relevant=curriculum.filter(c=>c.curriculumPlacements.some(p=>p.major===major&&p.recommendedSemester<semester));
   for(const c of relevant){
-   const sem=Math.min(...c.curriculumPlacements.filter(p=>p.facultyOrMajor===major).map(p=>p.recommendedSemester));
+   const sem=Math.min(...c.curriculumPlacements.filter(p=>p.major===major).map(p=>p.recommendedSemester));
    records.push({courseId:c._id,academicTermId:historyTerms[Math.min(sem-1,5)]._id,status:'completed',grade:['1.3','2.0','2.3'][i%3],attemptType:'REGULAR'});
   }
   // Failure candidates are deliberately independent courses with no prerequisites.
@@ -91,7 +91,7 @@ export function buildFixtures(){
      }
     }
    }
-   const o=add('CourseOffering',`${academicTerm._id}:${course.courseCode}`,{courseId:course._id,academicTermId:academicTerm._id,eligibleGroups:course.curriculumPlacements.map(p=>({major:p.facultyOrMajor,semester:p.recommendedSemester})),isPublished:course.courseCode!=='EVALUNPUBLISHED',slots,...stamp()});offerings.set(`${academicTerm._id}:${course.courseCode}`,o);
+   const o=add('CourseOffering',`${academicTerm._id}:${course.courseCode}`,{courseId:course._id,academicTermId:academicTerm._id,eligibleGroups:course.curriculumPlacements.map(p=>({major:p.major,semester:p.recommendedSemester})),isPublished:course.courseCode!=='EVALUNPUBLISHED',slots,...stamp()});offerings.set(`${academicTerm._id}:${course.courseCode}`,o);
   }
  }
  // Dedicated non-overlapping complete semester-7 schedules. Same subjects in groups 10/24.

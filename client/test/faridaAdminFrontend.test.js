@@ -19,7 +19,7 @@ async function withVite(t, auth) {
 }
 const render = (Component, props = {}) => renderToStaticMarkup(h(Component, props));
 const course = { _id: 'course-id', courseCode: 'CSEN401', name: 'Computer Programming', creditHours: 6,
-  courseType: 'CORE', curriculumPlacements: [{ facultyOrMajor: 'MET', recommendedSemester: 4 }],
+  courseType: 'CORE', curriculumPlacements: [{ faculty: 'MET', major: 'CS', recommendedSemester: 4 }],
   offeringSeasons: ['WINTER'], prerequisites: [{ _id: 'prerequisite-id', courseCode: 'CSEN101', name: 'Introduction' }] };
 
 test('16/17: term form groups all required dates and preserves existing values', async (t) => {
@@ -106,7 +106,7 @@ test('128: CSV upload explains exact columns, all-or-nothing validation and upse
   const vite = await withVite(t);
   const { CourseCsvImport } = await vite.ssrLoadModule('/src/components/Courses/CourseCsvImport.jsx');
   const html = render(CourseCsvImport, { onImport() {} });
-  for (const field of ['courseCode', 'name', 'creditHours', 'courseType', 'facultyOrMajor', 'recommendedSemester', 'offeringSeason', 'prerequisites']) assert.ok(html.includes(field));
+  for (const field of ['courseCode', 'name', 'creditHours', 'courseType', 'faculty', 'major', 'recommendedSemester', 'offeringSeason', 'prerequisites']) assert.ok(html.includes(field));
   assert.match(html, /accept=".csv,text\/csv"/);
   assert.match(html, /aria-describedby="csv-columns"/);
   assert.match(html, /no rows are\s*imported/);

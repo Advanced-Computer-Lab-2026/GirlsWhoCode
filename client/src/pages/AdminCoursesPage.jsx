@@ -35,8 +35,8 @@ function courseToFormValues(course) {
       course.curriculumPlacements?.length
         ? course.curriculumPlacements.map(
             (placement) => ({
-              facultyOrMajor:
-                placement.facultyOrMajor ?? '',
+              faculty: placement.faculty ?? '',
+              major: placement.major ?? '',
 
               recommendedSemester: String(
                 placement.recommendedSemester ??
@@ -46,7 +46,8 @@ function courseToFormValues(course) {
           )
         : [
             {
-              facultyOrMajor: '',
+              faculty: '',
+              major: '',
               recommendedSemester: '',
             },
           ],

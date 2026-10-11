@@ -11,8 +11,9 @@ const courseTypeSchema = z.enum(['CORE', 'ELECTIVE', 'HUMA']);
 const seasonSchema = z.enum(['WINTER', 'SPRING', 'SUMMER']);
 
 const curriculumPlacementSchema = z.object({
-    facultyOrMajor: z.string().trim().min(1),
-    recommendedSemester: z.number().int().min(1),
+    faculty: z.string().trim().min(1),
+    major: z.string().trim().min(1),
+    recommendedSemester: z.number().int().min(1).optional(),
 }).strict();
 
 const courseFieldsSchema = z.object({

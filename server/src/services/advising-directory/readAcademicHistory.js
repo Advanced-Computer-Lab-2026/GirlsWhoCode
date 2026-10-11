@@ -119,9 +119,11 @@ export async function readAcademicHistory(studentId, termId) {
     // All catalogue courses that have a placement for the student's major or faculty
     // and have NOT been completed yet.
     const isMajorUndeclared = !student.major || String(student.major).trim().toUpperCase() === 'UNDECLARED';
-    const majorsToMatch = [student.major, student.faculty].filter(Boolean);
-    const allCourses = majorsToMatch.length > 0 ? await Course.find({
-        'curriculumPlacements.facultyOrMajor': { $in: majorsToMatch },
+    const allCourses = student.faculty ? await Course.find({
+        $or: [
+            { curriculumPlacements: { $elemMatch: { faculty: student.faculty, major: student.major } } },
+            { curriculumPlacements: { $elemMatch: { faculty: student.faculty, major: student.faculty } } },
+        ],
     })
         .select('courseCode name creditHours courseType offeringSeasons prerequisites isEnglishRequirement curriculumPlacements')
         .populate({ path: 'prerequisites', select: 'courseCode name' })
@@ -131,9 +133,9 @@ export async function readAcademicHistory(studentId, termId) {
         .filter((c) => !completedCodes.has(c.courseCode))
         .map((c) => {
             const placement = c.curriculumPlacements.find(
-                (p) => p.facultyOrMajor === student.major
+                (p) => p.faculty === student.faculty && p.major === student.major
             ) ?? c.curriculumPlacements.find(
-                (p) => p.facultyOrMajor === student.faculty
+                (p) => p.faculty === student.faculty && p.major === student.faculty
             );
             return {
                 courseCode: c.courseCode,

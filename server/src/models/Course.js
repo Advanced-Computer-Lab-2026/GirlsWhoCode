@@ -5,8 +5,9 @@ function normalizeCourseCode(courseCode) {
 }
 
 const curriculumPlacementSchema = new mongoose.Schema({
-    facultyOrMajor: {type: String,required: true,trim: true,},
-    recommendedSemester: {type: Number,required: true,min: 1,},
+    faculty: {type: String,required: true,trim: true,},
+    major: {type: String,required: true,trim: true,},
+    recommendedSemester: {type: Number,min: 1,},
 },
 {
     _id: false,

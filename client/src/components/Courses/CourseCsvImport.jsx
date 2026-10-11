@@ -4,7 +4,7 @@ import { Upload, LoaderCircle } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 
 const EXPECTED_COLUMNS =
-  'courseCode, name, creditHours, courseType, facultyOrMajor, recommendedSemester, offeringSeason, prerequisites';
+  'courseCode, name, creditHours, courseType, faculty, major, recommendedSemester, offeringSeason, prerequisites';
 
 export function CourseCsvImport({
   onImport,
@@ -119,7 +119,7 @@ export function CourseCsvImport({
           </span>{' '}
           between multiple offering
           seasons or multiple
-          prerequisite course codes.
+          prerequisite course codes. For multiple curriculum placements, repeat the course code on separate rows with the same shared course details and different faculty/major combinations. Recommended semester may be blank.
           Example:{' '}
           <span className="font-mono">
             WINTER|SPRING

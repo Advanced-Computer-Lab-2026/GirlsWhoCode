@@ -71,7 +71,7 @@ export function CourseDetails({
       <div className="mt-6 space-y-6">
         <div>
           <h3 className="font-medium">
-            Faculty / Major and Recommended
+            Faculty, Major and Recommended
             Semester
           </h3>
 
@@ -82,25 +82,27 @@ export function CourseDetails({
               course.curriculumPlacements.map(
                 (placement, index) => (
                   <div
-                    key={`${placement.facultyOrMajor}-${index}`}
+                    key={`${placement.faculty}-${placement.major}-${index}`}
                     className="rounded-md border border-border p-4"
                   >
                     <p className="text-sm">
                       <span className="font-medium">
-                        Faculty / Major:
+                        Faculty:
                       </span>{' '}
                       {
-                        placement.facultyOrMajor
+                        placement.faculty
                       }
                     </p>
 
                     <p className="mt-2 text-sm">
+                      <span className="font-medium">Major:</span>{' '}
+                      {placement.major}
+                    </p>
+                    <p className="mt-2 text-sm">
                       <span className="font-medium">
                         Recommended Semester:
                       </span>{' '}
-                      {
-                        placement.recommendedSemester
-                      }
+                      {placement.recommendedSemester ?? 'Not specified'}
                     </p>
                   </div>
                 ),

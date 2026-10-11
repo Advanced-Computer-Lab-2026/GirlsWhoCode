@@ -90,7 +90,7 @@ export async function validateFixtures(data=buildFixtures().data){
  fail(data.Student.filter(s=>s.studentType==='ADVISING'&&!manifest.accounts.find(a=>a.studentId===s._id&&a.rawSuppliedGroup)).length>=10,'Minimum independent fictional Advising Students');
  fail(data.User.filter(u=>u.role==='ADVISOR'&&u.advisorMembership.isActive&&u.accountStatus==='ACTIVE').length>=5,'Minimum active Advisors');
  fail(data.Course.filter(c=>c.courseType==='ELECTIVE').length>=10,'Minimum electives');
- for(const c of JSON.parse(fs.readFileSync(root+'sources.json','utf8')).curriculum){const d=lookup.Course.get(id('Course',c.courseCode));fail(d&&d.name===c.name&&d.creditHours===c.creditHours,'Curriculum source drift');fail(JSON.stringify(d.curriculumPlacements.map(p=>[p.facultyOrMajor,p.recommendedSemester]))===JSON.stringify(c.curriculumPlacements.map(p=>[p.facultyOrMajor,p.recommendedSemester])),'Curriculum placement drift');}
+ for(const c of JSON.parse(fs.readFileSync(root+'sources.json','utf8')).curriculum){const d=lookup.Course.get(id('Course',c.courseCode));fail(d&&d.name===c.name&&d.creditHours===c.creditHours,'Curriculum source drift');fail(JSON.stringify(d.curriculumPlacements.map(p=>[p.faculty,p.major,p.recommendedSemester]))===JSON.stringify(c.curriculumPlacements.map(p=>[p.faculty,p.major,p.recommendedSemester])),'Curriculum placement drift');}
  checks.push('Official coded curriculum and evaluation minimums pass, subject to documented source ambiguities.');
  return {documents:count,checks,counts:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,v.length]))};
 }

@@ -24,11 +24,7 @@ export const navigationByRole = {
             label: 'Registered Courses',
             icon: BookOpen,
         },
-        {
-            to: '/student/wallet',
-            label: 'Wallet',
-            icon: WalletCards,
-        },
+        
     ],
 
     ADVISING_STUDENT: [

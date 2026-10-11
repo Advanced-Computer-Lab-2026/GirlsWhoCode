@@ -11,6 +11,7 @@ import {
     getRegisteredCourseDetails,
 } from '@/api/studentSchedules';
 
+import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms.js';
 
 import RegisteredCoursesTable from '@/features/registered-courses/RegisteredCoursesTable';
@@ -116,8 +117,11 @@ export default function StudentRegisteredCoursesPage() {
     const studentId =
         profile?.studentId ?? '';
 
+    const defaultTerm =
+        selectActiveAcademicTerm(terms) ?? terms[0] ?? null;
+
     const selectedTermId =
-        termId || String(terms[0]?._id ?? '');
+        termId || String(defaultTerm?._id ?? '');
 
     const selectedTerm = terms.find(
         (term) =>
@@ -271,7 +275,7 @@ export default function StudentRegisteredCoursesPage() {
 
     if (
         profile?.role !== 'STUDENT' ||
-        profile?.studentType !== 'NORMAL'
+        !['NORMAL', 'ADVISING'].includes(profile?.studentType)
     ) {
         return (
             <main
@@ -280,7 +284,7 @@ export default function StudentRegisteredCoursesPage() {
             >
                 <div className="rounded-lg border border-border bg-card p-5 text-sm text-muted-foreground">
                     Registered Courses is available only
-                    to Normal Students.
+                    to Students.
                 </div>
             </main>
         );
@@ -326,7 +330,9 @@ export default function StudentRegisteredCoursesPage() {
 
                         <p className="text-sm text-muted-foreground">
                             {profile.studentNumber ??
-                                'Normal Student'}
+                                (profile.studentType === 'ADVISING'
+                                    ? 'Advising Student'
+                                    : 'Normal Student')}
                         </p>
                     </div>
 

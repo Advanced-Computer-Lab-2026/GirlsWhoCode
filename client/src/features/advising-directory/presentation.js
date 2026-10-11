@@ -9,9 +9,13 @@ export function displayAdvisor(student) {
 
 export function toSentenceCase(value) {
     if (!value || value === 'none' || value === 'null') return 'Not available';
-    const text = String(value).trim().toLowerCase().replaceAll('_', ' ');
-    const formatted = text.charAt(0).toUpperCase() + text.slice(1);
-    return formatted.replace(/\bcs\b/g, 'CS').replace(/\bdmet\b/g, 'DMET').replace(/\bgpa\b/g, 'GPA');
+    const formatted = String(value)
+        .trim()
+        .split(/[_\s]+/)
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+        .join(' ');
+    return formatted.replace(/\bcs\b/gi, 'CS').replace(/\bdmet\b/gi, 'DMET').replace(/\bgpa\b/gi, 'GPA');
 }
 
 export function displayStatus(value) {

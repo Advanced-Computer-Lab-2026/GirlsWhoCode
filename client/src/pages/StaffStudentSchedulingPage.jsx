@@ -470,7 +470,7 @@ export function StaffStudentSchedulingPage() {
                                             <div className="flex flex-wrap gap-1.5">
                                                 {course.attempts.map((attempt, index) => (
                                                     <Badge key={`${attempt.academicTermId}-${attempt.attemptType}-${index}`} variant="outline" className="text-[11px] font-mono bg-background">
-                                                        {attempt.status} · {attempt.attemptType.replaceAll('_', ' ')}
+                                                        {String(attempt.status || '').charAt(0).toUpperCase() + String(attempt.status || '').slice(1).toLowerCase()} · {String(attempt.attemptType || '').split(/[_\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')}
                                                     </Badge>
                                                 ))}
                                             </div>

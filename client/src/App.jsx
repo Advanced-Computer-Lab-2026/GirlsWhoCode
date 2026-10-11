@@ -244,10 +244,7 @@ export default function App() {
                                     element={<StudentSchedulePage />}
                                 />
 
-                                <Route
-                                    path="/student/wallet"
-                                    element={<StudentWalletPage />}
-                                />
+                                
                             </Route>
 
 
@@ -269,18 +266,24 @@ export default function App() {
 
 
                             {/* Advising Student only */}
-                            <Route
-                                element={
-                                    <RoleGuard
-                                        roles={['ADVISING_STUDENT']}
-                                    />
-                                }
-                            >
-                                <Route
-                                    path="/student/scheduling-preferences"
-                                    element={<StudentPreferencesPage />}
-                                />
-                            </Route>
+                            {/* Advising Student only */}
+<Route
+    element={
+        <RoleGuard
+            roles={['ADVISING_STUDENT']}
+        />
+    }
+>
+    <Route
+        path="/student/scheduling-preferences"
+        element={<StudentPreferencesPage />}
+    />
+
+    <Route
+        path="/student/wallet"
+        element={<StudentWalletPage />}
+    />
+</Route>
 
 
                             {/* Advisor only */}

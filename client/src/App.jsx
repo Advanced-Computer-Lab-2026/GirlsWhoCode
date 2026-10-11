@@ -255,7 +255,7 @@ export default function App() {
                             <Route
                                 element={
                                     <RoleGuard
-                                        roles={['NORMAL_STUDENT']}
+                                        roles={['NORMAL_STUDENT','ADVISING_STUDENT']}
                                     />
                                 }
                             >

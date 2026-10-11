@@ -99,6 +99,87 @@ const [resolvingTerm, setResolvingTerm] = useState(true);
     const actor = actorForProfile(profile);
     const targetStudentId = routeStudentId || profile?.studentId || '';
     const canViewEligibleGroups = actor === 'normal_student' && !routeStudentId;
+    useEffect(() => {
+  if (
+    termsStatus !== "success" ||
+    profileStatus !== "success" ||
+    !targetStudentId
+  ) {
+    return undefined;
+  }
+
+  const controller = new AbortController();
+
+  async function findLatestScheduleTerm() {
+  setResolvingTerm(true);
+
+  try {
+    const seasonOrder = {
+      WINTER: 1,
+      SPRING: 2,
+      SUMMER: 3,
+      FALL: 4,
+      AUTUMN: 4,
+    };
+
+    const sortedTerms = [...terms].sort((a, b) => {
+      const yearA = Number(String(a.academicYear).split("/")[0]);
+      const yearB = Number(String(b.academicYear).split("/")[0]);
+
+      if (yearA !== yearB) return yearB - yearA;
+
+      return (
+        (seasonOrder[String(b.season).toUpperCase()] ?? 0) -
+        (seasonOrder[String(a.season).toUpperCase()] ?? 0)
+      );
+    });
+
+    for (const term of sortedTerms) {
+      if (controller.signal.aborted) return;
+
+      try {
+        const result = await getStudentSchedule(
+          targetStudentId,
+          String(term._id),
+          { signal: controller.signal },
+        );
+
+        if (controller.signal.aborted) return;
+
+        if (result?.schedule) {
+          setResolvedScheduleTermId(String(term._id));
+          return;
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        // A term with no saved schedule may return 404.
+        // Continue searching older terms in that case.
+        if (error.response?.status === 404) {
+          continue;
+        }
+
+        throw error;
+      }
+    }
+
+    if (!controller.signal.aborted) {
+      setResolvedScheduleTermId("");
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) {
+      console.error("Unable to find latest schedule term:", error);
+    }
+  } finally {
+    if (!controller.signal.aborted) {
+      setResolvingTerm(false);
+    }
+  }
+}
+  findLatestScheduleTerm();
+
+  return () => controller.abort();
+}, [termsStatus, terms, profileStatus, targetStudentId]);
     const selectedTermId = termId || resolvedScheduleTermId;
     const requestKey = `${targetStudentId}:${selectedTermId}:${retry}`;
 
@@ -272,12 +353,17 @@ const [resolvingTerm, setResolvingTerm] = useState(true);
                         </label>
 
                         <select
-                            id="schedule-term"
-                            value={selectedTermId}
-                            onChange={(event) => setTermId(event.target.value)}
-                            disabled={termsStatus !== 'success'}
+  id="schedule-term"
+  value={selectedTermId}
+  onChange={(event) => setTermId(event.target.value)}
+  disabled={termsStatus !== "success" || resolvingTerm}
                             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
+                            <option value="" disabled>
+  {resolvingTerm
+    ? "Finding latest schedule..."
+    : "Select an academic term"}
+</option>
                             {terms.map((term) => (
                                 <option key={term._id} value={term._id}>
                                     {term.academicYear} · {term.season}

@@ -132,8 +132,17 @@ test('Farida pages render in shared navigation and retain page-level lazy routes
     const module = await vite.ssrLoadModule(`/src/pages/${page}.jsx`);
     const html = renderToStaticMarkup(h(MemoryRouter, null, h(module[page])));
     assert.match(html, new RegExp(`<h1[^>]*>${heading}</h1>`));
-    assert.match(html, /href="\/admin\/courses"/);
-    assert.match(html, /href="\/admin\/academic-terms"/);
+    if (page === 'AdminCoursesPage') {
+      for (const path of ['/admin/courses', '/admin/academic-terms', '/profile']) {
+        assert.ok(!html.includes(`href="${path}"`));
+      }
+      for (const label of ['Available courses', 'Import CSV', 'Add Course']) {
+        assert.ok(html.includes(label));
+      }
+    } else {
+      assert.match(html, /href="\/admin\/courses"/);
+      assert.match(html, /href="\/admin\/academic-terms"/);
+    }
   }
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   for (const page of ['AdminCoursesPage', 'AdminAcademicTermsPage']) assert.ok(app.includes(`const ${page} = lazy(`));

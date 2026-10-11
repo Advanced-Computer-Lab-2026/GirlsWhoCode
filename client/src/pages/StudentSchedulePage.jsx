@@ -319,7 +319,7 @@ export default function StudentSchedulePage() {
             )}
 
             <section className="space-y-4">
-                <div>
+                <div className="print:hidden">
                     <h2 className="text-xl font-semibold">Current Schedule</h2>
                     <p className="text-sm text-muted-foreground">
                         Weekly classes for the selected academic term.

@@ -1,11 +1,7 @@
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Schedule } from "../models/Schedule.js";
-// TODO: Confirm with Yasmin whether DRAFT schedules also count as
-// "active schedules" for Requirement 27.
-const PROTECTED_SCHEDULE_STATES = [
-  "READY_FOR_STUDENT_REVIEW",
-  "PROCESSED",
-];
+import { StandardScheduleTemplate } from "../models/StandardScheduleTemplate.js";
+import { assertCanUnpublish } from "./courseOfferingPublicationPolicy.js";
 
 export async function updateCourseOfferingPublication(
   offeringId,
@@ -17,30 +13,35 @@ export async function updateCourseOfferingPublication(
     return null;
   }
 
-  // Publishing does not need the schedule-use check.
   if (isPublished) {
     courseOffering.isPublished = true;
     await courseOffering.save();
-
     return courseOffering;
   }
 
-  // Before unpublishing, check whether a protected schedule
-  // currently uses this course offering.
-  const usedBySchedule = await Schedule.exists({
-    state: { $in: PROTECTED_SCHEDULE_STATES },
-    "courseAssignments.courseOfferingId": courseOffering._id,
-  });
-
-  if (usedBySchedule) {
-    const error = new Error(
-      "Course offering cannot be unpublished because it is used by an active or processed schedule.",
-    );
-
-    error.code = "COURSE_OFFERING_IN_USE";
-
-    throw error;
+  // No unpublication check is needed if already unpublished.
+  if (!courseOffering.isPublished) {
+    return courseOffering;
   }
+
+  // Use the same reference checks as courseOfferingsService.js.
+  const reference = {
+    "courseAssignments.courseOfferingId": courseOffering._id,
+  };
+
+  const [referencedSchedule, publishedTemplate] = await Promise.all([
+    Schedule.exists(reference),
+    StandardScheduleTemplate.exists({
+      ...reference,
+      publicationStatus: "PUBLISHED",
+    }),
+  ]);
+
+  // Same shared policy as the other service.
+  assertCanUnpublish({
+    referencedSchedule: Boolean(referencedSchedule),
+    publishedTemplate: Boolean(publishedTemplate),
+  });
 
   courseOffering.isPublished = false;
   await courseOffering.save();

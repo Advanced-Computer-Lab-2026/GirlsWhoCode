@@ -38,6 +38,8 @@ export default function StudentSchedulePage() {
     });
 
     const [termId, setTermId] = useState('');
+    const [resolvedScheduleTermId, setResolvedScheduleTermId] = useState("");
+const [resolvingTerm, setResolvingTerm] = useState(true);
     const [retry, setRetry] = useState(0);
 
     const [schedule, setSchedule] = useState({
@@ -97,7 +99,7 @@ export default function StudentSchedulePage() {
     const actor = actorForProfile(profile);
     const targetStudentId = routeStudentId || profile?.studentId || '';
     const canViewEligibleGroups = actor === 'normal_student' && !routeStudentId;
-    const selectedTermId = termId || String(terms[0]?._id ?? '');
+    const selectedTermId = termId || resolvedScheduleTermId;
     const requestKey = `${targetStudentId}:${selectedTermId}:${retry}`;
 
     useEffect(() => {

@@ -6,10 +6,6 @@ import {
 } from 'react';
 
 import {
-  AdminNavigation,
-} from '../components/Admin/AdminNavigation.jsx';
-
-import {
   AcademicTermForm,
 } from '../components/AcademicTerms/AcademicTermForm.jsx';
 
@@ -219,8 +215,6 @@ export function AdminAcademicTermsPage() {
         </h1>
 
         <p className="mt-2 text-sm text-muted-foreground">Manage registration, teaching dates and student deadlines.</p>
-
-        <AdminNavigation />
 
         {feedback && <p role="status" className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-sm">{feedback}</p>}
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   GraduationCap,
@@ -50,6 +50,7 @@ import { useOfferingRequest } from "@/features/course-offerings/useOfferingReque
 
 export function CourseOfferingsPage() {
   const heading = useRef(null);
+  const location = useLocation();
 
   const [searchParams] = useSearchParams();
 
@@ -523,6 +524,8 @@ export function CourseOfferingsPage() {
 
 
       {/* Feedback */}
+      {location.state?.courseOfferingCreated && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">Course offering created successfully.</p>}
+
       {success && (
         <div
           role="status"
@@ -582,11 +585,12 @@ export function CourseOfferingsPage() {
 
 
       {/* Offering list */}
-      {!detail &&
+      {(!detail || location.state?.courseOfferingCreated) &&
         result &&
         !loading && (
           <CourseOfferingsList
             result={result}
+            highlightedId={location.state?.courseOfferingCreated ? initialOffering : null}
             busy={
               loading ||
               mutating

@@ -34,6 +34,25 @@ async function request(path, { method = 'GET', body, csrfToken = '', signal, abs
   return envelope;
 }
 export const createOffering = (body, options) => request('', { ...options, method: 'POST', body });
+
+async function allLookupPages(path, options) {
+  const values = [];
+  for (let page = 1; ; page += 1) {
+    const result = await request(`${path}?${new URLSearchParams({ page, pageSize: 100 })}`, { ...options, absolute: true });
+    if (!Array.isArray(result.data) || !Number.isInteger(result.meta?.totalPages)) {
+      throw { code: 'INVALID_RESPONSE', message: 'Selection options could not be read.' };
+    }
+    values.push(...result.data);
+    if (page >= result.meta.totalPages) return values;
+  }
+}
+export const getOfferingCourses = (options) => allLookupPages('/api/courses', options);
+export const getOfferingInstructors = (options) => allLookupPages('/api/course-offerings/lookups/instructors', options);
+export const getOfferingTerms = async (options) => {
+  const result = await request('/api/academic-terms', { ...options, absolute: true });
+  if (!Array.isArray(result.data)) throw { code: 'INVALID_RESPONSE', message: 'Academic terms could not be read.' };
+  return result.data;
+};
 export const listOfferings = ({ termId, page = 1, pageSize = 20 }, options) =>
   request(`?${new URLSearchParams({ termId, page, pageSize })}`, options);
 export const getOffering = (offeringId, termId, options) =>

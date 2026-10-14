@@ -5,6 +5,10 @@ export function createCourseOfferingsController(service) {
   };
 }
 
+export function instructorLookupController(lookup) {
+  return async (req, res) => res.json(await lookup(req.validated.query));
+}
+
 export function listCourseOfferingsController(service) {
   return async (req, res) => res.json(await service.list(req.validated.query));
 }

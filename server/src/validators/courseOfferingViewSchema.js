@@ -17,3 +17,10 @@ export const courseOfferingDetailSchema = z.strictObject({
 });
 export const validateCourseOfferingList = validateRequest(courseOfferingListSchema);
 export const validateCourseOfferingDetail = validateRequest(courseOfferingDetailSchema);
+
+export const instructorLookupSchema = z.strictObject({
+  params: z.strictObject({}), body,
+  query: z.strictObject({ page: integer(1), pageSize: integer(20, 100) }),
+}).refine((value) => (value.query.page - 1) * value.query.pageSize <= Number.MAX_SAFE_INTEGER,
+  { path: ['query', 'page'], message: 'Page is too large.' });
+export const validateInstructorLookup = validateRequest(instructorLookupSchema);

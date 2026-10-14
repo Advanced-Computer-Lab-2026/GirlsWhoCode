@@ -18,6 +18,17 @@ export class CourseOfferingError extends Error {
   }
 }
 
+// Only canonical Instructor records are selectable; instructors are not user accounts.
+export async function listOfferingInstructors({ page, pageSize }, model = Instructor) {
+  const [records, total] = await Promise.all([
+    model.find({}).select('_id fullName').sort({ fullName: 1, _id: 1 })
+      .skip((page - 1) * pageSize).limit(pageSize).lean(),
+    model.countDocuments({}),
+  ]);
+  return { data: records.map(({ _id, fullName }) => ({ _id: String(_id), fullName })),
+    meta: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) } };
+}
+
 const id = (value) => String(value).toLowerCase();
 
 export function serializeCourseOffering(document) {

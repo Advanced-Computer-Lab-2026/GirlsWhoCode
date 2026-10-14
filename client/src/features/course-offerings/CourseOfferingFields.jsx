@@ -37,7 +37,7 @@ export function EligibleGroupsFields({ groups, setGroups, error }) {
   </section>;
 }
 
-export function SlotFields({ slot, onChange, prefix = 'body', error, minimumCapacity = 0 }) {
+export function SlotFields({ slot, onChange, prefix = 'body', error, minimumCapacity = 0, instructorControl }) {
   const change = (field) => (event) => onChange(field, event.target.value);
   const number = (field, label, min) => <OfferingField label={label} field={`${prefix}.${field}`} error={error}>{(props) =>
     <input {...props} required type="number" min={min} step="1" value={slot[field]} onChange={change(field)} />}</OfferingField>;
@@ -51,8 +51,8 @@ export function SlotFields({ slot, onChange, prefix = 'body', error, minimumCapa
       <input {...props} required type="time" step="60" value={slot[field]} onChange={change(field)} />}</OfferingField>)}
     <OfferingField label="Room" field={`${prefix}.room`} error={error}>{(props) =>
       <input {...props} required value={slot.room} onChange={change('room')} />}</OfferingField>
-    <OfferingField label="Instructor IDs (comma-separated)" field={`${prefix}.instructorIds`} error={error}>{(props) =>
-      <input {...props} required value={slot.instructorIds} onChange={change('instructorIds')} />}</OfferingField>
+    {instructorControl ?? <OfferingField label="Instructor IDs (comma-separated)" field={`${prefix}.instructorIds`} error={error}>{(props) =>
+      <input {...props} required value={slot.instructorIds} onChange={change('instructorIds')} />}</OfferingField>}
     {number('maximumCapacity', 'Maximum capacity', minimumCapacity)}
   </div>;
 }

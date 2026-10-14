@@ -1,16 +1,17 @@
 import { isAuthenticated } from '../middleware/isAuthenticated.js';
 import { requireAdministrator } from '../middleware/requireAdministrator.js';
 import { requireCsrfToken } from '../middleware/csrfProtection.js';
-import { CourseOfferingError } from '../services/courseOfferingsService.js';
+import { CourseOfferingError, listOfferingInstructors } from '../services/courseOfferingsService.js';
 import { validateOfferingDelete, validateSlotDelete } from '../validators/courseOfferingDeleteSchema.js';
 import { validateOfferingUpdate, validateSlotUpdate } from '../validators/courseOfferingUpdateSchema.js';
 import { Router } from 'express';
 import { createCourseOfferingsController, listCourseOfferingsController, detailCourseOfferingController, updateOfferingController, updateSlotController, deleteOfferingController, deleteSlotController } from '../controllers/courseOfferingsController.js';
 import { validateCourseOfferingCreate } from '../validators/courseOfferingCreateSchema.js';
 
-import { validateCourseOfferingList, validateCourseOfferingDetail } from '../validators/courseOfferingViewSchema.js';
+import { validateCourseOfferingList, validateCourseOfferingDetail, validateInstructorLookup } from '../validators/courseOfferingViewSchema.js';
+import { instructorLookupController } from '../controllers/courseOfferingsController.js';
 
-export function createCourseOfferingsRouter({ service, protections, readProtections, listProtections }) {
+export function createCourseOfferingsRouter({ service, protections, readProtections, listProtections, instructorLookup = listOfferingInstructors }) {
   const router = Router();
   const unavailable = (_req, res) => res.status(503).json({ error: {
     code: 'AUTH_INTEGRATION_REQUIRED',
@@ -28,6 +29,7 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
   const readChain = readProtections?.length ? readProtections : [readUnavailable];
   const listChain = listProtections?.length ? listProtections : readChain;
   router.get('/', ...listChain, validateCourseOfferingList, listCourseOfferingsController(service));
+  router.get('/lookups/instructors', ...readChain, validateInstructorLookup, instructorLookupController(instructorLookup));
   router.get('/:offeringId', ...readChain, validateCourseOfferingDetail, detailCourseOfferingController(service));
   const mutationChain = protections?.length ? protections : [unavailable];
   router.patch('/:offeringId', ...mutationChain, validateOfferingUpdate, updateOfferingController(service));

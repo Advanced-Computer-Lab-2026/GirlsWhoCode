@@ -5,7 +5,8 @@ export function toSlotInput(slot) {
   return { type: slot.type, groupNumber: Number(slot.groupNumber), day: Number(slot.day),
     startTime: slot.startTime, endTime: slot.endTime, room: slot.room.trim(),
     maximumCapacity: Number(slot.maximumCapacity),
-    instructorIds: slot.instructorIds.split(',').map((value) => value.trim()).filter(Boolean) };
+    instructorIds: Array.isArray(slot.instructorIds) ? [...slot.instructorIds]
+      : slot.instructorIds.split(',').map((value) => value.trim()).filter(Boolean) };
 }
 export function offeringChanges(offering, groups, isPublished) {
   const changes = {};

@@ -10,7 +10,7 @@ export function CreateCourseOfferingPage() {
       <Link className={`${LINK_CLASS} inline-flex items-center gap-2`} to="/admin/course-offerings/view"><List className="size-4" aria-hidden="true" /> View course offerings</Link>
     </nav>
     <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight"><Plus className="size-6 text-muted-foreground" aria-hidden="true" />Create course offering</h1>
-    <p className="text-muted-foreground">Enter existing course, term and instructor IDs. Teaching slots use Monday–Sunday and local Africa/Cairo times. Enter curriculum meetings manually.</p>
+    <p className="text-muted-foreground">Select a catalogue course, academic term and instructors by name. Teaching slots use Monday–Sunday and local Africa/Cairo times. Enter curriculum meetings manually.</p>
     <CreateCourseOfferingForm />
   </main>;
 }

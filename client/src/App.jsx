@@ -92,6 +92,12 @@ const AdvisingDirectoryPage = lazy(() =>
     }))
 );
 
+const GraduationPlanPage = lazy(() =>
+    import('./pages/GraduationPlanPage.jsx').then((module) => ({
+        default: module.GraduationPlanPage,
+    }))
+);
+
 
 // Coordinator pages
 const AddAdvisorPage = lazy(() =>
@@ -324,6 +330,11 @@ export default function App() {
                                     element={
                                         <MandatoryCourseCandidatesPage />
                                     }
+                                />
+
+                                <Route
+                                    path="/advisor/students/:studentId/graduation-plan"
+                                    element={<GraduationPlanPage />}
                                 />
                             </Route>
 

@@ -24,6 +24,7 @@ import {
 import { requireAcademicReader } from '../middleware/requireAcademicReader.js';
 import { downloadTranscript } from '../controllers/transcriptPdfController.js';
 import { requireFeatureUser, requireFeatureActors } from '../middleware/requireFeatureUser.js';
+import { graduationPlanRouter } from './graduationPlanRoutes.js';
 
 const router = Router();
 
@@ -31,6 +32,7 @@ router.get('/', requireAdvisingReader, validateRequest(directoryListSchema), lis
 router.get('/filter-options', requireAdvisingReader, validateRequest(directoryOptionsSchema), getDirectoryOptions);
 
 // Specific sub-resource routes must come before /:studentId to avoid shadowing
+router.use('/:studentId/graduation-plan', graduationPlanRouter);
 router.get('/:studentId/academic-history', validateRequest(academicHistorySchema), requireAcademicReader, getAcademicHistory);
 router.get('/:studentId/transcript/pdf', validateRequest(transcriptSchema), requireAcademicReader, downloadTranscript);
 router.get('/:studentId/transcript', validateRequest(transcriptSchema), requireAcademicReader, getTranscript);

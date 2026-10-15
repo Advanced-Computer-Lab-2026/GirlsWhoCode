@@ -27,6 +27,16 @@ import {
   updateStudentPreferencesController,
 } from "../controllers/studentScheduleController.js";
 
+import {
+  bachelorProjectOptionsSchema,
+  assignBachelorProjectSchema,
+} from "../validation/bachelorProjectSchemas.js";
+
+import {
+  getBachelorProjectOptionsController,
+  assignBachelorProjectController,
+} from "../controllers/bachelorProjectController.js";
+
 const router = Router();
 
 // Requirements 32 and 33 grant students access to their own registrations only.
@@ -116,6 +126,23 @@ router.put(
   requireFeatureActors("advising_student"),
   validateRequest(updateStudentPreferencesSchema),
   updateStudentPreferencesController,
+);
+
+// Requirement 60: Bachelor-project scheduling
+router.get(
+  "/:studentId/bachelor-project/options",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(bachelorProjectOptionsSchema),
+  getBachelorProjectOptionsController,
+);
+
+router.post(
+  "/:studentId/bachelor-project",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(assignBachelorProjectSchema),
+  assignBachelorProjectController,
 );
 
 export default router;

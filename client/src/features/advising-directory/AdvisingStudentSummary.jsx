@@ -105,6 +105,44 @@ export function AdvisingStudentSummary({
                             </h3>
 
                             <dl className="grid grid-cols-2 gap-4 text-sm">
+
+                                
+<div>
+  <dt className="text-xs text-muted-foreground">
+    Credit-hour allowance
+  </dt>
+
+  <dd className="font-semibold text-foreground">
+    {student.creditHourAllowance
+      ? `${student.creditHourAllowance.allowedHours} hours`
+      : 'Unavailable'}
+  </dd>
+
+  {student.creditHourAllowance?.probation && (
+    <p className="text-xs text-muted-foreground">
+      25% probation reduction · No increase allowed
+    </p>
+  )}
+</div>
+
+<div>
+  <dt className="text-xs text-muted-foreground">
+    Bachelor-project eligibility
+  </dt>
+
+  <dd className="font-semibold text-foreground">
+    {student.bachelorProjectEligibility?.eligible == null
+      ? 'Cannot determine'
+      : student.bachelorProjectEligibility.eligible
+        ? 'Eligible'
+        : 'Not eligible'}
+  </dd>
+
+  <p className="text-xs text-muted-foreground">
+    {student.bachelorProjectEligibility?.reason}
+  </p>
+</div>
+
                                 <div>
                                     <dt className="text-xs text-muted-foreground">Current Semester</dt>
                                     <dd className="font-semibold text-foreground">Semester {displayValue(student.currentSemester)}</dd>

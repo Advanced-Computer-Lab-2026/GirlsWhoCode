@@ -7,12 +7,22 @@ import {
     Routes,
 } from 'react-router-dom';
 
+import { StaffBachelorProjectSelectionPage } from "./pages/StaffBachelorProjectSelectionPage.jsx";
+
+import {
+  StaffAdvisingStudentDetailsPage,
+} from './pages/StaffAdvisingStudentDetailsPage.jsx';
+
 import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 
+import { StaffBachelorProjectPage } from
+  "./pages/StaffBachelorProjectPage.jsx";
 
+
+  
 // Public pages
 const Login = lazy(() => import('./pages/Login.jsx'));
 
@@ -300,6 +310,16 @@ export default function App() {
                                 />
 
                                 <Route
+  path="/advisor/bachelor-project"
+  element={<StaffBachelorProjectSelectionPage />}
+/>
+
+<Route
+  path="/advisor/students/:studentId/bachelor-project"
+  element={<StaffBachelorProjectPage />}
+/>
+
+                                <Route
                                     path="/advisor/students/:studentId"
                                     element={<AdvisingDirectoryPage />}
                                 />
@@ -327,6 +347,19 @@ export default function App() {
                                 />
                             </Route>
 
+                            
+
+<Route
+  path="/advisor/bachelor-project"
+  element={<StaffBachelorProjectPage />}
+/>
+
+
+
+<Route
+  path="/advisor/students/:studentId/bachelor-project"
+  element={<StaffBachelorProjectPage />}
+/>
 
                             {/* Coordinator only */}
                             <Route
@@ -366,6 +399,8 @@ export default function App() {
                                     element={<StudentManagementPage />}
                                 />
 
+                                
+
                                 <Route
                                     path="/coordinator/students/:studentId/academic-records"
                                     element={<AcademicRecordsPage />}
@@ -403,6 +438,11 @@ export default function App() {
                                 />
                             </Route>
 
+                                        <Route
+  path="/coordinator/students/:studentId"
+  element={<StaffAdvisingStudentDetailsPage />}
+/>
+                            
 
                             {/* Administrator only */}
                             <Route
@@ -442,8 +482,20 @@ export default function App() {
                                     element={<StudentSchedulePage />}
                                 />
                             </Route>
+
+                            <Route
+  path="/admin/students/:studentId"
+  element={<StaffAdvisingStudentDetailsPage />}
+/>
                         </Route>
 
+                            
+{/* Inside Coordinator protected routes */}
+
+
+{/* Inside Administrator protected routes */}
+
+     
 
                         {/* Unmatched routes */}
                         <Route

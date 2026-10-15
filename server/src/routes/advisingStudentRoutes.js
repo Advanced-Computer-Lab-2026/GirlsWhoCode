@@ -34,7 +34,19 @@ router.get('/filter-options', requireAdvisingReader, validateRequest(directoryOp
 router.get('/:studentId/academic-history', validateRequest(academicHistorySchema), requireAcademicReader, getAcademicHistory);
 router.get('/:studentId/transcript/pdf', validateRequest(transcriptSchema), requireAcademicReader, downloadTranscript);
 router.get('/:studentId/transcript', validateRequest(transcriptSchema), requireAcademicReader, getTranscript);
-router.get('/:studentId', requireAdvisingReader, validateRequest(directoryDetailsSchema), getAdvisingStudent);
+
+router.get(
+  '/:studentId',
+  requireFeatureUser,
+  requireFeatureActors(
+    'advisor',
+    'coordinator',
+    'administrator'
+  ),
+  validateRequest(directoryDetailsSchema),
+  getAdvisingStudent
+);
+
 
 router.patch(
     "/advisor",

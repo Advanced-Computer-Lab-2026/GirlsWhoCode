@@ -42,6 +42,7 @@ export function GraduationPlanPage() {
     const [searchTerm, setSearchTerm] = useState('');
     const [feedback, setFeedback] = useState(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [showFinalizeConfirm, setShowFinalizeConfirm] = useState(false);
 
     useEffect(() => {
         if (!studentId) return;
@@ -324,11 +325,21 @@ export function GraduationPlanPage() {
                 plan: response.data,
             }));
         } catch (err) {
-            const errData = err.response?.data?.error;
-            const errList = errData?.errors || err.response?.data?.validation?.errors || [];
+            const data = err.response?.data;
+            const errData = data?.error;
+            const errList =
+                errData?.errors ||
+                data?.validation?.errors ||
+                (Array.isArray(data?.errors) ? data.errors : []) ||
+                [];
+            const message =
+                (typeof errData === 'string' ? errData : errData?.message) ||
+                data?.message ||
+                err.message ||
+                'Graduation plan cannot be finalized yet.';
             setFeedback({
                 type: 'error',
-                message: errData?.message || 'Graduation plan cannot be finalized yet.',
+                message,
                 errors: errList,
             });
         } finally {
@@ -468,16 +479,56 @@ export function GraduationPlanPage() {
                         <Button
                             type="button"
                             size="sm"
-                            onClick={() => handleSave(false)}
+                            onClick={() => setShowFinalizeConfirm(true)}
                             disabled={saving || deleting}
                             className="text-xs font-semibold gap-1.5"
                         >
                             <CheckCircle2 className="size-3.5" />
-                            {saving ? 'Validating…' : 'Finalize Plan (Req 103)'}
+                            {saving ? 'Validating…' : 'Finalize Plan'}
                         </Button>
                     </div>
                 )}
             </div>
+
+            {/* ── Finalize Plan Warning / Confirmation Dialog ── */}
+            {showFinalizeConfirm && (
+                <div role="alertdialog" className="rounded-xl border border-primary/30 bg-primary/5 p-5 space-y-3">
+                    <div className="flex items-start gap-3">
+                        <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                            <h3 className="text-sm font-bold text-foreground">Finalize & Submit Graduation Plan?</h3>
+                            <p className="text-xs text-muted-foreground leading-relaxed">
+                                Once finalized, this graduation plan will be submitted for coordinator review and can no longer be edited or deleted. Please ensure all course offerings, prerequisites, and credit-hour limits are satisfied.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                                setShowFinalizeConfirm(false);
+                                handleSave(false);
+                            }}
+                            disabled={saving}
+                            className="text-xs font-semibold gap-1.5"
+                        >
+                            <CheckCircle2 className="size-3.5" />
+                            {saving ? 'Submitting…' : 'Yes, Finalize & Submit'}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowFinalizeConfirm(false)}
+                            disabled={saving}
+                            className="text-xs font-medium"
+                        >
+                            Cancel
+                        </Button>
+                    </div>
+                </div>
+            )}
 
             {/* ── Delete Confirmation Dialog ── */}
             {showDeleteConfirm && (
@@ -485,7 +536,7 @@ export function GraduationPlanPage() {
                     <div className="flex items-start gap-3">
                         <AlertTriangle className="size-5 text-destructive shrink-0 mt-0.5" />
                         <div className="space-y-1">
-                            <h3 className="text-sm font-bold text-destructive">Confirm Draft Deletion (Req 105)</h3>
+                            <h3 className="text-sm font-bold text-destructive">Delete Draft Graduation Plan</h3>
                             <p className="text-xs text-muted-foreground">
                                 Are you sure you want to delete this draft graduation plan? All current assignments will be cleared. This action cannot be undone.
                             </p>
@@ -618,7 +669,7 @@ export function GraduationPlanPage() {
                         <h2 className="text-base font-semibold">Assigned Graduation Terms</h2>
                     </div>
                     <div className="flex items-center gap-3">
-                        {nextAvailableTerm ? (
+                        {nextAvailableTerm && (
                             <Button
                                 type="button"
                                 variant="outline"
@@ -629,10 +680,6 @@ export function GraduationPlanPage() {
                                 <Plus className="size-3" />
                                 Add Next Term ({nextAvailableTerm.season} '{nextAvailableTerm.academicYear?.slice(2, 4)})
                             </Button>
-                        ) : (
-                            <Badge variant="outline" className="text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 border-amber-300 px-2.5 py-1 text-[11px] flex items-center gap-1 font-medium">
-                                <Lock className="size-3 text-amber-600" /> Degree Hard Cap Reached (Final Semester 10: Spring '28)
-                            </Badge>
                         )}
                         <span className="text-xs text-muted-foreground">
                             {assignments.length} of {remainingCourses.length} remaining courses planned
@@ -764,7 +811,7 @@ export function GraduationPlanPage() {
                                         <span className="text-[11px] text-muted-foreground">Exempted Course Replacements</span>
                                     </div>
                                     <Badge variant="outline" className="border-purple-500/40 text-purple-700 dark:text-purple-400 text-xs font-semibold">
-                                        Req 103
+                                        Exit Exam Waiver
                                     </Badge>
                                 </div>
 
@@ -833,7 +880,7 @@ export function GraduationPlanPage() {
                         <Check className="size-8 text-emerald-500 mx-auto mb-2" />
                         <p className="text-sm font-semibold text-foreground">All remaining courses have been assigned!</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                            You can now finalize and validate the graduation plan (Req 103) or save it as a private draft (Req 106).
+                            You can now finalize and submit the graduation plan for coordinator review, or save it as a private draft.
                         </p>
                     </Card>
                 ) : (

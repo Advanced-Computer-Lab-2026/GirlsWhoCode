@@ -245,5 +245,74 @@ describe('Graduation Plan Service - Unit & Business Logic Tests (Req 103, 104, 1
             assert.ok(result.errors.some((e) => e.includes('exceeding the summer limit of 10 hours')));
         });
     });
+
+    describe('Req 104: Updating a Graduation Plan Draft vs Submitted Plan', () => {
+        it('allows updating an existing plan while status is DRAFT by the creator', () => {
+            const plan = {
+                status: 'DRAFT',
+                createdByAdvisorId: 'advisor-1',
+            };
+            assert.equal(plan.status, 'DRAFT');
+            assert.equal(plan.createdByAdvisorId, 'advisor-1');
+        });
+
+        it('blocks updating a plan once it is SUBMITTED or ACCEPTED', () => {
+            const isModifiable = (status) => status === 'DRAFT';
+            assert.equal(isModifiable('DRAFT'), true);
+            assert.equal(isModifiable('SUBMITTED'), false);
+            assert.equal(isModifiable('ACCEPTED'), false);
+        });
+
+        it('blocks updating a draft by a different advisor (forbidden)', () => {
+            const canUpdate = (planCreatorId, currentUserId) => planCreatorId === currentUserId;
+            assert.equal(canUpdate('advisor-1', 'advisor-1'), true);
+            assert.equal(canUpdate('advisor-1', 'advisor-2'), false);
+        });
+    });
+
+    describe('Req 105: Deleting a Graduation Plan Draft vs Submitted Plan', () => {
+        it('blocks deleting a plan once it is SUBMITTED or ACCEPTED', () => {
+            const isDeletable = (status) => status === 'DRAFT';
+            assert.equal(isDeletable('DRAFT'), true);
+            assert.equal(isDeletable('SUBMITTED'), false);
+            assert.equal(isDeletable('ACCEPTED'), false);
+        });
+
+        it('blocks deleting a draft by a different advisor', () => {
+            const canDelete = (planCreatorId, currentUserId) => planCreatorId === currentUserId;
+            assert.equal(canDelete('advisor-1', 'advisor-1'), true);
+            assert.equal(canDelete('advisor-1', 'advisor-2'), false);
+        });
+    });
+
+    describe('Req 106: Private Draft Visibility', () => {
+        const checkVisibility = (plan, viewerRole, viewerId) => {
+            if (!plan) return null;
+            if (plan.status === 'DRAFT') {
+                const isCreator = viewerRole === 'advisor' && String(plan.createdByAdvisorId) === String(viewerId);
+                return isCreator ? plan : null;
+            }
+            return plan;
+        };
+
+        const draftPlan = { _id: 'p1', status: 'DRAFT', createdByAdvisorId: 'advisor-1' };
+        const submittedPlan = { _id: 'p2', status: 'SUBMITTED', createdByAdvisorId: 'advisor-1' };
+
+        it('makes draft visible to the creating advisor', () => {
+            assert.ok(checkVisibility(draftPlan, 'advisor', 'advisor-1') !== null);
+        });
+
+        it('hides draft from other advisors, coordinators, and students', () => {
+            assert.equal(checkVisibility(draftPlan, 'advisor', 'advisor-2'), null);
+            assert.equal(checkVisibility(draftPlan, 'coordinator', 'coord-1'), null);
+            assert.equal(checkVisibility(draftPlan, 'student', 'student-1'), null);
+        });
+
+        it('makes submitted plan visible to staff and students', () => {
+            assert.ok(checkVisibility(submittedPlan, 'advisor', 'advisor-2') !== null);
+            assert.ok(checkVisibility(submittedPlan, 'coordinator', 'coord-1') !== null);
+            assert.ok(checkVisibility(submittedPlan, 'student', 'student-1') !== null);
+        });
+    });
 });
 

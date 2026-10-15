@@ -46,7 +46,7 @@ export async function savePlan(req, res, next) {
             validation: result.validation,
             message: isDraft
                 ? 'Unfinished graduation plan saved as private draft.'
-                : 'Graduation plan validated and saved successfully.',
+                : 'Graduation plan finalized and submitted successfully.',
         });
     } catch (error) {
         if (error.status) {

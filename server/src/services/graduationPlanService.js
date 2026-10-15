@@ -4,6 +4,7 @@ import { Student } from '../models/Student.js';
 import { Course } from '../models/Course.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
+import { User } from '../models/User.js';
 
 /**
  * Converts an academic year (e.g. "2026/2027") and season ("WINTER", "SPRING", "SUMMER")
@@ -118,8 +119,6 @@ export async function getUpcomingAcademicTerms(student = null) {
         .lean();
 
     const minChronoKey = getTermChronologicalKey('2026/2027', 'WINTER'); // 20261
-    // Hard cap at degree completion: Semester 10 (Spring 2027/2028 = 20272)
-    const maxChronoKey = getTermChronologicalKey('2027/2028', 'SPRING'); // 20272
 
     const isProbation =
         student?.academicStanding === 'probation' ||
@@ -134,7 +133,7 @@ export async function getUpcomingAcademicTerms(student = null) {
             _id: String(t._id),
             chronoKey: getTermChronologicalKey(t.academicYear, t.season),
         }))
-        .filter((t) => t.chronoKey >= minChronoKey && t.chronoKey <= maxChronoKey)
+        .filter((t) => t.chronoKey >= minChronoKey)
         .sort((a, b) => a.chronoKey - b.chronoKey)
         .map((t) => {
             let semNum = studentSem;
@@ -143,11 +142,13 @@ export async function getUpcomingAcademicTerms(student = null) {
             else if (t.chronoKey === 20263) semNum = null; // Summer
             else if (t.chronoKey === 20271) semNum = 9;
             else if (t.chronoKey === 20272) semNum = 10;
+            else if (t.chronoKey === 20273) semNum = null; // Summer
+            else if (t.chronoKey >= 20281) semNum = 11; // Additional delayed term
 
             const isSummer = t.season === 'SUMMER';
             const termAllowance = isSummer
                 ? 10
-                : semNum >= 8
+                : semNum >= 8 || semNum === null
                 ? (isProbation ? 18 : 24)
                 : semNum === 7
                 ? (isProbation ? 21 : 28)
@@ -159,7 +160,6 @@ export async function getUpcomingAcademicTerms(student = null) {
                 ...t,
                 semesterNumber: semNum,
                 allowance: termAllowance,
-                isHardCap: t.chronoKey === maxChronoKey,
             };
         });
 }
@@ -428,7 +428,7 @@ export async function saveGraduationPlan({ studentId, advisorUserId, courseAssig
     }
 
     const remainingCourses = await getRemainingCoursesForStudent(student);
-    const upcomingTerms = await getUpcomingAcademicTerms();
+    const upcomingTerms = await getUpcomingAcademicTerms(student);
     const termsById = new Map(upcomingTerms.map((t) => [String(t._id), t]));
     const allowance = calculateCreditHourLimit(student);
 
@@ -473,16 +473,22 @@ export async function saveGraduationPlan({ studentId, advisorUserId, courseAssig
                 : null,
     }));
 
+    const targetStatus = isDraft ? 'DRAFT' : 'SUBMITTED';
+
     if (existingPlan) {
         existingPlan.courseAssignments = sanitizedAssignments;
-        existingPlan.status = 'DRAFT';
+        existingPlan.status = targetStatus;
+        if (!isDraft) {
+            existingPlan.submittedAt = new Date();
+        }
         await existingPlan.save();
     } else {
         existingPlan = await GraduationPlan.create({
             studentId,
             createdByAdvisorId: advisorUserId,
             courseAssignments: sanitizedAssignments,
-            status: 'DRAFT',
+            status: targetStatus,
+            submittedAt: isDraft ? null : new Date(),
             coordinatorDecision: 'PENDING',
         });
     }

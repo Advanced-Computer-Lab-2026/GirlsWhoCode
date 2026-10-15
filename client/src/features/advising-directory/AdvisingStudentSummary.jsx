@@ -247,9 +247,6 @@ export function AdvisingStudentSummary({
                                     <h3 className="text-base font-semibold text-foreground">
                                         Graduation Plan
                                     </h3>
-                                    <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-400 text-[10px] font-semibold">
-                                        Req 103-106
-                                    </Badge>
                                 </div>
                                 <p className="text-sm text-muted-foreground">
                                     Create and manage course assignments for upcoming terms, save private drafts, and finalize the graduation plan.

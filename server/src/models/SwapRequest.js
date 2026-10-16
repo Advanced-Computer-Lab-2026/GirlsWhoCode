@@ -29,32 +29,33 @@ const groupSnapshotSchema = new mongoose.Schema(
   },
 );
 
-const completionGroupSnapshotSchema = new mongoose.Schema(
-  {
-    requesterFrom: {
-      type: groupSnapshotSchema,
-      required: true,
-    },
+const completionGroupSnapshotSchema =
+  new mongoose.Schema(
+    {
+      requesterFrom: {
+        type: groupSnapshotSchema,
+        required: true,
+      },
 
-    completerFrom: {
-      type: groupSnapshotSchema,
-      required: true,
-    },
+      completerFrom: {
+        type: groupSnapshotSchema,
+        required: true,
+      },
 
-    requesterTo: {
-      type: groupSnapshotSchema,
-      required: true,
-    },
+      requesterTo: {
+        type: groupSnapshotSchema,
+        required: true,
+      },
 
-    completerTo: {
-      type: groupSnapshotSchema,
-      required: true,
+      completerTo: {
+        type: groupSnapshotSchema,
+        required: true,
+      },
     },
-  },
-  {
-    _id: false,
-  },
-);
+    {
+      _id: false,
+    },
+  );
 
 const swapRequestSchema = new mongoose.Schema(
   {
@@ -128,6 +129,18 @@ const swapRequestSchema = new mongoose.Schema(
     timestamps: {
       createdAt: false,
       updatedAt: true,
+    },
+  },
+);
+
+swapRequestSchema.index(
+  {
+    requesterStudentId: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: "OPEN",
     },
   },
 );

@@ -27,8 +27,10 @@ import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
 import studentsRouter from './routes/students.js';
+import swapRequestsRouter from './routes/swapRequests.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
+
 const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
@@ -76,20 +78,28 @@ app.use((req, res, next) => {
 
   return requireCsrfToken(req, res, next);
 });
+
 app.use('/api/auth', authRoutes);
 app.use('/api/notifications', notificationsRouter);
 
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
+
 // CRUD uses shared session authentication, Administrator authorization and CSRF.
 // Its exact CRUD paths do not match the separate /:offeringId/publication route.
-app.use('/api/course-offerings', createAuthenticatedCourseOfferingsRouter({
-  service: createCourseOfferingsService(),
-}));
+app.use(
+  '/api/course-offerings',
+  createAuthenticatedCourseOfferingsRouter({
+    service: createCourseOfferingsService(),
+  }),
+);
+
 app.use('/api/course-offerings', courseOfferingsRouter);
+
 app.use('/api/advisors', advisorRouter);
 app.use('/api/users', usersRouter);
+
 app.use(
   '/api/standard-schedule-templates',
   standardScheduleTemplatesRouter,
@@ -98,8 +108,15 @@ app.use(
 app.use('/api/students', studentSchedulesRouter);
 app.use('/api/students', studentsRouter);
 
+app.use('/api/swap-requests', swapRequestsRouter);
+
 app.get('/api/health', (_req, res) => {
-  res.json({ data: { service: 'acl-api', status: 'ok' } });
+  res.json({
+    data: {
+      service: 'acl-api',
+      status: 'ok',
+    },
+  });
 });
 
 app.use(
@@ -108,6 +125,7 @@ app.use(
 );
 
 app.use('/api/wallets', walletRouter);
+
 app.use(errorHandler);
 
 async function startServer() {
@@ -117,10 +135,15 @@ async function startServer() {
     await CourseOffering.init();
 
     app.listen(port, () => {
-      console.log(`API running at http://localhost:${port}`);
+      console.log(
+        `API running at http://localhost:${port}`,
+      );
     });
   } catch (error) {
-    console.error('Failed to start API:', error.message);
+    console.error(
+      'Failed to start API:',
+      error.message,
+    );
     process.exit(1);
   }
 }

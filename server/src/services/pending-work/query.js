@@ -202,3 +202,118 @@ export function buildPendingWorkPipeline(
 
   return pipeline;
 }
+
+
+export function buildPendingWorkGroupingPipeline(
+  options,
+  context,
+) {
+  const basePipeline = buildPendingWorkPipeline(
+    {
+      ...options,
+      page: 1,
+      pageSize: 20,
+    },
+    context,
+  );
+
+  // Reuse all student and request filters,
+  // but exclude the paginated result facet.
+  const matchingStages = basePipeline.slice(0, -1);
+
+  const {
+    userCollection,
+  } = context;
+
+  return [
+    ...matchingStages,
+
+    {
+      $lookup: {
+        from: userCollection,
+        localField: "assignedAdvisorId",
+        foreignField: "_id",
+        as: "advisor",
+        pipeline: [
+          {
+            $project: {
+              _id: 1,
+              fullName: 1,
+              gucEmail: 1,
+            },
+          },
+        ],
+      },
+    },
+
+    {
+      $unwind: {
+        path: "$advisor",
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+
+    ...buildPendingRequestCountStages(context.requestCollections),
+
+    {
+    $project: {
+        studentType: 1,
+        assignedAdvisorId: 1,
+        advisor: 1,
+        workflowStatus: 1,
+        blockingStep: 1,
+        pendingRequestCount: 1,
+    },
+    },
+  ];
+}
+
+function buildPendingRequestCountStages(requestCollections) {
+  const lookups = Object.entries(PENDING_REQUEST_FILTERS).map(
+    ([type, config]) => {
+      const collection = requestCollections[type];
+
+      if (!collection) {
+        throw new Error(`Missing request collection: ${type}.`);
+      }
+
+      return {
+        $lookup: {
+          from: collection,
+          localField: "_id",
+          foreignField: config.studentField,
+          as: `_count_${type}`,
+          pipeline: [
+            { $match: config.match },
+            { $count: "count" },
+          ],
+        },
+      };
+    },
+  );
+
+  const counts = Object.keys(PENDING_REQUEST_FILTERS).map(
+    (type) => ({
+      $ifNull: [
+        {
+          $arrayElemAt: [
+            `$_count_${type}.count`,
+            0,
+          ],
+        },
+        0,
+      ],
+    }),
+  );
+
+  return [
+    ...lookups,
+    {
+      $addFields: {
+        pendingRequestCount: {
+          $add: counts,
+        },
+      },
+    },
+  ];
+}

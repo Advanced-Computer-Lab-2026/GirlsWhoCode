@@ -13,6 +13,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
 import { createAuthenticatedCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { createCourseOfferingsService } from './services/courseOfferingsService.js';
+import pendingWorkRoutes from "./routes/pendingWorkRoutes.js";
 import dns from "node:dns";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
@@ -108,6 +109,7 @@ app.use(
 );
 
 app.use('/api/wallets', walletRouter);
+app.use("/api/coordinator/pending-work", pendingWorkRoutes);
 app.use(errorHandler);
 
 async function startServer() {

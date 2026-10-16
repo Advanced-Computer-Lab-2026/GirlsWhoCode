@@ -1,7 +1,10 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPendingWorkPipeline } from "./query.js";
+import {
+  buildPendingWorkPipeline,
+  buildPendingWorkGroupingPipeline,
+} from "./query.js";
 
 const collections = {
   group_swap: "swaprequests",
@@ -203,5 +206,76 @@ test("Projects only approved user fields", () => {
       gucEmail: 1,
       accountStatus: 1,
     },
+  );
+});
+
+test("Grouping pipeline does not paginate students", () => {
+  const pipeline = buildPendingWorkGroupingPipeline(
+    {
+      studentType: "ADVISING",
+      page: 3,
+      pageSize: 10,
+    },
+    {
+      userCollection: "users",
+      requestCollections: collections,
+      castId: (id) => `cast:${id}`,
+    },
+  );
+
+  assert.deepEqual(pipeline[0], {
+    $match: { studentType: "ADVISING" },
+  });
+
+  assert.equal(
+    pipeline.some((stage) => stage.$skip || stage.$limit),
+    false,
+  );
+
+  assert.equal(
+    pipeline.some((stage) => stage.$facet),
+    false,
+  );
+});
+
+test("Grouping pipeline preserves pending-request filters", () => {
+  const pipeline = buildPendingWorkGroupingPipeline(
+    { requestType: "extra_hours" },
+    {
+      userCollection: "users",
+      requestCollections: collections,
+      castId: (id) => `cast:${id}`,
+    },
+  );
+
+  const extraHoursLookup = pipeline.find(
+    (stage) =>
+      stage.$lookup?.from === "extrahoursrequests",
+  );
+
+  assert.ok(extraHoursLookup);
+
+  assert.deepEqual(extraHoursLookup.$lookup.pipeline[0], {
+    $match: {
+      requestStatus: "SUBMITTED",
+      coordinatorDecision: "PENDING",
+    },
+  });
+});
+
+test("Grouping pipeline includes advisor information", () => {
+  const pipeline = buildPendingWorkGroupingPipeline(
+    {},
+    {
+      userCollection: "users",
+      requestCollections: collections,
+      castId: (id) => `cast:${id}`,
+    },
+  );
+
+  assert.ok(
+    pipeline.some(
+      (stage) => stage.$lookup?.as === "advisor",
+    ),
   );
 });

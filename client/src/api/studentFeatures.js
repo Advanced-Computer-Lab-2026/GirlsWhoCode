@@ -75,3 +75,10 @@ export async function createAdvisingDraft(studentId, termId) {
   );
   return response.data.data;
 }
+
+export async function getAdvisingEligibleCourses(studentId, termId, { signal } = {}) {
+  const response = await api.get(`/students/${encodeURIComponent(studentId)}/eligible-courses`, {
+    params: { termId }, signal,
+  });
+  return response.data.data;
+}

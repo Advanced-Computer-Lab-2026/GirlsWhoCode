@@ -20,6 +20,7 @@ import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule
 import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
+import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 
@@ -290,6 +291,19 @@ export function StaffStudentSchedulingPage() {
 
                         <button
                             type="button"
+                            onClick={() => setActiveTab('eligible')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'eligible'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <BookOpenCheck className="size-4" />
+                            <span>Eligible Courses</span>
+                        </button>
+
+                        <button
+                            type="button"
                             onClick={() => setActiveTab('mandatory')}
                             className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
                                 activeTab === 'mandatory'
@@ -444,6 +458,18 @@ export function StaffStudentSchedulingPage() {
                         </>
                     )}
                 </Card>
+            )}
+
+            {activeTab === 'eligible' && visibleSchedule.status === 'success' && (
+                <EligibleCoursesPanel
+                    key={`${studentId}:${selectedTermId}:${retry}`}
+                    studentId={studentId}
+                    termId={selectedTermId}
+                    schedule={visibleSchedule.data}
+                />
+            )}
+            {activeTab === 'eligible' && visibleSchedule.status !== 'success' && (
+                <Card className="p-5 text-sm text-muted-foreground">Create or load an advising draft before viewing eligible courses.</Card>
             )}
 
             {/* Tab 3: Mandatory Courses */}

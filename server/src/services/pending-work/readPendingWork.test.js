@@ -158,3 +158,55 @@ test("Supports normal and advising students", async () => {
   assert.equal(result.data[0].studentType, "NORMAL");
   assert.equal(result.data[1].studentType, "ADVISING");
 });
+
+test("Applies request-type filtering before pagination", async () => {
+  mockStudentDirectory([student("student1", "1001")], 1);
+  mockRequests();
+
+  const result = await readPendingWork({
+    studentType: "ADVISING",
+    requestType: "extra_hours",
+    page: 2,
+    pageSize: 10,
+  });
+
+  const calls = Student.aggregate.mock.calls;
+
+  assert.equal(calls.length, 1);
+
+  const pipeline = calls[0].arguments[0];
+
+  assert.deepEqual(pipeline[0], {
+    $match: { studentType: "ADVISING" },
+  });
+
+  const lookupIndex = pipeline.findIndex(
+    (stage) =>
+      stage.$lookup?.from === ExtraHoursRequest.collection.name,
+  );
+
+  const facetIndex = pipeline.findIndex(
+    (stage) => stage.$facet,
+  );
+
+  assert.ok(lookupIndex > 0);
+  assert.ok(facetIndex > lookupIndex);
+
+  assert.deepEqual(
+    pipeline[lookupIndex].$lookup.pipeline[0],
+    {
+      $match: {
+        requestStatus: "SUBMITTED",
+        coordinatorDecision: "PENDING",
+      },
+    },
+  );
+
+  assert.deepEqual(
+    pipeline[facetIndex].$facet.data[1],
+    { $skip: 10 },
+  );
+
+  assert.equal(result.meta.page, 2);
+  assert.equal(result.meta.pageSize, 10);
+});

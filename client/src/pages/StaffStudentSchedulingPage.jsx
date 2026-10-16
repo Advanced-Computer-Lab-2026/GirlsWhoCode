@@ -8,6 +8,7 @@ import {
     CalendarDays,
     CheckCircle2,
     ClipboardList,
+    Calculator,
     Info,
     RefreshCw,
     SlidersHorizontal,
@@ -21,6 +22,7 @@ import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
+import { AdvisingCreditHoursPanel } from '../features/student-scheduling/AdvisingCreditHoursPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 
@@ -304,6 +306,19 @@ export function StaffStudentSchedulingPage() {
 
                         <button
                             type="button"
+                            onClick={() => setActiveTab('credit-hours')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'credit-hours'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <Calculator className="size-4" />
+                            <span>Credit Hours</span>
+                        </button>
+
+                        <button
+                            type="button"
                             onClick={() => setActiveTab('mandatory')}
                             className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
                                 activeTab === 'mandatory'
@@ -349,6 +364,16 @@ export function StaffStudentSchedulingPage() {
                         <ScheduleCalendar schedule={visibleSchedule.data} />
                     )}
                 </section>
+            )}
+
+            {activeTab === 'credit-hours' && actor && (
+                <AdvisingCreditHoursPanel
+                    key={`${studentId}:${selectedTermId}`}
+                    studentId={studentId}
+                    termId={selectedTermId}
+                    scheduleStatus={visibleSchedule.status}
+                    refreshKey={retry}
+                />
             )}
 
             {/* Tab 2: Submitted Preferences */}

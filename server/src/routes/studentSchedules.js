@@ -13,6 +13,7 @@ import {
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
   getAdvisingEligibleCoursesSchema,
+  getAdvisingCreditHoursSchema,
   assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,
@@ -39,6 +40,8 @@ import {
   getBachelorProjectOptionsController,
   assignBachelorProjectController,
 } from "../controllers/bachelorProjectController.js";
+
+import { getAdvisingCreditHoursController } from "../controllers/advisingCreditHoursController.js";
 
 import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
 
@@ -112,6 +115,15 @@ router.get(
   requireFeatureActors("advisor", "coordinator"),
   validateRequest(getAdvisingEligibleCoursesSchema),
   getAdvisingEligibleCoursesController,
+);
+
+// Req 73: read selected, allowed, extra and remaining advising credit hours.
+router.get(
+  "/:studentId/advising-credit-hours",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getAdvisingCreditHoursSchema),
+  getAdvisingCreditHoursController,
 );
 
 // Req 61: view mandatory-course candidates

@@ -82,3 +82,10 @@ export async function getAdvisingEligibleCourses(studentId, termId, { signal } =
   });
   return response.data.data;
 }
+
+export async function getAdvisingCreditHours(studentId, termId, { signal } = {}) {
+  const response = await api.get(`/students/${encodeURIComponent(studentId)}/advising-credit-hours`, {
+    params: { termId }, signal,
+  });
+  return response.data.data;
+}

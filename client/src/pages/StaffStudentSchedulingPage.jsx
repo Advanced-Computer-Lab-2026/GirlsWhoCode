@@ -4,10 +4,9 @@ import {
     ArrowLeft,
     BookOpen,
     BookOpenCheck,
+    CalendarClock,
     Calendar,
-    CalendarDays,
     CheckCircle2,
-    ClipboardList,
     Calculator,
     Info,
     RefreshCw,
@@ -22,6 +21,7 @@ import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
+import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
 import { AdvisingCreditHoursPanel } from '../features/student-scheduling/AdvisingCreditHoursPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
@@ -42,12 +42,6 @@ function formatTimestamp(value) {
 function formatDays(days = []) {
     const labels = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     return days.map((day) => labels[day - 1] ?? `Day ${day}`).join(', ') || 'None';
-}
-
-function formatTimeRange(range) {
-    const start = `${String(Math.floor(range.startTime / 60)).padStart(2, '0')}:${String(range.startTime % 60).padStart(2, '0')}`;
-    const end = `${String(Math.floor(range.endTime / 60)).padStart(2, '0')}:${String(range.endTime % 60).padStart(2, '0')}`;
-    return `${start}–${end}`;
 }
 
 export function StaffStudentSchedulingPage() {
@@ -306,6 +300,19 @@ export function StaffStudentSchedulingPage() {
 
                         <button
                             type="button"
+                            onClick={() => setActiveTab('slots')}
+                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
+                                activeTab === 'slots'
+                                    ? 'border-primary font-semibold text-primary'
+                                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            <CalendarClock className="size-4" />
+                            <span>Available Slots</span>
+                        </button>
+
+                        <button
+                            type="button"
                             onClick={() => setActiveTab('credit-hours')}
                             className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
                                 activeTab === 'credit-hours'
@@ -364,6 +371,18 @@ export function StaffStudentSchedulingPage() {
                         <ScheduleCalendar schedule={visibleSchedule.data} />
                     )}
                 </section>
+            )}
+
+            {activeTab === 'slots' && ['advisor', 'coordinator'].includes(actor) && visibleSchedule.status === 'success' && (
+                <AdvisingAvailableSlotsPanel
+                    key={`${studentId}:${selectedTermId}:${retry}`}
+                    studentId={studentId}
+                    termId={selectedTermId}
+                    schedule={visibleSchedule.data}
+                />
+            )}
+            {activeTab === 'slots' && visibleSchedule.status !== 'success' && (
+                <Card className="p-5 text-sm text-muted-foreground">Create or load an advising draft before viewing available slots.</Card>
             )}
 
             {activeTab === 'credit-hours' && actor && (
@@ -568,20 +587,3 @@ export function StaffStudentSchedulingPage() {
     );
 }
 
-function InfoBox({ label, value }) {
-    return (
-        <div className="rounded-lg bg-muted/40 p-3">
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="mt-1 text-sm font-medium">{value}</p>
-        </div>
-    );
-}
-
-function PreferenceItem({ label, value }) {
-    return (
-        <div>
-            <p className="text-sm font-medium">{label}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{value}</p>
-        </div>
-    );
-}

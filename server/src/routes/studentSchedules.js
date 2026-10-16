@@ -14,6 +14,7 @@ import {
   getMandatoryCourseCandidatesSchema,
   getAdvisingEligibleCoursesSchema,
   getAdvisingCreditHoursSchema,
+  getAdvisingAvailableSlotsSchema,
   assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,
@@ -40,6 +41,8 @@ import {
   getBachelorProjectOptionsController,
   assignBachelorProjectController,
 } from "../controllers/bachelorProjectController.js";
+
+import { getAdvisingAvailableSlotsController } from "../controllers/advisingAvailableSlotsController.js";
 
 import { getAdvisingCreditHoursController } from "../controllers/advisingCreditHoursController.js";
 
@@ -115,6 +118,15 @@ router.get(
   requireFeatureActors("advisor", "coordinator"),
   validateRequest(getAdvisingEligibleCoursesSchema),
   getAdvisingEligibleCoursesController,
+);
+
+// Req 75: view lecture/tutorial/lab slots of a chosen eligible course; no assignment.
+router.get(
+  "/:studentId/eligible-courses/:offeringId/slots",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getAdvisingAvailableSlotsSchema),
+  getAdvisingAvailableSlotsController,
 );
 
 // Req 73: read selected, allowed, extra and remaining advising credit hours.

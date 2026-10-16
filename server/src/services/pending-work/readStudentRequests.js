@@ -4,6 +4,7 @@ import { SlotChangeRequest } from "../../models/SlotChangeRequest.js";
 import { MandatoryCourseRemovalRequest } from "../../models/MandatoryCourseRemovalRequest.js";
 import { ExitExamRequest } from "../../models/ExitExamRequest.js";
 import { getRequestState } from "./requestState.js";
+import { ExtraHoursRequest } from "../../models/ExtraHoursRequest.js";
 
 export async function readStudentRequests(studentIds) {
   const requestsByStudent = new Map(
@@ -19,7 +20,8 @@ export async function readStudentRequests(studentIds) {
     slotChangeRequests,
     removalRequests,
     exitExamRequests,
-  ] = await Promise.all([
+    extraHoursRequests,
+    ] = await Promise.all([
     SwapRequest.find({
       requesterStudentId: { $in: studentIds },
     }).lean(),
@@ -34,6 +36,12 @@ export async function readStudentRequests(studentIds) {
 
     ExitExamRequest.find({
       studentId: { $in: studentIds },
+    }).lean(),
+
+    ExtraHoursRequest.find({
+    studentId: { $in: studentIds },
+    requestStatus: "SUBMITTED",
+    coordinatorDecision: "PENDING",
     }).lean(),
   ]);
 
@@ -58,13 +66,24 @@ export async function readStudentRequests(studentIds) {
       records: exitExamRequests,
       studentField: "studentId",
     },
+    {
+    type: "extra_hours",
+    records: extraHoursRequests,
+    studentField: "studentId",
+    },
   ];
 
   for (const group of requestGroups) {
     for (const request of group.records) {
       const studentId = String(request[group.studentField]);
-      const state = getRequestState(group.type, request.status);
-
+      const state =
+        group.type === "extra_hours"
+            ? {
+                requestType: "extra_hours",
+                status: request.coordinatorDecision,
+                isPending: true,
+            }
+            : getRequestState(group.type, request.status);
       if (!state) {
         continue;
       }

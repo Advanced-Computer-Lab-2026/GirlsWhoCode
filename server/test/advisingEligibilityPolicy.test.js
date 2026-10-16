@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { eligibleOtherCourses } from '../src/services/advisingEligibilityPolicy.js';
+const student = { faculty:'MET', major:'CS', currentSemester:5, courseRecords:[{courseId:'done',status:'completed'}, {courseId:'fail',status:'failed'}] };
+const term = {_id:'term1',season:'WINTER'};
+const base = { _id:'ok', courseCode:'CSEN500', name:'Example', creditHours:4, courseType:'CORE', prerequisites:['done'], offeringSeasons:['WINTER'], curriculumPlacements:[{faculty:'MET',major:'CS',recommendedSemester:5}] };
+const offer=(changes={}, courseChanges={})=>({_id:'offer',isPublished:true,academicTermId:'term1',eligibleGroups:[],...changes,courseId:{...base,...courseChanges}});
+const run=(offerings,changes={})=>eligibleOtherCourses({student,term,offerings,...changes});
+test('includes eligible published offering with satisfied prerequisites',()=>assert.equal(run([offer()]).length,1));
+test('excludes completed courses',()=>assert.equal(run([offer({}, {_id:'done'})]).length,0));
+test('excludes missing prerequisite',()=>assert.equal(run([offer({}, {prerequisites:['fail']})]).length,0));
+test('excludes unpublished or wrong-term offering',()=>assert.equal(run([offer({isPublished:false}),offer({academicTermId:'other'})]).length,0));
+test('excludes unavailable season',()=>assert.equal(run([offer({}, {offeringSeasons:['SPRING']})]).length,0));
+test('excludes future semester',()=>assert.equal(run([offer({}, {curriculumPlacements:[{faculty:'MET',major:'CS',recommendedSemester:6}]})]).length,0));
+test('allows MET common course',()=>assert.equal(run([offer({}, {curriculumPlacements:[{faculty:'MET',major:'MET',recommendedSemester:3}]})]).length,1));
+test('excludes other majors and restricted offering groups',()=>assert.equal(run([offer({eligibleGroups:[{major:'DMET',semester:5}]})]).length,0));
+test('excludes mandatory and already selected courses',()=>{ assert.equal(run([offer()],{mandatoryCourseIds:['ok']}).length,0);assert.equal(run([offer()],{selectedCourseIds:['ok']}).length,0); });
+test('remains read only and handles empty published offerings',()=>assert.deepEqual(run([]),[]));

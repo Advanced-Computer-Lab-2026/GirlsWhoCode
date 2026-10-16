@@ -12,6 +12,7 @@ import {
   getStudentScheduleSchema,
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
+  getAdvisingEligibleCoursesSchema,
   assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,
@@ -39,6 +40,8 @@ import {
   assignBachelorProjectController,
 } from "../controllers/bachelorProjectController.js";
 
+import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
+
 const router = Router();
 
 // Requirements 32 and 33 grant students access to their own registrations only.
@@ -56,7 +59,6 @@ router.get(
   requireFeatureActors("normal_student", "advising_student"),
   validateRequest(getRegisteredCoursesSchema),
   requireOwnRegisteredCourses,
-  createAdvisingDraftController,
   getRegisteredCoursesController,
 );
 
@@ -101,6 +103,15 @@ router.post(
   requireFeatureActors("advisor", "coordinator"),
   validateRequest(createAdvisingDraftSchema),
   createAdvisingDraftController,
+);
+
+// Req 70: read other eligible courses for an open advising draft (staff only).
+router.get(
+  "/:studentId/eligible-courses",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getAdvisingEligibleCoursesSchema),
+  getAdvisingEligibleCoursesController,
 );
 
 // Req 61: view mandatory-course candidates

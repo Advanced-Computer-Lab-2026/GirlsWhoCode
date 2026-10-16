@@ -67,3 +67,11 @@ export async function updateStudentPreferences(
 
   return response.data;
 }
+
+export async function createAdvisingDraft(studentId, termId) {
+  const response = await api.post(
+    `/students/${encodeURIComponent(studentId)}/advising-drafts`,
+    { termId },
+  );
+  return response.data.data;
+}

@@ -98,7 +98,7 @@ async function findSchedule(studentId, termId) {
 }
 
 export async function readStudentSchedule({ actor, currentStudentId, studentId, termId }) {
-    await requireTerm(termId);
+    const term = await requireTerm(termId);
     const student = await requireStudent(studentId);
     const isStudentActor = ['normal_student', 'advising_student'].includes(actor);
     if (isStudentActor) {

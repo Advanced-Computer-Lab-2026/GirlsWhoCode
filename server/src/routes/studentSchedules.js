@@ -6,6 +6,7 @@ import {
 } from "../middleware/requireFeatureUser.js";
 
 import {
+  createAdvisingDraftSchema,
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
@@ -17,6 +18,7 @@ import {
 } from "../validation/studentScheduleSchemas.js";
 
 import {
+  createAdvisingDraftController,
   getRegisteredCoursesController,
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
@@ -54,6 +56,7 @@ router.get(
   requireFeatureActors("normal_student", "advising_student"),
   validateRequest(getRegisteredCoursesSchema),
   requireOwnRegisteredCourses,
+  createAdvisingDraftController,
   getRegisteredCoursesController,
 );
 
@@ -89,6 +92,15 @@ router.get(
   requireFeatureActors("normal_student"),
   validateRequest(getEligibleSwapGroupsSchema),
   getEligibleSwapGroupsController,
+);
+
+// Req 62: open a new, empty advising draft (staff only).
+router.post(
+  "/:studentId/advising-drafts",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(createAdvisingDraftSchema),
+  createAdvisingDraftController,
 );
 
 // Req 61: view mandatory-course candidates

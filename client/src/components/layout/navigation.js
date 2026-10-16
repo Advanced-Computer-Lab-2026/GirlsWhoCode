@@ -86,6 +86,11 @@ export const navigationByRole = {
         icon: ClipboardList,
         },
         {
+            to: "/coordinator/schedule-activity-history",
+            label: "Schedule History",
+            icon: ClipboardList,
+            },
+        {
             to: '/coordinator/advisors/add',
             matchPrefix: '/coordinator/advisors',
             label: 'Advisor Management',
@@ -128,6 +133,11 @@ export const navigationByRole = {
             to: '/admin/course-offerings/view',
             label: 'Course Offerings',
             icon: GraduationCap,
+        },
+        {
+        to: "/admin/schedule-activity-history",
+        label: "Schedule History",
+        icon: ClipboardList,
         },
     ],
 };

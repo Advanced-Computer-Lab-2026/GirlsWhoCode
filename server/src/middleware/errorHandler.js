@@ -1,11 +1,14 @@
 export function errorHandler(error, _req, res, _next) {
   console.error(error);
 
+  const candidateStatus =
+    error.status ?? error.statusCode;
+
   const status =
-    Number.isInteger(error.status) &&
-    error.status >= 400 &&
-    error.status <= 599
-      ? error.status
+    Number.isInteger(candidateStatus) &&
+    candidateStatus >= 400 &&
+    candidateStatus <= 599
+      ? candidateStatus
       : 500;
 
   const code =
@@ -23,6 +26,9 @@ export function errorHandler(error, _req, res, _next) {
     error: {
       code,
       message,
+      ...(error.errors
+        ? { errors: error.errors }
+        : {}),
     },
   });
 }

@@ -66,6 +66,12 @@ export const navigationByRole = {
             label: 'Advising Students',
             icon: Users,
         },
+
+        {
+            to: '/advisor/bachelor-project',
+            label: 'Bachelor Project',
+            icon: BookOpen,
+        }
     ],
 
     COORDINATOR: [
@@ -90,6 +96,11 @@ export const navigationByRole = {
             label: 'Standard Schedule Templates',
             icon: CalendarDays,
         },
+        {
+            to: '/coordinator/bachelor-project',
+            label: 'Bachelor Project',
+            icon: BookOpen,
+        }
     ],
 
     ADMINISTRATOR: [

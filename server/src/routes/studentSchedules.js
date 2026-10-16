@@ -6,17 +6,22 @@ import {
 } from "../middleware/requireFeatureUser.js";
 
 import {
+  createAdvisingDraftSchema,
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
+  getAdvisingEligibleCoursesSchema,
+  getAdvisingCreditHoursSchema,
+  getAdvisingAvailableSlotsSchema,
   assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,
 } from "../validation/studentScheduleSchemas.js";
 
 import {
+  createAdvisingDraftController,
   getRegisteredCoursesController,
   getRegisteredCourseDetailsController,
   getStudentScheduleController,
@@ -26,6 +31,22 @@ import {
   getStudentPreferencesController,
   updateStudentPreferencesController,
 } from "../controllers/studentScheduleController.js";
+
+import {
+  bachelorProjectOptionsSchema,
+  assignBachelorProjectSchema,
+} from "../validation/bachelorProjectSchemas.js";
+
+import {
+  getBachelorProjectOptionsController,
+  assignBachelorProjectController,
+} from "../controllers/bachelorProjectController.js";
+
+import { getAdvisingAvailableSlotsController } from "../controllers/advisingAvailableSlotsController.js";
+
+import { getAdvisingCreditHoursController } from "../controllers/advisingCreditHoursController.js";
+
+import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
 
 const router = Router();
 
@@ -81,6 +102,42 @@ router.get(
   getEligibleSwapGroupsController,
 );
 
+// Req 62: open a new, empty advising draft (staff only).
+router.post(
+  "/:studentId/advising-drafts",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(createAdvisingDraftSchema),
+  createAdvisingDraftController,
+);
+
+// Req 70: read other eligible courses for an open advising draft (staff only).
+router.get(
+  "/:studentId/eligible-courses",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getAdvisingEligibleCoursesSchema),
+  getAdvisingEligibleCoursesController,
+);
+
+// Req 75: view lecture/tutorial/lab slots of a chosen eligible course; no assignment.
+router.get(
+  "/:studentId/eligible-courses/:offeringId/slots",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getAdvisingAvailableSlotsSchema),
+  getAdvisingAvailableSlotsController,
+);
+
+// Req 73: read selected, allowed, extra and remaining advising credit hours.
+router.get(
+  "/:studentId/advising-credit-hours",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getAdvisingCreditHoursSchema),
+  getAdvisingCreditHoursController,
+);
+
 // Req 61: view mandatory-course candidates
 router.get(
   "/:studentId/mandatory-course-candidates",
@@ -116,6 +173,23 @@ router.put(
   requireFeatureActors("advising_student"),
   validateRequest(updateStudentPreferencesSchema),
   updateStudentPreferencesController,
+);
+
+// Requirement 60: Bachelor-project scheduling
+router.get(
+  "/:studentId/bachelor-project/options",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(bachelorProjectOptionsSchema),
+  getBachelorProjectOptionsController,
+);
+
+router.post(
+  "/:studentId/bachelor-project",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(assignBachelorProjectSchema),
+  assignBachelorProjectController,
 );
 
 export default router;

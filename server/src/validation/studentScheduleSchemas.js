@@ -51,7 +51,20 @@ const getStudentScheduleSchema = z
   })
   .strict();
 
+const createAdvisingDraftSchema = z.object({
+  params: z.object({ studentId: objectIdSchema }).strict(),
+  query: emptyObjectSchema,
+  body: z.object({ termId: objectIdSchema }).strict(),
+}).strict();
+
 const getEligibleSwapGroupsSchema = getStudentScheduleSchema;
+const getAdvisingEligibleCoursesSchema = getStudentScheduleSchema;
+const getAdvisingCreditHoursSchema = getStudentScheduleSchema;
+const getAdvisingAvailableSlotsSchema = z.object({
+  params: z.object({ studentId: objectIdSchema, offeringId: objectIdSchema }).strict(),
+  query: z.object({ termId: objectIdSchema }).strict(),
+  body: emptyObjectSchema,
+}).strict();
 const getMandatoryCourseCandidatesSchema = getStudentScheduleSchema;
 
 const getRegisteredCoursesSchema = z
@@ -139,11 +152,15 @@ const updateStudentPreferencesSchema = z
   .strict();
 
 export {
+  createAdvisingDraftSchema,
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
+  getAdvisingEligibleCoursesSchema,
+  getAdvisingCreditHoursSchema,
+  getAdvisingAvailableSlotsSchema,
   assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -9,7 +9,6 @@ import {
     GraduationCap,
     ListFilter,
     Mail,
-    RotateCcw,
     School,
 } from 'lucide-react';
 

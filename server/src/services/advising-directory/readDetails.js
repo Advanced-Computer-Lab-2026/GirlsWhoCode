@@ -1,20 +1,76 @@
+
 import { Student } from '../../models/Student.js';
+import { Course } from '../../models/Course.js';
 import { User } from '../../models/User.js';
+
+import {
+  creditHourAllowance,
+  bachelorProjectEligibility,
+} from './advisingAcademicRules.js';
+
 import { directoryStudent } from './response.js';
-import { directoryReasons, directoryStatuses } from '../../validation/advisingDirectorySchemas.js';
+
+import {
+  directoryReasons,
+  directoryStatuses,
+} from '../../validation/advisingDirectorySchemas.js';
 
 export async function readAdvisingStudent(studentId) {
-        const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
-            .select('_id studentNumber userId assignedAdvisorId major enrollmentStatus advisingReason workflowStatus blockingStep workflowLastUpdatedAt faculty currentSemester academicStanding gpa completedHours')
-            .populate({ path: 'userId', select: '_id fullName gucEmail accountStatus' }).lean();
-        if (!student) return null;
-        const advisor = student.assignedAdvisorId ? await User.findById(student.assignedAdvisorId).select('_id fullName').lean() : null;
-        return {
-            ...directoryStudent({ ...student, studentUser: student.userId, advisor }),
-            faculty: student.faculty, currentSemester: student.currentSemester,
-            academicStanding: student.academicStanding, gpa: student.gpa, completedHours: student.completedHours,
-        };
+  const student = await Student.findOne({
+    _id: studentId,
+    studentType: 'ADVISING',
+  })
+    .select(
+      '_id studentNumber userId assignedAdvisorId major ' +
+      'enrollmentStatus advisingReason workflowStatus ' +
+      'blockingStep workflowLastUpdatedAt faculty ' +
+      'currentSemester academicStanding gpa ' +
+      'completedHours courseRecords'
+    )
+    .populate({
+      path: 'userId',
+      select: '_id fullName gucEmail accountStatus',
+    })
+    .lean();
+
+  if (!student) return null;
+
+  const advisor = student.assignedAdvisorId
+    ? await User.findById(student.assignedAdvisorId)
+        .select('_id fullName')
+        .lean()
+    : null;
+
+  const courses = await Course.find({})
+    .select(
+      '_id courseCode curriculumPlacements isEnglishRequirement'
+    )
+    .lean();
+
+  return {
+    creditHourAllowance: creditHourAllowance(
+      student.currentSemester,
+      student.gpa
+    ),
+
+    bachelorProjectEligibility:
+      bachelorProjectEligibility(student, courses),
+
+    ...directoryStudent({
+      ...student,
+      studentUser: student.userId,
+      advisor,
+    }),
+
+    faculty: student.faculty,
+    currentSemester: student.currentSemester,
+    academicStanding: student.academicStanding,
+    gpa: student.gpa,
+    completedHours: student.completedHours,
+  };
 }
+
+
 
 export async function readDirectoryOptions() {
         const scope = { studentType: 'ADVISING' };

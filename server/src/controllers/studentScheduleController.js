@@ -1,3 +1,4 @@
+import { createAdvisingDraft } from "../services/advisingDraftService.js";
 import {
   getRegisteredCourses,
   getRegisteredCourseDetails,
@@ -222,6 +223,23 @@ export async function updateStudentPreferencesController(req, res, next) {
       });
     }
 
+    next(error);
+  }
+}
+// Requirement 62: Advisor/Coordinator creates the initial empty advising draft.
+export async function createAdvisingDraftController(req, res, next) {
+  try {
+    const data = await createAdvisingDraft({
+      studentId: req.validated.params.studentId,
+      termId: req.validated.body.termId,
+    });
+    return res.status(201).json({ data });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        error: { code: error.code, message: error.message },
+      });
+    }
     next(error);
   }
 }

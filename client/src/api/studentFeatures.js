@@ -67,3 +67,33 @@ export async function updateStudentPreferences(
 
   return response.data;
 }
+
+export async function createAdvisingDraft(studentId, termId) {
+  const response = await api.post(
+    `/students/${encodeURIComponent(studentId)}/advising-drafts`,
+    { termId },
+  );
+  return response.data.data;
+}
+
+export async function getAdvisingEligibleCourses(studentId, termId, { signal } = {}) {
+  const response = await api.get(`/students/${encodeURIComponent(studentId)}/eligible-courses`, {
+    params: { termId }, signal,
+  });
+  return response.data.data;
+}
+
+export async function getAdvisingCreditHours(studentId, termId, { signal } = {}) {
+  const response = await api.get(`/students/${encodeURIComponent(studentId)}/advising-credit-hours`, {
+    params: { termId }, signal,
+  });
+  return response.data.data;
+}
+
+export async function getAdvisingAvailableSlots(studentId, offeringId, termId, { signal } = {}) {
+  const response = await api.get(
+    `/students/${encodeURIComponent(studentId)}/eligible-courses/${encodeURIComponent(offeringId)}/slots`,
+    { params: { termId }, signal },
+  );
+  return response.data.data;
+}

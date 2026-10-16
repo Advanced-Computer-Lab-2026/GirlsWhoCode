@@ -217,8 +217,8 @@ export function AdvisingStudentSummary({
                         </Card>
                     </div>
 
-                    {/* ── Student Actions: Academic Records, Schedule Review & Mandatory Courses ── */}
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {/* ── Student Actions: Academic Records, Schedule Review, Mandatory Courses & Graduation Plan ── */}
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                         <Card className="border-primary/20 bg-primary/5 p-5 space-y-3 flex flex-col justify-between">
                             <div className="space-y-1">
                                 <h3 className="text-base font-semibold text-foreground">
@@ -233,7 +233,7 @@ export function AdvisingStudentSummary({
                                     to={`/advisor/students/${encodeURIComponent(student.id)}/academic-records`}
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
                                 >
-                                    View Academic Records & Transcript
+                                    View Academic Records
                                     <ArrowRight className="size-4" />
                                 </Link>
                             </div>
@@ -253,7 +253,7 @@ export function AdvisingStudentSummary({
                                     to={`/advisor/students/${encodeURIComponent(student.id)}/scheduling-review`}
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-all whitespace-nowrap"
                                 >
-                                    Open Schedule & Preferences Review
+                                    Open Schedule & Preferences
                                     <ArrowRight className="size-4" />
                                 </Link>
                             </div>
@@ -274,6 +274,28 @@ export function AdvisingStudentSummary({
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-all whitespace-nowrap"
                                 >
                                     View Mandatory Courses
+                                    <ArrowRight className="size-4" />
+                                </Link>
+                            </div>
+                        </Card>
+
+                        <Card className="p-5 space-y-3 flex flex-col justify-between border-amber-500/20 bg-amber-500/5">
+                            <div className="space-y-1">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-base font-semibold text-foreground">
+                                        Graduation Plan
+                                    </h3>
+                                </div>
+                                <p className="text-sm text-muted-foreground">
+                                    Create and manage course assignments for upcoming terms, save private drafts, and finalize the graduation plan.
+                                </p>
+                            </div>
+                            <div>
+                                <Link
+                                    to={`/advisor/students/${encodeURIComponent(student.id)}/graduation-plan`}
+                                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-amber-500/10 hover:text-amber-800 dark:hover:text-amber-300 transition-all whitespace-nowrap"
+                                >
+                                    Manage Graduation Plan
                                     <ArrowRight className="size-4" />
                                 </Link>
                             </div>

@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
 import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 
@@ -232,6 +233,20 @@ export function StaffStudentSchedulingPage() {
                 {termsStatus === 'error' && <p role="alert" className="text-xs text-destructive mt-2">{termsError}</p>}
                 {termsStatus === 'success' && !terms.length && <p className="text-xs text-muted-foreground mt-2">No academic terms are available yet.</p>}
             </Card>
+
+            {selectedTermId && ['advisor', 'coordinator'].includes(actor) && (
+                <AdvisingDraftAction
+                    key={`${studentId}:${selectedTermId}`}
+                    studentId={studentId}
+                    termId={selectedTermId}
+                    scheduleStatus={visibleSchedule.status}
+                    schedule={visibleSchedule.data}
+                    missing={visibleSchedule.status === 'error' && visibleSchedule.failureKind === 'missing'}
+                    preferencesStatus={visiblePreferences.status}
+                    preferences={visiblePreferences.data}
+                    onCreated={() => setRetry((value) => value + 1)}
+                />
+            )}
 
             {/* Navigation Tabs */}
             <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">

@@ -51,6 +51,12 @@ const getStudentScheduleSchema = z
   })
   .strict();
 
+const createAdvisingDraftSchema = z.object({
+  params: z.object({ studentId: objectIdSchema }).strict(),
+  query: emptyObjectSchema,
+  body: z.object({ termId: objectIdSchema }).strict(),
+}).strict();
+
 const getEligibleSwapGroupsSchema = getStudentScheduleSchema;
 const getMandatoryCourseCandidatesSchema = getStudentScheduleSchema;
 
@@ -139,6 +145,7 @@ const updateStudentPreferencesSchema = z
   .strict();
 
 export {
+  createAdvisingDraftSchema,
   getRegisteredCoursesSchema,
   getRegisteredCourseDetailsSchema,
   getStudentScheduleSchema,

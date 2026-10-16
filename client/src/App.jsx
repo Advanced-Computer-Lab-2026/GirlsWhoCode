@@ -129,7 +129,9 @@ const StudentGroupAssignmentPage = lazy(() =>
 const CoordinatorStandardScheduleTemplatesPage = lazy(() =>
     import('./pages/CoordinatorStandardScheduleTemplatesPage.jsx')
 );
-
+const CoordinatorPendingWorkPage = lazy(() =>
+  import('./pages/CoordinatorPendingWorkPage.jsx')
+);
 
 // Administrator pages
 const AdminAcademicTermsPage = lazy(() =>
@@ -437,6 +439,10 @@ export default function App() {
                                     }
                                 />
                             </Route>
+                            <Route
+                                path="/coordinator/pending-work"
+                                element={<CoordinatorPendingWorkPage />}
+                                />
 
                                         <Route
   path="/coordinator/students/:studentId"

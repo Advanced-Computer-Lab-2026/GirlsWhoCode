@@ -81,6 +81,11 @@ export const navigationByRole = {
             icon: Users,
         },
         {
+        to: '/coordinator/pending-work',
+        label: 'Pending Work',
+        icon: ClipboardList,
+        },
+        {
             to: '/coordinator/advisors/add',
             matchPrefix: '/coordinator/advisors',
             label: 'Advisor Management',

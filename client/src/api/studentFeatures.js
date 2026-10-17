@@ -97,3 +97,17 @@ export async function getAdvisingAvailableSlots(studentId, offeringId, termId, {
   );
   return response.data.data;
 }
+export async function getEligibleSwapRequests(
+  termId,
+  { signal } = {},
+) {
+  const response = await api.get(
+    '/swap-requests/eligible',
+    {
+      params: { termId },
+      signal,
+    },
+  );
+
+  return response.data.data;
+}

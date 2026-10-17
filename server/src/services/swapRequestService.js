@@ -6,6 +6,8 @@ import { Student } from "../models/Student.js";
 import { SwapRequest } from "../models/SwapRequest.js";
 
 import {
+  clockTimeToMinutes,
+  findDaysOff,
   isWholeScheduleSwapDeadlineOpen,
   sameCourseCodeSet,
 } from "./studentFeaturePolicy.js";
@@ -36,7 +38,7 @@ async function requireNormalStudent(studentId) {
     throw swapError(
       403,
       "NORMAL_STUDENT_REQUIRED",
-      "Only Normal Students can submit whole-schedule swap requests.",
+      "Only Normal Students can use whole-schedule swap requests.",
     );
   }
 
@@ -317,6 +319,136 @@ async function validateDesiredTemplates({
   };
 }
 
+/*
+ * Req 36 helper:
+ * Loads a Normal Student's processed STANDARD schedule
+ * together with the exact courses and assigned slots.
+ */
+async function getProcessedScheduleView(
+  studentId,
+  termId,
+) {
+  const schedule = await Schedule.findOne({
+    studentId,
+    academicTermId: termId,
+    scheduleType: "STANDARD",
+    state: "PROCESSED",
+  })
+    .populate({
+      path: "courseAssignments.courseOfferingId",
+      select:
+        "_id academicTermId isPublished courseId slots",
+      populate: {
+        path: "courseId",
+        select:
+          "_id courseCode name creditHours",
+      },
+    })
+    .lean();
+
+  if (!schedule || !schedule.standardTemplateId) {
+    return null;
+  }
+
+  const courses = [];
+
+  for (const assignment of schedule.courseAssignments) {
+    const offering =
+      assignment.courseOfferingId;
+
+    if (
+      !offering ||
+      String(offering.academicTermId) !==
+        String(termId) ||
+      offering.isPublished !== true ||
+      !offering.courseId
+    ) {
+      return null;
+    }
+
+    const assignedSlotIds = new Set(
+      assignment.assignedSlotIds.map(String),
+    );
+
+    const slots = [];
+
+    for (const slot of offering.slots) {
+      if (
+        !assignedSlotIds.has(String(slot._id))
+      ) {
+        continue;
+      }
+
+      let startMinute;
+      let endMinute;
+
+      try {
+        startMinute = clockTimeToMinutes(
+          slot.startTime,
+        );
+
+        endMinute = clockTimeToMinutes(
+          slot.endTime,
+        );
+      } catch {
+        return null;
+      }
+
+      if (endMinute <= startMinute) {
+        return null;
+      }
+
+      slots.push({
+        slotId: String(slot._id),
+        type: slot.type,
+        groupNumber: slot.groupNumber,
+        day: slot.day,
+        startMinute,
+        endMinute,
+        room: slot.room,
+      });
+    }
+
+    if (
+      slots.length !==
+      assignedSlotIds.size
+    ) {
+      return null;
+    }
+
+    courses.push({
+      courseOfferingId: String(
+        offering._id,
+      ),
+      courseCode:
+        offering.courseId.courseCode,
+      courseName: offering.courseId.name,
+      creditHours:
+        offering.courseId.creditHours,
+      selectionType:
+        assignment.selectionType,
+      slots,
+    });
+  }
+
+  if (!courses.length) {
+    return null;
+  }
+
+  return {
+    schedule,
+    courses,
+    courseCodes: courses.map(
+      (course) => course.courseCode,
+    ),
+    daysOff: findDaysOff(courses),
+  };
+}
+
+/*
+ * Requirement 35:
+ * Submit a whole-schedule swap request.
+ */
 export async function submitSwapRequest({
   actor,
   currentStudentId,
@@ -468,5 +600,237 @@ export async function submitSwapRequest({
 
       submittedAt: request.submittedAt,
     },
+  };
+}
+
+/*
+ * Requirement 36:
+ * List OPEN whole-schedule swap requests that the
+ * logged-in Normal Student is eligible to complete.
+ *
+ * Requester identity is deliberately NOT returned.
+ */
+export async function listEligibleSwapRequests({
+  actor,
+  currentStudentId,
+  termId,
+}) {
+  if (actor !== "normal_student") {
+    throw swapError(
+      403,
+      "FORBIDDEN",
+      "Only Normal Students can view eligible whole-schedule swap requests.",
+    );
+  }
+
+  if (!currentStudentId) {
+    throw swapError(
+      403,
+      "STUDENT_PROFILE_REQUIRED",
+      "A Normal Student profile is required.",
+    );
+  }
+
+  const viewer =
+    await requireNormalStudent(
+      currentStudentId,
+    );
+
+  const term = await requireSwapTerm(termId);
+
+  /*
+   * Once the deadline passes, OPEN requests for
+   * this term must be persisted as EXPIRED.
+   */
+  if (
+    !term.wholeScheduleSwapDeadline ||
+    !isWholeScheduleSwapDeadlineOpen(
+      new Date(),
+      term.wholeScheduleSwapDeadline,
+    )
+  ) {
+    await SwapRequest.updateMany(
+      {
+        academicTermId: term._id,
+        status: "OPEN",
+      },
+      {
+        $set: {
+          status: "EXPIRED",
+        },
+      },
+    );
+
+    return {
+      termId: String(term._id),
+      requests: [],
+    };
+  }
+
+  const viewerSchedule =
+    await getProcessedScheduleView(
+      viewer._id,
+      term._id,
+    );
+
+  if (!viewerSchedule) {
+    throw swapError(
+      409,
+      "PROCESSED_STANDARD_SCHEDULE_REQUIRED",
+      "A processed standard schedule is required to view eligible swap requests.",
+    );
+  }
+
+  const viewerTemplate =
+    await StandardScheduleTemplate.findOne({
+      _id:
+        viewerSchedule.schedule
+          .standardTemplateId,
+
+      academicTermId: term._id,
+
+      publicationStatus: "PUBLISHED",
+    })
+      .select(
+        "_id major semester studyGroupNumber",
+      )
+      .lean();
+
+  if (!viewerTemplate) {
+    throw swapError(
+      409,
+      "SCHEDULE_DATA_INCONSISTENT",
+      "Your assigned published schedule template is unavailable.",
+    );
+  }
+
+  /*
+   * The viewer can see a request only when their
+   * current template is one of the requester's
+   * desired destination templates.
+   */
+  const openRequests =
+    await SwapRequest.find({
+      academicTermId: term._id,
+      status: "OPEN",
+
+      requesterStudentId: {
+        $ne: viewer._id,
+      },
+
+      desiredTemplateIds:
+        viewerTemplate._id,
+    })
+      .sort({
+        submittedAt: 1,
+        _id: 1,
+      })
+      .lean();
+
+  const eligibleRequests = [];
+
+  for (const request of openRequests) {
+    const requesterSchedule =
+      await getProcessedScheduleView(
+        request.requesterStudentId,
+        term._id,
+      );
+
+    if (!requesterSchedule) {
+      continue;
+    }
+
+    /*
+     * If the requester has moved to another template
+     * since submitting, this OPEN request is no longer
+     * eligible for completion.
+     */
+    if (
+      String(
+        requesterSchedule.schedule
+          .standardTemplateId,
+      ) !==
+      String(request.sourceTemplateId)
+    ) {
+      continue;
+    }
+
+    /*
+     * Both students must still have the exact same
+     * registered course-code set.
+     */
+    if (
+      !sameCourseCodeSet(
+        viewerSchedule.courseCodes,
+        requesterSchedule.courseCodes,
+      )
+    ) {
+      continue;
+    }
+
+    const sourceTemplate =
+      await StandardScheduleTemplate.findOne({
+        _id: request.sourceTemplateId,
+        academicTermId: term._id,
+        publicationStatus: "PUBLISHED",
+      })
+        .select(
+          "_id major semester studyGroupNumber",
+        )
+        .lean();
+
+    if (!sourceTemplate) {
+      continue;
+    }
+
+    eligibleRequests.push({
+      id: String(request._id),
+
+      status: request.status,
+
+      submittedAt:
+        request.submittedAt,
+
+      requesterCurrentGroup: {
+        templateId: String(
+          sourceTemplate._id,
+        ),
+
+        major: sourceTemplate.major,
+
+        semester:
+          sourceTemplate.semester,
+
+        studyGroupNumber:
+          sourceTemplate.studyGroupNumber,
+      },
+
+      yourCurrentGroup: {
+        templateId: String(
+          viewerTemplate._id,
+        ),
+
+        major: viewerTemplate.major,
+
+        semester:
+          viewerTemplate.semester,
+
+        studyGroupNumber:
+          viewerTemplate.studyGroupNumber,
+      },
+
+      requesterSchedule: {
+        daysOff:
+          requesterSchedule.daysOff,
+
+        courses:
+          requesterSchedule.courses,
+      },
+    });
+  }
+
+  return {
+    termId: String(term._id),
+    requests: eligibleRequests,
   };
 }

@@ -34,6 +34,7 @@ const ResetPassword = lazy(() =>
 );
 
 
+
 // Shared pages
 const ProfilePage = lazy(() =>
     import('./pages/ProfilePage.jsx')
@@ -57,6 +58,9 @@ const StudentWalletPage = lazy(() =>
     import('./pages/StudentWalletPage.jsx').then((module) => ({
         default: module.StudentWalletPage,
     }))
+);
+const StudentSwapRequestsPage = lazy(() =>
+    import('./pages/StudentSwapRequestsPage.jsx')
 );
 
 const AcademicRecordsPage = lazy(() =>
@@ -509,6 +513,17 @@ export default function App() {
                                 />
                             </Route>
                         </Route>
+                        {/* Normal Student swap requests */}
+<Route
+    element={
+        <RoleGuard roles={['NORMAL_STUDENT']} />
+    }
+>
+    <Route
+        path="/student/swap-requests"
+        element={<StudentSwapRequestsPage />}
+    />
+</Route>
 
 
                         {/* Inside Coordinator protected routes */}

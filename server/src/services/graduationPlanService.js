@@ -52,43 +52,52 @@ export function calculateCreditHourLimit(student, term = null) {
 /**
  * Retrieves the remaining uncompleted catalogue courses for a student.
  */
-export async function getRemainingCoursesForStudent(student) {
+/**
+ * Filters and formats catalogue courses relevant to a student's specific faculty and major.
+ * Excludes completed courses, other majors' courses, disposable evaluation artifacts, and non-curriculum electives.
+ */
+export function filterCoursesForStudentMajor({ courses = [], student }) {
     const completedCodes = new Set(
-        (student.courseRecords || [])
+        (student?.courseRecords || [])
             .filter((r) => r.status?.toLowerCase() === 'completed' && r.courseId)
             .map((r) => (r.courseId.courseCode || r.courseId).toString())
     );
 
     const completedIds = new Set(
-        (student.courseRecords || [])
+        (student?.courseRecords || [])
             .filter((r) => r.status?.toLowerCase() === 'completed' && r.courseId)
             .map((r) => (r.courseId._id || r.courseId).toString())
     );
 
-    const allCourses = student.faculty
-        ? await Course.find({
-              $or: [
-                  { curriculumPlacements: { $elemMatch: { faculty: student.faculty, major: student.major } } },
-                  { curriculumPlacements: { $elemMatch: { faculty: student.faculty, major: student.faculty } } },
-              ],
-          })
-              .populate('prerequisites', 'courseCode name')
-              .lean()
-        : [];
+    const faculty = student?.faculty?.trim();
+    const major = student?.major?.trim();
 
-    const DISPOSABLE_CODES = new Set(['EVALDELETE', 'EVALEDIT', 'EVALFINANCE', 'EVALUNPUBLISHED']);
+    if (!faculty) return [];
 
-    return allCourses
-        .filter(
-            (c) =>
-                !completedCodes.has(c.courseCode) &&
-                !completedIds.has(String(c._id)) &&
-                !DISPOSABLE_CODES.has(c.courseCode)
-        )
+    return courses
+        .filter((c) => {
+            // Must not be an elective (specific degree requirements in curriculum are CORE and HUMA)
+            if (c.courseType === 'ELECTIVE') {
+                return false;
+            }
+            // Must not be already completed
+            if (completedCodes.has(c.courseCode) || completedIds.has(String(c._id))) {
+                return false;
+            }
+            // Must not be disposable evaluation artifact
+            if (c.courseCode?.startsWith('EVAL')) {
+                return false;
+            }
+            // Must have a valid placement for student's faculty & major (or faculty common)
+            const hasPlacement = c.curriculumPlacements?.some(
+                (p) => p.faculty === faculty && (p.major === major || p.major === faculty)
+            );
+            return Boolean(hasPlacement);
+        })
         .map((c) => {
             const placement =
-                c.curriculumPlacements.find((p) => p.faculty === student.faculty && p.major === student.major) ||
-                c.curriculumPlacements.find((p) => p.faculty === student.faculty && p.major === student.faculty);
+                c.curriculumPlacements.find((p) => p.faculty === faculty && p.major === major) ||
+                c.curriculumPlacements.find((p) => p.faculty === faculty && p.major === faculty);
 
             return {
                 _id: String(c._id),
@@ -105,21 +114,45 @@ export async function getRemainingCoursesForStudent(student) {
                 })),
             };
         })
-        .sort((a, b) => (a.recommendedSemester ?? 99) - (b.recommendedSemester ?? 99) || a.courseCode.localeCompare(b.courseCode));
+        .sort(
+            (a, b) =>
+                (a.recommendedSemester ?? 99) - (b.recommendedSemester ?? 99) ||
+                a.courseCode.localeCompare(b.courseCode)
+        );
 }
 
 /**
- * Gets upcoming academic terms (Winter, Spring, Summer).
- * Applies hard cap at degree completion (Spring 2027/2028 = Semester 10 for a Sem 7 student).
- * Annotates each term with its semester number and credit allowance (Summer = 10, Sem 7 = 28, Sem 8+ = 24).
+ * Retrieves the remaining uncompleted catalogue courses for a student.
  */
-export async function getUpcomingAcademicTerms(student = null) {
-    const terms = await AcademicTerm.find({})
-        .select('_id academicYear season termStartDate termEndDate registrationStartDate advisingDeadline')
+export async function getRemainingCoursesForStudent(student) {
+    const faculty = student?.faculty?.trim();
+    const major = student?.major?.trim();
+
+    if (!faculty) return [];
+
+    const placementQuery =
+        major && major.toUpperCase() !== 'UNDECLARED'
+            ? [
+                  { curriculumPlacements: { $elemMatch: { faculty, major } } },
+                  { curriculumPlacements: { $elemMatch: { faculty, major: faculty } } },
+              ]
+            : [{ curriculumPlacements: { $elemMatch: { faculty, major: faculty } } }];
+
+    // Non-elective requirements only: per the MET & DMET curriculum sheet, specific degree requirements are CORE and HUMA courses
+    const allCourses = await Course.find({
+        courseType: { $ne: 'ELECTIVE' },
+        $or: placementQuery,
+    })
+        .populate('prerequisites', 'courseCode name')
         .lean();
 
-    const minChronoKey = getTermChronologicalKey('2026/2027', 'WINTER'); // 20261
+    return filterCoursesForStudentMajor({ courses: allCourses, student });
+}
 
+/**
+ * Pure calculation of upcoming academic terms up to the 10th semester hard cap.
+ */
+export function computeUpcomingTerms({ terms = [], student = null, minChronoKey = 20261 }) {
     const isProbation =
         student?.academicStanding === 'probation' ||
         student?.advisingReason === 'PROBATION' ||
@@ -127,41 +160,72 @@ export async function getUpcomingAcademicTerms(student = null) {
 
     const studentSem = Number(student?.currentSemester) || 7;
 
-    return terms
+    const sortedTerms = terms
         .map((t) => ({
             ...t,
             _id: String(t._id),
-            chronoKey: getTermChronologicalKey(t.academicYear, t.season),
+            chronoKey: t.chronoKey || getTermChronologicalKey(t.academicYear, t.season),
         }))
         .filter((t) => t.chronoKey >= minChronoKey)
-        .sort((a, b) => a.chronoKey - b.chronoKey)
-        .map((t) => {
-            let semNum = studentSem;
-            if (t.chronoKey === 20261) semNum = 7;
-            else if (t.chronoKey === 20262) semNum = 8;
-            else if (t.chronoKey === 20263) semNum = null; // Summer
-            else if (t.chronoKey === 20271) semNum = 9;
-            else if (t.chronoKey === 20272) semNum = 10;
-            else if (t.chronoKey === 20273) semNum = null; // Summer
-            else if (t.chronoKey >= 20281) semNum = 11; // Additional delayed term
+        .sort((a, b) => a.chronoKey - b.chronoKey);
 
-            const isSummer = t.season === 'SUMMER';
-            const termAllowance = isSummer
-                ? 10
-                : semNum >= 8 || semNum === null
-                ? (isProbation ? 18 : 24)
-                : semNum === 7
-                ? (isProbation ? 21 : 28)
-                : semNum >= 5
-                ? (isProbation ? 23 : 30)
-                : (isProbation ? 26 : 34);
+    const result = [];
+    let currentSemNumber = studentSem;
 
-            return {
+    for (const t of sortedTerms) {
+        // Hard cap: In the MET & DMET curriculum sheet, Semester 10 is the last semester of the degree.
+        if (currentSemNumber > 10) {
+            break;
+        }
+
+        const isSummer = t.season === 'SUMMER';
+
+        if (isSummer) {
+            // Summer term allowance is strictly 10 credit hours
+            result.push({
+                ...t,
+                semesterNumber: null,
+                allowance: 10,
+            });
+        } else {
+            // Regular term (WINTER or SPRING)
+            const semNum = currentSemNumber;
+
+            const termAllowance =
+                semNum >= 8
+                    ? (isProbation ? 18 : 24)
+                    : semNum === 7
+                    ? (isProbation ? 21 : 28)
+                    : semNum >= 5
+                    ? (isProbation ? 23 : 30)
+                    : (isProbation ? 26 : 34);
+
+            result.push({
                 ...t,
                 semesterNumber: semNum,
                 allowance: termAllowance,
-            };
-        });
+            });
+
+            // Increment the regular semester progression
+            currentSemNumber += 1;
+        }
+    }
+
+    return result;
+}
+
+/**
+ * Gets upcoming academic terms (Winter, Spring, Summer).
+ * Applies a strict hard cap at degree completion: Semester 10 is the final semester in the curriculum sheet.
+ * No terms beyond Semester 10 are generated.
+ * Annotates each term with its semester number and credit allowance (Summer = 10, Sem 7 = 28, Sem 8+ = 24).
+ */
+export async function getUpcomingAcademicTerms(student = null) {
+    const terms = await AcademicTerm.find({})
+        .select('_id academicYear season termStartDate termEndDate registrationStartDate advisingDeadline')
+        .lean();
+
+    return computeUpcomingTerms({ terms, student });
 }
 
 /**
@@ -399,7 +463,9 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
  * Saves or creates a graduation plan (Req 103, 104, 106).
  */
 export async function saveGraduationPlan({ studentId, advisorUserId, courseAssignments = [], isDraft = true }) {
-    const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' }).lean();
+    const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
+        .populate('courseRecords.courseId', 'courseCode name creditHours')
+        .lean();
     if (!student) {
         const error = new Error('Advising student not found.');
         error.status = 404;
@@ -435,7 +501,8 @@ export async function saveGraduationPlan({ studentId, advisorUserId, courseAssig
     const completedCodes = new Set(
         (student.courseRecords || [])
             .filter((r) => r.status?.toLowerCase() === 'completed')
-            .map((r) => String(r.courseId?.courseCode || r.courseId))
+            .flatMap((r) => [r.courseId?.courseCode, String(r.courseId?._id || r.courseId)])
+            .filter(Boolean)
     );
 
     const approvedExitExams = await ExitExamRequest.find({

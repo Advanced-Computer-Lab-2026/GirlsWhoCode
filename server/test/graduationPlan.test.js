@@ -4,6 +4,8 @@ import {
     getTermChronologicalKey,
     calculateCreditHourLimit,
     validateAssignments,
+    filterCoursesForStudentMajor,
+    computeUpcomingTerms,
 } from '../src/services/graduationPlanService.js';
 
 describe('Graduation Plan Service - Unit & Business Logic Tests (Req 103, 104, 105, 106)', () => {
@@ -314,5 +316,152 @@ describe('Graduation Plan Service - Unit & Business Logic Tests (Req 103, 104, 1
             assert.ok(checkVisibility(submittedPlan, 'student', 'student-1') !== null);
         });
     });
+
+    describe('Major Relevance: Filtering Courses by Student Major', () => {
+        const sampleCourses = [
+            // Common course for all MET students
+            {
+                _id: 'c1',
+                courseCode: 'CSEN102',
+                name: 'Intro to CS',
+                creditHours: 6,
+                courseType: 'CORE',
+                curriculumPlacements: [
+                    { faculty: 'MET', major: 'CS', recommendedSemester: 1 },
+                    { faculty: 'MET', major: 'DMET', recommendedSemester: 1 },
+                ],
+            },
+            // CS-specific course
+            {
+                _id: 'c2',
+                courseCode: 'CSEN603',
+                name: 'Software Engineering',
+                creditHours: 4,
+                courseType: 'CORE',
+                curriculumPlacements: [{ faculty: 'MET', major: 'CS', recommendedSemester: 6 }],
+            },
+            // DMET-specific course
+            {
+                _id: 'c3',
+                courseCode: 'DMET601',
+                name: 'Web Tech',
+                creditHours: 4,
+                courseType: 'CORE',
+                curriculumPlacements: [{ faculty: 'MET', major: 'DMET', recommendedSemester: 6 }],
+            },
+            // Course placed in different semesters for CS and DMET
+            {
+                _id: 'c4',
+                courseCode: 'DMET502',
+                name: 'Computer Graphics',
+                creditHours: 6,
+                courseType: 'CORE',
+                curriculumPlacements: [
+                    { faculty: 'MET', major: 'DMET', recommendedSemester: 5 },
+                    { faculty: 'MET', major: 'CS', recommendedSemester: 7 },
+                ],
+            },
+            // Non-curriculum elective
+            {
+                _id: 'c5',
+                courseCode: 'EVAL900',
+                name: 'Cloud Computing Elective',
+                creditHours: 4,
+                courseType: 'ELECTIVE',
+                curriculumPlacements: [{ faculty: 'MET', major: 'CS', recommendedSemester: 9 }],
+            },
+        ];
+
+        it('includes only CS-relevant courses for a CS student and excludes DMET-specific courses and electives', () => {
+            const csStudent = {
+                faculty: 'MET',
+                major: 'CS',
+                currentSemester: 7,
+                courseRecords: [{ courseId: 'c1', status: 'completed' }],
+            };
+
+            const result = filterCoursesForStudentMajor({ courses: sampleCourses, student: csStudent });
+            const codes = result.map((c) => c.courseCode);
+
+            // CSEN603 is CS -> included
+            assert.ok(codes.includes('CSEN603'));
+            // DMET502 has CS placement -> included with recommendedSemester = 7
+            assert.ok(codes.includes('DMET502'));
+            const dmet502 = result.find((c) => c.courseCode === 'DMET502');
+            assert.equal(dmet502.recommendedSemester, 7);
+
+            // DMET601 is DMET-only -> must NOT be in CS student plan
+            assert.ok(!codes.includes('DMET601'));
+            // CSEN102 is completed -> excluded
+            assert.ok(!codes.includes('CSEN102'));
+            // EVAL900 is elective -> excluded
+            assert.ok(!codes.includes('EVAL900'));
+        });
+
+        it('includes only DMET-relevant courses for a DMET student and excludes CS-specific courses', () => {
+            const dmetStudent = {
+                faculty: 'MET',
+                major: 'DMET',
+                currentSemester: 6,
+                courseRecords: [],
+            };
+
+            const result = filterCoursesForStudentMajor({ courses: sampleCourses, student: dmetStudent });
+            const codes = result.map((c) => c.courseCode);
+
+            // DMET601 is DMET -> included
+            assert.ok(codes.includes('DMET601'));
+            // DMET502 has DMET placement -> included with recommendedSemester = 5
+            assert.ok(codes.includes('DMET502'));
+            const dmet502 = result.find((c) => c.courseCode === 'DMET502');
+            assert.equal(dmet502.recommendedSemester, 5);
+
+            // CSEN603 is CS-only -> must NOT be in DMET student plan
+            assert.ok(!codes.includes('CSEN603'));
+        });
+    });
+
+    describe('Curriculum Hard Cap: 10th Semester is the Last', () => {
+        const termsPool = [
+            { _id: 't1', academicYear: '2026/2027', season: 'WINTER', chronoKey: 20261 },
+            { _id: 't2', academicYear: '2026/2027', season: 'SPRING', chronoKey: 20262 },
+            { _id: 't3', academicYear: '2026/2027', season: 'SUMMER', chronoKey: 20263 },
+            { _id: 't4', academicYear: '2027/2028', season: 'WINTER', chronoKey: 20271 },
+            { _id: 't5', academicYear: '2027/2028', season: 'SPRING', chronoKey: 20272 },
+            { _id: 't6', academicYear: '2027/2028', season: 'SUMMER', chronoKey: 20273 },
+            { _id: 't7', academicYear: '2028/2029', season: 'WINTER', chronoKey: 20281 },
+            { _id: 't8', academicYear: '2028/2029', season: 'SPRING', chronoKey: 20282 },
+        ];
+
+        it('strictly stops upcoming terms at Semester 10 for a Semester 7 student', () => {
+            const student = { currentSemester: 7 };
+            const upcoming = computeUpcomingTerms({ terms: termsPool, student });
+
+            assert.equal(upcoming.length, 5);
+            assert.equal(upcoming[0].semesterNumber, 7); // 2026/2027 WINTER
+            assert.equal(upcoming[1].semesterNumber, 8); // 2026/2027 SPRING
+            assert.equal(upcoming[2].semesterNumber, null); // 2026/2027 SUMMER (summer)
+            assert.equal(upcoming[2].allowance, 10);
+            assert.equal(upcoming[3].semesterNumber, 9); // 2027/2028 WINTER
+            assert.equal(upcoming[4].semesterNumber, 10); // 2027/2028 SPRING (Semester 10: final!)
+
+            // Terms after 2027/2028 Spring must NOT be included
+            assert.ok(!upcoming.some((t) => t.chronoKey > 20272));
+        });
+
+        it('strictly stops upcoming terms at Semester 10 for a Semester 8 student', () => {
+            const student = { currentSemester: 8 };
+            const upcoming = computeUpcomingTerms({ terms: termsPool, student });
+
+            assert.equal(upcoming.length, 4);
+            assert.equal(upcoming[0].semesterNumber, 8);
+            assert.equal(upcoming[1].semesterNumber, 9);
+            assert.equal(upcoming[2].semesterNumber, null); // summer
+            assert.equal(upcoming[3].semesterNumber, 10); // Semester 10 final
+
+            assert.ok(!upcoming.some((t) => t.chronoKey > 20271));
+        });
+    });
 });
+
 

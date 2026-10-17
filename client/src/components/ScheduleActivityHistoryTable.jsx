@@ -5,7 +5,7 @@ function formatDate(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
 
-  return date.toLocaleString();
+  return date.toLocaleString("en-GB", { timeZone: "Africa/Cairo" });
 }
 
 export default function ScheduleActivityHistoryTable({ entries = [] }) {
@@ -28,7 +28,7 @@ export default function ScheduleActivityHistoryTable({ entries = [] }) {
             <th scope="col" className="p-3">Staff Member</th>
             <th scope="col" className="p-3">GUC Email</th>
             <th scope="col" className="p-3">Role</th>
-            <th scope="col" className="p-3">Date & Time</th>
+            <th scope="col" className="p-3">Date & Time (Cairo)</th>
             <th scope="col" className="p-3">Reopening Reason</th>
           </tr>
         </thead>

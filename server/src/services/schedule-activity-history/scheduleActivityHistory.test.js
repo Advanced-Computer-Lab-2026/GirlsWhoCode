@@ -139,3 +139,48 @@ test("normal schedule activities are rejected", async () => {
     /advising schedule/i,
   );
 });
+
+import { globalScheduleHistorySchema } from '../../validation/scheduleActivityHistorySchemas.js';
+const parseQuery = query => globalScheduleHistorySchema.parse({ params: {}, body: {}, query }).query;
+
+test('date ranges reject invalid dates and reversed bounds', () => {
+  assert.equal(parseQuery({ dateFrom: '2024-02-29' }).dateFrom, '2024-02-29');
+  for (const query of [{dateFrom: '2026-02-29'}, {dateFrom: '2026-13-01'}, {dateFrom: '2026-10-12', dateTo: '2026-10-01'}, {search: 'x'.repeat(201)}]) {
+    assert.throws(() => parseQuery(query));
+  }
+  assert.equal(parseQuery({search: '  Alice  '}).search, 'Alice');
+  assert.equal(parseQuery({dateTo: '2026-10-11'}).page, 1);
+});
+
+test('combined filters precede pagination and search treats regex as literal text', async t => {
+  t.mock.method(ScheduleActivityHistory, 'aggregate', async pipeline => {
+    assert.equal(pipeline[0].$match.action, 'REOPENED');
+    const bounds = pipeline[0].$match.$expr.$and;
+    assert.equal(bounds[0].$gte[0].$dateToString.timezone, 'Africa/Cairo');
+    assert.equal(bounds[0].$gte[1], '2026-10-01');
+    assert.equal(bounds[1].$lte[1], '2026-10-11');
+    const searchIndex = pipeline.findIndex(stage => stage.$match?.$or);
+    assert.ok(searchIndex > pipeline.findIndex(stage => stage.$unwind));
+    assert.ok(searchIndex < pipeline.findIndex(stage => stage.$facet));
+    const alternatives = pipeline[searchIndex].$match.$or;
+    assert.deepEqual(alternatives.map(item => Object.keys(item)[0]), ['student.studentNumber', 'staffName', 'staffEmail']);
+    const regex = new RegExp(alternatives[1].staffName.$regex, 'i');
+    assert.ok(regex.test('Staff a.* (test)'));
+    assert.ok(!regex.test('Staff Alice (test)'));
+    assert.equal(pipeline.find(stage => stage.$facet).$facet.data[1].$skip, 20);
+    return [{data: [], count: [{total: 21}]}];
+  });
+  const result = await readScheduleActivityHistory({page: 2, action: 'REOPENED', dateFrom: '2026-10-01', dateTo: '2026-10-11', search: 'A.*'});
+  assert.equal(result.meta.totalPages, 2);
+});
+
+test('search cannot replace student scope', async t => {
+  t.mock.method(Student, 'exists', async () => true);
+  t.mock.method(ScheduleActivityHistory, 'aggregate', async pipeline => {
+    assert.equal(String(pipeline[0].$match.studentId), studentId);
+    assert.equal(String(pipeline.find(stage => stage.$match?.$or).$match.$or[3].studentId), staffId);
+    return [];
+  });
+  const result = await readScheduleActivityHistory({studentId, search: staffId});
+  assert.equal(result.meta.total, 0);
+});

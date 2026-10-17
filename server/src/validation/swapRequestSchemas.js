@@ -7,13 +7,10 @@ const objectIdSchema = z
 const createSwapRequestSchema = z
   .object({
     params: z.object({}).strict(),
-
     query: z.object({}).strict(),
-
     body: z
       .object({
         termId: objectIdSchema,
-
         desiredTemplateIds: z
           .array(objectIdSchema)
           .min(
@@ -25,6 +22,19 @@ const createSwapRequestSchema = z
   })
   .strict();
 
+const listEligibleSwapRequestsSchema = z
+  .object({
+    params: z.object({}).strict(),
+    query: z
+      .object({
+        termId: objectIdSchema,
+      })
+      .strict(),
+    body: z.object({}).strict(),
+  })
+  .strict();
+
 export {
   createSwapRequestSchema,
+  listEligibleSwapRequestsSchema,
 };

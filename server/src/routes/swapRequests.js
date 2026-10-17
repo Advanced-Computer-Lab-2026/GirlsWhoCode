@@ -8,21 +8,29 @@ import {
 
 import {
   createSwapRequestSchema,
+  listEligibleSwapRequestsSchema,
 } from "../validation/swapRequestSchemas.js";
 
 import {
   createSwapRequestController,
+  listEligibleSwapRequestsController,
 } from "../controllers/swapRequestController.js";
 
 const router = Router();
 
-// Requirements 35-38 are available only to Normal Students.
 router.use(
   requireFeatureUser,
   requireFeatureActors("normal_student"),
 );
 
-// Req 35: submit a whole-schedule swap request
+// Req 36
+router.get(
+  "/eligible",
+  validateRequest(listEligibleSwapRequestsSchema),
+  listEligibleSwapRequestsController,
+);
+
+// Req 35
 router.post(
   "/",
   validateRequest(createSwapRequestSchema),

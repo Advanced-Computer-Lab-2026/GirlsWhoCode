@@ -8,7 +8,10 @@ import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
-import { getEligibleSwapRequests } from '../api/studentFeatures.js';
+import {
+  completeSwapRequest,
+  getEligibleSwapRequests,
+} from '../api/studentFeatures.js';
 
 function messageFrom(error, fallback) {
   return (
@@ -36,6 +39,21 @@ export default function StudentSwapRequestsPage() {
       requestKey: '',
     });
 
+  const [
+    completingRequestId,
+    setCompletingRequestId,
+  ] = useState('');
+
+  const [
+    completionMessage,
+    setCompletionMessage,
+  ] = useState('');
+
+  const [
+    completionError,
+    setCompletionError,
+  ] = useState('');
+
   const defaultTerm =
     selectActiveAcademicTerm(terms) ??
     terms[0] ??
@@ -56,8 +74,6 @@ export default function StudentSwapRequestsPage() {
     }
 
     const controller = new AbortController();
-
-   
 
     getEligibleSwapRequests(
       selectedTermId,
@@ -110,6 +126,31 @@ export default function StudentSwapRequestsPage() {
             ? 'loading'
             : 'idle',
         };
+
+  async function handleCompleteSwap(requestId) {
+    setCompletionMessage('');
+    setCompletionError('');
+    setCompletingRequestId(requestId);
+
+    try {
+      await completeSwapRequest(requestId);
+
+      setCompletionMessage(
+        'Whole-schedule swap completed successfully.',
+      );
+
+      setRetry((value) => value + 1);
+    } catch (error) {
+      setCompletionError(
+        messageFrom(
+          error,
+          'The whole-schedule swap could not be completed.',
+        ),
+      );
+    } finally {
+      setCompletingRequestId('');
+    }
+  }
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 text-foreground">
@@ -191,6 +232,24 @@ export default function StudentSwapRequestsPage() {
             No academic terms are available.
           </p>
         )}
+
+      {completionMessage && (
+        <p
+          role="status"
+          className="rounded-lg border border-border bg-muted/40 p-4 text-sm"
+        >
+          {completionMessage}
+        </p>
+      )}
+
+      {completionError && (
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+        >
+          {completionError}
+        </p>
+      )}
 
       {visibleRequests.status ===
         'loading' && (
@@ -360,6 +419,26 @@ export default function StudentSwapRequestsPage() {
                       'eligible swap request',
                   }}
                 />
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  onClick={() =>
+                    handleCompleteSwap(
+                      request.id,
+                    )
+                  }
+                  disabled={
+                    completingRequestId ===
+                    request.id
+                  }
+                >
+                  {completingRequestId ===
+                  request.id
+                    ? 'Completing Swap...'
+                    : 'Complete Swap'}
+                </Button>
               </div>
             </section>
           ),

@@ -19,6 +19,10 @@ export default function ScheduleActivityHistoryPage({
   const studentId = studentIdProp ?? params.studentId;
   const isStudentHistory = Boolean(studentId);
 
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
   const [action, setAction] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -36,7 +40,14 @@ export default function ScheduleActivityHistoryPage({
       setStatus("loading");
       setError("");
 
-      const filters = { page, pageSize, action };
+      if (dateFrom && dateTo && dateFrom > dateTo) {
+        setEntries([]);
+        setMeta(null);
+        setError("From date must not be after To date.");
+        setStatus("error");
+        return;
+      }
+      const filters = { page, pageSize, action, dateFrom, dateTo, search };
 
       try {
         const result = isStudentHistory
@@ -72,7 +83,7 @@ export default function ScheduleActivityHistoryPage({
     loadHistory();
 
     return () => controller.abort();
-  }, [studentId, isStudentHistory, action, page, pageSize, reloadKey]);
+  }, [studentId, isStudentHistory, action, dateFrom, dateTo, search, page, pageSize, reloadKey]);
 
   const inputClass =
     "rounded-md border border-input bg-background px-3 py-2 text-sm";
@@ -107,7 +118,31 @@ export default function ScheduleActivityHistoryPage({
         </Button>
       </div>
 
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+        event.preventDefault(); setSearch(searchInput.trim()); setPage(1);
+      }}>
+        <label className="flex min-w-64 flex-1 flex-col gap-2 text-sm font-medium">
+          Search by student ID, staff name or GUC email
+          <input type="search" maxLength={200} className={inputClass}
+            value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
+        </label>
+        <Button type="submit">Search</Button>
+        <Button type="button" variant="outline" onClick={() => {
+          setSearchInput(""); setSearch(""); setDateFrom(""); setDateTo(""); setAction(""); setPage(1);
+        }}>Clear filters</Button>
+      </form>
+
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-border bg-card p-4">
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          From date (Cairo)
+          <input type="date" className={inputClass} value={dateFrom}
+            max={dateTo || undefined} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          To date (Cairo, inclusive)
+          <input type="date" className={inputClass} value={dateTo}
+            min={dateFrom || undefined} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} />
+        </label>
         <div className="space-y-2">
           <label
             htmlFor={`history-action-${embedded ? "embedded" : "page"}`}

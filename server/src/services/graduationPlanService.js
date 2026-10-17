@@ -463,7 +463,9 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
  * Saves or creates a graduation plan (Req 103, 104, 106).
  */
 export async function saveGraduationPlan({ studentId, advisorUserId, courseAssignments = [], isDraft = true }) {
-    const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' }).lean();
+    const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
+        .populate('courseRecords.courseId', 'courseCode name creditHours')
+        .lean();
     if (!student) {
         const error = new Error('Advising student not found.');
         error.status = 404;
@@ -499,7 +501,8 @@ export async function saveGraduationPlan({ studentId, advisorUserId, courseAssig
     const completedCodes = new Set(
         (student.courseRecords || [])
             .filter((r) => r.status?.toLowerCase() === 'completed')
-            .map((r) => String(r.courseId?.courseCode || r.courseId))
+            .flatMap((r) => [r.courseId?.courseCode, String(r.courseId?._id || r.courseId)])
+            .filter(Boolean)
     );
 
     const approvedExitExams = await ExitExamRequest.find({

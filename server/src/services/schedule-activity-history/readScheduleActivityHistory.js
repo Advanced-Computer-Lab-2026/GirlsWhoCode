@@ -8,6 +8,9 @@ export async function readScheduleActivityHistory({
   page = 1,
   pageSize = 20,
   action,
+  dateFrom,
+  dateTo,
+  search,
 } = {}) {
   // Student-specific requests must reference an ADVISING student.
   if (studentId) {
@@ -34,6 +37,23 @@ export async function readScheduleActivityHistory({
   if (action) {
     match.action = action;
   }
+
+  // Calendar-day comparison in Cairo includes the entire end date, including DST days.
+  if (dateFrom || dateTo) {
+    const day = { $dateToString: { date: "$occurredAt", format: "%Y-%m-%d", timezone: "Africa/Cairo" } };
+    match.$expr = { $and: [
+      ...(dateFrom ? [{ $gte: [day, dateFrom] }] : []),
+      ...(dateTo ? [{ $lte: [day, dateTo] }] : []),
+    ] };
+  }
+  // Treat user input as literal text, never as executable regex syntax.
+  const escapedSearch = search?.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const searchStages = escapedSearch ? [{ $match: { $or:
+    ["student.studentNumber", "staffName", "staffEmail"].map(field => ({
+      [field]: { $regex: escapedSearch, $options: "i" },
+    })).concat(mongoose.isValidObjectId(search.trim())
+      ? [{ studentId: new mongoose.Types.ObjectId(search.trim()) }] : []),
+  } }] : [];
 
   const skip = (page - 1) * pageSize;
 
@@ -66,6 +86,7 @@ export async function readScheduleActivityHistory({
     },
 
     { $unwind: "$student" },
+    ...searchStages,
 
     {
       $facet: {

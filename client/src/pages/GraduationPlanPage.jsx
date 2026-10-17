@@ -710,6 +710,11 @@ export function GraduationPlanPage() {
                                                         (Sem {term.semesterNumber})
                                                     </span>
                                                 ) : null}
+                                                {term.semesterNumber === 10 && (
+                                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                                                        Final Semester
+                                                    </span>
+                                                )}
                                             </div>
                                             <span className="text-[11px] text-muted-foreground block mt-0.5">Upcoming Target Term</span>
                                         </div>

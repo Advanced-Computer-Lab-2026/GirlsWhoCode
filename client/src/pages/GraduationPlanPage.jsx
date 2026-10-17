@@ -535,59 +535,65 @@ export function GraduationPlanPage() {
 
     return (
         <main className="mx-auto max-w-7xl space-y-6 text-foreground p-4 sm:p-6">
-            {/* ── Reversible Navigation ── */}
-            <div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentId)}`)}
-                    className="h-8 gap-1.5 text-xs font-medium"
-                >
-                    <ArrowLeft className="size-3.5" />
-                    Back to student profile
-                </Button>
-            </div>
-
-            {/* ── Header & Action Controls ── */}
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Graduation Plan</h1>
-                        {existingPlan?.status === 'DRAFT' ? (
-                            <Badge variant="outline" className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold">
-                                <EyeOff className="size-3" />
-                                Private Draft (Visible only to you)
-                            </Badge>
-                        ) : isSubmitted ? (
-                            <Badge variant="outline" className="gap-1 border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold">
-                                <Lock className="size-3" />
-                                Submitted ({existingPlan?.coordinatorDecision || 'Pending Review'})
-                            </Badge>
-                        ) : (
-                            <Badge variant="outline" className="border-border bg-muted/60 text-muted-foreground font-medium">
-                                No Plan Created Yet
-                            </Badge>
-                        )}
+            {/* ── Top Header & Actions Card ── */}
+            <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+                {/* Row 1: Back Navigation, Title, Status & Student Meta */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-4">
+                    <div className="flex items-center gap-3">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentId)}`)}
+                            className="h-8 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground -ml-2"
+                        >
+                            <ArrowLeft className="size-3.5" />
+                            Back
+                        </Button>
+                        <div className="h-4 w-px bg-border" />
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <GraduationCap className="size-5 text-primary" />
+                            <h1 className="text-xl font-bold tracking-tight text-foreground">Graduation Plan</h1>
+                            {existingPlan?.status === 'DRAFT' ? (
+                                <Badge variant="outline" className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold text-xs">
+                                    <EyeOff className="size-3" />
+                                    Private Draft
+                                </Badge>
+                            ) : isSubmitted ? (
+                                <Badge variant="outline" className="gap-1 border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold text-xs">
+                                    <Lock className="size-3" />
+                                    Submitted ({existingPlan?.coordinatorDecision || 'Pending Review'})
+                                </Badge>
+                            ) : (
+                                <Badge variant="outline" className="border-border bg-muted/60 text-muted-foreground font-medium text-xs">
+                                    No Plan Created Yet
+                                </Badge>
+                            )}
+                        </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                        Assign each remaining curriculum course for {student?.fullName} ({student?.major}) to upcoming terms up to graduation.
-                    </p>
+
+                    {/* Student Metadata Pill */}
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span className="font-semibold text-foreground">{student?.fullName}</span>
+                        <span>·</span>
+                        <Badge variant="outline" className="font-mono text-[11px] font-semibold">{student?.major}</Badge>
+                        <span>·</span>
+                        <span>Semester {student?.currentSemester}</span>
+                    </div>
                 </div>
 
-                {/* ── View Switcher & Action Buttons ── */}
-                <div className="flex flex-wrap items-center gap-2.5">
-
-
-                    {!isSubmitted && (
-                        <div className="flex flex-wrap items-center gap-2">
+                {/* Row 2: Action Toolbar */}
+                {!isSubmitted && (
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        {/* Left: Plan Construction Helpers */}
+                        <div className="flex items-center gap-2">
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={handlePopulateRecommended}
                                 disabled={saving || deleting}
-                                className="text-xs font-semibold gap-1.5 border-primary/30 text-primary hover:bg-primary/10"
+                                className="text-xs font-semibold gap-1.5 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
                                 title="Auto-assign courses to their curriculum recommended semesters"
                             >
                                 <Wand2 className="size-3.5" />
@@ -596,27 +602,31 @@ export function GraduationPlanPage() {
                             {assignments.length > 0 && (
                                 <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="ghost"
                                     size="sm"
                                     onClick={() => setAssignments([])}
                                     disabled={saving || deleting}
-                                    className="text-xs font-semibold gap-1.5"
+                                    className="text-xs font-medium gap-1.5 text-muted-foreground hover:text-foreground"
                                     title="Clear all course assignments"
                                 >
                                     <RotateCcw className="size-3.5" />
                                     Clear
                                 </Button>
                             )}
+                        </div>
+
+                        {/* Right: Save, Finalize & Delete Actions */}
+                        <div className="flex items-center gap-2">
                             {existingPlan && (
                                 <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="ghost"
                                     size="sm"
                                     onClick={() => setShowDeleteConfirm(true)}
                                     disabled={saving || deleting}
-                                    className="text-destructive border-destructive/30 hover:bg-destructive/10 text-xs font-semibold"
+                                    className="text-destructive hover:bg-destructive/10 text-xs font-medium gap-1.5"
                                 >
-                                    <Trash2 className="mr-1.5 size-3.5" />
+                                    <Trash2 className="size-3.5" />
                                     Delete Draft
                                 </Button>
                             )}
@@ -636,14 +646,14 @@ export function GraduationPlanPage() {
                                 size="sm"
                                 onClick={() => setShowFinalizeConfirm(true)}
                                 disabled={saving || deleting}
-                                className="text-xs font-semibold gap-1.5"
+                                className="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
                             >
                                 <CheckCircle2 className="size-3.5" />
                                 {saving ? 'Validating…' : 'Finalize Plan'}
                             </Button>
                         </div>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
 
             {/* ── Confirmation Modal: Finalize Plan ── */}

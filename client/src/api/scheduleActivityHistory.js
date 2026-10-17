@@ -2,7 +2,7 @@
 import http from "./http.js";
 
 export async function getScheduleActivityHistory(
-  { page = 1, pageSize = 20, action = "" } = {},
+  { page = 1, pageSize = 20, action = "", dateFrom = "", dateTo = "", search = "" } = {},
   { signal } = {},
 ) {
   const response = await http.get("/schedule-activity-history", {
@@ -10,6 +10,9 @@ export async function getScheduleActivityHistory(
       page,
       pageSize,
       ...(action ? { action } : {}),
+      ...(dateFrom ? { dateFrom } : {}),
+      ...(dateTo ? { dateTo } : {}),
+      ...(search.trim() ? { search: search.trim() } : {}),
     },
     signal,
   });
@@ -19,7 +22,7 @@ export async function getScheduleActivityHistory(
 
 export async function getStudentScheduleActivityHistory(
   studentId,
-  { page = 1, pageSize = 20, action = "" } = {},
+  { page = 1, pageSize = 20, action = "", dateFrom = "", dateTo = "", search = "" } = {},
   { signal } = {},
 ) {
   const response = await http.get(
@@ -29,6 +32,9 @@ export async function getStudentScheduleActivityHistory(
         page,
         pageSize,
         ...(action ? { action } : {}),
+        ...(dateFrom ? { dateFrom } : {}),
+        ...(dateTo ? { dateTo } : {}),
+        ...(search.trim() ? { search: search.trim() } : {}),
       },
       signal,
     },

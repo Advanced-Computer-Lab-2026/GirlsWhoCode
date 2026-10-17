@@ -163,6 +163,10 @@ const CreateCourseOfferingPage = lazy(() =>
     }))
 );
 
+const DuplicateCourseOfferingsPage = lazy(() =>
+    import('./pages/DuplicateCourseOfferingsPage.jsx').then(module => ({ default: module.DuplicateCourseOfferingsPage }))
+);
+
 const CourseOfferingsPage = lazy(() =>
     import('./pages/CourseOfferingsPage.jsx').then((module) => ({
         default: module.CourseOfferingsPage,
@@ -497,6 +501,10 @@ export default function App() {
                                     element={<CreateCourseOfferingPage />}
                                 />
 
+                                <Route
+                                    path="/admin/course-offerings/duplicate"
+                                    element={<DuplicateCourseOfferingsPage />}
+                                />
                                 <Route
                                     path="/admin/course-offerings/view"
                                     element={<CourseOfferingsPage />}

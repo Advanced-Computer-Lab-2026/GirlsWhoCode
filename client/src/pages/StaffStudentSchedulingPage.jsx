@@ -1,3 +1,5 @@
+import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
+import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -22,6 +24,7 @@ import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalenda
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
+import { AdvisingSlotAssignmentPanel } from '../features/student-scheduling/AdvisingSlotAssignmentPanel.jsx';
 import { AdvisingCreditHoursPanel } from '../features/student-scheduling/AdvisingCreditHoursPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
@@ -40,7 +43,7 @@ function formatTimestamp(value) {
 }
 
 function formatDays(days = []) {
-    const labels = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const labels = DAY_NAMES;
     return days.map((day) => labels[day - 1] ?? `Day ${day}`).join(', ') || 'None';
 }
 
@@ -82,6 +85,7 @@ export function StaffStudentSchedulingPage() {
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('schedule');
+    const [assignmentNotice, setAssignmentNotice] = useState(null);
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
@@ -246,6 +250,7 @@ export function StaffStudentSchedulingPage() {
             )}
 
             {/* Navigation Tabs */}
+            {assignmentNotice === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">Slots assigned successfully. The weekly schedule has been refreshed.</OfferingFeedback>}
             <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">
                 <button
                     type="button"
@@ -310,6 +315,8 @@ export function StaffStudentSchedulingPage() {
                             <CalendarClock className="size-4" />
                             <span>Available Slots</span>
                         </button>
+                        <button type="button" onClick={() => setActiveTab('assign-slots')}
+                            className={`-mb-px border-b-2 px-4 py-3 text-sm font-medium ${activeTab === 'assign-slots' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}>Assign Slots</button>
 
                         <button
                             type="button"
@@ -373,6 +380,10 @@ export function StaffStudentSchedulingPage() {
                 </section>
             )}
 
+            {activeTab === 'assign-slots' && actor && (
+                <AdvisingSlotAssignmentPanel key={`${studentId}:${selectedTermId}:${retry}`} studentId={studentId} termId={selectedTermId}
+                    onAssigned={() => { setAssignmentNotice(`${studentId}:${selectedTermId}`); setRetry(value => value + 1); setActiveTab('schedule'); }} />
+            )}
             {activeTab === 'slots' && ['advisor', 'coordinator'].includes(actor) && visibleSchedule.status === 'success' && (
                 <AdvisingAvailableSlotsPanel
                     key={`${studentId}:${selectedTermId}:${retry}`}

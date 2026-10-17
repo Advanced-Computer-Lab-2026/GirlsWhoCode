@@ -1,12 +1,4 @@
-const WEEKDAYS = [
-    { value: 1, label: 'Saturday' },
-    { value: 2, label: 'Sunday' },
-    { value: 3, label: 'Monday' },
-    { value: 4, label: 'Tuesday' },
-    { value: 5, label: 'Wednesday' },
-    { value: 6, label: 'Thursday' },
-    { value: 7, label: 'Friday' },
-];
+import { WEEKDAYS } from '@/lib/weekdays';
 
 function formatMinute(value) {
     const hour = Math.floor(value / 60);

@@ -27,6 +27,8 @@ export async function updateCourseOfferingPublicationController(
       data: courseOffering,
     });
   } catch (error) {
+    if (error.status === 409) return res.status(409).json({ error: { code: error.code, message: error.message,
+      ...(error.details ? { details: error.details } : {}) } });
     if (error.code === "COURSE_OFFERING_IN_USE") {
       return res.status(409).json({
         error: {

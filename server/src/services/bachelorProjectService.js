@@ -1,3 +1,4 @@
+import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
 import mongoose from "mongoose";
 import { Student } from "../models/Student.js";
 import { Course } from "../models/Course.js";
@@ -159,6 +160,7 @@ export async function assignBachelorProject({
     );
   }
 
+  await assertSchedulableOffering(offering);
   const validSlotIds = new Set(
     offering.slots.map((slot) => String(slot._id)),
   );

@@ -1,3 +1,4 @@
+import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
@@ -402,6 +403,7 @@ export function CourseOfferingsPage() {
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-2">
         <Button
           render={
             <Link to="/admin/course-offerings" />
@@ -412,6 +414,8 @@ export function CourseOfferingsPage() {
 
           Create Course Offering
         </Button>
+        <Button variant="outline" render={<Link to="/admin/course-offerings/duplicate" />} nativeButton={false}>Duplicate Course Offerings</Button>
+        </div>
       </header>
 
 
@@ -524,16 +528,9 @@ export function CourseOfferingsPage() {
 
 
       {/* Feedback */}
-      {location.state?.courseOfferingCreated && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">Course offering created successfully.</p>}
+      {location.state?.courseOfferingCreated && <OfferingFeedback kind="success">Course offering created successfully.</OfferingFeedback>}
 
-      {success && (
-        <div
-          role="status"
-          className="rounded-lg border border-border bg-card p-4 text-sm"
-        >
-          {success}
-        </div>
-      )}
+      {success && <OfferingFeedback kind="success">{success}</OfferingFeedback>}
 
       <OfferingError
         error={

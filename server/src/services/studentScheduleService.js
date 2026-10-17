@@ -1,3 +1,4 @@
+import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
 import mongoose from "mongoose";
 import { Schedule } from "../models/Schedule.js";
 import { Student } from "../models/Student.js";
@@ -578,6 +579,7 @@ export async function assignStandardSchedule({
             );
           }
 
+          await assertSchedulableOffering(offering, session);
           for (const slotId of
             assignment.assignedSlotIds) {
             const slot =

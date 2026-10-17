@@ -1,3 +1,4 @@
+import { DAY_NAMES as dayNames } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
 import { CalendarClock, RefreshCw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -5,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getAdvisingEligibleCourses, getAdvisingAvailableSlots } from '../../api/studentFeatures.js';
 
-const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 const typeLabels = { LECTURE: 'Lecture', TUTORIAL: 'Tutorial', LAB: 'Lab' };
 function messageFrom(error) {
   return error.response?.data?.error?.message || 'Unable to load the selected course slots.';

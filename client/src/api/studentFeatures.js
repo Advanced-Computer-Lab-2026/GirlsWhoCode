@@ -133,3 +133,17 @@ export async function submitSwapRequest(
 
   return response.data.data;
 }
+export async function getMySwapRequests(
+  termId,
+  { signal } = {},
+) {
+  const response = await api.get(
+    '/swap-requests/mine',
+    {
+      params: { termId },
+      signal,
+    },
+  );
+
+  return response.data.data;
+}

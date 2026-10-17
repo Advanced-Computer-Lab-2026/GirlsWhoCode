@@ -1,3 +1,6 @@
+import { OfferingLookupSelect } from './OfferingLookupSelect';
+import { useOfferingLookups } from './useOfferingLookups';
+import { DAYS } from './offeringPresentation';
 import { LoaderCircle, Pencil, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,10 +9,11 @@ import { EligibleGroupsFields, OfferingError, OfferingField, SlotFields } from '
 import { offeringChanges, slotChanges } from './offeringFormValues';
 
 export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyChange, csrfToken, onUnauthorized }) {
+  const lookups = useOfferingLookups({ instructorsOnly: true });
   const [groups, setGroups] = useState(() => offering.eligibleGroups.map((value) => ({ ...value, key: crypto.randomUUID() })));
   const [published, setPublished] = useState(offering.isPublished);
   const [selectedId, setSelectedId] = useState(offering.slots[0]?._id ?? '');
-  const [slot, setSlot] = useState(() => offering.slots[0] ? { ...offering.slots[0], instructorIds: offering.slots[0].instructorIds.join(', ') } : null);
+  const [slot, setSlot] = useState(() => offering.slots[0] ? { ...offering.slots[0], instructorIds: [...offering.slots[0].instructorIds] } : null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
@@ -19,7 +23,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
   function selectSlot(value) {
     setSelectedId(value);
     const selected = offering.slots.find((item) => item._id === value);
-    setSlot(selected ? { ...selected, instructorIds: selected.instructorIds.join(', ') } : null);
+    setSlot(selected ? { ...selected, instructorIds: [...selected.instructorIds] } : null);
     setError(null);
   }
   async function save(event, kind) {
@@ -28,6 +32,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
     const controller = new AbortController(); request.current = controller;
     setConfirmUnpublish(false); setPending(true); onBusyChange(true); setError(null);
     try {
+      if (kind === 'slot' && !instructorsValid) throw { message: 'Select valid instructors from the loaded list before saving.' };
       const options = { csrfToken, signal: controller.signal };
       const changes = kind === 'offering' ? offeringChanges(offering, groups, published) : slotChanges(authoritativeSlot, slot);
       if (!Object.keys(changes).length) throw { message: 'Change a permitted field before saving.' };
@@ -45,9 +50,10 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
       if (!controller.signal.aborted) { setPending(false); onBusyChange(false); }
     }
   }
+  const instructorsValid = slot && lookups.instructors.status === 'success' && slot.instructorIds.length > 0 && slot.instructorIds.every(id => lookups.instructors.values.some(instructor => instructor._id === id));
   return <section className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6" aria-label="Update offering and slots" aria-busy={pending}>
-    <h2 className="flex items-center gap-2 text-xl font-semibold"><Pencil className="size-5 text-muted-foreground" aria-hidden="true" />Update offering / slot</h2>
-    <p className="text-sm text-muted-foreground">Course, term and slot IDs remain unchanged. Assigned counts and remaining capacity come from the server.</p>
+    <h2 className="flex items-center gap-2 text-xl font-semibold"><Pencil className="size-5 text-muted-foreground" aria-hidden="true" />Edit course offering</h2>
+    <p className="text-sm text-muted-foreground">Save eligibility and publication settings separately from teaching-slot changes. Assigned counts and remaining capacity come from the server.</p>
 
     <OfferingError error={error} />
     <form onSubmit={(event) => {
@@ -72,12 +78,16 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
     </form>
     {slot ? <form onSubmit={(event) => save(event, 'slot')}>
       <fieldset disabled={pending || busy} className="space-y-4 rounded-lg border border-border p-4">
-        <legend className="px-2 font-semibold">Existing slot</legend>
+        <legend className="px-2 font-semibold">Teaching slot</legend>
         <OfferingField label="Select existing slot" field="selectedSlot">{(props) =>
-          <select {...props} value={selectedId} onChange={(event) => selectSlot(event.target.value)}>{offering.slots.map((value) => <option key={value._id} value={value._id}>{value.type} {value.groupNumber} — {value._id}</option>)}</select>}</OfferingField>
-        <SlotFields slot={slot} error={error} minimumCapacity={authoritativeSlot.assignedStudentCount} onChange={(field, value) => setSlot({ ...slot, [field]: value })} />
+          <select {...props} value={selectedId} onChange={(event) => selectSlot(event.target.value)}>{offering.slots.map((value) => <option key={value._id} value={value._id}>{value.type} · Group {value.groupNumber} · {DAYS[value.day - 1]} {value.startTime}–{value.endTime} · {value.room}</option>)}</select>}</OfferingField>
+        <SlotFields slot={slot} error={error} minimumCapacity={authoritativeSlot.assignedStudentCount} onChange={(field, value) => setSlot(previous => ({ ...previous, [field]: value }))}
+          instructorControl={<OfferingLookupSelect label="Instructors" field="body.instructorIds" multiple
+            value={slot.instructorIds} onChange={instructorIds => setSlot(previous => ({ ...previous, instructorIds }))}
+            options={lookups.instructors.values.map(instructor => ({ value: instructor._id, label: instructor.fullName }))}
+            status={lookups.instructors.status} failure={lookups.instructors.error} retry={lookups.retry} error={error} />} />
         <p>Current assigned students: {authoritativeSlot.assignedStudentCount} · Current remaining capacity: {authoritativeSlot.remainingCapacity}</p>
-        <Button type="submit"><Save className="size-4" aria-hidden="true" />Save slot changes</Button>
+        <Button type="submit" disabled={!instructorsValid}><Save className="size-4" aria-hidden="true" />Save slot changes</Button>
       </fieldset>
     </form> : <p>No existing slots to update.</p>}
     {pending && <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />Saving…</p>}

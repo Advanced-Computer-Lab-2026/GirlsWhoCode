@@ -2,7 +2,8 @@ import PDFDocument from 'pdfkit';
 
 const value = (input) => input === null || input === undefined || input === '' ? 'Not available' : String(input);
 const formatTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-const weekdays = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+// Same stored weekday convention as CourseOffering and Team Rules: Monday=1.
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export function studentSchedulePdf(schedule) {
     return new Promise((resolve, reject) => {

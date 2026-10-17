@@ -1,4 +1,7 @@
 import { Router } from "express";
+import { requireCsrfToken } from '../middleware/csrfProtection.js';
+import { draftSlotOptionsSchema, assignDraftSlotsSchema } from '../validation/advisingSlotAssignmentSchemas.js';
+import { draftSlotAssignmentController } from '../controllers/advisingSlotAssignmentController.js';
 import { validateRequest } from "../middleware/validateRequest.js";
 import {
   requireFeatureUser,
@@ -49,6 +52,12 @@ import { getAdvisingCreditHoursController } from "../controllers/advisingCreditH
 import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
 
 const router = Router();
+
+router.get('/:studentId/draft-slot-assignments', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), validateRequest(draftSlotOptionsSchema), draftSlotAssignmentController('options'));
+router.post('/:studentId/draft-slot-assignments/:offeringId', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(assignDraftSlotsSchema), draftSlotAssignmentController('assign'));
 
 // Requirements 32 and 33 grant students access to their own registrations only.
 function requireOwnRegisteredCourses(req, res, next) {

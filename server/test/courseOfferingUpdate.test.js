@@ -33,6 +33,7 @@ async function fixture(t, options = {}) {
     instructorDetails: async (values) => values.map((_id) => ({ _id, fullName: 'Instructor' })),
     publicationReferences: async () => ({ referencedSchedule: false, publishedTemplate: false, ...options.references }),
     slotReferences: async () => !!options.slotReferenced,
+    assignedSchedulesForSlot: async () => [],
     async update(previous, patch, slotId) {
       if (options.error) throw options.error;
       const index = documents.findIndex((d) => d._id === previous._id);
@@ -190,6 +191,7 @@ test('canonical repository uses conditional snapshot and filtered single-slot up
   const { Course } = await import('../src/models/Course.js');
   const { AcademicTerm } = await import('../src/models/AcademicTerm.js');
   const { Instructor } = await import('../src/models/Instructor.js');
+  const { Schedule } = await import('../src/models/Schedule.js');
   const before = initial(); const saved = structuredClone(before);saved.slots[0].maximumCapacity = 40;
   const query = (value) => ({ select: () => ({ lean: async () => value }), lean: async () => value });
   t.mock.method(AcademicTerm, 'findById', () => query({ _id: ids.term, academicYear: '2026/2027', season: 'WINTER' }));
@@ -198,6 +200,12 @@ test('canonical repository uses conditional snapshot and filtered single-slot up
   t.mock.method(Instructor, 'find', () => query([{ _id: ids.instructor, fullName: 'Instructor' }]));
   t.mock.method(CourseOffering, 'findOne', () => query(before));
   t.mock.method(CourseOffering, 'find', () => query([before]));
+  t.mock.method(Schedule, 'find', (filter) => {
+    assert.deepEqual(filter, { academicTermId: ids.term, courseAssignments: {
+      $elemMatch: { courseOfferingId: ids.offering, assignedSlotIds: ids.slot },
+    } });
+    return query([]);
+  });
   let writes = 0;
   t.mock.method(CourseOffering, 'findOneAndUpdate', (filter, update, options) => {
     writes++;

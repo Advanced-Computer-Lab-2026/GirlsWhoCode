@@ -16,9 +16,9 @@ test('missing values remain distinguishable from zero and leading-zero identifie
     assert.equal(displayValue(undefined), 'Not available');
 });
 
-test('workflow labels accept database and future API casing in sentence form', () => {
-    assert.equal(displayStatus('READY_FOR_STUDENT_REVIEW'), 'Ready for student review');
-    assert.equal(displayStatus('ready_for_student_review'), 'Ready for student review');
+test('workflow labels accept database and future API casing in title case', () => {
+    assert.equal(displayStatus('READY_FOR_STUDENT_REVIEW'), 'Ready For Student Review');
+    assert.equal(displayStatus('ready_for_student_review'), 'Ready For Student Review');
 });
 
 test('timestamps use Cairo time and handle missing or invalid values', () => {

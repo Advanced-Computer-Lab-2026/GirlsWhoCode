@@ -18,7 +18,7 @@ export function OfferingError({ error }) {
   if (!error) return null;
   return <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
     <p className="flex items-start gap-2"><AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />{error.status ? `${error.status}: ` : ''}{error.message ?? 'The request failed.'} {error.code && `(${error.code})`}</p>
-    {error.details?.map((value, index) => <p key={index}>{value.field}: {value.message}</p>)}
+    {error.details?.map((value, index) => <p key={index}>{value.field !== 'body.isPublished' && value.field ? `${value.field}: ` : ''}{value.message}</p>)}
   </div>;
 }
 

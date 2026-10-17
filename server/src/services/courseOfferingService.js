@@ -2,21 +2,17 @@ import { CourseOffering } from "../models/CourseOffering.js";
 import { Schedule } from "../models/Schedule.js";
 import { StandardScheduleTemplate } from "../models/StandardScheduleTemplate.js";
 import { assertCanUnpublish } from "./courseOfferingPublicationPolicy.js";
+import { publishCourseOffering } from './courseOfferingPublishService.js';
 
 export async function updateCourseOfferingPublication(
   offeringId,
   isPublished,
 ) {
+  if (isPublished) return publishCourseOffering(offeringId);
   const courseOffering = await CourseOffering.findById(offeringId);
 
   if (!courseOffering) {
     return null;
-  }
-
-  if (isPublished) {
-    courseOffering.isPublished = true;
-    await courseOffering.save();
-    return courseOffering;
   }
 
   // No unpublication check is needed if already unpublished.

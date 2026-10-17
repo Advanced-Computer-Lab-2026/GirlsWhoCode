@@ -45,9 +45,21 @@ const completeSwapRequestSchema = z
     body: z.object({}).strict(),
   })
   .strict();
+  const listMySwapRequestsSchema = z
+  .object({
+    params: z.object({}).strict(),
+    query: z
+      .object({
+        termId: objectIdSchema,
+      })
+      .strict(),
+    body: z.object({}).strict(),
+  })
+  .strict();
 
 export {
   createSwapRequestSchema,
   listEligibleSwapRequestsSchema,
   completeSwapRequestSchema,
+  listMySwapRequestsSchema,
 };

@@ -1,6 +1,7 @@
 import {
   completeSwapRequest,
   listEligibleSwapRequests,
+  listMySwapRequests,
   submitSwapRequest,
 } from "../services/swapRequestService.js";
 
@@ -56,6 +57,26 @@ export async function completeSwapRequestController(
       actor: req.user.actor,
       currentStudentId: req.user.studentId,
       requestId: req.validated.params.requestId,
+    });
+
+    return res.status(200).json({
+      data: result,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function listMySwapRequestsController(
+  req,
+  res,
+  next,
+) {
+  try {
+    const result = await listMySwapRequests({
+      actor: req.user.actor,
+      currentStudentId: req.user.studentId,
+      termId: req.validated.query.termId,
     });
 
     return res.status(200).json({

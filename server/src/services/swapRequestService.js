@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+
 import { AcademicTerm } from "../models/AcademicTerm.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Schedule } from "../models/Schedule.js";
@@ -705,11 +706,6 @@ export async function listEligibleSwapRequests({
     );
   }
 
-  /*
-   * The viewer can see a request only when their
-   * current template is one of the requester's
-   * desired destination templates.
-   */
   const openRequests =
     await SwapRequest.find({
       academicTermId: term._id,
@@ -741,11 +737,6 @@ export async function listEligibleSwapRequests({
       continue;
     }
 
-    /*
-     * If the requester has moved to another template
-     * since submitting, this OPEN request is no longer
-     * eligible for completion.
-     */
     if (
       String(
         requesterSchedule.schedule
@@ -756,10 +747,6 @@ export async function listEligibleSwapRequests({
       continue;
     }
 
-    /*
-     * Both students must still have the exact same
-     * registered course-code set.
-     */
     if (
       !sameCourseCodeSet(
         viewerSchedule.courseCodes,
@@ -835,6 +822,7 @@ export async function listEligibleSwapRequests({
     requests: eligibleRequests,
   };
 }
+
 function toGroupSnapshot(template) {
   return {
     major: template.major,
@@ -952,8 +940,6 @@ function buildSwappedAssignments({
         assignedSlotIds:
           incomingAssignment.assignedSlotIds,
 
-        // Keep registration metadata belonging
-        // to the receiving student.
         selectionType:
           recipientAssignment.selectionType,
 
@@ -991,11 +977,6 @@ export async function completeSwapRequest({
     );
   }
 
-  /*
-   * Check the request/deadline once before opening
-   * the transaction so an expired OPEN request can
-   * be persisted as EXPIRED.
-   */
   const initialRequest = await SwapRequest.findById(
     requestId,
   )
@@ -1181,10 +1162,6 @@ export async function completeSwapRequest({
         );
       }
 
-      /*
-       * Requester must still be in the same group
-       * from which they submitted the request.
-       */
       if (
         String(
           requesterSchedule.standardTemplateId,
@@ -1197,10 +1174,6 @@ export async function completeSwapRequest({
         );
       }
 
-      /*
-       * Completer must currently be in one of the
-       * requester's desired destination groups.
-       */
       const completerTemplateId = String(
         completerSchedule.standardTemplateId,
       );
@@ -1329,11 +1302,6 @@ export async function completeSwapRequest({
         );
       }
 
-      /*
-       * Take the incoming group's offering/slot
-       * placement, while preserving registration
-       * metadata belonging to each recipient.
-       */
       const requesterNewAssignments =
         buildSwappedAssignments({
           recipientAssignments:
@@ -1504,4 +1472,199 @@ export async function completeSwapRequest({
   } finally {
     await session.endSession();
   }
+}
+
+/*
+ * Requirement 38:
+ * View the logged-in Normal Student's own
+ * whole-schedule swap request history.
+ */
+export async function listMySwapRequests({
+  actor,
+  currentStudentId,
+  termId,
+}) {
+  if (actor !== "normal_student") {
+    throw swapError(
+      403,
+      "FORBIDDEN",
+      "Only Normal Students can view whole-schedule swap request history.",
+    );
+  }
+
+  if (!currentStudentId) {
+    throw swapError(
+      403,
+      "STUDENT_PROFILE_REQUIRED",
+      "A Normal Student profile is required.",
+    );
+  }
+
+  const student =
+    await requireNormalStudent(currentStudentId);
+
+  const term = await requireSwapTerm(termId);
+
+  /*
+   * Persist this student's expired OPEN requests
+   * before returning history.
+   */
+  if (
+    !term.wholeScheduleSwapDeadline ||
+    !isWholeScheduleSwapDeadlineOpen(
+      new Date(),
+      term.wholeScheduleSwapDeadline,
+    )
+  ) {
+    await SwapRequest.updateMany(
+      {
+        requesterStudentId: student._id,
+        academicTermId: term._id,
+        status: "OPEN",
+      },
+      {
+        $set: {
+          status: "EXPIRED",
+        },
+      },
+    );
+  }
+
+  const requests = await SwapRequest.find({
+    requesterStudentId: student._id,
+    academicTermId: term._id,
+  })
+    .sort({
+      submittedAt: -1,
+      _id: -1,
+    })
+    .lean();
+
+  if (!requests.length) {
+    return {
+      termId: String(term._id),
+      requests: [],
+    };
+  }
+
+  const templateIds = [
+    ...new Set(
+      requests.flatMap((request) => [
+        String(request.sourceTemplateId),
+
+        ...request.desiredTemplateIds.map(
+          String,
+        ),
+
+        ...(request.completedDesiredTemplateId
+          ? [
+              String(
+                request.completedDesiredTemplateId,
+              ),
+            ]
+          : []),
+      ]),
+    ),
+  ];
+
+  const templates =
+    await StandardScheduleTemplate.find({
+      _id: {
+        $in: templateIds,
+      },
+      academicTermId: term._id,
+    })
+      .select(
+        "_id major semester studyGroupNumber",
+      )
+      .lean();
+
+  const templateById = new Map(
+    templates.map((template) => [
+      String(template._id),
+      template,
+    ]),
+  );
+
+  function groupFromTemplateId(templateId) {
+    const template = templateById.get(
+      String(templateId),
+    );
+
+    if (!template) {
+      return null;
+    }
+
+    return {
+      templateId: String(template._id),
+      major: template.major,
+      semester: template.semester,
+      studyGroupNumber:
+        template.studyGroupNumber,
+    };
+  }
+
+  const history = requests.map((request) => {
+    const item = {
+      id: String(request._id),
+      status: request.status,
+      submittedAt: request.submittedAt,
+      completedAt:
+        request.completedAt ?? null,
+      withdrawnAt:
+        request.withdrawnAt ?? null,
+    };
+
+    /*
+     * Completed swaps use the immutable snapshot
+     * so later template edits do not alter history.
+     */
+    if (
+      request.status === "COMPLETED" &&
+      request.completionGroupSnapshot
+    ) {
+      item.sourceGroup = {
+        ...request.completionGroupSnapshot
+          .requesterFrom,
+      };
+
+      item.desiredGroups = [
+        {
+          ...request.completionGroupSnapshot
+            .requesterTo,
+        },
+      ];
+
+      item.completedGroup = {
+        ...request.completionGroupSnapshot
+          .requesterTo,
+      };
+
+      return item;
+    }
+
+    item.sourceGroup =
+      groupFromTemplateId(
+        request.sourceTemplateId,
+      );
+
+    item.desiredGroups =
+      request.desiredTemplateIds
+        .map(groupFromTemplateId)
+        .filter(Boolean);
+
+    item.completedGroup =
+      request.completedDesiredTemplateId
+        ? groupFromTemplateId(
+            request.completedDesiredTemplateId,
+          )
+        : null;
+
+    return item;
+  });
+
+  return {
+    termId: String(term._id),
+    requests: history,
+  };
 }

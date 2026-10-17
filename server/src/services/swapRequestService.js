@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { AcademicTerm } from "../models/AcademicTerm.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Schedule } from "../models/Schedule.js";
@@ -833,4 +834,674 @@ export async function listEligibleSwapRequests({
     termId: String(term._id),
     requests: eligibleRequests,
   };
+}
+function toGroupSnapshot(template) {
+  return {
+    major: template.major,
+    semester: template.semester,
+    studyGroupNumber: template.studyGroupNumber,
+  };
+}
+
+async function getOfferingCourseCodeMap(
+  schedules,
+  termId,
+  session,
+) {
+  const offeringIds = [
+    ...new Set(
+      schedules.flatMap((schedule) =>
+        schedule.courseAssignments.map(
+          (assignment) =>
+            String(assignment.courseOfferingId),
+        ),
+      ),
+    ),
+  ];
+
+  const offerings = await CourseOffering.find({
+    _id: { $in: offeringIds },
+    academicTermId: termId,
+    isPublished: true,
+  })
+    .populate({
+      path: "courseId",
+      select: "_id courseCode",
+    })
+    .select("_id academicTermId courseId")
+    .session(session)
+    .lean();
+
+  if (offerings.length !== offeringIds.length) {
+    throw swapError(
+      409,
+      "SCHEDULE_DATA_INCONSISTENT",
+      "One of the schedules contains an unavailable course offering.",
+    );
+  }
+
+  const courseCodeByOfferingId = new Map();
+
+  for (const offering of offerings) {
+    if (!offering.courseId?.courseCode) {
+      throw swapError(
+        409,
+        "SCHEDULE_DATA_INCONSISTENT",
+        "One of the schedules contains an unresolved course.",
+      );
+    }
+
+    courseCodeByOfferingId.set(
+      String(offering._id),
+      offering.courseId.courseCode,
+    );
+  }
+
+  return courseCodeByOfferingId;
+}
+
+function buildSwappedAssignments({
+  recipientAssignments,
+  incomingAssignments,
+  courseCodeByOfferingId,
+}) {
+  const recipientByCourseCode = new Map();
+
+  for (const assignment of recipientAssignments) {
+    const courseCode = courseCodeByOfferingId.get(
+      String(assignment.courseOfferingId),
+    );
+
+    if (!courseCode) {
+      throw swapError(
+        409,
+        "SCHEDULE_DATA_INCONSISTENT",
+        "A registered course could not be resolved.",
+      );
+    }
+
+    recipientByCourseCode.set(
+      courseCode,
+      assignment,
+    );
+  }
+
+  return incomingAssignments.map(
+    (incomingAssignment) => {
+      const courseCode = courseCodeByOfferingId.get(
+        String(
+          incomingAssignment.courseOfferingId,
+        ),
+      );
+
+      const recipientAssignment =
+        recipientByCourseCode.get(courseCode);
+
+      if (!recipientAssignment) {
+        throw swapError(
+          409,
+          "REGISTERED_COURSES_CHANGED",
+          "The students no longer have the same registered courses.",
+        );
+      }
+
+      return {
+        courseOfferingId:
+          incomingAssignment.courseOfferingId,
+
+        assignedSlotIds:
+          incomingAssignment.assignedSlotIds,
+
+        // Keep registration metadata belonging
+        // to the receiving student.
+        selectionType:
+          recipientAssignment.selectionType,
+
+        addedByExtraHoursRequestId:
+          recipientAssignment
+            .addedByExtraHoursRequestId ??
+          null,
+      };
+    },
+  );
+}
+
+/*
+ * Requirement 37:
+ * Complete an eligible whole-schedule swap.
+ */
+export async function completeSwapRequest({
+  actor,
+  currentStudentId,
+  requestId,
+}) {
+  if (actor !== "normal_student") {
+    throw swapError(
+      403,
+      "FORBIDDEN",
+      "Only Normal Students can complete whole-schedule swap requests.",
+    );
+  }
+
+  if (!currentStudentId) {
+    throw swapError(
+      403,
+      "STUDENT_PROFILE_REQUIRED",
+      "A Normal Student profile is required.",
+    );
+  }
+
+  /*
+   * Check the request/deadline once before opening
+   * the transaction so an expired OPEN request can
+   * be persisted as EXPIRED.
+   */
+  const initialRequest = await SwapRequest.findById(
+    requestId,
+  )
+    .select(
+      "_id academicTermId requesterStudentId status",
+    )
+    .lean();
+
+  if (!initialRequest) {
+    throw swapError(
+      404,
+      "SWAP_REQUEST_NOT_FOUND",
+      "The whole-schedule swap request was not found.",
+    );
+  }
+
+  if (initialRequest.status !== "OPEN") {
+    throw swapError(
+      409,
+      "SWAP_REQUEST_NOT_OPEN",
+      "This whole-schedule swap request is no longer open.",
+    );
+  }
+
+  const initialTerm = await requireSwapTerm(
+    initialRequest.academicTermId,
+  );
+
+  if (
+    !initialTerm.wholeScheduleSwapDeadline ||
+    !isWholeScheduleSwapDeadlineOpen(
+      new Date(),
+      initialTerm.wholeScheduleSwapDeadline,
+    )
+  ) {
+    await SwapRequest.updateOne(
+      {
+        _id: initialRequest._id,
+        status: "OPEN",
+      },
+      {
+        $set: {
+          status: "EXPIRED",
+        },
+      },
+    );
+
+    throw swapError(
+      409,
+      "SWAP_DEADLINE_PASSED",
+      "The whole-schedule swap deadline has passed.",
+    );
+  }
+
+  if (
+    String(initialRequest.requesterStudentId) ===
+    String(currentStudentId)
+  ) {
+    throw swapError(
+      409,
+      "SELF_COMPLETION_NOT_ALLOWED",
+      "You cannot complete your own whole-schedule swap request.",
+    );
+  }
+
+  const session = await mongoose.startSession();
+
+  let result;
+
+  try {
+    await session.withTransaction(async () => {
+      const request = await SwapRequest.findOne({
+        _id: requestId,
+        status: "OPEN",
+      })
+        .session(session)
+        .lean();
+
+      if (!request) {
+        throw swapError(
+          409,
+          "SWAP_REQUEST_NOT_OPEN",
+          "This whole-schedule swap request is no longer open.",
+        );
+      }
+
+      if (
+        String(request.requesterStudentId) ===
+        String(currentStudentId)
+      ) {
+        throw swapError(
+          409,
+          "SELF_COMPLETION_NOT_ALLOWED",
+          "You cannot complete your own whole-schedule swap request.",
+        );
+      }
+
+      const term = await AcademicTerm.findById(
+        request.academicTermId,
+      )
+        .select(
+          "_id wholeScheduleSwapDeadline",
+        )
+        .session(session)
+        .lean();
+
+      if (!term) {
+        throw swapError(
+          404,
+          "TERM_NOT_FOUND",
+          "No academic term was found for this request.",
+        );
+      }
+
+      if (
+        !term.wholeScheduleSwapDeadline ||
+        !isWholeScheduleSwapDeadlineOpen(
+          new Date(),
+          term.wholeScheduleSwapDeadline,
+        )
+      ) {
+        throw swapError(
+          409,
+          "SWAP_DEADLINE_PASSED",
+          "The whole-schedule swap deadline has passed.",
+        );
+      }
+
+      const students = await Student.find({
+        _id: {
+          $in: [
+            request.requesterStudentId,
+            currentStudentId,
+          ],
+        },
+        studentType: "NORMAL",
+      })
+        .select("_id studentType")
+        .session(session)
+        .lean();
+
+      if (students.length !== 2) {
+        throw swapError(
+          409,
+          "NORMAL_STUDENTS_REQUIRED",
+          "Both students must still be Normal Students.",
+        );
+      }
+
+      const requesterSchedule =
+        await Schedule.findOne({
+          studentId:
+            request.requesterStudentId,
+          academicTermId:
+            request.academicTermId,
+          scheduleType: "STANDARD",
+          state: "PROCESSED",
+        })
+          .session(session)
+          .lean();
+
+      const completerSchedule =
+        await Schedule.findOne({
+          studentId: currentStudentId,
+          academicTermId:
+            request.academicTermId,
+          scheduleType: "STANDARD",
+          state: "PROCESSED",
+        })
+          .session(session)
+          .lean();
+
+      if (
+        !requesterSchedule ||
+        !requesterSchedule.standardTemplateId ||
+        !completerSchedule ||
+        !completerSchedule.standardTemplateId
+      ) {
+        throw swapError(
+          409,
+          "PROCESSED_STANDARD_SCHEDULE_REQUIRED",
+          "Both students must have processed standard schedules.",
+        );
+      }
+
+      /*
+       * Requester must still be in the same group
+       * from which they submitted the request.
+       */
+      if (
+        String(
+          requesterSchedule.standardTemplateId,
+        ) !== String(request.sourceTemplateId)
+      ) {
+        throw swapError(
+          409,
+          "REQUESTER_GROUP_CHANGED",
+          "The requester's current group has changed since this request was submitted.",
+        );
+      }
+
+      /*
+       * Completer must currently be in one of the
+       * requester's desired destination groups.
+       */
+      const completerTemplateId = String(
+        completerSchedule.standardTemplateId,
+      );
+
+      const desiredTemplateIds =
+        request.desiredTemplateIds.map(String);
+
+      if (
+        !desiredTemplateIds.includes(
+          completerTemplateId,
+        )
+      ) {
+        throw swapError(
+          409,
+          "COMPLETER_GROUP_NOT_ELIGIBLE",
+          "Your current group is not one of the requester's desired groups.",
+        );
+      }
+
+      const templates =
+        await StandardScheduleTemplate.find({
+          _id: {
+            $in: [
+              requesterSchedule
+                .standardTemplateId,
+              completerSchedule
+                .standardTemplateId,
+            ],
+          },
+          academicTermId:
+            request.academicTermId,
+          publicationStatus: "PUBLISHED",
+        })
+          .select(
+            "_id major semester studyGroupNumber publicationStatus",
+          )
+          .session(session)
+          .lean();
+
+      if (templates.length !== 2) {
+        throw swapError(
+          409,
+          "SCHEDULE_DATA_INCONSISTENT",
+          "One of the assigned schedule templates is unavailable.",
+        );
+      }
+
+      const templateById = new Map(
+        templates.map((template) => [
+          String(template._id),
+          template,
+        ]),
+      );
+
+      const requesterTemplate =
+        templateById.get(
+          String(
+            requesterSchedule.standardTemplateId,
+          ),
+        );
+
+      const completerTemplate =
+        templateById.get(
+          String(
+            completerSchedule.standardTemplateId,
+          ),
+        );
+
+      if (
+        !requesterTemplate ||
+        !completerTemplate
+      ) {
+        throw swapError(
+          409,
+          "SCHEDULE_DATA_INCONSISTENT",
+          "The assigned schedule templates could not be resolved.",
+        );
+      }
+
+      const courseCodeByOfferingId =
+        await getOfferingCourseCodeMap(
+          [
+            requesterSchedule,
+            completerSchedule,
+          ],
+          request.academicTermId,
+          session,
+        );
+
+      const requesterCodes =
+        requesterSchedule.courseAssignments.map(
+          (assignment) =>
+            courseCodeByOfferingId.get(
+              String(
+                assignment.courseOfferingId,
+              ),
+            ),
+        );
+
+      const completerCodes =
+        completerSchedule.courseAssignments.map(
+          (assignment) =>
+            courseCodeByOfferingId.get(
+              String(
+                assignment.courseOfferingId,
+              ),
+            ),
+        );
+
+      if (
+        requesterCodes.some(
+          (code) => !code,
+        ) ||
+        completerCodes.some(
+          (code) => !code,
+        ) ||
+        !sameCourseCodeSet(
+          requesterCodes,
+          completerCodes,
+        )
+      ) {
+        throw swapError(
+          409,
+          "REGISTERED_COURSES_CHANGED",
+          "The students no longer have the same registered courses.",
+        );
+      }
+
+      /*
+       * Take the incoming group's offering/slot
+       * placement, while preserving registration
+       * metadata belonging to each recipient.
+       */
+      const requesterNewAssignments =
+        buildSwappedAssignments({
+          recipientAssignments:
+            requesterSchedule.courseAssignments,
+          incomingAssignments:
+            completerSchedule.courseAssignments,
+          courseCodeByOfferingId,
+        });
+
+      const completerNewAssignments =
+        buildSwappedAssignments({
+          recipientAssignments:
+            completerSchedule.courseAssignments,
+          incomingAssignments:
+            requesterSchedule.courseAssignments,
+          courseCodeByOfferingId,
+        });
+
+      const requesterUpdate =
+        await Schedule.updateOne(
+          {
+            _id: requesterSchedule._id,
+            state: "PROCESSED",
+            standardTemplateId:
+              requesterSchedule
+                .standardTemplateId,
+          },
+          {
+            $set: {
+              standardTemplateId:
+                completerSchedule
+                  .standardTemplateId,
+              courseAssignments:
+                requesterNewAssignments,
+            },
+            $inc: {
+              version: 1,
+            },
+          },
+          {
+            session,
+          },
+        );
+
+      const completerUpdate =
+        await Schedule.updateOne(
+          {
+            _id: completerSchedule._id,
+            state: "PROCESSED",
+            standardTemplateId:
+              completerSchedule
+                .standardTemplateId,
+          },
+          {
+            $set: {
+              standardTemplateId:
+                requesterSchedule
+                  .standardTemplateId,
+              courseAssignments:
+                completerNewAssignments,
+            },
+            $inc: {
+              version: 1,
+            },
+          },
+          {
+            session,
+          },
+        );
+
+      if (
+        requesterUpdate.modifiedCount !== 1 ||
+        completerUpdate.modifiedCount !== 1
+      ) {
+        throw swapError(
+          409,
+          "SCHEDULE_CHANGED",
+          "One of the schedules changed while the swap was being completed. Please try again.",
+        );
+      }
+
+      const completedAt = new Date();
+
+      const completionGroupSnapshot = {
+        requesterFrom:
+          toGroupSnapshot(
+            requesterTemplate,
+          ),
+
+        completerFrom:
+          toGroupSnapshot(
+            completerTemplate,
+          ),
+
+        requesterTo:
+          toGroupSnapshot(
+            completerTemplate,
+          ),
+
+        completerTo:
+          toGroupSnapshot(
+            requesterTemplate,
+          ),
+      };
+
+      const requestUpdate =
+        await SwapRequest.updateOne(
+          {
+            _id: request._id,
+            status: "OPEN",
+          },
+          {
+            $set: {
+              status: "COMPLETED",
+
+              completedByStudentId:
+                currentStudentId,
+
+              completedDesiredTemplateId:
+                completerTemplate._id,
+
+              completionGroupSnapshot,
+
+              completedAt,
+            },
+          },
+          {
+            session,
+          },
+        );
+
+      if (requestUpdate.modifiedCount !== 1) {
+        throw swapError(
+          409,
+          "SWAP_REQUEST_NOT_OPEN",
+          "This whole-schedule swap request was already completed or is no longer open.",
+        );
+      }
+
+      result = {
+        request: {
+          id: String(request._id),
+          status: "COMPLETED",
+          completedAt,
+
+          groups: {
+            requesterFrom:
+              completionGroupSnapshot
+                .requesterFrom,
+
+            requesterTo:
+              completionGroupSnapshot
+                .requesterTo,
+
+            yourFrom:
+              completionGroupSnapshot
+                .completerFrom,
+
+            yourTo:
+              completionGroupSnapshot
+                .completerTo,
+          },
+        },
+      };
+    });
+
+    return result;
+  } finally {
+    await session.endSession();
+  }
 }

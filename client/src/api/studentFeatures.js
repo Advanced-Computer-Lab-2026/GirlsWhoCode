@@ -111,3 +111,25 @@ export async function getEligibleSwapRequests(
 
   return response.data.data;
 }
+export async function completeSwapRequest(requestId) {
+  const response = await api.post(
+    `/swap-requests/${encodeURIComponent(requestId)}/complete`,
+    {},
+  );
+
+  return response.data.data;
+}
+export async function submitSwapRequest(
+  termId,
+  desiredTemplateIds,
+) {
+  const response = await api.post(
+    '/swap-requests',
+    {
+      termId,
+      desiredTemplateIds,
+    },
+  );
+
+  return response.data.data;
+}

@@ -2,16 +2,18 @@ import { Router } from "express";
 
 import { validateRequest } from "../middleware/validateRequest.js";
 import {
-  requireFeatureUser,
   requireFeatureActors,
+  requireFeatureUser,
 } from "../middleware/requireFeatureUser.js";
 
 import {
+  completeSwapRequestSchema,
   createSwapRequestSchema,
   listEligibleSwapRequestsSchema,
 } from "../validation/swapRequestSchemas.js";
 
 import {
+  completeSwapRequestController,
   createSwapRequestController,
   listEligibleSwapRequestsController,
 } from "../controllers/swapRequestController.js";
@@ -23,18 +25,25 @@ router.use(
   requireFeatureActors("normal_student"),
 );
 
-// Req 36
+// Req 36 - View eligible OPEN swap requests.
 router.get(
   "/eligible",
   validateRequest(listEligibleSwapRequestsSchema),
   listEligibleSwapRequestsController,
 );
 
-// Req 35
+// Req 35 - Submit a whole-schedule swap request.
 router.post(
   "/",
   validateRequest(createSwapRequestSchema),
   createSwapRequestController,
+);
+
+// Req 37 - Complete an eligible whole-schedule swap request.
+router.post(
+  "/:requestId/complete",
+  validateRequest(completeSwapRequestSchema),
+  completeSwapRequestController,
 );
 
 export default router;

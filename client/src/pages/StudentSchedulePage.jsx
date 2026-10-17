@@ -1,43 +1,78 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Printer, RefreshCw } from 'lucide-react';
+import {
+    Link,
+    useLocation,
+    useParams,
+} from 'react-router-dom';
+import {
+    ArrowLeft,
+    CalendarDays,
+    Printer,
+    RefreshCw,
+} from 'lucide-react';
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
-import { getEligibleSwapGroups, getStudentSchedule } from '../api/studentFeatures.js';
+
+import {
+    getEligibleSwapGroups,
+    getStudentSchedule,
+    submitSwapRequest,
+} from '../api/studentFeatures.js';
+
 import api from '../lib/api.js';
 
 function actorForProfile(profile) {
     if (profile?.role === 'STUDENT') {
-        if (profile.studentType === 'NORMAL') return 'normal_student';
-        if (profile.studentType === 'ADVISING') return 'advising_student';
+        if (profile.studentType === 'NORMAL') {
+            return 'normal_student';
+        }
+
+        if (profile.studentType === 'ADVISING') {
+            return 'advising_student';
+        }
+
         return null;
     }
 
-    return {
-        ADVISOR: 'advisor',
-        COORDINATOR: 'coordinator',
-        ADMINISTRATOR: 'administrator',
-    }[profile?.role] ?? null;
+    return (
+        {
+            ADVISOR: 'advisor',
+            COORDINATOR: 'coordinator',
+            ADMINISTRATOR: 'administrator',
+        }[profile?.role] ?? null
+    );
 }
 
 function messageFrom(error, fallback) {
-    return error.response?.data?.error?.message || fallback;
+    return (
+        error.response?.data?.error?.message ||
+        error.message ||
+        fallback
+    );
 }
 
 export default function StudentSchedulePage() {
-    const { studentId: routeStudentId } = useParams();
-    const location = useLocation();
-    const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
+    const { studentId: routeStudentId } =
+        useParams();
 
-    const [profileState, setProfileState] = useState({
-        status: 'idle',
-        profile: null,
-        error: '',
-    });
+    const location = useLocation();
+
+    const {
+        status: termsStatus,
+        terms,
+        error: termsError,
+    } = useAcademicTerms();
+
+    const [profileState, setProfileState] =
+        useState({
+            status: 'idle',
+            profile: null,
+            error: '',
+        });
 
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
@@ -56,35 +91,72 @@ export default function StudentSchedulePage() {
         error: '',
     });
 
-    useEffect(() => {
-        const controller = new AbortController();
+    /*
+     * Req 35:
+     * Selected destination groups are stored
+     * separately for each loaded schedule/term.
+     */
+    const [
+        selectedGroupsByRequestKey,
+        setSelectedGroupsByRequestKey,
+    ] = useState({});
 
-        api.get('/profile/me', { signal: controller.signal })
+    const [
+        swapSubmissionState,
+        setSwapSubmissionState,
+    ] = useState({
+        status: 'idle',
+        message: '',
+        error: '',
+    });
+
+    useEffect(() => {
+        const controller =
+            new AbortController();
+
+        api.get('/profile/me', {
+            signal: controller.signal,
+        })
             .then((response) => {
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted
+                ) {
                     setProfileState({
                         status: 'success',
-                        profile: response.data.data,
+                        profile:
+                            response.data.data,
                         error: '',
                     });
                 }
             })
             .catch((error) => {
-                if (controller.signal.aborted) return;
+                if (
+                    controller.signal.aborted
+                ) {
+                    return;
+                }
 
-                if (error.response?.status === 401) {
+                if (
+                    error.response?.status ===
+                    401
+                ) {
                     setProfileState({
-                        status: 'unauthenticated',
+                        status:
+                            'unauthenticated',
                         profile: null,
                         error: '',
                     });
+
                     return;
                 }
 
                 setProfileState({
                     status: 'error',
                     profile: null,
-                    error: messageFrom(error, 'Your account profile could not be loaded.'),
+                    error: messageFrom(
+                        error,
+                        'Your account profile could not be loaded.',
+                    ),
                 });
             });
 
@@ -92,16 +164,39 @@ export default function StudentSchedulePage() {
     }, []);
 
     const profile = profileState.profile;
-    const profileStatus = profileState.status === 'idle'
-        ? 'loading'
-        : profileState.status;
+
+    const profileStatus =
+        profileState.status === 'idle'
+            ? 'loading'
+            : profileState.status;
 
     const actor = actorForProfile(profile);
-    const targetStudentId = routeStudentId || profile?.studentId || '';
-    const canViewEligibleGroups = actor === 'normal_student' && !routeStudentId;
-    const defaultTerm = selectActiveAcademicTerm(terms) ?? terms[0] ?? null;
-    const selectedTermId = termId || String(defaultTerm?._id ?? '');
-    const requestKey = `${targetStudentId}:${selectedTermId}:${retry}`;
+
+    const targetStudentId =
+        routeStudentId ||
+        profile?.studentId ||
+        '';
+
+    const canViewEligibleGroups =
+        actor === 'normal_student' &&
+        !routeStudentId;
+
+    const defaultTerm =
+        selectActiveAcademicTerm(terms) ??
+        terms[0] ??
+        null;
+
+    const selectedTermId =
+        termId ||
+        String(defaultTerm?._id ?? '');
+
+    const requestKey =
+        `${targetStudentId}:${selectedTermId}:${retry}`;
+
+    const selectedTemplateIds =
+        selectedGroupsByRequestKey[
+            requestKey
+        ] ?? [];
 
     useEffect(() => {
         if (
@@ -109,43 +204,71 @@ export default function StudentSchedulePage() {
             !actor ||
             !targetStudentId ||
             !selectedTermId
-        ) return undefined;
+        ) {
+            return undefined;
+        }
 
-        const controller = new AbortController();
+        const controller =
+            new AbortController();
 
-        getStudentSchedule(targetStudentId, selectedTermId, {
-            signal: controller.signal,
-        })
+        getStudentSchedule(
+            targetStudentId,
+            selectedTermId,
+            {
+                signal: controller.signal,
+            },
+        )
             .then((result) => {
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted
+                ) {
                     setSchedule({
                         status: 'success',
                         requestKey,
-                        value: result.schedule,
+                        value:
+                            result.schedule,
                         error: '',
                     });
                 }
             })
             .catch((error) => {
-                if (!controller.signal.aborted) {
+                if (
+                    !controller.signal.aborted
+                ) {
+                    const failure =
+                        describeScheduleFailure(
+                            error,
+                        );
+
                     setSchedule({
                         status: 'error',
                         requestKey,
                         value: null,
-                        error: describeScheduleFailure(error).message,
-                        failureKind: describeScheduleFailure(error).kind,
+                        error:
+                            failure.message,
+                        failureKind:
+                            failure.kind,
                     });
                 }
             });
 
         if (canViewEligibleGroups) {
-            getEligibleSwapGroups(targetStudentId, selectedTermId, {
-                signal: controller.signal,
-            })
+            getEligibleSwapGroups(
+                targetStudentId,
+                selectedTermId,
+                {
+                    signal:
+                        controller.signal,
+                },
+            )
                 .then((result) => {
-                    if (!controller.signal.aborted) {
+                    if (
+                        !controller.signal
+                            .aborted
+                    ) {
                         setGroups({
-                            status: 'success',
+                            status:
+                                'success',
                             requestKey,
                             value: result,
                             error: '',
@@ -153,18 +276,27 @@ export default function StudentSchedulePage() {
                     }
                 })
                 .catch((error) => {
-                    if (!controller.signal.aborted) {
+                    if (
+                        !controller.signal
+                            .aborted
+                    ) {
                         setGroups({
-                            status: 'error',
+                            status:
+                                'error',
                             requestKey,
                             value: null,
-                            error: messageFrom(error, 'Eligible groups could not be loaded.'),
+                            error:
+                                messageFrom(
+                                    error,
+                                    'Eligible groups could not be loaded.',
+                                ),
                         });
                     }
                 });
         }
 
-        return () => controller.abort();
+        return () =>
+            controller.abort();
     }, [
         profileStatus,
         actor,
@@ -175,39 +307,148 @@ export default function StudentSchedulePage() {
         canViewEligibleGroups,
     ]);
 
-    const visibleSchedule = schedule.requestKey === requestKey
-        ? schedule
-        : {
-            ...schedule,
-            status: selectedTermId ? 'loading' : 'idle',
-        };
+    const visibleSchedule =
+        schedule.requestKey === requestKey
+            ? schedule
+            : {
+                  ...schedule,
+                  status: selectedTermId
+                      ? 'loading'
+                      : 'idle',
+              };
 
-    const visibleGroups = groups.requestKey === requestKey
-        ? groups
-        : {
-            ...groups,
-            status: canViewEligibleGroups && selectedTermId ? 'loading' : 'idle',
-        };
+    const visibleGroups =
+        groups.requestKey === requestKey
+            ? groups
+            : {
+                  ...groups,
+                  status:
+                      canViewEligibleGroups &&
+                      selectedTermId
+                          ? 'loading'
+                          : 'idle',
+              };
 
-    if (profileStatus === 'loading') {
+    function handleGroupSelection(
+        templateId,
+        checked,
+    ) {
+        setSelectedGroupsByRequestKey(
+            (current) => {
+                const currentSelection =
+                    current[requestKey] ??
+                    [];
+
+                const nextSelection =
+                    checked
+                        ? [
+                              ...new Set([
+                                  ...currentSelection,
+                                  templateId,
+                              ]),
+                          ]
+                        : currentSelection.filter(
+                              (id) =>
+                                  id !==
+                                  templateId,
+                          );
+
+                return {
+                    ...current,
+                    [requestKey]:
+                        nextSelection,
+                };
+            },
+        );
+    }
+
+    async function handleSubmitSwapRequest() {
+        if (
+            selectedTemplateIds.length === 0
+        ) {
+            setSwapSubmissionState({
+                status: 'error',
+                message: '',
+                error:
+                    'Select at least one desired destination group.',
+            });
+
+            return;
+        }
+
+        setSwapSubmissionState({
+            status: 'submitting',
+            message: '',
+            error: '',
+        });
+
+        try {
+            await submitSwapRequest(
+                selectedTermId,
+                selectedTemplateIds,
+            );
+
+            setSwapSubmissionState({
+                status: 'success',
+                message:
+                    'Whole-schedule swap request submitted successfully.',
+                error: '',
+            });
+
+            setSelectedGroupsByRequestKey(
+                (current) => ({
+                    ...current,
+                    [requestKey]: [],
+                }),
+            );
+        } catch (error) {
+            setSwapSubmissionState({
+                status: 'error',
+                message: '',
+                error: messageFrom(
+                    error,
+                    'The whole-schedule swap request could not be submitted.',
+                ),
+            });
+        }
+    }
+
+    if (
+        profileStatus === 'loading'
+    ) {
         return (
-            <main className="mx-auto max-w-7xl p-6" role="status">
+            <main
+                className="mx-auto max-w-7xl p-6"
+                role="status"
+            >
                 Checking your session…
             </main>
         );
     }
 
-    if (profileStatus === 'unauthenticated') {
+    if (
+        profileStatus ===
+        'unauthenticated'
+    ) {
         return (
-            <main className="mx-auto max-w-7xl p-6" role="alert">
-                Please sign in to view this schedule.
+            <main
+                className="mx-auto max-w-7xl p-6"
+                role="alert"
+            >
+                Please sign in to view
+                this schedule.
             </main>
         );
     }
 
-    if (profileStatus === 'error') {
+    if (
+        profileStatus === 'error'
+    ) {
         return (
-            <main className="mx-auto max-w-7xl p-6" role="alert">
+            <main
+                className="mx-auto max-w-7xl p-6"
+                role="alert"
+            >
                 {profileState.error}
             </main>
         );
@@ -215,16 +456,24 @@ export default function StudentSchedulePage() {
 
     if (!actor) {
         return (
-            <main className="mx-auto max-w-7xl p-6" role="alert">
-                This account cannot access scheduling.
+            <main
+                className="mx-auto max-w-7xl p-6"
+                role="alert"
+            >
+                This account cannot access
+                scheduling.
             </main>
         );
     }
 
     if (!targetStudentId) {
         return (
-            <main className="mx-auto max-w-7xl p-6" role="alert">
-                A student profile is required to view this schedule.
+            <main
+                className="mx-auto max-w-7xl p-6"
+                role="alert"
+            >
+                A student profile is required
+                to view this schedule.
             </main>
         );
     }
@@ -232,15 +481,35 @@ export default function StudentSchedulePage() {
     return (
         <main className="mx-auto max-w-7xl space-y-6 text-foreground">
             <header className="space-y-2 print:hidden">
-                {actor === 'administrator' && routeStudentId && location.pathname.startsWith('/admin/students/') && (
-                    <Button
-                        variant="outline"
-                        render={<Link to={`/admin/students?${new URLSearchParams({ studentId: routeStudentId })}`} />}
-                    >
-                        <ArrowLeft aria-hidden="true" className="size-4" />
-                        Back to Student Profile
-                    </Button>
-                )}
+                {actor ===
+                    'administrator' &&
+                    routeStudentId &&
+                    location.pathname.startsWith(
+                        '/admin/students/',
+                    ) && (
+                        <Button
+                            variant="outline"
+                            render={
+                                <Link
+                                    to={`/admin/students?${new URLSearchParams(
+                                        {
+                                            studentId:
+                                                routeStudentId,
+                                        },
+                                    )}`}
+                                />
+                            }
+                        >
+                            <ArrowLeft
+                                aria-hidden="true"
+                                className="size-4"
+                            />
+
+                            Back to Student
+                            Profile
+                        </Button>
+                    )}
+
                 <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
                         <CalendarDays className="h-5 w-5" />
@@ -250,53 +519,104 @@ export default function StudentSchedulePage() {
                         <h1 className="text-3xl font-semibold tracking-tight">
                             Weekly Schedule
                         </h1>
+
                         <p className="mt-1 text-sm text-muted-foreground">
-                            View the current academic schedule for the selected term.
+                            View the current
+                            academic schedule
+                            for the selected
+                            term.
                         </p>
                     </div>
                 </div>
 
-                {profile.studentNumber && !routeStudentId && (
-                    <p className="text-sm text-muted-foreground">
-                        Student ID:{' '}
-                        <span className="font-medium text-foreground">
-                            {profile.studentNumber}
-                        </span>
-                    </p>
-                )}
+                {profile.studentNumber &&
+                    !routeStudentId && (
+                        <p className="text-sm text-muted-foreground">
+                            Student ID:{' '}
+                            <span className="font-medium text-foreground">
+                                {
+                                    profile.studentNumber
+                                }
+                            </span>
+                        </p>
+                    )}
             </header>
 
             <section className="rounded-xl border border-border bg-card p-5 print:hidden">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="w-full max-w-sm space-y-2">
-                        <label htmlFor="schedule-term" className="text-sm font-medium">
+                        <label
+                            htmlFor="schedule-term"
+                            className="text-sm font-medium"
+                        >
                             Academic Term
                         </label>
-<select
-    id="schedule-term"
-    value={selectedTermId}
-    onChange={(event) => setTermId(event.target.value)}
-    disabled={termsStatus !== 'success'}
-    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
->
-    <option value="" disabled>
-        Select an academic term
-    </option>
-    {terms.map((term) => (
-        <option key={term._id} value={term._id}>
-            {term.academicYear} · {term.season}
-        </option>
-    ))}
-</select>
-</div>
+
+                        <select
+                            id="schedule-term"
+                            value={
+                                selectedTermId
+                            }
+                            onChange={(
+                                event,
+                            ) =>
+                                setTermId(
+                                    event
+                                        .target
+                                        .value,
+                                )
+                            }
+                            disabled={
+                                termsStatus !==
+                                'success'
+                            }
+                            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <option
+                                value=""
+                                disabled
+                            >
+                                Select an
+                                academic term
+                            </option>
+
+                            {terms.map(
+                                (term) => (
+                                    <option
+                                        key={
+                                            term._id
+                                        }
+                                        value={
+                                            term._id
+                                        }
+                                    >
+                                        {
+                                            term.academicYear
+                                        }{' '}
+                                        ·{' '}
+                                        {
+                                            term.season
+                                        }
+                                    </option>
+                                ),
+                            )}
+                        </select>
+                    </div>
+
                     <Button
                         type="button"
                         variant="outline"
                         className="gap-2"
-                        onClick={() => window.print()}
+                        onClick={() =>
+                            window.print()
+                        }
                         disabled={
-                            visibleSchedule.status !== 'success' ||
-                            visibleSchedule.value?.state !== 'PROCESSED'
+                            visibleSchedule.status !==
+                                'success' ||
+                            visibleSchedule
+                                .value
+                                ?.state !==
+                                'PROCESSED'
                         }
                     >
                         <Printer className="h-4 w-4" />
@@ -305,33 +625,48 @@ export default function StudentSchedulePage() {
                 </div>
             </section>
 
-            {termsStatus === 'loading' && (
-                <p role="status" className="text-sm text-muted-foreground">
+            {termsStatus ===
+                'loading' && (
+                <p
+                    role="status"
+                    className="text-sm text-muted-foreground"
+                >
                     Loading academic terms…
                 </p>
             )}
 
             {termsStatus === 'error' && (
-                <p role="alert" className="text-sm text-destructive">
+                <p
+                    role="alert"
+                    className="text-sm text-destructive"
+                >
                     {termsError}
                 </p>
             )}
 
-            {termsStatus === 'success' && !terms.length && (
-                <p className="rounded-lg border border-border p-5 text-muted-foreground">
-                    No academic terms are available yet.
-                </p>
-            )}
+            {termsStatus ===
+                'success' &&
+                !terms.length && (
+                    <p className="rounded-lg border border-border p-5 text-muted-foreground">
+                        No academic terms
+                        are available yet.
+                    </p>
+                )}
 
             <section className="space-y-4">
                 <div className="print:hidden">
-                    <h2 className="text-xl font-semibold">Current Schedule</h2>
+                    <h2 className="text-xl font-semibold">
+                        Current Schedule
+                    </h2>
+
                     <p className="text-sm text-muted-foreground">
-                        Weekly classes for the selected academic term.
+                        Weekly classes for the
+                        selected academic term.
                     </p>
                 </div>
 
-                {visibleSchedule.status === 'loading' && (
+                {visibleSchedule.status ===
+                    'loading' && (
                     <div
                         role="status"
                         className="rounded-lg border border-border p-5 text-sm text-muted-foreground"
@@ -340,20 +675,41 @@ export default function StudentSchedulePage() {
                     </div>
                 )}
 
-                {visibleSchedule.status === 'error' && (
+                {visibleSchedule.status ===
+                    'error' && (
                     <section
-                        role={visibleSchedule.failureKind === 'error' ? 'alert' : 'status'}
-                        className={visibleSchedule.failureKind === 'error'
-                            ? 'space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5'
-                            : 'space-y-3 rounded-lg border border-border bg-muted/30 p-5'}
+                        role={
+                            visibleSchedule.failureKind ===
+                            'error'
+                                ? 'alert'
+                                : 'status'
+                        }
+                        className={
+                            visibleSchedule.failureKind ===
+                            'error'
+                                ? 'space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-5'
+                                : 'space-y-3 rounded-lg border border-border bg-muted/30 p-5'
+                        }
                     >
-                        <p>{visibleSchedule.error}</p>
+                        <p>
+                            {
+                                visibleSchedule.error
+                            }
+                        </p>
 
                         <Button
                             type="button"
                             variant="outline"
                             className="gap-2"
-                            onClick={() => setRetry((value) => value + 1)}
+                            onClick={() =>
+                                setRetry(
+                                    (
+                                        value,
+                                    ) =>
+                                        value +
+                                        1,
+                                )
+                            }
                         >
                             <RefreshCw className="h-4 w-4" />
                             Try Again
@@ -361,76 +717,229 @@ export default function StudentSchedulePage() {
                     </section>
                 )}
 
-                {visibleSchedule.status === 'success' && visibleSchedule.value && (
-                    <ScheduleCalendar schedule={visibleSchedule.value} />
-                )}
+                {visibleSchedule.status ===
+                    'success' &&
+                    visibleSchedule.value && (
+                        <ScheduleCalendar
+                            schedule={
+                                visibleSchedule.value
+                            }
+                        />
+                    )}
 
-                {visibleSchedule.status === 'success' && !visibleSchedule.value && (
-                    <div className="rounded-lg border border-border p-5 text-sm text-muted-foreground">
-                        No schedule is available for this term.
-                    </div>
-                )}
+                {visibleSchedule.status ===
+                    'success' &&
+                    !visibleSchedule.value && (
+                        <div className="rounded-lg border border-border p-5 text-sm text-muted-foreground">
+                            No schedule is
+                            available for this
+                            term.
+                        </div>
+                    )}
             </section>
 
             {canViewEligibleGroups && (
                 <section className="space-y-4 border-t border-border pt-6 print:hidden">
                     <div>
                         <h2 className="text-xl font-semibold">
-                            Eligible Destination Groups
+                            Eligible Destination
+                            Groups
                         </h2>
+
                         <p className="text-sm text-muted-foreground">
-                            View compatible full schedules available for a whole-schedule swap.
+                            Select one or more
+                            compatible groups
+                            for your
+                            whole-schedule swap
+                            request.
                         </p>
                     </div>
 
-                    {visibleGroups.status === 'success' && (
+                    {visibleGroups.status ===
+                        'success' && (
                         <div className="rounded-lg bg-muted/40 p-3 text-sm">
                             Current Group:{' '}
                             <span className="font-medium">
-                                {visibleGroups.value.currentGroupNumber}
+                                {
+                                    visibleGroups
+                                        .value
+                                        .currentGroupNumber
+                                }
                             </span>
                         </div>
                     )}
 
-                    {visibleGroups.status === 'loading' && (
-                        <p role="status" className="text-sm text-muted-foreground">
-                            Checking eligible groups…
+                    {visibleGroups.status ===
+                        'loading' && (
+                        <p
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                        >
+                            Checking eligible
+                            groups…
                         </p>
                     )}
 
-                    {visibleGroups.status === 'error' && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {visibleGroups.error}
+                    {visibleGroups.status ===
+                        'error' && (
+                        <p
+                            role="alert"
+                            className="text-sm text-destructive"
+                        >
+                            {
+                                visibleGroups.error
+                            }
                         </p>
                     )}
 
-                    {visibleGroups.status === 'success' &&
-                        !visibleGroups.value.groups.length && (
+                    {visibleGroups.status ===
+                        'success' &&
+                        !visibleGroups.value
+                            .groups.length && (
                             <p className="rounded-lg border border-border p-5 text-muted-foreground">
-                                No eligible destination groups are available for this term.
+                                No eligible
+                                destination
+                                groups are
+                                available for
+                                this term.
                             </p>
                         )}
 
-                    {visibleGroups.status === 'success' &&
-                        visibleGroups.value.groups.map((group) => (
-                            <details
-                                key={group.templateId}
-                                className="rounded-xl border border-border bg-card p-5"
-                            >
-                                <summary className="cursor-pointer font-semibold">
-                                    Group {group.studyGroupNumber} · {group.major} · Semester {group.semester}
-                                </summary>
+                    {visibleGroups.status ===
+                        'success' &&
+                        visibleGroups.value.groups.map(
+                            (group) => {
+                                const isSelected =
+                                    selectedTemplateIds.includes(
+                                        group.templateId,
+                                    );
 
-                                <div className="mt-4">
-                                    <ScheduleCalendar
-                                        schedule={{
-                                            ...group,
-                                            state: 'eligible destination group',
-                                        }}
-                                    />
-                                </div>
-                            </details>
-                        ))}
+                                return (
+                                    <div
+                                        key={
+                                            group.templateId
+                                        }
+                                        className={[
+                                            'rounded-xl border bg-card',
+                                            isSelected
+                                                ? 'border-foreground'
+                                                : 'border-border',
+                                        ].join(
+                                            ' ',
+                                        )}
+                                    >
+                                        <div className="flex items-center gap-3 border-b border-border p-4">
+                                            <input
+                                                id={`swap-group-${group.templateId}`}
+                                                type="checkbox"
+                                                checked={
+                                                    isSelected
+                                                }
+                                                onChange={(
+                                                    event,
+                                                ) =>
+                                                    handleGroupSelection(
+                                                        group.templateId,
+                                                        event
+                                                            .target
+                                                            .checked,
+                                                    )
+                                                }
+                                                className="h-4 w-4"
+                                            />
+
+                                            <label
+                                                htmlFor={`swap-group-${group.templateId}`}
+                                                className="cursor-pointer font-semibold"
+                                            >
+                                                Select
+                                                Group{' '}
+                                                {
+                                                    group.studyGroupNumber
+                                                }
+                                            </label>
+                                        </div>
+
+                                        <details className="p-5">
+                                            <summary className="cursor-pointer font-semibold">
+                                                Group{' '}
+                                                {
+                                                    group.studyGroupNumber
+                                                }{' '}
+                                                ·{' '}
+                                                {
+                                                    group.major
+                                                }{' '}
+                                                ·
+                                                Semester{' '}
+                                                {
+                                                    group.semester
+                                                }
+                                            </summary>
+
+                                            <div className="mt-4">
+                                                <ScheduleCalendar
+                                                    schedule={{
+                                                        ...group,
+                                                        state:
+                                                            'eligible destination group',
+                                                    }}
+                                                />
+                                            </div>
+                                        </details>
+                                    </div>
+                                );
+                            },
+                        )}
+
+                    {swapSubmissionState.status ===
+                        'success' && (
+                        <p
+                            role="status"
+                            className="rounded-lg border border-border bg-muted/40 p-4 text-sm"
+                        >
+                            {
+                                swapSubmissionState.message
+                            }
+                        </p>
+                    )}
+
+                    {swapSubmissionState.status ===
+                        'error' && (
+                        <p
+                            role="alert"
+                            className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+                        >
+                            {
+                                swapSubmissionState.error
+                            }
+                        </p>
+                    )}
+
+                    {visibleGroups.status ===
+                        'success' &&
+                        visibleGroups.value.groups
+                            .length > 0 && (
+                            <div className="flex justify-end">
+                                <Button
+                                    type="button"
+                                    onClick={
+                                        handleSubmitSwapRequest
+                                    }
+                                    disabled={
+                                        selectedTemplateIds.length ===
+                                            0 ||
+                                        swapSubmissionState.status ===
+                                            'submitting'
+                                    }
+                                >
+                                    {swapSubmissionState.status ===
+                                    'submitting'
+                                        ? 'Submitting Request...'
+                                        : 'Submit Swap Request'}
+                                </Button>
+                            </div>
+                        )}
                 </section>
             )}
         </main>

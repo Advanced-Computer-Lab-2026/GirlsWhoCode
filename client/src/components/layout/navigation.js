@@ -1,4 +1,5 @@
 import {
+    ArrowRightLeft,
     Bell,
     BookOpen,
     CalendarDays,
@@ -14,18 +15,22 @@ import {
 
 export const navigationByRole = {
     NORMAL_STUDENT: [
-        {
-            to: '/student/schedule',
-            label: 'My Schedule',
-            icon: CalendarDays,
-        },
-        {
-            to: '/student/registered-courses',
-            label: 'Registered Courses',
-            icon: BookOpen,
-        },
-        
-    ],
+    {
+        to: '/student/schedule',
+        label: 'My Schedule',
+        icon: CalendarDays,
+    },
+    {
+        to: '/student/registered-courses',
+        label: 'Registered Courses',
+        icon: BookOpen,
+    },
+    {
+        to: '/student/swap-requests',
+        label: 'Swap Requests',
+        icon: ArrowRightLeft,
+    },
+],
 
     ADVISING_STUDENT: [
         {

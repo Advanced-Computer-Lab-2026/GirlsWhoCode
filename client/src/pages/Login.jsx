@@ -1,8 +1,20 @@
+
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+    CalendarDays,
+    FileText,
+    UsersRound,
+    Mail,
+    LockKeyhole,
+    Eye,
+    EyeOff,
+    ArrowRight,
+} from 'lucide-react';
+
 import api from '../lib/api';
-import { Button } from '@/components/ui/button';
 import { useAuth } from '../context/useAuth';
+import './login.css';
 
 const ROLE_DESTINATIONS = {
     ADVISOR: '/advisor/students',
@@ -51,6 +63,24 @@ function interpretError(error, phase) {
 
     return 'We couldn’t sign you in. Please try again.';
 }
+
+const features = [
+    {
+        icon: CalendarDays,
+        title: 'Manage Schedules',
+        description: 'View and plan your courses',
+    },
+    {
+        icon: FileText,
+        title: 'Stay Informed',
+        description: 'Get the latest academic updates',
+    },
+    {
+        icon: UsersRound,
+        title: 'Connect with Advisors',
+        description: 'Receive guidance and support',
+    },
+];
 
 export default function Login() {
     const navigate = useNavigate();
@@ -122,132 +152,211 @@ export default function Login() {
     }
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-muted/20 p-4">
-            <div className="w-full max-w-md space-y-6">
-                <div className="space-y-2 text-center">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        German University in Cairo
-                    </p>
+        <main className="guc-login">
+            {/* LEFT SIDE */}
+            <section
+                className="guc-login__intro"
+                aria-label="About the Academic Scheduling System"
+            >
+                <div className="guc-login__intro-content">
+                    
 
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        Academic Scheduling System
-                    </h1>
+                    <div className="guc-login__welcome">
+                        <h1 className="guc-login__title">
+                            <span>Academic</span>
+                            <span>Scheduling System</span>
+                        </h1>
 
-                    <p className="text-sm text-muted-foreground">
-                        Sign in with your university credentials
-                    </p>
+                        <p className="guc-login__tagline">
+                            Plan your academic journey with ease.
+                        </p>
+
+                        <div className="guc-login__features">
+                            {features.map((feature) => {
+                                const Icon = feature.icon;
+
+                                return (
+                                    <div
+                                        className="guc-login__feature"
+                                        key={feature.title}
+                                    >
+                                        <div className="guc-login__feature-icon">
+                                            <Icon
+                                                size={19}
+                                                strokeWidth={1.8}
+                                                aria-hidden="true"
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <h2>{feature.title}</h2>
+                                            <p>{feature.description}</p>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
                 </div>
 
-                <form
-                    onSubmit={handleSubmit}
-                    aria-busy={loading}
-                    className="space-y-5 rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8"
-                >
-                    {error && (
-                        <div
-                            role="alert"
-                            className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900"
-                        >
-                            {error}
-                        </div>
-                    )}
+                <div
+                    className="guc-login__campus"
+                    aria-hidden="true"
+                />
+            </section>
 
-                    <div className="space-y-2">
-                        <label
-                            htmlFor="login-email"
-                            className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-                        >
-                            GUC Email Address
-                        </label>
+            {/* RIGHT SIDE */}
+            <section className="guc-login__form-section">
+                <div className="guc-login__mobile-brand">
+                    <img
+                        src="/images/guc-logo.png"
+                        alt="German University in Cairo"
+                    />
+                </div>
 
-                        <input
-                            id="login-email"
-                            name="email"
-                            type="email"
-                            autoComplete="username"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            value={email}
-                            onChange={(event) => {
-                                setEmail(event.target.value);
-                                setError('');
-                            }}
-                            placeholder="name@guc.edu.eg"
-                            required
-                            disabled={loading}
-                            className="w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                        />
+                <div className="guc-login__card">
+                    <div className="guc-login__card-heading">
+                        <p className="guc-login__eyebrow">
+                            Welcome back
+                        </p>
+
+                        <h2>Sign in to your account</h2>
+
+                        <p>
+                            Enter your university credentials to continue
+                        </p>
                     </div>
 
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                            <label
-                                htmlFor="login-password"
-                                className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                    <form
+                        onSubmit={handleSubmit}
+                        aria-busy={loading}
+                        className="guc-login__form"
+                    >
+                        {error && (
+                            <div
+                                role="alert"
+                                className="guc-login__error"
                             >
-                                Password
+                                {error}
+                            </div>
+                        )}
+
+                        <div className="guc-login__field">
+                            <label htmlFor="login-email">
+                                GUC Email Address
                             </label>
 
-                            <Link
-                                to="/forgot-password"
-                                className="text-xs font-medium text-primary hover:underline"
-                            >
-                                Forgot password?
-                            </Link>
+                            <div className="guc-login__input-wrap">
+                                <Mail
+                                    size={18}
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                />
+
+                                <input
+                                    id="login-email"
+                                    name="email"
+                                    type="email"
+                                    autoComplete="username"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
+                                    value={email}
+                                    onChange={(event) => {
+                                        setEmail(event.target.value);
+                                        setError('');
+                                    }}
+                                    placeholder="name@guc.edu.eg"
+                                    required
+                                    disabled={loading}
+                                />
+                            </div>
                         </div>
 
-                        <div className="relative">
-                            <input
-                                id="login-password"
-                                name="password"
-                                type={showPassword ? 'text' : 'password'}
-                                autoComplete="current-password"
-                                value={password}
-                                onChange={(event) => {
-                                    setPassword(event.target.value);
-                                    setError('');
-                                }}
-                                placeholder="Enter your password"
-                                required
-                                disabled={loading}
-                                className="w-full rounded-md border border-border bg-background px-3 py-2.5 pr-16 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                            />
+                        <div className="guc-login__field">
+                            <div className="guc-login__field-heading">
+                                <label htmlFor="login-password">
+                                    Password
+                                </label>
 
-                            <button
-                                type="button"
-                                disabled={loading}
-                                aria-label={
-                                    showPassword
-                                        ? 'Hide password'
-                                        : 'Show password'
-                                }
-                                onClick={() =>
-                                    setShowPassword((previous) => !previous)
-                                }
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
-                            >
-                                {showPassword ? 'Hide' : 'Show'}
-                            </button>
+                                <Link to="/forgot-password">
+                                    Forgot password?
+                                </Link>
+                            </div>
+
+                            <div className="guc-login__input-wrap">
+                                <LockKeyhole
+                                    size={18}
+                                    strokeWidth={1.8}
+                                    aria-hidden="true"
+                                />
+
+                                <input
+                                    id="login-password"
+                                    name="password"
+                                    type={
+                                        showPassword
+                                            ? 'text'
+                                            : 'password'
+                                    }
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(event) => {
+                                        setPassword(event.target.value);
+                                        setError('');
+                                    }}
+                                    placeholder="Enter your password"
+                                    required
+                                    disabled={loading}
+                                />
+
+                                <button
+                                    className="guc-login__visibility"
+                                    type="button"
+                                    disabled={loading}
+                                    aria-label={
+                                        showPassword
+                                            ? 'Hide password'
+                                            : 'Show password'
+                                    }
+                                    aria-pressed={showPassword}
+                                    onClick={() =>
+                                        setShowPassword(
+                                            (previous) => !previous,
+                                        )
+                                    }
+                                >
+                                    {showPassword ? (
+                                        <EyeOff size={18} />
+                                    ) : (
+                                        <Eye size={18} />
+                                    )}
+                                </button>
+                            </div>
                         </div>
-                    </div>
 
-                    <Button
-                        type="submit"
-                        className="w-full"
-                        disabled={loading}
-                    >
-                        {loading ? stage : 'Sign In'}
-                    </Button>
+                        <button
+                            className="guc-login__submit"
+                            type="submit"
+                            disabled={loading}
+                        >
+                            <span>
+                                {loading ? stage : 'Sign In'}
+                            </span>
 
-                    <p role="status" className="sr-only">
-                        {loading ? stage : ''}
-                    </p>
-                </form>
+                            {!loading && (
+                                <ArrowRight
+                                    size={18}
+                                    aria-hidden="true"
+                                />
+                            )}
+                        </button>
 
-                <p className="text-center text-xs text-muted-foreground">
-                    Faculty of Media Engineering &amp; Technology
-                </p>
-            </div>
-        </div>
+                        <p role="status" className="sr-only">
+                            {loading ? stage : ''}
+                        </p>
+                    </form>
+                </div>
+            </section>
+        </main>
     );
 }

@@ -1,8 +1,7 @@
+
+
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-
-import { Button } from '@/components/ui/button';
 import { navigationByRole } from './navigation.js';
 import LogoutConfirmationDialog from './LogoutConfirmationDialog.jsx';
 
@@ -10,7 +9,7 @@ function SidebarLink({ item, collapsed }) {
     const Icon = item.icon;
     const location = useLocation();
 
-    const isMatch = item.matchPrefix
+    const isActive = item.matchPrefix
         ? location.pathname.startsWith(item.matchPrefix)
         : item.to === '/'
           ? location.pathname === '/'
@@ -19,27 +18,15 @@ function SidebarLink({ item, collapsed }) {
     return (
         <NavLink
             to={item.to}
-            className={({ isActive: navLinkActive }) => {
-                const isActive = item.matchPrefix ? isMatch : navLinkActive || isMatch;
-
-                return [
-                    'flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    'hover:bg-muted hover:text-foreground',
-                    isActive
-                        ? 'bg-muted text-foreground'
-                        : 'text-muted-foreground',
-                    collapsed ? 'justify-center' : 'gap-3',
-                ].join(' ');
-            }}
             title={collapsed ? item.label : undefined}
+            className={[
+                'advisor-nav-link',
+                isActive ? 'advisor-nav-link--active' : '',
+                collapsed ? 'advisor-nav-link--collapsed' : '',
+            ].join(' ')}
         >
-            <Icon className="h-5 w-5 shrink-0" />
-
-            {!collapsed && (
-                <span className="truncate">
-                    {item.label}
-                </span>
-            )}
+            <Icon size={17} strokeWidth={1.8} />
+            {!collapsed && <span>{item.label}</span>}
         </NavLink>
     );
 }
@@ -51,78 +38,90 @@ export default function Sidebar({
     onLogout,
 }) {
     const [hovered, setHovered] = useState(false);
-
-    const isExpanded = !collapsed || hovered;
+    const expanded = !collapsed || hovered;
+    const isAdvisor = role?.toUpperCase() === 'ADVISOR';
     const navigationItems = navigationByRole[role] ?? [];
 
     const formattedRole = role
         ? role
               .split(/[_\s]+/)
               .filter(Boolean)
-              .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+              .map(
+                  (part) =>
+                      part.charAt(0).toUpperCase() +
+                      part.slice(1).toLowerCase()
+              )
               .join(' ')
         : 'User';
 
+    if (!isAdvisor) {
+        return (
+            <aside className="advisor-sidebar advisor-sidebar--standard">
+                <div className="advisor-sidebar-heading">
+                    <strong>University Scheduling</strong>
+                    <span>{formattedRole}</span>
+                </div>
+
+                <nav aria-label="Primary navigation">
+                    {navigationItems.map((item) => (
+                        <SidebarLink
+                            key={item.to}
+                            item={item}
+                            collapsed={false}
+                        />
+                    ))}
+                </nav>
+
+                <div className="advisor-sidebar-logout">
+                    <LogoutConfirmationDialog
+                        iconOnly={false}
+                        onLogout={onLogout}
+                    />
+                </div>
+            </aside>
+        );
+    }
+
     return (
-        <aside
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            className={[
-                'flex min-h-screen flex-col border-r border-border bg-card transition-[width] duration-200 print:hidden',
-                isExpanded ? 'w-64' : 'w-16',
-            ].join(' ')}
-        >
-            <div className="flex h-16 items-center justify-between border-b border-border px-3">
-                {isExpanded && (
-                    <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                            University Scheduling
-                        </p>
+        <aside className="advisor-sidebar advisor-sidebar--guc">
+            <div className="advisor-sidebar-content">
+                <div className="advisor-sidebar-brand">
+                    <img
+                        src="/images/guc-logo.png"
+                        alt="German University in Cairo"
+                    />
+                </div>
 
-                        <p className="truncate text-xs text-muted-foreground">
-                            {formattedRole}
-                        </p>
-                    </div>
-                )}
+                <div className="advisor-sidebar-heading">
+                    <strong>University Scheduling</strong>
+                    <span>Advisor</span>
+                </div>
 
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={onToggle}
-                    aria-label={
-                        collapsed
-                            ? 'Expand sidebar'
-                            : 'Collapse sidebar'
-                    }
-                >
-                    {collapsed ? (
-                        <ChevronRight className="h-5 w-5" />
-                    ) : (
-                        <ChevronLeft className="h-5 w-5" />
-                    )}
-                </Button>
-            </div>
-
-            <nav
-                    className="space-y-1 p-3"
+                <nav
+                    className="advisor-sidebar-navigation"
                     aria-label="Primary navigation"
                 >
-                {navigationItems.map((item) => (
-                    <SidebarLink
-                        key={item.to}
-                        item={item}
-                        collapsed={!isExpanded}
-                    />
-                ))}
-            </nav>
+                    {navigationItems.map((item) => (
+                        <SidebarLink
+                            key={item.to}
+                            item={item}
+                            collapsed={false}
+                        />
+                    ))}
+                </nav>
 
-            <div className="mt-2 p-3">
-                <LogoutConfirmationDialog
-                    iconOnly={!isExpanded}
-                    onLogout={onLogout}
-                />
+                <div className="advisor-sidebar-logout">
+                    <LogoutConfirmationDialog
+                        iconOnly={false}
+                        onLogout={onLogout}
+                    />
+                </div>
             </div>
+
+            <div
+                className="advisor-sidebar-campus"
+                aria-hidden="true"
+            />
         </aside>
     );
 }

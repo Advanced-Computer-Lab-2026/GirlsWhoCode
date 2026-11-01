@@ -64,6 +64,11 @@ const addEligibleCourseSchema = z.object({
   query: emptyObjectSchema,
   body: z.object({ termId: objectIdSchema, offeringId: objectIdSchema }).strict(),
 }).strict();
+const removeNonMandatoryCourseSchema = z.object({
+  params: z.object({ studentId: objectIdSchema, offeringId: objectIdSchema }).strict(),
+  query: emptyObjectSchema,
+  body: z.object({ termId: objectIdSchema }).strict(),
+}).strict();
 const getAdvisingCreditHoursSchema = getStudentScheduleSchema;
 const getAdvisingAvailableSlotsSchema = z.object({
   params: z.object({ studentId: objectIdSchema, offeringId: objectIdSchema }).strict(),
@@ -165,6 +170,7 @@ export {
   getMandatoryCourseCandidatesSchema,
   getAdvisingEligibleCoursesSchema,
   addEligibleCourseSchema,
+  removeNonMandatoryCourseSchema,
   getAdvisingCreditHoursSchema,
   getAdvisingAvailableSlotsSchema,
   assignStandardScheduleSchema,

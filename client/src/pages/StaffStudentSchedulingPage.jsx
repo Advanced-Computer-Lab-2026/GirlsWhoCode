@@ -88,6 +88,7 @@ export function StaffStudentSchedulingPage() {
     const [activeTab, setActiveTab] = useState('schedule');
     const [assignmentNotice, setAssignmentNotice] = useState(null);
     const [courseAddNotice, setCourseAddNotice] = useState(null);
+    const [courseRemoveNotice, setCourseRemoveNotice] = useState(null);
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
@@ -259,6 +260,12 @@ export function StaffStudentSchedulingPage() {
                     <Button type="button" variant="ghost" size="sm" onClick={() => setCourseAddNotice(null)}>Dismiss</Button>
                 </div>
             )}
+            {courseRemoveNotice?.key === `${studentId}:${selectedTermId}` && (
+                <div className="flex items-start gap-2">
+                    <div className="flex-1"><OfferingFeedback kind="success">{courseRemoveNotice.courseLabel} was removed from the draft. Any reserved slots were released.</OfferingFeedback></div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setCourseRemoveNotice(null)}>Dismiss</Button>
+                </div>
+            )}
             <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">
                 <button
                     type="button"
@@ -385,7 +392,8 @@ export function StaffStudentSchedulingPage() {
                     {visibleSchedule.status === 'success' && visibleSchedule.data && (
                         <>
                             <ScheduleCalendar schedule={visibleSchedule.data} />
-                            <DraftCoursesPanel schedule={visibleSchedule.data} />
+                            <DraftCoursesPanel schedule={visibleSchedule.data} studentId={studentId} termId={selectedTermId} actor={actor}
+                                onRemoved={(courseLabel) => { setCourseRemoveNotice({ key: `${studentId}:${selectedTermId}`, courseLabel }); setRetry(value => value + 1); }} />
                         </>
                     )}
                 </section>

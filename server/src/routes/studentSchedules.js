@@ -51,10 +51,12 @@ import { getAdvisingAvailableSlotsController } from "../controllers/advisingAvai
 
 import { getAdvisingCreditHoursController } from "../controllers/advisingCreditHoursController.js";
 
-import { removeNonMandatoryCourseController } from '../controllers/advisingCourseSelectionController.js';
-import { addEligibleCourseController } from '../controllers/advisingCourseSelectionController.js';
+import { addEligibleCourseController, removeNonMandatoryCourseController } from '../controllers/advisingCourseSelectionController.js';
 
 import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
+
+import { changeDraftSlotGroupSchema } from '../validation/advisingSlotChangeSchemas.js';
+import { changeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotChangeController.js';
 
 const router = Router();
 
@@ -63,6 +65,11 @@ router.get('/:studentId/draft-slot-assignments', requireFeatureUser,
 router.post('/:studentId/draft-slot-assignments/:offeringId', requireFeatureUser,
   requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
   validateRequest(assignDraftSlotsSchema), draftSlotAssignmentController('assign'));
+
+// Requirement 77: replace an existing assigned component group atomically.
+router.patch('/:studentId/draft-slot-assignments/:offeringId/change-group', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(changeDraftSlotGroupSchema), changeAdvisingDraftSlotGroupController);
 
 // Requirements 32 and 33 grant students access to their own registrations only.
 function requireOwnRegisteredCourses(req, res, next) {

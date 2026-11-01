@@ -14,5 +14,7 @@ export const getDraftSlotOptions = (studentId, termId, { signal } = {}) => reque
   `/students/${encodeURIComponent(studentId)}/draft-slot-assignments?${new URLSearchParams({ termId })}`, null, signal);
 export const assignDraftSlots = (studentId, termId, offeringId, body, { signal } = {}) => request('POST',
   `/students/${encodeURIComponent(studentId)}/draft-slot-assignments/${encodeURIComponent(offeringId)}?${new URLSearchParams({ termId })}`, body, signal);
+export const changeDraftSlotGroup = (studentId, termId, offeringId, body, { signal } = {}) => request('PATCH',
+  `/students/${encodeURIComponent(studentId)}/draft-slot-assignments/${encodeURIComponent(offeringId)}/change-group?${new URLSearchParams({ termId })}`, body, signal);
 export const previewOfferingDuplication = ({ sourceTermId, targetTermId, offeringIds }, { signal } = {}) => request('GET',
   `/course-offerings/duplication-preview?${new URLSearchParams({ sourceTermId, targetTermId, offeringIds: offeringIds.join(',') })}`, null, signal);

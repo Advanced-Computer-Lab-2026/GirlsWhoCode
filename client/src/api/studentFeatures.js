@@ -90,6 +90,14 @@ export async function addEligibleCourseToDraft(studentId, termId, offeringId) {
   return response.data.data;
 }
 
+export async function removeNonMandatoryCourseFromDraft(studentId, termId, offeringId) {
+  const response = await api.delete(
+    `/students/${encodeURIComponent(studentId)}/advising-draft-courses/${encodeURIComponent(offeringId)}`,
+    { data: { termId } },
+  );
+  return response.data.data;
+}
+
 export async function getAdvisingCreditHours(studentId, termId, { signal } = {}) {
   const response = await api.get(`/students/${encodeURIComponent(studentId)}/advising-credit-hours`, {
     params: { termId }, signal,

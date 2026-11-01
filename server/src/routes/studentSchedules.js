@@ -17,6 +17,7 @@ import {
   getMandatoryCourseCandidatesSchema,
   getAdvisingEligibleCoursesSchema,
   addEligibleCourseSchema,
+  removeNonMandatoryCourseSchema,
   getAdvisingCreditHoursSchema,
   getAdvisingAvailableSlotsSchema,
   assignStandardScheduleSchema,
@@ -50,6 +51,7 @@ import { getAdvisingAvailableSlotsController } from "../controllers/advisingAvai
 
 import { getAdvisingCreditHoursController } from "../controllers/advisingCreditHoursController.js";
 
+import { removeNonMandatoryCourseController } from '../controllers/advisingCourseSelectionController.js';
 import { addEligibleCourseController } from '../controllers/advisingCourseSelectionController.js';
 
 import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
@@ -140,6 +142,16 @@ router.post(
   requireCsrfToken,
   validateRequest(addEligibleCourseSchema),
   addEligibleCourseController,
+);
+
+// Req 72: remove a selected non-mandatory course and release reserved slot seats.
+router.delete(
+  '/:studentId/advising-draft-courses/:offeringId',
+  requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'),
+  requireCsrfToken,
+  validateRequest(removeNonMandatoryCourseSchema),
+  removeNonMandatoryCourseController,
 );
 
 // Req 75: view lecture/tutorial/lab slots of a chosen eligible course; no assignment.

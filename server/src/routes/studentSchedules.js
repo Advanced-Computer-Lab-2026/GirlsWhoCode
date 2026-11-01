@@ -16,6 +16,7 @@ import {
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
   getAdvisingEligibleCoursesSchema,
+  addEligibleCourseSchema,
   getAdvisingCreditHoursSchema,
   getAdvisingAvailableSlotsSchema,
   assignStandardScheduleSchema,
@@ -48,6 +49,8 @@ import {
 import { getAdvisingAvailableSlotsController } from "../controllers/advisingAvailableSlotsController.js";
 
 import { getAdvisingCreditHoursController } from "../controllers/advisingCreditHoursController.js";
+
+import { addEligibleCourseController } from '../controllers/advisingCourseSelectionController.js';
 
 import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
 
@@ -127,6 +130,16 @@ router.get(
   requireFeatureActors("advisor", "coordinator"),
   validateRequest(getAdvisingEligibleCoursesSchema),
   getAdvisingEligibleCoursesController,
+);
+
+// Req 71: add an eligible non-mandatory course to the existing ADVISING DRAFT.
+router.post(
+  '/:studentId/advising-draft-courses',
+  requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'),
+  requireCsrfToken,
+  validateRequest(addEligibleCourseSchema),
+  addEligibleCourseController,
 );
 
 // Req 75: view lecture/tutorial/lab slots of a chosen eligible course; no assignment.

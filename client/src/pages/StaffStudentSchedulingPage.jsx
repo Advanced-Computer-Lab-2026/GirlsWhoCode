@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
 import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
@@ -86,6 +87,7 @@ export function StaffStudentSchedulingPage() {
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('schedule');
     const [assignmentNotice, setAssignmentNotice] = useState(null);
+    const [courseAddNotice, setCourseAddNotice] = useState(null);
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
@@ -251,6 +253,12 @@ export function StaffStudentSchedulingPage() {
 
             {/* Navigation Tabs */}
             {assignmentNotice === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">Slots assigned successfully. The weekly schedule has been refreshed.</OfferingFeedback>}
+            {courseAddNotice?.key === `${studentId}:${selectedTermId}` && (
+                <div className="flex items-start gap-2">
+                    <div className="flex-1"><OfferingFeedback kind="success">{courseAddNotice.courseLabel} was added to the draft successfully. Assign its slots separately.</OfferingFeedback></div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setCourseAddNotice(null)}>Dismiss</Button>
+                </div>
+            )}
             <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">
                 <button
                     type="button"
@@ -375,7 +383,10 @@ export function StaffStudentSchedulingPage() {
                         )
                     )}
                     {visibleSchedule.status === 'success' && visibleSchedule.data && (
-                        <ScheduleCalendar schedule={visibleSchedule.data} />
+                        <>
+                            <ScheduleCalendar schedule={visibleSchedule.data} />
+                            <DraftCoursesPanel schedule={visibleSchedule.data} />
+                        </>
                     )}
                 </section>
             )}
@@ -390,6 +401,7 @@ export function StaffStudentSchedulingPage() {
                     studentId={studentId}
                     termId={selectedTermId}
                     schedule={visibleSchedule.data}
+                    onRefresh={() => setRetry(value => value + 1)}
                 />
             )}
             {activeTab === 'slots' && visibleSchedule.status !== 'success' && (
@@ -521,6 +533,8 @@ export function StaffStudentSchedulingPage() {
                     studentId={studentId}
                     termId={selectedTermId}
                     schedule={visibleSchedule.data}
+                    onRefresh={() => setRetry(value => value + 1)}
+                    onCourseAdded={(courseLabel) => setCourseAddNotice({ key: `${studentId}:${selectedTermId}`, courseLabel })}
                 />
             )}
             {activeTab === 'eligible' && visibleSchedule.status !== 'success' && (

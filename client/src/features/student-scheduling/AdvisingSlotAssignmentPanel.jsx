@@ -6,6 +6,7 @@ import { FIELD_CLASS, DAYS } from '@/features/course-offerings/offeringPresentat
 import { OfferingError } from '@/features/course-offerings/CourseOfferingFields';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { assignDraftSlots, getDraftSlotOptions } from '@/api/sprint2Scheduling';
+import { AdvisingSlotChangePanel } from './AdvisingSlotChangePanel.jsx';
 import { assignmentComponents, canAssignSelection, meetingsOverlap } from './slotAssignmentSelection';
 
 export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
@@ -43,7 +44,7 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
     } catch (error) { if (!controller.signal.aborted) setError(error); }
     finally { request.current = null; if (!controller.signal.aborted) setPending(false); }
   }
-  return <Card className="space-y-4 p-4 sm:p-5">
+  return <><Card className="space-y-4 p-4 sm:p-5">
     <header className="space-y-1"><h2 className="text-lg font-semibold">Assign draft course slots</h2>
       <p className="text-sm text-muted-foreground">Choose groups only for missing components in a saved draft course. Existing assignments stay unchanged.</p></header>
     {visible.status === 'loading' && <p role="status" className="flex items-center gap-2 text-sm"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Loading draft courses and available slots…</p>}
@@ -81,5 +82,5 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4"><Button type="submit" disabled={!valid}>{pending ? <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Assigning slots…</> : 'Assign selected slots'}</Button>{course&&!selected.length&&<p className="text-sm text-muted-foreground">Select a group for a missing component to continue.</p>}</div>
     </fieldset></form>}
     <OfferingError error={error} />
-  </Card>;
+  </Card><AdvisingSlotChangePanel studentId={studentId} termId={termId} onChanged={onAssigned} /></>;
 }

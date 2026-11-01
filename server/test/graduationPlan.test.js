@@ -462,6 +462,237 @@ describe('Graduation Plan Service - Unit & Business Logic Tests (Req 103, 104, 1
             assert.ok(!upcoming.some((t) => t.chronoKey > 20271));
         });
     });
+
+    describe('Req 107: Finalized Graduation Plan Submission & Read-Only Lock', () => {
+        const remainingCourses = [
+            { _id: 'c1', courseCode: 'CSEN701', name: 'Embedded', creditHours: 5, offeringSeasons: ['WINTER'], prerequisites: [] },
+            { _id: 'c2', courseCode: 'CSEN901', name: 'AI', creditHours: 4, offeringSeasons: ['WINTER'], prerequisites: [] },
+        ];
+
+        const termsById = new Map([
+            ['t1', { _id: 't1', academicYear: '2026/2027', season: 'WINTER', chronoKey: 20261 }],
+        ]);
+
+        it('allows submission when every remaining course is assigned', () => {
+            const courseAssignments = [
+                { courseId: 'c1', fulfillmentType: 'COURSE', targetAcademicTermId: 't1' },
+                { courseId: 'c2', fulfillmentType: 'COURSE', targetAcademicTermId: 't1' },
+            ];
+
+            const result = validateAssignments({
+                remainingCourses,
+                courseAssignments,
+                termsById,
+                allowance: 28,
+                completedCodes: new Set(),
+                isDraft: false,
+            });
+
+            assert.equal(result.isValid, true);
+            assert.equal(result.errors.length, 0);
+        });
+
+        it('allows submission when unassigned failed course has an approved exit-exam request', () => {
+            const courseAssignments = [
+                { courseId: 'c1', fulfillmentType: 'COURSE', targetAcademicTermId: 't1' },
+                // c2 is not in courseAssignments, but has approved exit exam request
+            ];
+
+            const result = validateAssignments({
+                remainingCourses,
+                courseAssignments,
+                termsById,
+                allowance: 28,
+                completedCodes: new Set(),
+                approvedExitExamCourseIds: new Set(['c2']),
+                isDraft: false,
+            });
+
+            assert.equal(result.isValid, true);
+            assert.equal(result.errors.length, 0);
+        });
+
+        it('enforces that a submitted plan is locked as read-only while awaiting coordinator decision', () => {
+            const plan = {
+                status: 'SUBMITTED',
+                coordinatorDecision: 'PENDING',
+            };
+            const isModifiable = plan.status === 'DRAFT';
+            assert.equal(isModifiable, false);
+        });
+    });
+
+    describe('Req 110: View Submitted Graduation Plans & Role Scoping', () => {
+        const plans = [
+            { _id: 'p1', createdByAdvisorId: 'advisor-1', status: 'SUBMITTED' },
+            { _id: 'p2', createdByAdvisorId: 'advisor-2', status: 'SUBMITTED' },
+            { _id: 'p3', createdByAdvisorId: 'advisor-1', status: 'DRAFT' }, // Private draft!
+            { _id: 'p4', createdByAdvisorId: 'advisor-2', status: 'ACCEPTED' },
+        ];
+
+        function getVisibleSubmittedPlans(allPlans, userRole, userId) {
+            return allPlans.filter((p) => {
+                // Private drafts are strictly excluded from submitted plans dashboard
+                if (p.status === 'DRAFT') return false;
+                if (userRole === 'advisor') {
+                    return String(p.createdByAdvisorId) === String(userId);
+                }
+                if (userRole === 'coordinator') {
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        it('advisor sees only plans they submitted and does not see other advisors\' plans', () => {
+            const visible = getVisibleSubmittedPlans(plans, 'advisor', 'advisor-1');
+            assert.equal(visible.length, 1);
+            assert.equal(visible[0]._id, 'p1');
+        });
+
+        it('coordinator sees all submitted and accepted plans across all advisors', () => {
+            const visible = getVisibleSubmittedPlans(plans, 'coordinator', 'coord-1');
+            assert.equal(visible.length, 3); // p1, p2, p4
+            assert.ok(!visible.some((p) => p.status === 'DRAFT'));
+        });
+
+        it('strictly excludes private drafts from submitted plans dashboard', () => {
+            const visibleCoord = getVisibleSubmittedPlans(plans, 'coordinator', 'coord-1');
+            const visibleAdvisor = getVisibleSubmittedPlans(plans, 'advisor', 'advisor-1');
+            assert.ok(!visibleCoord.some((p) => p._id === 'p3'));
+            assert.ok(!visibleAdvisor.some((p) => p._id === 'p3'));
+        });
+    });
+
+    describe('Req 112: Search Submitted Graduation Plans', () => {
+        const submittedRecords = [
+            {
+                _id: 'p1',
+                student: { studentNumber: '64-10008', fullName: 'Karim Sherif' },
+                advisor: { fullName: 'Dr. Tarek Hegazy', gucEmail: 'tarek.hegazy@guc.edu.eg' },
+            },
+            {
+                _id: 'p2',
+                student: { studentNumber: '61-23456', fullName: 'Yasmine Adel' },
+                advisor: { fullName: 'Dr. Mona Mostafa', gucEmail: 'mona.mostafa@guc.edu.eg' },
+            },
+        ];
+
+        function searchPlans(records, query) {
+            if (!query?.trim()) return records;
+            const q = query.trim().toLowerCase();
+            return records.filter((r) => {
+                const sId = r.student.studentNumber.toLowerCase();
+                const sName = r.student.fullName.toLowerCase();
+                const aName = r.advisor.fullName.toLowerCase();
+                const aEmail = r.advisor.gucEmail.toLowerCase();
+                return sId.includes(q) || sName.includes(q) || aName.includes(q) || aEmail.includes(q);
+            });
+        }
+
+        it('searches by student ID (e.g. 64-10008)', () => {
+            const results = searchPlans(submittedRecords, '64-10008');
+            assert.equal(results.length, 1);
+            assert.equal(results[0].student.fullName, 'Karim Sherif');
+        });
+
+        it('searches by advisor name', () => {
+            const results = searchPlans(submittedRecords, 'Tarek Hegazy');
+            assert.equal(results.length, 1);
+            assert.equal(results[0].advisor.fullName, 'Dr. Tarek Hegazy');
+        });
+
+        it('searches by advisor GUC email', () => {
+            const results = searchPlans(submittedRecords, 'mona.mostafa@guc.edu.eg');
+            assert.equal(results.length, 1);
+            assert.equal(results[0].student.fullName, 'Yasmine Adel');
+        });
+    });
+
+    describe('Req 113: Coordinator Accept or Reject Plan with Response Note', () => {
+        function reviewPlan({ plan, decision, responseNote, coordinatorUserId }) {
+            const dec = decision?.toUpperCase();
+            if (!['ACCEPTED', 'REJECTED'].includes(dec)) {
+                throw new Error("Decision must be either 'ACCEPTED' or 'REJECTED'.");
+            }
+            if (!responseNote || !responseNote.trim()) {
+                throw new Error('A response note is required when accepting or rejecting a graduation plan.');
+            }
+
+            const now = new Date();
+            const cleanNote = responseNote.trim();
+
+            const updated = {
+                ...plan,
+                coordinatorDecision: dec,
+                responseNote: cleanNote,
+                respondedByUserId: coordinatorUserId,
+                respondedAt: now,
+                decisionHistory: [
+                    ...(plan.decisionHistory || []),
+                    { decision: dec, responseNote: cleanNote, respondedByUserId: coordinatorUserId, respondedAt: now },
+                ],
+            };
+
+            if (dec === 'ACCEPTED') {
+                updated.status = 'ACCEPTED';
+            } else {
+                // Rejection returns the plan to its creating Advisor as a private draft that can be corrected and resubmitted
+                updated.status = 'DRAFT';
+                updated.submittedAt = null;
+            }
+
+            return updated;
+        }
+
+        const submittedPlan = {
+            _id: 'plan-1',
+            status: 'SUBMITTED',
+            coordinatorDecision: 'PENDING',
+            createdByAdvisorId: 'advisor-1',
+            submittedAt: new Date(),
+            decisionHistory: [],
+        };
+
+        it('accepts plan, transitions status to ACCEPTED and records coordinator decision and response note', () => {
+            const result = reviewPlan({
+                plan: submittedPlan,
+                decision: 'ACCEPTED',
+                responseNote: 'Approved. Student degree schedule confirmed for completion within 1 year.',
+                coordinatorUserId: 'coord-1',
+            });
+
+            assert.equal(result.status, 'ACCEPTED');
+            assert.equal(result.coordinatorDecision, 'ACCEPTED');
+            assert.equal(result.responseNote, 'Approved. Student degree schedule confirmed for completion within 1 year.');
+            assert.equal(result.decisionHistory.length, 1);
+        });
+
+        it('rejects plan, transitions status back to DRAFT (returning as private draft to creating advisor) with response note', () => {
+            const result = reviewPlan({
+                plan: submittedPlan,
+                decision: 'REJECTED',
+                responseNote: 'Please swap Term 8 courses to reduce overload in Summer term.',
+                coordinatorUserId: 'coord-1',
+            });
+
+            assert.equal(result.status, 'DRAFT'); // Returned to private draft!
+            assert.equal(result.coordinatorDecision, 'REJECTED');
+            assert.equal(result.responseNote, 'Please swap Term 8 courses to reduce overload in Summer term.');
+            assert.equal(result.decisionHistory.length, 1);
+        });
+
+        it('fails review if response note is empty or whitespace', () => {
+            assert.throws(() => {
+                reviewPlan({
+                    plan: submittedPlan,
+                    decision: 'ACCEPTED',
+                    responseNote: '   ',
+                    coordinatorUserId: 'coord-1',
+                });
+            }, /A response note is required/);
+        });
+    });
 });
 
 

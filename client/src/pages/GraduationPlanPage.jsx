@@ -787,6 +787,22 @@ export function GraduationPlanPage() {
                 </div>
             )}
 
+            {/* ── Coordinator Rejection / Correction Callout ── */}
+            {existingPlan?.coordinatorDecision === 'REJECTED' && existingPlan?.responseNote && (
+                <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-xs">
+                    <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                        <div className="font-bold text-sm text-amber-800 dark:text-amber-300">
+                            Plan Returned for Correction by Coordinator
+                        </div>
+                        <p className="italic font-medium">"{existingPlan.responseNote}"</p>
+                        <p className="text-[11px] text-muted-foreground pt-0.5">
+                            This plan was returned to you as an editable private draft. You can adjust the course term assignments and re-finalize once ready.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             {/* ── Feedback Message ── */}
             {feedback && (
                 <div

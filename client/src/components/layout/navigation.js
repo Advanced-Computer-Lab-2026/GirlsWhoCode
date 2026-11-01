@@ -103,6 +103,11 @@ export const navigationByRole = {
             icon: FileCheck2,
         },
         {
+            to: '/coordinator/graduation-plans',
+            label: 'Graduation Plans',
+            icon: GraduationCap,
+        },
+        {
             to: '/coordinator/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,

@@ -142,6 +142,12 @@ const CoordinatorExitExamsPage = lazy(() =>
     }))
 );
 
+const CoordinatorGraduationPlansPage = lazy(() =>
+    import('./pages/CoordinatorGraduationPlansPage.jsx').then((module) => ({
+        default: module.CoordinatorGraduationPlansPage,
+    }))
+);
+
 
 // Administrator pages
 const AdminAcademicTermsPage = lazy(() =>
@@ -457,6 +463,11 @@ export default function App() {
                                 <Route
                                     path="/coordinator/exit-exams"
                                     element={<CoordinatorExitExamsPage />}
+                                />
+
+                                <Route
+                                    path="/coordinator/graduation-plans"
+                                    element={<CoordinatorGraduationPlansPage />}
                                 />
                             </Route>
 

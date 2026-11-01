@@ -26,6 +26,11 @@ import { downloadTranscript } from '../controllers/transcriptPdfController.js';
 import { requireFeatureUser, requireFeatureActors } from '../middleware/requireFeatureUser.js';
 import { graduationPlanRouter } from './graduationPlanRoutes.js';
 import { exitExamRoutes } from './exitExamRoutes.js';
+import {
+    listSubmittedPlans,
+    getSubmittedPlan,
+    decidePlan,
+} from '../controllers/graduationPlanController.js';
 
 const router = Router();
 
@@ -35,6 +40,9 @@ router.get('/filter-options', requireAdvisingReader, validateRequest(directoryOp
 // Specific sub-resource routes must come before /:studentId to avoid shadowing
 router.use('/exit-exam-requests', exitExamRoutes);
 router.use('/:studentId/exit-exam-requests', exitExamRoutes);
+router.get('/graduation-plans/submitted', requireFeatureUser, requireFeatureActors('advisor', 'coordinator'), listSubmittedPlans);
+router.get('/graduation-plans/:planId', requireFeatureUser, requireFeatureActors('advisor', 'coordinator'), getSubmittedPlan);
+router.post('/graduation-plans/:planId/decision', requireFeatureUser, requireFeatureActors('coordinator'), decidePlan);
 router.use('/:studentId/graduation-plan', graduationPlanRouter);
 router.get('/:studentId/academic-history', validateRequest(academicHistorySchema), requireAcademicReader, getAcademicHistory);
 router.get('/:studentId/transcript/pdf', validateRequest(transcriptSchema), requireAcademicReader, downloadTranscript);

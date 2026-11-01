@@ -61,7 +61,13 @@ import { changeAdvisingDraftSlotGroupController } from '../controllers/advisingS
 import { removeDraftSlotGroupSchema } from '../validation/advisingSlotRemovalSchemas.js';
 import { removeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotRemovalController.js';
 
+import { validateAdvisingDraftController } from '../controllers/advisingDraftValidationController.js';
+
 const router = Router();
+
+// Requirement 79: read-only validation; GET intentionally does not mutate the draft.
+router.get('/:studentId/advising-draft-validation', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), validateRequest(getStudentScheduleSchema), validateAdvisingDraftController);
 
 router.get('/:studentId/draft-slot-assignments', requireFeatureUser,
   requireFeatureActors('advisor', 'coordinator'), validateRequest(draftSlotOptionsSchema), draftSlotAssignmentController('options'));

@@ -20,3 +20,6 @@ export const removeDraftSlotGroup = (studentId, termId, offeringId, body, { sign
   `/students/${encodeURIComponent(studentId)}/draft-slot-assignments/${encodeURIComponent(offeringId)}/group?${new URLSearchParams({ termId })}`, body, signal);
 export const previewOfferingDuplication = ({ sourceTermId, targetTermId, offeringIds }, { signal } = {}) => request('GET',
   `/course-offerings/duplication-preview?${new URLSearchParams({ sourceTermId, targetTermId, offeringIds: offeringIds.join(',') })}`, null, signal);
+
+export const validateDraftSchedule = (studentId, termId, { signal } = {}) => request('GET',
+  `/students/${encodeURIComponent(studentId)}/advising-draft-validation?${new URLSearchParams({ termId })}`, null, signal);

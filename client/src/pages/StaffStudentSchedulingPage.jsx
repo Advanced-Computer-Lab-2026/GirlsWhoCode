@@ -23,6 +23,7 @@ import { useAuth } from '../context/useAuth';
 import { EditableScheduleCalendar } from '../features/student-scheduling/EditableScheduleCalendar.jsx';
 import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
 import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersistencePanel.jsx';
+import { AdvisingDraftValidationPanel } from '../features/student-scheduling/AdvisingDraftValidationPanel.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
@@ -399,6 +400,14 @@ export function StaffStudentSchedulingPage() {
                                     key={`${studentId}:${selectedTermId}`}
                                     studentId={studentId}
                                     termId={selectedTermId}
+                                />
+                            )}
+                            {visibleSchedule.data.state === 'DRAFT' && (
+                                <AdvisingDraftValidationPanel
+                                    key={`${studentId}:${selectedTermId}:${retry}:${visibleSchedule.data.updatedAt ?? visibleSchedule.data.version ?? ''}`}
+                                    studentId={studentId}
+                                    termId={selectedTermId}
+                                    schedule={visibleSchedule.data}
                                 />
                             )}
                             <EditableScheduleCalendar

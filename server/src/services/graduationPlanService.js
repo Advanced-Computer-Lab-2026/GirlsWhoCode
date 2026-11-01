@@ -69,6 +69,18 @@ export function filterCoursesForStudentMajor({ courses = [], student }) {
             .map((r) => (r.courseId._id || r.courseId).toString())
     );
 
+    const failedCodes = new Set(
+        (student?.courseRecords || [])
+            .filter((r) => (r.status?.toLowerCase() === 'failed' || r.grade === 'F' || r.grade === 'FAIL') && r.courseId)
+            .map((r) => (r.courseId.courseCode || r.courseId).toString())
+    );
+
+    const failedIds = new Set(
+        (student?.courseRecords || [])
+            .filter((r) => (r.status?.toLowerCase() === 'failed' || r.grade === 'F' || r.grade === 'FAIL') && r.courseId)
+            .map((r) => (r.courseId._id || r.courseId).toString())
+    );
+
     const faculty = student?.faculty?.trim();
     const major = student?.major?.trim();
 
@@ -105,6 +117,7 @@ export function filterCoursesForStudentMajor({ courses = [], student }) {
                 name: c.name,
                 creditHours: c.creditHours,
                 courseType: c.courseType,
+                isFailed: failedCodes.has(c.courseCode) || failedIds.has(String(c._id)),
                 recommendedSemester: placement?.recommendedSemester ?? null,
                 offeringSeasons: c.offeringSeasons || [],
                 prerequisites: (c.prerequisites || []).map((p) => ({
@@ -390,12 +403,14 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
     const remainingCourses = await getRemainingCoursesForStudent(student);
     const upcomingTerms = await getUpcomingAcademicTerms(student);
 
-    const approvedExitExams = await ExitExamRequest.find({
+    const allExitExams = await ExitExamRequest.find({
         studentId: student._id,
-        status: 'APPROVED',
     })
         .populate('courseId', 'courseCode name creditHours')
+        .populate('respondedByUserId', 'fullName gucEmail')
         .lean();
+
+    const approvedExitExams = allExitExams.filter((e) => e.status === 'APPROVED');
 
     // Fetch existing plan
     const rawPlan = await GraduationPlan.findOne({ studentId: student._id })
@@ -454,6 +469,18 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
             name: e.courseId?.name || '',
             reason: e.reason,
             status: e.status,
+        })),
+        exitExamRequests: allExitExams.map((e) => ({
+            _id: String(e._id),
+            courseId: String(e.courseId?._id || e.courseId),
+            courseCode: e.courseId?.courseCode || '',
+            name: e.courseId?.name || '',
+            reason: e.reason,
+            status: e.status,
+            responseNote: e.responseNote || null,
+            respondedBy: e.respondedByUserId?.fullName || null,
+            submittedAt: e.submittedAt,
+            respondedAt: e.respondedAt || null,
         })),
         plan,
     };

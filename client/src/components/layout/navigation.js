@@ -5,6 +5,7 @@ import {
     CircleUserRound,
     ClipboardList,
     FileText,
+    FileCheck2,
     GraduationCap,
     LayoutList,
     UserRoundCog,
@@ -95,6 +96,11 @@ export const navigationByRole = {
             to: '/coordinator/standard-schedule-templates',
             label: 'Standard Schedule Templates',
             icon: CalendarDays,
+        },
+        {
+            to: '/coordinator/exit-exams',
+            label: 'Exit Exams',
+            icon: FileCheck2,
         },
         {
             to: '/coordinator/bachelor-project',

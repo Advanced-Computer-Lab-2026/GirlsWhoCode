@@ -17,6 +17,8 @@ import {
     BookOpen,
     Calendar,
     LayoutList,
+    Clock,
+    FileCheck2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -27,6 +29,7 @@ import {
     saveGraduationPlan,
     deleteGraduationPlan,
 } from '../api/graduationPlan.js';
+import { requestExitExam } from '../api/exitExam.js';
 
 export function GraduationPlanPage() {
     const { studentId } = useParams();
@@ -107,6 +110,56 @@ export function GraduationPlanPage() {
         () => new Map(approvedExitExams.map((e) => [String(e.courseId), e])),
         [approvedExitExams]
     );
+
+    const exitExamRequests = context?.exitExamRequests || [];
+    const exitExamRequestByCourseId = useMemo(
+        () => new Map(exitExamRequests.map((r) => [String(r.courseId), r])),
+        [exitExamRequests]
+    );
+
+    const [exitExamModalCourse, setExitExamModalCourse] = useState(null);
+    const [exitExamReason, setExitExamReason] = useState('');
+    const [exitExamSubmitting, setExitExamSubmitting] = useState(false);
+    const [exitExamError, setExitExamError] = useState(null);
+
+    const handleOpenExitExamModal = (course) => {
+        setExitExamModalCourse(course);
+        setExitExamReason('');
+        setExitExamError(null);
+    };
+
+    const handleSubmitExitExam = async () => {
+        if (!exitExamModalCourse) return;
+        if (!exitExamReason.trim()) {
+            setExitExamError('A justification reason is required.');
+            return;
+        }
+
+        try {
+            setExitExamSubmitting(true);
+            setExitExamError(null);
+            const res = await requestExitExam(studentId, {
+                courseId: exitExamModalCourse._id,
+                reason: exitExamReason.trim(),
+            });
+
+            // Update local context
+            setContext((prev) => ({
+                ...prev,
+                exitExamRequests: [res.data, ...(prev?.exitExamRequests || [])],
+            }));
+
+            setFeedback({
+                type: 'success',
+                message: `Exit-exam request for ${exitExamModalCourse.courseCode} submitted and is awaiting Coordinator review.`,
+            });
+            setExitExamModalCourse(null);
+        } catch (err) {
+            setExitExamError(err.response?.data?.error?.message || 'Failed to submit exit-exam request.');
+        } finally {
+            setExitExamSubmitting(false);
+        }
+    };
 
     const isSubmitted = existingPlan?.status && existingPlan.status !== 'DRAFT';
 
@@ -908,8 +961,58 @@ export function GraduationPlanPage() {
                                                     <td className="py-2.5 pr-3 font-mono font-bold text-primary">
                                                         {course.courseCode}
                                                     </td>
-                                                    <td className="py-2.5 pr-4 font-medium text-foreground">
-                                                        {course.name}
+                                                    <td className="py-2.5 pr-4">
+                                                        <div className="font-medium text-foreground">{course.name}</div>
+                                                        {course.isFailed && (
+                                                            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                                                                <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30 bg-destructive/5 py-0 px-1">
+                                                                    Failed Course
+                                                                </Badge>
+                                                                {exitExamRequestByCourseId.has(String(course._id)) ? (
+                                                                    (() => {
+                                                                        const req = exitExamRequestByCourseId.get(String(course._id));
+                                                                        if (req.status === 'APPROVED') {
+                                                                            return (
+                                                                                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                                    <CheckCircle2 className="size-2.5" />
+                                                                                    Exit Exam Approved
+                                                                                </Badge>
+                                                                            );
+                                                                        }
+                                                                        if (req.status === 'REJECTED') {
+                                                                            return (
+                                                                                <Badge
+                                                                                    className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 text-[10px] py-0 px-1 gap-1 cursor-help"
+                                                                                    title={req.responseNote ? `Coordinator Note: ${req.responseNote}` : 'Rejected by Coordinator'}
+                                                                                >
+                                                                                    <AlertTriangle className="size-2.5" />
+                                                                                    Exit Exam Rejected
+                                                                                </Badge>
+                                                                            );
+                                                                        }
+                                                                        return (
+                                                                            <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                                <Clock className="size-2.5" />
+                                                                                Exit Exam Requested (Pending)
+                                                                            </Badge>
+                                                                        );
+                                                                    })()
+                                                                ) : (
+                                                                    !isSubmitted && (
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="outline"
+                                                                            size="xs"
+                                                                            onClick={() => handleOpenExitExamModal(course)}
+                                                                            className="h-5 text-[10px] px-1.5 gap-1 border-primary/30 text-primary hover:bg-primary/5"
+                                                                        >
+                                                                            <FileCheck2 className="size-2.5" />
+                                                                            Request Exit Exam
+                                                                        </Button>
+                                                                    )
+                                                                )}
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="py-2.5 pr-3 text-center font-mono text-muted-foreground font-semibold">
                                                         {course.creditHours}
@@ -974,6 +1077,65 @@ export function GraduationPlanPage() {
                         </div>
                     </Card>
                 </div>
+
+                {/* Exit Exam Request Dialog Modal (Req 108) */}
+                {exitExamModalCourse && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+                        <Card className="w-full max-w-lg p-6 space-y-4 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+                            <div className="space-y-1 border-b pb-3">
+                                <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                                    <FileCheck2 className="size-5 text-primary" />
+                                    Request Exit Exam
+                                </h3>
+                                <p className="text-xs text-muted-foreground">
+                                    For failed course: <strong className="text-foreground">{exitExamModalCourse.courseCode} — {exitExamModalCourse.name}</strong> ({exitExamModalCourse.creditHours} Cr.)
+                                </p>
+                            </div>
+
+                            {exitExamError && (
+                                <div className="rounded-md bg-destructive/10 border border-destructive/30 p-3 text-xs text-destructive">
+                                    {exitExamError}
+                                </div>
+                            )}
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                                    <span>Explanatory Reason / Justification (Required)</span>
+                                    <span className="text-[11px] text-muted-foreground font-normal">Why it cannot be placed before graduation</span>
+                                </label>
+                                <textarea
+                                    rows={4}
+                                    value={exitExamReason}
+                                    onChange={(e) => setExitExamReason(e.target.value)}
+                                    placeholder="Explain why this failed course cannot be placed in the next Winter, Spring or Summer term (e.g., course not offered in upcoming sessions or no valid term placement remaining)..."
+                                    className="w-full rounded-md border border-input bg-background p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setExitExamModalCourse(null)}
+                                    disabled={exitExamSubmitting}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={exitExamSubmitting || !exitExamReason.trim()}
+                                    onClick={handleSubmitExitExam}
+                                    className="gap-1.5"
+                                >
+                                    {exitExamSubmitting && <RefreshCw className="size-3.5 animate-spin" />}
+                                    Submit Request to Coordinator
+                                </Button>
+                            </div>
+                        </Card>
+                    </div>
+                )}
         </main>
     );
 }

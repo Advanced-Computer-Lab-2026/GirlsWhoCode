@@ -1,3 +1,4 @@
+
 import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
 import mongoose from "mongoose";
 import { Schedule } from "../models/Schedule.js";
@@ -406,6 +407,9 @@ export async function getStudentScheduleView({
       scheduleType: schedule.scheduleType,
       state: schedule.state,
       version: schedule.version,
+      updatedAt: schedule.updatedAt
+        ? new Date(schedule.updatedAt).toISOString()
+        : null,
       daysOff: [1, 2, 3, 4, 5, 6, 7].filter(
         (day) => !scheduledDays.has(day),
       ),

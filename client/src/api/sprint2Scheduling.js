@@ -16,5 +16,7 @@ export const assignDraftSlots = (studentId, termId, offeringId, body, { signal }
   `/students/${encodeURIComponent(studentId)}/draft-slot-assignments/${encodeURIComponent(offeringId)}?${new URLSearchParams({ termId })}`, body, signal);
 export const changeDraftSlotGroup = (studentId, termId, offeringId, body, { signal } = {}) => request('PATCH',
   `/students/${encodeURIComponent(studentId)}/draft-slot-assignments/${encodeURIComponent(offeringId)}/change-group?${new URLSearchParams({ termId })}`, body, signal);
+export const removeDraftSlotGroup = (studentId, termId, offeringId, body, { signal } = {}) => request('DELETE',
+  `/students/${encodeURIComponent(studentId)}/draft-slot-assignments/${encodeURIComponent(offeringId)}/group?${new URLSearchParams({ termId })}`, body, signal);
 export const previewOfferingDuplication = ({ sourceTermId, targetTermId, offeringIds }, { signal } = {}) => request('GET',
   `/course-offerings/duplication-preview?${new URLSearchParams({ sourceTermId, targetTermId, offeringIds: offeringIds.join(',') })}`, null, signal);

@@ -58,6 +58,9 @@ import { getAdvisingEligibleCoursesController } from "../controllers/advisingEli
 import { changeDraftSlotGroupSchema } from '../validation/advisingSlotChangeSchemas.js';
 import { changeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotChangeController.js';
 
+import { removeDraftSlotGroupSchema } from '../validation/advisingSlotRemovalSchemas.js';
+import { removeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotRemovalController.js';
+
 const router = Router();
 
 router.get('/:studentId/draft-slot-assignments', requireFeatureUser,
@@ -70,6 +73,11 @@ router.post('/:studentId/draft-slot-assignments/:offeringId', requireFeatureUser
 router.patch('/:studentId/draft-slot-assignments/:offeringId/change-group', requireFeatureUser,
   requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
   validateRequest(changeDraftSlotGroupSchema), changeAdvisingDraftSlotGroupController);
+
+// Requirement 78: remove one assigned component group while preserving the course.
+router.delete('/:studentId/draft-slot-assignments/:offeringId/group', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(removeDraftSlotGroupSchema), removeAdvisingDraftSlotGroupController);
 
 // Requirements 32 and 33 grant students access to their own registrations only.
 function requireOwnRegisteredCourses(req, res, next) {

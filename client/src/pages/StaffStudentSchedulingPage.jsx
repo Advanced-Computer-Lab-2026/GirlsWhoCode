@@ -20,7 +20,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
 import { useAuth } from '../context/useAuth';
-import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { EditableScheduleCalendar } from '../features/student-scheduling/EditableScheduleCalendar.jsx';
 import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
 import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersistencePanel.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
@@ -88,6 +88,7 @@ export function StaffStudentSchedulingPage() {
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('schedule');
     const [assignmentNotice, setAssignmentNotice] = useState(null);
+    const [slotRemovalNotice, setSlotRemovalNotice] = useState(null);
     const [courseAddNotice, setCourseAddNotice] = useState(null);
     const [courseRemoveNotice, setCourseRemoveNotice] = useState(null);
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
@@ -255,6 +256,7 @@ export function StaffStudentSchedulingPage() {
 
             {/* Navigation Tabs */}
             {assignmentNotice === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">Slots assigned successfully. The weekly schedule has been refreshed.</OfferingFeedback>}
+            {slotRemovalNotice?.key === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">{slotRemovalNotice.message}</OfferingFeedback>}
             {courseAddNotice?.key === `${studentId}:${selectedTermId}` && (
                 <div className="flex items-start gap-2">
                     <div className="flex-1"><OfferingFeedback kind="success">{courseAddNotice.courseLabel} was added to the draft successfully. Assign its slots separately.</OfferingFeedback></div>
@@ -394,12 +396,21 @@ export function StaffStudentSchedulingPage() {
                         <>
                             {visibleSchedule.data.state === 'DRAFT' && (
                                 <DraftPersistencePanel
-    key={`${studentId}:${selectedTermId}`}
-    studentId={studentId}
-    termId={selectedTermId}
-/>
+                                    key={`${studentId}:${selectedTermId}`}
+                                    studentId={studentId}
+                                    termId={selectedTermId}
+                                />
                             )}
-                            <ScheduleCalendar schedule={visibleSchedule.data} />
+                            <EditableScheduleCalendar
+                                schedule={visibleSchedule.data}
+                                studentId={studentId}
+                                termId={selectedTermId}
+                                actor={actor}
+                                onRemoved={(message) => {
+                                    setSlotRemovalNotice({ key: `${studentId}:${selectedTermId}`, message });
+                                    setRetry(value => value + 1);
+                                }}
+                            />
                             <DraftCoursesPanel schedule={visibleSchedule.data} studentId={studentId} termId={selectedTermId} actor={actor}
                                 onRemoved={(courseLabel) => { setCourseRemoveNotice({ key: `${studentId}:${selectedTermId}`, courseLabel }); setRetry(value => value + 1); }} />
                         </>

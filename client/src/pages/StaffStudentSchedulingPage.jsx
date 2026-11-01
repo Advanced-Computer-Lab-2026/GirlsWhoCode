@@ -22,6 +22,7 @@ import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule
 import { useAuth } from '../context/useAuth';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
+import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersistencePanel.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
@@ -391,6 +392,13 @@ export function StaffStudentSchedulingPage() {
                     )}
                     {visibleSchedule.status === 'success' && visibleSchedule.data && (
                         <>
+                            {visibleSchedule.data.state === 'DRAFT' && (
+                                <DraftPersistencePanel
+    key={`${studentId}:${selectedTermId}`}
+    studentId={studentId}
+    termId={selectedTermId}
+/>
+                            )}
                             <ScheduleCalendar schedule={visibleSchedule.data} />
                             <DraftCoursesPanel schedule={visibleSchedule.data} studentId={studentId} termId={selectedTermId} actor={actor}
                                 onRemoved={(courseLabel) => { setCourseRemoveNotice({ key: `${studentId}:${selectedTermId}`, courseLabel }); setRetry(value => value + 1); }} />

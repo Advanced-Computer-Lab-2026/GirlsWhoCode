@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { useAuth } from '../context/useAuth';
 import {
     getSubmittedGraduationPlans,
     decideSubmittedGraduationPlan,
@@ -26,6 +27,8 @@ import {
 
 export function CoordinatorGraduationPlansPage() {
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const isCoordinator = user?.role === 'COORDINATOR';
 
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
@@ -157,7 +160,7 @@ export function CoordinatorGraduationPlansPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate('/coordinator/students')}
+                    onClick={() => navigate(isCoordinator ? '/coordinator/students' : '/advisor/students')}
                     className="gap-1.5"
                 >
                     <ArrowLeft className="size-4" />
@@ -173,7 +176,9 @@ export function CoordinatorGraduationPlansPage() {
                         Submitted Graduation Plans
                     </h1>
                     <p className="text-sm text-muted-foreground mt-0.5">
-                        Review finalized graduation plans submitted by advisors, verify degree completion within one year, and accept or return for correction.
+                        {isCoordinator
+                            ? 'Review finalized graduation plans submitted by advisors, verify degree completion within one year, and accept or return for correction.'
+                            : 'Track finalized graduation plans you submitted for your advising students, monitor coordinator decisions, and review feedback.'}
                     </p>
                 </div>
 
@@ -264,7 +269,11 @@ export function CoordinatorGraduationPlansPage() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <input
                         type="text"
-                        placeholder="Search submitted plans by student ID (e.g. 64-10008), student name, advisor name, or advisor email..."
+                        placeholder={
+                            isCoordinator
+                                ? 'Search submitted plans by student ID (e.g. 64-10008), student name, advisor name, or advisor email...'
+                                : 'Search your submitted plans by student ID (e.g. 64-10008) or student name...'
+                        }
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="w-full rounded-md border border-input bg-background pl-9 pr-4 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -306,7 +315,9 @@ export function CoordinatorGraduationPlansPage() {
                     <p className="text-sm text-muted-foreground max-w-md mx-auto">
                         {searchTerm || statusFilter !== 'ALL'
                             ? 'No plans match your current search or status filter.'
-                            : 'There are currently no graduation plans awaiting coordinator review.'}
+                            : isCoordinator
+                            ? 'There are currently no graduation plans awaiting coordinator review.'
+                            : 'You have not submitted any graduation plans for your advising students yet.'}
                     </p>
                 </Card>
             ) : (
@@ -410,7 +421,7 @@ export function CoordinatorGraduationPlansPage() {
                                     className="gap-1.5"
                                 >
                                     <Eye className="size-4" />
-                                    {plan.status === 'SUBMITTED' ? 'Review & Decide' : 'View Plan Details'}
+                                    {isCoordinator && plan.status === 'SUBMITTED' ? 'Review & Decide' : 'View Plan Details'}
                                 </Button>
                             </div>
                         </Card>
@@ -427,7 +438,7 @@ export function CoordinatorGraduationPlansPage() {
                             <div className="space-y-1">
                                 <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                                     <GraduationCap className="size-5 text-primary" />
-                                    Review Graduation Plan
+                                    {isCoordinator ? 'Review Graduation Plan' : 'Submitted Graduation Plan Details'}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
                                     Student: <strong>{selectedPlan.student?.fullName}</strong> ({selectedPlan.student?.studentNumber}) · Major: <strong>{selectedPlan.student?.major}</strong>
@@ -499,8 +510,8 @@ export function CoordinatorGraduationPlansPage() {
                                 </div>
                             </div>
 
-                            {/* Decision Form (for pending plans) */}
-                            {selectedPlan.status === 'SUBMITTED' && (
+                            {/* Decision Form (for coordinators reviewing pending plans) */}
+                            {isCoordinator && selectedPlan.status === 'SUBMITTED' && (
                                 <div className="space-y-3 pt-3 border-t">
                                     <label className="text-xs font-semibold text-foreground block">
                                         Coordinator Review Decision
@@ -561,7 +572,7 @@ export function CoordinatorGraduationPlansPage() {
                                 Close
                             </Button>
 
-                            {selectedPlan.status === 'SUBMITTED' && decisionAction && (
+                            {isCoordinator && selectedPlan.status === 'SUBMITTED' && decisionAction && (
                                 <Button
                                     type="button"
                                     size="sm"

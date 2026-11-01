@@ -368,6 +368,11 @@ export default function App() {
                                     path="/advisor/students/:studentId/graduation-plan"
                                     element={<GraduationPlanPage />}
                                 />
+
+                                <Route
+                                    path="/advisor/graduation-plans"
+                                    element={<CoordinatorGraduationPlansPage />}
+                                />
                             </Route>
 
                             

@@ -67,7 +67,11 @@ export const navigationByRole = {
             label: 'Advising Students',
             icon: Users,
         },
-
+        {
+            to: '/advisor/graduation-plans',
+            label: 'Graduation Plans',
+            icon: GraduationCap,
+        },
         {
             to: '/advisor/bachelor-project',
             label: 'Bachelor Project',

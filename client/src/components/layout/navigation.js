@@ -115,7 +115,14 @@ export const navigationByRole = {
             to: '/coordinator/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,
-        }
+        },
+        
+{
+  to: "/coordinator/mandatory-course-removals",
+  label: "Course Removal Requests",
+  icon: BookOpen,
+},
+
     ],
 
     ADMINISTRATOR: [

@@ -14,6 +14,9 @@ import { CourseOffering } from './models/CourseOffering.js';
 import { createAuthenticatedCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { createCourseOfferingsService } from './services/courseOfferingsService.js';
 import pendingWorkRoutes from "./routes/pendingWorkRoutes.js";
+
+import mandatoryCourseRemovalRoutes from "./routes/mandatoryCourseRemovalRoutes.js";
+
 import scheduleActivityHistoryRoutes from "./routes/scheduleActivityHistoryRoutes.js";
 import dns from "node:dns";
 
@@ -128,6 +131,12 @@ app.use(
 
 app.use('/api/wallets', walletRouter);
 app.use("/api/coordinator/pending-work", pendingWorkRoutes);
+
+app.use(
+  "/api/coordinator/mandatory-course-removals",
+  mandatoryCourseRemovalRoutes
+);
+
 app.use("/api/schedule-activity-history", scheduleActivityHistoryRoutes);
 app.use(errorHandler);
 

@@ -144,6 +144,11 @@ const CoordinatorPendingWorkPage = lazy(() =>
 );
 
 
+const CoordinatorMandatoryRemovalRequestsPage = lazy(() =>
+  import("./pages/CoordinatorMandatoryRemovalRequestsPage.jsx")
+);
+
+
 // Administrator pages
 const AdminAcademicTermsPage = lazy(() =>
     import('./pages/AdminAcademicTermsPage.jsx').then((module) => ({
@@ -415,6 +420,25 @@ export default function App() {
                                     path="/coordinator/pending-work"
                                     element={<CoordinatorPendingWorkPage />}
                                 />
+
+                                
+<Route
+  path="/coordinator/mandatory-course-removals"
+  element={<CoordinatorMandatoryRemovalRequestsPage />}
+/>
+
+<Route
+                                    path="/coordinator/bachelor-project"
+                                    element={
+                                        <StaffBachelorProjectSelectionPage />
+                                    }
+                                />
+
+                                <Route
+                                    path="/coordinator/students/:studentId/bachelor-project"
+                                    element={<StaffBachelorProjectPage />}
+                                />
+
 
                                 <Route
                                     path="/coordinator/schedule-activity-history"

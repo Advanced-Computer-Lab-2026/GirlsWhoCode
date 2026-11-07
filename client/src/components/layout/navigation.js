@@ -33,6 +33,7 @@ export const navigationByRole = {
 ],
 
     ADVISING_STUDENT: [
+        { to: '/student/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/student/academic-records',
             label: 'Academic Records',
@@ -66,6 +67,7 @@ export const navigationByRole = {
     ],
 
     ADVISOR: [
+        { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/advisor/students',
             label: 'Advising Students',
@@ -80,6 +82,7 @@ export const navigationByRole = {
     ],
 
     COORDINATOR: [
+        { to: '/coordinator/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/coordinator/students',
             label: 'Students',

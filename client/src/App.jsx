@@ -1,5 +1,8 @@
 
 import { lazy, Suspense } from 'react';
+const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
+const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
+const ExtraHoursCreatePage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursCreatePage })));
 
 import {
     BrowserRouter,
@@ -254,6 +257,10 @@ export default function App() {
 
 
                             {/* Normal and Advising Student routes */}
+                            <Route element={<RoleGuard roles={['ADVISING_STUDENT']} />}>
+                                <Route path="/student/extra-hours" element={<ExtraHoursListPage role="student" />} />
+                                <Route path="/student/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="student" />} />
+                            </Route>
                             <Route
                                 element={
                                     <RoleGuard
@@ -331,6 +338,9 @@ export default function App() {
                                     path="/advisor/students"
                                     element={<AdvisingDirectoryPage />}
                                 />
+                                <Route path="/advisor/extra-hours" element={<ExtraHoursListPage role="advisor" />} />
+                                <Route path="/advisor/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="advisor" />} />
+                                <Route path="/advisor/students/:studentId/extra-hours/new" element={<ExtraHoursCreatePage />} />
 
                                 <Route
                                     path="/advisor/bachelor-project"
@@ -386,6 +396,11 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route
+                                    path="/coordinator/extra-hours"
+                                    element={<ExtraHoursListPage role="coordinator" />}
+                                />
+                                <Route path="/coordinator/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="coordinator" />} />
                                 <Route
                                     path="/coordinator/advisors"
                                     element={

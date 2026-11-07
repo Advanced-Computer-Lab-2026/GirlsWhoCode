@@ -46,6 +46,7 @@ const NotificationsPage = lazy(() =>
 
 
 // Student pages
+const ExtraHoursPaymentChoicePage = lazy(() => import('./pages/ExtraHoursPaymentChoicePage.jsx'));
 const StudentSchedulePage = lazy(() =>
     import('./pages/StudentSchedulePage.jsx')
 );
@@ -310,6 +311,11 @@ export default function App() {
                                 <Route
                                     path="/student/scheduling-preferences"
                                     element={<StudentPreferencesPage />}
+                                />
+
+                                <Route
+                                    path="/student/extra-hours/:requestId/payment-choice"
+                                    element={<ExtraHoursPaymentChoicePage />}
                                 />
 
                                 <Route

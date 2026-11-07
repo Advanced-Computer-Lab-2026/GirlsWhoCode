@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { displayAdvisor, displayBlockingStep, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { useAuth } from '../../context/useAuth';
 
 export function AdvisingStudentSummary({
     student,
@@ -13,6 +14,7 @@ export function AdvisingStudentSummary({
     error = false,
     onRetry,
 }) {
+    const { user } = useAuth();
     return (
         <section className="space-y-6" aria-label="Advising-student details">
             <div>
@@ -217,6 +219,7 @@ export function AdvisingStudentSummary({
                         </Card>
                     </div>
 
+                    {user?.role === 'ADVISOR' && <Link className="inline-flex items-center gap-2 text-sm font-medium text-primary underline" to={`/advisor/students/${encodeURIComponent(student.id)}/extra-hours/new`}>Request extra hours <ArrowRight className="size-4" /></Link>}
                     {/* ── Student Actions: Academic Records, Schedule Review, Mandatory Courses & Graduation Plan ── */}
                     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                         <Card className="border-primary/20 bg-primary/5 p-5 space-y-3 flex flex-col justify-between">

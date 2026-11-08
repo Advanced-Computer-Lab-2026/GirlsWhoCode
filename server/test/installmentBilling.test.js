@@ -66,6 +66,7 @@ function fixture({ rows = [row()], failLedger = false } = {}) {
     }); tail = result.catch(() => {}); return result;
   };
   return { billing, service: createExtraHoursDeferralService({ billing, runTransaction, now: () => at }), state: () => structuredClone(state),
+    corruptLedger(amount) { state.ledger[0].amount = amount; },
     readService: () => createExtraHoursDeferralEligibilityService({ billing,
       requests: { findOne: () => ({ select: () => ({ lean: async () => structuredClone(state.request) }) }) },
       financialRecords: { findOne: () => ({ select: () => ({ lean: async () => structuredClone(state.ledger[0] || null) }) }), countDocuments: async () => state.ledger.length },
@@ -130,5 +131,12 @@ test('schema validation rejects missing authoritative dates and invalid charge a
     const charge = new InstallmentDeferredCharge({ studentId, installmentId: id(5), extraHoursRequestId: requestId,
       postingKey: `extra-hours:${requestId}`, amountPiasters, currency: 'EGP', status: 'OUTSTANDING' });
     await assert.rejects(charge.validate());
+  }
+});
+test('read-back cannot verify a sub-piaster or nonnumeric ledger amount by rounding', async () => {
+  const app = fixture(); await app.service.confirm({ requestId, actor });
+  for (const amount of [600.254, '600.25', NaN]) {
+    app.corruptLedger(amount);
+    assert.equal((await app.readService().get({ requestId, studentId })).postingVerified, false);
   }
 });

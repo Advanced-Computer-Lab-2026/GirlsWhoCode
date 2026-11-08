@@ -53,6 +53,9 @@ export function createExtraHoursDeferralEligibilityService({ requests = ExtraHou
         if (operations === 1 && charge && charge.reference === existing.deferredChargeReference
             && charge.installmentReference === existing.installmentReference && existing.settlementOption === 'NEXT_UNIVERSITY_INSTALLMENT'
             && charge.currency === 'EGP' && charge.outstanding && charge.amountPiasters === data.approvedAmountPiasters
+            && Number.isFinite(existing.amount) && existing.amount > 0
+            && Number.isSafeInteger(charge.amountPiasters)
+            && Math.abs(existing.amount * 100 - charge.amountPiasters) <= 1e-6
             && Math.round(existing.amount * 100) === charge.amountPiasters
             && charge.dueAt instanceof Date && existing.installmentDueDate instanceof Date
             && charge.dueAt.getTime() === existing.installmentDueDate.getTime()) {

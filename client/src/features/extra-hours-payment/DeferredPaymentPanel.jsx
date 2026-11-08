@@ -2,7 +2,7 @@ const formatAmount = value => new Intl.NumberFormat('en', { maximumFractionDigit
 
 // Presentational preview. The caller is responsible for supplying authoritative
 // installment values; absent values are never generated from a date or term.
-export default function DeferredPaymentPanel({ eligibility = null, installmentReference = null, installmentDueDate = null }) {
+export default function DeferredPaymentPanel({ eligibility = null, installmentReference = null, installmentDueDate = null, showAction = true }) {
   const amount = eligibility?.approvedAmount;
   const hasAmount = Number.isFinite(amount) && amount > 0;
   const currency = typeof eligibility?.currency === 'string' && /^[A-Z]{3}$/.test(eligibility.currency)
@@ -35,7 +35,7 @@ export default function DeferredPaymentPanel({ eligibility = null, installmentRe
       {eligibility?.blockingReasons?.length > 0 && <ul className="list-disc space-y-1 pl-5">
         {eligibility.blockingReasons.map(({ code, message }) => <li key={code}>{message}</li>)}
       </ul>}
-      <button type="button" disabled className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">Confirm deferral (unavailable)</button>
+      {showAction && <button type="button" disabled className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">Confirm deferral (unavailable)</button>}
     </section>
   );
 }

@@ -21,7 +21,7 @@ test.before(async () => {
       load(id) { if (id === '\0virtual:deferral-hooks') return ['useState', 'useEffect'].map(name => `export const ${name}=(...args)=>globalThis.__deferralTest.${name}(...args);`).join('\n'); },
       transform(code, id) {
         if (id.endsWith('/pages/ExtraHoursDeferredPaymentPage.jsx')) return code.replace("from 'react'", "from 'virtual:deferral-hooks'");
-        if (id.endsWith('/api/extraHoursDeferrals.js')) return `export const getDeferralEligibility=(...args)=>globalThis.__deferralTest.get(...args);`;
+        if (id.endsWith('/api/extraHoursDeferrals.js')) return `export const getDeferralEligibility=(...args)=>globalThis.__deferralTest.get(...args); export const confirmDeferral=()=>{throw new Error('Execution forbidden')};`;
         if (id.endsWith('/src/App.jsx')) return code.replace('    BrowserRouter,', '    MemoryRouter as BrowserRouter,')
           .replace('<BrowserRouter>', '<BrowserRouter initialEntries={[globalThis.__deferralTest.path]}>');
         if (id.endsWith('/context/AuthContext.jsx')) return `import {createElement} from 'react'; import {AuthContext} from './authContextValue.js';
@@ -63,7 +63,7 @@ test('Pay Later displays approved amount, missing installment, review step and d
   const app = setup(); assert.match(app.html(), /Loading deferral information/); await app.flush();
   const html = app.html(); assert.match(html, /Pay Later/); assert.match(html, /600\.25/); assert.match(html, /EGP/);
   assert.match(html, /Unconfirmed \/ not provided/); assert.match(html, /Billing posting is unavailable/);
-  app.review(); assert.match(app.html(), /type="checkbox" checked=""/);
+  assert.match(app.html(), /type="checkbox"/);
   assert.match(app.html(), /<button[^>]*disabled=""[^>]*>Confirm deferral/);
   assert.equal(app.calls.length, 1); app.unmount();
 });

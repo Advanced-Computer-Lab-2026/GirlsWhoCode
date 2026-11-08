@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getDeferralEligibility } from '../api/extraHoursDeferrals.js';
 import DeferredPaymentPanel from '../features/extra-hours-payment/DeferredPaymentPanel.jsx';
+import DeferralConfirmationForm from '../features/extra-hours-payment/DeferralConfirmationForm.jsx';
 
 export default function ExtraHoursDeferredPaymentPage() {
   const { requestId } = useParams();
@@ -20,7 +21,6 @@ const statusMessages = {
 export function DeferredPaymentReview({ requestId }) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
-  const [reviewed, setReviewed] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     getDeferralEligibility(requestId, { signal: controller.signal }).then(data => {
@@ -42,11 +42,10 @@ export function DeferredPaymentReview({ requestId }) {
           <p>Confirmed payment timing: {data?.paymentChoice === 'PAY_LATER' ? 'Pay Later' : data?.paymentChoice === 'PAY_NOW' ? 'Pay Now' : 'Not confirmed'}</p>
           <p role="status">{statusMessages[data?.settlementStatus] || 'This request is not available for deferral.'}</p>
           {data?.status === 'BLOCKED' && data.paymentChoice === 'PAY_LATER' ? <>
-            <DeferredPaymentPanel eligibility={data} installmentReference={data.installmentReference} installmentDueDate={data.installmentDueDate} />
-            <label className="flex items-start gap-2"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />
-              I understand this amount would remain due with my next installment. Reviewing this does not record a charge.</label>
+            <DeferredPaymentPanel showAction={false} eligibility={data} installmentReference={data.installmentReference} installmentDueDate={data.installmentDueDate} />
+            <DeferralConfirmationForm key={`${requestId}:${attempt}`} requestId={requestId} executionEnabled={false} />
           </> : <p>This request cannot be submitted for a new deferral.</p>}
         </>}
-    <button type="button" disabled={loading} onClick={() => { setReviewed(false); setAttempt(value => value + 1); }}>Refresh deferral information</button>
+    <button type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Refresh deferral information</button>
   </section>;
 }

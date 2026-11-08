@@ -14,6 +14,7 @@ import {
   completeSwapRequest,
   getEligibleSwapRequests,
   getMySwapRequests,
+  withdrawSwapRequest,
 } from '../api/studentFeatures.js';
 
 function messageFrom(error, fallback) {
@@ -60,6 +61,7 @@ export default function StudentSwapRequestsPage() {
     error: termsError,
   } = useAcademicTerms();
 
+  const [withdrawingRequestId, setWithdrawingRequestId] = useState('');
   const [termId, setTermId] = useState('');
   const [retry, setRetry] = useState(0);
 
@@ -231,6 +233,22 @@ export default function StudentSwapRequestsPage() {
       );
     } finally {
       setCompletingRequestId('');
+    }
+  }
+
+  async function handleWithdrawSwap(requestId) {
+    if (withdrawingRequestId || !window.confirm('Withdraw this whole-schedule swap request?')) return;
+    setCompletionMessage('');
+    setCompletionError('');
+    setWithdrawingRequestId(requestId);
+    try {
+      await withdrawSwapRequest(requestId);
+      setCompletionMessage('Whole-schedule swap request withdrawn.');
+    } catch (error) {
+      setCompletionError(messageFrom(error, 'The swap request could not be withdrawn.'));
+    } finally {
+      setRetry((value) => value + 1);
+      setWithdrawingRequestId('');
     }
   }
 
@@ -700,6 +718,13 @@ export default function StudentSwapRequestsPage() {
                       request.completedAt,
                     )}
                   </p>
+                )}
+
+                {request.status === 'OPEN' && (
+                  <Button type="button" variant="outline" disabled={Boolean(withdrawingRequestId)}
+                    onClick={() => handleWithdrawSwap(request.id)}>
+                    {withdrawingRequestId === request.id ? 'Withdrawing…' : 'Withdraw request'}
+                  </Button>
                 )}
 
                 {request.withdrawnAt && (

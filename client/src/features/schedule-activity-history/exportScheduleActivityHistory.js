@@ -22,7 +22,9 @@ export function scheduleActivityHistoryCsv(entries) {
     entry.staffName,
     entry.staffEmail,
     entry.staffRole?.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
-    entry.occurredAt ? cairoTime.format(new Date(entry.occurredAt)) : '',
+        Number.isFinite(Date.parse(entry.occurredAt))
+      ? cairoTime.format(new Date(entry.occurredAt))
+      : '',
     entry.action === 'REOPENED' ? entry.reopeningReason : '',
   ]);
   return '\uFEFF' + [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';

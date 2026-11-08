@@ -69,6 +69,9 @@ export function ExtraHoursDetails({ role }) {
     </Button>
   )}
 
+      {role === 'student' && request.requestStatus === 'submitted' && request.coordinatorDecision === 'approved'
+        && request.settlementStatus === 'payment_pending' && <Button render={<Link to={`/student/extra-hours/${request.id}/payment-choice`} />}>Review confirmed payment choice</Button>}
+
       {role === 'coordinator' && request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted' && request.settlementStatus === 'not_started' && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
     </>}
   </section>;

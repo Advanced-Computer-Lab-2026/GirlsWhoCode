@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPaymentChoice, confirmPaymentChoice } from '../api/extraHoursPayments.js';
+import ImmediatePaymentEligibility from '../features/extra-hours-payment/ImmediatePaymentEligibility.jsx';
 
 const labels = { PAY_NOW: 'Pay Now', PAY_LATER: 'Pay Later' };
 
@@ -82,6 +83,8 @@ export function PaymentChoiceForm({ requestId }) {
           <p className="text-sm text-muted-foreground">Select an option, then confirm. Once confirmed, this choice cannot be changed here.</p>
           <button type="submit" disabled={!choice || saving} className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">{saving ? 'Confirming…' : 'Confirm choice'}</button>
         </form>}
+        {request.paymentChoice === 'PAY_NOW' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
+          && <ImmediatePaymentEligibility key={requestId} requestId={requestId} />}
       </>}
     </div>
   );

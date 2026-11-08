@@ -28,6 +28,8 @@ export function evaluateExtraHoursPaymentEligibility(request = {}) {
   const status = blockingReasons.length ? 'INELIGIBLE' : 'BLOCKED';
   if (status === 'BLOCKED') {
     blockingReasons.push(
+      reason('PAYMENT_INFRASTRUCTURE_UNAVAILABLE', 'Authorized payment initiation, wallet debit, and server-side payment verification are not implemented.'),
+      reason('PAYMENT_LIFECYCLE_UNAVAILABLE', 'Idempotent payment attempts, cancellation, failure reconciliation, and atomic settlement are not implemented.'),
       reason('APPROVAL_SNAPSHOT_CONTRACT_UNCONFIRMED', 'The immutable approved amount and itemized-course snapshot contract is not confirmed.'),
       reason('APPROVED_CURRENCY_CONTRACT_UNCONFIRMED', 'Approved currency is unknown; no approved-currency contract exists in the current model.'),
       reason('ACTIVATION_CONTRACT_UNCONFIRMED', 'A transactional approved-hours and courses activation contract is not available.'),

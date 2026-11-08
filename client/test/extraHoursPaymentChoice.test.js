@@ -76,6 +76,12 @@ function setup({ get = async () => ({ ...initial }), confirm = async (_id, choic
 }
 
 for (const choice of ['PAY_NOW', 'PAY_LATER']) {
+  test(`${choice} gates the immediate-payment eligibility interface`, async () => {
+    const app = setup({ get: async () => saved(choice) });
+    await app.mount();
+    assert.equal(app.html().includes('Checking immediate-payment availability'), choice === 'PAY_NOW');
+    app.unmount();
+  });
   test(`${choice} requires selection and explicit confirmation; saved choice replaces controls`, async () => {
     const app = setup();
     assert.match(app.html(), /Loading payment choice/);

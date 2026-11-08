@@ -4,7 +4,7 @@ import { validateRequest } from '../middleware/validateRequest.js';
 import { extraHoursPaymentEligibilitySchema } from '../validation/extraHoursPaymentEligibilitySchema.js';
 import { createExtraHoursPaymentEligibilityService } from '../services/extraHoursPaymentEligibilityService.js';
 
-// Deliberately unmounted in Stage 1. This router has no mutation endpoints.
+// Read-only integration: this router has no payment mutation endpoints.
 export function createExtraHoursPaymentEligibilityRouter({ service = createExtraHoursPaymentEligibilityService() } = {}) {
   const router = Router();
   router.use(requireFeatureUser, requireFeatureActors('advising_student'));

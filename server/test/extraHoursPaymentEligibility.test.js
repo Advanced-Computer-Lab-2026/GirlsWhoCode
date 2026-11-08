@@ -11,7 +11,7 @@ import { createExtraHoursPaymentEligibilityService } from '../src/services/extra
 import { evaluateExtraHoursPaymentEligibility } from '../src/services/extraHoursPaymentEligibilityPolicy.js';
 
 const requestId = '1'.repeat(24), studentId = '2'.repeat(24), userId = '3'.repeat(24);
-const expectedContracts = ['APPROVAL_SNAPSHOT_CONTRACT_UNCONFIRMED', 'APPROVED_CURRENCY_CONTRACT_UNCONFIRMED', 'ACTIVATION_CONTRACT_UNCONFIRMED'];
+const expectedContracts = ['PAYMENT_INFRASTRUCTURE_UNAVAILABLE', 'PAYMENT_LIFECYCLE_UNAVAILABLE', 'APPROVAL_SNAPSHOT_CONTRACT_UNCONFIRMED', 'APPROVED_CURRENCY_CONTRACT_UNCONFIRMED', 'ACTIVATION_CONTRACT_UNCONFIRMED'];
 const codes = result => result.blockingReasons.map(item => item.code);
 function fixture(overrides = {}) {
   return { _id: requestId, studentId, requestStatus: 'SUBMITTED', coordinatorDecision: 'APPROVED',
@@ -192,9 +192,9 @@ test('repeated reads do not change state or fields', async t => {
   assert.deepEqual(request, before);
 });
 
-test('eligibility router stays unmounted and imports no write services', async () => {
+test('production mounts the read-only eligibility router; service imports no write services', async () => {
   const index = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(index, /extraHoursPaymentEligibility|payment-eligibility/);
+  assert.match(index, /app\.use\('\/api\/extra-hours-payments', createExtraHoursPaymentEligibilityRouter\(\)\)/);
   const source = await readFile(new URL('../src/services/extraHoursPaymentEligibilityService.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /findOneAndUpdate|\.save\(|\.create\(|\.update|wallet|gateway|activationService/i);
 });

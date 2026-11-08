@@ -62,6 +62,13 @@ test('active approved Advising Student request displays the payment-choice link'
   } finally { app.router.dispose(); }
 });
 
+test('pending payment can reopen the confirmed choice screen', () => {
+  const app = renderDetails({ settlementStatus: 'payment_pending' });
+  try {
+    assert.match(app.html, new RegExp(`href="${paymentPath}"[^>]*>Review confirmed payment choice`));
+  } finally { app.router.dispose(); }
+});
+
 const hiddenCases = [
   ['cancelled request', { requestStatus: 'cancelled' }],
   ['withdrawn request', { requestStatus: 'withdrawn' }],

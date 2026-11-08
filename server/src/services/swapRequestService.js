@@ -1668,3 +1668,25 @@ export async function listMySwapRequests({
     requests: history,
   };
 }
+
+export async function withdrawSwapRequest({ currentStudentId, requestId }) {
+  const student = await requireNormalStudent(currentStudentId);
+  const ownedRequest = { _id: requestId, requesterStudentId: student._id };
+  const request = await SwapRequest.findOne(ownedRequest).select('academicTermId status').lean();
+  if (!request) throw swapError(404, 'REQUEST_NOT_FOUND', 'No swap request was found.');
+  if (request.status !== 'OPEN') {
+    throw swapError(409, 'REQUEST_NOT_OPEN', 'Only open swap requests can be withdrawn.');
+  }
+
+  const term = await requireSwapTerm(request.academicTermId);
+  const now = new Date();
+  const expired = !isWholeScheduleSwapDeadlineOpen(now, term.wholeScheduleSwapDeadline);
+  const result = await SwapRequest.updateOne(
+    { ...ownedRequest, status: 'OPEN' },
+    { $set: expired ? { status: 'EXPIRED' } : { status: 'WITHDRAWN', withdrawnAt: now } },
+  );
+  if (expired || !result.modifiedCount) {
+    throw swapError(409, 'REQUEST_NOT_OPEN', 'Only open swap requests can be withdrawn.');
+  }
+  return { id: requestId, status: 'WITHDRAWN' };
+}

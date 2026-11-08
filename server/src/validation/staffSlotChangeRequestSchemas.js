@@ -87,3 +87,33 @@ export const staffSlotChangeRequestDetailsSchema = z.strictObject({
   query: empty,
   body: empty,
 });
+const decisionId = z.string()
+  .regex(/^[a-f\d]{24}$/i, 'Invalid internal ID.')
+  .transform((value) => value.toLowerCase());
+
+const decisionFields = {
+  expectedUpdatedAt: z.string().datetime(),
+  responseNote: z.string().trim().max(2000).optional(),
+};
+
+export const staffSlotChangeDecisionSchema = z.strictObject({
+  params: z.strictObject({
+    requestId: decisionId,
+  }),
+
+  query: empty,
+
+  body: z.discriminatedUnion('decision', [
+    z.strictObject({
+      ...decisionFields,
+      decision: z.literal('APPROVED'),
+      replacementSlotId: decisionId,
+      expectedScheduleUpdatedAt: z.string().datetime(),
+    }),
+
+    z.strictObject({
+      ...decisionFields,
+      decision: z.literal('REJECTED'),
+    }),
+  ]),
+});

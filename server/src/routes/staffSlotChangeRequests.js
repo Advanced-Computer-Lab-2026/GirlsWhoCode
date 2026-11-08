@@ -6,23 +6,29 @@ import {
 } from '../middleware/requireFeatureUser.js';
 
 import {
+  requireCsrfToken,
+} from '../middleware/csrfProtection.js';
+
+import {
   validateRequest,
 } from '../middleware/validateRequest.js';
 
 import {
   staffSlotChangeRequestListSchema,
   staffSlotChangeRequestDetailsSchema,
+  staffSlotChangeDecisionSchema,
 } from '../validation/staffSlotChangeRequestSchemas.js';
 
 import {
   listStaffSlotChangeRequestsController,
   getStaffSlotChangeRequestController,
   getStaffSlotChangeComparisonController,
+  decideStaffSlotChangeRequestController,
 } from '../controllers/staffSlotChangeRequestController.js';
 
 const router = Router();
 
-// Requirement 43: staff list of advising-student slot-change requests.
+// Req 43–45: list, search and filter requests.
 router.get(
   '/',
   requireFeatureUser,
@@ -30,7 +36,8 @@ router.get(
   validateRequest(staffSlotChangeRequestListSchema),
   listStaffSlotChangeRequestsController,
 );
-// Req 46: open a selected staff slot-change request.
+
+// Req 46: view request details.
 router.get(
   '/staff/:requestId',
   requireFeatureUser,
@@ -38,7 +45,8 @@ router.get(
   validateRequest(staffSlotChangeRequestDetailsSchema),
   getStaffSlotChangeRequestController,
 );
-// Req 47: read-only comparison of current and alternative groups.
+
+// Req 47: compare current and alternative groups.
 router.get(
   '/staff/:requestId/comparison',
   requireFeatureUser,
@@ -46,4 +54,15 @@ router.get(
   validateRequest(staffSlotChangeRequestDetailsSchema),
   getStaffSlotChangeComparisonController,
 );
+
+// Req 48: approve or reject a request.
+router.post(
+  '/staff/:requestId/decision',
+  requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'),
+  requireCsrfToken,
+  validateRequest(staffSlotChangeDecisionSchema),
+  decideStaffSlotChangeRequestController,
+);
+
 export default router;

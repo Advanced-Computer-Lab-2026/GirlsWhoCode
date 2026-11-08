@@ -78,7 +78,12 @@ export const navigationByRole = {
             to: '/advisor/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,
-        }
+        }, 
+        {
+            to: '/advisor/slot-change-requests',
+            label: 'Slot-Change Requests',
+            icon: ArrowRightLeft,
+        },
     ],
 
     COORDINATOR: [
@@ -118,6 +123,11 @@ export const navigationByRole = {
             to: '/coordinator/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,
+        },
+        {
+            to: '/coordinator/slot-change-requests',
+            label: 'Slot-Change Requests',
+            icon: ArrowRightLeft,
         },
         
 {

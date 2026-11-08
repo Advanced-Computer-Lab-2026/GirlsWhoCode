@@ -99,7 +99,9 @@ const StaffStudentSchedulingPage = lazy(() =>
         default: module.StaffStudentSchedulingPage,
     }))
 );
-
+const StaffSlotChangeRequestsPage = lazy(() =>
+  import('./pages/StaffSlotChangeRequestsPage.jsx')
+);
 
 // Advisor pages
 const AdvisingDirectoryPage = lazy(() =>
@@ -386,7 +388,15 @@ export default function App() {
                                     element={<GraduationPlanPage />}
                                 />
                             </Route>
-
+                            <Route
+                            path="/advisor/slot-change-requests"
+                            element={
+                                <StaffSlotChangeRequestsPage
+                                key="advisor-slot-change-requests"
+                                role="advisor"
+                                />
+                            }
+                            />
 
                             {/* Coordinator only */}
                             <Route
@@ -410,7 +420,15 @@ export default function App() {
                                         />
                                     }
                                 />
-
+                                <Route
+                                path="/coordinator/slot-change-requests"
+                                element={
+                                    <StaffSlotChangeRequestsPage
+                                    key="coordinator-slot-change-requests"
+                                    role="coordinator"
+                                    />
+                                }
+                                />
                                 <Route
                                     path="/coordinator/advisors/add"
                                     element={<AddAdvisorPage />}

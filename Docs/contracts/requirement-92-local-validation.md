@@ -1,5 +1,7 @@
 # Requirement 92 - local transaction validation
 
+A later explicitly approved fictional demo is now implemented and browser/database validated; see [requirement-92-demo.md](requirement-92-demo.md) for its isolated entry point, provisioning manifest, current test results and complete changed-file list. The archive verification below remains applicable. Production activation remains disabled.
+
 ## Verified environment and archive
 
 Validation ran on Windows using the user-approved official MongoDB Community Server 8.0.17 portable ZIP. No Windows service, persistent system setting or cloud resource was installed. The existing partial archive was resumed, not restarted. A transient DNS failure was retried using only missing ranges.
@@ -48,7 +50,7 @@ The precision regression also passes: an EGP 600.254 ledger amount cannot round 
 
 The test database was dropped by suite cleanup. The owned MongoDB process was stopped and port 27099 verified free. Remaining engine/journal files in the exact owned gwc-req92-IVHyo4 temporary directory were removed after verifying its parent and stopped process. Only mongod.log remains there; verified downloads were preserved. No shared Atlas connection, real charge, wallet debit or gateway call occurred. Both unrelated Requirement 117 reports retain their original hashes.
 
-Production confirmation remains UNMOUNTED in server/src/index.js. The frontend still explicitly passes executionEnabled=false and the eligibility endpoint reports readyForConfirmation=false. Real database validation is complete, but financial activation still requires:
+Production confirmation remains UNMOUNTED in server/src/index.js. Outside the separately approved development-only demo, frontend execution remains disabled and the normal eligibility endpoint reports readyForConfirmation=false. Real database validation is complete, but financial activation still requires:
 
 1. An approved authoritative university installment source and reviewed provisioning/import operation. The tested provisioning library alone does not establish the truth of supplied university records.
 2. Approval of next-installment policy: earliest OPEN, EGP, accepting record for the same student/term, dueAt >= server time; reference then ID breaks ties.

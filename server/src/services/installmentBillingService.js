@@ -9,12 +9,14 @@ const ref = z.string().regex(/^[\x21-\x7e]{1,200}$/);
 const provisionSchema = z.object({ studentId: id, academicTermId: id, reference: ref,
   dueAt: z.string().datetime({ offset: true }), currency: z.literal('EGP'),
   sourceSystem: ref.max(100), sourceReference: ref, acceptsExtraHours: z.boolean(),
+  demo: z.object({ datasetId: ref, scheduledAmountPiasters: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) }).strict().optional(),
 }).strict();
 const fail = (status, code, message) => { throw Object.assign(new Error(message), { status, code }); };
 const validDate = value => value instanceof Date && Number.isFinite(value.getTime());
 
 export function createInstallmentBillingService({ installments = StudentInstallment, charges = InstallmentDeferredCharge,
-  students = Student, terms = AcademicTerm, now = () => new Date() } = {}) {
+  students = Student, terms = AcademicTerm, now = () => new Date(), demoDatasetId = null } = {}) {
+  const scope = demoDatasetId ? { sourceSystem: 'REQ92-DEMO', 'demo.datasetId': demoDatasetId } : {};
   function time() {
     const at = now();
     if (!validDate(at)) fail(500, 'BILLING_CLOCK_INVALID', 'Billing time is unavailable.');
@@ -22,7 +24,7 @@ export function createInstallmentBillingService({ installments = StudentInstallm
   }
   async function next({ studentId, academicTermId, session = null }) {
     if (!id.safeParse(String(studentId)).success || !id.safeParse(String(academicTermId)).success) fail(409, 'BILLING_CONTEXT_INVALID', 'Student and term are required.');
-    return installments.findOne({ studentId, academicTermId, status: 'OPEN', acceptsExtraHours: true,
+    return installments.findOne({ ...scope, studentId, academicTermId, status: 'OPEN', acceptsExtraHours: true,
       currency: 'EGP', dueAt: { $gte: time() },
     }).sort({ dueAt: 1, reference: 1, _id: 1 }).session(session).lean();
   }
@@ -51,12 +53,12 @@ export function createInstallmentBillingService({ installments = StudentInstallm
           || !/^extra-hours:[a-f\d]{24}$/.test(postingKey) || !ref.safeParse(installmentReference).success) {
         fail(409, 'BILLING_AMOUNT_INVALID', 'An exact EGP posting and request key are required.');
       }
-      const selected = await installments.findOne({ studentId, reference: installmentReference }).session(session).lean();
+      const selected = await installments.findOne({ ...scope, studentId, reference: installmentReference }).session(session).lean();
       if (!selected) fail(409, 'NEXT_INSTALLMENT_MISSING', 'The selected installment is unavailable.');
       const current = await next({ studentId, academicTermId: selected.academicTermId, session });
       if (!current || String(current._id) !== String(selected._id)) fail(409, 'INSTALLMENT_CHANGED', 'The next installment changed. Refresh before confirming.');
       // Contend on the installment too, so closing/editing it cannot race a post.
-      const lock = await installments.updateOne({ _id: current._id, studentId, status: 'OPEN',
+      const lock = await installments.updateOne({ ...scope, _id: current._id, studentId, status: 'OPEN',
         acceptsExtraHours: true, currency: 'EGP', dueAt: current.dueAt, postingVersion: current.postingVersion,
       }, { $inc: { postingVersion: 1 } }, { session, runValidators: true });
       if (lock.modifiedCount !== 1) fail(409, 'INSTALLMENT_CHANGED', 'The installment changed.');
@@ -69,7 +71,7 @@ export function createInstallmentBillingService({ installments = StudentInstallm
     async readDeferredCharge({ studentId, requestId, session = null }) {
       const charge = await charges.findOne({ studentId, extraHoursRequestId: requestId, status: 'OUTSTANDING' }).session(session).lean();
       if (!charge) return null;
-      const installment = await installments.findOne({ _id: charge.installmentId, studentId }).session(session).lean();
+      const installment = await installments.findOne({ ...scope, _id: charge.installmentId, studentId }).session(session).lean();
       if (!installment) fail(409, 'BILLING_LINK_INVALID', 'The deferred charge has no owned installment.');
       return { reference: String(charge._id), installmentReference: installment.reference, dueAt: installment.dueAt,
         amountPiasters: charge.amountPiasters, currency: charge.currency, outstanding: true };

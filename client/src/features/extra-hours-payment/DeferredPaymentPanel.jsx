@@ -18,13 +18,13 @@ export default function DeferredPaymentPanel({ eligibility = null, installmentRe
   return (
     <section aria-label="Deferred extra-hours payment" className="mx-auto max-w-2xl space-y-4 rounded-xl border bg-card p-6 text-card-foreground">
       <h2 className="text-2xl font-bold tracking-tight">Deferred extra-hours payment</h2>
-      <p role="status">Deferral confirmation is not yet available. This is a read-only Stage 1 preview.</p>
+      <p role="status">{eligibility?.status === 'READY' ? 'Review the fictional installment and confirm below.' : 'Deferral confirmation is not yet available. This is a read-only Stage 1 preview.'}</p>
       <p>{eligibility?.status === 'INELIGIBLE' ? 'This request is not eligible for deferral.'
         : eligibility?.status === 'BLOCKED' ? 'Deferral is blocked by missing integration contracts.'
-          : 'Deferral eligibility is unconfirmed.'}</p>
+          : eligibility?.status === 'READY' ? 'This fictional request is ready for demo deferral.' : 'Deferral eligibility is unconfirmed.'}</p>
       <p>After successful confirmation, the approved amount will be added to your next university installment.</p>
       <p>The deferred amount remains outstanding: it is an amount due, not a payment or a paid receipt.</p>
-      <p>Successful confirmation will immediately activate the approved hours and courses. This preview does not create a charge or activate anything.</p>
+      <p>Successful confirmation will immediately activate the approved hours and courses.{eligibility?.status !== 'READY' && ' This preview does not create a charge or activate anything.'}</p>
       <dl className="space-y-2">
         <div><dt className="font-medium">Approved amount</dt><dd>{hasAmount ? formatAmount(amount) : 'Unavailable'}</dd></div>
         <div><dt className="font-medium">Approved currency</dt><dd>{currency || 'Unknown / unconfirmed'}</dd></div>

@@ -61,7 +61,8 @@ try {
   delete env.CLIENT_ORIGINS; // Test app uses its own loopback origin, not production configuration.
   process.stdout.write('Owned disposable replica set ready. Running real transaction tests with synthetic data.\n');
   const result = await new Promise(resolve => {
-    const tests = spawn(process.execPath, ['--test', fileURLToPath(new URL('./installmentBillingReplicaSet.integration.test.js', import.meta.url))],
+    const tests = spawn(process.execPath, ['--test', fileURLToPath(new URL('./installmentBillingReplicaSet.integration.test.js', import.meta.url)),
+      fileURLToPath(new URL('./req92DemoReplicaSet.integration.test.js', import.meta.url))],
       { cwd: fileURLToPath(new URL('../../', import.meta.url)), env, stdio: 'inherit', windowsHide: true });
     tests.once('error', () => resolve(1)); tests.once('exit', code => resolve(code ?? 1));
   });

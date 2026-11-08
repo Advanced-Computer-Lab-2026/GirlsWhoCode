@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { getDeferralEligibility } from '../api/extraHoursDeferrals.js';
 import DeferredPaymentPanel from '../features/extra-hours-payment/DeferredPaymentPanel.jsx';
 import DeferralConfirmationForm from '../features/extra-hours-payment/DeferralConfirmationForm.jsx';
+import { canConfirmReq92Demo } from '../features/extra-hours-payment/req92DemoMode.js';
 
 export default function ExtraHoursDeferredPaymentPage() {
   const { requestId } = useParams();
@@ -33,8 +34,11 @@ export function DeferredPaymentReview({ requestId }) {
   }, [requestId, attempt]);
   const loading = result?.requestId !== requestId || result?.attempt !== attempt;
   const data = !loading && !result.error ? result.data : null;
+  const demoEnabled = canConfirmReq92Demo(import.meta.env, data);
+  const fictionalDemo = import.meta.env.DEV && import.meta.env.MODE === 'req92-demo' && data?.demoExecutionEnabled === true;
   return <section className="mx-auto max-w-2xl space-y-4">
     <h1 className="text-2xl font-bold">Review deferred extra-hours payment</h1>
+    {fictionalDemo && <p role="note">Fictional university demo. All installment amounts and charges are demonstration data.</p>}
     <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/payment-choice`}>Review payment timing</a>
     {loading ? <p role="status">Loading deferral information...</p>
       : result.error ? <p role="alert">{result.error}</p>
@@ -47,9 +51,10 @@ export function DeferredPaymentReview({ requestId }) {
             <dt>Outstanding deferred amount</dt><dd>{new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(data.deferredCharge.amountPiasters / 100)}</dd>
             <dt>Charge reference</dt><dd>{data.deferredCharge.reference}</dd>
           </dl>}
-          {data?.status === 'BLOCKED' && data.paymentChoice === 'PAY_LATER' ? <>
+          {['BLOCKED', 'READY'].includes(data?.status) && data.paymentChoice === 'PAY_LATER' ? <>
             <DeferredPaymentPanel showAction={false} eligibility={data} installmentReference={data.installmentReference} installmentDueDate={data.installmentDueDate} />
-            <DeferralConfirmationForm key={`${requestId}:${attempt}`} requestId={requestId} executionEnabled={false} />
+            <DeferralConfirmationForm key={`${requestId}:${attempt}`} requestId={requestId} executionEnabled={demoEnabled}
+              onRecorded={() => setAttempt(value => value + 1)} />
           </> : <p>This request cannot be submitted for a new deferral.</p>}
         </>}
     <button type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Refresh deferral information</button>

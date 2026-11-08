@@ -67,6 +67,13 @@ test('Pay Later displays approved amount, missing installment, review step and d
   assert.match(app.html(), /<button[^>]*disabled=""[^>]*>Confirm deferral/);
   assert.equal(app.calls.length, 1); app.unmount();
 });
+test('server demo readiness cannot activate confirmation in the normal frontend runtime', async () => {
+  const app = setup(async () => ({ ...blocked, status: 'READY', readyForConfirmation: true,
+    demoExecutionEnabled: true, installmentAvailable: true, installmentReference: 'DEMO-FIRST', installmentDueDate: '2099-01-15' }));
+  await app.flush();
+  assert.match(app.html(), /<button[^>]*disabled=""[^>]*>Confirm deferral/);
+  app.unmount();
+});
 test('refresh hides stale data and renders current state; failed refresh offers retry without a financial call', async () => {
   let count = 0;
   const app = setup(async () => {

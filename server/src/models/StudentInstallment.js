@@ -12,6 +12,11 @@ const schema = new mongoose.Schema({
   sourceReference: { type: String, required: true, immutable: true, maxlength: 200 },
   provisionedByUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true },
   postingVersion: { type: Number, default: 0, min: 0 },
+  demo: { type: new mongoose.Schema({
+    datasetId: { type: String, required: true, immutable: true },
+    scheduledAmountPiasters: { type: Number, required: true, immutable: true,
+      validate: value => Number.isSafeInteger(value) && value > 0 },
+  }, { _id: false }), default: undefined, immutable: true },
 }, { timestamps: true, autoCreate: false, autoIndex: false });
 schema.index({ studentId: 1, reference: 1 }, { unique: true });
 schema.index({ sourceSystem: 1, sourceReference: 1 }, { unique: true });

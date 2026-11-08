@@ -77,3 +77,13 @@ export const staffSlotChangeRequestListSchema = z.strictObject({
 
   body: empty,
 });
+export const staffSlotChangeRequestDetailsSchema = z.strictObject({
+  params: z.strictObject({
+    requestId: z.string().regex(
+      /^[a-f\d]{24}$/i,
+      'Invalid request ID.',
+    ),
+  }),
+  query: empty,
+  body: empty,
+});

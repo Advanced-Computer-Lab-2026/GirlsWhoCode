@@ -257,3 +257,131 @@ export async function listStaffSlotChangeRequests({
     },
   };
 }
+export async function getStaffSlotChangeRequest({
+  actor,
+  staffUserId,
+  requestId,
+}) {
+  if (!['advisor', 'coordinator'].includes(actor)) {
+    throw Object.assign(
+      new Error('You cannot view staff slot-change requests.'),
+      {
+        status: 403,
+        code: 'FORBIDDEN',
+      },
+    );
+  }
+
+  if (!mongoose.isObjectIdOrHexString(requestId)) {
+    throw Object.assign(new Error('Invalid request ID.'), {
+      status: 400,
+      code: 'VALIDATION_ERROR',
+    });
+  }
+
+  function notFound() {
+    throw Object.assign(
+      new Error('No accessible slot-change request was found.'),
+      {
+        status: 404,
+        code: 'REQUEST_NOT_FOUND',
+      },
+    );
+  }
+
+  const request = await SlotChangeRequest.findById(requestId).lean();
+
+  if (!request) notFound();
+
+  // Check the student's current advisor before loading display details.
+  const scope = {
+    _id: request.studentId,
+    studentType: 'ADVISING',
+  };
+
+  if (actor === 'advisor') {
+    scope.assignedAdvisorId = staffUserId;
+  }
+
+  const student = await Student.findOne(scope)
+    .select('studentNumber userId assignedAdvisorId')
+    .lean();
+
+  if (!student) notFound();
+
+  const [studentUser, advisor, offering, responder] = await Promise.all([
+    User.findById(student.userId)
+      .select('fullName')
+      .lean(),
+
+    student.assignedAdvisorId
+      ? User.findById(student.assignedAdvisorId)
+          .select('fullName')
+          .lean()
+      : null,
+
+    CourseOffering.findById(request.courseOfferingId)
+      .select('courseId academicTermId slots')
+      .populate('courseId', 'courseCode name')
+      .lean(),
+
+    request.respondedByUserId
+      ? User.findById(request.respondedByUserId)
+          .select('fullName')
+          .lean()
+      : null,
+  ]);
+
+  function slotDetails(slotId) {
+    if (!slotId) return null;
+
+    const slot = offering?.slots?.find(
+      (item) => String(item._id) === String(slotId),
+    );
+
+    // Preserve the referenced ID if the slot no longer exists.
+    return {
+      id: String(slotId),
+      available: Boolean(slot),
+      type: slot?.type ?? null,
+      groupNumber: slot?.groupNumber ?? null,
+      day: slot?.day ?? null,
+      startTime: slot?.startTime ?? null,
+      endTime: slot?.endTime ?? null,
+      room: slot?.room ?? null,
+    };
+  }
+
+  return {
+    id: String(request._id),
+
+    studentId: String(request.studentId),
+    studentNumber: student.studentNumber,
+    studentName: studentUser?.fullName ?? null,
+    advisorName: advisor?.fullName ?? null,
+
+    scheduleId: String(request.scheduleId),
+    courseOfferingId: String(request.courseOfferingId),
+
+    termId: offering?.academicTermId
+      ? String(offering.academicTermId)
+      : null,
+
+    courseCode: offering?.courseId?.courseCode ?? null,
+    courseName: offering?.courseId?.name ?? null,
+
+    componentType: request.componentType,
+    currentSlot: slotDetails(request.currentSlotId),
+    replacementSlot: slotDetails(request.replacementSlotId),
+
+    preferenceNote: request.preferenceNote ?? null,
+    status: request.status,
+    responseNote: request.responseNote ?? null,
+    responderName: responder?.fullName ?? null,
+
+    respondedAt: request.respondedAt ?? null,
+    submittedAt: request.submittedAt,
+    withdrawnAt: request.withdrawnAt ?? null,
+    updatedAt: request.updatedAt ?? null,
+  };
+}

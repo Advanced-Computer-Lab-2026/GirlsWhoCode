@@ -13,6 +13,7 @@ import {
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { SlotChangeRequestsPanel } from '../features/student-scheduling/SlotChangeRequestsPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
@@ -737,6 +738,15 @@ export default function StudentSchedulePage() {
                         </div>
                     )}
             </section>
+
+            {actor === 'advising_student' && !routeStudentId && selectedTermId && (
+                <SlotChangeRequestsPanel
+                    key={selectedTermId}
+                    termId={selectedTermId}
+                    schedule={visibleSchedule.status === 'success' ? visibleSchedule.value : null}
+                    advisingDeadline={terms.find((term) => String(term._id) === selectedTermId)?.advisingDeadline}
+                />
+            )}
 
             {canViewEligibleGroups && (
                 <section className="space-y-4 border-t border-border pt-6 print:hidden">

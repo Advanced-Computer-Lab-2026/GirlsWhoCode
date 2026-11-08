@@ -118,6 +118,14 @@ test('87 details are actionable only for Coordinator pending submitted unsettled
     return app.html(app.renderDetails(role));
   };
   assert.match(html({}), /Approve request/);
+  for (const role of ['advisor', 'coordinator', 'student']) {
+    const page = html({}, role);
+    assert.match(page, new RegExp(`href="/${role}/extra-hours"`));
+    assert.match(page, /eh-back-button/);
+    assert.match(page, /Back to Extra-Hours Requests/);
+    assert.equal((page.match(/Back to Extra-Hours Requests/g) ?? []).length, 1);
+    assert.match(page, /focus-visible:ring-3/);
+  }
   for (const changes of [{ coordinatorDecision: 'approved' }, { coordinatorDecision: 'rejected' }, { requestStatus: 'cancelled' }, { requestStatus: 'withdrawn' }, { settlementStatus: 'paid' }, { settlementStatus: 'refunded' }]) assert.doesNotMatch(html(changes), /<form|Approve request|Reject request/);
   for (const role of ['advisor', 'student']) assert.doesNotMatch(html({}, role), /<form|Approve request|Reject request/);
   const finalized = html({ coordinatorDecision: 'approved', requestStatus: 'cancelled', settlementStatus: 'refunded', responseNote: 'Recorded Coordinator decision.' });

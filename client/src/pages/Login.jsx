@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+    GraduationCap,
     CalendarDays,
     FileText,
     UsersRound,
@@ -207,20 +208,20 @@ export default function Login() {
 
             {/* RIGHT SIDE */}
             <section className="guc-login__form-section">
-                <div className="guc-login__mobile-brand">
-                    <img
-                        src="/images/guc-logo.png"
-                        alt="German University in Cairo"
-                    />
-                </div>
-
                 <div className="guc-login__card">
+                    <div className="guc-login__brand">
+                        <span className="guc-login__brand-icon" aria-hidden="true">
+                            <GraduationCap size={28} />
+                        </span>
+                        <span>GUC Academic Scheduling</span>
+                    </div>
+
                     <div className="guc-login__card-heading">
                         <p className="guc-login__eyebrow">
-                            Welcome back
+                            University workspace
                         </p>
 
-                        <h2>Sign in to your account</h2>
+                        <h2>Welcome <span>back</span></h2>
 
                         <p>
                             Enter your university credentials to continue

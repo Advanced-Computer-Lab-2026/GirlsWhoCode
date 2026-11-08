@@ -21,3 +21,14 @@ export const myFinancialHistorySchema =
 
     body: empty,
   });
+  export const allFinancialRecordsSchema =
+  z.strictObject({
+    params: empty,
+
+    query: z.strictObject({
+      page: integerQuery(100000, 1),
+      pageSize: integerQuery(100, 20),
+    }),
+
+    body: empty,
+  });

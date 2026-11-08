@@ -1,6 +1,7 @@
 import {
   listStaffSlotChangeRequests,
   getStaffSlotChangeRequest,
+  getStaffSlotChangeComparison,
 } from '../services/staffSlotChangeRequestService.js';
 
 export async function listStaffSlotChangeRequestsController(
@@ -17,6 +18,18 @@ export async function listStaffSlotChangeRequestsController(
 }
 export async function getStaffSlotChangeRequestController(req, res) {
   const data = await getStaffSlotChangeRequest({
+    actor: req.user.actor,
+    staffUserId: req.user.id,
+    requestId: req.validated.params.requestId,
+  });
+
+  res.status(200).json({ data });
+}
+export async function getStaffSlotChangeComparisonController(
+  req,
+  res,
+) {
+  const data = await getStaffSlotChangeComparison({
     actor: req.user.actor,
     staffUserId: req.user.id,
     requestId: req.validated.params.requestId,

@@ -19,10 +19,11 @@ function positiveInteger(defaultValue, maximum) {
 export const staffSlotChangeRequestListSchema = z.strictObject({
   params: empty,
 
-  query: z.strictObject({
-    page: positiveInteger(1, Number.MAX_SAFE_INTEGER),
-    pageSize: positiveInteger(20, 100),
-  }).refine(
+    query: z.strictObject({
+        search: z.string().trim().max(100).optional(),
+        page: positiveInteger(1, Number.MAX_SAFE_INTEGER),
+        pageSize: positiveInteger(20, 100),
+    }).refine(
     ({ page, pageSize }) =>
       Number.isSafeInteger((page - 1) * pageSize),
     {

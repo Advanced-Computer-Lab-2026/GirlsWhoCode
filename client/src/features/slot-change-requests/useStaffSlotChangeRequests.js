@@ -4,8 +4,14 @@ import {
   getStaffSlotChangeRequests,
 } from '../../api/staffSlotChangeRequests.js';
 
-export function useStaffSlotChangeRequests(role) {
-  const [page, setPage] = useState(1);
+export function useStaffSlotChangeRequests(role, searchInput = '') {
+  const [query, setQuery] = useState({
+    page: 1,
+    search: '',
+  });
+
+  const { page, search } = query;
+
   const [reloadKey, setReloadKey] = useState(0);
 
   const [resource, setResource] = useState({
@@ -14,6 +20,22 @@ export function useStaffSlotChangeRequests(role) {
     meta: null,
     error: '',
   });
+
+  // Apply the search after a short typing pause.
+  useEffect(() => {
+    const nextSearch = searchInput.trim();
+
+    if (nextSearch === search) return;
+
+    const timer = setTimeout(() => {
+      setQuery({
+        page: 1,
+        search: nextSearch,
+      });
+    }, nextSearch ? 300 : 0);
+
+    return () => clearTimeout(timer);
+  }, [searchInput, search]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -28,17 +50,19 @@ export function useStaffSlotChangeRequests(role) {
 
       try {
         const result = await getStaffSlotChangeRequests(
-          { page, pageSize: 20 },
+          { page, pageSize: 20, search },
           controller.signal,
         );
 
         if (controller.signal.aborted) return;
 
-        // A refresh may remove the last record on the current page.
         const lastPage = Math.max(result.meta.totalPages, 1);
 
         if (page > lastPage) {
-          setPage(lastPage);
+          setQuery((current) => ({
+            ...current,
+            page: lastPage,
+          }));
           return;
         }
 
@@ -64,8 +88,18 @@ export function useStaffSlotChangeRequests(role) {
 
     loadRequests();
 
+    // Cancel obsolete requests when the applied search changes.
     return () => controller.abort();
-  }, [page, reloadKey, role]);
+  }, [page, search, reloadKey, role]);
+
+  function setPage(value) {
+    setQuery((current) => ({
+      ...current,
+      page: typeof value === 'function'
+        ? value(current.page)
+        : value,
+    }));
+  }
 
   function refresh() {
     setReloadKey((current) => current + 1);
@@ -74,6 +108,7 @@ export function useStaffSlotChangeRequests(role) {
   return {
     ...resource,
     page,
+    search,
     setPage,
     refresh,
   };

@@ -9,10 +9,11 @@ import { Course } from '../models/Course.js';
 export async function listStaffSlotChangeRequests({
   actor,
   staffUserId,
+  search = '',
   page = 1,
   pageSize = 20,
 }) {
-  // Also protect the service against accidental use by another caller.
+  // Protect the service even when called outside the HTTP route.
   if (!['advisor', 'coordinator'].includes(actor)) {
     throw Object.assign(
       new Error('You cannot view staff slot-change requests.'),
@@ -27,11 +28,42 @@ export async function listStaffSlotChangeRequests({
     'student.studentType': 'ADVISING',
   };
 
-  // Use the student's current assignment, not historical advisor data.
+  // Advisors can only see their currently assigned advising students.
   if (actor === 'advisor') {
     studentScope['student.assignedAdvisorId'] =
       new mongoose.Types.ObjectId(staffUserId);
   }
+
+  // Escape special characters so the search matches literal text.
+  const searchText = search.trim();
+  const searchPattern = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const detailsLookups = [
+    {
+      $lookup: {
+        from: User.collection.name,
+        localField: 'student.userId',
+        foreignField: '_id',
+        as: 'studentUser',
+      },
+    },
+    {
+      $lookup: {
+        from: CourseOffering.collection.name,
+        localField: 'courseOfferingId',
+        foreignField: '_id',
+        as: 'offering',
+      },
+    },
+    {
+      $lookup: {
+        from: Course.collection.name,
+        localField: 'offering.courseId',
+        foreignField: '_id',
+        as: 'course',
+      },
+    },
+  ];
 
   const [result] = await SlotChangeRequest.aggregate([
     {
@@ -42,15 +74,43 @@ export async function listStaffSlotChangeRequests({
         as: 'student',
       },
     },
-
     {
       $unwind: '$student',
     },
 
-    // Apply authorization before counting or paginating.
+    // Apply access restrictions before searching.
     {
       $match: studentScope,
     },
+
+    // Search before pagination so all matching requests are counted.
+    ...(searchText ? [
+      ...detailsLookups,
+      {
+        $match: {
+          $or: [
+            {
+              'student.studentNumber': {
+                $regex: searchPattern,
+                $options: 'i',
+              },
+            },
+            {
+              'studentUser.fullName': {
+                $regex: searchPattern,
+                $options: 'i',
+              },
+            },
+            {
+              'course.courseCode': {
+                $regex: searchPattern,
+                $options: 'i',
+              },
+            },
+          ],
+        },
+      },
+    ] : []),
 
     {
       $facet: {
@@ -61,23 +121,15 @@ export async function listStaffSlotChangeRequests({
               _id: -1,
             },
           },
-
           {
             $skip: (page - 1) * pageSize,
           },
-
           {
             $limit: pageSize,
           },
 
-          {
-            $lookup: {
-              from: User.collection.name,
-              localField: 'student.userId',
-              foreignField: '_id',
-              as: 'studentUser',
-            },
-          },
+          // Without search, fetch display details only for this page.
+          ...(searchText ? [] : detailsLookups),
 
           {
             $lookup: {
@@ -87,25 +139,6 @@ export async function listStaffSlotChangeRequests({
               as: 'advisorUser',
             },
           },
-
-          {
-            $lookup: {
-              from: CourseOffering.collection.name,
-              localField: 'courseOfferingId',
-              foreignField: '_id',
-              as: 'offering',
-            },
-          },
-
-          {
-            $lookup: {
-              from: Course.collection.name,
-              localField: 'offering.courseId',
-              foreignField: '_id',
-              as: 'course',
-            },
-          },
-
           {
             $project: {
               _id: 0,
@@ -119,21 +152,18 @@ export async function listStaffSlotChangeRequests({
                   null,
                 ],
               },
-
               advisorName: {
                 $ifNull: [
                   { $arrayElemAt: ['$advisorUser.fullName', 0] },
                   null,
                 ],
               },
-
               courseCode: {
                 $ifNull: [
                   { $arrayElemAt: ['$course.courseCode', 0] },
                   null,
                 ],
               },
-
               courseName: {
                 $ifNull: [
                   { $arrayElemAt: ['$course.name', 0] },
@@ -147,7 +177,6 @@ export async function listStaffSlotChangeRequests({
             },
           },
         ],
-
         count: [
           {
             $count: 'total',

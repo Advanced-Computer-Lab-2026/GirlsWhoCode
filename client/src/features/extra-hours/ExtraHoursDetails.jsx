@@ -61,6 +61,7 @@ export function ExtraHoursDetails({ role }) {
       {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={request} />}
       <PaymentStatus request={request} />
       {role === 'student' &&
+  request.requestStatus === 'submitted' &&
   request.coordinatorDecision === 'approved' &&
   request.settlementStatus === 'awaiting_payment_choice' && (
     <Button asChild>

@@ -64,10 +64,8 @@ export function ExtraHoursDetails({ role }) {
   request.requestStatus === 'submitted' &&
   request.coordinatorDecision === 'approved' &&
   request.settlementStatus === 'awaiting_payment_choice' && (
-    <Button asChild>
-      <Link to={`/student/extra-hours/${request.id}/payment-choice`}>
-        Choose payment option
-      </Link>
+    <Button render={<Link to={`/student/extra-hours/${request.id}/payment-choice`} />}>
+      Choose payment option
     </Button>
   )}
 

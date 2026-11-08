@@ -1,15 +1,21 @@
 import api from './http.js';
 
 export async function getStaffSlotChangeRequests(
-  { page = 1, pageSize = 20, search = '' },
+  { page = 1, pageSize = 20, ...criteria },
   signal,
 ) {
+  const params = {
+    page,
+    pageSize,
+    ...Object.fromEntries(
+      Object.entries(criteria).filter(
+        ([, value]) => value !== '' && value !== undefined,
+      ),
+    ),
+  };
+
   const response = await api.get('/slot-change-requests', {
-    params: {
-      page,
-      pageSize,
-      ...(search ? { search } : {}),
-    },
+    params,
     signal,
   });
 

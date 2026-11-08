@@ -140,6 +140,11 @@ export const navigationByRole = {
   label: "Course Removal Requests",
   icon: BookOpen,
 },
+{
+  to: "/coordinator/extra-hours-financial-records",
+  label: "Financial Records",
+  icon: WalletCards,
+},
 
     ],
 
@@ -169,6 +174,11 @@ export const navigationByRole = {
         label: "Schedule History",
         icon: ClipboardList,
         },
+        {
+  to: "/admin/extra-hours-financial-records",
+  label: "Financial Records",
+  icon: WalletCards,
+},
     ],
 };
 

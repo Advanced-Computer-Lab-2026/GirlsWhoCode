@@ -39,3 +39,35 @@ export async function getMyExtraHoursFinancialHistory({
 
   return payload.data;
 }
+export async function getAllExtraHoursFinancialRecords({
+  page = 1,
+  pageSize = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+
+  const response = await fetch(
+    `/api/extra-hours-financial-records?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  const payload = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message ??
+        payload?.message ??
+        "Failed to load extra-hours financial records.",
+    );
+  }
+
+  return payload.data;
+}

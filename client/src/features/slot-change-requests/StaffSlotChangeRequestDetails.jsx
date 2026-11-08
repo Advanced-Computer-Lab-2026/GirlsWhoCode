@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react';
 
 import { Button } from '../../components/ui/button.jsx';
 import { Badge } from '../../components/ui/badge.jsx';
-
+import { useEffect, useRef, useState } from 'react';
 import {
   useStaffSlotChangeRequest,
 } from './useStaffSlotChangeRequest.js';
@@ -104,9 +103,11 @@ function SlotSummary({ title, slot }) {
 export function StaffSlotChangeRequestDetails({
   requestId,
   onClose,
+  onChanged,
 }) {
   const dialogRef = useRef(null);
-
+    const [decisionPending, setDecisionPending] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
   const {
     status,
     data,
@@ -114,6 +115,14 @@ export function StaffSlotChangeRequestDetails({
     retry,
   } = useStaffSlotChangeRequest(requestId);
 
+    function handleDecided(result) {
+    setSuccessMessage(
+      `Request ${result.status === 'APPROVED' ? 'approved' : 'rejected'}. The schedule remains Ready for Student Review.`,
+    );
+
+    retry();
+    onChanged?.();
+  }
   // Open a native modal and restore focus when it closes.
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -140,7 +149,10 @@ export function StaffSlotChangeRequestDetails({
       aria-describedby="slot-change-details-description"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+
+        if (!decisionPending) {
+          onClose();
+        }
       }}
       className="m-auto max-h-[85vh] w-[92vw] max-w-3xl overflow-y-auto rounded-xl border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/50"
     >
@@ -166,11 +178,20 @@ export function StaffSlotChangeRequestDetails({
           type="button"
           variant="outline"
           onClick={onClose}
+          disabled={decisionPending}
         >
           Close
         </Button>
       </div>
-
+      
+              {successMessage && (
+          <p
+            role="status"
+            className="rounded-md border border-border p-3 text-sm"
+          >
+            {successMessage}
+          </p>
+        )}
       <div
         className="space-y-5 p-5"
         aria-busy={status === 'loading'}
@@ -253,7 +274,14 @@ export function StaffSlotChangeRequestDetails({
               title="Original slot referenced by the request"
               slot={data.currentSlot}
             />
-            <StaffSlotChangeComparison requestId={requestId} />
+            <StaffSlotChangeComparison
+              requestId={requestId}
+              request={data}
+              onDecided={handleDecided}
+              onPendingChange={setDecisionPending}
+              onReloadRequest={retry}
+              decisionPending={decisionPending}
+            />
 
             {data.replacementSlot && (
               <SlotSummary

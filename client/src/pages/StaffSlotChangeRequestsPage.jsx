@@ -221,10 +221,11 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           </>
         )}
       </section>
-            {selectedRequestId && (
+              {selectedRequestId && (
         <StaffSlotChangeRequestDetails
           key={selectedRequestId}
           requestId={selectedRequestId}
+          onChanged={refresh}
           onClose={() => setSelectedRequestId(null)}
         />
       )}

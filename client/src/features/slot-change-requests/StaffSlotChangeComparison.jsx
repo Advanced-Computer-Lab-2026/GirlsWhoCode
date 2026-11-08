@@ -1,6 +1,8 @@
 import { Button } from '../../components/ui/button.jsx';
 import { Badge } from '../../components/ui/badge.jsx';
-
+import {
+  StaffSlotChangeDecisionForm,
+} from './StaffSlotChangeDecisionForm.jsx';
 import {
   Table,
   TableHeader,
@@ -107,7 +109,14 @@ function ComparisonRow({ group, current = false }) {
   );
 }
 
-export function StaffSlotChangeComparison({ requestId }) {
+export function StaffSlotChangeComparison({
+  requestId,
+  request,
+  onDecided,
+  onPendingChange,
+  onReloadRequest,
+  decisionPending = false,
+}) {
   const {
     status,
     data,
@@ -132,7 +141,7 @@ export function StaffSlotChangeComparison({ requestId }) {
           type="button"
           variant="outline"
           onClick={refresh}
-          disabled={loading}
+          disabled={loading || decisionPending}
         >
           {loading ? 'Refreshing…' : 'Refresh comparison'}
         </Button>
@@ -159,6 +168,7 @@ export function StaffSlotChangeComparison({ requestId }) {
             type="button"
             variant="outline"
             onClick={refresh}
+            disabled={decisionPending}
           >
             Try again
           </Button>
@@ -227,6 +237,15 @@ export function StaffSlotChangeComparison({ requestId }) {
             </p>
           )}
         </>
+      )}
+            {request?.status === 'PENDING' && (
+        <StaffSlotChangeDecisionForm
+          request={request}
+          comparison={status === 'success' ? data : null}
+          onDecided={onDecided}
+          onPendingChange={onPendingChange}
+          onReloadRequest={onReloadRequest}
+        />
       )}
     </section>
   );

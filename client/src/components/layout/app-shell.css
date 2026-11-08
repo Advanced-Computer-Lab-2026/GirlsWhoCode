@@ -10,16 +10,15 @@
   --hub-terracotta: var(--guc-terracotta, #c85a3b);
   --hub-surface: var(--guc-surface, #fff);
   --hub-nav-gradient: linear-gradient(
-  135deg,
-  #482629 0%,
-  #68383c 100%
+    135deg,
+    var(--hub-ink),
+    var(--hub-crimson)
 );
 
 --hub-sidebar-gradient: linear-gradient(
-  180deg,
-  #482629 0%,
-  #593034 55%,
-  #68383c 100%
+    180deg,
+    var(--hub-ink),
+    var(--hub-crimson)
 );
   min-height: 100vh;
   background: var(--guc-canvas, #f8f4ee);
@@ -310,4 +309,13 @@
   .acl-app-shell .acl-hub-sidebar,
   .acl-app-shell .acl-hub-scrim { display: none; }
   .acl-app-shell .acl-hub-content { margin-left: 0; padding-top: 0; }
+}
+/* Hide the scrollbar while preserving wheel, touch and keyboard scrolling. */
+.acl-app-shell .acl-hub-sidebar-inner {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.acl-app-shell .acl-hub-sidebar-inner::-webkit-scrollbar {
+    display: none;
 }

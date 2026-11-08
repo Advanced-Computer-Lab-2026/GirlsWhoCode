@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+
+import { ArrowLeft, BookOpen, GraduationCap, LoaderCircle, Mail, UserRound } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
+import './profile.css';
 
 function formatValue(value) {
     if (
@@ -24,22 +25,38 @@ function formatValue(value) {
         .join(' ');
 }
 
-function ProfileField({ label, value }) {
-    return (
-        <div className="space-y-1">
-            <dt className="text-sm text-muted-foreground">
-                {label}
-            </dt>
+// Keep names, emails and course/major codes exactly as returned by the API.
+function ProfileField({ label, value, humanize = false }) {
+    const displayValue = humanize
+        ? formatValue(value)
+        : value === null || value === undefined || value === '' ? '—' : String(value);
 
-            <dd className="font-medium text-foreground">
-                {formatValue(value)}
-            </dd>
+    return (
+        <div className="acl-profile__field">
+            <dt>{label}</dt>
+            <dd>{displayValue}</dd>
         </div>
     );
 }
 
+function ProfileSection({ title, description, icon: Icon, children }) {
+    return (
+        <section className="acl-profile__section">
+            <header className="acl-profile__section-heading">
+                <span className="acl-profile__section-icon" aria-hidden="true">
+                    <Icon size={21} />
+                </span>
+                <div>
+                    <h2>{title}</h2>
+                    <p>{description}</p>
+                </div>
+            </header>
+            <dl className="acl-profile__fields">{children}</dl>
+        </section>
+    );
+}
+
 export default function ProfilePage() {
-    const navigate = useNavigate();
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -72,10 +89,11 @@ export default function ProfilePage() {
     if (loading) {
         return (
             <div
-                className="flex min-h-[300px] items-center justify-center"
+                className="acl-profile acl-profile__state"
                 role="status"
             >
-                <p className="text-muted-foreground">
+                <LoaderCircle className="acl-profile__spinner" size={24} aria-hidden="true" />
+                <p>
                     Loading your profile...
                 </p>
             </div>
@@ -84,7 +102,7 @@ export default function ProfilePage() {
 
     if (error) {
         return (
-            <div className="flex min-h-[300px] flex-col items-center justify-center gap-4">
+            <div className="acl-profile acl-profile__state">
                 <div
                     role="alert"
                     className="font-medium text-destructive"
@@ -106,7 +124,7 @@ export default function ProfilePage() {
 
     if (!profile) {
         return (
-            <div className="flex min-h-[300px] items-center justify-center">
+            <div className="acl-profile acl-profile__state">
                 <p className="text-muted-foreground">
                     Profile information is not available.
                 </p>
@@ -115,129 +133,72 @@ export default function ProfilePage() {
     }
 
     const isStudent = profile.role === 'STUDENT';
+    const displayName = profile.fullName?.trim() || 'Your profile';
+    const initials = displayName.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase();
+    const roleLabel = isStudent && profile.studentType
+        ? `${formatValue(profile.studentType)} Student`
+        : formatValue(profile.role);
 
     return (
-        <main className="mx-auto w-full max-w-5xl space-y-6">
-            <div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(-1)}
-                    className="h-8 gap-1.5 text-xs font-medium"
-                >
-                    <ArrowLeft className="size-3.5" />
-                    Back
-                </Button>
-            </div>
+        <div className="acl-profile">
+            
 
-            <div>
-                <h1 className="text-3xl font-semibold tracking-tight">
-                    My Profile
-                </h1>
+            <header className="acl-profile__page-heading">
+                <p className="acl-profile__eyebrow">Your workspace</p>
+                <h1>My Profile</h1>
+                <p>Your personal details, account information, and academic journey.</p>
+            </header>
 
-                <p className="mt-2 text-sm text-muted-foreground">
-                    View your personal and academic information.
-                </p>
-            </div>
-
-            <section className="space-y-5 rounded-xl border border-border bg-card p-6">
-                <div>
-                    <h2 className="text-xl font-semibold">
-                        General Information
-                    </h2>
-
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        Your account information.
-                    </p>
-                </div>
-
-                <div className="border-t border-border pt-5">
-                    <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        <ProfileField
-                            label="Full Name"
-                            value={profile.fullName}
-                        />
-
-                        <ProfileField
-                            label="GUC Email"
-                            value={profile.gucEmail}
-                        />
-
-                        <ProfileField
-                            label="Role"
-                            value={profile.role}
-                        />
-                    </dl>
-                </div>
-            </section>
-
-            {isStudent && (
-                <section className="space-y-5 rounded-xl border border-border bg-card p-6">
-                    <div>
-                        <h2 className="text-xl font-semibold">
-                            Academic Information
-                        </h2>
-
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Your current academic and scheduling details.
+            <div className="acl-profile__grid">
+                <aside className="acl-profile__summary" aria-label="Profile summary">
+                    <div className="acl-profile__cover" aria-hidden="true" />
+                    <div className="acl-profile__summary-content">
+                        <div className="acl-profile__avatar" aria-hidden="true">{initials}</div>
+                        <h2>{displayName}</h2>
+                        <span className="acl-profile__role">{roleLabel}</span>
+                        <p className="acl-profile__email">
+                            <Mail size={16} aria-hidden="true" />
+                            <span>{profile.gucEmail || '—'}</span>
                         </p>
+                        <div className="acl-profile__university">
+                            <GraduationCap size={20} aria-hidden="true" />
+                            <div>
+                                <strong>German University in Cairo</strong>
+                                <span>Academic Scheduling System</span>
+                            </div>
+                        </div>
                     </div>
+                </aside>
 
-                    <div className="border-t border-border pt-5">
-                        <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                            <ProfileField
-                                label="Student ID"
-                                value={
-                                    profile.studentNumber
-                                }
-                            />
+                <div className="acl-profile__details">
+                    <ProfileSection
+                        title="General Information"
+                        description="Your personal and university account details."
+                        icon={UserRound}
+                    >
+                        <ProfileField label="Full Name" value={profile.fullName} />
+                        <ProfileField label="GUC Email" value={profile.gucEmail} />
+                        <ProfileField label="Role" value={profile.role} humanize />
+                    </ProfileSection>
 
-                            <ProfileField
-                                label="Student Type"
-                                value={
-                                    profile.studentType
-                                }
-                            />
+                    {isStudent && (
+                        <ProfileSection
+                            title="Academic Information"
+                            description="Your current academic and scheduling details."
+                            icon={BookOpen}
+                        >
+                            <ProfileField label="Student ID" value={profile.studentNumber} />
+                            <ProfileField label="Student Type" value={profile.studentType} humanize />
+                            <ProfileField label="Major" value={profile.major} />
+                            <ProfileField label="Current Semester" value={profile.currentSemester} />
+                            <ProfileField label="Academic Standing" value={profile.academicStanding} humanize />
+                            <ProfileField label="Schedule Status" value={profile.scheduleStatus} humanize />
+                            <ProfileField label="Assigned Advisor" value={profile.assignedAdvisor?.fullName ?? 'Not Assigned'} />
+                        </ProfileSection>
+                    )}
 
-                            <ProfileField
-                                label="Major"
-                                value={profile.major}
-                            />
-
-                            <ProfileField
-                                label="Current Semester"
-                                value={
-                                    profile.currentSemester
-                                }
-                            />
-
-                            <ProfileField
-                                label="Academic Standing"
-                                value={
-                                    profile.academicStanding
-                                }
-                            />
-
-                            <ProfileField
-                                label="Schedule Status"
-                                value={
-                                    profile.scheduleStatus
-                                }
-                            />
-
-                            <ProfileField
-                                label="Assigned Advisor"
-                                value={
-                                    profile.assignedAdvisor
-                                        ?.fullName ??
-                                    'Not Assigned'
-                                }
-                            />
-                        </dl>
-                    </div>
-                </section>
-            )}
-        </main>
+                </div>
+            </div>
+        </div>
     );
 }

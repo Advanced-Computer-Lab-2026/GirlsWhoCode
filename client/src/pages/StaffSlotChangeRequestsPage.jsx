@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Button } from '../components/ui/button.jsx';
@@ -11,17 +12,24 @@ import {
 } from '../features/slot-change-requests/StaffSlotChangeRequestsTable.jsx';
 
 export default function StaffSlotChangeRequestsPage({ role }) {
+  const [searchInput, setSearchInput] = useState('');
+
   const {
     status,
     data,
     meta,
     error,
     page,
+    search,
     setPage,
     refresh,
-  } = useStaffSlotChangeRequests(role);
+  } = useStaffSlotChangeRequests(role, searchInput);
 
   const loading = status === 'loading';
+
+  function clearSearch() {
+    setSearchInput('');
+  }
 
   return (
     <main className="space-y-6">
@@ -54,6 +62,49 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           {loading ? 'Loading…' : 'Refresh'}
         </Button>
       </div>
+
+            <section
+        role="search"
+        aria-label="Search slot-change requests"
+        className="space-y-3 rounded-xl border border-border bg-card p-4"
+      >
+        <label
+          htmlFor="slot-change-search"
+          className="text-sm font-medium"
+        >
+          Search by student ID, student name, or course code
+        </label>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            id="slot-change-search"
+            type="search"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            maxLength={100}
+            placeholder="For example: 64-20005, Tarek, or CSEN501"
+            aria-describedby="slot-change-search-help"
+            className="h-9 min-w-0 flex-1 basis-64 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={clearSearch}
+            disabled={!searchInput && !search}
+          >
+            Clear
+          </Button>
+        </div>
+
+        <p
+          id="slot-change-search-help"
+          className="text-sm text-muted-foreground"
+        >
+          Results update automatically as you type.
+          Capitalization does not matter.
+        </p>
+      </section>
 
       <section
         aria-label="Slot-change request results"
@@ -95,14 +146,17 @@ export default function StaffSlotChangeRequestsPage({ role }) {
               <p role="status" className="text-sm text-muted-foreground">
                 {meta.total} request{meta.total === 1 ? '' : 's'}
                 {' · '}Newest first
+                {search && <> · Search: “{search}”</>}
               </p>
             </div>
 
             {data.length === 0 ? (
               <p className="p-8 text-center text-sm text-muted-foreground">
-                {role === 'advisor'
-                  ? 'Your assigned advising students have no slot-change requests.'
-                  : 'No advising-student slot-change requests have been submitted.'}
+                {search
+                  ? `No requests match “${search}”. Try another search or select Clear.`
+                  : role === 'advisor'
+                    ? 'Your assigned advising students have no slot-change requests.'
+                    : 'No advising-student slot-change requests have been submitted.'}
               </p>
             ) : (
               <StaffSlotChangeRequestsTable requests={data} />

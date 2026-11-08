@@ -1,4 +1,5 @@
 import { Badge } from '../../components/ui/badge.jsx';
+import { Button } from '../../components/ui/button.jsx';
 
 import {
   Table,
@@ -36,7 +37,10 @@ function formatDate(value) {
     : dateFormatter.format(date);
 }
 
-export function StaffSlotChangeRequestsTable({ requests }) {
+export function StaffSlotChangeRequestsTable({
+  requests,
+  onViewDetails,
+}) {
   return (
     <Table>
       <TableCaption className="pb-4">
@@ -51,6 +55,7 @@ export function StaffSlotChangeRequestsTable({ requests }) {
           <TableHead scope="col">Component</TableHead>
           <TableHead scope="col">Status</TableHead>
           <TableHead scope="col">Submitted</TableHead>
+          <TableHead scope="col">Details</TableHead>
         </TableRow>
       </TableHeader>
 
@@ -82,8 +87,7 @@ export function StaffSlotChangeRequestsTable({ requests }) {
             </TableCell>
 
             <TableCell>
-              {labels[request.componentType] ??
-                request.componentType}
+              {labels[request.componentType] ?? request.componentType}
             </TableCell>
 
             <TableCell>
@@ -94,6 +98,17 @@ export function StaffSlotChangeRequestsTable({ requests }) {
 
             <TableCell>
               {formatDate(request.submittedAt)}
+            </TableCell>
+
+            <TableCell>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onViewDetails(request.id)}
+                aria-label={`View details for ${request.studentName ?? request.studentNumber}, ${request.courseCode ?? 'course'}, ${labels[request.componentType] ?? request.componentType}`}
+              >
+                View details
+              </Button>
             </TableCell>
           </TableRow>
         ))}

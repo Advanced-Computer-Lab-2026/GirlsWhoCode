@@ -21,3 +21,11 @@ export async function getStaffSlotChangeRequests(
 
   return response.data;
 }
+export async function getStaffSlotChangeRequest(requestId, signal) {
+  const response = await api.get(
+    `/slot-change-requests/staff/${encodeURIComponent(requestId)}`,
+    { signal },
+  );
+
+  return response.data;
+}

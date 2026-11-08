@@ -64,6 +64,11 @@ export const navigationByRole = {
             label: 'Wallet',
             icon: WalletCards,
         },
+        {
+  to: "/student/extra-hours-financial-history",
+  label: "Financial History",
+  icon: WalletCards,
+},
     ],
 
     ADVISOR: [

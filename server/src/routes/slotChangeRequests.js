@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireFeatureActors, requireFeatureUser } from '../middleware/requireFeatureUser.js';
 import { validateRequest } from '../middleware/validateRequest.js';
+import staffSlotChangeRequestsRouter from './staffSlotChangeRequests.js';
 import {
   listSlotChangeRequestsController,
   submitSlotChangeRequestController,
@@ -12,6 +13,10 @@ const router = Router();
 const id = z.string().regex(/^[0-9a-f]{24}$/i, 'Invalid MongoDB ObjectId.');
 const empty = z.strictObject({});
 
+// Staff routes apply their own session and role checks.
+router.use(staffSlotChangeRequestsRouter);
+
+router.use(requireFeatureUser, requireFeatureActors('advising_student'));
 router.use(requireFeatureUser, requireFeatureActors('advising_student'));
 
 router.get('/mine', validateRequest(z.strictObject({

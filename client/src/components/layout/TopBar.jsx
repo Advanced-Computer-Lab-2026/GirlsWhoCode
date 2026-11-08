@@ -1,62 +1,75 @@
-import { Bell, UserRound } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
-import { Button } from '@/components/ui/button';
+import {
+  Bell,
+  CircleHelp,
+  ChevronDown,
+} from "lucide-react";
 
-export default function TopBar({
-    user,
-}) {
-    const navigate = useNavigate();
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
-    const formattedRole = user?.role
-        ? user.role
-              .split(/[_\s]+/)
-              .filter(Boolean)
-              .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-              .join(' ')
-        : '';
+export default function TopBar({ user }) {
+  const navigate = useNavigate();
 
-    return (
-        <header className="flex h-16 items-center justify-between border-b border-border bg-card px-4 sm:px-6 print:hidden">
-            <div className="min-w-0">
-                <h1 className="truncate text-base font-semibold text-foreground">
-                    GUC Academic Scheduling
-                </h1>
-            </div>
+  const role = user?.role
+    ?.split("_")
+    .map(
+      (part) =>
+        part.charAt(0).toUpperCase() +
+        part.slice(1).toLowerCase()
+    )
+    .join(" ") ?? "";
 
-            <div className="flex items-center gap-2">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Notifications"
-                    onClick={() => navigate('/notifications')}
-                >
-                    <Bell className="h-5 w-5" />
-                </Button>
+  return (
+    <header className="guc-shell-topbar print:hidden">
+      <span className="guc-shell-topbar-title">
+        GUC Academic Scheduling
+      </span>
 
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Profile"
-                    onClick={() => navigate('/profile')}
-                >
-                    <UserRound className="h-5 w-5" />
-                </Button>
+      <div className="guc-shell-topbar-actions">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Notifications"
+          onClick={() => navigate("/notifications")}
+          className="guc-topbar-icon-button"
+        >
+          <Bell size={19} />
+        </Button>
 
-                <div className="hidden min-w-0 px-2 sm:block">
-                    <p className="truncate text-sm font-medium text-foreground">
-                        {user?.fullName ?? 'User'}
-                    </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="Help"
+          onClick={() => navigate("/help")}
+          className="guc-topbar-icon-button"
+        >
+          <CircleHelp size={19} />
+        </Button>
 
-                    <p className="truncate text-xs text-muted-foreground">
-                        {formattedRole}
-                    </p>
-                </div>
+        <button
+          type="button"
+          className="guc-shell-profile"
+          onClick={() => navigate("/profile")}
+          aria-label="Open profile"
+        >
+          <span className="guc-shell-avatar">
+            {(user?.fullName?.trim()?.[0] ?? "U").toUpperCase()}
+          </span>
 
-                
-            </div>
-        </header>
-    );
+          <span className="guc-shell-profile-label">
+            <strong>{user?.fullName ?? "User"}</strong>
+            <small>{role}</small>
+          </span>
+
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+    </header>
+  );
 }

@@ -1,127 +1,145 @@
 
 
-import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { navigationByRole } from './navigation.js';
-import LogoutConfirmationDialog from './LogoutConfirmationDialog.jsx';
+import { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+import { useRef, useEffect } from "react";
+import { navigationByRole } from "./navigation.js";
+import LogoutConfirmationDialog from "./LogoutConfirmationDialog.jsx";
 
-function SidebarLink({ item, collapsed }) {
-    const Icon = item.icon;
-    const location = useLocation();
+const GUC_LOGO =
+  "https://commons.wikimedia.org/wiki/Special:FilePath/German_University_in_Cairo_Logo.jpg";
 
-    const isActive = item.matchPrefix
-        ? location.pathname.startsWith(item.matchPrefix)
-        : item.to === '/'
-          ? location.pathname === '/'
-          : location.pathname.startsWith(item.to);
+function SidebarLink({ item, onNavigate }) {
+  const location = useLocation();
+  const Icon = item.icon;
 
-    return (
-        <NavLink
-            to={item.to}
-            title={collapsed ? item.label : undefined}
-            className={[
-                'advisor-nav-link',
-                isActive ? 'advisor-nav-link--active' : '',
-                collapsed ? 'advisor-nav-link--collapsed' : '',
-            ].join(' ')}
-        >
-            <Icon size={17} strokeWidth={1.8} />
-            {!collapsed && <span>{item.label}</span>}
-        </NavLink>
-    );
+  const active = item.matchPrefix
+    ? location.pathname.startsWith(item.matchPrefix)
+    : item.to === "/"
+      ? location.pathname === "/"
+      : location.pathname === item.to ||
+        location.pathname.startsWith(`${item.to}/`);
+
+  return (
+    <NavLink
+      to={item.to}
+      onClick={onNavigate}
+      title={item.label}
+      aria-current={active ? "page" : undefined}
+      className={`guc-shell-nav-link ${
+        active ? "guc-shell-nav-link--active" : ""
+      }`}
+    >
+      <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
+      <span className="guc-shell-nav-label">
+        {item.label}
+      </span>
+    </NavLink>
+  );
 }
 
-export default function Sidebar({
-    role,
-    collapsed,
-    onToggle,
-    onLogout,
-}) {
-    const [hovered, setHovered] = useState(false);
-    const expanded = !collapsed || hovered;
-    const isAdvisor = role?.toUpperCase() === 'ADVISOR';
-    const navigationItems = navigationByRole[role] ?? [];
+export default function Sidebar({ role, onLogout }) {
+  const [expanded, setExpanded] = useState(false);
+const [mobileOpen, setMobileOpen] = useState(false);
+const sidebarRef = useRef(null);
+const mouseLeftSinceMount = useRef(false);
 
-    const formattedRole = role
-        ? role
-              .split(/[_\s]+/)
-              .filter(Boolean)
-              .map(
-                  (part) =>
-                      part.charAt(0).toUpperCase() +
-                      part.slice(1).toLowerCase()
-              )
-              .join(' ')
-        : 'User';
+useEffect(() => {
+  // Always start collapsed.
+  setExpanded(false);
+}, []);
 
-    if (!isAdvisor) {
-        return (
-            <aside className="advisor-sidebar advisor-sidebar--standard">
-                <div className="advisor-sidebar-heading">
-                    <strong>University Scheduling</strong>
-                    <span>{formattedRole}</span>
-                </div>
+  const items = navigationByRole[role] ?? [];
 
-                <nav aria-label="Primary navigation">
-                    {navigationItems.map((item) => (
-                        <SidebarLink
-                            key={item.to}
-                            item={item}
-                            collapsed={false}
-                        />
-                    ))}
-                </nav>
+  function openSidebar() {
+    setExpanded(true);
+  }
 
-                <div className="advisor-sidebar-logout">
-                    <LogoutConfirmationDialog
-                        iconOnly={false}
-                        onLogout={onLogout}
-                    />
-                </div>
-            </aside>
-        );
+  function closeSidebar() {
+    setExpanded(false);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="guc-shell-mobile-toggle"
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open navigation"
+        aria-expanded={mobileOpen}
+      >
+        <Menu size={21} />
+      </button>
+
+      {mobileOpen && (
+        <button
+          type="button"
+          className="guc-shell-scrim"
+          aria-label="Close navigation"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <aside
+  ref={sidebarRef}
+  className={[
+    "guc-shell-sidebar",
+    expanded ? "guc-shell-sidebar--expanded" : "",
+    mobileOpen ? "guc-shell-sidebar--open" : "",
+  ].join(" ")}
+  aria-label="Stakeholder navigation"
+  onMouseEnter={() => {
+    if (mouseLeftSinceMount.current) {
+      setExpanded(true);
     }
-
-    return (
-        <aside className="advisor-sidebar advisor-sidebar--guc">
-            <div className="advisor-sidebar-content">
-                <div className="advisor-sidebar-brand">
-                    <img
-                        src="/images/guc-logo.png"
-                        alt="German University in Cairo"
-                    />
-                </div>
-
-                <div className="advisor-sidebar-heading">
-                    <strong>University Scheduling</strong>
-                    <span>Advisor</span>
-                </div>
-
-                <nav
-                    className="advisor-sidebar-navigation"
-                    aria-label="Primary navigation"
-                >
-                    {navigationItems.map((item) => (
-                        <SidebarLink
-                            key={item.to}
-                            item={item}
-                            collapsed={false}
-                        />
-                    ))}
-                </nav>
-
-                <div className="advisor-sidebar-logout">
-                    <LogoutConfirmationDialog
-                        iconOnly={false}
-                        onLogout={onLogout}
-                    />
-                </div>
-            </div>
-
-            <div
-                className="advisor-sidebar-campus"
-                aria-hidden="true"
+  }}
+  onMouseLeave={() => {
+    mouseLeftSinceMount.current = true;
+    setExpanded(false);
+  }}
+>
+        <div className="guc-shell-brand">
+          <div className="guc-shell-brand-logo">
+            <img
+              src={GUC_LOGO}
+              alt="German University in Cairo"
             />
-        </aside>
-    );
+          </div>
+
+          <button
+            type="button"
+            className="guc-shell-mobile-close"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <nav
+          aria-label="Primary navigation"
+          className="guc-shell-navigation"
+        >
+         {items.map((item) => (
+  <SidebarLink
+    key={item.to}
+    item={item}
+    onNavigate={() => {
+      setMobileOpen(false);
+      setExpanded(false);
+    }}
+  />
+))}
+        </nav>
+
+        <div className="guc-shell-sidebar-footer">
+          <LogoutConfirmationDialog
+            onLogout={onLogout}
+            iconOnly={!expanded && !mobileOpen}
+          />
+        </div>
+      </aside>
+    </>
+  );
 }

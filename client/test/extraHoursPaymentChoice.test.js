@@ -95,6 +95,8 @@ for (const choice of ['PAY_NOW', 'PAY_LATER']) {
     assert.equal(app.calls[1][3].signal.aborted, false);
     assert.match(app.html(), new RegExp(`Confirmed: ${choice === 'PAY_NOW' ? 'Pay Now' : 'Pay Later'}`));
     assert.match(app.html(), /Confirmed at:/);
+    assert.equal(app.html().includes('Review installment deferral'), choice === 'PAY_LATER');
+    if (choice === 'PAY_LATER') assert.ok(app.html().includes(`/student/extra-hours/${requestId}/deferred-payment`));
     assert.equal(app.button(), undefined);
     app.unmount();
   });

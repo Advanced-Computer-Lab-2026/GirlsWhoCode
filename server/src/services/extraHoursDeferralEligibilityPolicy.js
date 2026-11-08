@@ -1,11 +1,14 @@
 const reason = (code, message) => ({ code, message });
 
-// Stage 1 only inspects current database facts. Unknown contracts cannot be
-// satisfied by adding ad hoc flags, currency or installment data to a request.
+// Read-only readiness. Existing monetary fields store EGP, with exact piasters.
+// No request flag or academic term can establish a genuine billing installment.
 export function evaluateExtraHoursDeferralEligibility(request = {}, { hasConflictingSettlement = false } = {}) {
   const blockingReasons = [];
   const approved = request.coordinatorDecision === 'APPROVED';
-  const validAmount = Number.isFinite(request.approvedTotalCost) && request.approvedTotalCost > 0;
+  const amount = request.approvedTotalCost;
+  const piasters = Math.round(amount * 100);
+  const validAmount = Number.isFinite(amount) && amount > 0 && Number.isSafeInteger(piasters)
+    && Math.abs(amount * 100 - piasters) <= 1e-6 && Math.round((piasters / 100) * 100) === piasters;
   if (request.requestStatus !== 'SUBMITTED') {
     blockingReasons.push(reason('REQUEST_NOT_ACTIVE', 'An active submitted request is required.'));
   }
@@ -30,10 +33,8 @@ export function evaluateExtraHoursDeferralEligibility(request = {}, { hasConflic
   const status = blockingReasons.length ? 'INELIGIBLE' : 'BLOCKED';
   if (status === 'BLOCKED') {
     blockingReasons.push(
-      reason('APPROVED_ITEMIZATION_CONTRACT_UNCONFIRMED', 'The immutable approved amount and itemized-course contract is not confirmed.'),
-      reason('CURRENCY_AND_PRECISION_CONTRACT_UNCONFIRMED', 'Approved currency and monetary precision are unconfirmed.'),
       reason('NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'An authoritative next-installment reference and due-date contract is not available.'),
-      reason('ACTIVATION_CONTRACT_UNCONFIRMED', 'Transactional activation of approved hours and courses is not available.'),
+      reason('INSTALLMENT_POSTING_UNAVAILABLE', 'The billing posting service and atomic deferral transaction are not implemented.'),
     );
   }
   return {
@@ -41,7 +42,10 @@ export function evaluateExtraHoursDeferralEligibility(request = {}, { hasConflic
     readyForConfirmation: false,
     // Display only: this does not establish price immutability or precision.
     approvedAmount: approved && validAmount ? request.approvedTotalCost : null,
-    currency: null,
+    approvedAmountPiasters: approved && validAmount ? piasters : null,
+    currency: 'EGP',
+    paymentChoice: ['PAY_NOW', 'PAY_LATER'].includes(request.paymentChoice) ? request.paymentChoice : null,
+    settlementStatus: ['NOT_STARTED', 'AWAITING_PAYMENT_CHOICE', 'PAYMENT_PENDING', 'PAID', 'DEFERRED_TO_NEXT_INSTALLMENT', 'FAILED', 'CANCELLED', 'REFUNDED'].includes(request.settlementStatus) ? request.settlementStatus : null,
     installmentReference: null,
     installmentDueDate: null,
     blockingReasons,

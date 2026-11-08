@@ -13,8 +13,7 @@ import { createExtraHoursDeferralEligibilityService } from '../src/services/extr
 import { createExtraHoursDeferralRouter } from '../src/routes/extraHoursDeferralRoutes.js';
 
 const requestId = '1'.repeat(24), studentId = '2'.repeat(24), userId = '3'.repeat(24);
-const expectedContracts = ['APPROVED_ITEMIZATION_CONTRACT_UNCONFIRMED', 'CURRENCY_AND_PRECISION_CONTRACT_UNCONFIRMED',
-  'NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'ACTIVATION_CONTRACT_UNCONFIRMED'];
+const expectedContracts = ['NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'INSTALLMENT_POSTING_UNAVAILABLE'];
 const codes = result => result.blockingReasons.map(item => item.code);
 function fixture(overrides = {}) {
   return { _id: requestId, studentId, requestStatus: 'SUBMITTED', coordinatorDecision: 'APPROVED',
@@ -105,7 +104,7 @@ async function http(t, options = {}) {
   };
 }
 
-test('valid approved confirmed PAY_LATER remains BLOCKED with four integration contracts', async t => {
+test('valid approved confirmed PAY_LATER remains BLOCKED by missing real billing integration', async t => {
   const app = await http(t, { request: fixture({ responseNote: 'private note', requestedByUserId: userId,
     statusHistory: [{ private: true }], requestedCourses: [{ private: true }] }) });
   const result = await app.send();
@@ -113,11 +112,14 @@ test('valid approved confirmed PAY_LATER remains BLOCKED with four integration c
   assert.equal(result.cache, 'no-store');
   assert.deepEqual(Object.keys(result.body), ['data']);
   assert.deepEqual(Object.keys(result.body.data).sort(), ['requestId', 'status', 'readyForConfirmation', 'approvedAmount',
-    'currency', 'installmentReference', 'installmentDueDate', 'blockingReasons'].sort());
+    'currency', 'approvedAmountPiasters', 'paymentChoice', 'settlementStatus', 'installmentReference', 'installmentDueDate', 'blockingReasons'].sort());
   assert.equal(result.body.data.status, 'BLOCKED');
   assert.equal(result.body.data.readyForConfirmation, false);
   assert.equal(result.body.data.approvedAmount, 600);
-  assert.equal(result.body.data.currency, null);
+  assert.equal(result.body.data.currency, 'EGP');
+  assert.equal(result.body.data.approvedAmountPiasters, 60000);
+  assert.equal(result.body.data.paymentChoice, 'PAY_LATER');
+  assert.equal(result.body.data.settlementStatus, 'PAYMENT_PENDING');
   assert.equal(result.body.data.installmentReference, null);
   assert.equal(result.body.data.installmentDueDate, null);
   assert.deepEqual(codes(result.body.data), expectedContracts);
@@ -216,18 +218,19 @@ test('unsupported currency, installment and approval flags never resolve Stage 1
   const result = evaluateExtraHoursDeferralEligibility(request);
   assert.equal(result.status, 'BLOCKED');
   assert.equal(result.readyForConfirmation, false);
-  assert.equal(result.currency, null);
+  assert.equal(result.currency, 'EGP');
   assert.equal(result.installmentReference, null);
   assert.equal(result.installmentDueDate, null);
   assert.deepEqual(codes(result), expectedContracts);
   assert.deepEqual(request, before);
 });
 
-test('amount display does not silently round or establish approved precision', () => {
+test('invalid sub-piaster approved amount cannot be used for deferral', () => {
   const result = evaluateExtraHoursDeferralEligibility(fixture({ approvedTotalCost: 600.125 }));
-  assert.equal(result.approvedAmount, 600.125);
+  assert.equal(result.approvedAmount, null);
+  assert.equal(result.approvedAmountPiasters, null);
   assert.equal(result.readyForConfirmation, false);
-  assert.ok(codes(result).includes('CURRENCY_AND_PRECISION_CONTRACT_UNCONFIRMED'));
+  assert.ok(codes(result).includes('INVALID_APPROVED_AMOUNT'));
 });
 
 test('service refuses absent identity or invalid IDs before queries', async () => {
@@ -245,6 +248,23 @@ test('repeated GETs leave requests and financial records unchanged', async t => 
   assert.deepEqual(records, []);
 });
 
+test('concurrent readiness requests neither post a charge nor authorize hours', async t => {
+  const request = fixture(), records = [];
+  const app = await http(t, { request, records });
+  const results = await Promise.all([app.send(), app.send()]);
+  assert.ok(results.every(result => result.body.data.readyForConfirmation === false));
+  assert.equal(request.settlementStatus, 'PAYMENT_PENDING');
+  assert.deepEqual(records, []);
+});
+
+test('stored EGP is exposed as exact integer piasters; invalid precision is rejected', () => {
+  assert.equal(evaluateExtraHoursDeferralEligibility(fixture({ approvedTotalCost: 800.01 })).approvedAmountPiasters, 80001);
+  for (const approvedTotalCost of [600.001, Number.MAX_SAFE_INTEGER, Infinity, -1]) {
+    const result = evaluateExtraHoursDeferralEligibility(fixture({ approvedTotalCost }));
+    assert.equal(result.approvedAmountPiasters, null); assert.equal(result.status, 'INELIGIBLE');
+  }
+});
+
 test('no confirmation or other mutation endpoints exist', async t => {
   const app = await http(t);
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
@@ -254,9 +274,9 @@ test('no confirmation or other mutation endpoints exist', async t => {
   assert.equal(app.financialLookups.length, 0);
 });
 
-test('router stays unmounted and service has only the expected read dependencies', async () => {
+test('production mounts read-only eligibility and service has only expected read dependencies', async () => {
   const index = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(index, /extraHoursDeferral|deferral-eligibility/);
+  assert.match(index, /app\.use\('\/api\/extra-hours-payments', createExtraHoursDeferralRouter\(\)\)/);
   const source = await readFile(new URL('../src/services/extraHoursDeferralEligibilityService.js', import.meta.url), 'utf8');
   assert.deepEqual([...source.matchAll(/^import .* from '(.*)';/gm)].map(match => match[1]), [
     '../models/ExtraHoursRequest.js', '../models/ExtraHoursFinancialRecord.js',

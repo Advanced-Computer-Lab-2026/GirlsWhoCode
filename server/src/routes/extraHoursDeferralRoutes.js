@@ -4,7 +4,7 @@ import { validateRequest } from '../middleware/validateRequest.js';
 import { extraHoursDeferralSchema } from '../validation/extraHoursDeferralSchema.js';
 import { createExtraHoursDeferralEligibilityService } from '../services/extraHoursDeferralEligibilityService.js';
 
-// Unmounted Stage 1 router: there is intentionally no confirmation command.
+// Read-only readiness integration. No financial confirmation command exists.
 export function createExtraHoursDeferralRouter({ service = createExtraHoursDeferralEligibilityService() } = {}) {
   const router = Router();
   router.use(requireFeatureUser, requireFeatureActors('advising_student'));

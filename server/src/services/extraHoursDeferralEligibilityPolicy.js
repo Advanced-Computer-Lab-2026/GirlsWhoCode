@@ -33,8 +33,8 @@ export function evaluateExtraHoursDeferralEligibility(request = {}, { hasConflic
   const status = blockingReasons.length ? 'INELIGIBLE' : 'BLOCKED';
   if (status === 'BLOCKED') {
     blockingReasons.push(
-      reason('NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'An authoritative next-installment reference and due-date contract is not available.'),
-      reason('INSTALLMENT_POSTING_UNAVAILABLE', 'The billing posting service and atomic deferral transaction are not implemented.'),
+      reason('NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'No eligible explicitly provisioned upcoming installment is available.'),
+      reason('DEFERRAL_EXECUTION_NOT_ENABLED', 'Financial submission awaits real transaction validation and explicit approval.'),
     );
   }
   return {

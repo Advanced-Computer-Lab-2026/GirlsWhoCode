@@ -13,7 +13,7 @@ import { createExtraHoursDeferralEligibilityService } from '../src/services/extr
 import { createExtraHoursDeferralRouter } from '../src/routes/extraHoursDeferralRoutes.js';
 
 const requestId = '1'.repeat(24), studentId = '2'.repeat(24), userId = '3'.repeat(24);
-const expectedContracts = ['NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'INSTALLMENT_POSTING_UNAVAILABLE'];
+const expectedContracts = ['NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'DEFERRAL_EXECUTION_NOT_ENABLED'];
 const codes = result => result.blockingReasons.map(item => item.code);
 function fixture(overrides = {}) {
   return { _id: requestId, studentId, requestStatus: 'SUBMITTED', coordinatorDecision: 'APPROVED',
@@ -112,7 +112,7 @@ test('valid approved confirmed PAY_LATER remains BLOCKED by missing real billing
   assert.equal(result.cache, 'no-store');
   assert.deepEqual(Object.keys(result.body), ['data']);
   assert.deepEqual(Object.keys(result.body.data).sort(), ['requestId', 'status', 'readyForConfirmation', 'approvedAmount',
-    'currency', 'approvedAmountPiasters', 'paymentChoice', 'settlementStatus', 'installmentReference', 'installmentDueDate', 'blockingReasons'].sort());
+    'currency', 'approvedAmountPiasters', 'paymentChoice', 'settlementStatus', 'installmentReference', 'installmentDueDate', 'blockingReasons', 'installmentAvailable', 'postingVerified', 'deferredCharge'].sort());
   assert.equal(result.body.data.status, 'BLOCKED');
   assert.equal(result.body.data.readyForConfirmation, false);
   assert.equal(result.body.data.approvedAmount, 600);
@@ -124,10 +124,10 @@ test('valid approved confirmed PAY_LATER remains BLOCKED by missing real billing
   assert.equal(result.body.data.installmentDueDate, null);
   assert.deepEqual(codes(result.body.data), expectedContracts);
   assert.deepEqual(app.lookups, [{ _id: requestId, studentId }]);
-  assert.equal(app.projections[0], '_id requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption');
+  assert.equal(app.projections[0], '_id academicTermId requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption');
   assert.deepEqual(app.financialLookups, [{ studentId, extraHoursRequestId: requestId,
     recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'] }, status: { $in: ['PENDING', 'SUCCEEDED'] } }]);
-  assert.deepEqual(app.financialProjections, ['_id']);
+  assert.deepEqual(app.financialProjections, ['_id recordType status amount settlementOption installmentReference installmentDueDate deferredChargeReference']);
   assert.doesNotMatch(JSON.stringify(result.body), /private|responseNote|requestedByUserId|statusHistory|requestedCourses|studentId/);
 });
 
@@ -280,7 +280,7 @@ test('production mounts read-only eligibility and service has only expected read
   const source = await readFile(new URL('../src/services/extraHoursDeferralEligibilityService.js', import.meta.url), 'utf8');
   assert.deepEqual([...source.matchAll(/^import .* from '(.*)';/gm)].map(match => match[1]), [
     '../models/ExtraHoursRequest.js', '../models/ExtraHoursFinancialRecord.js',
-    '../validation/extraHoursDeferralSchema.js', './extraHoursDeferralEligibilityPolicy.js',
+    '../validation/extraHoursDeferralSchema.js', './extraHoursDeferralEligibilityPolicy.js', './installmentBillingService.js',
   ]);
   assert.doesNotMatch(source, /findOneAndUpdate|\.save\(|\.create\(|\.update|wallet|gateway/i);
 });

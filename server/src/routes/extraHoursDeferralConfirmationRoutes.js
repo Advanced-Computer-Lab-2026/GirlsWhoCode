@@ -4,9 +4,10 @@ import { requireCsrfToken } from '../middleware/csrfProtection.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import { extraHoursDeferralSchema } from '../validation/extraHoursDeferralSchema.js';
 import { createExtraHoursDeferralService } from '../services/extraHoursDeferralService.js';
+import { createInstallmentBillingService } from '../services/installmentBillingService.js';
 
 // UNMOUNTED: requires authoritative billing and real transaction validation.
-export function createExtraHoursDeferralConfirmationRouter({ service = createExtraHoursDeferralService() } = {}) {
+export function createExtraHoursDeferralConfirmationRouter({ service = createExtraHoursDeferralService({ billing: createInstallmentBillingService() }) } = {}) {
   const router = Router();
   router.use(requireFeatureUser, requireFeatureActors('advising_student'));
   router.use((req, res, next) => {

@@ -111,3 +111,16 @@ for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false
     assert.doesNotMatch(html, /Page not found/);
   });
 }
+
+test('authoritative installment details display while execution remains disabled', async () => {
+  const app = setup(async () => ({ ...blocked, installmentAvailable: true,
+    installmentReference: 'TEST-PROVISIONED', installmentDueDate: '2027-02-01' }));
+  await app.flush(); assert.match(app.html(), /TEST-PROVISIONED/); assert.match(app.html(), /2027-02-01/);
+  assert.match(app.html(), /<button[^>]*disabled=""[^>]*>Confirm deferral/); app.unmount();
+});
+test('verified posted charge read-back shows outstanding amount and installment', async () => {
+  const app = setup(async () => ({ ...blocked, status: 'INELIGIBLE', settlementStatus: 'DEFERRED_TO_NEXT_INSTALLMENT', postingVerified: true,
+    installmentReference: 'TEST-POSTED', installmentDueDate: '2027-02-01', deferredCharge: { reference: 'TEST-CHARGE', amountPiasters: 60025 } }));
+  await app.flush(); assert.match(app.html(), /Deferral recorded/); assert.match(app.html(), /TEST-CHARGE/);
+  assert.match(app.html(), /600\.25/); assert.doesNotMatch(app.html(), /Confirm deferral/); app.unmount();
+});

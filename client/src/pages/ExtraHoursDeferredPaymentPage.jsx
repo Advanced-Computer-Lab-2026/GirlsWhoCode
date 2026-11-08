@@ -40,7 +40,13 @@ export function DeferredPaymentReview({ requestId }) {
       : result.error ? <p role="alert">{result.error}</p>
         : <>
           <p>Confirmed payment timing: {data?.paymentChoice === 'PAY_LATER' ? 'Pay Later' : data?.paymentChoice === 'PAY_NOW' ? 'Pay Now' : 'Not confirmed'}</p>
-          <p role="status">{statusMessages[data?.settlementStatus] || 'This request is not available for deferral.'}</p>
+          <p role="status">{data?.postingVerified ? 'Deferral recorded. The approved amount remains outstanding with the installment shown below.' : statusMessages[data?.settlementStatus] || 'This request is not available for deferral.'}</p>
+          {data?.postingVerified && <dl>
+            <dt>Installment</dt><dd>{data.installmentReference}</dd>
+            <dt>Due date</dt><dd>{data.installmentDueDate}</dd>
+            <dt>Outstanding deferred amount</dt><dd>{new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(data.deferredCharge.amountPiasters / 100)}</dd>
+            <dt>Charge reference</dt><dd>{data.deferredCharge.reference}</dd>
+          </dl>}
           {data?.status === 'BLOCKED' && data.paymentChoice === 'PAY_LATER' ? <>
             <DeferredPaymentPanel showAction={false} eligibility={data} installmentReference={data.installmentReference} installmentDueDate={data.installmentDueDate} />
             <DeferralConfirmationForm key={`${requestId}:${attempt}`} requestId={requestId} executionEnabled={false} />

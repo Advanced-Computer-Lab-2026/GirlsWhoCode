@@ -11,6 +11,10 @@ import {
   StaffSlotChangeRequestsTable,
 } from '../features/slot-change-requests/StaffSlotChangeRequestsTable.jsx';
 
+import {
+  StaffSlotChangeRequestFilters,
+} from '../features/slot-change-requests/StaffSlotChangeRequestFilters.jsx';
+
 export default function StaffSlotChangeRequestsPage({ role }) {
   const [searchInput, setSearchInput] = useState('');
 
@@ -21,11 +25,17 @@ export default function StaffSlotChangeRequestsPage({ role }) {
     error,
     page,
     search,
+    filters,
+    filterError,
+    options,
+    setFilter,
+    clearFilters,
     setPage,
     refresh,
   } = useStaffSlotChangeRequests(role, searchInput);
 
   const loading = status === 'loading';
+  const hasFilters = Object.values(filters).some(Boolean);
 
   function clearSearch() {
     setSearchInput('');
@@ -63,7 +73,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
         </Button>
       </div>
 
-            <section
+      <section
         role="search"
         aria-label="Search slot-change requests"
         className="space-y-3 rounded-xl border border-border bg-card p-4"
@@ -106,8 +116,18 @@ export default function StaffSlotChangeRequestsPage({ role }) {
         </p>
       </section>
 
+      <StaffSlotChangeRequestFilters
+        filters={filters}
+        filterError={filterError}
+        options={options}
+        onChange={setFilter}
+        onClear={clearFilters}
+        onRetry={refresh}
+      />
+
       <section
         aria-label="Slot-change request results"
+        hidden={Boolean(filterError)}
         aria-busy={loading}
         className="rounded-xl border border-border bg-card"
       >
@@ -152,8 +172,8 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
             {data.length === 0 ? (
               <p className="p-8 text-center text-sm text-muted-foreground">
-                {search
-                  ? `No requests match “${search}”. Try another search or select Clear.`
+                {search || hasFilters
+                  ? 'No requests match your search and filters. Change or clear them to see more results.'
                   : role === 'advisor'
                     ? 'Your assigned advising students have no slot-change requests.'
                     : 'No advising-student slot-change requests have been submitted.'}

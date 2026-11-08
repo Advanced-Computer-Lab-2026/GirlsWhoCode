@@ -91,7 +91,7 @@ export function SlotChangeRequestsPanel({ termId, schedule, advisingDeadline }) 
         <form onSubmit={submit} className="space-y-3">
           <label className="grid gap-1 text-sm">
             Assigned slot
-            <select required value={slotId} onChange={(event) => setSlotId(event.target.value)}
+          <select required disabled={busy} value={slotId} onChange={(event) => setSlotId(event.target.value)}
               className="rounded-md border border-input bg-background p-2">
               <option value="">Choose a lecture, tutorial, or lab</option>
               {slots.map((slot) => (
@@ -103,7 +103,7 @@ export function SlotChangeRequestsPanel({ termId, schedule, advisingDeadline }) 
           </label>
           <label className="grid gap-1 text-sm">
             Preference note (optional)
-            <textarea value={preferenceNote} onChange={(event) => setPreferenceNote(event.target.value)}
+            <textarea disabled={busy} value={preferenceNote} onChange={(event) => setPreferenceNote(event.target.value)}
               placeholder="For example, a preferred group or day"
               className="rounded-md border border-input bg-background p-2" />
           </label>

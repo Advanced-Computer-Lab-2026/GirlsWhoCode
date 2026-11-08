@@ -9,6 +9,7 @@ import {
 } from './middleware/csrfProtection.js';
 import { walletRouter } from './routes/walletRoutes.js';
 import { createExtraHoursPaymentChoiceRouter } from './routes/extraHoursPaymentChoiceRoutes.js';
+import { createExtraHoursRouter } from './routes/extraHoursRoutes.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
@@ -132,6 +133,7 @@ app.use(
 
 app.use('/api/wallets', walletRouter);
 app.use('/api/extra-hours-payments', createExtraHoursPaymentChoiceRouter());
+app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use("/api/coordinator/pending-work", pendingWorkRoutes);
 
 app.use(

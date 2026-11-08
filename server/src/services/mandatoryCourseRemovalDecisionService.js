@@ -1,5 +1,4 @@
 
-
 import mongoose from "mongoose";
 
 import { MandatoryCourseRemovalRequest } from "../models/MandatoryCourseRemovalRequest.js";
@@ -7,12 +6,13 @@ import { Schedule } from "../models/Schedule.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 
 function fail(status, code, message) {
-  throw Object.assign(new Error(message), { status, code });
+  throw Object.assign(new Error(message), {
+    status,
+    code,
+  });
 }
 
-function id(value) {
-  return String(value);
-}
+const asId = (value) => String(value);
 
 export async function decideMandatoryCourseRemoval({
   requestId,
@@ -34,7 +34,7 @@ export async function decideMandatoryCourseRemoval({
 
   if (
     typeof responseNote !== "string" ||
-    responseNote.trim().length === 0 ||
+    responseNote.trim().length < 1 ||
     responseNote.trim().length > 2000
   ) {
     fail(
@@ -79,16 +79,9 @@ export async function decideMandatoryCourseRemoval({
           .session(session)
           .lean();
 
-        if (schedule) {
-          // Never edit a processed or review-stage schedule.
-          if (schedule.state !== "DRAFT") {
-            fail(
-              409,
-              "SCHEDULE_NOT_EDITABLE",
-              "The advising schedule is no longer a draft."
-            );
-          }
-
+        // Approval is allowed even if there is no draft.
+        // Only a DRAFT schedule can be modified.
+        if (schedule?.state === "DRAFT") {
           const offeringIds = schedule.courseAssignments.map(
             (assignment) => assignment.courseOfferingId
           );
@@ -102,7 +95,7 @@ export async function decideMandatoryCourseRemoval({
 
           const offeringMap = new Map(
             offerings.map((offering) => [
-              id(offering._id),
+              asId(offering._id),
               offering,
             ])
           );
@@ -111,7 +104,7 @@ export async function decideMandatoryCourseRemoval({
 
           for (const assignment of schedule.courseAssignments) {
             const offering = offeringMap.get(
-              id(assignment.courseOfferingId)
+              asId(assignment.courseOfferingId)
             );
 
             if (!offering) {
@@ -122,7 +115,10 @@ export async function decideMandatoryCourseRemoval({
               );
             }
 
-            if (id(offering.courseId) === id(request.courseId)) {
+            if (
+              asId(offering.courseId) ===
+              asId(request.courseId)
+            ) {
               matchingAssignments.push({
                 assignment,
                 offering,
@@ -130,86 +126,10 @@ export async function decideMandatoryCourseRemoval({
             }
           }
 
-          for (const { assignment, offering } of matchingAssignments) {
-            const slotIds = (assignment.assignedSlotIds ?? [])
-              .map(id);
-
-            if (new Set(slotIds).size !== slotIds.length) {
-              fail(
-                409,
-                "DUPLICATE_SLOTS",
-                "Duplicate assigned slots were found."
-              );
-            }
-
-            if (slotIds.length > 0) {
-              const slots = slotIds.map((slotId) =>
-                offering.slots.find(
-                  (slot) => id(slot._id) === slotId
-                )
-              );
-
-              if (
-                slots.some(
-                  (slot) =>
-                    !slot ||
-                    !Number.isInteger(slot.assignedStudentCount) ||
-                    slot.assignedStudentCount <= 0 ||
-                    !Number.isInteger(slot.maximumCapacity) ||
-                    slot.assignedStudentCount >
-                      slot.maximumCapacity
-                )
-              ) {
-                fail(
-                  409,
-                  "INCONSISTENT_CAPACITY",
-                  "The assigned slot reservations are inconsistent."
-                );
-              }
-
-              const changes = {};
-              const arrayFilters = [];
-
-              slots.forEach((slot, index) => {
-                changes[
-                  `slots.$[seat${index}].assignedStudentCount`
-                ] = -1;
-
-                arrayFilters.push({
-                  [`seat${index}._id`]: slot._id,
-                });
-              });
-
-              const release = await CourseOffering.updateOne(
-                {
-                  _id: offering._id,
-                  academicTermId: request.academicTermId,
-                  slots: offering.slots,
-                },
-                { $inc: changes },
-                {
-                  session,
-                  runValidators: true,
-                  arrayFilters,
-                }
-              );
-
-              if (release.modifiedCount !== 1) {
-                fail(
-                  409,
-                  "CAPACITY_CHANGED",
-                  "Slot reservations changed. Reload and try again."
-                );
-              }
-
-              releasedSlotCount += slots.length;
-            }
-          }
-
           if (matchingAssignments.length > 0) {
             const removedOfferingIds = new Set(
-              matchingAssignments.map(({ assignment }) =>
-                id(assignment.courseOfferingId)
+              matchingAssignments.map(({ offering }) =>
+                asId(offering._id)
               )
             );
 
@@ -217,34 +137,30 @@ export async function decideMandatoryCourseRemoval({
               schedule.courseAssignments.filter(
                 (assignment) =>
                   !removedOfferingIds.has(
-                    id(assignment.courseOfferingId)
+                    asId(assignment.courseOfferingId)
                   )
               );
 
-            const update = await Schedule.updateOne(
+            // First update the draft with optimistic locking.
+            // The transaction rolls back if any later step fails.
+            const scheduleUpdate = await Schedule.updateOne(
               {
                 _id: schedule._id,
-                studentId: request.studentId,
-                academicTermId: request.academicTermId,
-                scheduleType: "ADVISING",
                 state: "DRAFT",
                 version: schedule.version,
-                updatedAt: schedule.updatedAt,
-                courseAssignments: schedule.courseAssignments,
               },
               {
                 $set: {
                   courseAssignments: remainingAssignments,
                 },
-                $inc: { version: 1 },
+                $inc: {
+                  version: 1,
+                },
               },
-              {
-                session,
-                runValidators: true,
-              }
+              { session }
             );
 
-            if (update.modifiedCount !== 1) {
+            if (scheduleUpdate.modifiedCount !== 1) {
               fail(
                 409,
                 "SCHEDULE_CHANGED",
@@ -252,14 +168,85 @@ export async function decideMandatoryCourseRemoval({
               );
             }
 
+            // Release each slot reservation.
+            for (const {
+              assignment,
+              offering,
+            } of matchingAssignments) {
+              const slotIds = (
+                assignment.assignedSlotIds ?? []
+              ).map(asId);
+
+              if (
+                new Set(slotIds).size !== slotIds.length
+              ) {
+                fail(
+                  409,
+                  "DUPLICATE_SLOTS",
+                  "Duplicate assigned slots were found."
+                );
+              }
+
+              for (const slotId of slotIds) {
+                const slot = offering.slots.find(
+                  (item) => asId(item._id) === slotId
+                );
+
+                if (!slot) {
+                  fail(
+                    409,
+                    "SLOT_NOT_FOUND",
+                    "An assigned slot no longer exists."
+                  );
+                }
+
+                const release =
+                  await CourseOffering.updateOne(
+                    {
+                      _id: offering._id,
+                      academicTermId:
+                        request.academicTermId,
+                      slots: {
+                        $elemMatch: {
+                          _id: slot._id,
+                          assignedStudentCount: {
+                            $gt: 0,
+                          },
+                        },
+                      },
+                    },
+                    {
+                      $inc: {
+                        "slots.$.assignedStudentCount": -1,
+                      },
+                    },
+                    {
+                      session,
+                      runValidators: true,
+                    }
+                  );
+
+                if (release.modifiedCount !== 1) {
+                  fail(
+                    409,
+                    "CAPACITY_CHANGED",
+                    "Slot reservations changed. Reload and try again."
+                  );
+                }
+
+                releasedSlotCount++;
+              }
+            }
+
             removedFromDraft = true;
           }
         }
       }
 
-      // Approval is recorded here, so existing mandatory-course
-      // calculations can exclude this course for the request's term.
-      const updateRequest =
+      // Save approval or rejection.
+      // Existing mandatory-course calculations exclude
+      // APPROVED requests for the relevant term.
+      const requestUpdate =
         await MandatoryCourseRemovalRequest.updateOne(
           {
             _id: request._id,
@@ -279,7 +266,7 @@ export async function decideMandatoryCourseRemoval({
           }
         );
 
-      if (updateRequest.modifiedCount !== 1) {
+      if (requestUpdate.modifiedCount !== 1) {
         fail(
           409,
           "REQUEST_ALREADY_DECIDED",
@@ -288,7 +275,7 @@ export async function decideMandatoryCourseRemoval({
       }
 
       result = {
-        requestId: id(request._id),
+        requestId: asId(request._id),
         status: decision,
         responseNote: note,
         removedFromDraft,

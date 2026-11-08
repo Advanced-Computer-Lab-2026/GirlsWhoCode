@@ -11,10 +11,12 @@ import {
 
 import {
   staffSlotChangeRequestListSchema,
+  staffSlotChangeRequestDetailsSchema,
 } from '../validation/staffSlotChangeRequestSchemas.js';
 
 import {
   listStaffSlotChangeRequestsController,
+  getStaffSlotChangeRequestController,
 } from '../controllers/staffSlotChangeRequestController.js';
 
 const router = Router();
@@ -27,5 +29,12 @@ router.get(
   validateRequest(staffSlotChangeRequestListSchema),
   listStaffSlotChangeRequestsController,
 );
-
+// Req 46: open a selected staff slot-change request.
+router.get(
+  '/staff/:requestId',
+  requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'),
+  validateRequest(staffSlotChangeRequestDetailsSchema),
+  getStaffSlotChangeRequestController,
+);
 export default router;

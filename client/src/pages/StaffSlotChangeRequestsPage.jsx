@@ -15,8 +15,13 @@ import {
   StaffSlotChangeRequestFilters,
 } from '../features/slot-change-requests/StaffSlotChangeRequestFilters.jsx';
 
+import {
+  StaffSlotChangeRequestDetails,
+} from '../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx';
+
 export default function StaffSlotChangeRequestsPage({ role }) {
   const [searchInput, setSearchInput] = useState('');
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
 
   const {
     status,
@@ -179,7 +184,10 @@ export default function StaffSlotChangeRequestsPage({ role }) {
                     : 'No advising-student slot-change requests have been submitted.'}
               </p>
             ) : (
-              <StaffSlotChangeRequestsTable requests={data} />
+             <StaffSlotChangeRequestsTable
+                requests={data}
+                onViewDetails={setSelectedRequestId}
+              />
             )}
 
             <nav
@@ -213,6 +221,13 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           </>
         )}
       </section>
+            {selectedRequestId && (
+        <StaffSlotChangeRequestDetails
+          key={selectedRequestId}
+          requestId={selectedRequestId}
+          onClose={() => setSelectedRequestId(null)}
+        />
+      )}
     </main>
   );
 }

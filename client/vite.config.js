@@ -1,10 +1,14 @@
 import { fileURLToPath, URL } from 'node:url';
+import process from 'node:process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig(({ mode }) => ({
-  ...(mode === 'req92-demo' ? { envDir: false, define: { 'import.meta.env.VITE_API_URL': JSON.stringify('/api') } } : {}),
+export default defineConfig(({ mode }) => {
+  const localApiPort = mode === 'req92-demo' ? '5012' : process.env.GWC_LOCAL_API_PORT || '5000';
+  if (!/^[1-9]\d{0,4}$/.test(localApiPort) || Number(localApiPort) > 65535) throw new Error('GWC_LOCAL_API_PORT must be a valid local port.');
+  return ({
+  ...(mode === 'req92-demo' || process.env.GWC_LOCAL_API_PORT ? { envDir: false, define: { 'import.meta.env.VITE_API_URL': JSON.stringify('/api') } } : {}),
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -14,7 +18,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     ...(mode === 'req92-demo' ? { host: '127.0.0.1', strictPort: true } : {}),
     proxy: {
-      '/api': mode === 'req92-demo' ? 'http://127.0.0.1:5012' : 'http://localhost:5000',
+      '/api': `http://127.0.0.1:${localApiPort}`,
     },
   },
-}));
+  });
+});

@@ -6,7 +6,7 @@ import { extraHoursDeferralSchema } from '../validation/extraHoursDeferralSchema
 import { createExtraHoursDeferralService } from '../services/extraHoursDeferralService.js';
 import { createInstallmentBillingService } from '../services/installmentBillingService.js';
 
-// UNMOUNTED: requires authoritative billing and real transaction validation.
+// Protected command. Normal application supplies a fail-closed activation service.
 export function createExtraHoursDeferralConfirmationRouter({ service = createExtraHoursDeferralService({ billing: createInstallmentBillingService() }) } = {}) {
   const router = Router();
   router.use(requireFeatureUser, requireFeatureActors('advising_student'));

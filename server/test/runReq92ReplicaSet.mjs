@@ -56,17 +56,30 @@ try {
   }
   if (!primary) throw new Error('PRIMARY_TIMEOUT');
   await client.close(); client = null;
+  if (process.argv.includes('--serve-local')) {
+    process.stdout.write('Owned local replica set ready on loopback port 27099. Leave this terminal open while running normal app setup/backend/frontend. Type stop then Enter, or Ctrl+C, to stop only this MongoDB child. Temporary storage is retained.\n');
+    process.stdin.setEncoding('utf8');
+    await new Promise(resolve => {
+      process.stdin.on('data', text => { if (text.trim() === 'stop') resolve(); });
+      process.stdin.once('end', resolve);
+      process.stdin.resume();
+    });
+    process.stdin.pause();
+  } else {
   const env = { ...process.env, REQ92_RUN_DISPOSABLE_TESTS: 'yes', NODE_ENV: 'test' };
   delete env.NODE_OPTIONS; // Do not inherit preload hooks that could load .env.
   delete env.CLIENT_ORIGINS; // Test app uses its own loopback origin, not production configuration.
   process.stdout.write('Owned disposable replica set ready. Running real transaction tests with synthetic data.\n');
   const result = await new Promise(resolve => {
     const tests = spawn(process.execPath, ['--test', fileURLToPath(new URL('./installmentBillingReplicaSet.integration.test.js', import.meta.url)),
-      fileURLToPath(new URL('./req92DemoReplicaSet.integration.test.js', import.meta.url))],
+      fileURLToPath(new URL('./req92DemoReplicaSet.integration.test.js', import.meta.url)),
+      fileURLToPath(new URL('./req92NormalAppReplicaSet.integration.test.js', import.meta.url)),
+      fileURLToPath(new URL('./req92FullWorkflowReplicaSet.integration.test.js', import.meta.url))],
       { cwd: fileURLToPath(new URL('../../', import.meta.url)), env, stdio: 'inherit', windowsHide: true });
     tests.once('error', () => resolve(1)); tests.once('exit', code => resolve(code ?? 1));
   });
   process.exitCode = result;
+  }
 } catch {
   process.stderr.write('Disposable replica-set validation could not complete. No shared database was used; financial submission must remain disabled. Check local tool/port availability and the dedicated mongod log.\n');
   process.exitCode = 1;

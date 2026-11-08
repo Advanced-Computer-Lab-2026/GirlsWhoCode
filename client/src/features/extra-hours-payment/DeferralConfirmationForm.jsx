@@ -37,7 +37,7 @@ export default function DeferralConfirmationForm({ requestId, executionEnabled =
     : <form onSubmit={submit} className="space-y-3" aria-busy={saving}>
       <label className="flex items-start gap-2"><input type="checkbox" checked={reviewed} disabled={saving}
         onChange={event => setReviewed(event.target.checked)} />I understand this amount remains due with my next installment.</label>
-      {!executionEnabled && <p>Review only. Submission is disabled until installment billing is validated and approved.</p>}
+      {!executionEnabled && <p>Review only. Confirmation is disabled for this server configuration or no eligible installment is available.</p>}
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={!executionEnabled || !reviewed || saving}>{saving ? 'Recording deferral...' : 'Confirm deferral'}</button>
     </form>;

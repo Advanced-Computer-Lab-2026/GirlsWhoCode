@@ -59,6 +59,11 @@ export const navigationByRole = {
             icon: CircleUserRound,
         },
         {
+            to: '/student/extra-hours',
+            label: 'Extra Hours',
+            icon: ClipboardList,
+        },
+        {
             to: '/student/wallet',
             label: 'Wallet',
             icon: WalletCards,
@@ -66,6 +71,7 @@ export const navigationByRole = {
     ],
 
     ADVISOR: [
+        { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/advisor/students',
             label: 'Advising Students',
@@ -80,6 +86,7 @@ export const navigationByRole = {
     ],
 
     COORDINATOR: [
+        { to: '/coordinator/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/coordinator/students',
             label: 'Students',

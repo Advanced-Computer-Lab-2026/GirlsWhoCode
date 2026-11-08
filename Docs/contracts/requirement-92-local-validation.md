@@ -1,5 +1,7 @@
 # Requirement 92 - local transaction validation
 
+Normal-application integration follow-up: [requirement-92-normal-application.md](requirement-92-normal-application.md) supersedes the older unmounted-route/demo-only limitations below. The NORMAL backend now mounts protected confirmation behind disabled-by-default local activation and verified isolation/provisioning/index/transaction checks. The NORMAL frontend uses server-confirmed readiness, without requiring demo mode. Current commands, results and changed files are in that runbook; historical results below are retained for context. Production/shared activation remains disabled.
+
 A later explicitly approved fictional demo is now implemented and browser/database validated; see [requirement-92-demo.md](requirement-92-demo.md) for its isolated entry point, provisioning manifest, current test results and complete changed-file list. The archive verification below remains applicable. Production activation remains disabled.
 
 ## Verified environment and archive

@@ -1,5 +1,7 @@
 # Requirement 92 - fictional demo integration
 
+Normal-application integration follow-up: [requirement-92-normal-application.md](requirement-92-normal-application.md) supersedes the older unmounted-route/demo-only limitations below. The NORMAL backend now mounts protected confirmation behind disabled-by-default local activation and verified isolation/provisioning/index/transaction checks. The NORMAL frontend uses server-confirmed readiness, without requiring demo mode. Current commands, results and changed files are in that runbook; historical results below are retained for context. Production/shared activation remains disabled.
+
 Requirement 92's official source is server/evaluation/sources.json, requirement 92: confirmation creates an outstanding deferred charge linked to the next installment, activates approved hours/courses, and must not also charge wallet/gateway. The existing transaction, billing, choice and authorization services are reused.
 
 ## What works

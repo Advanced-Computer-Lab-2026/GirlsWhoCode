@@ -48,6 +48,10 @@ const NotificationsPage = lazy(() =>
 // Student pages
 const ExtraHoursPaymentChoicePage = lazy(() => import('./pages/ExtraHoursPaymentChoicePage.jsx'));
 const ExtraHoursDeferredPaymentPage = lazy(() => import('./pages/ExtraHoursDeferredPaymentPage.jsx'));
+const StudentExtraHoursPage = lazy(() => import('./pages/StudentExtraHoursPage.jsx'));
+const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
+const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
+const ExtraHoursCreatePage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursCreatePage })));
 const StudentSchedulePage = lazy(() =>
     import('./pages/StudentSchedulePage.jsx')
 );
@@ -318,6 +322,8 @@ export default function App() {
                                     path="/student/extra-hours/:requestId/payment-choice"
                                     element={<ExtraHoursPaymentChoicePage />}
                                 />
+                                <Route path="/student/extra-hours" element={<StudentExtraHoursPage />} />
+                                <Route path="/student/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="student" />} />
                                 <Route path="/student/extra-hours/:requestId/deferred-payment" element={<ExtraHoursDeferredPaymentPage />} />
 
                                 <Route
@@ -346,6 +352,9 @@ export default function App() {
                                         <StaffBachelorProjectSelectionPage />
                                     }
                                 />
+                                <Route path="/advisor/extra-hours" element={<ExtraHoursListPage role="advisor" />} />
+                                <Route path="/advisor/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="advisor" />} />
+                                <Route path="/advisor/students/:studentId/extra-hours/new" element={<ExtraHoursCreatePage />} />
 
                                 <Route
                                     path="/advisor/students/:studentId/bachelor-project"
@@ -394,6 +403,8 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route path="/coordinator/extra-hours" element={<ExtraHoursListPage role="coordinator" />} />
+                                <Route path="/coordinator/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="coordinator" />} />
                                 <Route
                                     path="/coordinator/advisors"
                                     element={

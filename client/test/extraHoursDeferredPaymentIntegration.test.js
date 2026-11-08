@@ -119,6 +119,20 @@ for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false
   });
 }
 
+for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false], [{ role: 'ADVISOR' }, false], [{ role: 'ADVISING_STUDENT' }, true]]) {
+  test(`actual Extra Hours list route authorization ${JSON.stringify(user)}`, async () => {
+    setup(); Object.assign(globalThis.__deferralTest, { user, path: '/student/extra-hours' });
+    const html = await new Promise((resolve, reject) => {
+      let output = '';
+      const sink = new Writable({ write(chunk, _encoding, done) { output += chunk.toString(); done(); } });
+      sink.on('finish', () => resolve(output)); sink.on('error', reject);
+      const stream = renderToPipeableStream(h(App), { onAllReady() { stream.pipe(sink); }, onError: reject });
+    });
+    assert.equal(html.includes('My Extra Hours'), allowed);
+    assert.doesNotMatch(html, /Page not found/);
+  });
+}
+
 test('authoritative installment details display while execution remains disabled', async () => {
   const app = setup(async () => ({ ...blocked, installmentAvailable: true,
     installmentReference: 'TEST-PROVISIONED', installmentDueDate: '2027-02-01' }));

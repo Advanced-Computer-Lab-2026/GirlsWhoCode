@@ -107,9 +107,9 @@ test('store claims request with owner, version and payment guards on the same se
   assert.equal(updates[0].filter.settlementStatus, 'PAYMENT_PENDING'); assert.equal(updates[0].filter.paymentChoice, 'PAY_LATER');
   assert.equal(updates[0].update.$set.settlementStatus, 'DEFERRED_TO_NEXT_INSTALLMENT');
 });
-test('confirmation router remains unmounted and service has no wallet/gateway dependency', async () => {
-  const index = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(index, /extraHoursDeferralConfirmation/);
+test('deferral service has no wallet/gateway dependency', async () => {
+  // Mounted-route activation/default-disabled behavior is exercised through the
+  // real normal entry point in req92NormalAppReplicaSet.integration.test.js.
   const source = await readFile(new URL('../src/services/extraHoursDeferralService.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /StudentWallet|walletService|gateway|fetch\(|axios/);
 });

@@ -274,9 +274,7 @@ test('no confirmation or other mutation endpoints exist', async t => {
   assert.equal(app.financialLookups.length, 0);
 });
 
-test('production mounts read-only eligibility and service has only expected read dependencies', async () => {
-  const index = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
-  assert.match(index, /app\.use\('\/api\/extra-hours-payments', createExtraHoursDeferralRouter\(\)\)/);
+test('eligibility service has only expected read dependencies and operations', async () => {
   const source = await readFile(new URL('../src/services/extraHoursDeferralEligibilityService.js', import.meta.url), 'utf8');
   assert.deepEqual([...source.matchAll(/^import .* from '(.*)';/gm)].map(match => match[1]), [
     '../models/ExtraHoursRequest.js', '../models/ExtraHoursFinancialRecord.js',

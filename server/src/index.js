@@ -10,6 +10,11 @@ import {
 import { walletRouter } from './routes/walletRoutes.js';
 import { createExtraHoursPaymentChoiceRouter } from './routes/extraHoursPaymentChoiceRoutes.js';
 import { createExtraHoursDeferralRouter } from './routes/extraHoursDeferralRoutes.js';
+import { createStudentExtraHoursRouter } from './routes/studentExtraHoursRoutes.js';
+import { createExtraHoursRouter } from './routes/extraHoursRoutes.js';
+import { createExtraHoursDeferralConfirmationRouter } from './routes/extraHoursDeferralConfirmationRoutes.js';
+import { createExtraHoursDeferralEligibilityService } from './services/extraHoursDeferralEligibilityService.js';
+import { req92LocalConfig, activateReq92Local, req92Disabled } from './services/req92LocalActivation.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
@@ -41,6 +46,10 @@ import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
+// Validate local activation before constructing either database client.
+const req92Config = req92LocalConfig();
+let req92Runtime = null;
+const req92ReadOnly = createExtraHoursDeferralEligibilityService();
 
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   throw new Error('SESSION_SECRET must be at least 32 characters');
@@ -52,6 +61,11 @@ if (!mongoUri) {
 }
 
 app.use(helmet());
+if (req92Config) app.use((req, res, next) => {
+  if (!['127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+      || !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.get('host') || '')) return res.sendStatus(403);
+  next();
+});
 app.use(express.json());
 
 app.use(
@@ -132,8 +146,19 @@ app.use(
 );
 
 app.use('/api/wallets', walletRouter);
+app.use('/api/student-extra-hours', createStudentExtraHoursRouter());
+app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentChoiceRouter());
-app.use('/api/extra-hours-payments', createExtraHoursDeferralRouter());
+app.use('/api/extra-hours-payments', createExtraHoursDeferralRouter({ service: { async get(args) {
+  if (req92Runtime) return req92Runtime.get(args);
+  const data = await req92ReadOnly.get(args);
+  return { ...data, confirmationEnabled: false, blockingReasons: data.blockingReasons.map(reason =>
+    reason.code === 'DEFERRAL_EXECUTION_NOT_ENABLED' ? { ...reason,
+      message: 'Pay Later confirmation is disabled on this server. Explicit isolated local activation is required.' } : reason) };
+} } }));
+app.use('/api/extra-hours-payments', createExtraHoursDeferralConfirmationRouter({ service: {
+  confirm: args => req92Runtime ? req92Runtime.confirm(args) : req92Disabled(),
+} }));
 app.use("/api/coordinator/pending-work", pendingWorkRoutes);
 
 app.use(
@@ -147,10 +172,11 @@ app.use(errorHandler);
 async function startServer() {
   try {
     await connectToDatabase();
+    if (req92Config) req92Runtime = await activateReq92Local(req92Config);
 
     await CourseOffering.init();
 
-    app.listen(port, () => {
+    app.listen(port, req92Config ? '127.0.0.1' : process.env.HOST, () => {
       console.log(
         `API running at http://localhost:${port}`,
       );

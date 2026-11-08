@@ -3,6 +3,7 @@ import {
   listEligibleSwapRequests,
   listMySwapRequests,
   submitSwapRequest,
+  withdrawSwapRequest,
 } from "../services/swapRequestService.js";
 
 export async function createSwapRequestController(
@@ -82,6 +83,18 @@ export async function listMySwapRequestsController(
     return res.status(200).json({
       data: result,
     });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function withdrawSwapRequestController(req, res, next) {
+  try {
+    const data = await withdrawSwapRequest({
+      currentStudentId: req.user.studentId,
+      requestId: req.validated.params.requestId,
+    });
+    return res.json({ data });
   } catch (error) {
     return next(error);
   }

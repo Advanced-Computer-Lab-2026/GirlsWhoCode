@@ -162,3 +162,8 @@ export async function getMySwapRequests(
 
   return response.data.data;
 }
+
+export async function withdrawSwapRequest(requestId) {
+  const response = await api.post(`/swap-requests/${encodeURIComponent(requestId)}/withdraw`);
+  return response.data.data;
+}

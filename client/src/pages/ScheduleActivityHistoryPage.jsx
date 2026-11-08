@@ -9,6 +9,7 @@ import {
   getStudentScheduleActivityHistory,
 } from "../api/scheduleActivityHistory.js";
 
+import { exportScheduleActivityHistory } from "../features/schedule-activity-history/exportScheduleActivityHistory.js";
 import ScheduleActivityHistoryTable from "../components/ScheduleActivityHistoryTable.jsx";
 
 export default function ScheduleActivityHistoryPage({
@@ -28,6 +29,8 @@ export default function ScheduleActivityHistoryPage({
   const [pageSize, setPageSize] = useState(20);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const requestKey = JSON.stringify([studentId, action, dateFrom, dateTo, search, page, pageSize, reloadKey]);
+  const [loadedRequestKey, setLoadedRequestKey] = useState(null);
   const [entries, setEntries] = useState([]);
   const [meta, setMeta] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -63,6 +66,7 @@ export default function ScheduleActivityHistoryPage({
 
         if (controller.signal.aborted) return;
 
+        setLoadedRequestKey(requestKey);
         setEntries(result.data ?? []);
         setMeta(result.meta ?? null);
         setStatus("success");
@@ -83,7 +87,7 @@ export default function ScheduleActivityHistoryPage({
     loadHistory();
 
     return () => controller.abort();
-  }, [studentId, isStudentHistory, action, dateFrom, dateTo, search, page, pageSize, reloadKey]);
+  }, [studentId, isStudentHistory, action, dateFrom, dateTo, search, page, pageSize, reloadKey, requestKey]);
 
   const inputClass =
     "rounded-md border border-input bg-background px-3 py-2 text-sm";
@@ -109,13 +113,23 @@ export default function ScheduleActivityHistoryPage({
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setReloadKey((current) => current + 1)}
-        >
-          Refresh
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={status !== "success" || loadedRequestKey !== requestKey || entries.length === 0}
+            onClick={() => exportScheduleActivityHistory(entries)}
+          >
+            Export current page
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setReloadKey((current) => current + 1)}
+          >
+            Refresh
+          </Button>
+        </div>
       </div>
 
       <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {

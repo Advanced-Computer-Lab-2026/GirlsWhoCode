@@ -1,11 +1,7 @@
-
-
 import "../index.css";
 
 import { Navigate, Outlet } from "react-router-dom";
-
-import Sidebar from "../components/layout/Sidebar.jsx";
-import TopBar from "../components/layout/TopBar.jsx";
+import AppShell from "../components/layout/AppShell.jsx";
 import { useAuth } from "../context/useAuth";
 
 export default function AppLayout() {
@@ -24,25 +20,8 @@ export default function AppLayout() {
   }
 
   return (
-    <div
-      className={`guc-app-layout min-h-screen bg-background text-foreground ${
-        user.role === "ADVISOR" ? "advisor-app" : ""
-      }`}
-    >
-      <Sidebar
-        role={user.role}
-        onLogout={logout}
-      />
-
-      <div className="guc-shell-content flex min-h-screen min-w-0 flex-col">
-        <TopBar user={user} />
-
-        <main className="min-w-0 flex-1 overflow-x-hidden">
-          <div className="mx-auto w-full max-w-[1700px] p-4 sm:p-6 lg:p-8 print:p-0">
-            <Outlet />
-          </div>
-        </main>
-      </div>
-    </div>
+    <AppShell user={user} onLogout={logout}>
+      <Outlet />
+    </AppShell>
   );
 }

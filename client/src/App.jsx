@@ -23,7 +23,7 @@ import RoleGuard from './components/RoleGuard.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 
 import { StaffBachelorProjectPage } from './pages/StaffBachelorProjectPage.jsx';
-
+import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPage.jsx";
 
 // Public pages
 const Login = lazy(() => import('./pages/Login.jsx'));
@@ -326,6 +326,10 @@ export default function App() {
                                     element={<StudentWalletPage />}
                                 />
                             </Route>
+                            <Route
+  path="/student/extra-hours-financial-history"
+  element={<ExtraHoursFinancialHistoryPage />}
+/>
 
 
                             {/* Advisor only */}

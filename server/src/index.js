@@ -37,7 +37,7 @@ import swapRequestsRouter from './routes/swapRequests.js';
 import slotChangeRequestsRouter from './routes/slotChangeRequests.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
-
+import extraHoursFinancialRoutes from "./routes/extraHoursFinancialRoutes.js";
 const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
@@ -135,7 +135,10 @@ app.use(
 app.use('/api/wallets', walletRouter);
 app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use("/api/coordinator/pending-work", pendingWorkRoutes);
-
+app.use(
+  "/api/extra-hours-financial-records",
+  extraHoursFinancialRoutes,
+);
 app.use(
   "/api/coordinator/mandatory-course-removals",
   mandatoryCourseRemovalRoutes

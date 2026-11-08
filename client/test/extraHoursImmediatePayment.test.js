@@ -94,6 +94,19 @@ test('blocked state names missing integration contracts', () => {
   for (const reason of blocked.blockingReasons) assert.ok(result.includes(reason.message));
 });
 
+test('method preview selects wallet or sandbox gateway without any execution handler', () => {
+  const choices = [];
+  const tree = Panel({ eligibility: blocked, selectedMethod: 'WALLET', onMethodChange: method => choices.push(method) });
+  assert.equal(all(tree, node => node.type === 'fieldset')[0].props.disabled, false);
+  const inputs = all(tree, node => node.type === 'input');
+  assert.equal(inputs[0].props.checked, true);
+  for (const input of inputs) input.props.onChange();
+  assert.deepEqual(choices, ['WALLET', 'PAYMENT_GATEWAY']);
+  for (const button of all(tree, node => node.type === 'button')) {
+    assert.equal(button.props.disabled, true); assert.equal(button.props.onClick, undefined);
+  }
+});
+
 test('ineligible state is distinct from blocked state', () => {
   const result = html({ eligibility: { ...blocked, status: 'INELIGIBLE', approvedAmount: null,
     blockingReasons: [{ code: 'CONFIRMED_PAY_NOW_REQUIRED', message: 'A confirmed Pay Now choice is required.' }] } });

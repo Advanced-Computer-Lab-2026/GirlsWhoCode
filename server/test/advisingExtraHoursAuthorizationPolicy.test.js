@@ -10,3 +10,10 @@ test('rejects unrelated course', () => assert.equal(select({ ...args, courseId: 
 test('rejects insufficient approved hours', () => assert.equal(select({ ...args, selectedHours: 26 }), null));
 test('rejects a consumed request', () => assert.equal(select({ ...args, alreadyUsedRequestIds: ['request1'] }), null));
 test('accepts deferred settlement', () => assert.equal(select({ ...args, requests: [{ ...base, settlementStatus: 'DEFERRED_TO_NEXT_INSTALLMENT' }] })?.requestId, 'request1'));
+
+for (const settlementStatus of ['NOT_STARTED', 'AWAITING_PAYMENT_CHOICE', 'PAYMENT_PENDING', 'FAILED', 'CANCELLED', 'REFUNDED']) {
+  test(`confirmed Pay Now without verified settlement ${settlementStatus} grants no course/hour authorization`, () => {
+    assert.equal(select({ ...args, requests: [{ ...base, settlementStatus,
+      paymentChoice: 'PAY_NOW', paymentChoiceConfirmedAt: new Date() }] }), null);
+  });
+}

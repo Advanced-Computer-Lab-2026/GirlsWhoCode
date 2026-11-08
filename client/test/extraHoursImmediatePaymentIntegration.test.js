@@ -16,13 +16,15 @@ test.before(async () => {
         return globalThis.__eligibilityResource;
       }`;
       if (id.endsWith('/api/extraHoursPayments.js')) return `export const getPaymentEligibility = (...args) => globalThis.__eligibilityGet(...args);`;
+      if (id.endsWith('/api/wallets.js')) return `export const getMyWallet = (...args) => globalThis.__eligibilityWallet(...args);`;
+      if (id.endsWith('/api/extraHours.js')) return `export const getExtraHours = (...args) => globalThis.__eligibilityRequest(...args);`;
     } }],
   });
   ({ default: Eligibility } = await vite.ssrLoadModule('/src/features/extra-hours-payment/ImmediatePaymentEligibility.jsx'));
 });
 test.after(async () => {
   await vite?.close();
-  for (const key of ['__eligibilityResource', '__eligibilityLoader', '__eligibilityGet']) delete globalThis[key];
+  for (const key of ['__eligibilityResource', '__eligibilityLoader', '__eligibilityGet', '__eligibilityWallet', '__eligibilityRequest']) delete globalThis[key];
 });
 function render(resource) {
   globalThis.__eligibilityResource = { retry() {}, ...resource };
@@ -52,6 +54,40 @@ test('loader forwards request identity and abort signal to the read-only API', a
     assert.equal(options.signal, signal);
     return response;
   };
+  globalThis.__eligibilityWallet = async options => { assert.equal(options.signal, signal); return { data: { balance: 800, currency: 'EGP' } }; };
+  globalThis.__eligibilityRequest = async (id, options) => { assert.equal(id, '1'.repeat(24)); assert.equal(options.signal, signal); return { data: null }; };
   render({ loading: true });
-  assert.deepEqual(await globalThis.__eligibilityLoader(signal), { data: response });
+  assert.deepEqual(await globalThis.__eligibilityLoader(signal), { data: response, request: null, wallet: { balance: 800, currency: 'EGP' }, walletError: '' });
+});
+
+test('wallet loading failure preserves approved amount and authoritative status', async () => {
+  globalThis.__eligibilityGet = async () => ({ status: 'BLOCKED', approvedAmount: 600, currency: 'EGP' });
+  globalThis.__eligibilityRequest = async () => ({ data: { coordinatorDecision: 'approved', requestStatus: 'submitted', settlementStatus: 'payment_pending' } });
+  globalThis.__eligibilityWallet = async () => { throw new Error('unavailable'); };
+  render({ loading: true });
+  const data = await globalThis.__eligibilityLoader(new AbortController().signal);
+  const html = render({ data });
+  assert.match(html, /Wallet balance could not be loaded/);
+  assert.match(html, /600/); assert.match(html, /Payment confirmation is pending/);
+});
+test('refreshed settled/failed/cancelled outcomes hide payment controls and show server status', () => {
+  for (const [settlementStatus, message] of [['paid', 'Payment received'], ['failed', 'Payment failed'], ['cancelled', 'Settlement was cancelled']]) {
+    const html = render({ data: { data: { status: 'INELIGIBLE' }, request: {
+      requestStatus: 'submitted', coordinatorDecision: 'approved', settlementStatus,
+    } } });
+    assert.ok(html.includes(message)); assert.doesNotMatch(html, /Pay with Wallet/);
+  }
+});
+test('wallet balance and matching currency explain sufficiency without enabling payment', () => {
+  for (const balance of [500, 600]) {
+    const html = render({ data: { data: { status: 'BLOCKED', approvedAmount: 600, currency: 'EGP' }, wallet: { balance, currency: 'EGP' } } });
+    assert.match(html, balance < 600 ? /Insufficient wallet balance/ : /Wallet balance covers/);
+    assert.equal([...html.matchAll(/<button[^>]*disabled=""[^>]*>Pay with/g)].length, 2);
+  }
+});
+
+test('a refreshed paid request hides an older blocked eligibility preview', () => {
+  const html = render({ data: { data: { status: 'BLOCKED', approvedAmount: 600, currency: 'EGP' },
+    request: { requestStatus: 'submitted', coordinatorDecision: 'approved', settlementStatus: 'paid' } } });
+  assert.match(html, /Payment received/); assert.doesNotMatch(html, /Pay with Wallet/);
 });

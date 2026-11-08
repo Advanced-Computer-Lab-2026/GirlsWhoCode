@@ -2,9 +2,9 @@ const isAmount = value => Number.isFinite(value) && value >= 0;
 const isCurrency = value => typeof value === 'string' && /^[A-Z]{3}$/.test(value);
 const formatAmount = value => new Intl.NumberFormat('en', { maximumFractionDigits: 20 }).format(value);
 
-// Presentational Stage 1 preview: no API imports, event handlers or checkout.
+// Presentational preview: method selection is local only; no payment API or checkout.
 // Wallet values and eligibility are supplied by the caller, never fetched here.
-export default function ImmediatePaymentPanel({ eligibility = null, walletBalance = null, walletCurrency = null }) {
+export default function ImmediatePaymentPanel({ eligibility = null, walletBalance = null, walletCurrency = null, selectedMethod = '', onMethodChange }) {
   const approvedAmount = eligibility?.approvedAmount;
   const hasApprovedAmount = isAmount(approvedAmount) && approvedAmount > 0;
   const currency = isCurrency(eligibility?.currency) ? eligibility.currency : null;
@@ -29,20 +29,22 @@ export default function ImmediatePaymentPanel({ eligibility = null, walletBalanc
       {hasApprovedAmount && <p className="text-sm text-muted-foreground">The displayed amount is not a locked payment quote.</p>}
       {!currency && <p>Approved currency must be confirmed before payment.</p>}
       {insufficient && <p role="alert">Insufficient wallet balance for the approved amount.</p>}
+      {comparable && !insufficient && <p>Wallet balance covers the approved amount. Payment is still unavailable.</p>}
       {hasApprovedAmount && hasWalletBalance && !comparable && <p>Wallet sufficiency cannot be confirmed until matching currencies are established.</p>}
       {eligibility?.blockingReasons?.length > 0 && <ul className="list-disc space-y-1 pl-5">
         {eligibility.blockingReasons.map(({ code, message }) => <li key={code}>{message}</li>)}
       </ul>}
-      <fieldset disabled className="space-y-3">
-        <legend className="font-medium">Payment method (unavailable)</legend>
-        <label className="flex items-center gap-2"><input type="radio" name="immediatePaymentMethod" value="WALLET" />Wallet</label>
-        <label className="flex items-center gap-2"><input type="radio" name="immediatePaymentMethod" value="PAYMENT_GATEWAY" />Payment Gateway</label>
+      <fieldset disabled={!onMethodChange} className="space-y-3">
+        <legend className="font-medium">Payment method preview</legend>
+        <label className="flex items-center gap-2"><input type="radio" name="immediatePaymentMethod" value="WALLET" checked={selectedMethod === 'WALLET'} readOnly={!onMethodChange} onChange={onMethodChange ? () => onMethodChange('WALLET') : undefined} />Wallet</label>
+        <label className="flex items-center gap-2"><input type="radio" name="immediatePaymentMethod" value="PAYMENT_GATEWAY" checked={selectedMethod === 'PAYMENT_GATEWAY'} readOnly={!onMethodChange} onChange={onMethodChange ? () => onMethodChange('PAYMENT_GATEWAY') : undefined} />Sandbox payment gateway</label>
       </fieldset>
+      {selectedMethod && <p>Selected for preview: {selectedMethod === 'WALLET' ? 'Wallet' : 'Sandbox payment gateway'}. No payment has been initiated.</p>}
       <div className="flex flex-wrap gap-3">
         <button type="button" disabled className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">Pay with Wallet</button>
         <button type="button" disabled className="rounded-md border px-4 py-2 disabled:opacity-50">Pay with Payment Gateway</button>
       </div>
-      <p className="text-sm text-muted-foreground">Do not enter card details here. No payment or checkout can be initiated in Stage 1.</p>
+      <p className="text-sm text-muted-foreground">Do not enter card details here. Payment execution awaits validation and approval.</p>
     </section>
   );
 }

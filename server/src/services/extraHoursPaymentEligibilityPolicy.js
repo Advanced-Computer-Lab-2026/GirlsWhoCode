@@ -1,8 +1,7 @@
 const reason = (code, message) => ({ code, message });
 
-// Stage 1 evaluates existing fields only. No schema field currently establishes
-// an immutable approval snapshot or approved currency. Flags on a request must
-// not be treated as evidence that those integration contracts exist.
+// Storage currency is EGP under the existing 83–88 money contract. This remains
+// a read-only preview; execution is deliberately not approved or enabled.
 export function evaluateExtraHoursPaymentEligibility(request = {}) {
   const blockingReasons = [];
   const approved = request.coordinatorDecision === 'APPROVED';
@@ -28,11 +27,8 @@ export function evaluateExtraHoursPaymentEligibility(request = {}) {
   const status = blockingReasons.length ? 'INELIGIBLE' : 'BLOCKED';
   if (status === 'BLOCKED') {
     blockingReasons.push(
-      reason('PAYMENT_INFRASTRUCTURE_UNAVAILABLE', 'Authorized payment initiation, wallet debit, and server-side payment verification are not implemented.'),
-      reason('PAYMENT_LIFECYCLE_UNAVAILABLE', 'Idempotent payment attempts, cancellation, failure reconciliation, and atomic settlement are not implemented.'),
-      reason('APPROVAL_SNAPSHOT_CONTRACT_UNCONFIRMED', 'The immutable approved amount and itemized-course snapshot contract is not confirmed.'),
-      reason('APPROVED_CURRENCY_CONTRACT_UNCONFIRMED', 'Approved currency is unknown; no approved-currency contract exists in the current model.'),
-      reason('ACTIVATION_CONTRACT_UNCONFIRMED', 'A transactional approved-hours and courses activation contract is not available.'),
+      reason('PAYMENT_EXECUTION_NOT_ENABLED', 'Payment actions await explicit approval and isolated MongoDB transaction validation.'),
+      reason('SANDBOX_PROVIDER_NOT_CONFIGURED', 'A sandbox provider has not been approved or configured.'),
     );
   }
   return {
@@ -40,7 +36,7 @@ export function evaluateExtraHoursPaymentEligibility(request = {}) {
     readyForSettlement: false,
     // This is the current database amount, not a locked price or payment quote.
     approvedAmount: approved && validAmount ? request.approvedTotalCost : null,
-    currency: null,
+    currency: 'EGP',
     blockingReasons,
   };
 }

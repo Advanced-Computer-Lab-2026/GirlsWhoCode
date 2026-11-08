@@ -11,7 +11,7 @@ import { createExtraHoursPaymentEligibilityService } from '../src/services/extra
 import { evaluateExtraHoursPaymentEligibility } from '../src/services/extraHoursPaymentEligibilityPolicy.js';
 
 const requestId = '1'.repeat(24), studentId = '2'.repeat(24), userId = '3'.repeat(24);
-const expectedContracts = ['PAYMENT_INFRASTRUCTURE_UNAVAILABLE', 'PAYMENT_LIFECYCLE_UNAVAILABLE', 'APPROVAL_SNAPSHOT_CONTRACT_UNCONFIRMED', 'APPROVED_CURRENCY_CONTRACT_UNCONFIRMED', 'ACTIVATION_CONTRACT_UNCONFIRMED'];
+const expectedContracts = ['PAYMENT_EXECUTION_NOT_ENABLED', 'SANDBOX_PROVIDER_NOT_CONFIGURED'];
 const codes = result => result.blockingReasons.map(item => item.code);
 function fixture(overrides = {}) {
   return { _id: requestId, studentId, requestStatus: 'SUBMITTED', coordinatorDecision: 'APPROVED',
@@ -89,7 +89,7 @@ test('approved confirmed PAY_NOW is BLOCKED, never ready; response is allowliste
   assert.equal(result.body.data.status, 'BLOCKED');
   assert.equal(result.body.data.readyForSettlement, false);
   assert.equal(result.body.data.approvedAmount, 600);
-  assert.equal(result.body.data.currency, null);
+  assert.equal(result.body.data.currency, 'EGP');
   assert.deepEqual(codes(result.body.data), expectedContracts);
   assert.deepEqual(app.lookups, [{ _id: requestId, studentId }]);
   assert.equal(app.projections[0], '_id requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus');
@@ -152,13 +152,13 @@ for (const [index, [overrides, expected]] of invalid.entries()) {
   });
 }
 
-test('currency and immutability are never invented from unsupported request fields', () => {
+test('documented EGP convention is stable; unsupported flags cannot enable payment', () => {
   for (const overrides of [{}, { currency: 'EGP' }, { approvedCurrency: 'EGP' },
     { immutable: true, approvedSnapshot: { currency: 'EGP' }, activationAvailable: true }]) {
     const request = fixture(overrides);
     const before = structuredClone(request);
     const result = evaluateExtraHoursPaymentEligibility(request);
-    assert.equal(result.currency, null);
+    assert.equal(result.currency, 'EGP');
     assert.equal(result.status, 'BLOCKED');
     assert.equal(result.readyForSettlement, false);
     assert.deepEqual(codes(result), expectedContracts);

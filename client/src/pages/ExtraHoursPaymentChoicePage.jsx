@@ -63,6 +63,7 @@ export function PaymentChoiceForm({ requestId }) {
   return (
     <div className="mx-auto max-w-2xl space-y-6 rounded-xl border bg-card p-6 text-card-foreground">
       <h1 className="text-2xl font-bold tracking-tight">Extra-hours payment choice</h1>
+      <a className="text-sm underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}`}>View current request and payment status</a>
       <p className="text-sm text-muted-foreground">Choose when to pay. Confirming does not charge money, add an installment charge, or activate extra hours. Payment method is selected separately.</p>
       {loading && <p role="status">Loading payment choice…</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}

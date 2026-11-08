@@ -37,3 +37,11 @@ export async function getStaffSlotChangeComparison(requestId, signal) {
 
   return response.data;
 }
+export async function decideStaffSlotChangeRequest(requestId, input) {
+  const response = await api.post(
+    `/slot-change-requests/staff/${encodeURIComponent(requestId)}/decision`,
+    input,
+  );
+
+  return response.data;
+}

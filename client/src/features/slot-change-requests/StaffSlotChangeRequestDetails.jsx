@@ -6,6 +6,9 @@ import { Badge } from '../../components/ui/badge.jsx';
 import {
   useStaffSlotChangeRequest,
 } from './useStaffSlotChangeRequest.js';
+import {
+  StaffSlotChangeComparison,
+} from './StaffSlotChangeComparison.jsx';
 
 const labels = {
   LECTURE: 'Lecture',
@@ -250,6 +253,7 @@ export function StaffSlotChangeRequestDetails({
               title="Original slot referenced by the request"
               slot={data.currentSlot}
             />
+            <StaffSlotChangeComparison requestId={requestId} />
 
             {data.replacementSlot && (
               <SlotSummary

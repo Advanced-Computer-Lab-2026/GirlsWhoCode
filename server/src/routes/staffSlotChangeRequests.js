@@ -17,6 +17,7 @@ import {
 import {
   listStaffSlotChangeRequestsController,
   getStaffSlotChangeRequestController,
+  getStaffSlotChangeComparisonController,
 } from '../controllers/staffSlotChangeRequestController.js';
 
 const router = Router();
@@ -36,5 +37,13 @@ router.get(
   requireFeatureActors('advisor', 'coordinator'),
   validateRequest(staffSlotChangeRequestDetailsSchema),
   getStaffSlotChangeRequestController,
+);
+// Req 47: read-only comparison of current and alternative groups.
+router.get(
+  '/staff/:requestId/comparison',
+  requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'),
+  validateRequest(staffSlotChangeRequestDetailsSchema),
+  getStaffSlotChangeComparisonController,
 );
 export default router;

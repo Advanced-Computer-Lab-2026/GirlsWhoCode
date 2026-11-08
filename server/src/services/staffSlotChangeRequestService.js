@@ -5,6 +5,11 @@ import { Student } from '../models/Student.js';
 import { User } from '../models/User.js';
 import { CourseOffering } from '../models/CourseOffering.js';
 import { Course } from '../models/Course.js';
+import { Schedule } from '../models/Schedule.js';
+
+import {
+  buildStaffSlotChangeComparison,
+} from './staffSlotChangeComparisonPolicy.js';
 
 export async function listStaffSlotChangeRequests({
   actor,
@@ -384,4 +389,49 @@ export async function getStaffSlotChangeRequest({
     withdrawnAt: request.withdrawnAt ?? null,
     updatedAt: request.updatedAt ?? null,
   };
+}
+export async function getStaffSlotChangeComparison(input) {
+  // Reuse Req 46's role and current-advisor authorization.
+  const request = await getStaffSlotChangeRequest(input);
+
+  const schedule = await Schedule.findOne({
+    _id: request.scheduleId,
+    studentId: request.studentId,
+    scheduleType: 'ADVISING',
+  }).lean();
+
+  if (
+    !schedule ||
+    String(schedule.academicTermId) !== request.termId
+  ) {
+    throw Object.assign(
+      new Error(
+        'The request schedule is unavailable or its term has changed.',
+      ),
+      {
+        status: 409,
+        code: 'INVALID_SCHEDULE_REFERENCE',
+      },
+    );
+  }
+
+  const offeringIds = [...new Set([
+    request.courseOfferingId,
+    ...schedule.courseAssignments.map(
+      (item) => String(item.courseOfferingId),
+    ),
+  ])];
+
+  const offerings = await CourseOffering.find({
+    _id: { $in: offeringIds },
+    academicTermId: schedule.academicTermId,
+  })
+    .populate('courseId', 'courseCode name')
+    .lean();
+
+  return buildStaffSlotChangeComparison({
+    request,
+    schedule,
+    offerings,
+  });
 }

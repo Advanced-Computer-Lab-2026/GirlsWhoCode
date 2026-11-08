@@ -29,3 +29,11 @@ export async function getStaffSlotChangeRequest(requestId, signal) {
 
   return response.data;
 }
+export async function getStaffSlotChangeComparison(requestId, signal) {
+  const response = await api.get(
+    `/slot-change-requests/staff/${encodeURIComponent(requestId)}/comparison`,
+    { signal },
+  );
+
+  return response.data;
+}

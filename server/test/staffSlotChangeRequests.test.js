@@ -65,7 +65,7 @@ test('Req 43: invalid or unsupported query parameters are rejected', () => {
     { page: '9007199254740991', pageSize: '100' },
     { actor: 'coordinator' },
     { staffUserId: staffId },
-    { status: 'PENDING' },
+    { status: 'NOT_A_STATUS' },
   ];
 
   for (const query of invalidQueries) {

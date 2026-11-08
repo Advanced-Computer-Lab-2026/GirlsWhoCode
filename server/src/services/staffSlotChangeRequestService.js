@@ -10,6 +10,11 @@ export async function listStaffSlotChangeRequests({
   actor,
   staffUserId,
   search = '',
+  status,
+  advisorId,
+  courseCode,
+  dateFrom,
+  dateTo,
   page = 1,
   pageSize = 20,
 }) {
@@ -37,7 +42,47 @@ export async function listStaffSlotChangeRequests({
   // Escape special characters so the search matches literal text.
   const searchText = search.trim();
   const searchPattern = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const selectedCourseCode = courseCode
+    ?.trim()
+    .toUpperCase()
+    .replace(/\s+/g, '');
 
+  const needsDetails = Boolean(searchText || selectedCourseCode);
+
+  const filters = {};
+
+  if (status) {
+    filters.status = status;
+  }
+
+  if (advisorId) {
+    filters['student.assignedAdvisorId'] =
+      new mongoose.Types.ObjectId(advisorId);
+  }
+
+  // Convert each submission timestamp to its Cairo calendar day.
+  const submittedDay = {
+    $dateToString: {
+      format: '%Y-%m-%d',
+      date: '$submittedAt',
+      timezone: 'Africa/Cairo',
+    },
+  };
+
+  // Include the entire start and end days.
+  if (dateFrom || dateTo) {
+    filters.$expr = {
+      $and: [
+        ...(dateFrom
+          ? [{ $gte: [submittedDay, dateFrom] }]
+          : []),
+
+        ...(dateTo
+          ? [{ $lte: [submittedDay, dateTo] }]
+          : []),
+      ],
+    };
+  }
   const detailsLookups = [
     {
       $lookup: {
@@ -83,9 +128,23 @@ export async function listStaffSlotChangeRequests({
       $match: studentScope,
     },
 
-    // Search before pagination so all matching requests are counted.
+        // Filters narrow the authorized list; they cannot replace its scope.
+    ...(Object.keys(filters).length
+      ? [{ $match: filters }]
+      : []),
+
+    ...(needsDetails ? detailsLookups : []),
+
+    ...(selectedCourseCode
+      ? [{
+          $match: {
+            'course.courseCode': selectedCourseCode,
+          },
+        }]
+      : []),
+
+    // Apply search before pagination and counting.
     ...(searchText ? [
-      ...detailsLookups,
       {
         $match: {
           $or: [
@@ -128,8 +187,8 @@ export async function listStaffSlotChangeRequests({
             $limit: pageSize,
           },
 
-          // Without search, fetch display details only for this page.
-          ...(searchText ? [] : detailsLookups),
+            // Search/course filters already loaded these details.
+          ...(needsDetails ? [] : detailsLookups),
 
           {
             $lookup: {

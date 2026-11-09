@@ -40,6 +40,7 @@ export function DeferredPaymentReview({ requestId }) {
     <h1 className="text-2xl font-bold">Review deferred extra-hours payment</h1>
     {fictionalDemo && <p role="note">Fictional university demo. All installment amounts and charges are demonstration data.</p>}
     <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/payment-choice`}>Review payment timing</a>
+    {data?.postingVerified && <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/confirmation`}>View or download deferred confirmation</a>}
     {loading ? <p role="status">Loading deferral information...</p>
       : result.error ? <p role="alert">{result.error}</p>
         : <>

@@ -10,7 +10,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Uses an already-installed Chromium browser and its built-in DevTools protocol.
 // No browser/dependency download, existing profile, external site or credentials.
-export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-demo', apiPort, staffWorkflow, expectedAmount = '600.25' }) {
+export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-demo', apiPort, staffWorkflow, expectedAmount = '600.25', confirmationDocument = false }) {
   const clientRequire = createRequire(new URL('../../../client/package.json', import.meta.url));
   const { createServer } = await import(pathToFileURL(clientRequire.resolve('vite')).href);
   const root = fileURLToPath(new URL('../../../client/', import.meta.url));
@@ -167,6 +167,28 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     stage = 'duplicate rejection';
     const duplicate = await evaluate(`(async()=>{ const token=await (await fetch('/api/auth/csrf-token')).json();const response=await fetch('/api/extra-hours-payments/${requestId}/deferral',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token.data.csrfToken},body:'{}'});return response.status; })()`);
     assert.equal(duplicate, 409);
+    if (confirmationDocument) {
+      stage = 'Requirement 94 confirmation view and actual browser file download';
+      await wait(`!!document.querySelector('a[href="/student/extra-hours/${requestId}/confirmation"]')`);
+      await evaluate(`document.querySelector('a[href="/student/extra-hours/${requestId}/confirmation"]').click()`);
+      await wait('document.body.innerText.includes("Deferred-payment confirmation") && document.body.innerText.includes("DEMO-92-FIRST")');
+      assert.ok((await evaluate('document.body.innerText')).includes(expectedAmount));
+      assert.ok((await evaluate('document.body.innerText')).includes('not a paid receipt'));
+      await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: profile });
+      await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Download confirmation (.txt)').click()`);
+      let downloaded;
+      for (let i = 0; i < 150; i++) {
+        try { downloaded = await readFile(join(profile, `extra-hours-confirmation-${requestId}.txt`), 'utf8'); break; }
+        catch { await sleep(100); }
+      }
+      assert.ok(downloaded, 'Browser must save an actual downloaded file');
+      assert.ok(downloaded.includes(`Amount due: ${Number(expectedAmount).toFixed(2)} EGP`));
+      assert.ok(downloaded.includes('DEFERRED / UNPAID'));
+      assert.ok(downloaded.includes('Related installment: DEMO-92-FIRST'));
+      assert.ok(downloaded.includes(`Request: ${requestId}`));
+      await navigation('Page.reload');
+      await wait('document.body.innerText.includes("Deferred-payment confirmation")');
+    }
     assert.deepEqual(financialCalls, [], 'Deferral must never submit to a wallet or gateway');
     assert.deepEqual(pageErrors, [], 'The complete browser workflow must have no uncaught exceptions');
     return { requestId };

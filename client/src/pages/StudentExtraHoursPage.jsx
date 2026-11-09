@@ -23,6 +23,7 @@ export function ExtraHoursRequestList({ items }) {
         {item.coordinatorDecision === 'APPROVED' && <Link className="underline" to={`/student/extra-hours/${encodeURIComponent(item.requestId)}`}>View approved request details</Link>}
         {item.choiceAvailable && <Link className="underline" to={`/student/extra-hours/${encodeURIComponent(item.requestId)}/payment-choice`}>{item.choiceConfirmed ? 'View confirmed payment timing' : 'Choose Pay Now / Pay Later'}</Link>}
         {item.deferralReviewAvailable && <Link className="underline" to={`/student/extra-hours/${encodeURIComponent(item.requestId)}/deferred-payment`}>Review Pay Later installment</Link>}
+        {['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT'].includes(item.settlementStatus) && <Link className="underline" to={`/student/extra-hours/${encodeURIComponent(item.requestId)}/confirmation`}>View or download settlement confirmation</Link>}
       </div>
     </li>)}</ul>;
 }

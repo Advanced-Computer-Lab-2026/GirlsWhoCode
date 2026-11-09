@@ -60,6 +60,8 @@ export function ExtraHoursDetails({ role }) {
       {role !== 'student' && <EligibilitySnapshot eligibility={request.eligibility} pending={request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted'} />}
       {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={request} />}
       <PaymentStatus request={request} />
+      {role === 'student' && ['paid', 'deferred_to_next_installment'].includes(request.settlementStatus)
+        && <Link className="underline" to={`/student/extra-hours/${request.id}/confirmation`}>View or download settlement confirmation</Link>}
       {role === 'student' &&
   request.requestStatus === 'submitted' &&
   request.coordinatorDecision === 'approved' &&

@@ -9,6 +9,7 @@ import {
 } from './middleware/csrfProtection.js';
 import { walletRouter } from './routes/walletRoutes.js';
 import { createExtraHoursPaymentChoiceRouter } from './routes/extraHoursPaymentChoiceRoutes.js';
+import { createExtraHoursConfirmationRouter } from './routes/extraHoursConfirmationRoutes.js';
 import { createExtraHoursDeferralRouter } from './routes/extraHoursDeferralRoutes.js';
 import { createStudentExtraHoursRouter } from './routes/studentExtraHoursRoutes.js';
 import { createExtraHoursRouter } from './routes/extraHoursRoutes.js';
@@ -151,6 +152,7 @@ app.use('/api/wallets', walletRouter);
 app.use('/api/student-extra-hours', createStudentExtraHoursRouter());
 app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentChoiceRouter());
+app.use('/api/extra-hours-payments', createExtraHoursConfirmationRouter());
 app.use('/api/extra-hours-payments', createExtraHoursDeferralRouter({ service: { async get(args) {
   if (req92Runtime) return req92Runtime.get(args);
   const data = await req92ReadOnly.get(args);

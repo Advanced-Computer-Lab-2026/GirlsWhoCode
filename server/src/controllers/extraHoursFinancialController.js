@@ -27,6 +27,11 @@ export async function getAllExtraHoursFinancialRecords(req, res, next) {
       page: req.validated.query.page,
       pageSize: req.validated.query.pageSize,
       search: req.validated.query.search,
+      fromDate: req.validated.query.fromDate,
+      toDate: req.validated.query.toDate,
+      settlementOption:
+        req.validated.query.settlementOption,
+      status: req.validated.query.status,
     });
 
     return res.status(200).json({

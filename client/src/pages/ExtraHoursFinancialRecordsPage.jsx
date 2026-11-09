@@ -10,6 +10,16 @@ export default function ExtraHoursFinancialRecordsPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
+  const [fromDateInput, setFromDateInput] = useState("");
+  const [toDateInput, setToDateInput] = useState("");
+  const [settlementInput, setSettlementInput] = useState("");
+  const [statusInput, setStatusInput] = useState("");
+
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [settlementOption, setSettlementOption] = useState("");
+  const [status, setStatus] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -26,6 +36,10 @@ export default function ExtraHoursFinancialRecordsPage() {
             page,
             pageSize: 20,
             search,
+            fromDate,
+            toDate,
+            settlementOption,
+            status,
           });
 
         if (cancelled) {
@@ -55,7 +69,14 @@ export default function ExtraHoursFinancialRecordsPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, search]);
+  }, [
+    page,
+    search,
+    fromDate,
+    toDate,
+    settlementOption,
+    status,
+  ]);
 
   const formatDate = (value) => {
     if (!value) {
@@ -73,6 +94,45 @@ export default function ExtraHoursFinancialRecordsPage() {
     return `${Number(value).toLocaleString()} EGP`;
   };
 
+  const applyFilters = (event) => {
+    event.preventDefault();
+
+    setPage(1);
+    setSearch(searchInput.trim());
+    setFromDate(fromDateInput);
+    setToDate(toDateInput);
+    setSettlementOption(settlementInput);
+    setStatus(statusInput);
+  };
+
+  const clearFilters = () => {
+    setSearchInput("");
+    setFromDateInput("");
+    setToDateInput("");
+    setSettlementInput("");
+    setStatusInput("");
+
+    setSearch("");
+    setFromDate("");
+    setToDate("");
+    setSettlementOption("");
+    setStatus("");
+
+    setPage(1);
+  };
+
+  const hasActiveFilters =
+    search ||
+    fromDate ||
+    toDate ||
+    settlementOption ||
+    status ||
+    searchInput ||
+    fromDateInput ||
+    toDateInput ||
+    settlementInput ||
+    statusInput;
+
   return (
     <main style={{ padding: "2rem" }}>
       <div
@@ -89,50 +149,122 @@ export default function ExtraHoursFinancialRecordsPage() {
         </p>
 
         <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            setPage(1);
-            setSearch(searchInput.trim());
-          }}
+          onSubmit={applyFilters}
           style={{
-            display: "flex",
-            gap: "0.75rem",
             marginTop: "1.5rem",
             marginBottom: "1.5rem",
-            flexWrap: "wrap",
           }}
         >
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(event) =>
-              setSearchInput(event.target.value)
-            }
-            placeholder="Search by student number, request ID, transaction reference, or deferred-charge reference"
+          <div
             style={{
-              flex: "1 1 500px",
-              padding: "0.75rem",
-              border: "1px solid #ccc",
-              borderRadius: "8px",
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(180px, 1fr))",
+              gap: "0.75rem",
             }}
-          />
+          >
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(event) =>
+                setSearchInput(event.target.value)
+              }
+              placeholder="Search student / request / reference"
+              style={inputStyle}
+            />
 
-          <button type="submit">
-            Search
-          </button>
+            <input
+              type="date"
+              value={fromDateInput}
+              onChange={(event) =>
+                setFromDateInput(event.target.value)
+              }
+              style={inputStyle}
+            />
 
-          {(search || searchInput) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                setSearch("");
-                setPage(1);
-              }}
+            <input
+              type="date"
+              value={toDateInput}
+              onChange={(event) =>
+                setToDateInput(event.target.value)
+              }
+              style={inputStyle}
+            />
+
+            <select
+              value={settlementInput}
+              onChange={(event) =>
+                setSettlementInput(event.target.value)
+              }
+              style={inputStyle}
             >
-              Clear
+              <option value="">
+                All settlement options
+              </option>
+
+              <option value="WALLET">
+                Wallet
+              </option>
+
+              <option value="PAYMENT_GATEWAY">
+                Payment Gateway
+              </option>
+
+              <option value="DEFERRED_CHARGE">
+                Deferred Charge
+              </option>
+            </select>
+
+            <select
+              value={statusInput}
+              onChange={(event) =>
+                setStatusInput(event.target.value)
+              }
+              style={inputStyle}
+            >
+              <option value="">
+                All statuses
+              </option>
+
+              <option value="PENDING">
+                Pending
+              </option>
+
+              <option value="SUCCEEDED">
+                Succeeded
+              </option>
+
+              <option value="FAILED">
+                Failed
+              </option>
+
+              <option value="CANCELLED">
+                Cancelled
+              </option>
+            </select>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: "0.75rem",
+              marginTop: "0.75rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <button type="submit">
+              Apply Filters
             </button>
-          )}
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </form>
 
         {loading && <p>Loading financial records...</p>}
@@ -204,6 +336,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                         <div>
                           {record.student?.name ?? "—"}
                         </div>
+
                         <small>
                           {record.student?.email ?? "—"}
                         </small>
@@ -296,6 +429,14 @@ export default function ExtraHoursFinancialRecordsPage() {
     </main>
   );
 }
+
+const inputStyle = {
+  width: "100%",
+  padding: "0.75rem",
+  border: "1px solid #ccc",
+  borderRadius: "8px",
+  boxSizing: "border-box",
+};
 
 const headerStyle = {
   textAlign: "left",

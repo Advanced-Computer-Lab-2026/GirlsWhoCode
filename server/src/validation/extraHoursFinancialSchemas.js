@@ -21,7 +21,7 @@ export const myFinancialHistorySchema =
 
     body: empty,
   });
- export const allFinancialRecordsSchema =
+export const allFinancialRecordsSchema =
   z.strictObject({
     params: empty,
 
@@ -29,6 +29,28 @@ export const myFinancialHistorySchema =
       page: integerQuery(100000, 1),
       pageSize: integerQuery(100, 20),
       search: z.string().trim().max(200).default(""),
+
+      fromDate: z.string().trim().default(""),
+      toDate: z.string().trim().default(""),
+
+      settlementOption: z
+        .enum([
+          "",
+          "WALLET",
+          "PAYMENT_GATEWAY",
+          "DEFERRED_CHARGE",
+        ])
+        .default(""),
+
+      status: z
+        .enum([
+          "",
+          "PENDING",
+          "SUCCEEDED",
+          "FAILED",
+          "CANCELLED",
+        ])
+        .default(""),
     }),
 
     body: empty,

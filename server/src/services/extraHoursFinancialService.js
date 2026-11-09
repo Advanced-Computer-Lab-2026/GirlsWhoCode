@@ -32,6 +32,10 @@ export async function listAllExtraHoursFinancialRecords({
   page = 1,
   pageSize = 20,
    search = "",
+   fromDate = "",
+  toDate = "",
+  settlementOption = "",
+  status = "",
 }) {
   if (
     actor !== "coordinator" &&
@@ -90,7 +94,59 @@ if (normalizedSearch) {
     });
   }
 }
+if (settlementOption) {
+  filter.settlementOption = settlementOption;
+}
+
+if (status) {
+  filter.status = status;
+}
+
+if (fromDate || toDate) {
+  filter.occurredAt = {};
+
+  if (fromDate) {
+    const start = new Date(`${fromDate}T00:00:00.000Z`);
+
+    if (Number.isNaN(start.getTime())) {
+      throw financialError(
+        400,
+        "INVALID_FROM_DATE",
+        "Invalid fromDate value.",
+      );
+    }
+
+    filter.occurredAt.$gte = start;
+  }
+
+  if (toDate) {
+    const end = new Date(`${toDate}T23:59:59.999Z`);
+
+    if (Number.isNaN(end.getTime())) {
+      throw financialError(
+        400,
+        "INVALID_TO_DATE",
+        "Invalid toDate value.",
+      );
+    }
+
+    filter.occurredAt.$lte = end;
+  }
+}
+
+if (
+  filter.occurredAt?.$gte &&
+  filter.occurredAt?.$lte &&
+  filter.occurredAt.$gte > filter.occurredAt.$lte
+) {
+  throw financialError(
+    400,
+    "INVALID_DATE_RANGE",
+    "fromDate cannot be after toDate.",
+  );
+}
   const skip = (page - 1) * pageSize;
+  
 
   const [records, total] = await Promise.all([
     ExtraHoursFinancialRecord.find(filter)

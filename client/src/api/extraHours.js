@@ -100,6 +100,10 @@ export async function getAllExtraHoursFinancialRecords({
   page = 1,
   pageSize = 20,
   search = "",
+  fromDate = "",
+  toDate = "",
+  settlementOption = "",
+  status = "",
 } = {}) {
   const params = new URLSearchParams({
     page: String(page),
@@ -108,6 +112,25 @@ export async function getAllExtraHoursFinancialRecords({
 
   if (search.trim()) {
     params.set("search", search.trim());
+  }
+
+  if (fromDate) {
+    params.set("fromDate", fromDate);
+  }
+
+  if (toDate) {
+    params.set("toDate", toDate);
+  }
+
+  if (settlementOption) {
+    params.set(
+      "settlementOption",
+      settlementOption,
+    );
+  }
+
+  if (status) {
+    params.set("status", status);
   }
 
   const response = await fetch(

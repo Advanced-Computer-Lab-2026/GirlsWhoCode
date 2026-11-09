@@ -10,7 +10,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Uses an already-installed Chromium browser and its built-in DevTools protocol.
 // No browser/dependency download, existing profile, external site or credentials.
-export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-demo', apiPort, staffWorkflow, expectedAmount = '600.25' }) {
+export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-demo', apiPort, staffWorkflow, expectedAmount = '600.25', payNow = null }) {
   const clientRequire = createRequire(new URL('../../../client/package.json', import.meta.url));
   const { createServer } = await import(pathToFileURL(clientRequire.resolve('vite')).href);
   const root = fileURLToPath(new URL('../../../client/', import.meta.url));
@@ -139,15 +139,35 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
       await wait(`!!document.querySelector('a[href="/student/extra-hours"]')`);
       await evaluate(`document.querySelector('a[href="/student/extra-hours"]').click()`);
       await wait('location.pathname === "/student/extra-hours"');
-      await wait(`Array.from(document.querySelectorAll('li')).some(item=>item.textContent.includes('${requestId}') && item.textContent.includes('Choose Pay Now / Pay Later'))`);
+      await wait(`!!document.querySelector('a[href="/student/extra-hours/${requestId}/payment-choice"]')`);
       await evaluate(`Array.from(document.querySelectorAll('a')).find(link=>link.getAttribute('href')==='/student/extra-hours/${requestId}/payment-choice').click()`);
       await wait(`location.pathname === '/student/extra-hours/${requestId}/payment-choice'`);
     }
-    stage = 'Pay Later selection';
+    stage = payNow ? 'Pay Now selection' : 'Pay Later selection';
     if (mode !== 'development') await navigation('Page.navigate', { url: `${origin}/student/extra-hours/${requestId}/payment-choice` });
     await wait('!!document.querySelector("input[value=PAY_LATER]")');
-    await evaluate('document.querySelector("input[value=PAY_LATER]").click()');
+    await evaluate(`document.querySelector('input[value=${payNow ? 'PAY_NOW' : 'PAY_LATER'}]').click()`);
     await evaluate('document.querySelector("button[type=submit]").click()');
+    if (payNow) {
+      await wait('document.body.innerText.includes("Confirmed: Pay Now")');
+      await evaluate(`document.querySelector('a[href="/student/extra-hours/${requestId}/pay-now"]').click()`);
+      await wait('document.body.innerText.includes("Wallet covers the full approved amount.")');
+      assert.ok((await evaluate('document.body.innerText')).includes(expectedAmount));
+      if (payNow === 'gateway') {
+        await evaluate(`document.querySelector('input[value="PAYMENT_GATEWAY"]').click()`);
+        await evaluate(`(()=>{const input=document.querySelector('input[type=tel]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'+201000000000');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+        await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Start secure sandbox payment').click()`);
+        await wait('document.body.innerText.includes("Gateway status: PENDING")');
+        await evaluate(`(()=>{const link=Array.from(document.querySelectorAll('a')).find(link=>link.textContent==='Continue secure sandbox checkout');link.href+='?returnOrigin='+encodeURIComponent(location.origin);link.click();})()`);
+        await wait('document.body.innerText.includes("Fictional sandbox checkout")');
+        await evaluate(`document.querySelector('#complete').click()`);
+      } else await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Pay with Wallet').click()`);
+      await wait('document.body.innerText.includes("Payment verified. Approved hours are active.")');
+      await navigation('Page.reload');
+      await wait('document.body.innerText.includes("Payment verified. Approved hours are active.")');
+      assert.deepEqual(pageErrors, []);
+      return { requestId };
+    }
     await wait('document.body.innerText.includes("Confirmed: Pay Later")');
     stage = 'deferral confirmation';
     await wait(`!!document.querySelector('a[href="/student/extra-hours/${requestId}/deferred-payment"]')`);
@@ -181,7 +201,7 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     }
     socket?.close();
     if (browser && browser.exitCode === null) { browser.kill(); await Promise.race([new Promise(resolve => browser.once('exit', resolve)), sleep(5000)]); }
-    try { await vite?.close(); } catch (error) { throw new Error(`Demo Vite cleanup failed: ${error.message}`, { cause: error }); }
+    await vite?.close();
     const absolute = resolve(profile);
     if (browser?.exitCode !== null && resolve(join(absolute, '..')) === resolve(tmpdir()) && basename(absolute).startsWith('gwc-req92-browser-')) {
       await rm(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

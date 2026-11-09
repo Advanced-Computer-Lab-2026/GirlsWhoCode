@@ -145,3 +145,16 @@ test('verified posted charge read-back shows outstanding amount and installment'
   await app.flush(); assert.match(app.html(), /Deferral recorded/); assert.match(app.html(), /TEST-CHARGE/);
   assert.match(app.html(), /600\.25/); assert.doesNotMatch(app.html(), /Confirm deferral/); app.unmount();
 });
+
+for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false], [{ role: 'ADVISOR' }, false], [{ role: 'ADVISING_STUDENT' }, true]]) {
+  test(`91 Pay Now route authorization ${JSON.stringify(user)}`, async () => {
+    setup(); Object.assign(globalThis.__deferralTest, { user, path: `/student/extra-hours/${requestId}/pay-now` });
+    const html = await new Promise((resolve, reject) => {
+      let output = '';
+      const sink = new Writable({ write(chunk, _encoding, done) { output += chunk.toString(); done(); } });
+      sink.on('finish', () => resolve(output)); sink.on('error', reject);
+      const stream = renderToPipeableStream(h(App), { onAllReady() { stream.pipe(sink); }, onError: reject });
+    });
+    assert.equal(html.includes('Pay approved extra hours now'), allowed); assert.doesNotMatch(html, /Page not found/);
+  });
+}

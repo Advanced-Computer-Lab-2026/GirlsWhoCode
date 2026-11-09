@@ -223,6 +223,8 @@ const extraHoursRequestSchema = new mongoose.Schema(
       required: true,
       default: "NOT_STARTED",
     },
+    // Integrity hold only; does not invent a refund or alter historical payment.
+    paymentReviewRequired: { type: Boolean, default: false },
 
     statusHistory: {
       type: [statusHistorySchema],

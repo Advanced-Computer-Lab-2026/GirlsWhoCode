@@ -57,7 +57,7 @@ export async function addEligibleCourseToDraft({ studentId, termId, offeringId, 
           requestStatus: 'SUBMITTED',
           coordinatorDecision: 'APPROVED',
           settlementStatus: { $in: ['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT'] },
-        }).select('_id requestedHours requestedCourses requestStatus coordinatorDecision settlementStatus')
+        }).select('_id requestedHours requestedCourses requestStatus coordinatorDecision settlementStatus paymentReviewRequired')
           .session(session).lean();
 
         const authorization = selectExtraHoursAuthorization({

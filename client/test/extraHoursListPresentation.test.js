@@ -80,6 +80,10 @@ test('payment presentation covers every supported settlement state without offer
     if (['cancelled', 'refunded'].includes(settlementStatus)) assert.match(html, /Historical approved request/);
   }
   assert.equal(render({ ...approved, coordinatorDecision: 'pending' }), '');
+  const held = render({ ...approved, settlementStatus: 'paid', paymentReviewRequired: true });
+  assert.match(held, /Payment requires review/);
+  assert.match(held, /authorization is paused/);
+  assert.doesNotMatch(held, /Payment received|eh-payment-status--settled/);
   assert.equal(render({ ...approved, coordinatorDecision: 'rejected' }), '');
   assert.match(render({ ...approved, requestStatus: 'cancelled', settlementStatus: 'paid' }), /Payment received/);
   assert.match(render({ ...approved, requestStatus: 'cancelled', settlementStatus: 'paid' }), /Historical approved request/);

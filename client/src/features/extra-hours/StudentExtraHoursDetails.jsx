@@ -28,8 +28,10 @@ export function StudentExtraHoursDetails({ resource }) {
       <div className="eh-student-decision-grid">
         {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={recorded} />}
         <section className="eh-student-payment" aria-label="Payment status"><div className="eh-payment-heading"><h2>Payment status</h2><RequestBadge value={request.settlementStatus} /></div>
-          <p>{studentRequestMessage({ requestStatus: request.requestStatus.toUpperCase(), coordinatorDecision: request.coordinatorDecision.toUpperCase(), settlementStatus: request.settlementStatus?.toUpperCase() })}</p>
+          <p>{studentRequestMessage({ requestStatus: request.requestStatus.toUpperCase(), coordinatorDecision: request.coordinatorDecision.toUpperCase(), settlementStatus: request.settlementStatus?.toUpperCase(), paymentReviewRequired: request.paymentReviewRequired })}</p>
           {canChoose && <RequestLink primary to={`/student/extra-hours/${request.id}/payment-choice`}>Choose payment option</RequestLink>}
+          {request.requestStatus === 'submitted' && request.coordinatorDecision === 'approved' && request.paymentChoice === 'pay_now'
+            && ['payment_pending', 'paid'].includes(request.settlementStatus) && <RequestLink to={`/student/extra-hours/${request.id}/pay-now`}>Review Pay Now payment</RequestLink>}
           {canChoose && <p className="eh-student-secondary">Choose Pay Now or payment with your next university installment. Extra hours require confirmed settlement.</p>}
         </section>
       </div>

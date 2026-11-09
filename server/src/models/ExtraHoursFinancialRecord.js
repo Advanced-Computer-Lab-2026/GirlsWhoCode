@@ -63,6 +63,8 @@ const extraHoursFinancialRecordSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    // New payment producers persist currency; legacy records are never backfilled.
+    currency: { type: String, enum: ['EGP'] },
 
     transactionReference: {
       type: String,

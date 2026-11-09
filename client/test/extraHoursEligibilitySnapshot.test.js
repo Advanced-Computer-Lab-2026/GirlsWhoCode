@@ -20,13 +20,13 @@ test('snapshot renders absent, partial and complete recorded evidence without in
     if (legacy?.eligible) assert.match(html, /Recorded eligibility result: Eligible/);
     if (legacy?.checks?.gpa === 0) assert.match(html, /Recorded GPA<\/dt><dd[^>]*>0<\/dd>/);
   }
-  const partial = render({ eligible: false, checks: { reservedHours: 0, probation: false, absoluteMaximum: 32, policyNote: 'Recorded restriction.' } }, true);
+  const partial = render({ eligible: false, checks: { reservedHours: 0, probation: false, absoluteMaximum: 32, policyNote: 'Recorded restriction. Requirement 113 needs TA clarification.' } }, true);
   assert.match(partial, /Other reserved hours<\/dt><dd[^>]*>0 hours/);
   assert.match(partial, /Not on probation/);
   assert.match(partial, /32 hours/);
-  assert.match(partial, /Recorded restriction/);
+  assert.doesNotMatch(partial, /Recorded restriction|Requirement 113|TA clarification/);
   assert.match(partial, /Recorded eligibility result: Not eligible/);
-  assert.match(partial, /Approval will run current eligibility checks/);
+  assert.match(partial, /Eligibility and costs are checked again/);
   assert.doesNotMatch(partial, /Standard allowance|34 hours|Projected course load/);
   const checks = { standardHours: 24, projectedHours: 27, reservedHours: 0, probation: false, absoluteMaximum: 34, acceptedPlanId: null, graduationEvidence: 'no_accepted_plan', graduationStatus: 'unconfirmed', allowedHours: 24, requestedHours: 3, policyNote: 'Recorded policy restriction.' };
   const complete = render({ eligible: true, checks });

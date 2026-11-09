@@ -38,13 +38,11 @@ function RequestForm({ context }) {
     <div className="eh-eligibility space-y-2 text-sm">
       <h2 className="eh-section-title">Student & eligibility</h2><p className="font-medium">{context.studentName ?? 'Student'} · {context.studentNumber} · {context.termLabel}</p>
       <EligibilityChecks checks={checks} eligible={context.eligibility.eligible} />
-      <p className="text-muted-foreground">{checks.policyNote}</p>
-      <p className="text-muted-foreground">Requests within the three-hour ceiling can proceed if all other checks pass. Requests needing the graduating-student exception are blocked until current plan applicability can be established.</p>
     </div>
     {checks.probation && <p role="alert" className="text-sm text-destructive">Probation students cannot receive extra hours.</p>}
     <h2 className="eh-section-title">Select courses & extra hours</h2>
     {!context.courses.length ? <p className="rounded-md border border-border p-4 text-sm">No eligible courses are available for a new request. Check published offerings, prerequisites and existing active requests, or return to the student’s schedule.</p> : <>
-      <p className="text-sm text-muted-foreground">Select courses and specify the extra hours to charge for each. Requested hours may cover part of a course, up to its credit hours. The server checks the full projected course load.</p>
+      <p className="text-sm text-muted-foreground">Select courses and specify the extra hours to charge for each. Requested hours may cover part of a course, up to its credit hours. Eligibility is checked against your full selected course load.</p>
       <div className="eh-table-wrap eh-course-selection"><Table aria-label="Select courses for extra hours"><TableHeader><TableRow>
         {['Select course', 'Credits', 'Category', 'Price / hour', 'Requested extra hours', 'Subtotal'].map(label => <TableHead key={label}>{label}</TableHead>)}
       </TableRow></TableHeader><TableBody>{context.courses.map(course => <TableRow key={course.courseId} data-selected={Boolean(values?.[course.courseId]?.selected)}>
@@ -78,11 +76,11 @@ export function ExtraHoursCreate() {
   const termLoader = useCallback(signal => getExtraHoursTerms({ signal }), []);
   const terms = useExtraHoursResource(termLoader);
   return <section className="extra-hours space-y-4">
-    <RequestHeader title="Request extra hours" subtitle="Select an academic term, review eligibility and choose the courses to include." back="/advisor/extra-hours" />
+    <RequestHeader title="Request extra hours" subtitle="Select an academic term, review eligibility and choose the courses to include." back="/advisor/extra-hours" backButton />
     {terms.loading ? <p role="status">Loading terms…</p> : terms.error ? <div role="alert">{terms.error}<Button onClick={terms.retry}>Retry terms</Button></div> : !terms.data.data.length ? <p>No academic terms are available. Ask the Administrator to configure a term.</p> :
-      <label className="block max-w-sm space-y-1 text-sm">Academic term<select className={fieldClass} value={termId} onChange={event => setSearch(event.target.value ? { termId: event.target.value } : {})}>
+      <div className="eh-term-field"><label htmlFor="extra-hours-term">Academic term</label><select id="extra-hours-term" className={fieldClass} value={termId} onChange={event => setSearch(event.target.value ? { termId: event.target.value } : {})}>
         <option value="">Choose a term</option>{terms.data.data.map(term => <option key={term._id ?? term.id} value={term._id ?? term.id}>{term.academicYear} {term.season}</option>)}
-      </select></label>}
+      </select></div>}
     {termId ? <Context key={`${studentId}:${termId}`} studentId={studentId} termId={termId} /> : <p className="text-sm text-muted-foreground">Choose the term containing the student’s editable advising draft.</p>}
   </section>;
 }

@@ -165,3 +165,6 @@
 .extra-hours a.eh-back-button { max-width: 100%; min-height: 36px; height: auto; gap: 7px; margin-bottom: 14px; padding: 7px 11px; border: 1px solid #decfc7; border-radius: 7px; background: #fffdfb; color: var(--primary); font-size: 12px; line-height: 1.4; text-align: left; white-space: normal; }
 .extra-hours a.eh-back-button:hover { border-color: #c99d9a; background: #f8ece8; text-decoration: none; }
 .extra-hours a.eh-back-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+.eh-term-field { display: grid; gap: 8px; width: 100%; max-width: 24rem; }
+.eh-term-field > label { margin: 0; }

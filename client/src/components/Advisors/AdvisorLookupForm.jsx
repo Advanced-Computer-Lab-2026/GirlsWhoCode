@@ -1,207 +1,286 @@
-import { useState } from 'react';
+import { useId, useState } from "react";
 import {
   Search,
   Mail,
   UserPlus,
-  CheckCircle2,
-  AlertCircle,
   LoaderCircle,
-} from 'lucide-react';
-import { Button } from '../ui/button.jsx';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from '../ui/card.jsx';
+} from "lucide-react";
+
 import {
   lookupAdvisor,
   addAdvisor,
-} from '../../services/advisorService.js';
-import { AdvisorLookupResult } from './AdvisorLookupResult.jsx';
+} from "../../services/advisorService.js";
+
+import { AdvisorLookupResult } from "./AdvisorLookupResult.jsx";
+
 import {
   getAdvisorDraft,
   setAdvisorDraft,
-} from './advisorDraftStore.js';
+} from "./advisorDraftStore.js";
 
 export function AdvisorLookupForm() {
-  const draft = getAdvisorDraft('add');
-  const [gucEmail, setGucEmail] = useState(draft.gucEmail || '');
-  const [advisor, setAdvisor] = useState(draft.advisor || null);
-  const [error, setError] = useState(draft.error || '');
-  const [success, setSuccess] = useState(draft.success || '');
+  const id = useId();
+  const draft = getAdvisorDraft("add");
+
+  const [gucEmail, setGucEmail] = useState(
+    draft.gucEmail || ""
+  );
+
+  const [advisor, setAdvisor] = useState(
+    draft.advisor || null
+  );
+
+  const [error, setError] = useState(
+    draft.error || ""
+  );
+
+  const [success, setSuccess] = useState(
+    draft.success || ""
+  );
+
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
+
+  const busy = loading || adding;
 
   async function handleSubmit(event) {
     event.preventDefault();
 
+    if (busy) return;
+
     setLoading(true);
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
     setAdvisor(null);
-    setAdvisorDraft('add', { error: '', success: '', advisor: null });
+
+    setAdvisorDraft("add", {
+      gucEmail,
+      error: "",
+      success: "",
+      advisor: null,
+    });
 
     try {
-      const data = await lookupAdvisor(gucEmail.trim());
+      const data = await lookupAdvisor(
+        gucEmail.trim()
+      );
+
       setAdvisor(data);
-      setAdvisorDraft('add', { advisor: data, error: '', success: '' });
+
+      setAdvisorDraft("add", {
+        advisor: data,
+        error: "",
+        success: "",
+      });
     } catch (err) {
-      setError(err.message);
-      setAdvisorDraft('add', { error: err.message, advisor: null });
+      const message =
+        err.message || "Unable to find advisor.";
+
+      setError(message);
+
+      setAdvisorDraft("add", {
+        error: message,
+        advisor: null,
+      });
     } finally {
       setLoading(false);
     }
   }
 
   async function handleAddAdvisor() {
-    if (!advisor || adding) return;
+    if (
+      !advisor ||
+      busy ||
+      success ||
+      advisor.isActive === true
+    ) {
+      return;
+    }
 
     setAdding(true);
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
-      const result = await addAdvisor(advisor.gucEmail);
+      const result = await addAdvisor(
+        advisor.gucEmail
+      );
+
+      const message =
+        `${result.fullName} was added to the advising system.`;
+
       setAdvisor(result);
-      const successMsg = `${result.fullName} was added to the advising system.`;
-      setSuccess(successMsg);
-      setAdvisorDraft('add', { advisor: result, success: successMsg, error: '' });
+      setSuccess(message);
+
+      setAdvisorDraft("add", {
+        advisor: result,
+        success: message,
+        error: "",
+      });
     } catch (err) {
-      const errorMsg = err.message || 'Unable to add advisor.';
-      setError(errorMsg);
-      setAdvisorDraft('add', { error: errorMsg });
+      const message =
+        err.message || "Unable to add advisor.";
+
+      setError(message);
+
+      setAdvisorDraft("add", {
+        error: message,
+      });
     } finally {
       setAdding(false);
     }
   }
 
+  function handleEmailChange(event) {
+    const value = event.target.value;
+
+    setGucEmail(value);
+    setAdvisor(null);
+    setError("");
+    setSuccess("");
+
+    setAdvisorDraft("add", {
+      gucEmail: value,
+      advisor: null,
+      error: "",
+      success: "",
+    });
+  }
+
   return (
-    <Card className="border-border bg-card">
-      <CardHeader>
-        <CardTitle className="text-xl">Search & Register Advisor</CardTitle>
-        <CardDescription>
-          Enter the advisor&apos;s official GUC email address to locate their profile and add them to the active academic advising committee.
-        </CardDescription>
-      </CardHeader>
+    <section
+      className="advisor-lookup-workspace"
+      aria-label="Add advisor"
+    >
+      <form
+        className="advisor-lookup-toolbar"
+        onSubmit={handleSubmit}
+      >
+        <label htmlFor={`${id}-email`}>
+          Advisor GUC email
+        </label>
 
-      <CardContent className="space-y-6">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <label
-              htmlFor="gucEmail"
-              className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-            >
-              Advisor GUC Email
-            </label>
+        <div className="advisor-lookup-input">
+          <Mail size={20} aria-hidden="true" />
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  id="gucEmail"
-                  name="gucEmail"
-                  type="email"
-                  value={gucEmail}
-                  onChange={(event) => {
-                    const val = event.target.value;
-                    setGucEmail(val);
-                    setAdvisor(null);
-                    setSuccess('');
-                    setError('');
-                    setAdvisorDraft('add', {
-                      gucEmail: val,
-                      advisor: null,
-                      success: '',
-                      error: '',
-                    });
-                  }}
-                  placeholder="name@guc.edu.eg"
-                  required
-                  className="w-full h-10 rounded-md border border-border bg-background pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                />
-              </div>
+          <input
+            id={`${id}-email`}
+            name="gucEmail"
+            type="email"
+            value={gucEmail}
+            onChange={handleEmailChange}
+            placeholder="name@guc.edu.eg"
+            required
+            disabled={busy}
+          />
+        </div>
 
-              <Button
-                type="submit"
-                disabled={loading || adding}
-                className="gap-2 shrink-0"
-              >
-                {loading ? (
-                  <>
-                    <LoaderCircle className="size-4 animate-spin" />
-                    Searching...
-                  </>
-                ) : (
-                  <>
-                    <Search className="size-4" />
-                    Search Advisor
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        </form>
+        <button
+          type="submit"
+          className="advisor-primary-button"
+          disabled={busy}
+        >
+          {loading ? (
+            <LoaderCircle
+              size={18}
+              className="animate-spin"
+              aria-hidden="true"
+            />
+          ) : (
+            <Search
+              size={18}
+              aria-hidden="true"
+            />
+          )}
 
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
-          >
-            <AlertCircle className="size-5 shrink-0 text-destructive mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-semibold">Unable to process request</p>
-              <p>{error}</p>
-            </div>
-          </div>
-        )}
+          {loading
+            ? "Searching..."
+            : "Search Advisor"}
+        </button>
+      </form>
 
-        {advisor && (
-          <div className="space-y-4 pt-2 border-t border-border">
-            <AdvisorLookupResult advisor={advisor} />
+      {loading && (
+        <p
+          role="status"
+          className="advisor-lookup-hint"
+        >
+          Searching for advisor...
+        </p>
+      )}
 
-            {!success && (
-              <div className="flex justify-end pt-2">
-                <Button
+      {!advisor && !error && !loading && (
+        <p className="advisor-lookup-hint">
+          Search for an advisor using their official
+          GUC email.
+        </p>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="advisor-lookup-message advisor-lookup-message--error"
+        >
+          {error}
+        </div>
+      )}
+
+      {advisor && (
+        <section
+          className="advisor-lookup-result"
+          aria-labelledby={`${id}-details`}
+        >
+          <h2 id={`${id}-details`}>
+            Advisor Details
+          </h2>
+
+          <AdvisorLookupResult
+            advisor={advisor}
+          />
+
+          {!success &&
+            advisor.isActive !== true && (
+              <div className="advisor-lookup-footer">
+                <p>
+                  Review the advisor details before
+                  adding them to the committee.
+                </p>
+
+                <button
                   type="button"
+                  className="advisor-primary-button"
                   onClick={handleAddAdvisor}
-                  disabled={adding || loading}
-                  className="gap-2"
+                  disabled={busy}
                 >
                   {adding ? (
-                    <>
-                      <LoaderCircle className="size-4 animate-spin" />
-                      Adding Advisor...
-                    </>
+                    <LoaderCircle
+                      size={18}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <>
-                      <UserPlus className="size-4" />
-                      Confirm Add Advisor
-                    </>
+                    <UserPlus
+                      size={18}
+                      aria-hidden="true"
+                    />
                   )}
-                </Button>
+
+                  {adding
+                    ? "Adding Advisor..."
+                    : "Add Advisor"}
+                </button>
               </div>
             )}
-          </div>
-        )}
+        </section>
+      )}
 
-        {success && (
-          <div
-            role="status"
-            className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/10 p-4 text-sm text-primary"
-          >
-            <CheckCircle2 className="size-5 shrink-0 text-primary mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-semibold text-primary">Advisor Successfully Added</p>
-              <p>{success}</p>
-              <p className="text-xs text-muted-foreground">
-                An automated email notification has been dispatched to the advisor.
-              </p>
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      {success && (
+        <div
+          role="status"
+          className="advisor-lookup-message advisor-lookup-message--success"
+        >
+          {success}
+        </div>
+      )}
+    </section>
   );
 }

@@ -11,7 +11,7 @@ const id = n => n.toString(16).padStart(24, '0');
 const studentId = id(1), termId = id(2), advisorId = id(3), coordinatorId = id(4), courseId = id(5), otherCourseId = id(6), baseCourseId = id(7), studentUserId = id(8);
 const advisor = { id: advisorId, actor: 'advisor' };
 const coordinator = { id: coordinatorId, actor: 'coordinator' };
-const studentActor = { id: studentUserId, actor: 'advising_student', studentId };
+const studentActor = { id: studentUserId, actor: 'advising_student', studentId, studentType: 'ADVISING' };
 const at = new Date('2026-11-01T12:00:00Z');
 const clone = value => structuredClone(value);
 const student = () => ({ _id: studentId, userId: studentUserId, studentNumber: '64-12345', studentType: 'ADVISING', assignedAdvisorId: advisorId,

@@ -183,7 +183,7 @@ export function StaffSlotChangeRequestDetails({
           Close
         </Button>
       </div>
-      
+
               {successMessage && (
           <p
             role="status"

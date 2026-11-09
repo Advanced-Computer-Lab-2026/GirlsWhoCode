@@ -4,7 +4,7 @@ function fail(status, code, message) {
   throw Object.assign(new Error(message), { status, code });
 }
 
-function ensureEligible(request) {
+export function ensureExtraHoursPaymentChoiceEligible(request) {
   if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Extra-hours request unavailable.');
   if (request.requestStatus !== 'SUBMITTED' || request.coordinatorDecision !== 'APPROVED') {
     fail(409, 'REQUEST_NOT_APPROVED', 'An active Coordinator-approved request is required.');
@@ -35,7 +35,7 @@ export function createExtraHoursPaymentChoiceService({ requests = ExtraHoursRequ
   async function load(requestId, studentId) {
     // Ownership is part of every read and write, including the race fallback.
     const request = await requests.findOne({ _id: requestId, studentId }).lean();
-    ensureEligible(request);
+    ensureExtraHoursPaymentChoiceEligible(request);
     return request;
   }
   return {

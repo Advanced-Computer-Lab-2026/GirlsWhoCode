@@ -154,7 +154,5 @@ test('Administrator sidebar and header retain academic terms, courses and profil
   for (const path of ['/admin/academic-terms', '/admin/courses']) {
     assert.ok(html.includes(`href="${path}"`));
   }
-  assert.match(html, /aria-label="Profile"/);
-  const header = await readFile(new URL('../src/components/layout/TopBar.jsx', import.meta.url), 'utf8');
-  assert.ok(header.includes("navigate('/profile')"));
+  assert.match(html, /<a[^>]*aria-label="Open profile for User"[^>]*href="\/profile"/);
 });

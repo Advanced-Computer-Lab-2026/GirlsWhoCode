@@ -82,6 +82,8 @@ export function PaymentChoiceForm({ requestId }) {
           <p className="text-sm text-muted-foreground">Select an option, then confirm. Once confirmed, this choice cannot be changed here.</p>
           <button type="submit" disabled={!choice || saving} className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">{saving ? 'Confirming…' : 'Confirm choice'}</button>
         </form>}
+        {request.paymentChoice === 'PAY_LATER' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
+          && <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/deferred-payment`}>Review installment deferral</a>}
       </>}
     </div>
   );

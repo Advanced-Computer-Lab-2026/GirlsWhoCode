@@ -1,0 +1,25 @@
+{
+  "fictional": true,
+  "datasetId": "req92_demo_classroom",
+  "administratorUserId": "REPLACE_WITH_EXISTING_FICTIONAL_ADMIN_ID",
+  "installments": [
+    {
+      "studentId": "REPLACE_WITH_EXISTING_FICTIONAL_STUDENT_ID",
+      "academicTermId": "REPLACE_WITH_EXISTING_FICTIONAL_TERM_ID",
+      "reference": "DEMO-CLASSROOM-01",
+      "dueAt": "2099-01-15T12:00:00Z",
+      "currency": "EGP",
+      "scheduledAmountPiasters": 200000,
+      "acceptsExtraHours": true
+    },
+    {
+      "studentId": "REPLACE_WITH_EXISTING_FICTIONAL_STUDENT_ID",
+      "academicTermId": "REPLACE_WITH_EXISTING_FICTIONAL_TERM_ID",
+      "reference": "DEMO-CLASSROOM-02",
+      "dueAt": "2099-02-15T12:00:00Z",
+      "currency": "EGP",
+      "scheduledAmountPiasters": 200000,
+      "acceptsExtraHours": true
+    }
+  ]
+}

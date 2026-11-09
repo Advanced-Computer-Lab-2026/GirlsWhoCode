@@ -15,7 +15,7 @@ export function AdvisingStudentSummary({
     error = false,
     onRetry,
 }) {
-    const { user } = useAuth();
+    const user = useAuth()?.user;
     return (
         <section className="space-y-6" aria-label="Advising-student details">
             <div>

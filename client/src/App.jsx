@@ -1,7 +1,4 @@
 import { lazy, Suspense } from 'react';
-const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
-const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
-const ExtraHoursCreatePage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursCreatePage })));
 
 import {
     BrowserRouter,
@@ -50,6 +47,11 @@ const NotificationsPage = lazy(() =>
 
 // Student pages
 const ExtraHoursPaymentChoicePage = lazy(() => import('./pages/ExtraHoursPaymentChoicePage.jsx'));
+const ExtraHoursDeferredPaymentPage = lazy(() => import('./pages/ExtraHoursDeferredPaymentPage.jsx'));
+const StudentExtraHoursPage = lazy(() => import('./pages/StudentExtraHoursPage.jsx'));
+const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
+const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
+const ExtraHoursCreatePage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursCreatePage })));
 const StudentSchedulePage = lazy(() =>
     import('./pages/StudentSchedulePage.jsx')
 );
@@ -263,17 +265,6 @@ export default function App() {
 
 
                             {/* Normal and Advising Student routes */}
-                            <Route element={<RoleGuard roles={['ADVISING_STUDENT']} />}>
-                                <Route
-                                    path="/student/extra-hours"
-                                    element={<ExtraHoursListPage role="student" />}
-                                />
-
-                                <Route
-                                    path="/student/extra-hours/:requestId"
-                                    element={<ExtraHoursDetailsPage role="student" />}
-                                />
-                            </Route>
 
                             <Route
                                 element={
@@ -337,6 +328,9 @@ export default function App() {
                                     path="/student/extra-hours/:requestId/payment-choice"
                                     element={<ExtraHoursPaymentChoicePage />}
                                 />
+                                <Route path="/student/extra-hours" element={<StudentExtraHoursPage />} />
+                                <Route path="/student/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="student" />} />
+                                <Route path="/student/extra-hours/:requestId/deferred-payment" element={<ExtraHoursDeferredPaymentPage />} />
 
                                 <Route
                                     path="/student/wallet"

@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve, basename } from 'node:path';
+import { createRequire } from 'node:module';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Uses an already-installed Chromium browser and its built-in DevTools protocol.
+// No browser/dependency download, existing profile, external site or credentials.
+export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-demo', apiPort, staffWorkflow, expectedAmount = '600.25' }) {
+  const clientRequire = createRequire(new URL('../../../client/package.json', import.meta.url));
+  const { createServer } = await import(pathToFileURL(clientRequire.resolve('vite')).href);
+  const root = fileURLToPath(new URL('../../../client/', import.meta.url));
+  let vite, browser, socket, closeBrowser;
+  let stage = 'startup';
+  const profile = await mkdtemp(join(tmpdir(), 'gwc-req92-browser-'));
+  try {
+    vite = await createServer({ root, configFile: join(root, 'vite.config.js'), configLoader: 'runner', mode,
+      envDir: false, define: { 'import.meta.env.VITE_API_URL': JSON.stringify('/api') },
+      cacheDir: join(profile, 'vite-cache'), logLevel: 'error',
+      server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false, ws: false,
+        ...(apiPort ? { proxy: { '/api': `http://127.0.0.1:${apiPort}` } } : {}) } });
+    await vite.listen();
+    const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
+    browser = spawn(process.env.REQ92_DEMO_BROWSER_PATH, ['--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+      `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking',
+      '--disable-sync', '--disable-component-update', '--disable-default-apps', '--no-proxy-server', 'about:blank'],
+    { stdio: 'ignore', windowsHide: true });
+    let failure;
+    browser.once('error', error => { failure = error; });
+    let debuggingPort;
+    for (let i = 0; i < 100; i++) {
+      if (failure || browser.exitCode !== null) throw new Error('Installed browser could not start with an isolated profile.');
+      try { debuggingPort = Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); if (debuggingPort) break; } catch { /* startup */ }
+      await sleep(100);
+    }
+    if (!debuggingPort) throw new Error('Browser debugging startup timed out.');
+    const pages = await (await fetch(`http://127.0.0.1:${debuggingPort}/json/list`)).json();
+    const target = pages.find(page => page.type === 'page');
+    socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
+    let sequence = 0;
+    const pending = new Map(), events = new Map(), pageErrors = [], financialCalls = [];
+    socket.addEventListener('message', event => {
+      const response = JSON.parse(event.data);
+      if (response.method === 'Network.requestWillBeSent') {
+        const request = response.params.request;
+        if (/wallet|gateway|paymob|checkout/i.test(new URL(request.url).pathname)
+            && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) financialCalls.push(request.url);
+      }
+      if (response.method === 'Runtime.exceptionThrown') pageErrors.push(response.params.exceptionDetails.exception?.description || response.params.exceptionDetails.text);
+      if (response.id) {
+        const operation = pending.get(response.id);
+        if (operation) { pending.delete(response.id); clearTimeout(operation.timer); response.error ? operation.reject(new Error(response.error.message)) : operation.resolve(response.result); }
+      } else if (events.has(response.method)) { events.get(response.method)(); events.delete(response.method); }
+    });
+    function send(method, params = {}) {
+      return new Promise((resolve, reject) => {
+        const id = ++sequence;
+        const timer = setTimeout(() => { pending.delete(id); reject(new Error(`Browser command timed out: ${method}`)); }, 15000);
+        pending.set(id, { resolve, reject, timer }); socket.send(JSON.stringify({ id, method, params }));
+      });
+    }
+    closeBrowser = () => send('Browser.close');
+    async function evaluate(expression) {
+      const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+      return result.result.value;
+    }
+    async function wait(expression) {
+      for (let i = 0; i < 300; i++) { if (await evaluate(expression)) return; await sleep(100); }
+      throw new Error(`Browser UI timed out: ${expression}; page: ${(await evaluate('document.body.innerText')).slice(0, 700)}; errors: ${JSON.stringify(pageErrors.slice(0, 3))}`);
+    }
+    async function navigation(command, params) {
+      const loaded = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => { events.delete('Page.loadEventFired'); reject(new Error('Browser page load timed out')); }, 15000);
+        events.set('Page.loadEventFired', () => { clearTimeout(timer); resolve(); });
+      });
+      await send(command, params); await loaded;
+    }
+    await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+    async function loginUi(account, destination) {
+      await navigation('Page.navigate', { url: `${origin}/login` });
+      await wait('!!document.querySelector("input[type=email]")');
+      await evaluate(`(()=>{const set=(type,value)=>{const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));};set('email',${JSON.stringify(account.gucEmail)});set('password',${JSON.stringify(fixture.password)});})()`);
+      await evaluate('document.querySelector("button[type=submit]").click()');
+      await wait(`location.pathname === ${JSON.stringify(destination)}`);
+    }
+    async function logoutUi() {
+      await evaluate(`document.querySelector('button[aria-label="Logout"]').click()`);
+      await wait(`!!document.querySelector('[role="alertdialog"]')`);
+      await evaluate(`Array.from(document.querySelectorAll('[role="alertdialog"] button')).find(button=>button.textContent.trim()==='Logout').click()`);
+      await wait('location.pathname === "/login"');
+    }
+    if (staffWorkflow) {
+      stage = 'Advisor login and normal request creation';
+      await loginUi(fixture.advisor, '/advisor/students');
+      await wait(`!!document.querySelector('a[href="/advisor/extra-hours"]')`);
+      await evaluate(`document.querySelector('a[href="/advisor/extra-hours"]').click()`);
+      await wait('document.body.innerText.includes("New request")');
+      await evaluate(`Array.from(document.querySelectorAll('section.extra-hours a')).find(link=>link.getAttribute('href')==='/advisor/students').click()`);
+      await wait(`Array.from(document.querySelectorAll('tbody tr')).some(row=>row.textContent.includes('${fixture.profile.studentNumber}'))`);
+      await evaluate(`Array.from(document.querySelectorAll('tbody tr')).find(row=>row.textContent.includes('${fixture.profile.studentNumber}')).querySelector('button').click()`);
+      await wait(`!!document.querySelector('a[href="/advisor/students/${fixture.profile._id}/extra-hours/new"]')`);
+      await evaluate(`document.querySelector('a[href="/advisor/students/${fixture.profile._id}/extra-hours/new"]').click()`);
+      await wait(`!!document.querySelector('select option[value="${fixture.term._id}"]')`);
+      await evaluate(`(()=>{const select=document.querySelector('section.extra-hours select');select.value='${fixture.term._id}';select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+      await wait(`Array.from(document.querySelectorAll('tbody tr')).some(row=>row.textContent.includes('DEMO92'))`);
+      await evaluate(`Array.from(document.querySelectorAll('tbody tr')).find(row=>row.textContent.includes('DEMO92')).querySelector('input[type=checkbox]').click()`);
+      await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Submit extra-hours request').click()`);
+      await wait(`location.pathname.startsWith('/advisor/extra-hours/') && location.pathname.split('/').length === 4 && location.pathname.split('/').pop().length === 24`);
+      requestId = await evaluate('location.pathname.split("/").pop()');
+      await staffWorkflow.onCreated(requestId);
+      stage = 'authorized Coordinator approval';
+      await logoutUi();
+      await loginUi(fixture.coordinator, '/coordinator/advisors/assign');
+      await wait(`!!document.querySelector('a[href="/coordinator/extra-hours"]')`);
+      await evaluate(`document.querySelector('a[href="/coordinator/extra-hours"]').click()`);
+      await wait(`!!document.querySelector('a[href="/coordinator/extra-hours/${requestId}"]')`);
+      await evaluate(`document.querySelector('a[href="/coordinator/extra-hours/${requestId}"]').click()`);
+      await wait('!!document.querySelector("#coordinator-response-note")');
+      await evaluate(`(()=>{const input=document.querySelector('#coordinator-response-note');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'Reviewed fictional one-hour request and authoritative itemized price.');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+      await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim()==='Approve request').click()`);
+      await wait('document.body.innerText.includes("Request approved successfully.")');
+      await staffWorkflow.onApproved(requestId);
+      await logoutUi();
+    }
+    stage = 'password login';
+    await navigation('Page.navigate', { url: `${origin}/login` });
+    await wait('!!document.querySelector("input[type=email]")');
+    await evaluate(`(() => { const set=(type,value)=>{const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));};set('email',${JSON.stringify(fixture.user.gucEmail)});set('password',${JSON.stringify(fixture.password)}); })()`);
+    await evaluate('document.querySelector("button[type=submit]").click()');
+    await wait('location.pathname === "/student/academic-records"');
+    if (mode === 'development') {
+      stage = 'normal sidebar Extra Hours navigation';
+      await wait(`!!document.querySelector('a[href="/student/extra-hours"]')`);
+      await evaluate(`document.querySelector('a[href="/student/extra-hours"]').click()`);
+      await wait('location.pathname === "/student/extra-hours"');
+      await wait(`Array.from(document.querySelectorAll('li')).some(item=>item.textContent.includes('${requestId}') && item.textContent.includes('Choose Pay Now / Pay Later'))`);
+      await evaluate(`Array.from(document.querySelectorAll('a')).find(link=>link.getAttribute('href')==='/student/extra-hours/${requestId}/payment-choice').click()`);
+      await wait(`location.pathname === '/student/extra-hours/${requestId}/payment-choice'`);
+    }
+    stage = 'Pay Later selection';
+    if (mode !== 'development') await navigation('Page.navigate', { url: `${origin}/student/extra-hours/${requestId}/payment-choice` });
+    await wait('!!document.querySelector("input[value=PAY_LATER]")');
+    await evaluate('document.querySelector("input[value=PAY_LATER]").click()');
+    await evaluate('document.querySelector("button[type=submit]").click()');
+    await wait('document.body.innerText.includes("Confirmed: Pay Later")');
+    stage = 'deferral confirmation';
+    await wait(`!!document.querySelector('a[href="/student/extra-hours/${requestId}/deferred-payment"]')`);
+    await evaluate(`document.querySelector('a[href="/student/extra-hours/${requestId}/deferred-payment"]').click()`);
+    await wait('document.body.innerText.includes("DEMO-92-FIRST") && !!document.querySelector("input[type=checkbox]")');
+    assert.equal(await evaluate('document.querySelector("button[type=submit]").disabled'), true);
+    assert.ok((await evaluate('document.body.innerText')).includes(expectedAmount));
+    assert.ok((await evaluate('document.body.innerText')).includes('2099-01-15'));
+    await evaluate('document.querySelector("input[type=checkbox]").click()');
+    assert.equal(await evaluate('document.querySelector("button[type=submit]").disabled'), false);
+    await evaluate('document.querySelector("button[type=submit]").click()');
+    await wait('document.body.innerText.includes("Deferral recorded.")');
+    stage = 'persistent refresh';
+    await navigation('Page.reload');
+    await wait('document.body.innerText.includes("Deferral recorded.")');
+    assert.equal(await evaluate('!!document.querySelector("button[type=submit]")'), false);
+    stage = 'duplicate rejection';
+    const duplicate = await evaluate(`(async()=>{ const token=await (await fetch('/api/auth/csrf-token')).json();const response=await fetch('/api/extra-hours-payments/${requestId}/deferral',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token.data.csrfToken},body:'{}'});return response.status; })()`);
+    assert.equal(duplicate, 409);
+    assert.deepEqual(financialCalls, [], 'Deferral must never submit to a wallet or gateway');
+    assert.deepEqual(pageErrors, [], 'The complete browser workflow must have no uncaught exceptions');
+    return { requestId };
+  } catch (error) {
+    throw new Error(`Browser ${stage} failed: ${error.message}`, { cause: error });
+  } finally {
+    // Graceful protocol shutdown closes the owned browser's child processes too.
+    if (browser && browser.exitCode === null) {
+      const exited = new Promise(resolve => browser.once('exit', resolve));
+      await closeBrowser?.().catch(() => {});
+      await Promise.race([exited, sleep(3000)]);
+    }
+    socket?.close();
+    if (browser && browser.exitCode === null) { browser.kill(); await Promise.race([new Promise(resolve => browser.once('exit', resolve)), sleep(5000)]); }
+    try { await vite?.close(); } catch (error) { throw new Error(`Demo Vite cleanup failed: ${error.message}`, { cause: error }); }
+    const absolute = resolve(profile);
+    if (browser?.exitCode !== null && resolve(join(absolute, '..')) === resolve(tmpdir()) && basename(absolute).startsWith('gwc-req92-browser-')) {
+      await rm(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }
+}

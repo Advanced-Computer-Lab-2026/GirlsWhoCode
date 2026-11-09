@@ -10,6 +10,10 @@ export function createExtraHoursRouter({ service = createExtraHoursService(), au
   const controller = createExtraHoursController(service);
   router.use(authentication);
   router.use(requireFeatureActors('advisor', 'coordinator', 'advising_student'));
+  router.use((req, res, next) => {
+    if (req.user.actor === 'advising_student' && req.user.studentType !== 'ADVISING') return res.sendStatus(403);
+    next();
+  });
   router.get('/context', requireFeatureActors('advisor'), validateRequest(contextSchema), controller.context);
   router.get('/filter-options', requireFeatureActors('coordinator'), validateRequest(optionsSchema), controller.options);
   router.get('/', validateRequest(listSchema), controller.list);

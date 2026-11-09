@@ -141,7 +141,7 @@ export default function ProfilePage() {
 
     return (
         <div className="acl-profile">
-            
+
 
             <header className="acl-profile__page-heading">
                 <p className="acl-profile__eyebrow">Your workspace</p>

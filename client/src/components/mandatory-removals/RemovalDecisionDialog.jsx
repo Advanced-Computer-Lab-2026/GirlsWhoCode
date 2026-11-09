@@ -55,7 +55,7 @@ export default function RemovalDecisionDialog({
       );
 
       onSuccess();
-    
+
 } catch (err) {
   const status = err.response?.status;
   const code = err.response?.data?.error?.code;

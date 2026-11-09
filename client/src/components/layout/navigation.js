@@ -33,7 +33,6 @@ export const navigationByRole = {
 ],
 
     ADVISING_STUDENT: [
-        { to: '/student/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/student/academic-records',
             label: 'Academic Records',
@@ -60,6 +59,11 @@ export const navigationByRole = {
             icon: CircleUserRound,
         },
         {
+            to: '/student/extra-hours',
+            label: 'Extra Hours',
+            icon: ClipboardList,
+        },
+        {
             to: '/student/wallet',
             label: 'Wallet',
             icon: WalletCards,
@@ -83,7 +87,7 @@ export const navigationByRole = {
             to: '/advisor/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,
-        }, 
+        },
         {
             to: '/advisor/slot-change-requests',
             label: 'Slot-Change Requests',
@@ -134,7 +138,7 @@ export const navigationByRole = {
             label: 'Slot-Change Requests',
             icon: ArrowRightLeft,
         },
-        
+
 {
   to: "/coordinator/mandatory-course-removals",
   label: "Course Removal Requests",

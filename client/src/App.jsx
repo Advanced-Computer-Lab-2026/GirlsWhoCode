@@ -21,7 +21,7 @@ import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { StaffBachelorProjectPage } from './pages/StaffBachelorProjectPage.jsx';
 import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPage.jsx";
 import ExtraHoursFinancialRecordsPage from "./pages/ExtraHoursFinancialRecordsPage.jsx";
-
+import ExtraHoursFinancialRecordDetailsPage from "./pages/ExtraHoursFinancialRecordDetailsPage.jsx";
 // Public pages
 const Login = lazy(() => import('./pages/Login.jsx'));
 
@@ -548,6 +548,10 @@ export default function App() {
                                         <MandatoryCourseCandidatesPage />
                                     }
                                 />
+                                <Route
+  path="/coordinator/extra-hours-financial-records/:recordId"
+  element={<ExtraHoursFinancialRecordDetailsPage />}
+/>
 
                                 <Route
                                     path="/coordinator/student-group-assignment"
@@ -582,6 +586,10 @@ export default function App() {
                                     path="/admin/schedule-activity-history"
                                     element={<ScheduleActivityHistoryPage />}
                                 />
+                                <Route
+  path="/admin/extra-hours-financial-records/:recordId"
+  element={<ExtraHoursFinancialRecordDetailsPage />}
+/>
 
                                 <Route
                                     path="/admin/students/:studentId"

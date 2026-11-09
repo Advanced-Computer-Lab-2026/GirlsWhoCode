@@ -156,3 +156,27 @@ export async function getAllExtraHoursFinancialRecords({
 
   return payload.data;
 }
+export async function getExtraHoursFinancialRecordDetails(recordId) {
+  const response = await fetch(
+    `/api/extra-hours-financial-records/${encodeURIComponent(recordId)}`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  const payload = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message ??
+        payload?.message ??
+        "Failed to load financial record details.",
+    );
+  }
+
+  return payload.data;
+}

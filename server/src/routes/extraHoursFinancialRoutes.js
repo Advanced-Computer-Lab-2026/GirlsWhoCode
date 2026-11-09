@@ -9,11 +9,14 @@ import { validateRequest } from "../middleware/validateRequest.js";
 
 import {
   allFinancialRecordsSchema,
+  financialRecordDetailsSchema,
   myFinancialHistorySchema,
+
 } from "../validation/extraHoursFinancialSchemas.js";
 
 import {
-  getAllExtraHoursFinancialRecords,
+    getAllExtraHoursFinancialRecords,
+  getExtraHoursFinancialRecordDetailsController,
   getMyExtraHoursFinancialHistory,
 } from "../controllers/extraHoursFinancialController.js";
 
@@ -40,6 +43,16 @@ router.get(
   ),
   validateRequest(allFinancialRecordsSchema),
   getAllExtraHoursFinancialRecords,
+);
+// Req 101 - Coordinator/Admin views one financial record.
+router.get(
+  "/:recordId",
+  requireFeatureActors(
+    "coordinator",
+    "administrator",
+  ),
+  validateRequest(financialRecordDetailsSchema),
+  getExtraHoursFinancialRecordDetailsController,
 );
 
 export default router;

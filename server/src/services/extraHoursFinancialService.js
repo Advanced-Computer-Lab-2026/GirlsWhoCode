@@ -248,3 +248,110 @@ email:
     },
   };
 }
+/*
+ * Requirement 101:
+ * Coordinator/Admin views one extra-hours financial record in detail.
+ */
+export async function getExtraHoursFinancialRecordDetails({
+  actor,
+  recordId,
+}) {
+  if (
+    actor !== "coordinator" &&
+    actor !== "administrator"
+  ) {
+    throw financialError(
+      403,
+      "FORBIDDEN",
+      "Only Coordinators and Administrators can view financial record details.",
+    );
+  }
+
+  const record = await ExtraHoursFinancialRecord.findById(
+    recordId,
+  )
+    .populate({
+      path: "studentId",
+      select: "studentNumber userId",
+      populate: {
+        path: "userId",
+        select: "fullName gucEmail",
+      },
+    })
+    .select(
+      [
+        "_id",
+        "studentId",
+        "extraHoursRequestId",
+        "recordType",
+        "status",
+        "settlementOption",
+        "amount",
+        "transactionReference",
+        "deferredChargeReference",
+        "installmentReference",
+        "installmentDueDate",
+        "balanceAfter",
+        "reversesRecordId",
+        "occurredAt",
+      ].join(" "),
+    )
+    .lean();
+
+  if (!record) {
+    throw financialError(
+      404,
+      "FINANCIAL_RECORD_NOT_FOUND",
+      "Financial record not found.",
+    );
+  }
+
+  return {
+    id: String(record._id),
+
+    student: record.studentId
+      ? {
+          id: String(record.studentId._id),
+          studentNumber:
+            record.studentId.studentNumber ?? null,
+          name:
+            record.studentId.userId?.fullName ?? null,
+          email:
+            record.studentId.userId?.gucEmail ?? null,
+        }
+      : null,
+
+    extraHoursRequestId: String(
+      record.extraHoursRequestId,
+    ),
+
+    recordType: record.recordType,
+    status: record.status,
+    settlementOption:
+      record.settlementOption,
+
+    amount: record.amount,
+
+    transactionReference:
+      record.transactionReference ?? null,
+
+    deferredChargeReference:
+      record.deferredChargeReference ?? null,
+
+    installmentReference:
+      record.installmentReference ?? null,
+
+    installmentDueDate:
+      record.installmentDueDate ?? null,
+
+    balanceAfter:
+      record.balanceAfter ?? null,
+
+    reversesRecordId:
+      record.reversesRecordId
+        ? String(record.reversesRecordId)
+        : null,
+
+    occurredAt: record.occurredAt,
+  };
+}

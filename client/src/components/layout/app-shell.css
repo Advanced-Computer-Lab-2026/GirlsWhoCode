@@ -4,15 +4,18 @@
   --hub-topbar-height: 80px;
   --hub-rail-width: 92px;
   --hub-sidebar-width: 280px;
-  --hub-crimson: var(--guc-crimson, #7a1c19);
-  --hub-ink: var(--guc-espresso, #2d1e20);
-  --hub-sand: var(--guc-sand, #eadadc);
-  --hub-terracotta: var(--guc-terracotta, #c85a3b);
-  --hub-surface: var(--guc-surface, #fff);
-  --hub-nav-gradient: linear-gradient(
-    135deg,
-    var(--hub-ink),
-    var(--hub-crimson)
+  
+  --hub-crimson: var(--color-advising);
+--hub-ink: var(--color-text);
+--hub-sand: var(--color-page);
+--hub-terracotta: var(--color-sort);
+--hub-surface: var(--color-table-row);
+
+--hub-nav-gradient: none;
+--hub-sidebar-gradient: linear-gradient(
+  180deg,
+  var(--color-sidebar-main),
+  var(--color-sidebar-lower)
 );
 
 --hub-sidebar-gradient: linear-gradient(
@@ -36,8 +39,7 @@
   height: var(--hub-topbar-height);
   padding: 0 24px;
   border-bottom: 1px solid rgb(255 255 255 / 10%);
-  background: var(--hub-nav-gradient);
-  color: white;
+  background: var(--acl-topbar-bg); color: var(--acl-topbar-text);
   box-shadow: 0 18px 55px rgb(45 30 32 / 22%);
   backdrop-filter: blur(40px);
 }
@@ -65,7 +67,8 @@
 .acl-app-shell .acl-hub-brand-copy { min-width: 0; }
 .acl-app-shell .acl-hub-title {
   margin: 0;
-  color: white;
+  color: var(--acl-topbar-text);
+  
   font-size: 18px;
   font-weight: 900;
   line-height: 28px;

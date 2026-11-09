@@ -35,19 +35,17 @@ export default function TopBar({ user }) {
           onClick={() => navigate("/notifications")}
           className="guc-topbar-icon-button"
         >
-          <Bell size={19} />
+          <Bell size={19} strokeWidth={2.7} />
         </Button>
+      {/* Separator before profile */}
+<span className="guc-topbar-divider" aria-hidden="true" />
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Help"
-          onClick={() => navigate("/help")}
-          className="guc-topbar-icon-button"
-        >
-          <CircleHelp size={19} />
-        </Button>
+<button
+  type="button"
+  className="guc-shell-profile"
+  onClick={() => navigate("/profile")}
+  aria-label="Open profile"
+></button>
 
         <button
           type="button"

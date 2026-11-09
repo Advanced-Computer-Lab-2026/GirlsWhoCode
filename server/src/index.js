@@ -13,6 +13,7 @@ import {
   requireCsrfToken,
 } from './middleware/csrfProtection.js';
 import { walletRouter } from './routes/walletRoutes.js';
+import { createExtraHoursConfirmationRouter } from './routes/extraHoursConfirmationRoutes.js';
 import { createExtraHoursPaymentChoiceRouter } from './routes/extraHoursPaymentChoiceRoutes.js';
 import { createExtraHoursDeferralRouter } from './routes/extraHoursDeferralRoutes.js';
 import { createStudentExtraHoursRouter } from './routes/studentExtraHoursRoutes.js';
@@ -177,6 +178,7 @@ app.use('/api/wallets', walletRouter);
 app.use('/api/student-extra-hours', createStudentExtraHoursRouter());
 app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentChoiceRouter());
+app.use('/api/extra-hours-payments', createExtraHoursConfirmationRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentEligibilityRouter());
 app.use('/api/extra-hours-payments', createExtraHoursImmediatePaymentRouter({ runtime: () => req91Runtime || req91Disabled() }));
 app.use('/api/extra-hours-payments', createExtraHoursDeferralRouter({ service: { async get(args) {

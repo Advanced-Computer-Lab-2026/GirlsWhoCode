@@ -1,3 +1,5 @@
+import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
+import '../features/extra-hours/extra-hours.css';
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
@@ -69,7 +71,7 @@ export default function ExtraHoursFinancialRecordDetailsPage() {
 
   if (loading) {
     return (
-      <main style={{ padding: "2rem" }}>
+      <main className="extra-hours eh-financial space-y-4">
         <p>Loading financial record details...</p>
       </main>
     );
@@ -77,11 +79,11 @@ export default function ExtraHoursFinancialRecordDetailsPage() {
 
   if (error) {
     return (
-      <main style={{ padding: "2rem" }}>
+      <main className="extra-hours eh-financial space-y-4">
         <div
           style={{
             padding: "1rem",
-            border: "1px solid #d33",
+            border: "1px solid var(--destructive)",
             borderRadius: "8px",
           }}
         >
@@ -93,31 +95,26 @@ export default function ExtraHoursFinancialRecordDetailsPage() {
 
   if (!record) {
     return (
-      <main style={{ padding: "2rem" }}>
+      <main className="extra-hours eh-financial space-y-4">
         <p>Financial record not found.</p>
       </main>
     );
   }
 
   return (
-    <main style={{ padding: "2rem" }}>
+    <main className="extra-hours eh-financial space-y-4">
       <div
         style={{
           maxWidth: "1000px",
           margin: "0 auto",
         }}
       >
-        <h1>Financial Record Details</h1>
-
-        <p>
-          View the complete details of this extra-hours
-          financial record.
-        </p>
+        <RequestHeader title="Financial Record Details" subtitle="View the complete details of this extra-hours financial record." />
 
         <div
           style={{
             marginTop: "1.5rem",
-            border: "1px solid #ddd",
+            border: "1px solid var(--border)",
             borderRadius: "10px",
             overflow: "hidden",
           }}
@@ -215,15 +212,7 @@ export default function ExtraHoursFinancialRecordDetailsPage() {
 
 function DetailRow({ label, value }) {
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "220px 1fr",
-        gap: "1rem",
-        padding: "1rem",
-        borderBottom: "1px solid #eee",
-      }}
-    >
+    <div className="eh-detail-row">
       <strong>{label}</strong>
 
       <span>

@@ -3,7 +3,7 @@ import { Button } from '../../components/ui/button.jsx';
 import { Card } from '../../components/ui/card.jsx';
 import { RequestBadge, RequestEmpty, RequestLink } from './ExtraHoursUI.jsx';
 import { cairoDate } from './presentation.js';
-import { studentStatus, studentCost, studentTerm, paymentTiming, studentPaymentLinks, studentRequestMessage } from './studentPresentation.js';
+import { studentStatus, studentCost, studentTerm, paymentTiming, studentPaymentLinks, studentRequestMessage, studentConfirmationAvailable } from './studentPresentation.js';
 
 export function StudentExtraHoursCards({ items }) {
   if (!items.length) return <RequestEmpty title="No extra-hours requests yet"><p>No extra-hours requests were found for your account. Your Advisor can help you request additional hours.</p></RequestEmpty>;
@@ -22,6 +22,7 @@ export function StudentExtraHoursCards({ items }) {
       </dl>
       <p className="eh-student-request-message">{studentRequestMessage(item)}</p>
       <div className="eh-student-card-actions">
+        {studentConfirmationAvailable(item.requestStatus, item.coordinatorDecision, item.settlementStatus, item.paymentReviewRequired) && <RequestLink to={`${path}/confirmation`}>View or download confirmation <ArrowRight size={14} aria-hidden="true" /></RequestLink>}
         {item.coordinatorDecision === 'APPROVED' ? <RequestLink to={path}>View Request Details <ArrowRight size={14} aria-hidden="true" /></RequestLink> : <Button variant="outline" disabled>View Request Details</Button>}
         {links.choice && <RequestLink primary to={`${path}/payment-choice`}><CreditCard size={14} aria-hidden="true" />{item.choiceConfirmed ? 'View payment timing' : 'Choose Pay Now / Pay Later'}</RequestLink>}
         {links.deferral && <RequestLink to={`${path}/deferred-payment`}>Review Pay Later installment <ArrowRight size={14} aria-hidden="true" /></RequestLink>}

@@ -37,3 +37,7 @@ export function studentCoordinatorNote(note) {
   // These exact strings are development fixture annotations, not Coordinator guidance.
   return ['Fictional approved two-hour evaluation charge.', 'Fictional Coordinator decision for filter and candidate evaluation.'].includes(note?.trim()) ? null : note;
 }
+
+export const studentConfirmationAvailable = (requestStatus, decision, settlement, reviewRequired) =>
+  studentStatus(requestStatus) === 'submitted' && studentStatus(decision) === 'approved'
+  && ['paid', 'deferred_to_next_installment'].includes(studentStatus(settlement)) && reviewRequired !== true;

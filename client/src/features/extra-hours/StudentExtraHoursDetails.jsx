@@ -4,7 +4,7 @@ import { RequestHeader, RequestBadge, RequestLink } from './ExtraHoursUI.jsx';
 import { ExtraHoursItems } from './ExtraHoursItems.jsx';
 import { CoordinatorResponse } from './DecisionFeedback.jsx';
 import { money, cairoDate, displayStatus } from './presentation.js';
-import { studentCoordinatorNote, studentTerm, studentRequestMessage } from './studentPresentation.js';
+import { studentCoordinatorNote, studentTerm, studentRequestMessage, studentConfirmationAvailable } from './studentPresentation.js';
 import './student-extra-hours.css';
 
 export function StudentExtraHoursDetails({ resource }) {
@@ -27,7 +27,8 @@ export function StudentExtraHoursDetails({ resource }) {
       <section className="eh-student-charges"><div className="eh-student-section-heading"><h2>Course charges</h2><span>All amounts in EGP</span></div><ExtraHoursItems courses={request.requestedCourses} total={request.totalAmountPiasters} /></section>
       <div className="eh-student-decision-grid">
         {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={recorded} />}
-        <section className="eh-student-payment" aria-label="Payment status"><div className="eh-payment-heading"><h2>Payment status</h2><RequestBadge value={request.settlementStatus} /></div>
+        <section className="eh-student-payment" aria-label="Payment status">
+          {studentConfirmationAvailable(request.requestStatus, request.coordinatorDecision, request.settlementStatus, request.paymentReviewRequired) && <RequestLink to={`/student/extra-hours/${request.id}/confirmation`}>View or download confirmation <ArrowRight size={14} aria-hidden="true" /></RequestLink>}<div className="eh-payment-heading"><h2>Payment status</h2><RequestBadge value={request.settlementStatus} /></div>
           <p>{studentRequestMessage({ requestStatus: request.requestStatus.toUpperCase(), coordinatorDecision: request.coordinatorDecision.toUpperCase(), settlementStatus: request.settlementStatus?.toUpperCase(), paymentReviewRequired: request.paymentReviewRequired })}</p>
           {canChoose && <RequestLink primary to={`/student/extra-hours/${request.id}/payment-choice`}>Choose payment option</RequestLink>}
           {request.requestStatus === 'submitted' && request.coordinatorDecision === 'approved' && request.paymentChoice === 'pay_now'

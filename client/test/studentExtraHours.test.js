@@ -31,4 +31,9 @@ test('actual list renders server statuses, only authorized workflow links and ho
   assert.match(pending, /Pending/); assert.match(pending, /Awaiting the Coordinator/); assert.doesNotMatch(pending, /payment-choice|deferred-payment/);
   assert.match(html([]), /No extra-hours requests were found for your account/);
   assert.match(html([{ ...base, approvedAmount: 600.254 }]), /600\.254/);
+  for (const settlementStatus of ['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT']) {
+    assert.match(html([{ ...base, settlementStatus }]), /View or download confirmation/);
+    assert.doesNotMatch(html([{ ...base, settlementStatus, paymentReviewRequired: true }]), /View or download confirmation/);
+    assert.doesNotMatch(html([{ ...base, settlementStatus, requestStatus: 'CANCELLED' }]), /View or download confirmation/);
+  }
 });

@@ -45,6 +45,7 @@ function renderDetails(overrides = {}, role = 'student') {
   const router = createMemoryRouter([
     { path: '/student/extra-hours/:requestId', element: h(Details, { role }) },
     { path: '/student/extra-hours/:requestId/payment-choice', element: h('h1', null, 'Payment choice destination') },
+    { path: '/student/extra-hours/:requestId/confirmation', element: h('h1', null, 'Confirmation destination') },
   ], { initialEntries: [detailsPath] });
   const html = renderToStaticMarkup(h(RouterProvider, { router }));
   const link = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
@@ -102,4 +103,16 @@ test('rendered payment-choice link targets a matching in-memory navigation route
     assert.equal(app.router.state.location.pathname, paymentPath);
     assert.match(renderToStaticMarkup(h(RouterProvider, { router: app.router })), /Payment choice destination/);
   } finally { app.router.dispose(); }
+});
+
+for (const settlementStatus of ['paid', 'deferred_to_next_installment']) test(`94 student details links ${settlementStatus} to the existing confirmation route, with holds hidden`, async () => {
+  const app = renderDetails({ settlementStatus });
+  try {
+    const path = `${detailsPath}/confirmation`;
+    assert.match(app.html, new RegExp(`href="${path}"`));
+    await app.router.navigate(path);
+    assert.match(renderToStaticMarkup(h(RouterProvider, { router: app.router })), /Confirmation destination/);
+  } finally { app.router.dispose(); }
+  const held = renderDetails({ settlementStatus, paymentReviewRequired: true });
+  try { assert.doesNotMatch(held.html, /View or download confirmation/); } finally { held.router.dispose(); }
 });

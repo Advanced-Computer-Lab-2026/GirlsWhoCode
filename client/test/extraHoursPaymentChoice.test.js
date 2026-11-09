@@ -7,6 +7,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup, renderToPipeableStream } from 'react-dom/server';
 import { Writable } from 'node:stream';
 import { createServer } from 'vite';
+import { MemoryRouter } from 'react-router-dom';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const requestId = '1'.repeat(24);
@@ -66,7 +67,7 @@ function setup({ get = async () => ({ ...initial }), confirm = async (_id, choic
   }
   return {
     calls, tree,
-    html: () => renderToStaticMarkup(tree()),
+    html: () => renderToStaticMarkup(h(MemoryRouter, null, tree())),
     async mount() { tree(); effects.forEach(effect => { effect.cleanup = effect.fn(); }); await new Promise(resolve => setImmediate(resolve)); },
     choose(choice) { find(tree(), node => node.type === 'input' && node.props.value === choice).props.onChange(); },
     submit() { return find(tree(), node => node.type === 'form').props.onSubmit({ preventDefault() {} }); },

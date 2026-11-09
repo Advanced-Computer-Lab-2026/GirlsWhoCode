@@ -19,7 +19,7 @@ export function RequestHeader({ title, subtitle, back, action, backButton = fals
 }
 
 export function RequestBadge({ value }) {
-  const tone = ['approved', 'paid'].includes(value) ? 'success' : ['rejected', 'failed'].includes(value) ? 'danger' : ['pending', 'submitted', 'awaiting_payment_choice', 'payment_pending'].includes(value) ? 'pending' : 'neutral';
+  const tone = ['approved', 'paid', 'succeeded'].includes(value) ? 'success' : ['rejected', 'failed'].includes(value) ? 'danger' : ['pending', 'submitted', 'awaiting_payment_choice', 'payment_pending'].includes(value) ? 'pending' : 'neutral';
   return <span className={`eh-badge eh-badge--${tone}`}>{displayStatus(value)}</span>;
 }
 

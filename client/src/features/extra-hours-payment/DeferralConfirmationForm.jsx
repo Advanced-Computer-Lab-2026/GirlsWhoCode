@@ -1,3 +1,4 @@
+import { buttonVariants } from '../../components/ui/button-variants.js';
 import { useEffect, useRef, useState } from 'react';
 import { confirmDeferral } from '../../api/extraHoursDeferrals.js';
 
@@ -39,6 +40,6 @@ export default function DeferralConfirmationForm({ requestId, executionEnabled =
         onChange={event => setReviewed(event.target.checked)} />I understand this amount remains due with my next installment.</label>
       {!executionEnabled && <p>Review only. Confirmation is disabled for this server configuration or no eligible installment is available.</p>}
       {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={!executionEnabled || !reviewed || saving}>{saving ? 'Recording deferral...' : 'Confirm deferral'}</button>
+      <button className={buttonVariants()} type="submit" disabled={!executionEnabled || !reviewed || saving}>{saving ? 'Recording deferral...' : 'Confirm deferral'}</button>
     </form>;
 }

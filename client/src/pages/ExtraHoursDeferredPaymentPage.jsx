@@ -1,3 +1,6 @@
+import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { buttonVariants } from '../components/ui/button-variants.js';
+import '../features/extra-hours/extra-hours.css';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getDeferralEligibility } from '../api/extraHoursDeferrals.js';
@@ -36,10 +39,11 @@ export function DeferredPaymentReview({ requestId }) {
   const data = !loading && !result.error ? result.data : null;
   const executionEnabled = canConfirmReq92(data) || canConfirmReq92Demo(import.meta.env, data);
   const fictionalDemo = data?.confirmationEnabled === true || (import.meta.env.DEV && import.meta.env.MODE === 'req92-demo' && data?.demoExecutionEnabled === true);
-  return <section className="mx-auto max-w-2xl space-y-4">
-    <h1 className="text-2xl font-bold">Review deferred extra-hours payment</h1>
+  return <section className="extra-hours eh-payment-page space-y-4">
+    <RequestHeader title="Review deferred extra-hours payment" subtitle="Review the amount due with your next installment." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />
+    {data?.postingVerified && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/confirmation`}>View or download deferred confirmation</a>}
     {fictionalDemo && <p role="note">Fictional university demo. All installment amounts and charges are demonstration data.</p>}
-    <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/payment-choice`}>Review payment timing</a>
+    <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/payment-choice`}>Review payment timing</a>
     {loading ? <p role="status">Loading deferral information...</p>
       : result.error ? <p role="alert">{result.error}</p>
         : <>
@@ -57,6 +61,6 @@ export function DeferredPaymentReview({ requestId }) {
               onRecorded={() => setAttempt(value => value + 1)} />
           </> : <p>This request cannot be submitted for a new deferral.</p>}
         </>}
-    <button type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Refresh deferral information</button>
+    <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Refresh deferral information</button>
   </section>;
 }

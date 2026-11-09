@@ -1,3 +1,6 @@
+import { RequestHeader, RequestBadge } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { buttonVariants } from '../components/ui/button-variants.js';
+import '../features/extra-hours/extra-hours.css';
 import { useEffect, useState } from "react";
 
 import { getMyExtraHoursFinancialHistory } from "../api/extraHours.js";
@@ -71,19 +74,14 @@ export default function ExtraHoursFinancialHistoryPage() {
   };
 
   return (
-    <main style={{ padding: "2rem" }}>
+    <main className="extra-hours eh-financial space-y-4">
       <div
         style={{
           maxWidth: "1100px",
           margin: "0 auto",
         }}
       >
-        <h1>Extra-Hours Financial History</h1>
-
-        <p>
-          View your extra-hours payments, deferred charges,
-          refunds, and cancellations.
-        </p>
+        <RequestHeader title="Extra-Hours Financial History" subtitle="View your extra-hours payments, deferred charges, refunds, and cancellations." />
 
         {loading && <p>Loading financial history...</p>}
 
@@ -91,7 +89,7 @@ export default function ExtraHoursFinancialHistoryPage() {
           <div
             style={{
               padding: "1rem",
-              border: "1px solid #d33",
+              border: "1px solid var(--destructive)",
               borderRadius: "8px",
             }}
           >
@@ -108,7 +106,7 @@ export default function ExtraHoursFinancialHistoryPage() {
         {!loading &&
           !error &&
           records.length > 0 && (
-            <div
+            <div className="eh-financial-table"
               style={{
                 overflowX: "auto",
                 marginTop: "1.5rem",
@@ -150,7 +148,7 @@ export default function ExtraHoursFinancialHistoryPage() {
                       </td>
 
                       <td style={cellStyle}>
-                        {record.status}
+                        <RequestBadge value={record.status?.toLowerCase()} />
                       </td>
 
                       <td style={cellStyle}>
@@ -185,7 +183,7 @@ export default function ExtraHoursFinancialHistoryPage() {
                       marginTop: "1.5rem",
                     }}
                   >
-                    <button
+                    <button className={buttonVariants({ variant: 'outline' })}
                       type="button"
                       disabled={page <= 1}
                       onClick={() =>
@@ -202,7 +200,7 @@ export default function ExtraHoursFinancialHistoryPage() {
                       {pagination.totalPages}
                     </span>
 
-                    <button
+                    <button className={buttonVariants({ variant: 'outline' })}
                       type="button"
                       disabled={
                         page >= pagination.totalPages
@@ -227,11 +225,12 @@ export default function ExtraHoursFinancialHistoryPage() {
 const headerStyle = {
   textAlign: "left",
   padding: "0.75rem",
-  borderBottom: "2px solid #ddd",
+  borderBottom: "1px solid var(--border)",
 };
 
 const cellStyle = {
   padding: "0.75rem",
-  borderBottom: "1px solid #eee",
+  borderBottom: "1px solid var(--border)",
   verticalAlign: "top",
+  color: "var(--foreground)",
 };

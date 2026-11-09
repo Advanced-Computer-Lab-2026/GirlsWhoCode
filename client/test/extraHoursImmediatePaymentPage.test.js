@@ -63,7 +63,7 @@ test('double clicks are suppressed and successful HTTP response alone cannot mar
   assert.equal(app.calls.filter(call => call.kind === 'wallet').length, 1); assert.match(app.html(), /Processing/);
   resolve({ success: true }); await pending; assert.doesNotMatch(app.html(), /Payment verified/);
   app.setData({ ...initial, settlementStatus: 'PAID', paymentVerified: true, payment: { paymentMethod: 'WALLET', transactionReference: 'FICTIONAL-REF', verifiedAt: '2026-11-09T12:00:00Z' } });
-  await app.flush(); assert.match(app.html(), /Payment verified/); assert.match(app.html(), /FICTIONAL-REF/); app.unmount();
+  await app.flush(); assert.match(app.html(), /Payment verified/); assert.match(app.html(), /FICTIONAL-REF/); assert.match(app.html(), /View or download payment receipt/); assert.match(app.html(), /\/confirmation/); app.unmount();
 });
 test('gateway creation submits only the phone number; server-owned checkout and status survive refresh', async () => {
   const app = setup(); await app.flush(); app.choose('PAYMENT_GATEWAY'); app.phone('invalid');
@@ -95,4 +95,35 @@ test('network failure advises authoritative refresh and unmount aborts obsolete 
   assert.doesNotMatch(app.html(), /Payment verified|result is uncertain/);
   const failed = setup({ get: async () => { throw { response: { data: { error: { message: 'Pay Now disabled.' } } } }; } });
   await failed.flush(); assert.match(failed.html(), /Pay Now disabled/); failed.unmount();
+});
+
+const disabledPayment = () => Promise.reject({ response: { data: { error: {
+  code: 'PAYMENT_DISABLED', message: 'Pay Now execution requires an explicitly activated isolated local environment.',
+} } } });
+test('disabled execution shows a friendly GUC state, correct return links and no payment controls', async () => {
+  const app = setup({ get: disabledPayment });
+  await app.flush();
+  const html = app.html();
+  assert.match(html, /Payment currently unavailable/);
+  assert.match(html, /No money has been deducted by opening this page/);
+  assert.match(html, /Return to request details/);
+  assert.match(html, new RegExp(`href="/student/extra-hours/${initial.requestId}"`));
+  assert.doesNotMatch(html, /isolated|environment|PAYMENT_DISABLED|<fieldset|type="radio"|Pay with Wallet|Start secure sandbox payment|Continue secure sandbox checkout/);
+  assert.deepEqual(app.calls.map(call => call.kind), ['get']);
+  app.unmount();
+});
+test('disabled refresh preserves previously loaded amount without presenting stale payment actions', async () => {
+  let disabled = false;
+  const app = setup({ get: () => disabled ? disabledPayment() : Promise.resolve(initial) });
+  await app.flush();
+  disabled = true;
+  app.button('Refresh payment details').props.onClick();
+  await app.flush();
+  assert.match(app.html(), /Payment currently unavailable/);
+  assert.match(app.html(), /Approved amount/);
+  assert.match(app.html(), /800/);
+  assert.match(app.html(), /Previously loaded details/);
+  assert.equal(app.button('Pay with Wallet'), undefined);
+  assert.deepEqual(app.calls.map(call => call.kind), ['get', 'get']);
+  app.unmount();
 });

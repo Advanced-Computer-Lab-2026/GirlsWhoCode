@@ -7,7 +7,7 @@ import {
   requireFeatureUser,
   requireFeatureActors,
 } from "../middleware/requireFeatureUser.js";
-
+import { selectMandatoryCourseController } from "../controllers/advisingMandatoryCourseSelectionController.js";
 import {
   createAdvisingDraftSchema,
   getRegisteredCoursesSchema,
@@ -23,8 +23,10 @@ import {
   assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,
+  selectMandatoryCourseSchema,
 } from "../validation/studentScheduleSchemas.js";
-
+import { submitMandatoryRemoval } from "../services/mandatoryCourseRemovalSubmissionService.js";
+import { z } from "zod";
 import {
   createAdvisingDraftController,
   getRegisteredCoursesController,
@@ -62,6 +64,28 @@ import { removeDraftSlotGroupSchema } from '../validation/advisingSlotRemovalSch
 import { removeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotRemovalController.js';
 
 import { validateAdvisingDraftController } from '../controllers/advisingDraftValidationController.js';
+
+const mandatoryRemovalSchema = z.object({
+  params: z.object({
+    studentId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+  }).strict(),
+
+  query: z.object({}).strict(),
+
+  body: z.object({
+    termId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+    courseId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+
+    reasonCode: z.enum([
+      "FIRST_MAKEUP",
+      "SECOND_MAKEUP",
+      "OVER_157_HOURS",
+      "RESTRICTED_COURSE_PAIR",
+    ]),
+
+    reason: z.string().trim().min(10).max(2000),
+  }).strict(),
+}).strict();
 
 const router = Router();
 
@@ -155,6 +179,16 @@ router.get(
   getAdvisingEligibleCoursesController,
 );
 
+// Req 63: Select a mandatory course into the advising draft.
+router.post(
+  "/:studentId/mandatory-course-selections",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  requireCsrfToken,
+  validateRequest(selectMandatoryCourseSchema),
+  selectMandatoryCourseController
+);
+
 // Req 71: add an eligible non-mandatory course to the existing ADVISING DRAFT.
 router.post(
   '/:studentId/advising-draft-courses',
@@ -200,6 +234,39 @@ router.get(
   requireFeatureActors("advisor", "coordinator"),
   validateRequest(getMandatoryCourseCandidatesSchema),
   getMandatoryCourseCandidatesController,
+);
+
+// Req 64: Advisor submits a mandatory-course removal request.
+router.post(
+  "/:studentId/mandatory-course-removal-requests",
+  requireFeatureUser,
+  requireFeatureActors("advisor"),
+  requireCsrfToken,
+  validateRequest(mandatoryRemovalSchema),
+
+  async (req, res, next) => {
+    try {
+      const data = await submitMandatoryRemoval({
+        studentId: req.validated.params.studentId,
+        ...req.validated.body,
+        actor: req.user.actor,
+        userId: req.user.id,
+      });
+
+      return res.status(201).json({ data });
+    } catch (error) {
+      if (Number.isInteger(error.status)) {
+        return res.status(error.status).json({
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        });
+      }
+
+      next(error);
+    }
+  }
 );
 
 // Req 30:

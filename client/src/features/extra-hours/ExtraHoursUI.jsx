@@ -8,13 +8,13 @@ export function RequestLink({ to, children, primary = false, className = '', ...
   return <Link to={to} className={`${buttonVariants({ variant: primary ? 'default' : 'outline', size: 'sm' })} ${className}`} {...props}>{children}</Link>;
 }
 
-export function RequestHeader({ title, subtitle, back, action, backButton = false }) {
+export function RequestHeader({ title, subtitle, back, action, backButton = false, backLabel, eyebrow = 'Academic scheduling / Extra hours' }) {
   return <header className="eh-header">
     {back && <Link className={backButton ? `${buttonVariants({ variant: 'outline', size: 'sm' })} eh-back-button` : 'eh-back'} to={back}>
       <ArrowLeft size={14} aria-hidden="true" />
-      <span>{backButton ? 'Back to Extra-Hours Requests' : 'Extra-hours requests'}</span>
+      <span>{backLabel ?? (backButton ? 'Back to Extra-Hours Requests' : 'Extra-hours requests')}</span>
     </Link>}
-    <div className="eh-header-row"><div><p className="eh-eyebrow">Academic scheduling / Extra hours</p><h1>{title}</h1><p className="eh-subtitle">{subtitle}</p></div>{action}</div>
+    <div className="eh-header-row"><div><p className="eh-eyebrow">{eyebrow}</p><h1>{title}</h1><p className="eh-subtitle">{subtitle}</p></div>{action}</div>
   </header>;
 }
 

@@ -128,7 +128,7 @@ for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false
       sink.on('finish', () => resolve(output)); sink.on('error', reject);
       const stream = renderToPipeableStream(h(App), { onAllReady() { stream.pipe(sink); }, onError: reject });
     });
-    assert.equal(html.includes('My Extra Hours'), allowed);
+    assert.equal(html.includes('My Extra-Hours Requests'), allowed);
     assert.doesNotMatch(html, /Page not found/);
   });
 }

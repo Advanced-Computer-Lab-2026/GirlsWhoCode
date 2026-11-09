@@ -167,3 +167,42 @@ export async function withdrawSwapRequest(requestId) {
   const response = await api.post(`/swap-requests/${encodeURIComponent(requestId)}/withdraw`);
   return response.data.data;
 }
+
+
+export async function selectMandatoryCourse(
+  studentId,
+  termId,
+  offeringId
+) {
+  const response = await api.post(
+    `/students/${encodeURIComponent(studentId)}/mandatory-course-selections`,
+    {
+      termId,
+      offeringId,
+    }
+  );
+
+  return response.data.data;
+}
+
+export async function submitMandatoryRemovalRequest(
+  studentId,
+  {
+    termId,
+    courseId,
+    reasonCode,
+    reason,
+  }
+) {
+  const response = await api.post(
+    `/students/${encodeURIComponent(studentId)}/mandatory-course-removal-requests`,
+    {
+      termId,
+      courseId,
+      reasonCode,
+      reason,
+    }
+  );
+
+  return response.data.data;
+}

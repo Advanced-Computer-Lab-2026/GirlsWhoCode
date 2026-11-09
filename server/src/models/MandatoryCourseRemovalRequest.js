@@ -32,6 +32,18 @@ const mandatoryCourseRemovalRequestSchema = new mongoose.Schema(
       required: true,
     },
 
+
+    reasonCode: {
+  type: String,
+  enum: [
+    "FIRST_MAKEUP",
+    "SECOND_MAKEUP",
+    "OVER_157_HOURS",
+    "RESTRICTED_COURSE_PAIR",
+  ],
+  default: null,
+},
+
     reason: {
       type: String,
       required: true,
@@ -72,6 +84,21 @@ const mandatoryCourseRemovalRequestSchema = new mongoose.Schema(
       updatedAt: true,
     },
   },
+);
+
+mandatoryCourseRemovalRequestSchema.index(
+  {
+    studentId: 1,
+    academicTermId: 1,
+    courseId: 1,
+  },
+  {
+    unique: true,
+    partialFilterExpression: {
+      status: "PENDING",
+    },
+    name: "unique_pending_mandatory_removal",
+  }
 );
 
 export const MandatoryCourseRemovalRequest = mongoose.model(

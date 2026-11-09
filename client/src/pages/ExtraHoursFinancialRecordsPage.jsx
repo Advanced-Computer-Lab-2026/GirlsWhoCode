@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
@@ -322,6 +323,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                     <th style={headerStyle}>
                       Deferred Charge Reference
                     </th>
+                    <th style={headerStyle}>Actions</th>
                   </tr>
                 </thead>
 
@@ -375,6 +377,20 @@ export default function ExtraHoursFinancialRecordsPage() {
                       <td style={cellStyle}>
                         {record.deferredChargeReference ??
                           "—"}
+                      </td>
+
+                      <td style={cellStyle}>
+                        <Link
+                          to={
+                            window.location.pathname.startsWith(
+                              "/admin",
+                            )
+                              ? `/admin/extra-hours-financial-records/${record.id}`
+                              : `/coordinator/extra-hours-financial-records/${record.id}`
+                          }
+                        >
+                          View Details
+                        </Link>
                       </td>
                     </tr>
                   ))}

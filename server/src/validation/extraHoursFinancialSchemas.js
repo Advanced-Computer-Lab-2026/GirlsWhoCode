@@ -21,6 +21,7 @@ export const myFinancialHistorySchema =
 
     body: empty,
   });
+
 export const allFinancialRecordsSchema =
   z.strictObject({
     params: empty,
@@ -53,5 +54,15 @@ export const allFinancialRecordsSchema =
         .default(""),
     }),
 
+    body: empty,
+  });
+
+export const financialRecordDetailsSchema =
+  z.strictObject({
+    params: z.strictObject({
+      recordId: z.string().trim().min(1),
+    }),
+
+    query: empty,
     body: empty,
   });

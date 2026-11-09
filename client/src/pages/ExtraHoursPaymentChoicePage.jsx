@@ -84,6 +84,8 @@ export function PaymentChoiceForm({ requestId }) {
         </form>}
         {request.paymentChoice === 'PAY_LATER' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
           && <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/deferred-payment`}>Review installment deferral</a>}
+        {request.paymentChoice === 'PAY_NOW' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
+          && <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/pay-now`}>Continue Pay Now</a>}
       </>}
     </div>
   );

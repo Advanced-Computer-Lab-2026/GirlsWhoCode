@@ -3,6 +3,11 @@ import express from 'express';
 import helmet from 'helmet';
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+import { req91LocalConfig, activateReq91Payments, req91Disabled } from './services/req91PaymentRuntime.js';
+import { createExtraHoursImmediatePaymentRouter } from './routes/extraHoursImmediatePaymentRoutes.js';
+import { createExtraHoursPaymentEligibilityRouter } from './routes/extraHoursPaymentEligibilityRoutes.js';
 import {
   issueCsrfToken,
   requireCsrfToken,
@@ -49,6 +54,8 @@ const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
 // Validate local activation before constructing either database client.
 const req92Config = req92LocalConfig();
+const req91Config = req91LocalConfig();
+let req91Runtime = null;
 let req92Runtime = null;
 const req92ReadOnly = createExtraHoursDeferralEligibilityService();
 
@@ -62,10 +69,17 @@ if (!mongoUri) {
 }
 
 app.use(helmet());
-if (req92Config) app.use((req, res, next) => {
+if (req92Config || req91Config) app.use((req, res, next) => {
   if (!['127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
       || !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.get('host') || '')) return res.sendStatus(403);
   next();
+});
+// Parse callbacks separately so malformed/oversized payloads (which may contain
+// provider card metadata) never reach the shared error logger with a raw body.
+app.use((req, res, next) => {
+  if (req.method !== 'POST' || req.path !== '/api/extra-hours-payments/paymob/webhook') return next();
+  express.json({ limit: '64kb' })(req, res, error => error
+    ? res.status(400).json({ error: { code: 'INVALID_CALLBACK', message: 'Invalid payment callback.' } }) : next());
 });
 app.use(express.json());
 
@@ -83,6 +97,18 @@ app.use(
   }),
 );
 
+// The only session/CSRF exception is a provider-authenticated callback. It cannot
+// settle without sandbox inquiry verification and the request/attempt locks.
+app.post('/api/extra-hours-payments/paymob/webhook', async (req, res) => {
+  try {
+    if (!req91Runtime) return res.status(503).json({ error: { code: 'PAYMENT_DISABLED' } });
+    if (Object.keys(req.query).length !== 1 || typeof req.query.hmac !== 'string') return res.sendStatus(400);
+    await req91Runtime.webhook({ body: req.body, hmac: req.query.hmac }); res.json({ received: true });
+  } catch (error) {
+    // Never log raw callback bodies, provider responses, tokens or secrets.
+    res.status(error.status || 503).json({ error: { code: error.status ? error.code : 'PAYMENT_VERIFICATION_UNAVAILABLE', message: 'Payment callback could not be verified.' } });
+  }
+});
 app.get('/api/auth/csrf-token', issueCsrfToken);
 
 app.use((req, res, next) => {
@@ -151,6 +177,8 @@ app.use('/api/wallets', walletRouter);
 app.use('/api/student-extra-hours', createStudentExtraHoursRouter());
 app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentChoiceRouter());
+app.use('/api/extra-hours-payments', createExtraHoursPaymentEligibilityRouter());
+app.use('/api/extra-hours-payments', createExtraHoursImmediatePaymentRouter({ runtime: () => req91Runtime || req91Disabled() }));
 app.use('/api/extra-hours-payments', createExtraHoursDeferralRouter({ service: { async get(args) {
   if (req92Runtime) return req92Runtime.get(args);
   const data = await req92ReadOnly.get(args);
@@ -174,14 +202,15 @@ app.use(
 app.use("/api/schedule-activity-history", scheduleActivityHistoryRoutes);
 app.use(errorHandler);
 
-async function startServer() {
+export async function startServer({ paymentProvider } = {}) {
   try {
     await connectToDatabase();
     if (req92Config) req92Runtime = await activateReq92Local(req92Config);
+    if (req91Config) req91Runtime = await activateReq91Payments(req91Config, { provider: paymentProvider });
 
     await CourseOffering.init();
 
-    app.listen(port, req92Config ? '127.0.0.1' : process.env.HOST, () => {
+    app.listen(port, req92Config || req91Config ? '127.0.0.1' : process.env.HOST, () => {
       console.log(
         `API running at http://localhost:${port}`,
       );
@@ -195,4 +224,5 @@ async function startServer() {
   }
 }
 
-startServer();
+export { app };
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) startServer();

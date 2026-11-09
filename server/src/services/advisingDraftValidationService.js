@@ -81,7 +81,7 @@ export function analyzeAdvisingDraft({ student, schedule, offerings, mandatoryCo
     }
     if (assignment.addedByExtraHoursRequestId) {
       const request = requestsById.get(str(assignment.addedByExtraHoursRequestId));
-      const valid = request && request.requestStatus === 'SUBMITTED' && request.coordinatorDecision === 'APPROVED' &&
+      const valid = request && request.paymentReviewRequired !== true && request.requestStatus === 'SUBMITTED' && request.coordinatorDecision === 'APPROVED' &&
         ['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT'].includes(request.settlementStatus) &&
         (request.requestedCourses ?? []).some(item => str(item.courseId) === str(course._id));
       if (!valid) issues.push(issue('INVALID_EXTRA_HOURS_APPROVAL', `${code} has no valid settled extra-hours authorization.`, code));
@@ -105,7 +105,7 @@ export function analyzeAdvisingDraft({ student, schedule, offerings, mandatoryCo
     if (creditHours.extraHours > 0) {
       const authorized = schedule.courseAssignments.some(assignment => {
         const request = requestsById.get(str(assignment.addedByExtraHoursRequestId));
-        return request && request.requestStatus === 'SUBMITTED' && request.coordinatorDecision === 'APPROVED' &&
+        return request && request.paymentReviewRequired !== true && request.requestStatus === 'SUBMITTED' && request.coordinatorDecision === 'APPROVED' &&
           ['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT'].includes(request.settlementStatus) &&
           request.requestedHours >= creditHours.extraHours;
       });
@@ -132,7 +132,7 @@ export async function validateAdvisingDraft({ studentId, termId, actor, userId }
     CourseOffering.find({ _id: { $in: ids } }).populate({ path: 'courseId', select: '_id courseCode name creditHours prerequisites' }).lean(),
     Course.find({ _id: { $in: candidateIds } }).select('_id courseCode name creditHours').lean(),
     MandatoryCourseRemovalRequest.find({ studentId, academicTermId: termId, status: 'APPROVED' }).select('courseId').lean(),
-    ExtraHoursRequest.find({ studentId, academicTermId: termId }).select('_id requestStatus coordinatorDecision settlementStatus requestedHours requestedCourses').lean(),
+    ExtraHoursRequest.find({ studentId, academicTermId: termId }).select('_id requestStatus coordinatorDecision settlementStatus requestedHours requestedCourses paymentReviewRequired').lean(),
   ]);
   const mandatoryCourses = toMandatoryCandidates(student.courseRecords,
     new Map(failedCourses.map(c => [str(c._id), c])), removals.map(r => r.courseId));

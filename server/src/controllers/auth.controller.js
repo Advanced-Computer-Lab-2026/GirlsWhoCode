@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import { req91MockIdentity } from '../services/req91MockIdentityPolicy.js';
 import { findUserByEmail } from '../services/auth.service.js';
 import { Student } from '../models/Student.js';
 
@@ -18,7 +19,8 @@ export const login = async (req, res, next) => {
         }
 
         // Explicit domain enforcement during login
-        if (user.role === 'STUDENT') {
+        const fictionalLocalIdentity = req91MockIdentity(normalizedEmail, user.role);
+        if (!fictionalLocalIdentity && user.role === 'STUDENT') {
             if (!normalizedEmail.endsWith('@student.guc.edu.eg')) {
                 return res.status(401).json({
                     error: {
@@ -27,7 +29,7 @@ export const login = async (req, res, next) => {
                     },
                 });
             }
-        } else {
+        } else if (!fictionalLocalIdentity) {
             if (!normalizedEmail.endsWith('@guc.edu.eg')) {
                 return res.status(401).json({
                     error: {

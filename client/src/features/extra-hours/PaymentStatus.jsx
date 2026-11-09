@@ -13,6 +13,10 @@ const messages = {
 
 export function PaymentStatus({ request }) {
   if (request.coordinatorDecision !== 'approved') return null;
+  if (request.paymentReviewRequired) return <section className="eh-payment-status eh-payment-status--pending" aria-label="Payment status">
+    <h2>Payment requires review</h2>
+    <p role="alert">Extra-hours authorization is paused. Do not make another payment while the existing payment is being reviewed.</p>
+  </section>;
   const status = request.settlementStatus;
   const tone = ['not_started', 'awaiting_payment_choice', 'payment_pending'].includes(status) ? 'pending'
     : status === 'failed' ? 'failed' : ['paid', 'deferred_to_next_installment'].includes(status) ? 'settled' : 'neutral';

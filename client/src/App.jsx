@@ -47,6 +47,7 @@ const NotificationsPage = lazy(() =>
 
 // Student pages
 const ExtraHoursPaymentChoicePage = lazy(() => import('./pages/ExtraHoursPaymentChoicePage.jsx'));
+const ExtraHoursImmediatePaymentPage = lazy(() => import('./pages/ExtraHoursImmediatePaymentPage.jsx'));
 const ExtraHoursDeferredPaymentPage = lazy(() => import('./pages/ExtraHoursDeferredPaymentPage.jsx'));
 const StudentExtraHoursPage = lazy(() => import('./pages/StudentExtraHoursPage.jsx'));
 const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
@@ -328,6 +329,7 @@ export default function App() {
                                     path="/student/extra-hours/:requestId/payment-choice"
                                     element={<ExtraHoursPaymentChoicePage />}
                                 />
+                                <Route path="/student/extra-hours/:requestId/pay-now" element={<ExtraHoursImmediatePaymentPage />} />
                                 <Route path="/student/extra-hours" element={<StudentExtraHoursPage />} />
                                 <Route path="/student/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="student" />} />
                                 <Route path="/student/extra-hours/:requestId/deferred-payment" element={<ExtraHoursDeferredPaymentPage />} />

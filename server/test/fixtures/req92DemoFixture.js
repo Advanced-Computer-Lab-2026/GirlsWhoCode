@@ -10,11 +10,12 @@ import { CourseOffering } from '../../src/models/CourseOffering.js';
 import { Schedule } from '../../src/models/Schedule.js';
 
 // Test-only fictional environment. Provisioner itself never creates accounts.
-export async function seedReq92DemoFixture(datasetId, { workflow = false } = {}) {
+export async function seedReq92DemoFixture(datasetId, { workflow = false, identities = null } = {}) {
   const password = 'FictionalDemo92!';
   const passwordHash = await bcrypt.hash(password, 4);
-  const account = (role, local) => User.create({ fullName: `DEMO ONLY ${local}`, gucEmail: `${local}@${role === 'STUDENT' ? 'student.' : ''}guc.edu.eg`,
-    passwordHash, role, accountStatus: 'ACTIVE', ...(role === 'ADVISOR' ? { advisorMembership: { isActive: true } } : {}) });
+  const account = async (role, local) => User.create({ fullName: `DEMO ONLY ${local}`, gucEmail: identities?.[local]?.email || `${local}@${role === 'STUDENT' ? 'student.' : ''}guc.edu.eg`,
+    passwordHash: identities?.[local] ? await bcrypt.hash(identities[local].password, 12) : passwordHash,
+    role, accountStatus: 'ACTIVE', ...(role === 'ADVISOR' ? { advisorMembership: { isActive: true } } : {}) });
   const admin = await account('ADMINISTRATOR', 'req92-demo-admin');
   const user = await account('STUDENT', 'req92-demo-student');
   const other = await account('STUDENT', 'req92-demo-other');

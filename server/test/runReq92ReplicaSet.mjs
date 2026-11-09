@@ -74,6 +74,9 @@ try {
     const tests = spawn(process.execPath, ['--test', fileURLToPath(new URL('./installmentBillingReplicaSet.integration.test.js', import.meta.url)),
       fileURLToPath(new URL('./req92DemoReplicaSet.integration.test.js', import.meta.url)),
       fileURLToPath(new URL('./req92NormalAppReplicaSet.integration.test.js', import.meta.url)),
+      fileURLToPath(new URL('./req91FullWorkflowReplicaSet.integration.test.js', import.meta.url)),
+      fileURLToPath(new URL('./req91LocalSetupReplicaSet.integration.test.js', import.meta.url)),
+      fileURLToPath(new URL('./req91MockAuthReplicaSet.integration.test.js', import.meta.url)),
       fileURLToPath(new URL('./req92FullWorkflowReplicaSet.integration.test.js', import.meta.url))],
       { cwd: fileURLToPath(new URL('../../', import.meta.url)), env, stdio: 'inherit', windowsHide: true });
     tests.once('error', () => resolve(1)); tests.once('exit', code => resolve(code ?? 1));

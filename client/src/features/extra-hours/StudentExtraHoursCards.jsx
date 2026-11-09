@@ -25,6 +25,8 @@ export function StudentExtraHoursCards({ items }) {
         {item.coordinatorDecision === 'APPROVED' ? <RequestLink to={path}>View Request Details <ArrowRight size={14} aria-hidden="true" /></RequestLink> : <Button variant="outline" disabled>View Request Details</Button>}
         {links.choice && <RequestLink primary to={`${path}/payment-choice`}><CreditCard size={14} aria-hidden="true" />{item.choiceConfirmed ? 'View payment timing' : 'Choose Pay Now / Pay Later'}</RequestLink>}
         {links.deferral && <RequestLink to={`${path}/deferred-payment`}>Review Pay Later installment <ArrowRight size={14} aria-hidden="true" /></RequestLink>}
+        {item.requestStatus === 'SUBMITTED' && item.coordinatorDecision === 'APPROVED' && item.paymentChoice === 'PAY_NOW'
+          && ['PAYMENT_PENDING', 'PAID'].includes(item.settlementStatus) && <RequestLink to={`${path}/pay-now`}>Review Pay Now payment</RequestLink>}
       </div>
     </Card></li>;
   })}</ul>;

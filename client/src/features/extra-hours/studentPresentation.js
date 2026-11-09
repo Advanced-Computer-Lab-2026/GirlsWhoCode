@@ -16,6 +16,7 @@ export function studentPaymentLinks(item) {
 }
 
 export function studentRequestMessage(item) {
+  if (item.paymentReviewRequired) return 'Payment requires review. Extra-hours authorization is paused; do not make another payment.';
   if (item.requestStatus === 'CANCELLED') return 'This request was cancelled. No payment action is available.';
   if (item.requestStatus === 'WITHDRAWN') return 'This request was withdrawn. No payment action is available.';
   if (item.coordinatorDecision === 'PENDING') return 'Awaiting the Coordinator’s decision. Request details and payment options become available after approval.';

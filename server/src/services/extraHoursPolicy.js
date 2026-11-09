@@ -79,6 +79,8 @@ export function presentExtraHours(request) {
     eligibility: request.eligibilitySnapshot,
     requestStatus: lower(request.requestStatus), coordinatorDecision: lower(request.coordinatorDecision),
     settlementOption: lower(request.settlementOption), settlementStatus: lower(request.settlementStatus),
+    paymentChoice: lower(request.paymentChoice),
+    paymentReviewRequired: request.paymentReviewRequired === true,
     responseNote: request.responseNote, respondedAt: request.respondedAt, submittedAt: request.submittedAt,
     updatedAt: request.updatedAt,
     history: (request.statusHistory ?? []).map(item => ({ eventType: lower(item.eventType), value: typeof item.value === 'string' ? lower(item.value) : item.value, changedAt: item.changedAt, note: item.note })),

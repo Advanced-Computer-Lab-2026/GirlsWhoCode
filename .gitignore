@@ -141,3 +141,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Disposable Requirement 91 website credentials/configuration (never commit).
+/.req91-local/

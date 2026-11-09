@@ -25,7 +25,7 @@ import { Schedule } from '../src/models/Schedule.js';
 import { selectExtraHoursAuthorization } from '../src/services/advisingExtraHoursAuthorizationPolicy.js';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-for (const method of ['wallet', 'gateway']) test(`91 normal UI Advisor -> Coordinator -> Pay Now ${method}`, {
+for (const method of ['wallet', 'gateway', 'failed', 'pending', 'cancelled']) test(`91 normal UI Advisor -> Coordinator -> Pay Now ${method}`, {
   skip: process.env.REQ92_RUN_DISPOSABLE_TESTS !== 'yes' || !process.env.REQ92_DEMO_BROWSER_PATH,
 }, async t => {
   const dbName = `req92_demo_${randomUUID().replaceAll('-', '')}`;
@@ -80,7 +80,8 @@ for (const method of ['wallet', 'gateway']) test(`91 normal UI Advisor -> Coordi
     return { Cookie, Origin: origin, 'Content-Type': 'application/json', 'X-CSRF-Token': token.data.csrfToken };
   }
   const { runReq92DemoBrowser } = await import('./helpers/req92DemoBrowser.mjs');
-  const result = await runReq92DemoBrowser({ fixture, apiPort: port, mode: 'development', expectedAmount: '800', payNow: method, staffWorkflow: {
+  const result = await runReq92DemoBrowser({ fixture, apiPort: port, mode: 'development', expectedAmount: '800', payNow: method === 'wallet' ? 'wallet' : 'gateway',
+    gatewayOutcome: ['wallet', 'gateway'].includes(method) ? 'SUCCEEDED' : method.toUpperCase(), staffWorkflow: {
     async onCreated(requestId) {
       const request = await ExtraHoursRequest.findById(requestId).lean();
       assert.equal(request.coordinatorDecision, 'PENDING'); assert.equal(authorization(request), null);
@@ -100,6 +101,36 @@ for (const method of ['wallet', 'gateway']) test(`91 normal UI Advisor -> Coordi
     },
   } });
   const settled = await ExtraHoursRequest.findById(result.requestId).lean();
+  if (['failed', 'pending', 'cancelled'].includes(method)) {
+    assert.equal(settled.settlementStatus, 'PAYMENT_PENDING'); assert.equal(authorization(settled), null);
+    assert.equal(await ExtraHoursPaymentEvidence.countDocuments({ requestId: settled._id }), 0);
+    assert.equal(settled.statusHistory.filter(item => item.value === 'PAID').length, 0);
+    assert.equal((await StudentWallet.findOne({ studentId: fixture.profile._id }).lean()).balance, 1000);
+    const attempt = await ExtraHoursGatewayAttempt.findOne({ requestId: settled._id }).lean();
+    if (method === 'cancelled') assert.equal(attempt.reconciliationRequired, true);
+    else assert.equal(attempt.status, method.toUpperCase());
+    const headers = await login(fixture.user), otherHeaders = await login(fixture.other);
+    const complete = `${origin}/test-provider/complete/${attempt._id}`;
+    assert.equal((await fetch(`${origin}/test-provider/checkout/${attempt._id}`)).status, 401);
+    const foreign = await fetch(complete, { method: 'POST', headers: otherHeaders, body: '{}' });
+    assert.equal(foreign.status, 404, await foreign.text());
+    assert.equal((await fetch(complete, { method: 'POST', headers: { Cookie: headers.Cookie, Origin: origin, 'Content-Type': 'application/json' }, body: '{}' })).status, 403);
+    assert.equal((await fetch(complete, { method: 'POST', headers, body: '{"outcome":"SUCCEEDED","amount":1}' })).status, 400);
+    if (method !== 'pending') assert.equal((await fetch(complete, { method: 'POST', headers, body: '{}' })).status, 409);
+    else {
+      const resolved = await Promise.all([1, 2].map(() => fetch(complete, { method: 'POST', headers, body: '{"outcome":"SUCCEEDED"}' })));
+      assert.deepEqual(resolved.map(response => response.status).sort(), [200, 409]);
+      const captured = await ExtraHoursGatewayAttempt.findById(attempt._id).lean();
+      assert.equal(captured.transactionReference, attempt.transactionReference);
+      assert.equal(captured.status, 'SUCCEEDED');
+      assert.equal(await ExtraHoursPaymentEvidence.countDocuments({ requestId: settled._id }), 1);
+      const current = await ExtraHoursRequest.findById(settled._id).lean();
+      assert.equal(current.statusHistory.filter(item => item.value === 'PAID').length, 1);
+      assert.equal(String(authorization(current).requestId), result.requestId);
+    }
+    assert.deepEqual(await Schedule.findOne({ studentId: fixture.profile._id }).lean(), beforeSchedule);
+    return;
+  }
   assert.equal(settled.settlementStatus, 'PAID'); assert.equal(settled.paymentChoice, 'PAY_NOW');
   assert.equal(settled.settlementOption, method === 'wallet' ? 'WALLET' : 'PAYMENT_GATEWAY');
   assert.equal(String(authorization(settled).requestId), result.requestId);
@@ -119,6 +150,11 @@ for (const method of ['wallet', 'gateway']) test(`91 normal UI Advisor -> Coordi
   assert.deepEqual(await Schedule.findOne({ studentId: fixture.profile._id }).lean(), beforeSchedule);
   const headers = await login(fixture.user), otherHeaders = await login(fixture.other);
   const url = origin + '/api/extra-hours-payments/' + result.requestId;
+  if (method === 'gateway') {
+    const attempt = await ExtraHoursGatewayAttempt.findOne({ requestId: settled._id }).lean();
+    assert.equal((await fetch(`${origin}/test-provider/complete/${attempt._id}`, { method: 'POST', headers, body: '{}' })).status, 409);
+    assert.equal(await ExtraHoursPaymentEvidence.countDocuments({ requestId: settled._id }), 1);
+  }
   await t.test('strict ownership, authentication, amounts, CSRF and repeated submissions', async () => {
     assert.equal((await fetch(url + '/immediate-payment')).status, 401);
     assert.equal((await fetch(url + '/immediate-payment', { headers: otherHeaders })).status, 404);

@@ -10,7 +10,8 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 // Uses an already-installed Chromium browser and its built-in DevTools protocol.
 // No browser/dependency download, existing profile, external site or credentials.
-export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-demo', apiPort, staffWorkflow, expectedAmount = '600.25', payNow = null }) {
+export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-demo', apiPort, staffWorkflow, expectedAmount = '600.25', payNow = null,
+  gatewayOutcome = 'SUCCEEDED', websiteOrigin = null, stopAfterApproval = false, existingCheckoutUrl = null }) {
   const clientRequire = createRequire(new URL('../../../client/package.json', import.meta.url));
   const { createServer } = await import(pathToFileURL(clientRequire.resolve('vite')).href);
   const root = fileURLToPath(new URL('../../../client/', import.meta.url));
@@ -18,13 +19,16 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
   let stage = 'startup';
   const profile = await mkdtemp(join(tmpdir(), 'gwc-req92-browser-'));
   try {
+    if (!websiteOrigin) {
     vite = await createServer({ root, configFile: join(root, 'vite.config.js'), configLoader: 'runner', mode,
       envDir: false, define: { 'import.meta.env.VITE_API_URL': JSON.stringify('/api') },
       cacheDir: join(profile, 'vite-cache'), logLevel: 'error',
       server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false, ws: false,
         ...(apiPort ? { proxy: { '/api': `http://127.0.0.1:${apiPort}` } } : {}) } });
     await vite.listen();
-    const origin = `http://127.0.0.1:${vite.httpServer.address().port}`;
+    }
+    if (websiteOrigin && websiteOrigin !== 'http://localhost:5173') throw new Error('Expected local website origin.');
+    const origin = websiteOrigin || `http://127.0.0.1:${vite.httpServer.address().port}`;
     browser = spawn(process.env.REQ92_DEMO_BROWSER_PATH, ['--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
       `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking',
       '--disable-sync', '--disable-component-update', '--disable-default-apps', '--no-proxy-server', 'about:blank'],
@@ -71,8 +75,8 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
       return result.result.value;
     }
     async function wait(expression) {
-      for (let i = 0; i < 300; i++) { if (await evaluate(expression)) return; await sleep(100); }
-      throw new Error(`Browser UI timed out: ${expression}; page: ${(await evaluate('document.body.innerText')).slice(0, 700)}; errors: ${JSON.stringify(pageErrors.slice(0, 3))}`);
+      for (let i = 0; i < 300; i++) { if (await evaluate(`!!document.body && (${expression})`)) return; await sleep(100); }
+      throw new Error(`Browser UI timed out: ${expression}; page: ${(await evaluate('document.body?.innerText || ""')).slice(0, 700)}; errors: ${JSON.stringify(pageErrors.slice(0, 3))}`);
     }
     async function navigation(command, params) {
       const loaded = new Promise((resolve, reject) => {
@@ -85,7 +89,7 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     async function loginUi(account, destination) {
       await navigation('Page.navigate', { url: `${origin}/login` });
       await wait('!!document.querySelector("input[type=email]")');
-      await evaluate(`(()=>{const set=(type,value)=>{const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));};set('email',${JSON.stringify(account.gucEmail)});set('password',${JSON.stringify(fixture.password)});})()`);
+      await evaluate(`(()=>{const set=(type,value)=>{const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));};set('email',${JSON.stringify(account.gucEmail)});set('password',${JSON.stringify(fixture.passwords?.[account.gucEmail] || fixture.password)});})()`);
       await evaluate('document.querySelector("button[type=submit]").click()');
       await wait(`location.pathname === ${JSON.stringify(destination)}`);
     }
@@ -131,9 +135,22 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     stage = 'password login';
     await navigation('Page.navigate', { url: `${origin}/login` });
     await wait('!!document.querySelector("input[type=email]")');
-    await evaluate(`(() => { const set=(type,value)=>{const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));};set('email',${JSON.stringify(fixture.user.gucEmail)});set('password',${JSON.stringify(fixture.password)}); })()`);
+    await evaluate(`(() => { const set=(type,value)=>{const input=document.querySelector('input[type='+type+']');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));};set('email',${JSON.stringify(fixture.user.gucEmail)});set('password',${JSON.stringify(fixture.passwords?.[fixture.user.gucEmail] || fixture.password)}); })()`);
     await evaluate('document.querySelector("button[type=submit]").click()');
     await wait('location.pathname === "/student/academic-records"');
+    if (existingCheckoutUrl) {
+      stage = 'existing pending checkout link without rewriting URL or creating an attempt';
+      await navigation('Page.navigate', { url: `${origin}/student/extra-hours/${requestId}/pay-now` });
+      await wait('Array.from(document.querySelectorAll("a")).some(link=>link.textContent==="Continue secure sandbox checkout")');
+      const href = await evaluate('Array.from(document.querySelectorAll("a")).find(link=>link.textContent==="Continue secure sandbox checkout").href');
+      assert.equal(href, existingCheckoutUrl);
+      await evaluate('Array.from(document.querySelectorAll("a")).find(link=>link.textContent==="Continue secure sandbox checkout").click()');
+      await wait('!!document.querySelector("#complete")');
+      assert.equal(await evaluate('document.querySelector("#complete").textContent'), 'Complete fictional sandbox payment');
+      assert.ok((await evaluate('document.body.innerText')).includes(expectedAmount));
+      assert.deepEqual(financialCalls, [], 'Opening an existing checkout must not create or settle a payment');
+      assert.deepEqual(pageErrors, []); return { requestId, existingCheckoutUrl: href };
+    }
     if (mode === 'development') {
       stage = 'normal sidebar Extra Hours navigation';
       await wait(`!!document.querySelector('a[href="/student/extra-hours"]')`);
@@ -146,6 +163,8 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     stage = payNow ? 'Pay Now selection' : 'Pay Later selection';
     if (mode !== 'development') await navigation('Page.navigate', { url: `${origin}/student/extra-hours/${requestId}/payment-choice` });
     await wait('!!document.querySelector("input[value=PAY_LATER]")');
+    assert.equal(await evaluate('!!document.querySelector("input[value=PAY_NOW]")'), true);
+    if (stopAfterApproval) { assert.deepEqual(pageErrors, []); return { requestId }; }
     await evaluate(`document.querySelector('input[value=${payNow ? 'PAY_NOW' : 'PAY_LATER'}]').click()`);
     await evaluate('document.querySelector("button[type=submit]").click()');
     if (payNow) {
@@ -160,8 +179,15 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
         await wait('document.body.innerText.includes("Gateway status: PENDING")');
         await evaluate(`(()=>{const link=Array.from(document.querySelectorAll('a')).find(link=>link.textContent==='Continue secure sandbox checkout');link.href+='?returnOrigin='+encodeURIComponent(location.origin);link.click();})()`);
         await wait('document.body.innerText.includes("Fictional sandbox checkout")');
-        await evaluate(`document.querySelector('#complete').click()`);
+        await evaluate(`document.querySelector('#${gatewayOutcome === 'SUCCEEDED' ? 'complete' : gatewayOutcome.toLowerCase()}').click()`);
       } else await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Pay with Wallet').click()`);
+      if (gatewayOutcome !== 'SUCCEEDED') {
+        const message = gatewayOutcome === 'CANCELLED' ? 'Payment requires review.' : `Gateway status: ${gatewayOutcome}`;
+        await wait(`document.body.innerText.includes(${JSON.stringify(message)})`);
+        assert.equal(await evaluate('document.body.innerText.includes("Payment verified.")'), false);
+        await navigation('Page.reload'); await wait(`document.body.innerText.includes(${JSON.stringify(message)})`);
+        assert.deepEqual(pageErrors, []); return { requestId };
+      }
       await wait('document.body.innerText.includes("Payment verified. Approved hours are active.")');
       await navigation('Page.reload');
       await wait('document.body.innerText.includes("Payment verified. Approved hours are active.")');

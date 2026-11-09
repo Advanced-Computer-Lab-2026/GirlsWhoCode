@@ -46,7 +46,7 @@ export function req91ProviderFixture(origin = 'http://127.0.0.1:1') {
     if (!found) throw new Error('Mock checkout not created');
     const transaction = { id: ++sequence, amount_cents: found.amount, created_at: '2026-11-09T12:00:00Z', currency: 'EGP', error_occured: false,
       has_parent_transaction: false, integration_id: 303, is_3d_secure: true, is_auth: false, is_capture: false,
-      is_refunded: false, is_standalone_payment: true, is_voided: false, order: found.order, owner: 202,
+      is_refunded: false, is_standalone_payment: true, is_voided: status === 'CANCELLED', order: found.order, owner: 202,
       pending: status === 'PENDING', success: status === 'SUCCEEDED', is_live: false,
       source_data: { pan: '0000', sub_type: 'FICTIONAL', type: 'card' }, ...overrides };
     transactions.set(String(transaction.id), transaction);

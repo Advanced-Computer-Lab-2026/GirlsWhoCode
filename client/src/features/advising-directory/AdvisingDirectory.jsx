@@ -70,11 +70,7 @@ export function AdvisingDirectory({
                             aria-label="Advising student statistics"
                         >
 
-                            <p className="advisor-stat-note">
-                                Status and request counts reflect students
-                                on the current results page; total students
-                                uses the API total.
-                            </p>
+                           
                         </div>
                     )}
 

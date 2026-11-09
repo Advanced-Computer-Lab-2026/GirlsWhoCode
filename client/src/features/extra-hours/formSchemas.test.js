@@ -55,3 +55,13 @@ test('expected non-editable-draft 409 stays actionable instead of becoming a gen
   assert.equal(submissionErrorMessage(error), error.response.data.error.message);
   assert.doesNotMatch(submissionErrorMessage(error), /unexpected|could not be confirmed/);
 });
+
+test('graduation restriction messages are actionable without exposing internal policy commentary', () => {
+  for (const code of ['PLAN_APPLICABILITY_UNCONFIRMED', 'GRADUATION_EXCEPTION_UNCONFIRMED']) {
+    const error = { response: { status: 409, data: { error: { code, message: 'Evidence (requirement 113); unresolved policy needs TA confirmation.', details: [{ message: 'Internal policy discussion' }] } } } };
+    const message = submissionErrorMessage(error);
+    assert.match(message, /Contact the Coordinator/);
+    assert.match(message, /more than three extra hours/);
+    assert.doesNotMatch(message, /requirement|TA|unresolved|Internal/);
+  }
+});

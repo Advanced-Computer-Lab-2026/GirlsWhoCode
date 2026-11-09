@@ -13,7 +13,7 @@ async function setup(t, kind) {
   const states = [], refs = [];
   const runtime = {
     values: kind === 'decision' ? { decision: 'approved', responseNote: 'Reviewed.' } : { courses: { a: { selected: true, hours: 2 }, b: { selected: true, hours: 1 } } },
-    calls: [], saved: 0, navigations: [],
+    calls: [], saved: 0, navigations: [], search: new URLSearchParams(),
     useState(initial) { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; },
     useRef(initial) { const i = cursor++; return refs[i] ??= { current: initial }; },
     useForm() { return { register: name => ({ name }), control: {}, formState: { errors: runtime.formErrors ?? {}, isSubmitting: runtime.isSubmitting ?? false }, handleSubmit: callback => event => {
@@ -30,7 +30,7 @@ async function setup(t, kind) {
     load(id) {
       if (id === '\0virtual:eh-hooks') return `const r=globalThis.__extraHoursActions; export const useState=(...a)=>r.useState(...a); export const useRef=(...a)=>r.useRef(...a); export const useEffect=()=>{}; export const useCallback=f=>f;`;
       if (id === '\0virtual:eh-form') return `const r=globalThis.__extraHoursActions; export const useForm=()=>r.useForm(); export const useWatch=()=>r.values.courses;`;
-      if (id === '\0virtual:eh-router') return `export {Link} from 'react-router-dom'; export const useNavigate=()=> (...a)=>globalThis.__extraHoursActions.navigations.push(a); export const useParams=()=>({}); export const useSearchParams=()=>[];`;
+      if (id === '\0virtual:eh-router') return `export {Link} from 'react-router-dom'; export const useNavigate=()=> (...a)=>globalThis.__extraHoursActions.navigations.push(a); export const useParams=()=>({studentId:'student-1'}); export const useSearchParams=()=>[globalThis.__extraHoursActions.search,value=>{globalThis.__extraHoursActions.search=new URLSearchParams(value);}];`;
     },
     transform(code, id) {
       if (id.endsWith('/ExtraHoursDetails.jsx') || id.endsWith('/ExtraHoursCreate.jsx')) return code
@@ -44,7 +44,7 @@ async function setup(t, kind) {
   }] });
   t.after(async () => { await vite.close(); delete globalThis.__extraHoursActions; });
   const mod = await vite.ssrLoadModule(`/src/features/extra-hours/${kind === 'decision' ? 'ExtraHoursDetails' : 'ExtraHoursCreate'}.jsx`);
-  return { runtime, renderDetails(role) { cursor = 0; return mod.ExtraHoursDetails({ role }); }, render(props) { cursor = 0; return (kind === 'decision' ? mod.DecisionForm : mod.RequestForm)(props); }, html(tree) { return renderToStaticMarkup(createElement(MemoryRouter, null, tree)); } };
+  return { runtime, renderPage() { cursor = 0; return mod.ExtraHoursCreate(); }, renderDetails(role) { cursor = 0; return mod.ExtraHoursDetails({ role }); }, render(props) { cursor = 0; return (kind === 'decision' ? mod.DecisionForm : mod.RequestForm)(props); }, html(tree) { return renderToStaticMarkup(createElement(MemoryRouter, null, tree)); } };
 }
 const event = value => ({ preventDefault() {}, nativeEvent: { submitter: value ? { value } : null } });
 
@@ -83,12 +83,13 @@ test('87 actual decision form sends explicit approve/reject with trimmed note an
 test('83 actual request form itemizes new/repeated prices and submits selected course IDs only, with errors retained and duplicate prevention', async t => {
   const app = await setup(t, 'create');
   const context = { studentId: 'student-1', studentNumber: '83-00001', termId: 'term-1', termLabel: 'Winter',
-    eligibility: { eligible: true, checks: { probation: false } }, courses: [
+    eligibility: { eligible: true, checks: { probation: false, policyNote: 'Internal requirement 113 applicability clarification; TA confirmation.' } }, courses: [
       { courseId: 'a', courseCode: 'NEW101', name: 'New course', creditHours: 2, courseCategory: 'new', pricePerHourPiasters: 80000 },
       { courseId: 'b', courseCode: 'REP101', name: 'Repeated course', creditHours: 1, courseCategory: 'repeated', pricePerHourPiasters: 100000 },
     ] };
   const props = { context };
   const html = app.html(app.render(props));
+  assert.doesNotMatch(html, /requirement 113|TA confirmation|applicability clarification|Requests within the three-hour ceiling/);
   assert.match(html, /eh-course-option/);
   assert.match(html, /eh-course-code/);
   assert.match(html, /eh-course-name/);
@@ -147,4 +148,25 @@ test('87 decision form exposes pending state and disables the note and both acti
   assert.match(invalid, /aria-invalid="true"/);
   assert.match(invalid, /aria-describedby="response-help response-error"/);
   assert.match(invalid, /id="response-error" role="alert"/);
+});
+
+test('request creation uses the shared back button and labelled term field without changing term/student context', async t => {
+  const app = await setup(t, 'create');
+  app.runtime.resource = { loading: false, error: '', data: { data: [{ id: 'term-1', academicYear: '2026/2027', season: 'WINTER' }] } };
+  const page = app.renderPage();
+  const html = app.html(page);
+  assert.match(html, /Back to Extra-Hours Requests/);
+  assert.match(html, /eh-back-button/);
+  assert.match(html, /href="\/advisor\/extra-hours"/);
+  assert.match(html, /<label for="extra-hours-term"/);
+  assert.match(html, /<select id="extra-hours-term"/);
+  assert.match(html, /eh-term-field/);
+  function find(node, predicate) { if (!node || typeof node !== 'object') return; if (predicate(node)) return node; for (const child of [node.props?.children].flat(Infinity)) { const result = find(child, predicate); if (result) return result; } }
+  const select = find(page, node => node.type === 'select');
+  select.props.onChange({ target: { value: 'term-1' } });
+  assert.equal(app.runtime.search.get('termId'), 'term-1');
+  const context = find(app.renderPage(), node => node.props?.termId === 'term-1');
+  assert.equal(context.props.studentId, 'student-1');
+  find(app.renderPage(), node => node.type === 'select').props.onChange({ target: { value: '' } });
+  assert.equal(app.runtime.search.has('termId'), false);
 });

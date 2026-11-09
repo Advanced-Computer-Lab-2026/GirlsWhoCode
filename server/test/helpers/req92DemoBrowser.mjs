@@ -43,9 +43,14 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
     let sequence = 0;
-    const pending = new Map(), events = new Map(), pageErrors = [];
+    const pending = new Map(), events = new Map(), pageErrors = [], financialCalls = [];
     socket.addEventListener('message', event => {
       const response = JSON.parse(event.data);
+      if (response.method === 'Network.requestWillBeSent') {
+        const request = response.params.request;
+        if (/wallet|gateway|paymob|checkout/i.test(new URL(request.url).pathname)
+            && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) financialCalls.push(request.url);
+      }
       if (response.method === 'Runtime.exceptionThrown') pageErrors.push(response.params.exceptionDetails.exception?.description || response.params.exceptionDetails.text);
       if (response.id) {
         const operation = pending.get(response.id);
@@ -76,7 +81,7 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
       });
       await send(command, params); await loaded;
     }
-    await send('Page.enable'); await send('Runtime.enable');
+    await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
     async function loginUi(account, destination) {
       await navigation('Page.navigate', { url: `${origin}/login` });
       await wait('!!document.querySelector("input[type=email]")');
@@ -145,10 +150,12 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     await evaluate('document.querySelector("button[type=submit]").click()');
     await wait('document.body.innerText.includes("Confirmed: Pay Later")');
     stage = 'deferral confirmation';
-    await navigation('Page.navigate', { url: `${origin}/student/extra-hours/${requestId}/deferred-payment` });
+    await wait(`!!document.querySelector('a[href="/student/extra-hours/${requestId}/deferred-payment"]')`);
+    await evaluate(`document.querySelector('a[href="/student/extra-hours/${requestId}/deferred-payment"]').click()`);
     await wait('document.body.innerText.includes("DEMO-92-FIRST") && !!document.querySelector("input[type=checkbox]")');
     assert.equal(await evaluate('document.querySelector("button[type=submit]").disabled'), true);
     assert.ok((await evaluate('document.body.innerText')).includes(expectedAmount));
+    assert.ok((await evaluate('document.body.innerText')).includes('2099-01-15'));
     await evaluate('document.querySelector("input[type=checkbox]").click()');
     assert.equal(await evaluate('document.querySelector("button[type=submit]").disabled'), false);
     await evaluate('document.querySelector("button[type=submit]").click()');
@@ -160,6 +167,8 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     stage = 'duplicate rejection';
     const duplicate = await evaluate(`(async()=>{ const token=await (await fetch('/api/auth/csrf-token')).json();const response=await fetch('/api/extra-hours-payments/${requestId}/deferral',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':token.data.csrfToken},body:'{}'});return response.status; })()`);
     assert.equal(duplicate, 409);
+    assert.deepEqual(financialCalls, [], 'Deferral must never submit to a wallet or gateway');
+    assert.deepEqual(pageErrors, [], 'The complete browser workflow must have no uncaught exceptions');
     return { requestId };
   } catch (error) {
     throw new Error(`Browser ${stage} failed: ${error.message}`, { cause: error });

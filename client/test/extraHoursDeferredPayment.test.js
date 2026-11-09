@@ -40,7 +40,7 @@ test('approved amount appears without invented currency or precision', () => {
   const result = html({ eligibility: { ...blocked, approvedAmount: 600.125 } });
   assert.match(result, /Approved amount<\/dt><dd>600\.125/);
   assert.match(result, /Approved currency<\/dt><dd>Unknown \/ unconfirmed/);
-  assert.match(result, /not an immutable approved quote/);
+  assert.match(result, /Confirmation rechecks the approved amount/);
   assert.doesNotMatch(result, /EGP|USD/);
 });
 
@@ -90,9 +90,9 @@ test('confirmation is disabled even if a caller claims readiness', () => {
   }
 });
 
-test('blocked state explains all four missing integration contracts', () => {
+test('blocked state displays every supplied blocking reason', () => {
   const result = html({ eligibility: blocked });
-  assert.match(result, /blocked by missing integration contracts/);
+  assert.match(result, /Deferral is unavailable for the reasons below/);
   for (const reason of blocked.blockingReasons) assert.ok(result.includes(reason.message));
 });
 
@@ -102,7 +102,7 @@ test('ineligible state is distinct and approved amount may be unavailable', () =
   assert.match(result, /not eligible for deferral/);
   assert.match(result, /A confirmed Pay Later choice is required/);
   assert.match(result, /Approved amount<\/dt><dd>Unavailable/);
-  assert.doesNotMatch(result, /blocked by missing integration contracts/);
+  assert.doesNotMatch(result, /Deferral is unavailable for the reasons below/);
 });
 
 test('missing eligibility and malformed amounts do not imply a successful deferral', () => {

@@ -18,10 +18,10 @@ export default function DeferredPaymentPanel({ eligibility = null, installmentRe
   return (
     <section aria-label="Deferred extra-hours payment" className="mx-auto max-w-2xl space-y-4 rounded-xl border bg-card p-6 text-card-foreground">
       <h2 className="text-2xl font-bold tracking-tight">Deferred extra-hours payment</h2>
-      <p role="status">{eligibility?.status === 'READY' ? 'Review the fictional installment and confirm below.' : 'Deferral confirmation is not yet available. This is a read-only Stage 1 preview.'}</p>
+      <p role="status">{eligibility?.status === 'READY' ? 'Review the installment and confirm below.' : 'Deferral confirmation is not yet available.'}</p>
       <p>{eligibility?.status === 'INELIGIBLE' ? 'This request is not eligible for deferral.'
-        : eligibility?.status === 'BLOCKED' ? 'Deferral is blocked by missing integration contracts.'
-          : eligibility?.status === 'READY' ? 'This fictional request is ready for demo deferral.' : 'Deferral eligibility is unconfirmed.'}</p>
+        : eligibility?.status === 'BLOCKED' ? 'Deferral is unavailable for the reasons below.'
+          : eligibility?.status === 'READY' ? 'This request is ready for deferral.' : 'Deferral eligibility is unconfirmed.'}</p>
       <p>After successful confirmation, the approved amount will be added to your next university installment.</p>
       <p>The deferred amount remains outstanding: it is an amount due, not a payment or a paid receipt.</p>
       <p>Successful confirmation will immediately activate the approved hours and courses.{eligibility?.status !== 'READY' && ' This preview does not create a charge or activate anything.'}</p>
@@ -31,7 +31,7 @@ export default function DeferredPaymentPanel({ eligibility = null, installmentRe
         <div><dt className="font-medium">Next installment reference</dt><dd>{reference || 'Unconfirmed / not provided'}</dd></div>
         <div><dt className="font-medium">Installment due date</dt><dd>{reference && validDate ? <time dateTime={installmentDueDate}>{installmentDueDate}</time> : 'Unconfirmed / not provided'}</dd></div>
       </dl>
-      {hasAmount && <p className="text-sm text-muted-foreground">The displayed amount is not an immutable approved quote.</p>}
+      {hasAmount && <p className="text-sm text-muted-foreground">Confirmation rechecks the approved amount and the next eligible installment.</p>}
       {eligibility?.blockingReasons?.length > 0 && <ul className="list-disc space-y-1 pl-5">
         {eligibility.blockingReasons.map(({ code, message }) => <li key={code}>{message}</li>)}
       </ul>}

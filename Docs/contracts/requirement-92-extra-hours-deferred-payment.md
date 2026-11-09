@@ -1,5 +1,9 @@
 # Requirement 92 — deferred extra-hours payment
 
+Latest audit: [completion and actual browser/test results](requirement-92-completion.md)
+records the zero-request Advisor → Coordinator → Student workflow, current
+verification counts and remaining production deployment dependencies.
+
 Normal-application integration follow-up: [requirement-92-normal-application.md](requirement-92-normal-application.md) supersedes the older unmounted-route/demo-only limitations below. The NORMAL backend now mounts protected confirmation behind disabled-by-default local activation and verified isolation/provisioning/index/transaction checks. The NORMAL frontend uses server-confirmed readiness, without requiring demo mode. Current commands, results and changed files are in that runbook; historical results below are retained for context. Production/shared activation remains disabled.
 
 Functional fictional demo follow-up: [requirement-92-demo.md](requirement-92-demo.md) documents the separate loopback-only demo entry point, explicit idempotent installment manifest, development-only frontend activation and real MongoDB/browser results. The normal production server remains unchanged/unmounted; production builds cannot enable submission. The current request explicitly authorizes isolated fictional demo activation, not production activation. Demo mode scopes billing to marked dataset installments and does not overwrite non-demo records.

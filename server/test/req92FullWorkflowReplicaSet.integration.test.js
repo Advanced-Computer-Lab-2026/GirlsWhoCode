@@ -112,6 +112,14 @@ test('normal UI Advisor creation -> Coordinator approval -> student installment 
   assert.ok(settled.paymentChoiceConfirmedAt instanceof Date);
   assert.equal(String(authorization(settled).requestId), result.requestId);
   assert.equal(await InstallmentDeferredCharge.countDocuments({ extraHoursRequestId: settled._id, amountPiasters: 80000 }), 1);
+  const charge = await InstallmentDeferredCharge.findOne({ extraHoursRequestId: settled._id }).lean();
+  const installment = await StudentInstallment.findById(charge.installmentId).lean();
+  assert.equal(charge.status, 'OUTSTANDING');
+  assert.equal(String(charge.studentId), String(fixture.profile._id));
+  assert.equal(String(installment.studentId), String(fixture.profile._id));
+  assert.equal(String(installment.academicTermId), String(fixture.term._id));
+  assert.equal(installment.reference, 'DEMO-92-FIRST');
+  assert.equal(installment.dueAt.toISOString(), '2099-01-15T12:00:00.000Z');
   assert.equal(await ExtraHoursFinancialRecord.countDocuments({ extraHoursRequestId: settled._id, recordType: 'DEFERRED_CHARGE', status: 'SUCCEEDED', amount: 800 }), 1);
   assert.equal(settled.statusHistory.filter(item => item.value === 'DEFERRED_TO_NEXT_INSTALLMENT').length, 1);
   assert.equal((await StudentWallet.findOne({ studentId: fixture.profile._id }).lean()).balance, 1000);

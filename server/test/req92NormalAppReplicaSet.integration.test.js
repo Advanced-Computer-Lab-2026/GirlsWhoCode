@@ -147,6 +147,22 @@ test('normal GirlsWhoCode entry points with real local Pay Later', { skip: proce
     assert.equal(await ExtraHoursFinancialRecord.countDocuments({ extraHoursRequestId: id, amount: 600.25 }), 1);
     assert.equal((await (await api(id, 'deferral-eligibility', undefined, headers)).json()).data.postingVerified, true);
   });
+  await t.test('normal route rejects inactive or unapproved requests without changing financial state', async () => {
+    const headers = await login(fixture.user);
+    const beforeCharges = await InstallmentDeferredCharge.countDocuments({});
+    const beforeRecords = await ExtraHoursFinancialRecord.countDocuments({});
+    for (const overrides of [{ requestStatus: 'CANCELLED' }, { coordinatorDecision: 'PENDING' }, { coordinatorDecision: 'REJECTED' }]) {
+      const request = await fixture.newRequest({ paymentChoice: 'PAY_LATER', paymentChoiceConfirmedAt: new Date(), settlementStatus: 'PAYMENT_PENDING', ...overrides });
+      const before = await ExtraHoursRequest.findById(request._id).lean();
+      const response = await api(request._id, 'deferral', {}, headers);
+      assert.equal(response.status, 409);
+      assert.equal((await response.json()).error.code, 'REQUEST_NOT_APPROVED');
+      assert.deepEqual(await ExtraHoursRequest.findById(request._id).lean(), before);
+    }
+    assert.equal(await InstallmentDeferredCharge.countDocuments({}), beforeCharges);
+    assert.equal(await ExtraHoursFinancialRecord.countDocuments({}), beforeRecords);
+    assert.equal((await StudentWallet.findOne({ studentId: fixture.profile._id }).lean()).balance, 1000);
+  });
   await t.test('normal route rejects missing installments and conflicting immediate reservations', async () => {
     const otherHeaders = await login(fixture.other), headers = await login(fixture.user);
     await StudentInstallment.updateMany({ studentId: fixture.otherProfile._id }, { $set: { status: 'CLOSED' } });

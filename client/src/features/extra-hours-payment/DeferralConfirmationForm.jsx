@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { confirmDeferral } from '../../api/extraHoursDeferrals.js';
 
-// executionEnabled is trusted application configuration, never API readiness.
-// Production caller explicitly passes false until billing is validated/approved.
+// The caller derives readiness from server activation and installment checks.
+// The protected backend independently authorizes and validates every submission.
 export default function DeferralConfirmationForm({ requestId, executionEnabled = false, onRecorded }) {
   const [reviewed, setReviewed] = useState(false);
   const [saving, setSaving] = useState(false);

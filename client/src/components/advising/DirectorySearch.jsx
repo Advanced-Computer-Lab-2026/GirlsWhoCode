@@ -1,7 +1,10 @@
-
 import { Search } from "lucide-react";
 
-export default function DirectorySearch({ state, dispatch, id }) {
+export default function DirectorySearch({
+  state,
+  dispatch,
+  id,
+}) {
   return (
     <form
       role="search"
@@ -17,6 +20,7 @@ export default function DirectorySearch({ state, dispatch, id }) {
         <input
           id={`${id}-search`}
           type="search"
+          aria-label="Search students"
           maxLength={200}
           placeholder="Search by student ID, full name, or GUC email..."
           value={state.searchInput ?? ""}

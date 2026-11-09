@@ -1946,3 +1946,449 @@ html, body, button, input, select, textarea {
 .acl-app-shell .acl-hub-sidebar-inner::-webkit-scrollbar {
   display: none;
 }
+/* Students management uses the shared advising table. */
+.student-management-directory .guc-student-table {
+  min-width: 1400px;
+}
+
+.student-management-directory .guc-student-table th,
+.student-management-directory .guc-student-table td {
+  white-space: nowrap;
+}
+
+.student-management-directory .guc-directory-filters-popover {
+  max-height: min(75vh, 600px);
+  overflow-y: auto;
+}
+/* Align shared table headings with their column contents. */
+.guc-student-table thead th,
+.guc-student-table tbody td {
+  text-align: left;
+  vertical-align: middle;
+  padding: 14px 16px;
+}
+
+/* Keep selection checkboxes centered. */
+.guc-student-table .guc-student-table-checkbox {
+  text-align: center;
+}
+/* Advisor management shares the directory banner and tabs. */
+
+.advisor-management-tabs {
+  overflow-x: auto;
+}
+
+.advisor-management-tabs .guc-directory-tab {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.advisor-lookup-workspace {
+  display: grid;
+  gap: 20px;
+}
+
+.advisor-lookup-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--color-topbar);
+}
+
+.advisor-lookup-toolbar > label {
+  color: var(--color-sidebar-main);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.advisor-lookup-input {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  padding: 0 14px;
+  min-height: 44px;
+  border: 1px solid var(--directory-filter-border);
+  border-radius: 10px;
+  background: var(--color-table-row);
+  color: var(--color-sidebar-main);
+}
+
+.advisor-lookup-input svg {
+  flex-shrink: 0;
+}
+
+.advisor-lookup-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.advisor-lookup-input:focus-within {
+  outline: 2px solid var(--color-advising);
+  outline-offset: 2px;
+}
+
+.advisor-primary-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-advising);
+  color: var(--color-on-dark);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.advisor-primary-button:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.advisor-primary-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.advisor-primary-button:focus-visible {
+  outline: 2px solid var(--color-sidebar-main);
+  outline-offset: 3px;
+}
+
+.advisor-lookup-hint {
+  margin: 0;
+  color: var(--color-sidebar-main);
+  font-size: 14px;
+}
+
+.advisor-lookup-result {
+  overflow: hidden;
+  border: 1px solid var(--directory-filter-border);
+  border-radius: 16px;
+  background: var(--color-table-row);
+}
+
+.advisor-lookup-result > h2 {
+  margin: 0;
+  padding: 16px 22px;
+  background: var(--color-table-header);
+  color: var(--color-on-dark);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.advisor-lookup-details {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 26px;
+}
+
+.advisor-lookup-details > div {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.advisor-lookup-details dt {
+  color: var(--color-sidebar-main);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.advisor-lookup-details dd {
+  margin: 0;
+  color: var(--color-sidebar-main);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.advisor-membership-badge {
+  display: inline-flex;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--color-filter);
+  font-weight: 600;
+}
+
+.advisor-lookup-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 24px;
+  background: var(--color-topbar);
+}
+
+.advisor-lookup-footer p {
+  margin: 0;
+  color: var(--color-sidebar-main);
+  font-size: 13px;
+}
+
+.advisor-lookup-message {
+  padding: 16px 20px;
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.advisor-lookup-message--error {
+  color: #9b2226;
+  background: #fff1f0;
+  border-color: #efcfcd;
+}
+
+.advisor-lookup-message--success {
+  color: #25613b;
+  background: #edf8f0;
+  border-color: #cde5d4;
+}
+
+@media (max-width: 767px) {
+  .advisor-lookup-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .advisor-lookup-details {
+    padding: 20px;
+  }
+
+  .advisor-lookup-details > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .advisor-lookup-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+/* Compact advisor details. */
+.advisor-lookup-result > h2 {
+  padding: 12px 20px;
+  font-size: 17px;
+}
+
+.advisor-lookup-details {
+  padding: 18px 20px;
+  gap: 12px;
+}
+
+.advisor-lookup-details > div {
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.advisor-lookup-footer {
+  padding: 12px 20px;
+}
+
+.advisor-lookup-footer .advisor-primary-button {
+  min-height: 40px;
+  padding: 8px 16px;
+}
+
+/* Keep tabs on one row without a visible scrollbar. */
+.advisor-management-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.advisor-management-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.advisor-management-tabs .guc-directory-tab {
+  flex-shrink: 0;
+}
+
+/* Reuse the existing Remove and Assign/Reassign forms. */
+.advisor-management-form-page > [data-slot="card"] {
+  padding: 0;
+  gap: 0;
+  border: 1px solid var(--directory-filter-border);
+  border-radius: 16px;
+  background: var(--color-table-row);
+  box-shadow: none;
+}
+
+.advisor-management-form-page
+  > [data-slot="card"]
+  > [data-slot="card-header"] {
+  padding: 16px 20px;
+  gap: 5px;
+  background: var(--color-table-header);
+  color: var(--color-on-dark);
+}
+
+.advisor-management-form-page
+  > [data-slot="card"]
+  > [data-slot="card-header"]
+  [data-slot="card-title"] {
+  color: inherit;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.advisor-management-form-page
+  > [data-slot="card"]
+  > [data-slot="card-header"]
+  [data-slot="card-description"] {
+  color: inherit;
+  opacity: 0.9;
+  font-size: 13px;
+}
+
+.advisor-management-form-page
+  > [data-slot="card"]
+  > [data-slot="card-content"] {
+  padding: 20px;
+}
+
+.advisor-management-form-page form label {
+  color: var(--color-sidebar-main);
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.advisor-management-form-page form input {
+  height: 44px;
+  border-radius: 10px;
+  background: var(--color-topbar);
+  color: var(--color-sidebar-main);
+  font-size: 14px;
+}
+
+.advisor-management-form-page form button[type="submit"] {
+  min-height: 44px;
+  border-radius: 10px;
+  padding-inline: 18px;
+  font-weight: 700;
+}
+
+@media (max-width: 767px) {
+  .advisor-lookup-details > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .advisor-management-form-page
+    > [data-slot="card"]
+    > [data-slot="card-content"] {
+    padding: 16px;
+  }
+}
+/* Same toolbar as Add Advisor, with a removal action color. */
+.advisor-lookup-toolbar .advisor-remove-button {
+  background: var(--color-logout);
+  color: var(--color-on-dark);
+}
+/* Uniform white email fields across Add, Remove and Assign. */
+.advisor-management-page .advisor-lookup-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  background: var(--color-table-row);
+  border: 1px solid var(--directory-filter-border);
+  border-radius: 10px;
+}
+
+.advisor-management-page .advisor-lookup-input input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-sidebar-main);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.advisor-management-page .advisor-lookup-input svg {
+  flex-shrink: 0;
+}
+
+/* Cream assignment panel with two evenly spaced fields. */
+.advisor-management-page .advisor-assignment-toolbar {
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--color-topbar);
+}
+
+.advisor-management-page .advisor-assignment-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.advisor-management-page .advisor-assignment-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Separate the buttons and align them to the right. */
+.advisor-management-page .advisor-assignment-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.advisor-management-page .advisor-assignment-actions > button {
+  margin: 0;
+  min-height: 44px;
+  padding: 10px 20px;
+}
+
+.advisor-management-page .advisor-secondary-button {
+  background: var(--color-table-row);
+  color: var(--color-sidebar-main);
+  border: 1px solid var(--color-sidebar-main);
+}
+
+@media (max-width: 767px) {
+  .advisor-management-page .advisor-assignment-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .advisor-management-page .advisor-assignment-actions > button {
+    flex: 1;
+  }
+}

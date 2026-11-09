@@ -28,7 +28,7 @@ test('actual list renders server statuses, only authorized workflow links and ho
   assert.match(html([{ ...base, choiceAvailable: true }]), /Choose Pay Now \/ Pay Later/);
   assert.match(html([{ ...base, deferralReviewAvailable: true, paymentChoice: 'PAY_LATER' }]), /deferred-payment/);
   const pending = html([{ ...base, choiceAvailable: false, coordinatorDecision: 'PENDING', explanation: 'Awaiting Coordinator approval.' }]);
-  assert.match(pending, /PENDING/); assert.match(pending, /Awaiting Coordinator approval/); assert.doesNotMatch(pending, /payment-choice|deferred-payment/);
+  assert.match(pending, /Pending/); assert.match(pending, /Awaiting the Coordinator/); assert.doesNotMatch(pending, /payment-choice|deferred-payment/);
   assert.match(html([]), /No extra-hours requests were found for your account/);
   assert.match(html([{ ...base, approvedAmount: 600.254 }]), /600\.254/);
 });

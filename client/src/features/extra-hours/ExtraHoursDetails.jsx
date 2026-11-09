@@ -1,9 +1,10 @@
+import { StudentExtraHoursDetails } from './StudentExtraHoursDetails.jsx';
 import { PaymentStatus } from './PaymentStatus.jsx';
 import { CoordinatorResponse, DecisionConfirmation } from './DecisionFeedback.jsx';
 import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
 import { RequestHeader, RequestBadge } from './ExtraHoursUI.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { decisionFormSchema } from './formSchemas.js';
@@ -45,6 +46,7 @@ export function ExtraHoursDetails({ role }) {
   const resource = useExtraHoursResource(loader);
   const [saved, setSaved] = useState(null);
   const request = resource.data?.data;
+  if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
   return <section className="extra-hours space-y-4">
     <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={`/${role}/extra-hours`} action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>{resource.loading ? 'Loading…' : 'Refresh request'}</Button>} />
     {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
@@ -60,15 +62,6 @@ export function ExtraHoursDetails({ role }) {
       {role !== 'student' && <EligibilitySnapshot eligibility={request.eligibility} pending={request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted'} />}
       {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={request} />}
       <PaymentStatus request={request} />
-      {role === 'student' &&
-  request.requestStatus === 'submitted' &&
-  request.coordinatorDecision === 'approved' &&
-  request.settlementStatus === 'awaiting_payment_choice' && (
-    <Button render={<Link to={`/student/extra-hours/${request.id}/payment-choice`} />}>
-      Choose payment option
-    </Button>
-  )}
-
       {role === 'coordinator' && request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted' && request.settlementStatus === 'not_started' && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
     </>}
   </section>;

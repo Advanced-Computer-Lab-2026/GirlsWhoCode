@@ -7,6 +7,9 @@ export default function ExtraHoursFinancialRecordsPage() {
   const [pagination, setPagination] = useState(null);
   const [page, setPage] = useState(1);
 
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -22,6 +25,7 @@ export default function ExtraHoursFinancialRecordsPage() {
           await getAllExtraHoursFinancialRecords({
             page,
             pageSize: 20,
+            search,
           });
 
         if (cancelled) {
@@ -51,7 +55,7 @@ export default function ExtraHoursFinancialRecordsPage() {
     return () => {
       cancelled = true;
     };
-  }, [page]);
+  }, [page, search]);
 
   const formatDate = (value) => {
     if (!value) {
@@ -83,6 +87,53 @@ export default function ExtraHoursFinancialRecordsPage() {
           View extra-hours payment, deferred-charge,
           refund, and cancellation records for all students.
         </p>
+
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setPage(1);
+            setSearch(searchInput.trim());
+          }}
+          style={{
+            display: "flex",
+            gap: "0.75rem",
+            marginTop: "1.5rem",
+            marginBottom: "1.5rem",
+            flexWrap: "wrap",
+          }}
+        >
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(event) =>
+              setSearchInput(event.target.value)
+            }
+            placeholder="Search by student number, request ID, transaction reference, or deferred-charge reference"
+            style={{
+              flex: "1 1 500px",
+              padding: "0.75rem",
+              border: "1px solid #ccc",
+              borderRadius: "8px",
+            }}
+          />
+
+          <button type="submit">
+            Search
+          </button>
+
+          {(search || searchInput) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchInput("");
+                setSearch("");
+                setPage(1);
+              }}
+            >
+              Clear
+            </button>
+          )}
+        </form>
 
         {loading && <p>Loading financial records...</p>}
 

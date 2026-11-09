@@ -1,8 +1,8 @@
-
 import {
   listAllExtraHoursFinancialRecords,
   listMyExtraHoursFinancialHistory,
 } from "../services/extraHoursFinancialService.js";
+
 export async function getMyExtraHoursFinancialHistory(req, res, next) {
   try {
     const result = await listMyExtraHoursFinancialHistory({
@@ -19,12 +19,14 @@ export async function getMyExtraHoursFinancialHistory(req, res, next) {
     next(error);
   }
 }
+
 export async function getAllExtraHoursFinancialRecords(req, res, next) {
   try {
     const result = await listAllExtraHoursFinancialRecords({
       actor: req.user.actor,
       page: req.validated.query.page,
       pageSize: req.validated.query.pageSize,
+      search: req.validated.query.search,
     });
 
     return res.status(200).json({

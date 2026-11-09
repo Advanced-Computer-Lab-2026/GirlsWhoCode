@@ -18,6 +18,7 @@ export async function listMyExtraHoursFinancialHistory({
   currentStudentId,
   page = 1,
   pageSize = 20,
+
 }) {
   // ... your existing Req 97 code exactly as is
 }
@@ -30,6 +31,7 @@ export async function listAllExtraHoursFinancialRecords({
   actor,
   page = 1,
   pageSize = 20,
+   search = "",
 }) {
   if (
     actor !== "coordinator" &&
@@ -41,11 +43,57 @@ export async function listAllExtraHoursFinancialRecords({
       "Only Coordinators and Administrators can view all extra-hours financial records.",
     );
   }
+const normalizedSearch = search.trim();
 
+const filter = {};
+
+if (normalizedSearch) {
+  const matchingStudents = await Student.find({
+    studentNumber: {
+      $regex: normalizedSearch,
+      $options: "i",
+    },
+  })
+    .select("_id")
+    .lean();
+
+  const matchingStudentIds = matchingStudents.map(
+    (student) => student._id,
+  );
+
+  filter.$or = [
+    {
+      transactionReference: {
+        $regex: normalizedSearch,
+        $options: "i",
+      },
+    },
+    {
+      deferredChargeReference: {
+        $regex: normalizedSearch,
+        $options: "i",
+      },
+    },
+  ];
+
+  if (matchingStudentIds.length > 0) {
+    filter.$or.push({
+      studentId: {
+        $in: matchingStudentIds,
+      },
+    });
+  }
+
+  if (/^[a-f\d]{24}$/i.test(normalizedSearch)) {
+    filter.$or.push({
+      extraHoursRequestId: normalizedSearch,
+    });
+  }
+}
   const skip = (page - 1) * pageSize;
 
   const [records, total] = await Promise.all([
-    ExtraHoursFinancialRecord.find({})
+    ExtraHoursFinancialRecord.find(filter)
       .sort({
         occurredAt: -1,
         _id: -1,
@@ -80,7 +128,7 @@ export async function listAllExtraHoursFinancialRecords({
       )
       .lean(),
 
-    ExtraHoursFinancialRecord.countDocuments({}),
+   ExtraHoursFinancialRecord.countDocuments(filter),
   ]);
 
   return {

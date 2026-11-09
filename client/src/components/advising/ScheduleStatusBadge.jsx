@@ -1,58 +1,52 @@
 
-import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock3, Circle, AlertCircle } from "lucide-react";
 
-const STATUS_CONFIG = {
-  processed: {
-    label: "Processed",
-    Icon: CheckCircle2,
-    className:
-      "bg-guc-success-soft text-guc-success border-guc-success/20",
-  },
-  draft: {
-    label: "Draft",
-    Icon: Clock3,
-    className:
-      "bg-guc-warning-soft text-guc-warning border-guc-warning/20",
-  },
-  ready_for_student_review: {
-    label: "Ready for Student Review",
-    Icon: Clock3,
-    className:
-      "bg-guc-warning-soft text-guc-warning border-guc-warning/20",
-  },
-  not_started: {
-    label: "Not Started",
-    Icon: Circle,
-    className:
-      "bg-muted text-muted-foreground border-border",
-  },
-};
+import {
+  FileText,
+  Clock3,
+  CheckCircle2,
+} from "lucide-react";
 
 export default function ScheduleStatusBadge({ status }) {
-  const normalized = String(status ?? "")
+  const value = String(status ?? "")
     .trim()
     .toLowerCase()
-    .replaceAll(" ", "_");
+    .replace(/[\s-]+/g, "_");
 
-  const config = STATUS_CONFIG[normalized] ?? {
-    label: status
-      ? String(status).replaceAll("_", " ")
-      : "Unknown",
-    Icon: AlertCircle,
-    className:
-      "bg-guc-info-soft text-guc-info border-guc-info/20",
-  };
+  let label = "Not Started";
+  let variant = "not-started";
+  let Icon = Clock3;
 
-  const Icon = config.Icon;
+  if (value === "ready_for_student_review") {
+    label = "Ready For Student Review";
+    variant = "review";
+    Icon = FileText;
+  } else if (value === "processed") {
+    label = "Processed";
+    variant = "processed";
+    Icon = CheckCircle2;
+  } else if (value === "draft") {
+    label = "Draft";
+    variant = "draft";
+    Icon = FileText;
+  } else if (value && value !== "not_started") {
+    label = value
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+    variant = "default";
+    Icon = FileText;
+  }
 
   return (
-    <Badge
-      variant="outline"
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${config.className}`}
+    <span
+      className={`guc-workflow-badge guc-workflow-badge--${variant}`}
     >
-      <Icon size={13} aria-hidden="true" />
-      {config.label}
-    </Badge>
+      <Icon
+        size={16}
+        strokeWidth={2.2}
+        aria-hidden="true"
+      />
+      <span>{label}</span>
+    </span>
   );
 }

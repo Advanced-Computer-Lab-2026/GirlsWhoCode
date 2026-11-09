@@ -55,15 +55,31 @@ export default function RemovalDecisionDialog({
       );
 
       onSuccess();
-    } catch (err) {
-      setError(
-        err.response?.data?.error?.message ??
-          err.message ??
-          "Failed to process the request."
-      );
-    } finally {
-      setLoading(false);
-    }
+
+} catch (err) {
+  const status = err.response?.status;
+  const code = err.response?.data?.error?.code;
+  const message =
+    err.response?.data?.error?.message ??
+    err.message ??
+    "Failed to process the request.";
+
+  console.error("Mandatory course removal decision failed:", {
+    requestId: request.id,
+    decision,
+    status,
+    code,
+    message,
+    response: err.response?.data,
+  });
+
+  setError(
+    [status, code].filter(Boolean).join(" · ")
+      ? `${[status, code].filter(Boolean).join(" · ")}: ${message}`
+      : message
+  );
+}
+
   }
 
   return (

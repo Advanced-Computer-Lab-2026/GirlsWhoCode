@@ -18,6 +18,7 @@ import {
   createSwapRequestController,
   listEligibleSwapRequestsController,
   listMySwapRequestsController,
+  withdrawSwapRequestController,
 } from "../controllers/swapRequestController.js";
 
 const router = Router();
@@ -53,6 +54,12 @@ router.post(
   "/:requestId/complete",
   validateRequest(completeSwapRequestSchema),
   completeSwapRequestController,
+);
+
+router.post(
+  "/:requestId/withdraw",
+  validateRequest(completeSwapRequestSchema),
+  withdrawSwapRequestController,
 );
 
 export default router;

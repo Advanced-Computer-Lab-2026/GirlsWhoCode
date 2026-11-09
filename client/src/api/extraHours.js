@@ -7,3 +7,67 @@ export const getExtraHoursOptions = async ({ signal } = {}) => (await http.get(`
 export const createExtraHours = async (input, { signal } = {}) => (await http.post(base, input, { signal })).data;
 export const decideExtraHours = async (id, input, { signal } = {}) => (await http.post(`${base}/${encodeURIComponent(id)}/decision`, input, { signal })).data;
 export const getExtraHoursTerms = async ({ signal } = {}) => (await http.get('/academic-terms', { signal })).data;
+export async function getMyExtraHoursFinancialHistory({
+  page = 1,
+  pageSize = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+
+  const response = await fetch(
+    `/api/extra-hours-financial-records/mine?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  const payload = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message ??
+        payload?.message ??
+        "Failed to load extra-hours financial history.",
+    );
+  }
+
+  return payload.data;
+}
+export async function getAllExtraHoursFinancialRecords({
+  page = 1,
+  pageSize = 20,
+} = {}) {
+  const params = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+
+  const response = await fetch(
+    `/api/extra-hours-financial-records?${params.toString()}`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  const payload = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message ??
+        payload?.message ??
+        "Failed to load extra-hours financial records.",
+    );
+  }
+
+  return payload.data;
+}

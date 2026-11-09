@@ -11,6 +11,13 @@ test('Extra Hours navigation is visible only for Advising Students', () => {
   assert.equal(navigationByRole.ADVISING_STUDENT.find(item => item.label === 'Extra Hours').to, '/student/extra-hours');
   for (const role of ['NORMAL_STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR']) assert.equal(navigationByRole[role].some(item => item.to === '/student/extra-hours'), false);
 });
+
+test('merged role navigation has no duplicate destinations', () => {
+  for (const [role, items] of Object.entries(navigationByRole)) {
+    const destinations = items.map(item => item.to);
+    assert.equal(new Set(destinations).size, destinations.length, role);
+  }
+});
 test('actual list renders server statuses, only authorized workflow links and honest empty state', async t => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const vite = await createServer({ root, configFile: `${root}vite.config.js`, envDir: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null } });

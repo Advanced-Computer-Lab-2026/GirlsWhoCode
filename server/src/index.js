@@ -40,9 +40,10 @@ import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
 import studentsRouter from './routes/students.js';
 import swapRequestsRouter from './routes/swapRequests.js';
+import slotChangeRequestsRouter from './routes/slotChangeRequests.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
-
+import extraHoursFinancialRoutes from "./routes/extraHoursFinancialRoutes.js";
 const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
@@ -130,6 +131,7 @@ app.use('/api/students', studentSchedulesRouter);
 app.use('/api/students', studentsRouter);
 
 app.use('/api/swap-requests', swapRequestsRouter);
+app.use('/api/slot-change-requests', slotChangeRequestsRouter);
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -160,7 +162,10 @@ app.use('/api/extra-hours-payments', createExtraHoursDeferralConfirmationRouter(
   confirm: args => req92Runtime ? req92Runtime.confirm(args) : req92Disabled(),
 } }));
 app.use("/api/coordinator/pending-work", pendingWorkRoutes);
-
+app.use(
+  "/api/extra-hours-financial-records",
+  extraHoursFinancialRoutes,
+);
 app.use(
   "/api/coordinator/mandatory-course-removals",
   mandatoryCourseRemovalRoutes

@@ -1,0 +1,146 @@
+import { ExtraHoursFinancialRecord } from "../models/ExtraHoursFinancialRecord.js";
+import { Student } from "../models/Student.js";
+
+function financialError(status, code, message) {
+  const error = new Error(message);
+  error.status = status;
+  error.code = code;
+  return error;
+}
+
+/*
+ * Requirement 97:
+ * Advising Student views their own extra-hours
+ * payment and deferred-charge history.
+ */
+export async function listMyExtraHoursFinancialHistory({
+  actor,
+  currentStudentId,
+  page = 1,
+  pageSize = 20,
+}) {
+  // ... your existing Req 97 code exactly as is
+}
+
+/*
+ * Requirement 98:
+ * Coordinator/Admin views all extra-hours financial records.
+ */
+export async function listAllExtraHoursFinancialRecords({
+  actor,
+  page = 1,
+  pageSize = 20,
+}) {
+  if (
+    actor !== "coordinator" &&
+    actor !== "administrator"
+  ) {
+    throw financialError(
+      403,
+      "FORBIDDEN",
+      "Only Coordinators and Administrators can view all extra-hours financial records.",
+    );
+  }
+
+  const skip = (page - 1) * pageSize;
+
+  const [records, total] = await Promise.all([
+    ExtraHoursFinancialRecord.find({})
+      .sort({
+        occurredAt: -1,
+        _id: -1,
+      })
+      .skip(skip)
+      .limit(pageSize)
+      .populate({
+  path: "studentId",
+  select: "studentNumber userId",
+  populate: {
+    path: "userId",
+    select: "fullName gucEmail",
+  },
+})
+      .select(
+        [
+          "_id",
+          "studentId",
+          "extraHoursRequestId",
+          "recordType",
+          "status",
+          "settlementOption",
+          "amount",
+          "transactionReference",
+          "deferredChargeReference",
+          "installmentReference",
+          "installmentDueDate",
+          "balanceAfter",
+          "reversesRecordId",
+          "occurredAt",
+        ].join(" "),
+      )
+      .lean(),
+
+    ExtraHoursFinancialRecord.countDocuments({}),
+  ]);
+
+  return {
+    records: records.map((record) => ({
+      id: String(record._id),
+
+      student: record.studentId
+        ? {
+            id: String(record.studentId._id),
+            studentNumber:
+              record.studentId.studentNumber ?? null,
+           name:
+  record.studentId.userId?.fullName ?? null,
+email:
+  record.studentId.userId?.gucEmail ?? null,
+          }
+        : null,
+
+      extraHoursRequestId: String(
+        record.extraHoursRequestId,
+      ),
+
+      recordType: record.recordType,
+      status: record.status,
+      settlementOption:
+        record.settlementOption,
+
+      amount: record.amount,
+
+      transactionReference:
+        record.transactionReference ?? null,
+
+      deferredChargeReference:
+        record.deferredChargeReference ?? null,
+
+      installmentReference:
+        record.installmentReference ?? null,
+
+      installmentDueDate:
+        record.installmentDueDate ?? null,
+
+      balanceAfter:
+        record.balanceAfter ?? null,
+
+      reversesRecordId:
+        record.reversesRecordId
+          ? String(record.reversesRecordId)
+          : null,
+
+      occurredAt: record.occurredAt,
+    })),
+
+    pagination: {
+      page,
+      pageSize,
+      total,
+      totalPages:
+        total === 0
+          ? 0
+          : Math.ceil(total / pageSize),
+    },
+  };
+}

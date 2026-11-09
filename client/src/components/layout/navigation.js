@@ -68,6 +68,11 @@ export const navigationByRole = {
             label: 'Wallet',
             icon: WalletCards,
         },
+        {
+  to: "/student/extra-hours-financial-history",
+  label: "Financial History",
+  icon: WalletCards,
+},
     ],
 
     ADVISOR: [
@@ -82,7 +87,12 @@ export const navigationByRole = {
             to: '/advisor/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,
-        }
+        },
+        {
+            to: '/advisor/slot-change-requests',
+            label: 'Slot-Change Requests',
+            icon: ArrowRightLeft,
+        },
     ],
 
     COORDINATOR: [
@@ -123,11 +133,21 @@ export const navigationByRole = {
             label: 'Bachelor Project',
             icon: BookOpen,
         },
-        
+        {
+            to: '/coordinator/slot-change-requests',
+            label: 'Slot-Change Requests',
+            icon: ArrowRightLeft,
+        },
+
 {
   to: "/coordinator/mandatory-course-removals",
   label: "Course Removal Requests",
   icon: BookOpen,
+},
+{
+  to: "/coordinator/extra-hours-financial-records",
+  label: "Financial Records",
+  icon: WalletCards,
 },
 
     ],
@@ -158,6 +178,11 @@ export const navigationByRole = {
         label: "Schedule History",
         icon: ClipboardList,
         },
+        {
+  to: "/admin/extra-hours-financial-records",
+  label: "Financial Records",
+  icon: WalletCards,
+},
     ],
 };
 

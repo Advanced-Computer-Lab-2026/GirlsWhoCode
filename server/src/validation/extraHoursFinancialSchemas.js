@@ -1,0 +1,34 @@
+import { z } from "zod";
+
+const empty = z.strictObject({});
+
+const integerQuery = (max, fallback) =>
+  z
+    .string()
+    .regex(/^[1-9]\d*$/)
+    .transform(Number)
+    .pipe(z.number().int().max(max))
+    .default(fallback);
+
+export const myFinancialHistorySchema =
+  z.strictObject({
+    params: empty,
+
+    query: z.strictObject({
+      page: integerQuery(100000, 1),
+      pageSize: integerQuery(100, 20),
+    }),
+
+    body: empty,
+  });
+  export const allFinancialRecordsSchema =
+  z.strictObject({
+    params: empty,
+
+    query: z.strictObject({
+      page: integerQuery(100000, 1),
+      pageSize: integerQuery(100, 20),
+    }),
+
+    body: empty,
+  });

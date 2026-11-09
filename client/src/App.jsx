@@ -1,4 +1,3 @@
-
 import { lazy, Suspense } from 'react';
 
 import {
@@ -20,7 +19,8 @@ import RoleGuard from './components/RoleGuard.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 
 import { StaffBachelorProjectPage } from './pages/StaffBachelorProjectPage.jsx';
-
+import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPage.jsx";
+import ExtraHoursFinancialRecordsPage from "./pages/ExtraHoursFinancialRecordsPage.jsx";
 
 // Public pages
 const Login = lazy(() => import('./pages/Login.jsx'));
@@ -65,6 +65,7 @@ const StudentWalletPage = lazy(() =>
         default: module.StudentWalletPage,
     }))
 );
+
 const StudentSwapRequestsPage = lazy(() =>
     import('./pages/StudentSwapRequestsPage.jsx')
 );
@@ -101,6 +102,10 @@ const StaffStudentSchedulingPage = lazy(() =>
     import('./pages/StaffStudentSchedulingPage.jsx').then((module) => ({
         default: module.StaffStudentSchedulingPage,
     }))
+);
+
+const StaffSlotChangeRequestsPage = lazy(() =>
+  import('./pages/StaffSlotChangeRequestsPage.jsx')
 );
 
 
@@ -260,6 +265,7 @@ export default function App() {
 
 
                             {/* Normal and Advising Student routes */}
+
                             <Route
                                 element={
                                     <RoleGuard
@@ -330,6 +336,11 @@ export default function App() {
                                     path="/student/wallet"
                                     element={<StudentWalletPage />}
                                 />
+
+                                <Route
+                                    path="/student/extra-hours-financial-history"
+                                    element={<ExtraHoursFinancialHistoryPage />}
+                                />
                             </Route>
 
 
@@ -347,14 +358,26 @@ export default function App() {
                                 />
 
                                 <Route
+                                    path="/advisor/extra-hours"
+                                    element={<ExtraHoursListPage role="advisor" />}
+                                />
+
+                                <Route
+                                    path="/advisor/extra-hours/:requestId"
+                                    element={<ExtraHoursDetailsPage role="advisor" />}
+                                />
+
+                                <Route
+                                    path="/advisor/students/:studentId/extra-hours/new"
+                                    element={<ExtraHoursCreatePage />}
+                                />
+
+                                <Route
                                     path="/advisor/bachelor-project"
                                     element={
                                         <StaffBachelorProjectSelectionPage />
                                     }
                                 />
-                                <Route path="/advisor/extra-hours" element={<ExtraHoursListPage role="advisor" />} />
-                                <Route path="/advisor/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="advisor" />} />
-                                <Route path="/advisor/students/:studentId/extra-hours/new" element={<ExtraHoursCreatePage />} />
 
                                 <Route
                                     path="/advisor/students/:studentId/bachelor-project"
@@ -394,6 +417,16 @@ export default function App() {
                                 />
                             </Route>
 
+                            <Route
+                                path="/advisor/slot-change-requests"
+                                element={
+                                    <StaffSlotChangeRequestsPage
+                                        key="advisor-slot-change-requests"
+                                        role="advisor"
+                                    />
+                                }
+                            />
+
 
                             {/* Coordinator only */}
                             <Route
@@ -403,14 +436,37 @@ export default function App() {
                                     />
                                 }
                             >
-                                <Route path="/coordinator/extra-hours" element={<ExtraHoursListPage role="coordinator" />} />
-                                <Route path="/coordinator/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="coordinator" />} />
+                                <Route
+                                    path="/coordinator/extra-hours"
+                                    element={<ExtraHoursListPage role="coordinator" />}
+                                />
+
+                                <Route
+                                    path="/coordinator/extra-hours/:requestId"
+                                    element={<ExtraHoursDetailsPage role="coordinator" />}
+                                />
+
+                                <Route
+                                    path="/coordinator/extra-hours-financial-records"
+                                    element={<ExtraHoursFinancialRecordsPage />}
+                                />
+
                                 <Route
                                     path="/coordinator/advisors"
                                     element={
                                         <Navigate
                                             to="/coordinator/advisors/add"
                                             replace
+                                        />
+                                    }
+                                />
+
+                                <Route
+                                    path="/coordinator/slot-change-requests"
+                                    element={
+                                        <StaffSlotChangeRequestsPage
+                                            key="coordinator-slot-change-requests"
+                                            role="coordinator"
                                         />
                                     }
                                 />
@@ -440,13 +496,13 @@ export default function App() {
                                     element={<CoordinatorPendingWorkPage />}
                                 />
 
-                                
-<Route
-  path="/coordinator/mandatory-course-removals"
-  element={<CoordinatorMandatoryRemovalRequestsPage />}
-/>
 
-<Route
+                                <Route
+                                    path="/coordinator/mandatory-course-removals"
+                                    element={<CoordinatorMandatoryRemovalRequestsPage />}
+                                />
+
+                                <Route
                                     path="/coordinator/bachelor-project"
                                     element={
                                         <StaffBachelorProjectSelectionPage />
@@ -518,6 +574,11 @@ export default function App() {
                                 }
                             >
                                 <Route
+                                    path="/admin/extra-hours-financial-records"
+                                    element={<ExtraHoursFinancialRecordsPage />}
+                                />
+
+                                <Route
                                     path="/admin/schedule-activity-history"
                                     element={<ScheduleActivityHistoryPage />}
                                 />
@@ -548,6 +609,7 @@ export default function App() {
                                     path="/admin/course-offerings/duplicate"
                                     element={<DuplicateCourseOfferingsPage />}
                                 />
+
                                 <Route
                                     path="/admin/course-offerings/view"
                                     element={<CourseOfferingsPage />}
@@ -564,17 +626,19 @@ export default function App() {
                                 />
                             </Route>
                         </Route>
+
+
                         {/* Normal Student swap requests */}
-<Route
-    element={
-        <RoleGuard roles={['NORMAL_STUDENT']} />
-    }
->
-    <Route
-        path="/student/swap-requests"
-        element={<StudentSwapRequestsPage />}
-    />
-</Route>
+                        <Route
+                            element={
+                                <RoleGuard roles={['NORMAL_STUDENT']} />
+                            }
+                        >
+                            <Route
+                                path="/student/swap-requests"
+                                element={<StudentSwapRequestsPage />}
+                            />
+                        </Route>
 
 
                         {/* Inside Coordinator protected routes */}

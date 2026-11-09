@@ -1,331 +1,288 @@
 
+
+
+import { useState } from "react";
 import {
-    ChevronLeft,
-    ChevronRight,
-    Users,
-    MoreHorizontal,
-} from 'lucide-react';
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  CheckCircle2,
+  AlertTriangle,
+  FileText,
+  Clock3,
+} from "lucide-react";
 
-import { Button } from '@/components/ui/button';
+import { Button } from "@/components/ui/button";
+import { displayStatus } from "./presentation.js";
+import PageLoadingFallback from "@/components/shared/PageLoadingFallback.jsx";
 
-import {
-    displayAdvisor,
-    displayBlockingStep,
-    displayStatus,
-    displayUpdatedAt,
-    displayValue,
-} from './presentation.js';
+function WorkflowBadge({ status }) {
+  const value = String(status ?? "").toLowerCase();
 
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+  const processed = value === "processed";
+  const draft = value === "draft";
+  const review = value === "ready_for_student_review";
 
-function StatusBadge({ status }) {
-    const s = String(status || '').toLowerCase();
+  const className = processed
+    ? "guc-table-badge guc-table-badge--success"
+    : draft || review
+      ? "guc-table-badge guc-table-badge--warning"
+      : "guc-table-badge guc-table-badge--neutral";
 
-    let colorClass =
-        'bg-muted text-muted-foreground border-border';
+  const Icon = processed
+    ? CheckCircle2
+    : draft || review
+      ? FileText
+      : Clock3;
 
-    if (s === 'processed') {
-        colorClass =
-            'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
-    } else if (s === 'ready_for_student_review') {
-        colorClass =
-            'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30';
-    } else if (s === 'draft') {
-        colorClass =
-            'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30';
-    } else if (s === 'change_request_pending') {
-        colorClass =
-            'bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30';
-    } else if (s === 'reopened') {
-        colorClass =
-            'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30';
-    }
-
-    return (
-        <span
-            className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${colorClass}`}
-        >
-            {displayStatus(status)}
-        </span>
-    );
+  return (
+    <span className={className}>
+      <Icon size={15} />
+      {displayStatus(status)}
+    </span>
+  );
 }
 
-function BlockingStepBadge({ step }) {
-    if (!step || step === 'none' || step === 'null') {
-        return (
-            <span className="text-muted-foreground text-xs">
-                —
-            </span>
-        );
-    }
+function AcademicStandingBadge({ standing }) {
+  if (!standing) {
+    return <span className="text-muted-foreground">—</span>;
+  }
 
-    return (
-        <span className="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
-            {displayBlockingStep(step)}
-        </span>
-    );
+  const value = String(standing).toLowerCase();
+
+  const good =
+    value === "good_academic_standing" ||
+    value === "good_standing";
+
+  return (
+    <span
+      className={
+        good
+          ? "guc-table-badge guc-table-badge--success"
+          : "guc-table-badge guc-table-badge--warning"
+      }
+    >
+      {good ? (
+        <CheckCircle2 size={15} />
+      ) : (
+        <AlertTriangle size={15} />
+      )}
+      {good
+        ? "Good Standing"
+        : value.includes("warning")
+          ? "Academic Warning"
+          : standing.replaceAll("_", " ")}
+    </span>
+  );
 }
 
 export function AdvisingDirectoryResults({
-    students = [],
-    meta,
-    loading = false,
-    error = false,
-    onRetry,
-    onSelectStudent,
-    onPageChange,
+  students = [],
+  meta,
+  loading = false,
+  error = false,
+  onRetry,
+  onSelectStudent,
+  onPageChange,
 }) {
-    if (loading) {
-        return (
-            <div className="rounded-xl border border-border bg-card p-12">
-                <PageLoadingFallback />
-            </div>
-        );
-    }
+  const [selectedIds, setSelectedIds] = useState([]);
 
-    if (error) {
-        return (
-            <div
-                role="alert"
-                className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3"
-            >
-                <p className="text-sm font-medium text-destructive">
-                    Unable to load advising students.
-                </p>
-
-                {onRetry && (
-                    <Button
-                        type="button"
-                        size="sm"
-                        onClick={onRetry}
-                    >
-                        Try again
-                    </Button>
-                )}
-            </div>
-        );
-    }
-
+  if (loading) {
     return (
-        <section
-            aria-label="Advising-student results"
-            className="space-y-4"
-        >
-            {students.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-border bg-muted/20 p-12 text-center space-y-2">
-                    <p className="text-base font-semibold">
-                        No students found
-                    </p>
-
-                    <p className="text-sm text-muted-foreground">
-                        No advising students match the current search query and filters.
-                    </p>
-                </div>
-            ) : (
-                <div className="advisor-results rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-                    <div className="advisor-results-heading">
-                        <div className="advisor-results-title">
-                            <Users size={19} />
-
-                            <div>
-                                <strong>
-                                    Students ({meta?.total ?? students.length})
-                                </strong>
-
-                                <span>
-                                    Showing {students.length} of{' '}
-                                    {meta?.total ?? students.length} students
-                                </span>
-                            </div>
-                        </div>
-
-                        <span className="advisor-results-caption">
-                            Select a student to view details
-                        </span>
-                    </div>
-
-                    <div className="overflow-x-auto">
-                        <table className="advisor-table w-full text-left text-sm">
-                            <caption className="sr-only">
-                                Advising student directory. Times are in Cairo.
-                            </caption>
-
-                            <thead className="bg-muted/60 text-xs text-muted-foreground border-b border-border">
-                                <tr>
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold whitespace-nowrap"
-                                    >
-                                        Student ID
-                                    </th>
-
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold"
-                                    >
-                                        Student Name
-                                    </th>
-
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold"
-                                    >
-                                        GUC Email
-                                    </th>
-
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold"
-                                    >
-                                        Advisor
-                                    </th>
-
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold"
-                                    >
-                                        Schedule Status
-                                    </th>
-
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold"
-                                    >
-                                        Blocking Step
-                                    </th>
-
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold"
-                                    >
-                                        Last Cairo Update
-                                    </th>
-
-                                    <th
-                                        scope="col"
-                                        className="p-2.5 font-semibold whitespace-nowrap text-right"
-                                    >
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-
-                            <tbody className="divide-y divide-border/60">
-                                {students.map((student) => (
-                                    <tr
-                                        key={student.id}
-                                        className="hover:bg-muted/30 transition-colors"
-                                    >
-                                        <th
-                                            scope="row"
-                                            className="p-2.5 font-mono text-xs font-semibold text-primary whitespace-nowrap"
-                                        >
-                                            {displayValue(student.studentNumber)}
-                                        </th>
-
-                                        <td className="p-2.5 text-sm font-medium text-foreground">
-                                            {displayValue(student.fullName)}
-                                        </td>
-
-                                        <td className="p-2.5 text-xs text-muted-foreground font-mono">
-                                            {displayValue(student.gucEmail)}
-                                        </td>
-
-                                        <td className="p-2.5 text-sm text-foreground">
-                                            {displayAdvisor(student)}
-                                        </td>
-
-                                        <td className="p-2.5">
-                                            <StatusBadge
-                                                status={student.workflowStatus}
-                                            />
-                                        </td>
-
-                                        <td className="p-2.5">
-                                            <BlockingStepBadge
-                                                step={student.blockingStep}
-                                            />
-                                        </td>
-
-                                        <td className="p-2.5 text-xs text-muted-foreground whitespace-nowrap">
-                                            {displayUpdatedAt(
-                                                student.workflowLastUpdatedAt
-                                            )}
-                                        </td>
-
-                                        <td className="p-2.5 text-right">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={!onSelectStudent}
-                                                onClick={() =>
-                                                    onSelectStudent(student.id)
-                                                }
-                                                aria-label={`View details for ${
-                                                    student.fullName ||
-                                                    student.studentNumber
-                                                }`}
-                                                className="h-8 w-9 p-0 text-xs font-medium"
-                                            >
-                                                <MoreHorizontal className="size-4" />
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {meta && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/20 px-4 py-3">
-                            <p className="text-xs text-muted-foreground">
-                                Showing {students.length} of {meta.total}{' '}
-                                advising students · Page {meta.page} of{' '}
-                                {Math.max(1, meta.totalPages)}
-                            </p>
-
-                            <nav
-                                aria-label="Results pages"
-                                className="flex items-center gap-2"
-                            >
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={
-                                        meta.page <= 1 || !onPageChange
-                                    }
-                                    onClick={() =>
-                                        onPageChange(meta.page - 1)
-                                    }
-                                    className="h-8 gap-1 text-xs"
-                                >
-                                    <ChevronLeft className="size-3.5" />
-                                    Previous
-                                </Button>
-
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={
-                                        meta.page >= meta.totalPages ||
-                                        !onPageChange
-                                    }
-                                    onClick={() =>
-                                        onPageChange(meta.page + 1)
-                                    }
-                                    className="h-8 gap-1 text-xs"
-                                >
-                                    Next
-                                    <ChevronRight className="size-3.5" />
-                                </Button>
-                            </nav>
-                        </div>
-                    )}
-                </div>
-            )}
-        </section>
+      <div className="rounded-xl border border-border bg-card p-10">
+        <PageLoadingFallback />
+      </div>
     );
+  }
+
+  if (error) {
+    return (
+      <div role="alert" className="rounded-xl border border-destructive/30 bg-card p-6">
+        <p className="mb-3 font-semibold text-destructive">
+          Unable to load advising students.
+        </p>
+        {onRetry && (
+          <Button onClick={onRetry} size="sm">
+            Try again
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  const total = meta?.total ?? students.length;
+  const page = meta?.page ?? 1;
+  const totalPages = Math.max(1, meta?.totalPages ?? 1);
+
+  const visibleIds = students.map((student) => student.id);
+  const allSelected =
+    visibleIds.length > 0 &&
+    visibleIds.every((id) => selectedIds.includes(id));
+
+  function toggleStudent(id) {
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id]
+    );
+  }
+
+  function toggleAll() {
+    setSelectedIds((current) =>
+      allSelected
+        ? current.filter((id) => !visibleIds.includes(id))
+        : [...new Set([...current, ...visibleIds])]
+    );
+  }
+
+  return (
+    <section
+      className="guc-reference-students-table"
+      aria-label="Advising student results"
+    >
+      <div className="guc-reference-table-scroll">
+        <table>
+          <caption className="sr-only">
+            Advising students directory
+          </caption>
+
+          <thead>
+            <tr>
+              <th className="guc-reference-checkbox-col">
+                <input
+                  type="checkbox"
+                  aria-label="Select all students on this page"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                />
+              </th>
+              <th>Student Number </th>
+              <th>Student Name </th>
+              <th>Major </th>
+              <th>Semester </th>
+              <th>GPA </th>
+              <th>Academic Standing </th>
+              <th>Workflow Status </th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {students.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="guc-reference-empty">
+                  No students match your search and filters.
+                </td>
+              </tr>
+            ) : (
+              students.map((student) => (
+                <tr key={student.id}>
+                  <td className="guc-reference-checkbox-col">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${student.fullName}`}
+                      checked={selectedIds.includes(student.id)}
+                      onChange={() => toggleStudent(student.id)}
+                    />
+                  </td>
+
+                  <td className="guc-reference-student-number">
+                    {student.studentNumber || "—"}
+                  </td>
+
+                  <td className="guc-reference-student-name">
+                    {student.fullName || "—"}
+                  </td>
+
+                  <td>{student.major || "—"}</td>
+
+                  <td>{student.currentSemester ?? "—"}</td>
+
+                  <td>
+                    {student.gpa != null
+                      ? Number(student.gpa).toFixed(2)
+                      : "—"}
+                  </td>
+
+                  <td>
+                    <AcademicStandingBadge
+                      standing={student.academicStanding}
+                    />
+                  </td>
+
+                  <td>
+                    <WorkflowBadge
+                      status={student.workflowStatus}
+                    />
+                  </td>
+
+                  <td>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="guc-reference-view-button"
+                      disabled={!onSelectStudent}
+                      onClick={() => onSelectStudent(student.id)}
+                    >
+                      <Eye size={15} />
+                      View
+                    </Button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="guc-reference-table-footer">
+        <span>
+          Showing {students.length} of {total} students
+        </span>
+
+        <div className="guc-reference-pagination">
+          <button
+            type="button"
+            aria-label="Previous page"
+            disabled={page <= 1 || !onPageChange}
+            onClick={() => onPageChange(page - 1)}
+          >
+            <ChevronLeft size={17} />
+          </button>
+
+          {Array.from(
+            { length: totalPages },
+            (_, index) => index + 1
+          ).map((number) => (
+            <button
+              key={number}
+              type="button"
+              className={
+                number === page
+                  ? "guc-reference-page--active"
+                  : ""
+              }
+              aria-current={
+                number === page ? "page" : undefined
+              }
+              disabled={!onPageChange}
+              onClick={() => onPageChange(number)}
+            >
+              {number}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            aria-label="Next page"
+            disabled={page >= totalPages || !onPageChange}
+            onClick={() => onPageChange(page + 1)}
+          >
+            <ChevronRight size={17} />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
 }

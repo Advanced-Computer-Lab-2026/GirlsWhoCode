@@ -46,7 +46,7 @@ export function ExtraHoursDetails({ role }) {
   const [saved, setSaved] = useState(null);
   const request = resource.data?.data;
   return <section className="extra-hours space-y-4">
-    <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." back={`/${role}/extra-hours`} action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>{resource.loading ? 'Loading…' : 'Refresh request'}</Button>} />
+    <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={`/${role}/extra-hours`} action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>{resource.loading ? 'Loading…' : 'Refresh request'}</Button>} />
     {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
     {resource.loading ? <p role="status">Loading request…</p> : resource.error ? <p role="alert" className="text-destructive">{resource.error}</p> : <>
       <dl className="eh-metadata">

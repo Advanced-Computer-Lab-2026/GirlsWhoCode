@@ -69,6 +69,33 @@ test('real disposable installment transactions', { skip: process.env.REQ92_RUN_D
     assert.equal((await StudentWallet.findOne({ studentId: actor.studentId }).lean()).balance, 1000);
     assert.equal(await ExtraHoursFinancialRecord.countDocuments({ recordType: 'PAYMENT_ATTEMPT' }), 0);
   });
+  await t.test('payment review holds block confirmation without any financial writes', async () => {
+    await seed();
+    await ExtraHoursRequest.updateOne({ _id: requestId }, { $set: { paymentReviewRequired: true } });
+    const before = await ExtraHoursRequest.findById(requestId).lean();
+    await assert.rejects(service.confirm({ requestId, actor }), { code: 'PAYMENT_REVIEW_REQUIRED' });
+    assert.deepEqual(await ExtraHoursRequest.findById(requestId).lean(), before);
+    assert.equal(await InstallmentDeferredCharge.countDocuments({}), 0);
+    assert.equal(await ExtraHoursFinancialRecord.countDocuments({}), 0);
+    const readiness = await createExtraHoursDeferralEligibilityService({ billing }).get({ requestId, studentId: actor.studentId });
+    assert.equal(readiness.status, 'INELIGIBLE'); assert.equal(readiness.postingVerified, false);
+    assert.ok(readiness.blockingReasons.some(reason => reason.code === 'PAYMENT_REVIEW_REQUIRED'));
+  });
+  await t.test('deferred ledger persists currency and read-back rejects conflicting currency or review holds', async () => {
+    await seed(); await service.confirm({ requestId, actor });
+    const ledger = await ExtraHoursFinancialRecord.findOne({ extraHoursRequestId: requestId }).lean();
+    assert.equal(ledger.currency, 'EGP');
+    const read = () => createExtraHoursDeferralEligibilityService({ billing }).get({ requestId, studentId: actor.studentId });
+    assert.equal((await read()).postingVerified, true);
+    // Deliberately corrupt fictional raw data, bypassing schema validation only
+    // to verify fail-closed read-back. No real/shared record is involved.
+    await ExtraHoursFinancialRecord.collection.updateOne({ _id: ledger._id }, { $set: { currency: 'USD' } });
+    assert.equal((await read()).postingVerified, false);
+    await ExtraHoursFinancialRecord.collection.updateOne({ _id: ledger._id }, { $unset: { currency: '' } });
+    assert.equal((await read()).postingVerified, true, 'Legacy omitted currency remains backed by the exact EGP charge');
+    await ExtraHoursRequest.updateOne({ _id: requestId }, { $set: { paymentReviewRequired: true } });
+    assert.equal((await read()).postingVerified, false);
+  });
   await t.test('next installment selects the earliest eligible owned term record with stable ties', async () => {
     await seed();
     const provision = (reference, dueAt, acceptsExtraHours = true) => billing.provision({

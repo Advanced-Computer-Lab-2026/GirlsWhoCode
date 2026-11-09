@@ -30,6 +30,9 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
     if (websiteOrigin && websiteOrigin !== 'http://localhost:5173') throw new Error('Expected local website origin.');
     const origin = websiteOrigin || `http://127.0.0.1:${vite.httpServer.address().port}`;
     browser = spawn(process.env.REQ92_DEMO_BROWSER_PATH, ['--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+      // Exact-port website audits target the verified IPv4 test launcher even
+      // when another developer Vite process owns IPv6 localhost on that port.
+      ...(websiteOrigin ? ['--host-resolver-rules=MAP localhost 127.0.0.1'] : []),
       `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-background-networking',
       '--disable-sync', '--disable-component-update', '--disable-default-apps', '--no-proxy-server', 'about:blank'],
     { stdio: 'ignore', windowsHide: true });

@@ -25,6 +25,7 @@ export function deferralStore(session, { requests = ExtraHoursRequest, records =
       const result = await requests.updateOne({ _id: request._id, studentId: request.studentId, updatedAt: request.updatedAt,
         requestStatus: 'SUBMITTED', coordinatorDecision: 'APPROVED', approvedTotalCost: request.approvedTotalCost,
         paymentChoice: 'PAY_LATER', paymentChoiceConfirmedAt: request.paymentChoiceConfirmedAt,
+        paymentReviewRequired: { $ne: true },
         settlementStatus: 'PAYMENT_PENDING', settlementOption: null,
       }, { $set: { settlementStatus: 'DEFERRED_TO_NEXT_INSTALLMENT', settlementOption: 'NEXT_UNIVERSITY_INSTALLMENT' },
         $push: { statusHistory: { eventType: 'SETTLEMENT_STATUS', value: 'DEFERRED_TO_NEXT_INSTALLMENT',
@@ -61,6 +62,7 @@ export function createExtraHoursDeferralService({ billing = null, runTransaction
       return runTransaction(async store => {
         const request = await store.request(requestId, actor.studentId);
         if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Extra-hours request unavailable.');
+        if (request.paymentReviewRequired === true) fail(409, 'PAYMENT_REVIEW_REQUIRED', 'Payment requires reconciliation before deferral.');
         if (request.requestStatus !== 'SUBMITTED' || request.coordinatorDecision !== 'APPROVED') fail(409, 'REQUEST_NOT_APPROVED', 'An active approved request is required.');
         if (request.paymentChoice !== 'PAY_LATER' || !validDate(request.paymentChoiceConfirmedAt)) fail(409, 'PAY_LATER_REQUIRED', 'Confirmed Pay Later is required.');
         const amount = piasters(request.approvedTotalCost);
@@ -87,7 +89,7 @@ export function createExtraHoursDeferralService({ billing = null, runTransaction
         }
         await store.record({ studentId: actor.studentId, extraHoursRequestId: request._id,
           recordType: 'DEFERRED_CHARGE', status: 'SUCCEEDED', settlementOption: 'NEXT_UNIVERSITY_INSTALLMENT',
-          amount: amount / 100, deferredChargeReference: posting.reference, installmentReference: installment.reference,
+          amount: amount / 100, currency: 'EGP', deferredChargeReference: posting.reference, installmentReference: installment.reference,
           installmentDueDate: installment.dueAt, occurredAt: at, createdAt: at });
         return { requestId: String(request._id), settlementStatus: 'DEFERRED_TO_NEXT_INSTALLMENT', amountPiasters: amount,
           currency: 'EGP', installmentReference: installment.reference, installmentDueAt: installment.dueAt.toISOString(),

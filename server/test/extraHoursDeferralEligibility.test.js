@@ -124,10 +124,10 @@ test('valid approved confirmed PAY_LATER remains BLOCKED by missing real billing
   assert.equal(result.body.data.installmentDueDate, null);
   assert.deepEqual(codes(result.body.data), expectedContracts);
   assert.deepEqual(app.lookups, [{ _id: requestId, studentId }]);
-  assert.equal(app.projections[0], '_id academicTermId requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption');
+  assert.equal(app.projections[0], '_id academicTermId requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption paymentReviewRequired');
   assert.deepEqual(app.financialLookups, [{ studentId, extraHoursRequestId: requestId,
     recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'] }, status: { $in: ['PENDING', 'SUCCEEDED'] } }]);
-  assert.deepEqual(app.financialProjections, ['_id recordType status amount settlementOption installmentReference installmentDueDate deferredChargeReference']);
+  assert.deepEqual(app.financialProjections, ['_id recordType status amount currency settlementOption installmentReference installmentDueDate deferredChargeReference']);
   assert.doesNotMatch(JSON.stringify(result.body), /private|responseNote|requestedByUserId|statusHistory|requestedCourses|studentId/);
 });
 
@@ -231,6 +231,12 @@ test('invalid sub-piaster approved amount cannot be used for deferral', () => {
   assert.equal(result.approvedAmountPiasters, null);
   assert.equal(result.readyForConfirmation, false);
   assert.ok(codes(result).includes('INVALID_APPROVED_AMOUNT'));
+});
+
+test('payment review hold makes Pay Later ineligible with an actionable reason', () => {
+  const result = evaluateExtraHoursDeferralEligibility(fixture({ paymentReviewRequired: true }));
+  assert.equal(result.status, 'INELIGIBLE'); assert.equal(result.readyForConfirmation, false);
+  assert.ok(codes(result).includes('PAYMENT_REVIEW_REQUIRED'));
 });
 
 test('service refuses absent identity or invalid IDs before queries', async () => {

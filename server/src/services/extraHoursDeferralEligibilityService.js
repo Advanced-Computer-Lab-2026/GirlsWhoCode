@@ -19,14 +19,14 @@ export function createExtraHoursDeferralEligibilityService({ requests = ExtraHou
         fail(403, 'FORBIDDEN', 'An authenticated student identity is required.');
       }
       const request = await requests.findOne({ _id: requestId, studentId })
-        .select('_id academicTermId requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption')
+        .select('_id academicTermId requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption paymentReviewRequired')
         .lean();
       if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Extra-hours request unavailable.');
       const existing = await financialRecords.findOne({
         studentId, extraHoursRequestId: requestId,
         recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'] },
         status: { $in: ['PENDING', 'SUCCEEDED'] },
-      }).select('_id recordType status amount settlementOption installmentReference installmentDueDate deferredChargeReference').lean();
+      }).select('_id recordType status amount currency settlementOption installmentReference installmentDueDate deferredChargeReference').lean();
       const data = {
         requestId: String(request._id),
         ...evaluateExtraHoursDeferralEligibility(request, { hasConflictingSettlement: existing != null }),
@@ -43,6 +43,7 @@ export function createExtraHoursDeferralEligibilityService({ requests = ExtraHou
         }
       }
       if (request.requestStatus === 'SUBMITTED' && request.coordinatorDecision === 'APPROVED'
+          && request.paymentReviewRequired !== true
           && request.paymentChoice === 'PAY_LATER' && request.paymentChoiceConfirmedAt instanceof Date
           && Number.isFinite(request.paymentChoiceConfirmedAt.getTime())
           && request.settlementStatus === 'DEFERRED_TO_NEXT_INSTALLMENT' && request.settlementOption === 'NEXT_UNIVERSITY_INSTALLMENT'
@@ -51,6 +52,9 @@ export function createExtraHoursDeferralEligibilityService({ requests = ExtraHou
         const operations = await financialRecords.countDocuments({ studentId, extraHoursRequestId: requestId,
           recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE', 'REFUND', 'DEFERRED_CHARGE_CANCELLATION'] }, status: { $in: ['PENDING', 'SUCCEEDED'] } });
         if (operations === 1 && charge && charge.reference === existing.deferredChargeReference
+            // Legacy Req92 ledgers omitted currency; the linked charge remains
+            // authoritative. Explicitly conflicting currencies are never verified.
+            && (existing.currency == null || existing.currency === 'EGP')
             && charge.installmentReference === existing.installmentReference && existing.settlementOption === 'NEXT_UNIVERSITY_INSTALLMENT'
             && charge.currency === 'EGP' && charge.outstanding && charge.amountPiasters === data.approvedAmountPiasters
             && Number.isFinite(existing.amount) && existing.amount > 0

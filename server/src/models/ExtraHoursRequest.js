@@ -199,6 +199,18 @@ const extraHoursRequestSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Payment timing (Req 90) is independent of the eventual payment method.
+    paymentChoice: {
+      type: String,
+      enum: ["PAY_NOW", "PAY_LATER"],
+      default: null,
+    },
+
+    paymentChoiceConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+
     settlementOption: {
       type: String,
       enum: SETTLEMENT_OPTIONS,

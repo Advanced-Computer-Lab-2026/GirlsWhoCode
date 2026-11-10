@@ -1,0 +1,236 @@
+/* Option 2: one scoped design shared by all advisor management workflows. */
+.advisor-management-v2 {
+  --advisor-line: var(--acl-line, #dfe7ef);
+  --advisor-ink: var(--acl-ink, #233951);
+  --advisor-muted: var(--acl-ink-secondary, #526a81);
+  --advisor-surface: var(--acl-surface, #fff);
+  --advisor-soft: var(--workflow-not-started-bg, #e8eff7);
+  --advisor-accent: var(--acl-orange, #f4771b);
+  --advisor-action: color-mix(in srgb, var(--advisor-accent) 75%, black);
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  color: var(--advisor-ink);
+}
+.guc-app-layout .advisor-management-v2.advisor-management-page > .guc-reference-advisor-header {
+  display: block;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 0 4px 20px;
+  border: 0;
+  border-left: 4px solid var(--advisor-accent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.guc-app-layout .advisor-management-v2 > .guc-reference-advisor-header::before,
+.guc-app-layout .advisor-management-v2 > .guc-reference-advisor-header::after { display: none; }
+.guc-app-layout .advisor-management-v2 .guc-reference-advisor-copy { width: 100%; max-width: none; padding: 0; }
+.guc-app-layout .advisor-management-v2 .guc-reference-advisor-copy h1 {
+  color: var(--advisor-ink);
+  font-size: clamp(26px, 2.3vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.guc-app-layout .advisor-management-v2 .guc-reference-advisor-eyebrow { margin-bottom: 8px; font-size: 11px; letter-spacing: .12em; color: var(--advisor-muted); }
+.guc-app-layout .advisor-management-v2 .guc-reference-advisor-description { margin-top: 10px; font-size: 14px; color: var(--advisor-muted); }
+.advisor-management-v2 .advisor-management-split {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 20px;
+  min-width: 0;
+}
+.advisor-management-v2 .advisor-management-navigation,
+.advisor-management-v2 .advisor-management-content {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--advisor-line);
+  border-radius: 16px;
+  box-shadow: 0 2px 4px rgb(35 57 81 / 3%), 0 12px 30px rgb(35 57 81 / 5%);
+}
+.advisor-management-v2 .advisor-management-navigation {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--advisor-surface);
+  overflow: visible;
+}
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--advisor-line);
+  border-left: 3px solid var(--advisor-line);
+  border-radius: 10px;
+  background: var(--acl-surface-muted, #f7f9fc);
+  color: var(--advisor-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  white-space: normal;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+.advisor-management-v2 .advisor-management-nav-label { flex: 1; min-width: 0; }
+.advisor-management-v2 .advisor-management-nav-chevron { color: var(--advisor-ink); }
+.advisor-management-v2 .advisor-management-nav-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--advisor-soft);
+  color: var(--advisor-ink);
+}
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab svg { flex-shrink: 0; }
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab:hover {
+  border-color: var(--acl-navy, #2c435c);
+  background: var(--advisor-soft);
+  color: var(--advisor-ink);
+  box-shadow: 0 3px 9px rgb(35 57 81 / 7%);
+}
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab:focus-visible {
+  outline: 2px solid var(--advisor-accent);
+  outline-offset: 3px;
+}
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab--active {
+  border-color: color-mix(in srgb, var(--advisor-accent) 65%, white);
+  border-left-color: var(--advisor-accent);
+  background: color-mix(in srgb, var(--advisor-accent) 22%, white);
+  color: var(--advisor-ink);
+  font-weight: 700;
+}
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab--active .advisor-management-nav-icon {
+  background: color-mix(in srgb, var(--advisor-accent) 10%, white);
+  color: var(--advisor-action);
+}
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab--active:hover {
+  border-color: var(--advisor-accent);
+  background: color-mix(in srgb, var(--advisor-accent) 28%, white);
+}
+.guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab::after { display: none; }
+.advisor-management-v2 .advisor-management-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 20px 24px;
+  background: var(--advisor-surface);
+}
+.advisor-management-v2 .advisor-lookup-workspace { display: grid; gap: 16px; min-width: 0; }
+.advisor-management-v2 .advisor-lookup-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.advisor-management-v2 .advisor-lookup-toolbar > label { grid-column: 1 / -1; }
+.advisor-management-v2 form label { color: var(--advisor-ink); font-size: 14px; font-weight: 600; }
+.advisor-management-v2 .advisor-lookup-input {
+  min-width: 0;
+  min-height: 46px;
+  border-color: var(--advisor-line);
+  border-radius: 10px;
+  background: var(--acl-surface-muted, #f7f9fc);
+}
+.advisor-management-v2 .advisor-lookup-input input { height: 44px; color: var(--advisor-ink); }
+.advisor-management-v2 .advisor-lookup-input input::placeholder { color: var(--acl-ink-muted, #6f8193); }
+.advisor-management-v2 .advisor-lookup-input:focus-within { outline: 2px solid var(--advisor-accent); outline-offset: 2px; }
+.advisor-management-v2 .advisor-primary-button {
+  min-height: 46px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  background: var(--advisor-action);
+  color: var(--color-on-dark, #fff);
+  font-size: 13px;
+}
+.advisor-management-v2 .advisor-remove-button { background: var(--color-logout, #e53935); }
+.advisor-management-v2 .advisor-secondary-button {
+  border: 1px solid var(--advisor-line);
+  background: var(--advisor-surface);
+  color: var(--advisor-ink);
+}
+.advisor-management-v2 .advisor-secondary-button:hover:not(:disabled) { background: var(--acl-surface-muted, #f7f9fc); filter: none; }
+.advisor-management-v2 .advisor-management-empty {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--advisor-line);
+  color: var(--advisor-muted);
+  text-align: left;
+}
+.advisor-management-v2 .advisor-management-empty > svg {
+  box-sizing: border-box;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--advisor-soft);
+  color: var(--advisor-ink);
+}
+.advisor-management-v2 .advisor-management-empty p { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.5; }
+.advisor-management-v2 .advisor-assignment-toolbar { gap: 16px; padding: 0; border-radius: 0; background: transparent; }
+.advisor-management-v2 .advisor-assignment-fields { gap: 18px; }
+.advisor-management-v2 .advisor-assignment-actions { gap: 12px; }
+.advisor-management-v2 .advisor-lookup-result { border-color: var(--advisor-line); border-radius: 12px; }
+.advisor-management-v2 .advisor-lookup-result > h2 { padding: 14px 18px; background: var(--advisor-soft); color: var(--advisor-ink); font-size: 16px; }
+.advisor-management-v2 .advisor-lookup-details { gap: 18px; padding: 20px; }
+.advisor-management-v2 .advisor-lookup-details > div { grid-template-columns: minmax(120px, .6fr) minmax(0, 1fr); gap: 16px; }
+.advisor-management-v2 .advisor-lookup-details dt { color: var(--advisor-muted); font-size: 13px; font-weight: 500; }
+.advisor-management-v2 .advisor-lookup-details dd { color: var(--advisor-ink); font-size: 14px; font-weight: 600; }
+.advisor-management-v2 .advisor-membership-badge { background: var(--advisor-soft); color: var(--advisor-ink); }
+.advisor-management-v2 .advisor-lookup-footer { flex-wrap: wrap; padding: 16px 18px; background: var(--acl-surface-muted, #f7f9fc); }
+.advisor-management-v2 .advisor-lookup-message { padding: 14px 18px; font-size: 14px; overflow-wrap: anywhere; }
+.advisor-management-v2 .advisor-lookup-message--success { background: var(--advisor-soft); border-color: var(--advisor-line); color: var(--advisor-ink); }
+.advisor-management-v2 .advisor-management-loading { border-top: 1px solid var(--advisor-line); padding-top: 16px; }
+.advisor-management-v2 .advisor-management-loading-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 20px; }
+.advisor-management-v2 .advisor-management-loading-field { display: grid; gap: 10px; min-width: 0; }
+.advisor-management-v2 .advisor-management-skeleton { display: block; max-width: 100%; border-radius: 6px; background: var(--advisor-line); animation: advisor-management-pulse 1.5s ease-in-out infinite; }
+.advisor-management-v2 .advisor-management-skeleton-label { width: 105px; height: 18px; }
+.advisor-management-v2 .advisor-management-skeleton-value { width: 80%; height: 24px; }
+.advisor-management-v2 .advisor-management-skeleton-input { width: 100%; height: 46px; border-radius: 10px; }
+.advisor-management-v2 .advisor-management-loading-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+.advisor-management-v2 .advisor-management-skeleton-button { width: 150px; height: 46px; border-radius: 10px; }
+.advisor-management-v2 a:focus-visible,
+.advisor-management-v2 button:focus-visible { outline: 2px solid var(--advisor-accent); outline-offset: 3px; }
+@keyframes advisor-management-pulse { 50% { opacity: .45; } }
+@media (max-width: 1100px) {
+  .advisor-management-v2 .advisor-management-split { grid-template-columns: 230px minmax(0, 1fr); gap: 16px; }
+  .advisor-management-v2 .advisor-lookup-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .advisor-management-v2 .advisor-lookup-toolbar > button { justify-self: end; }
+  .advisor-management-v2 .advisor-assignment-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .advisor-management-v2 .advisor-management-split { grid-template-columns: minmax(0, 1fr); }
+  .advisor-management-v2 .advisor-management-navigation { gap: 4px; padding: 10px; }
+  .guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab { min-height: 44px; padding: 10px 12px; }
+  .advisor-management-v2 .advisor-management-content { padding: 18px; }
+  .advisor-management-v2 .advisor-lookup-toolbar > button { justify-self: stretch; }
+  .advisor-management-v2 .advisor-lookup-details > div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .advisor-management-v2 .advisor-lookup-footer { align-items: stretch; }
+  .advisor-management-v2 .advisor-lookup-footer > button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .advisor-management-v2 .advisor-management-skeleton { animation: none; }
+  .guc-app-layout .advisor-management-v2 .advisor-management-navigation .guc-directory-tab { transition: none; }
+}

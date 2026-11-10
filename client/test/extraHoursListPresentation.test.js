@@ -30,19 +30,22 @@ async function setup(t) {
 
 test('Extra Hours combined filters and search preserve one another, reset pagination and clear all criteria', async t => {
   const app = await setup(t);
-  t.mock.method(globalThis, 'FormData', function (form) { return { get: name => form[name] }; });
-  app.find(app.render(), node => node.type === 'form').props.onSubmit({ preventDefault() {}, currentTarget: { studentNumber: ' 64-20000 ' } });
+  const controls = () => app.find(app.render(), node => node.type?.name === 'ExtraHoursListControls');
+  controls().props.dispatch({ type: 'searchEdited', value: ' 64-20000 ' });
   assert.equal(app.runtime.search.get('studentNumber'), '64-20000');
   assert.equal(app.runtime.search.get('advisorId'), 'advisor-1');
   assert.equal(app.runtime.search.get('decision'), 'approved');
   assert.equal(app.runtime.search.has('page'), false);
-  // Filter is a component boundary; exercise its actual select callback.
-  const filter = app.find(app.render(), node => node.props?.name === 'settlementStatus');
-  const select = filter.type(filter.props).props.children.find(child => child?.type === 'select');
-  select.props.onChange({ target: { value: 'refunded' } });
+  // Exercise the real page adapter used by the shared popup's Apply action.
+  controls().props.dispatch({ type: 'filtersApplied', filters: {
+    advisorId: 'advisor-1', decision: 'approved',
+    settlementOption: '', settlementStatus: 'refunded',
+  } });
   assert.equal(app.runtime.search.get('settlementStatus'), 'refunded');
   assert.equal(app.runtime.search.get('studentNumber'), '64-20000');
-  app.find(app.render(), node => node.props?.children === 'Clear Filters').props.onClick();
+  assert.equal(app.runtime.search.get('advisorId'), 'advisor-1');
+  assert.equal(app.runtime.search.has('scope'), false);
+  controls().props.dispatch({ type: 'criteriaCleared' });
   assert.equal(app.runtime.search.toString(), '');
 });
 
@@ -54,6 +57,11 @@ test('list actions share stable styling and role navigation; historical statuses
     assert.match(html, new RegExp(`href="/${role}/extra-hours/request-1"`));
     assert.match(html, /Coordinator decision/);
     assert.match(html, /Request status/);
+    assert.match(html, /Student ID/);
+    assert.match(html, /Total \(EGP\)/);
+    assert.match(html, /Settlement option/);
+    assert.match(html, /800\.00/);
+    assert.doesNotMatch(html, /Hours \/ total|Decision \/ request|eh-lifecycle/);
     assert.match(html, /Cancelled/);
     assert.match(html, /Refunded/);
   }

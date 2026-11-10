@@ -1,3 +1,4 @@
+import { AdvisorManagementEmptyState, AdvisorManagementResultSkeleton } from "./AdvisorManagementStates.jsx";
 import { useId, useState } from "react";
 import {
   Mail,
@@ -141,19 +142,13 @@ export function RemoveAdvisorForm() {
       </form>
 
       {!advisor && !error && !loading && (
-        <p className="advisor-lookup-hint">
-          Enter the advisor’s official GUC email
-          to remove their committee membership.
-        </p>
+        <AdvisorManagementEmptyState>
+          Enter the advisor’s official GUC email to remove their committee membership.
+        </AdvisorManagementEmptyState>
       )}
 
       {loading && (
-        <p
-          role="status"
-          className="advisor-lookup-hint"
-        >
-          Removing advisor membership...
-        </p>
+        <AdvisorManagementResultSkeleton message="Removing advisor membership..." />
       )}
 
       {error && (

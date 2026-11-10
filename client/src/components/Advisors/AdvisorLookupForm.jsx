@@ -1,3 +1,4 @@
+import { AdvisorManagementEmptyState, AdvisorManagementResultSkeleton } from "./AdvisorManagementStates.jsx";
 import { useId, useState } from "react";
 import {
   Search,
@@ -200,19 +201,13 @@ export function AdvisorLookupForm() {
       </form>
 
       {loading && (
-        <p
-          role="status"
-          className="advisor-lookup-hint"
-        >
-          Searching for advisor...
-        </p>
+        <AdvisorManagementResultSkeleton message="Searching for advisor..." />
       )}
 
       {!advisor && !error && !loading && (
-        <p className="advisor-lookup-hint">
-          Search for an advisor using their official
-          GUC email.
-        </p>
+        <AdvisorManagementEmptyState>
+          Search for an advisor using their official GUC email.
+        </AdvisorManagementEmptyState>
       )}
 
       {error && (

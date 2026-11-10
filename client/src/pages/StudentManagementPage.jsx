@@ -1,6 +1,10 @@
+import "../styles/advising-attention.css";
+import "../styles/advising-workspace.css";
+
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -15,7 +19,7 @@ import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPa
 import { getStudent } from "../api/students.js";
 import { StudentDirectoryControls } from "../features/student-management/StudentDirectoryControls.jsx";
 import { StudentDirectoryTable } from "../features/student-management/StudentDirectoryTable.jsx";
-import { StudentDetails } from "../features/student-management/StudentDetails.jsx";
+import { StudentDetails, StudentDetailsSkeleton } from "../features/student-management/StudentDetails.jsx";
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
 
 export default function StudentManagementPage() {
@@ -33,8 +37,9 @@ export default function StudentManagementPage() {
   } = useStudentDirectory();
 
   const location = useLocation();
+  const detailsRequest = useRef(null);
 
-  const [searchParams, setSearchParams] =
+  const [searchParams] =
     useSearchParams();
 
   const [selectedStudent, setSelectedStudent] =
@@ -60,21 +65,28 @@ export default function StudentManagementPage() {
     async (studentId, { signal } = {}) => {
       if (signal?.aborted) return;
 
+      detailsRequest.current?.abort();
+      const request = new AbortController();
+      detailsRequest.current = request;
+      const requestSignal = signal
+        ? AbortSignal.any([signal, request.signal])
+        : request.signal;
+
       setDetailsStatus("loading");
       setDetailsError("");
       setSelectedStudent(null);
 
       try {
         const result = await getStudent(studentId, {
-          signal,
+          signal: requestSignal,
         });
 
-        if (signal?.aborted) return;
+        if (requestSignal.aborted) return;
 
         setSelectedStudent(result.data);
         setDetailsStatus("success");
       } catch (requestError) {
-        if (signal?.aborted) return;
+        if (requestSignal.aborted) return;
 
         setSelectedStudent(null);
         setDetailsError(
@@ -104,8 +116,11 @@ export default function StudentManagementPage() {
       setDetailsError("");
     });
 
-    return () => controller.abort();
-  }, [profileStudentId, handleViewStudent]);
+    return () => {
+      controller.abort();
+      detailsRequest.current?.abort();
+    };
+  }, [profileStudentId, handleViewStudent, location.key]);
 
   function handleAccountStatusUpdated(updatedUser) {
     setSelectedStudent((currentStudent) => {
@@ -120,22 +135,8 @@ export default function StudentManagementPage() {
     });
   }
 
-  function handleBack() {
-    if (profileStudentId) {
-      const nextParams = new URLSearchParams(
-        searchParams
-      );
-
-      nextParams.delete("studentId");
-
-      setSearchParams(nextParams, {
-        replace: true,
-      });
-    }
-
-    setSelectedStudent(null);
-    setDetailsStatus("idle");
-    setDetailsError("");
+  if (detailsStatus === "loading") {
+    return <StudentDetailsSkeleton />;
   }
 
   if (selectedStudent) {
@@ -146,7 +147,6 @@ export default function StudentManagementPage() {
       <div className="space-y-6">
         <StudentDetails
           student={selectedStudent}
-          onBack={handleBack}
           onAccountStatusUpdated={
             handleAccountStatusUpdated
           }
@@ -193,7 +193,7 @@ export default function StudentManagementPage() {
   }
 
   return (
-    <main className="advisor-directory-page guc-redesigned-directory student-management-directory space-y-6">
+    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory">
       <AdvisorPageHeader
         eyebrow={
           isCoordinatorView
@@ -251,15 +251,6 @@ export default function StudentManagementPage() {
         </div>
       )}
 
-      {detailsStatus === "loading" && (
-        <div
-          role="status"
-          className="rounded-lg border border-border p-6 text-muted-foreground"
-        >
-          Loading student details...
-        </div>
-      )}
-
       {detailsStatus === "error" && (
         <div
           role="alert"
@@ -276,7 +267,7 @@ export default function StudentManagementPage() {
       )}
 
       {status === "success" && (
-        <section className="guc-directory-results">
+        <section className="guc-directory-results acl-directory-sheet">
           <StudentDirectoryTable
             students={students}
             onViewStudent={handleViewStudent}

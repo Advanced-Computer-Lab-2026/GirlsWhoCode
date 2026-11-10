@@ -101,19 +101,29 @@ export default function DirectoryFilters({
     }));
   }
 
-  function handleApplyFilters() {
-    const { advisorView, ...otherFilters } = draftFilters;
+ 
+function handleApplyFilters() {
+  // Apply all filters together.
+  // Only the Advisor Directory uses advisorView.
+  const { advisorView, ...otherFilters } = draftFilters;
 
-    dispatch({
-      type: "filtersApplied",
-      filters: {
+  const filters = filterFields.some(
+    ([name]) => name === "advisorView"
+  )
+    ? {
         ...otherFilters,
         ...fromAdvisorView(advisorView),
-      },
-    });
+      }
+    : otherFilters;
 
-    setOpen(false);
-  }
+  dispatch({
+    type: "filtersApplied",
+    filters,
+  });
+
+  setOpen(false);
+}
+
 
   function handleClearFilters() {
     setDraftFilters(

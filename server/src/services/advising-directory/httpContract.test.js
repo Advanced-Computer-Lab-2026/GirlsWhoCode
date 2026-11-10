@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advisingReadDenial } from '../../middleware/requireAdvisingReader.js';
-import { directoryQuery, directoryDetailsSchema } from '../../validation/advisingDirectorySchemas.js';
+import { directoryQuery, directoryDetailsSchema, advisorAttentionSchema } from '../../validation/advisingDirectorySchemas.js';
 import { directoryStudent } from './response.js';
 
 test('active Coordinators and Advisors with active membership may read the directory', () => {
@@ -20,6 +20,10 @@ test('strict directory validation rejects malformed, unsupported and duplicate f
     assert.deepEqual(directoryQuery.parse({}), { page: 1, pageSize: 20 });
     assert.equal(directoryQuery.parse({ search: '  01-01234  ' }).search, '01-01234');
     for (const query of [{ page: '0' }, { page: '1.5' }, { pageSize: '101' }, { advisorId: 'bad' }, { search: ['a', 'b'] }, { role: 'ADVISOR' }, { pendingRequestType: 'invalid_type' }, { scheduleStatus: 'DRAFT' }, { advisingReason: 'PROBATION' }]) assert.equal(directoryQuery.safeParse(query).success, false);
+    assert.equal(directoryQuery.parse({ sort: 'name-desc' }).sort, 'name-desc');
+    assert.equal(directoryQuery.safeParse({ sort: 'wrong' }).success, false);
+    assert.deepEqual(advisorAttentionSchema.parse({ body: {}, params: {}, query: {} }).query, { page: 1 });
+    assert.equal(advisorAttentionSchema.safeParse({ body: {}, params: {}, query: { advisorId: 'bad' } }).success, false);
     assert.equal(directoryQuery.parse({ scheduleStatus: 'draft', advisingReason: 'probation', pendingRequestType: 'slot_change' }).pendingRequestType, 'slot_change');
     assert.equal(directoryDetailsSchema.safeParse({ body: {}, query: {}, params: { studentId: '01-01234' } }).success, false);
 });

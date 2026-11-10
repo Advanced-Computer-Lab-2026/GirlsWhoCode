@@ -11,6 +11,7 @@ import {
   directoryListSchema,
   directoryDetailsSchema,
   directoryOptionsSchema,
+  advisorAttentionSchema,
   academicHistorySchema,
   transcriptSchema,
 } from "../validation/advisingDirectorySchemas.js";
@@ -19,6 +20,7 @@ import {
   listAdvisingStudents,
   getAdvisingStudent,
   getDirectoryOptions,
+  getAdvisorAttention,
   getAcademicHistory,
   getTranscript,
 } from "../controllers/advisingDirectoryController.js";
@@ -59,6 +61,15 @@ router.get(
   requireAdvisingReader,
   validateRequest(directoryOptionsSchema),
   getDirectoryOptions,
+  getAdvisorAttention,
+);
+
+// The advisor's own actionable students. Must precede /:studentId.
+router.get(
+  '/attention',
+  requireAdvisingReader,
+  validateRequest(advisorAttentionSchema),
+  getAdvisorAttention,
 );
 
 // Exit Exam and Graduation Plan routes (Must come before /:studentId to avoid shadowing)

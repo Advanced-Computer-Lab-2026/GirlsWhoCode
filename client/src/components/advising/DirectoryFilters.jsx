@@ -5,9 +5,10 @@ import {
 } from "lucide-react";
 
 import { toSentenceCase } from "../../features/advising-directory/presentation.js";
+import { toAdvisorView, fromAdvisorView } from "../../features/advising-directory/advisorView.js";
 
 const defaultFilterFields = [
-  ["advisorId", "Advisor", "All Advisors"],
+  ["advisorView", "Advisor", "All advising students"],
   ["major", "Major", "All Majors"],
   ["advisingReason", "Advising Reason", "All Reasons"],
   ["workflowStatus", "Schedule Status", "All Statuses"],
@@ -21,7 +22,7 @@ function getFilterValues(
   return Object.fromEntries(
     filterFields.map(([name]) => [
       name,
-      criteria[name] ?? "",
+      name === "advisorView" ? toAdvisorView(criteria) : (criteria[name] ?? ""),
     ])
   );
 }
@@ -33,6 +34,10 @@ export default function DirectoryFilters({
   id,
   fields = defaultFilterFields,
   disabled = false,
+  onOpen,
+  loading = false,
+  error = false,
+  onRetry,
 }) {
   const filterFields = fields;
   const generatedId = useId();
@@ -46,6 +51,7 @@ export default function DirectoryFilters({
 
   function handleToggle() {
     if (!open) {
+      onOpen?.();
       setDraftFilters(
         getFilterValues(state.criteria, filterFields)
       );
@@ -62,19 +68,13 @@ export default function DirectoryFilters({
   }
 
   function handleApplyFilters() {
-    filterFields.forEach(([name]) => {
-      const nextValue = draftFilters[name] ?? "";
-      const currentValue = state.criteria[name] ?? "";
-
-      if (nextValue !== currentValue) {
-        dispatch({
-          type: "filterChanged",
-          name,
-          value: nextValue,
-        });
-      }
+    // Commit all five fields together, with one reducer action and URL update.
+    // Sequential dispatches lose changes because the page state comes from the URL.
+    const { advisorView, ...otherFilters } = draftFilters;
+    dispatch({
+      type: "filtersApplied",
+      filters: { ...otherFilters, ...fromAdvisorView(advisorView) },
     });
-
     setOpen(false);
   }
 
@@ -83,9 +83,7 @@ export default function DirectoryFilters({
       getFilterValues({}, filterFields)
     );
 
-    dispatch({
-      type: "criteriaCleared",
-    });
+    dispatch({ type: "criteriaCleared" });
 
     setOpen(false);
   }
@@ -100,6 +98,8 @@ export default function DirectoryFilters({
         aria-expanded={open}
         aria-controls={`${filterId}-filters`}
         onClick={handleToggle}
+        onPointerEnter={onOpen}
+        onFocus={onOpen}
       >
         <SlidersHorizontal
           size={19}
@@ -131,21 +131,31 @@ export default function DirectoryFilters({
             aria-hidden="true"
           />
 
+          {loading && <p className="acl-filter-loading" role="status">
+            Loading filter choices…
+          </p>}
+          {error && <p className="acl-filter-error" role="alert">
+            Filter choices are unavailable.{' '}
+            <button type="button" onClick={onRetry}>Retry</button>
+          </p>}
           <div className="guc-directory-filter-fields">
             {filterFields.map(
               ([name, label, defaultLabel]) => {
-                const rawChoices = options[name];
+                const rawChoices = name === "advisorView"
+                  ? (options.advisorId ?? []).map((choice) => ({
+                      value: `advisor:${choice.value}`,
+                      label: choice.label,
+                    }))
+                  : options[name];
 
-                const choices =
-                  name === "advisorId" && rawChoices
-                    ? [...rawChoices].sort((a, b) =>
-                        a.label.localeCompare(
-                          b.label,
-                          undefined,
-                          { numeric: true }
-                        )
-                      )
-                    : rawChoices;
+                const choices = name === "advisorView"
+                  ? [
+                      { value: "mine", label: "My assigned students" },
+                      ...rawChoices.sort((a, b) =>
+                        a.label.localeCompare(b.label, undefined, { numeric: true })
+                      ),
+                    ]
+                  : rawChoices;
 
                 const selected =
                   draftFilters[name] ?? "";
@@ -172,7 +182,7 @@ export default function DirectoryFilters({
                       value={selected}
                       disabled={
                         disabled ||
-                        (!choices && !selected)
+                        (name !== "advisorView" && !choices && !selected)
                       }
                       onChange={(event) =>
                         handleFilterChange(
@@ -197,7 +207,7 @@ export default function DirectoryFilters({
                           key={choice.value}
                           value={choice.value}
                         >
-                          {["advisorId", "major"].includes(
+                          {["advisorView", "major"].includes(
                             name
                           )
                             ? choice.label

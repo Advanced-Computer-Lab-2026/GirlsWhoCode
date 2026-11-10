@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import { useRef, useEffect } from "react";
 import { navigationByRole } from "./navigation.js";
 import LogoutConfirmationDialog from "./LogoutConfirmationDialog.jsx";
 
+// This is the original university logo URL from the untouched ACL repository.
 const GUC_LOGO =
   "https://commons.wikimedia.org/wiki/Special:FilePath/German_University_in_Cairo_Logo.jpg";
 
@@ -41,24 +41,9 @@ function SidebarLink({ item, onNavigate }) {
 
 export default function Sidebar({ role, onLogout }) {
   const [expanded, setExpanded] = useState(false);
-const [mobileOpen, setMobileOpen] = useState(false);
-const sidebarRef = useRef(null);
-const mouseLeftSinceMount = useRef(false);
-
-useEffect(() => {
-  // Always start collapsed.
-  setExpanded(false);
-}, []);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const items = navigationByRole[role] ?? [];
-
-  function openSidebar() {
-    setExpanded(true);
-  }
-
-  function closeSidebar() {
-    setExpanded(false);
-  }
 
   return (
     <>
@@ -82,29 +67,27 @@ useEffect(() => {
       )}
 
       <aside
-  ref={sidebarRef}
-  className={[
-    "guc-shell-sidebar",
-    expanded ? "guc-shell-sidebar--expanded" : "",
-    mobileOpen ? "guc-shell-sidebar--open" : "",
-  ].join(" ")}
-  aria-label="Stakeholder navigation"
-  onMouseEnter={() => {
-    if (mouseLeftSinceMount.current) {
-      setExpanded(true);
-    }
-  }}
-  onMouseLeave={() => {
-    mouseLeftSinceMount.current = true;
-    setExpanded(false);
-  }}
->
+        className={[
+          "guc-shell-sidebar",
+          expanded ? "guc-shell-sidebar--expanded" : "",
+          mobileOpen ? "guc-shell-sidebar--open" : "",
+        ].join(" ")}
+        aria-label="Stakeholder navigation"
+        onMouseEnter={() => setExpanded(true)}
+        onMouseLeave={() => setExpanded(false)}
+        onFocus={() => setExpanded(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setExpanded(false);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setExpanded(false);
+        }}
+      >
         <div className="guc-shell-brand">
           <div className="guc-shell-brand-logo">
-            <img
-              src={GUC_LOGO}
-              alt="German University in Cairo"
-            />
+            <img src={GUC_LOGO} alt="German University in Cairo" />
           </div>
 
           <button
@@ -121,16 +104,16 @@ useEffect(() => {
           aria-label="Primary navigation"
           className="guc-shell-navigation"
         >
-         {items.map((item) => (
-  <SidebarLink
-    key={item.to}
-    item={item}
-    onNavigate={() => {
-      setMobileOpen(false);
-      setExpanded(false);
-    }}
-  />
-))}
+          {items.map((item) => (
+            <SidebarLink
+              key={item.to}
+              item={item}
+              onNavigate={() => {
+                setMobileOpen(false);
+                setExpanded(false);
+              }}
+            />
+          ))}
         </nav>
 
         <div className="guc-shell-sidebar-footer">

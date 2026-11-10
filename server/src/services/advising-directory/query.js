@@ -1,12 +1,21 @@
 // Internal query builder, not an HTTP contract. Call only after route authorization
 // and strict request validation have been supplied by the shared foundation.
 const validPendingTypes = ['slot_change', 'extra_hours', 'mandatory_course_removal', 'exit_exam', 'any'];
+export const ADVISOR_ACTION_BLOCKS = Object.freeze([
+    'ADVISOR_DRAFT_REQUIRED',
+    'ADVISOR_REVIEW_REQUIRED',
+    'ADVISOR_CHANGE_REVIEW_REQUIRED',
+]);
+const validSorts = ['student-number', 'name-asc', 'name-desc'];
 
 export function buildDirectoryPipeline(options, { userCollection, requestCollections, castId }) {
     const {
         search = '', advisorId, major, advisingReason, workflowStatus,
-        page = 1, pageSize = 20, pendingRequestType,
+        page = 1, pageSize = 20, pendingRequestType, sort = 'student-number', attentionOnly = false,
     } = options;
+    if (!validSorts.includes(sort)) throw new TypeError('Invalid directory sort.');
+    if (typeof attentionOnly !== 'boolean') throw new TypeError('Invalid attention flag.');
+    if (attentionOnly && !advisorId) throw new TypeError('Advisor ID is required for attention queue.');
     if (pendingRequestType !== undefined) {
         if (typeof pendingRequestType !== 'string' || !validPendingTypes.includes(pendingRequestType)) {
             throw new TypeError('Invalid pendingRequestType.');
@@ -24,6 +33,9 @@ export function buildDirectoryPipeline(options, { userCollection, requestCollect
         throw new TypeError('Search must be text of at most 200 characters.');
     }
     const match = { studentType: 'ADVISING' };
+    // Only actual advisor-owned blocking steps belong in the personal queue.
+    // Student, coordinator, payment and processing steps are excluded.
+    if (attentionOnly) match.blockingStep = { $in: ADVISOR_ACTION_BLOCKS };
     for (const [key, value] of Object.entries({ major, advisingReason, workflowStatus })) {
         if (value !== undefined) {
             if (typeof value !== 'string' || !value.trim()) throw new TypeError(`Invalid ${key}.`);
@@ -117,9 +129,17 @@ export function buildDirectoryPipeline(options, { userCollection, requestCollect
             { 'studentUser.gucEmail': { $regex: literal, $options: 'i' } },
         ] } });
     }
+    const sortStages = attentionOnly
+        ? [{ $sort: { workflowLastUpdatedAt: 1, studentNumber: 1, _id: 1 } }]
+        : sort === 'student-number'
+            ? [{ $sort: { studentNumber: 1, _id: 1 } }]
+            : [
+                { $addFields: { _sortName: { $toLower: { $ifNull: ['$studentUser.fullName', ''] } } } },
+                { $sort: { _sortName: sort === 'name-asc' ? 1 : -1, studentNumber: 1, _id: 1 } },
+            ];
     pipeline.push({ $facet: {
         data: [
-            { $sort: { studentNumber: 1, _id: 1 } },
+            ...sortStages,
             { $skip: (page - 1) * pageSize }, { $limit: pageSize },
             join('assignedAdvisorId', 'advisor'),
             { $unwind: { path: '$advisor', preserveNullAndEmptyArrays: true } },

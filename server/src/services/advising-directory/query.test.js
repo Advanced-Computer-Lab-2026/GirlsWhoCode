@@ -77,3 +77,24 @@ test('both user joins project only allowed fields and preserve absent users', ()
     assert.equal(projection.courseRecords, undefined);
     assert.equal(projection.advisorHistory, undefined);
 });
+
+test('server-side name sort happens BEFORE pagination across the complete directory', () => {
+    const facet = build({ sort: 'name-asc', page: 2, pageSize: 6 }).at(-1).$facet.data;
+    assert.deepEqual(facet[0].$addFields, { _sortName: { $toLower: { $ifNull: ['$studentUser.fullName', ''] } } });
+    assert.deepEqual(facet[1].$sort, { _sortName: 1, studentNumber: 1, _id: 1 });
+    assert.deepEqual(facet[2], { $skip: 6 });
+    assert.deepEqual(build({ sort: 'name-desc' }).at(-1).$facet.data[1].$sort, { _sortName: -1, studentNumber: 1, _id: 1 });
+    assert.throws(() => build({ sort: 'bad' }), /Invalid directory sort/);
+});
+
+test('attention is limited to assigned advisor and explicit advisor-owned blocking steps', () => {
+    const advisorId = '0123456789abcdef01234567';
+    const pipeline = build({ advisorId, attentionOnly: true });
+    assert.equal(pipeline[0].$match.studentType, 'ADVISING');
+    assert.deepEqual(pipeline[0].$match.assignedAdvisorId, { objectId: advisorId });
+    assert.deepEqual(pipeline[0].$match.blockingStep.$in, [
+        'ADVISOR_DRAFT_REQUIRED', 'ADVISOR_REVIEW_REQUIRED', 'ADVISOR_CHANGE_REVIEW_REQUIRED',
+    ]);
+    assert.deepEqual(pipeline.at(-1).$facet.data[0].$sort, { workflowLastUpdatedAt: 1, studentNumber: 1, _id: 1 });
+    assert.throws(() => build({ attentionOnly: true }), /Advisor ID is required/);
+});

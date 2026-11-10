@@ -5,6 +5,9 @@ export async function listAdvisingStudents(criteria, { signal } = {}) {
     const params = Object.fromEntries(Object.entries({ ...rest, scheduleStatus: workflowStatus }).filter(([, value]) => value !== '' && value !== undefined));
     return (await http.get('/advising-students', { params, signal })).data;
 }
+export async function listMyAdvisorAttention(page = 1, { signal } = {}) {
+    return (await http.get('/advising-students/attention', { params: { page }, signal })).data;
+}
 export async function getAdvisingStudent(studentId, { signal } = {}) {
     return (await http.get(`/advising-students/${encodeURIComponent(studentId)}`, { signal })).data;
 }

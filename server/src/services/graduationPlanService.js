@@ -340,8 +340,13 @@ export function validateAssignments({
             const prereqCode = prereq.courseCode;
             const prereqIdStr = String(prereq._id);
 
-            // If already completed in past semesters, prerequisite is fulfilled
-            if (completedCodes.has(prereqCode) || completedCodes.has(prereqIdStr)) {
+            // If already completed in past semesters or covered by an approved exit exam, prerequisite is fulfilled
+            if (
+                completedCodes.has(prereqCode) ||
+                completedCodes.has(prereqIdStr) ||
+                approvedExitExamCourseIds.has(prereqCode) ||
+                approvedExitExamCourseIds.has(prereqIdStr)
+            ) {
                 continue;
             }
 
@@ -543,8 +548,13 @@ export async function saveGraduationPlan({ studentId, advisorUserId, courseAssig
     const approvedExitExams = await ExitExamRequest.find({
         studentId: student._id,
         status: 'APPROVED',
-    }).lean();
-    const approvedExitExamCourseIds = new Set(approvedExitExams.map((e) => String(e.courseId)));
+    }).populate('courseId', 'courseCode').lean();
+    const approvedExitExamCourseIds = new Set(
+        approvedExitExams.flatMap((e) => [
+            String(e.courseId?._id || e.courseId),
+            e.courseId?.courseCode,
+        ]).filter(Boolean)
+    );
 
     const validation = validateAssignments({
         remainingCourses,

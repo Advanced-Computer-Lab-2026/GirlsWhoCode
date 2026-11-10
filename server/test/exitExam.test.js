@@ -248,6 +248,35 @@ describe('Exit Exam Workflow - Unit & Business Logic Tests (Req 108, Req 109)', 
             assert.equal(result.errors.length, 0);
         });
 
+        it('allows course with prerequisite fulfilled via approved exit exam to be finalized in plan', () => {
+            const coursesWithPrereq = [
+                { _id: 'c1', courseCode: 'CSEN501', name: 'DB I', creditHours: 6, offeringSeasons: ['WINTER'], prerequisites: [] },
+                { _id: 'c2', courseCode: 'CSEN604', name: 'DB II', creditHours: 4, offeringSeasons: ['SPRING'], prerequisites: [{ _id: 'c1', courseCode: 'CSEN501' }] },
+            ];
+
+            const terms = new Map([
+                ['t2', { _id: 't2', academicYear: '2026/2027', season: 'SPRING', chronoKey: 20262 }],
+            ]);
+
+            const courseAssignments = [
+                { courseId: 'c1', fulfillmentType: 'APPROVED_EXIT_EXAM' },
+                { courseId: 'c2', fulfillmentType: 'COURSE', targetAcademicTermId: 't2' },
+            ];
+
+            const result = validateAssignments({
+                remainingCourses: coursesWithPrereq,
+                courseAssignments,
+                termsById: terms,
+                allowance: 24,
+                completedCodes: new Set(),
+                approvedExitExamCourseIds: new Set(['c1', 'CSEN501']),
+                isDraft: false,
+            });
+
+            assert.equal(result.isValid, true);
+            assert.equal(result.errors.length, 0);
+        });
+
         it('blocks plan finalization if exit exam for course was rejected or unapproved', () => {
             const courseAssignments = [
                 { courseId: 'c2', fulfillmentType: 'COURSE', targetAcademicTermId: 't1' },

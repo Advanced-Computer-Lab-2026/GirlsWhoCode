@@ -106,16 +106,28 @@ export function GraduationPlanPage() {
         [upcomingTerms]
     );
 
-    const approvedExitExamCourseMap = useMemo(
-        () => new Map(approvedExitExams.map((e) => [String(e.courseId), e])),
-        [approvedExitExams]
-    );
+    const approvedExitExamCourseMap = useMemo(() => {
+        const map = new Map();
+        for (const e of approvedExitExams) {
+            const rawId = e.courseId?._id || e.courseId;
+            const code = e.courseCode || e.courseId?.courseCode;
+            if (rawId) map.set(String(rawId), e);
+            if (code) map.set(String(code), e);
+        }
+        return map;
+    }, [approvedExitExams]);
 
     const exitExamRequests = context?.exitExamRequests || [];
-    const exitExamRequestByCourseId = useMemo(
-        () => new Map(exitExamRequests.map((r) => [String(r.courseId), r])),
-        [exitExamRequests]
-    );
+    const exitExamRequestByCourseId = useMemo(() => {
+        const map = new Map();
+        for (const r of exitExamRequests) {
+            const rawId = r.courseId?._id || r.courseId;
+            const code = r.courseCode || r.courseId?.courseCode;
+            if (rawId) map.set(String(rawId), r);
+            if (code) map.set(String(code), r);
+        }
+        return map;
+    }, [exitExamRequests]);
 
     const [exitExamModalCourse, setExitExamModalCourse] = useState(null);
     const [exitExamReason, setExitExamReason] = useState('');
@@ -143,10 +155,24 @@ export function GraduationPlanPage() {
                 reason: exitExamReason.trim(),
             });
 
-            // Update local context
+            const newReq = res.data || res;
+            const normalizedReq = {
+                ...newReq,
+                courseId: String(newReq.courseId?._id || newReq.courseId || exitExamModalCourse._id),
+                courseCode: newReq.courseCode || newReq.courseId?.courseCode || exitExamModalCourse.courseCode,
+                status: newReq.status || 'PENDING',
+            };
+
             setContext((prev) => ({
                 ...prev,
-                exitExamRequests: [res.data, ...(prev?.exitExamRequests || [])],
+                exitExamRequests: [
+                    normalizedReq,
+                    ...(prev?.exitExamRequests || []).filter(
+                        (existing) =>
+                            String(existing.courseId?._id || existing.courseId) !== String(exitExamModalCourse._id) &&
+                            existing.courseCode !== exitExamModalCourse.courseCode
+                    ),
+                ],
             }));
 
             setFeedback({
@@ -984,9 +1010,9 @@ export function GraduationPlanPage() {
                                                                 <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30 bg-destructive/5 py-0 px-1">
                                                                     Failed Course
                                                                 </Badge>
-                                                                {exitExamRequestByCourseId.has(String(course._id)) ? (
+                                                                {(exitExamRequestByCourseId.has(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.has(course.courseCode))) ? (
                                                                     (() => {
-                                                                        const req = exitExamRequestByCourseId.get(String(course._id));
+                                                                        const req = exitExamRequestByCourseId.get(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.get(course.courseCode));
                                                                         if (req.status === 'APPROVED') {
                                                                             return (
                                                                                 <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] py-0 px-1 gap-1">

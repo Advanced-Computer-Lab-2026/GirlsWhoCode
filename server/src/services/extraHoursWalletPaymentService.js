@@ -25,10 +25,11 @@ export function walletPaymentStore(session, {
   requests = ExtraHoursRequest, wallets = StudentWallet, records = ExtraHoursFinancialRecord, evidence = ExtraHoursPaymentEvidence,
 } = {}) {
   return {
+    session,
     request: (requestId, studentId) => requests.findOne({ _id: requestId, studentId }).session(session).lean(),
-    conflictingRecord: (requestId, studentId) => records.findOne({
-      extraHoursRequestId: requestId, studentId,
-      recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'] },
+    conflictingRecord: requestId => records.findOne({
+      extraHoursRequestId: requestId,
+      recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE', 'REFUND', 'DEFERRED_CHARGE_CANCELLATION'] },
       status: { $in: ['PENDING', 'SUCCEEDED'] },
     }).session(session).lean(),
     wallet: studentId => wallets.findOne({ studentId }).session(session).lean(),
@@ -39,6 +40,7 @@ export function walletPaymentStore(session, {
         paymentChoice: 'PAY_NOW', paymentChoiceConfirmedAt: request.paymentChoiceConfirmedAt,
         approvedTotalCost: request.approvedTotalCost,
         settlementStatus: 'PAYMENT_PENDING', settlementOption: null,
+        paymentReviewRequired: { $ne: true },
       }, {
         $set: { settlementStatus: 'PAID', settlementOption: 'WALLET' },
         $push: { statusHistory: { eventType: 'SETTLEMENT_STATUS', value: 'PAID',
@@ -75,7 +77,7 @@ async function transaction(work) {
 }
 
 export function createExtraHoursWalletPaymentService({ runTransaction = transaction,
-  now = () => new Date(), reference = () => `WALLET-${randomUUID()}` } = {}) {
+  now = () => new Date(), reference = () => `WALLET-${randomUUID()}`, validateContext = null } = {}) {
   return {
     async pay({ requestId, actor }) {
       if (actor?.actor !== 'advising_student' || actor.studentType !== 'ADVISING'
@@ -87,6 +89,7 @@ export function createExtraHoursWalletPaymentService({ runTransaction = transact
       return runTransaction(async store => {
         const request = await store.request(requestId, actor.studentId);
         if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Extra-hours request unavailable.');
+        if (validateContext) await validateContext({ actor, request, session: store.session });
         if (request.paymentReviewRequired === true) fail(409, 'PAYMENT_REVIEW_REQUIRED', 'Payment requires reconciliation; no additional debit is permitted.');
         if (request.requestStatus !== 'SUBMITTED' || request.coordinatorDecision !== 'APPROVED') {
           fail(409, 'REQUEST_NOT_APPROVED', 'An active Coordinator-approved request is required.');

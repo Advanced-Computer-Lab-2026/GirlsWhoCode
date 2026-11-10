@@ -213,12 +213,13 @@ test('production adapter uses ownership/CAS filters and same session for every o
   await store.request(requestId, studentId); await store.conflictingRecord(requestId, studentId); await store.wallet(studentId);
   assert.deepEqual(reads[0][1], { _id: requestId, studentId });
   assert.deepEqual(reads[1][1].status, { $in: ['PENDING', 'SUCCEEDED'] });
+  assert.deepEqual(reads[1][1].recordType, { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE', 'REFUND', 'DEFERRED_CHARGE_CANCELLATION'] });
   await store.settle(request(), studentId, userId, at);
   await store.debit({ _id: walletId, balance: 1000.50 }, studentId, 400.25, at);
   await store.record({ amount: 600.25, studentId, extraHoursRequestId: requestId, transactionReference: 'WALLET-test-reference', occurredAt: at }, request());
   assert.deepEqual(writes[0][1], { _id: requestId, studentId, updatedAt: at,
     requestStatus: 'SUBMITTED', coordinatorDecision: 'APPROVED', paymentChoice: 'PAY_NOW', paymentChoiceConfirmedAt: at,
-    approvedTotalCost: 600.25, settlementStatus: 'PAYMENT_PENDING', settlementOption: null });
+    approvedTotalCost: 600.25, settlementStatus: 'PAYMENT_PENDING', settlementOption: null, paymentReviewRequired: { $ne: true } });
   assert.deepEqual(writes[1][1], { _id: walletId, studentId, balance: 1000.50 });
   assert.deepEqual(writes[1][2].$set, { balance: 400.25, updatedAt: at });
   assert.equal(creations.length, 2); assert.equal(creations[0][0].currency, 'EGP'); assert.equal(creations[1][0].amountPiasters, 60025); assert.equal(creations[1][0].recordId, '7'.repeat(24));
@@ -330,10 +331,10 @@ test('router success response uses backend piaster amount and no-store', async t
   assert.equal(response.status, 200); assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.equal((await response.json()).data.amountPiasters, 60025);
 });
-test('normal entry point mounts only the isolated runtime-gated execution router', async () => {
+test('normal entry point mounts the guarded local/shared execution router', async () => {
   const source = await readFile(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /extraHoursWalletPayment|wallet-payment/);
   assert.match(source, /createExtraHoursImmediatePaymentRouter/);
-  assert.match(source, /req91Runtime \|\| req91Disabled\(\)/);
+  assert.match(source, /req91Runtime \|\| req91SharedRuntime \|\| req91Disabled\(\)/);
   assert.equal(extraHoursWalletPaymentSchema.safeParse({ params: { requestId }, query: {}, body: {} }).success, true);
 });

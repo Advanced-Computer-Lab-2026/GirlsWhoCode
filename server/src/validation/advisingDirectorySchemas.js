@@ -13,7 +13,13 @@ export const directoryQuery = z.object({
     advisingReason: z.enum(directoryReasons.map((value) => value.toLowerCase())).optional(),
     scheduleStatus: z.enum(directoryStatuses).optional(),
     pendingRequestType: z.enum(directoryPendingRequestTypes).optional(),
+    sort: z.enum(['student-number', 'name-asc', 'name-desc']).optional(),
+    scope: z.enum(['mine', 'all']).optional(),
     page: integer(1000000, 1), pageSize: integer(100, 20),
+}).strict();
+export const advisorAttentionSchema = z.object({
+    body: empty, params: empty,
+    query: z.object({ page: integer(1000000, 1) }).strict(),
 }).strict();
 export const directoryListSchema = z.object({ body: empty, params: empty, query: directoryQuery }).strict();
 export const directoryDetailsSchema = z.object({ body: empty, params: z.object({ studentId: objectId }).strict(), query: empty }).strict();

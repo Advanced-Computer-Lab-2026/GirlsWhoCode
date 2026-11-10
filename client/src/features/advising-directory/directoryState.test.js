@@ -60,3 +60,22 @@ test('clearing search preserves filters and invalid navigation/filter actions ar
         { type: 'studentSelected', id: null },
     ]) assert.equal(reduce(state, action), state);
 });
+
+test('atomic filter application preserves every field and resets paging once', () => {
+    let state = reduce(createDirectoryState(), { type: 'pageChanged', page: 4 });
+    state = reduce(state, { type: 'filtersApplied', filters: { major: 'CS', workflowStatus: 'draft', pendingRequestType: 'slot_change', advisorId: 'a'.repeat(24) } });
+    assert.equal(state.criteria.page, 1);
+    assert.equal(state.criteria.major, 'CS');
+    assert.equal(state.criteria.workflowStatus, 'draft');
+    assert.equal(state.criteria.pendingRequestType, 'slot_change');
+    assert.equal(state.criteria.advisorId, 'a'.repeat(24));
+    assert.equal(reduce(state, { type: 'filtersApplied', filters: { unexpected: 'value' } }), state);
+});
+
+test('sorting is in URL state and resets page', () => {
+    let state = reduce(createDirectoryState(), { type: 'pageChanged', page: 3 });
+    state = reduce(state, { type: 'sortChanged', value: 'name-desc' });
+    assert.equal(state.criteria.page, 1);
+    assert.equal(state.criteria.sort, 'name-desc');
+    assert.equal(reduce(state, { type: 'sortChanged', value: 'unknown' }), state);
+});

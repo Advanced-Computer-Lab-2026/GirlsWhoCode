@@ -2,6 +2,7 @@ export default function AdvisorPageHeader({
   eyebrow = "ADVISOR PORTAL",
   title = "Advising Students",
   description = "Manage your assigned students, track their progress, view academic details, and take advising actions.",
+  totalStudents,
 }) {
   return (
     <header className="guc-reference-advisor-header">
@@ -17,11 +18,12 @@ export default function AdvisorPageHeader({
         </p>
       </div>
 
-      <div
-        className="guc-reference-advisor-photo"
-        role="img"
-        aria-label="German University in Cairo campus"
-      />
+      {Number.isFinite(Number(totalStudents)) && totalStudents != null && (
+        <div className="guc-reference-advisor-count" aria-label={`${totalStudents} students in directory`}>
+          <strong>{Number(totalStudents).toLocaleString("en-US")}</strong>
+          <span>Students in directory</span>
+        </div>
+      )}
     </header>
   );
 }

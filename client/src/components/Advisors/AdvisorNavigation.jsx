@@ -3,6 +3,7 @@ import {
   UserPlus,
   UserMinus,
   UserRoundCog,
+  ChevronRight,
 } from "lucide-react";
 
 import { useAuth } from "../../context/useAuth";
@@ -34,7 +35,7 @@ export function AdvisorNavigation() {
 
   return (
     <nav
-      className="guc-directory-tabs advisor-management-tabs"
+      className="guc-directory-tabs advisor-management-tabs advisor-management-navigation"
       aria-label="Advisor management navigation"
     >
       {links.map(([to, label, Icon]) => (
@@ -49,8 +50,15 @@ export function AdvisorNavigation() {
             }`
           }
         >
-          <Icon size={19} aria-hidden="true" />
-          <span>{label}</span>
+          <span className="advisor-management-nav-icon" aria-hidden="true">
+            <Icon size={21} />
+          </span>
+          <span className="advisor-management-nav-label">{label}</span>
+          <ChevronRight
+            size={16}
+            className="advisor-management-nav-chevron"
+            aria-hidden="true"
+          />
         </NavLink>
       ))}
     </nav>

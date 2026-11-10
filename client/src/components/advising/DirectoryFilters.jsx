@@ -68,13 +68,13 @@ export default function DirectoryFilters({
   }
 
   function handleApplyFilters() {
-    // Commit all five fields together, with one reducer action and URL update.
-    // Sequential dispatches lose changes because the page state comes from the URL.
+    // Apply the configured fields together. Only the Advisor directory uses
+    // advisorView; other pages must retain their own advisorId selection.
     const { advisorView, ...otherFilters } = draftFilters;
-    dispatch({
-      type: "filtersApplied",
-      filters: { ...otherFilters, ...fromAdvisorView(advisorView) },
-    });
+    const filters = filterFields.some(([name]) => name === "advisorView")
+      ? { ...otherFilters, ...fromAdvisorView(advisorView) }
+      : otherFilters;
+    dispatch({ type: "filtersApplied", filters });
     setOpen(false);
   }
 

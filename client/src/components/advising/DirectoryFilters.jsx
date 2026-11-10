@@ -1,11 +1,15 @@
-import { useId, useState } from "react";
+
+import { useEffect, useId, useRef, useState } from "react";
 import {
   SlidersHorizontal,
   ChevronDown,
 } from "lucide-react";
 
 import { toSentenceCase } from "../../features/advising-directory/presentation.js";
-import { toAdvisorView, fromAdvisorView } from "../../features/advising-directory/advisorView.js";
+import {
+  toAdvisorView,
+  fromAdvisorView,
+} from "../../features/advising-directory/advisorView.js";
 
 const defaultFilterFields = [
   ["advisorView", "Advisor", "All advising students"],
@@ -22,7 +26,9 @@ function getFilterValues(
   return Object.fromEntries(
     filterFields.map(([name]) => [
       name,
-      name === "advisorView" ? toAdvisorView(criteria) : (criteria[name] ?? ""),
+      name === "advisorView"
+        ? toAdvisorView(criteria)
+        : (criteria[name] ?? ""),
     ])
   );
 }
@@ -44,6 +50,34 @@ export default function DirectoryFilters({
   const filterId = id ?? generatedId;
 
   const [open, setOpen] = useState(false);
+  const filtersRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleOutsideClick(event) {
+      if (
+        filtersRef.current &&
+        !filtersRef.current.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    }
+
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
 
   const [draftFilters, setDraftFilters] = useState(() =>
     getFilterValues(state.criteria, filterFields)
@@ -67,16 +101,29 @@ export default function DirectoryFilters({
     }));
   }
 
-  function handleApplyFilters() {
-    // Apply the configured fields together. Only the Advisor directory uses
-    // advisorView; other pages must retain their own advisorId selection.
-    const { advisorView, ...otherFilters } = draftFilters;
-    const filters = filterFields.some(([name]) => name === "advisorView")
-      ? { ...otherFilters, ...fromAdvisorView(advisorView) }
-      : otherFilters;
-    dispatch({ type: "filtersApplied", filters });
-    setOpen(false);
-  }
+ 
+function handleApplyFilters() {
+  // Apply all filters together.
+  // Only the Advisor Directory uses advisorView.
+  const { advisorView, ...otherFilters } = draftFilters;
+
+  const filters = filterFields.some(
+    ([name]) => name === "advisorView"
+  )
+    ? {
+        ...otherFilters,
+        ...fromAdvisorView(advisorView),
+      }
+    : otherFilters;
+
+  dispatch({
+    type: "filtersApplied",
+    filters,
+  });
+
+  setOpen(false);
+}
+
 
   function handleClearFilters() {
     setDraftFilters(
@@ -89,7 +136,10 @@ export default function DirectoryFilters({
   }
 
   return (
-    <div className="guc-directory-filters-container">
+    <div
+      ref={filtersRef}
+      className="guc-directory-filters-container"
+    >
       <button
         type="button"
         className={`guc-directory-filters-button ${
@@ -131,34 +181,50 @@ export default function DirectoryFilters({
             aria-hidden="true"
           />
 
-          {loading && <p className="acl-filter-loading" role="status">
-            Loading filter choices…
-          </p>}
-          {error && <p className="acl-filter-error" role="alert">
-            Filter choices are unavailable.{' '}
-            <button type="button" onClick={onRetry}>Retry</button>
-          </p>}
+          {loading && (
+            <p className="acl-filter-loading" role="status">
+              Loading filter choices…
+            </p>
+          )}
+
+          {error && (
+            <p className="acl-filter-error" role="alert">
+              Filter choices are unavailable.{" "}
+              <button type="button" onClick={onRetry}>
+                Retry
+              </button>
+            </p>
+          )}
+
           <div className="guc-directory-filter-fields">
             {filterFields.map(
               ([name, label, defaultLabel]) => {
-                const rawChoices = name === "advisorView"
-                  ? (options.advisorId ?? []).map((choice) => ({
-                      value: `advisor:${choice.value}`,
-                      label: choice.label,
-                    }))
-                  : options[name];
+                const rawChoices =
+                  name === "advisorView"
+                    ? (options.advisorId ?? []).map((choice) => ({
+                        value: `advisor:${choice.value}`,
+                        label: choice.label,
+                      }))
+                    : options[name];
 
-                const choices = name === "advisorView"
-                  ? [
-                      { value: "mine", label: "My assigned students" },
-                      ...rawChoices.sort((a, b) =>
-                        a.label.localeCompare(b.label, undefined, { numeric: true })
-                      ),
-                    ]
-                  : rawChoices;
+                const choices =
+                  name === "advisorView"
+                    ? [
+                        {
+                          value: "mine",
+                          label: "My assigned students",
+                        },
+                        ...rawChoices.sort((a, b) =>
+                          a.label.localeCompare(
+                            b.label,
+                            undefined,
+                            { numeric: true }
+                          )
+                        ),
+                      ]
+                    : rawChoices;
 
-                const selected =
-                  draftFilters[name] ?? "";
+                const selected = draftFilters[name] ?? "";
 
                 const missingSelection =
                   selected &&
@@ -171,9 +237,7 @@ export default function DirectoryFilters({
                     key={name}
                     className="guc-directory-filter-row"
                   >
-                    <label
-                      htmlFor={`${filterId}-${name}`}
-                    >
+                    <label htmlFor={`${filterId}-${name}`}>
                       {label}
                     </label>
 
@@ -182,7 +246,9 @@ export default function DirectoryFilters({
                       value={selected}
                       disabled={
                         disabled ||
-                        (name !== "advisorView" && !choices && !selected)
+                        (name !== "advisorView" &&
+                          !choices &&
+                          !selected)
                       }
                       onChange={(event) =>
                         handleFilterChange(
@@ -207,13 +273,9 @@ export default function DirectoryFilters({
                           key={choice.value}
                           value={choice.value}
                         >
-                          {["advisorView", "major"].includes(
-                            name
-                          )
+                          {["advisorView", "major"].includes(name)
                             ? choice.label
-                            : toSentenceCase(
-                                choice.label
-                              )}
+                            : toSentenceCase(choice.label)}
                         </option>
                       ))}
                     </select>

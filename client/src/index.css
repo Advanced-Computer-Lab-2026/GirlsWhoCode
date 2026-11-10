@@ -2392,3 +2392,395 @@ html, body, button, input, select, textarea {
     flex: 1;
   }
 }
+
+
+/* Combined Progress + Next Action Badge */
+
+.guc-app-layout .acl-workflow-badge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+
+  min-width: 125px;
+  width: max-content;
+  max-width: 190px;
+  padding: 8px 13px;
+
+  border: 1px solid transparent;
+  border-radius: 12px;
+
+  text-align: center;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+
+.guc-app-layout .acl-workflow-badge-title {
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.guc-app-layout .acl-workflow-badge-subtitle {
+  font-size: 10px;
+  font-weight: 450;
+  line-height: 1.3;
+  opacity: 0.8;
+}
+
+/* Preserve existing workflow colors */
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--waiting {
+  background: #e1eefb;
+  color: #2d6592;
+  border-color: #cce4f8;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--neutral {
+  background: #e9f0f6;
+  color: #556c82;
+  border-color: #d5e3ef;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--draft {
+  background: #efe9f8;
+  color: #725297;
+  border-color: #e2d5f4;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--complete {
+  background: #d9f3e8;
+  color: #136b5a;
+  border-color: #bde9d7;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--progress {
+  background: #daf1f4;
+  color: #206f82;
+  border-color: #bfe4e9;
+}
+
+
+/* FIX ADVISING DIRECTORY TABLE ALIGNMENT */
+
+.guc-app-layout .acl-directory-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.guc-app-layout .acl-directory-table-scroll table {
+  width: 100%;
+  min-width: 1100px;
+  table-layout: fixed;
+}
+
+.guc-app-layout .acl-directory-table-scroll th,
+.guc-app-layout .acl-directory-table-scroll td {
+  padding: 14px 12px;
+  vertical-align: middle;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+/* Student ID */
+.guc-app-layout .acl-directory-table-scroll th:nth-child(1),
+.guc-app-layout .acl-directory-table-scroll td:nth-child(1) {
+  width: 9%;
+}
+
+/* Student */
+.guc-app-layout .acl-directory-table-scroll th:nth-child(2),
+.guc-app-layout .acl-directory-table-scroll td:nth-child(2) {
+  width: 27%;
+}
+
+/* Assigned Advisor */
+.guc-app-layout .acl-directory-table-scroll th:nth-child(3),
+.guc-app-layout .acl-directory-table-scroll td:nth-child(3) {
+  width: 16%;
+}
+
+/* Major */
+.guc-app-layout .acl-directory-table-scroll th:nth-child(4),
+.guc-app-layout .acl-directory-table-scroll td:nth-child(4) {
+  width: 7%;
+}
+
+/* Progress */
+.guc-app-layout .acl-directory-table-scroll th:nth-child(5),
+.guc-app-layout .acl-directory-table-scroll td:nth-child(5) {
+  width: 16%;
+}
+
+/* Updated */
+.guc-app-layout .acl-directory-table-scroll th:nth-child(6),
+.guc-app-layout .acl-directory-table-scroll td:nth-child(6) {
+  width: 14%;
+}
+
+/* Actions */
+.guc-app-layout .acl-directory-table-scroll th:nth-child(7),
+.guc-app-layout .acl-directory-table-scroll td:nth-child(7) {
+  width: 11%;
+}
+
+/* Student name and email */
+.guc-app-layout .guc-directory-student-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* Progress badge */
+.guc-app-layout .acl-directory-table-scroll td:nth-child(5) {
+  vertical-align: middle;
+}
+
+/* Updated date */
+.guc-app-layout .acl-directory-table-scroll td:nth-child(6) time {
+  white-space: nowrap;
+}
+
+/* Actions */
+.guc-app-layout .acl-directory-table-scroll td:nth-child(7) button {
+  min-width: 88px;
+  justify-content: center;
+}
+
+
+/* INDIVIDUAL TABLE HEADER TEXT POSITION */
+
+/* Student ID */
+.guc-app-layout .acl-directory-table-scroll thead th:nth-child(1) {
+  text-indent: 0px;
+}
+
+/* Student */
+.guc-app-layout .acl-directory-table-scroll thead th:nth-child(2) {
+  text-indent: 33px;
+}
+
+/* Assigned advisor */
+.guc-app-layout .acl-directory-table-scroll thead th:nth-child(3) {
+  text-indent: 5px;
+}
+
+/* Major */
+.guc-app-layout .acl-directory-table-scroll thead th:nth-child(4) {
+  text-indent: -6px;
+}
+
+/* Progress */
+.guc-app-layout .acl-directory-table-scroll thead th:nth-child(5) {
+  text-indent: 22px;
+}
+
+/* Updated */
+.guc-app-layout .acl-directory-table-scroll thead th:nth-child(6) {
+  text-indent: 20px;
+}
+
+/* Actions */
+.guc-app-layout .acl-directory-table-scroll thead th:nth-child(7) {
+  text-indent: 20px;
+}
+
+
+/* Compact progress badges */
+
+.guc-app-layout .acl-workflow-badge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: fit-content;
+  min-width: 95px;
+  max-width: 145px;
+
+  padding: 4px 8px;
+  gap: 2px;
+
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: none;
+}
+
+/* Remove left accent */
+.guc-app-layout .acl-workflow-badge::before {
+  content: none;
+}
+
+/* Main status */
+.guc-app-layout .acl-workflow-badge-title {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* Secondary action */
+.guc-app-layout .acl-workflow-badge-subtitle {
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.2;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+
+
+
+/* Clickable student name */
+
+.guc-directory-student-link {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+
+.guc-directory-student-link:hover,
+.acl-directory-sheet tbody tr[data-clickable="true"]:hover
+  .guc-directory-student-link {
+  color: var(--directory-filter-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+
+.guc-directory-student-link:focus-visible {
+  outline: 2px solid #27648C;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.guc-directory-student-link:disabled {
+  cursor: default;
+}
+
+/* Clickable table rows */
+
+.acl-directory-sheet tbody tr[data-clickable="true"] {
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.acl-directory-sheet tbody tr[data-clickable="true"]:hover {
+  background-color: #EDF5FA;
+}
+
+.acl-directory-sheet tbody tr[data-clickable="true"]:focus-visible {
+  outline: 2px solid #27648C;
+  outline-offset: -2px;
+}
+
+/* Student name hover */
+.acl-directory-sheet .guc-directory-student-link:hover,
+.acl-directory-sheet tbody tr:hover .guc-directory-student-link {
+  color: #416B83;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Clickable student rows */
+.acl-directory-sheet tbody tr[data-clickable="true"] {
+  cursor: pointer;
+}
+
+/* Row hover background */
+.acl-directory-sheet tbody tr[data-clickable="true"]:hover td {
+  background-color: #EDF5FA;
+  transition: background-color 0.18s ease;
+}
+
+/* Adjust student directory column widths */
+.acl-directory-sheet .guc-student-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+/* Student ID */
+.acl-directory-sheet .guc-student-table th:nth-child(1) {
+  width: 10%;
+}
+
+/* Student */
+.acl-directory-sheet .guc-student-table th:nth-child(2) {
+  width: 22%;
+}
+
+/* Assigned advisor */
+.acl-directory-sheet .guc-student-table th:nth-child(3) {
+  width: 18%;
+}
+
+/* Major */
+.acl-directory-sheet .guc-student-table th:nth-child(4) {
+  width: 10%;
+}
+
+/* Progress */
+.acl-directory-sheet .guc-student-table th:nth-child(5) {
+  width: 15%;
+}
+
+/* Updated */
+.acl-directory-sheet .guc-student-table th:nth-child(6) {
+  width: 12%;
+}
+
+
+/* Multi-select filter fields */
+.guc-directory-multiselect {
+  width: 100%;
+  max-height: 145px;
+  overflow-y: auto;
+  border: 1px solid #d7dfe5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px;
+}
+
+.guc-directory-multiselect-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guc-directory-multiselect-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.guc-directory-multiselect-option:hover {
+  background: #edf5fa;
+}
+
+.guc-directory-multiselect-option input {
+  width: 15px;
+  height: 15px;
+  accent-color: #416b83;
+  flex-shrink: 0;
+}
+
+.guc-directory-multiselect-empty {
+  padding: 8px;
+  color: #777;
+  font-size: 13px;
+}

@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import '../styles/advising-attention.css';
 import '../styles/advising-workspace.css';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -116,40 +116,79 @@ export function AdvisingDirectoryPage() {
     ? options.error
     : null;
 
-  function dispatch(action) {
-    const next = directoryReducer(state, action);
+  
+function dispatch(action) {
+  const next = directoryReducer(state, action);
 
-    if (action.type === 'searchEdited') {
-      setDraft({
-        key: searchKey,
-        value: next.searchInput,
-      });
+  // User is typing in the search bar
+  if (action.type === 'searchEdited') {
+    const value = action.value ?? '';
+
+    // If the input is empty, clear the draft and
+    // remove the applied search from the URL.
+    if (value.trim() === '') {
+      setDraft(null);
+
+      const query = new URLSearchParams(params);
+      query.delete('search');
+      query.delete('page');
+
+      const queryString = query.toString();
+
+      navigate(
+        `/advisor/students${queryString ? `?${queryString}` : ''}`,
+        { replace: true }
+      );
+
       return;
     }
 
-    const query = new URLSearchParams();
-
-    for (const [key, value] of Object.entries(next.criteria)) {
-      if (value !== '') {
-        query.set(key, String(value));
-      }
-    }
-
-    const path = next.selectedStudentId
-      ? `/advisor/students/${encodeURIComponent(
-          next.selectedStudentId
-        )}`
-      : '/advisor/students';
-
-    setDraft(null);
-
-    navigate(`${path}?${query}`, {
-      replace: ![
-        'studentSelected',
-        'returnedToDirectory',
-      ].includes(action.type),
+    // Keep the typed text visible while typing
+    setDraft({
+      key: searchKey,
+      value,
     });
+
+    return;
   }
+
+  // Apply search, filters, pagination, and other actions
+  const query = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(next.criteria)) {
+    if (value !== '') {
+      query.set(key, String(value));
+    }
+  }
+
+  const path = next.selectedStudentId
+    ? `/advisor/students/${encodeURIComponent(
+        next.selectedStudentId
+      )}`
+    : '/advisor/students';
+
+  setDraft(null);
+
+  navigate(`${path}?${query}`, {
+    replace: ![
+      'studentSelected',
+      'returnedToDirectory',
+    ].includes(action.type),
+  });
+}
+
+// Live search: automatically apply after 300ms
+useEffect(() => {
+  if (!draft || draft.key !== searchKey) return;
+
+  const timer = setTimeout(() => {
+    dispatch({ type: 'searchApplied' });
+  }, 300);
+
+  return () => clearTimeout(timer);
+}, [draft, searchKey]);
+
+
 
   const refreshList = () => setListRetry((value) => value + 1);
   const refreshDetails = () => setDetailRetry((value) => value + 1);

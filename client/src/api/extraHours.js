@@ -180,3 +180,66 @@ export async function getExtraHoursFinancialRecordDetails(recordId) {
 
   return payload.data;
 }
+export async function reverseExtraHoursFinancialRecord(
+  recordId,
+  reason,
+) {
+  const csrfResponse = await fetch(
+    "/api/auth/csrf-token",
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  const csrfPayload = await csrfResponse.json();
+
+  if (!csrfResponse.ok) {
+    throw new Error(
+      csrfPayload?.error?.message ??
+        "Failed to obtain CSRF token.",
+    );
+  }
+
+  const csrfToken =
+    csrfPayload?.data?.csrfToken;
+
+  if (!csrfToken) {
+    throw new Error(
+      "CSRF token is unavailable.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/extra-hours-financial-records/${encodeURIComponent(
+      recordId,
+    )}/reverse`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      body: JSON.stringify({
+        reason,
+      }),
+    },
+  );
+
+  const payload = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message ??
+        payload?.message ??
+        "Failed to reverse financial action.",
+    );
+  }
+
+  return payload.data;
+}

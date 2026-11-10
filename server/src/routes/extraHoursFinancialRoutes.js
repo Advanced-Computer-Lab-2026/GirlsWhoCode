@@ -11,13 +11,14 @@ import {
   allFinancialRecordsSchema,
   financialRecordDetailsSchema,
   myFinancialHistorySchema,
-
+  reverseFinancialRecordSchema,
 } from "../validation/extraHoursFinancialSchemas.js";
 
 import {
-    getAllExtraHoursFinancialRecords,
+  getAllExtraHoursFinancialRecords,
   getExtraHoursFinancialRecordDetailsController,
   getMyExtraHoursFinancialHistory,
+  reverseExtraHoursFinancialRecordController,
 } from "../controllers/extraHoursFinancialController.js";
 
 const router = Router();
@@ -44,6 +45,7 @@ router.get(
   validateRequest(allFinancialRecordsSchema),
   getAllExtraHoursFinancialRecords,
 );
+
 // Req 101 - Coordinator/Admin views one financial record.
 router.get(
   "/:recordId",
@@ -53,6 +55,18 @@ router.get(
   ),
   validateRequest(financialRecordDetailsSchema),
   getExtraHoursFinancialRecordDetailsController,
+);
+
+// Req 102 - Coordinator/Admin reverses a processed
+// extra-hours financial action.
+router.post(
+  "/:recordId/reverse",
+  requireFeatureActors(
+    "coordinator",
+    "administrator",
+  ),
+  validateRequest(reverseFinancialRecordSchema),
+  reverseExtraHoursFinancialRecordController,
 );
 
 export default router;

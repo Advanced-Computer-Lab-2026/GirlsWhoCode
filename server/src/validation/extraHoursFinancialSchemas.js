@@ -66,3 +66,19 @@ export const financialRecordDetailsSchema =
     query: empty,
     body: empty,
   });
+  export const reverseFinancialRecordSchema =
+  z.strictObject({
+    params: z.strictObject({
+      recordId: z.string().trim().min(1),
+    }),
+
+    query: empty,
+
+    body: z.strictObject({
+      reason: z
+        .string()
+        .trim()
+        .min(3)
+        .max(500),
+    }),
+  });

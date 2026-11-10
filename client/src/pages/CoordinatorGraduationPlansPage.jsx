@@ -408,7 +408,7 @@ export function CoordinatorGraduationPlansPage() {
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => navigate(`/advisor/students/${encodeURIComponent(plan.student?._id)}/graduation-plan`)}
+                                    onClick={() => navigate(`/advisor/students/${encodeURIComponent(plan.student?._id)}/graduation-plan`, { state: { from: isCoordinator ? '/coordinator/graduation-plans' : '/advisor/graduation-plans' } })}
                                     className="text-xs text-muted-foreground gap-1 hover:text-foreground"
                                 >
                                     View Full Matrix Page

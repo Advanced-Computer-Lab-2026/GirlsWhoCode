@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
     ArrowLeft,
     GraduationCap,
@@ -34,6 +34,17 @@ import { requestExitExam } from '../api/exitExam.js';
 export function GraduationPlanPage() {
     const { studentId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    const handleBack = () => {
+        if (location.state?.from) {
+            navigate(location.state.from);
+        } else if (window.history.length > 1) {
+            navigate(-1);
+        } else {
+            navigate(`/advisor/students/${encodeURIComponent(studentId)}`);
+        }
+    };
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -326,30 +337,47 @@ export function GraduationPlanPage() {
     };
 
     // 1-Click "Populate Recommended Plan" with Smart Prerequisite & Credit Load Balancing
-    // 1-Click "Populate Recommended Plan" with Smart Constraint Solving (Zero Overloads)
+    // 1-Click "Populate Recommended Plan" with Smart Constraint Solving & Balanced Fallback
     const handlePopulateRecommended = useCallback(() => {
         if (upcomingTerms.length === 0 || remainingCourses.length === 0) return;
 
         const termsSorted = [...upcomingTerms].sort((a, b) => a.chronoKey - b.chronoKey);
-        const approvedExitExamSet = new Set(approvedExitExams.map((e) => String(e.courseId)));
+        const approvedExitExamSet = new Set(
+            approvedExitExams.flatMap((e) => [
+                String(e.courseId?._id || e.courseId),
+                e.courseId?.courseCode,
+            ]).filter(Boolean)
+        );
 
         const newAssignments = [];
         const toSchedule = [];
         for (const c of remainingCourses) {
-            if (approvedExitExamSet.has(String(c._id))) {
+            const isApprovedExitExam =
+                approvedExitExamSet.has(String(c._id)) ||
+                approvedExitExamSet.has(c.courseCode);
+
+            if (isApprovedExitExam) {
                 newAssignments.push({
                     courseId: String(c._id),
                     targetAcademicTermId: null,
                     fulfillmentType: 'APPROVED_EXIT_EXAM',
                     exitExamRequestId:
-                        approvedExitExams.find((e) => String(e.courseId) === String(c._id))?._id || null,
+                        approvedExitExams.find(
+                            (e) =>
+                                String(e.courseId?._id || e.courseId) === String(c._id) ||
+                                e.courseId?.courseCode === c.courseCode
+                        )?._id || null,
                 });
             } else {
                 toSchedule.push(c);
             }
         }
 
-        // Sort toSchedule: courses with prereq relationships first, then by recommendedSemester
+        // Sort toSchedule:
+        // 1. Courses that are prerequisites to other courses come first
+        // 2. Courses with tightly restricted seasons (e.g. Winter-only) come before flexible multi-season courses
+        // 3. Earlier recommended semesters come first
+        // 4. Higher credit hours come first
         toSchedule.sort((a, b) => {
             const aIsPrereq = toSchedule.some((other) =>
                 (other.prerequisites || []).some(
@@ -363,6 +391,10 @@ export function GraduationPlanPage() {
             );
             if (aIsPrereq && !bIsPrereq) return -1;
             if (!aIsPrereq && bIsPrereq) return 1;
+
+            const aSeasonsCount = (a.offeringSeasons || []).length || 99;
+            const bSeasonsCount = (b.offeringSeasons || []).length || 99;
+            if (aSeasonsCount !== bSeasonsCount) return aSeasonsCount - bSeasonsCount;
 
             const semA = a.recommendedSemester ?? 7;
             const semB = b.recommendedSemester ?? 7;
@@ -402,6 +434,11 @@ export function GraduationPlanPage() {
                 const exact1 = t1.semesterNumber === recSem ? 0 : 1;
                 const exact2 = t2.semesterNumber === recSem ? 0 : 1;
                 if (exact1 !== exact2) return exact1 - exact2;
+
+                const remaining1 = termLimits[i1] - termCredits[i1];
+                const remaining2 = termLimits[i2] - termCredits[i2];
+                if (remaining1 !== remaining2) return remaining2 - remaining1;
+
                 const dist1 = Math.abs((t1.semesterNumber ?? 8) - recSem);
                 const dist2 = Math.abs((t2.semesterNumber ?? 8) - recSem);
                 if (dist1 !== dist2) return dist1 - dist2;
@@ -411,8 +448,11 @@ export function GraduationPlanPage() {
         }
 
         let solution = null;
+        let stepCount = 0;
+        const MAX_STEPS = 50000;
 
         function backtrack(courseIdx) {
+            if (++stepCount > MAX_STEPS) return false;
             if (courseIdx === toSchedule.length) {
                 solution = new Map(courseTermIdx);
                 return true;
@@ -438,26 +478,30 @@ export function GraduationPlanPage() {
         }
 
         const found = backtrack(0);
+        const finalTermLoads = new Map(termsSorted.map((t) => [String(t._id), 0]));
 
         if (found && solution) {
             for (const course of toSchedule) {
                 const tIdx = solution.get(String(course._id));
+                const termIdStr = String(termsSorted[tIdx]._id);
                 newAssignments.push({
                     courseId: String(course._id),
-                    targetAcademicTermId: String(termsSorted[tIdx]._id),
+                    targetAcademicTermId: termIdStr,
                     fulfillmentType: 'COURSE',
                     exitExamRequestId: null,
                 });
+                finalTermLoads.set(termIdStr, (finalTermLoads.get(termIdStr) || 0) + (course.creditHours || 0));
             }
         } else {
-            // Fallback greedy assignment
+            // Balanced greedy fallback with load balancing across all eligible terms
             const courseAssignedTermChrono = new Map();
             const termLoads = new Map(
                 termsSorted.map((t, idx) => [
                     String(t._id),
-                    { credits: 0, limit: termLimits[idx] },
+                    { credits: 0, limit: termLimits[idx], term: t },
                 ])
             );
+
             for (const course of toSchedule) {
                 const credits = course.creditHours || 0;
                 let minChronoKey = 0;
@@ -475,11 +519,39 @@ export function GraduationPlanPage() {
                     if (seasons.length > 0 && !seasons.includes(t.season)) return false;
                     return true;
                 });
-                let chosen = eligible.find((t) => {
+
+                const candidatesWithRoom = eligible.filter((t) => {
                     const load = termLoads.get(String(t._id));
                     return load && load.credits + credits <= load.limit;
                 });
-                if (!chosen) chosen = eligible[0] || termsSorted[0];
+
+                let chosen = null;
+                const recSem = course.recommendedSemester || 7;
+
+                if (candidatesWithRoom.length > 0) {
+                    candidatesWithRoom.sort((a, b) => {
+                        const exactA = a.semesterNumber === recSem ? 0 : 1;
+                        const exactB = b.semesterNumber === recSem ? 0 : 1;
+                        if (exactA !== exactB) return exactA - exactB;
+                        const roomA = termLoads.get(String(a._id)).limit - termLoads.get(String(a._id)).credits;
+                        const roomB = termLoads.get(String(b._id)).limit - termLoads.get(String(b._id)).credits;
+                        if (roomA !== roomB) return roomB - roomA;
+                        return a.chronoKey - b.chronoKey;
+                    });
+                    chosen = candidatesWithRoom[0];
+                } else if (eligible.length > 0) {
+                    const sortedByRelativeLoad = [...eligible].sort((a, b) => {
+                        const loadA = termLoads.get(String(a._id));
+                        const loadB = termLoads.get(String(b._id));
+                        const ratioA = (loadA.credits + credits) / Math.max(loadA.limit, 1);
+                        const ratioB = (loadB.credits + credits) / Math.max(loadB.limit, 1);
+                        return ratioA - ratioB;
+                    });
+                    chosen = sortedByRelativeLoad[0];
+                } else {
+                    chosen = termsSorted[0];
+                }
+
                 newAssignments.push({
                     courseId: String(course._id),
                     targetAcademicTermId: String(chosen._id),
@@ -489,15 +561,31 @@ export function GraduationPlanPage() {
                 courseAssignedTermChrono.set(course.courseCode, chosen.chronoKey);
                 courseAssignedTermChrono.set(String(course._id), chosen.chronoKey);
                 const load = termLoads.get(String(chosen._id));
-                if (load) load.credits += credits;
+                if (load) {
+                    load.credits += credits;
+                    finalTermLoads.set(String(chosen._id), load.credits);
+                }
             }
         }
 
-        setAssignments(newAssignments);
-        setFeedback({
-            type: 'info',
-            message: `Populated ${newAssignments.length} course(s) respecting prerequisite order, offering seasons, and credit limits.`,
+        const hasOverload = termsSorted.some((t, idx) => {
+            const used = finalTermLoads.get(String(t._id)) || 0;
+            return used > termLimits[idx];
         });
+
+        setAssignments(newAssignments);
+
+        if (hasOverload) {
+            setFeedback({
+                type: 'warning',
+                message: `Auto-filled ${newAssignments.length} course(s). Note: Limited seasonal term offerings caused some terms to exceed credit limits. Please adjust term placements or save as private draft.`,
+            });
+        } else {
+            setFeedback({
+                type: 'info',
+                message: `Populated ${newAssignments.length} course(s) respecting prerequisite order, offering seasons, and credit limits.`,
+            });
+        }
     }, [upcomingTerms, remainingCourses, approvedExitExams, defaultAllowance]);
 
     // Save action: draft vs finalized
@@ -595,7 +683,7 @@ export function GraduationPlanPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentId)}`)}
+                    onClick={handleBack}
                     className="gap-1.5"
                 >
                     <ArrowLeft className="size-4" />
@@ -623,7 +711,7 @@ export function GraduationPlanPage() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentId)}`)}
+                            onClick={handleBack}
                             className="h-8 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground -ml-2"
                         >
                             <ArrowLeft className="size-3.5" />

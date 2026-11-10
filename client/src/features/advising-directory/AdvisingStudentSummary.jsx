@@ -307,7 +307,7 @@ export function AdvisingStudentSummary({
                             </div>
                             <div>
                                 <Link
-                                    to={`/advisor/students/${encodeURIComponent(student.id)}/graduation-plan`}
+                                    to={`/advisor/students/${encodeURIComponent(student.id)}/graduation-plan`} state={{ from: `/advisor/students/${encodeURIComponent(student.id)}` }}
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-amber-500/10 hover:text-amber-800 dark:hover:text-amber-300 transition-all whitespace-nowrap"
                                 >
                                     Manage Graduation Plan

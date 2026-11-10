@@ -12,6 +12,7 @@ export default function TableWithCheckboxes({
   selectedIds: controlledSelectedIds,
   onSelectionChange,
   emptyMessage = "No records found.",
+  onRowClick,
 }) {
   const [internalSelectedIds, setInternalSelectedIds] = useState([]);
 
@@ -39,6 +40,7 @@ export default function TableWithCheckboxes({
       getRowId={getRowId}
       renderActions={renderActions}
       emptyMessage={emptyMessage}
+      onRowClick={onRowClick}
     />
   );
 }

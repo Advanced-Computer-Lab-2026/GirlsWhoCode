@@ -9,6 +9,7 @@ export default function TableWithoutCheckboxes({
   getRowId = (row) => row.id,
   renderActions,
   emptyMessage = "No records found.",
+  onRowClick,
 }) {
   return (
     <StudentTable
@@ -18,6 +19,7 @@ export default function TableWithoutCheckboxes({
       getRowId={getRowId}
       renderActions={renderActions}
       emptyMessage={emptyMessage}
+      onRowClick={onRowClick}
     />
   );
 }

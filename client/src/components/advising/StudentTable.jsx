@@ -1,5 +1,4 @@
 
-import { Eye } from "lucide-react";
 
 export default function StudentTable({
   columns,
@@ -8,8 +7,9 @@ export default function StudentTable({
   selectedIds = [],
   onSelectionChange,
   getRowId = (row) => row.id,
-    renderActions,
+  renderActions,
   emptyMessage = "No records found.",
+  onRowClick,
 }) {
   const selectedSet = new Set(selectedIds);
   const rowIds = rows.map(getRowId);
@@ -43,6 +43,33 @@ export default function StudentTable({
     }
 
     onSelectionChange?.([...next]);
+  }
+
+  function handleRowClick(event, row) {
+    if (!onRowClick) return;
+
+    // Do not open details when clicking interactive elements
+    if (
+      event.target.closest(
+        'button, a, input, select, textarea, [role="button"]'
+      )
+    ) {
+      return;
+    }
+
+    onRowClick(row);
+  }
+
+  function handleRowKeyDown(event, row) {
+    if (!onRowClick) return;
+
+    // Only respond when the row itself has focus
+    if (event.target !== event.currentTarget) return;
+
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onRowClick(row);
+    }
   }
 
   return (
@@ -99,7 +126,22 @@ export default function StudentTable({
                 const id = getRowId(row);
 
                 return (
-                  <tr key={id}>
+                  <tr
+                    key={id}
+                    data-clickable={Boolean(onRowClick)}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    aria-label={
+                      onRowClick
+                        ? `Open details for ${row.fullName || row.studentNumber || id}`
+                        : undefined
+                    }
+                    onClick={(event) =>
+                      handleRowClick(event, row)
+                    }
+                    onKeyDown={(event) =>
+                      handleRowKeyDown(event, row)
+                    }
+                  >
                     {selectable && (
                       <td className="guc-student-table-checkbox">
                         <input

@@ -38,10 +38,7 @@ export function AdvisingDirectoryControls({
           </button>;
         })}
       </div>
-      {descriptions[selectedTab] && <p className="guc-directory-view-description acl-request-hint">
-        {descriptions[selectedTab]}
-        {selectedTab === 'requests' && <> <Link to="/advisor/slot-change-requests" className="guc-directory-view-link">Open slot-change requests</Link>.</>}
-      </p>}
+      
       <section aria-label="Search and filter advising students" className="guc-directory-filter-panel">
         <div className="guc-directory-toolbar">
           <DirectorySearch id={id} state={state} dispatch={dispatch}/>

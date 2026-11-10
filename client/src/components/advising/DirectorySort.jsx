@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+
+import { useEffect, useRef, useState } from "react";
 import { ArrowDownUp, ChevronDown } from "lucide-react";
 
 const sortOptions = [
@@ -13,9 +14,40 @@ export default function DirectorySort({
   onChange,
 }) {
   const [open, setOpen] = useState(false);
+  const sortRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleOutsideClick(event) {
+      if (
+        sortRef.current &&
+        !sortRef.current.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    }
+
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
 
   return (
-    <div className="guc-directory-sort-container">
+    <div
+      ref={sortRef}
+      className="guc-directory-sort-container"
+    >
       <button
         type="button"
         className="guc-directory-sort-button"

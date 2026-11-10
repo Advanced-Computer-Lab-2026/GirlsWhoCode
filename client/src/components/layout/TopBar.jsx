@@ -1,7 +1,6 @@
 
 import {
   Bell,
-  CircleHelp,
   ChevronDown,
 } from "lucide-react";
 
@@ -37,15 +36,7 @@ export default function TopBar({ user }) {
         >
           <Bell size={19} strokeWidth={2.7} />
         </Button>
-      {/* Separator before profile */}
-<span className="guc-topbar-divider" aria-hidden="true" />
-
-<button
-  type="button"
-  className="guc-shell-profile"
-  onClick={() => navigate("/profile")}
-  aria-label="Open profile"
-></button>
+        <span className="guc-topbar-divider" aria-hidden="true" />
 
         <button
           type="button"

@@ -3,12 +3,13 @@ import { useState } from "react";
 import { ArrowDownUp, ChevronDown } from "lucide-react";
 
 const sortOptions = [
+  { value: "student-number", label: "Student number" },
   { value: "name-asc", label: "Student Name (A–Z)" },
   { value: "name-desc", label: "Student Name (Z–A)" },
 ];
 
 export default function DirectorySort({
-  value = "name-asc",
+  value = "student-number",
   onChange,
 }) {
   const [open, setOpen] = useState(false);

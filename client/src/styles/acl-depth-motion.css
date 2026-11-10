@@ -1,0 +1,358 @@
+/* ACL — Advising directory depth/motion pass.
+   Load AFTER index.css and AFTER acl-refinement.css, if using that earlier patch.
+   Design-only override: no backend/data/functionality changes.
+   Scope intentionally limited to authenticated app and the advising directory. */
+
+.guc-app-layout {
+  /* COLORS: a coherent cool-neutral system with ONE warm accent */
+  --acl-canvas: #F1F5F9;
+  --acl-canvas-highlight: #FAFCFF;
+  --acl-surface: #FFFFFF;
+  --acl-surface-muted: #F7F9FC;
+  --acl-ink: #233951;
+  --acl-ink-secondary: #526A81;
+  --acl-ink-muted: #6F8193;
+  --acl-line: #DFE7EF;
+  --acl-navy: #2C435C;
+  --acl-navy-deep: #1F3148;
+  --acl-orange: #F4771B;
+  --acl-orange-hover: #E7650A;
+  --acl-orange-wash: #FFF2E7;
+
+  /* ELEVATION: two-part shadows give contact + ambient separation */
+  --acl-shadow-float: 0 2px 5px rgba(31, 53, 79, .025), 0 18px 48px rgba(31, 53, 79, .065);
+  --acl-shadow-sheet: 0 2px 5px rgba(31, 53, 79, .035), 0 16px 42px rgba(31, 53, 79, .085);
+  --acl-shadow-control: 0 1px 2px rgba(31, 53, 79, .035), 0 5px 14px rgba(31, 53, 79, .055);
+  --acl-shadow-control-hover: 0 2px 4px rgba(31, 53, 79, .045), 0 9px 19px rgba(31, 53, 79, .10);
+  --acl-shadow-overlay: 10px 8px 48px rgba(17, 35, 54, .20);
+  --acl-edge-light: inset 0 1px 0 rgba(255, 255, 255, .94);
+  --acl-focus-ring: 0 0 0 3px rgba(244, 119, 27, .16);
+
+  --acl-radius-control: 12px;
+  --acl-radius-sheet: 19px;
+  --acl-radius-stage: 22px;
+
+  /* MOTION: tactile, fast, little-to-no bounce */
+  --acl-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --acl-ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --acl-motion-fast: 140ms;
+  --acl-motion-base: 210ms;
+  --acl-motion-page: 420ms;
+
+  --color-page: var(--acl-canvas);
+  --color-text: var(--acl-ink);
+  --color-muted-text: var(--acl-ink-muted);
+  --color-advising: var(--acl-orange);
+  --color-table-header: var(--acl-surface-muted);
+  --directory-filter-border: var(--acl-line);
+}
+
+/* Background plane: NO noisy texture; just soft directional daylight */
+.guc-app-layout .guc-shell-content {
+  background:
+    radial-gradient(ellipse 640px 320px at 90% 5%, rgba(176, 204, 230, .18), transparent 72%),
+    linear-gradient(153deg, #F9FBFD 0%, #F2F5F9 56%, #EDF3F8 100%);
+}
+
+/* Layer 1 — gently lifted top navigation */
+.guc-app-layout .guc-shell-topbar {
+  background: rgba(255,255,255,.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--acl-edge-light), 0 6px 20px rgba(31,53,79,.035);
+  border-bottom: 1px solid rgba(218,227,237,.80);
+}
+
+/* Layer 2 — restrained title stage, NOT a giant campus-photo banner */
+.guc-app-layout .guc-reference-advisor-header {
+  isolation: isolate;
+  position: relative;
+  align-items: center;
+  padding: 25px clamp(22px, 2.5vw, 34px);
+  margin-bottom: 0;
+  border: 1px solid #E1E9F1;
+  border-radius: var(--acl-radius-stage);
+  background:
+    radial-gradient(ellipse 360px 190px at 94% 0%, rgba(247,167,103,.10), transparent 78%),
+    linear-gradient(135deg, rgba(255,255,255,.98), rgba(250,252,255,.95));
+  box-shadow: var(--acl-edge-light), var(--acl-shadow-float);
+  overflow: hidden;
+}
+.guc-app-layout .guc-reference-advisor-header::before {
+  display: block;
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 48px;
+  inset: 28px auto auto 0;
+  border-radius: 0 5px 5px 0;
+  background: linear-gradient(180deg, #FFB36F, var(--acl-orange));
+  box-shadow: 2px 0 13px rgba(244,119,27,.20);
+  z-index: 1;
+}
+.guc-app-layout .guc-reference-advisor-copy h1 {
+  font-size: clamp(31px, 3.2vw, 42px);
+  font-weight: 760;
+  letter-spacing: -.042em;
+  color: var(--acl-ink);
+}
+.guc-app-layout .guc-reference-advisor-description {
+  color: var(--acl-ink-secondary);
+  font-size: 13px;
+  line-height: 1.62;
+}
+.guc-app-layout .guc-reference-advisor-count {
+  background: rgba(255,255,255,.84);
+  border: 1px solid #E3EAF1;
+  border-radius: 15px;
+  box-shadow: var(--acl-edge-light), var(--acl-shadow-control);
+  padding: 16px 20px;
+}
+.guc-app-layout .guc-reference-advisor-count strong {
+  font-size: 29px;
+  font-weight: 750;
+}
+
+/* Layer 3 — tabs do NOT look like big buttons */
+.guc-app-layout .guc-redesigned-directory .guc-directory-tab {
+  position: relative;
+  transition: color var(--acl-motion-fast) ease, background var(--acl-motion-fast) ease;
+}
+.guc-app-layout .guc-redesigned-directory .guc-directory-tab--active::after {
+  box-shadow: 0 -2px 12px rgba(244,119,27,.20);
+}
+.guc-app-layout .guc-directory-tabs { border-bottom-color: #D6E1EC; }
+
+/* Toolbar: one gently elevated control tray, with a recessed search field */
+.guc-app-layout .guc-directory-filter-panel {
+  padding: 9px;
+  margin-top: 12px;
+  border-radius: 16px;
+  border: 1px solid #E2EAF2;
+  background: rgba(255,255,255,.82);
+  box-shadow: var(--acl-edge-light), var(--acl-shadow-control);
+}
+.guc-app-layout .guc-directory-search-wrap {
+  border-radius: var(--acl-radius-control);
+  background: #F8FAFD;
+  border-color: #DCE5EF;
+  box-shadow: inset 0 1px 3px rgba(31,53,79,.035);
+  transition: border-color var(--acl-motion-fast) ease, box-shadow var(--acl-motion-base) ease;
+}
+.guc-app-layout .guc-directory-search-wrap:focus-within {
+  background: #FFFFFF;
+  border-color: #EF9A58;
+  box-shadow: var(--acl-focus-ring), inset 0 1px 2px rgba(31,53,79,.025);
+}
+.guc-app-layout .guc-directory-filters-button,
+.guc-app-layout .guc-directory-sort-button,
+.guc-app-layout .guc-student-view-button {
+  border-radius: var(--acl-radius-control);
+  transition:
+    transform var(--acl-motion-fast) var(--acl-ease-out),
+    box-shadow var(--acl-motion-fast) ease,
+    background-color var(--acl-motion-fast) ease,
+    border-color var(--acl-motion-fast) ease;
+}
+.guc-app-layout .guc-directory-filters-button,
+.guc-app-layout .guc-directory-sort-button {
+  box-shadow: var(--acl-shadow-control);
+}
+.guc-app-layout .guc-directory-filters-button:hover,
+.guc-app-layout .guc-directory-sort-button:hover,
+.guc-app-layout .guc-student-view-button:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--acl-shadow-control-hover);
+}
+.guc-app-layout .guc-directory-filters-button:active,
+.guc-app-layout .guc-directory-sort-button:active,
+.guc-app-layout .guc-student-view-button:active { transform: translateY(1px) scale(.992); }
+.guc-app-layout .guc-directory-sort-button { background: var(--acl-navy); }
+.guc-app-layout .guc-directory-sort-button:hover { background: var(--acl-navy-deep); }
+
+/* Directory: make the table a raised SHEET instead of adding more cards */
+.guc-app-layout .guc-directory-results {
+  background: var(--acl-surface);
+  border: 1px solid #DEE7F0;
+  border-radius: var(--acl-radius-sheet);
+  box-shadow: var(--acl-edge-light), var(--acl-shadow-sheet);
+  overflow: clip;
+}
+.guc-app-layout .guc-directory-results .guc-student-table thead th {
+  color: #526880;
+  background: #F3F7FB;
+  border-bottom: 1px solid #DCE5EE;
+  font-weight: 730;
+  font-size: 11px;
+  letter-spacing: .015em;
+  text-transform: none;
+}
+.guc-app-layout .guc-directory-results .guc-student-table tbody tr {
+  transition: background-color var(--acl-motion-fast) ease;
+}
+.guc-app-layout .guc-directory-results .guc-student-table tbody tr:hover td {
+  background: #F7FAFD;
+}
+.guc-app-layout .guc-directory-results .guc-student-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--acl-orange);
+}
+.guc-app-layout .guc-student-view-button {
+  background: white;
+  border-color: #D9E4ED;
+  box-shadow: var(--acl-shadow-control);
+}
+.guc-app-layout .guc-advisor-pagination {
+  background: #FCFDFE;
+  border-top: 1px solid #E8EDF3;
+}
+
+/* Floating menus sit above the sheet */
+.guc-app-layout .guc-directory-filters-popover,
+.guc-app-layout .guc-directory-sort-menu {
+  background: #FFF;
+  border: 1px solid #DCE5EE;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(32,55,79,.07), 0 22px 55px rgba(32,55,79,.12);
+  transform-origin: top right;
+  animation: acl-pop-in 180ms var(--acl-ease-out) both;
+}
+
+/* Sidebar retains previous patch's overlay behavior; add light and precise feedback */
+.guc-app-layout .guc-shell-sidebar {
+  background: linear-gradient(165deg, #38536E 0%, #2A4058 55%, #20364D 100%);
+  box-shadow: inset -1px 0 rgba(255,255,255,.12), 9px 0 28px rgba(25,43,62,.11);
+}
+.guc-app-layout .guc-shell-sidebar--expanded { box-shadow: var(--acl-shadow-overlay); }
+.guc-app-layout .guc-shell-nav-link--active {
+  background: linear-gradient(90deg, rgba(244,119,27,.20), rgba(244,119,27,.095));
+  box-shadow: inset 3px 0 0 #FFA35B, 0 5px 16px rgba(12,26,42,.08);
+}
+
+/* Arrive gently: the data never jiggles or shifts in layout */
+@keyframes acl-arrive {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes acl-pop-in {
+  from { opacity: 0; transform: translateY(-5px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.guc-app-layout .guc-redesigned-directory > .guc-reference-advisor-header {
+  animation: acl-arrive 380ms var(--acl-ease-out) both;
+}
+.guc-app-layout .guc-redesigned-directory .guc-directory-controls {
+  animation: acl-arrive 410ms 55ms var(--acl-ease-out) both;
+}
+.guc-app-layout .guc-redesigned-directory .guc-directory-results {
+  animation: acl-arrive 450ms 100ms var(--acl-ease-out) both;
+}
+
+/* Accessible focus, without removing browser focus affordance */
+.guc-app-layout :is(.guc-directory-tab,.guc-directory-filters-button,.guc-directory-sort-button,.guc-student-view-button):focus-visible {
+  outline: 2px solid #ED873A;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .guc-app-layout .guc-reference-advisor-header { padding: 22px; }
+  .guc-app-layout .guc-reference-advisor-count { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout .guc-redesigned-directory *,
+  .guc-app-layout .guc-shell-sidebar,
+  .guc-app-layout .guc-shell-sidebar * {
+    animation: none !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Original GUC sidebar identity — conflict-proof reset.
+   Previous refinement rules style this element as a 40px rounded icon tile.
+   The selectors below beat those rules in BOTH collapsed and expanded states. */
+.guc-app-layout {
+  /* Keep refined rail width so the logo fits; restore original expanded width. */
+  --guc-rail-width: 72px;
+  --guc-sidebar-width: 212px;
+}
+
+.guc-app-layout .guc-shell-sidebar .guc-shell-brand {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+  height: auto;
+  min-height: 74px;
+  margin-bottom: 12px;
+  padding: 0;
+  background: transparent;
+}
+
+.guc-app-layout .guc-shell-sidebar .guc-shell-brand-logo,
+.guc-app-layout .guc-shell-sidebar.guc-shell-sidebar--expanded .guc-shell-brand-logo,
+.guc-app-layout .guc-shell-sidebar.guc-shell-sidebar--open .guc-shell-brand-logo {
+  display: block;
+  flex: 0 0 46px;
+  width: 46px;
+  height: auto;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+  margin: 0 auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  color: inherit;
+}
+
+.guc-app-layout .guc-shell-sidebar.guc-shell-sidebar--expanded .guc-shell-brand-logo,
+.guc-app-layout .guc-shell-sidebar.guc-shell-sidebar--open .guc-shell-brand-logo {
+  flex: 0 0 130px;
+  width: 130px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.guc-app-layout .guc-shell-sidebar .guc-shell-brand-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 58px;
+  object-fit: contain;
+  filter: grayscale(1) invert(1);
+  mix-blend-mode: screen;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* CRITICAL FIX: Entrance animations create stacking contexts.
+   Controls and results are siblings; controls must sit above the results
+   so Sort and Filters dropdowns never render behind table cells. */
+.guc-app-layout .guc-redesigned-directory .guc-directory-controls {
+  position: relative;
+  z-index: 50;
+  overflow: visible;
+}
+.guc-app-layout .guc-redesigned-directory .guc-directory-filter-panel,
+.guc-app-layout .guc-redesigned-directory .guc-directory-toolbar {
+  overflow: visible;
+}
+.guc-app-layout .guc-redesigned-directory .guc-directory-results {
+  position: relative;
+  z-index: 0;
+}
+.guc-app-layout .guc-directory-sort-menu,
+.guc-app-layout .guc-directory-filters-popover {
+  z-index: 100;
+}

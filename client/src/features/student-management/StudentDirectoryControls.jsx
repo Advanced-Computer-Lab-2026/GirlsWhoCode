@@ -41,6 +41,15 @@ export function StudentDirectoryControls({
       updateCriterion(action.name, action.value);
     }
 
+    if (action.type === "filtersApplied") {
+      // updateCriterion uses functional state updates, batched by React.
+      for (const [name, value] of Object.entries(action.filters)) {
+        if (fields.some(([fieldName]) => fieldName === name)) {
+          updateCriterion(name, value);
+        }
+      }
+    }
+
     if (action.type === "criteriaCleared") {
       resetFilters();
     }

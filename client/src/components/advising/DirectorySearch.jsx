@@ -4,6 +4,9 @@ export default function DirectorySearch({
   state,
   dispatch,
   id,
+  placeholder = "Search by student ID, full name, or GUC email...",
+  ariaLabel = "Search students",
+  maxLength = 200,
 }) {
   return (
     <form
@@ -20,9 +23,9 @@ export default function DirectorySearch({
         <input
           id={`${id}-search`}
           type="search"
-          aria-label="Search students"
-          maxLength={200}
-          placeholder="Search by student ID, full name, or GUC email..."
+          aria-label={ariaLabel}
+          maxLength={maxLength}
+          placeholder={placeholder}
           value={state.searchInput ?? ""}
           onChange={(event) =>
             dispatch({

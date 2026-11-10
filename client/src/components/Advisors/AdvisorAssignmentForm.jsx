@@ -1,3 +1,4 @@
+import { AdvisorManagementEmptyState, AdvisorManagementResultSkeleton } from "./AdvisorManagementStates.jsx";
 import { useId, useState } from "react";
 import {
   GraduationCap,
@@ -230,21 +231,18 @@ export function AdvisorAssignmentForm() {
       </form>
 
       {!result && !error && !busy && (
-        <p className="advisor-lookup-hint">
-          Assign an advisor to a student, or reassign
-          the student to a different advisor.
-        </p>
+        <AdvisorManagementEmptyState>
+          Assign an advisor to a student, or reassign the student to a different advisor.
+        </AdvisorManagementEmptyState>
       )}
 
       {busy && (
-        <p
-          role="status"
-          className="advisor-lookup-hint"
-        >
-          {pendingAction === "reassign"
+        <AdvisorManagementResultSkeleton
+          assignment
+          message={pendingAction === "reassign"
             ? "Updating the student's advisor..."
             : "Assigning advisor..."}
-        </p>
+        />
       )}
 
       {error && (

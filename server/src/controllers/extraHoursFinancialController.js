@@ -3,6 +3,7 @@ import {
   listAllExtraHoursFinancialRecords,
   listMyExtraHoursFinancialHistory,
 } from "../services/extraHoursFinancialService.js";
+import { reverseExtraHoursFinancialRecord } from "../services/extraHoursFinancialReversalService.js";
 
 export async function getMyExtraHoursFinancialHistory(
   req,
@@ -61,6 +62,26 @@ export async function getExtraHoursFinancialRecordDetailsController(
       await getExtraHoursFinancialRecordDetails({
         actor: req.user.actor,
         recordId: req.validated.params.recordId,
+      });
+
+    return res.status(200).json({
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+export async function reverseExtraHoursFinancialRecordController(
+  req,
+  res,
+  next,
+) {
+  try {
+    const result =
+      await reverseExtraHoursFinancialRecord({
+        actor: req.user,
+        recordId: req.validated.params.recordId,
+        reason: req.validated.body.reason,
       });
 
     return res.status(200).json({

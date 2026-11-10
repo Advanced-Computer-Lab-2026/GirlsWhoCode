@@ -74,7 +74,7 @@ test('normal UI Advisor creation -> Coordinator approval -> student installment 
     return { Cookie, Origin: origin, 'Content-Type': 'application/json', 'X-CSRF-Token': token.data.csrfToken };
   }
   const { runReq92DemoBrowser } = await import('./helpers/req92DemoBrowser.mjs');
-  const result = await runReq92DemoBrowser({ fixture, apiPort: port, mode: 'development', expectedAmount: '800', staffWorkflow: {
+  const result = await runReq92DemoBrowser({ fixture, apiPort: port, mode: 'development', expectedAmount: '800', confirmationDocument: true, staffWorkflow: {
     async onCreated(requestId) {
       const request = await ExtraHoursRequest.findById(requestId).lean();
       assert.equal(String(request.requestedByUserId), String(fixture.advisor._id));
@@ -126,4 +126,58 @@ test('normal UI Advisor creation -> Coordinator approval -> student installment 
   assert.equal(await ExtraHoursFinancialRecord.countDocuments({ recordType: 'PAYMENT_ATTEMPT' }), 0);
   const afterSchedule = await Schedule.findOne({ studentId: fixture.profile._id }).lean();
   assert.deepEqual(afterSchedule, beforeSchedule); // No course/slot assignment at approval or deferral.
+  const ownerHeaders = await login(fixture.user), otherHeaders = await login(fixture.other);
+  const documentUrl = `${origin}/api/extra-hours-payments/${result.requestId}/confirmation`;
+  await t.test('94 genuine deferral view and repeat downloads are owned, stable and read-only', async () => {
+    const view = await fetch(documentUrl, { headers: ownerHeaders });
+    assert.equal(view.status, 200);
+    const data = (await view.json()).data;
+    assert.equal(data.documentType, 'DEFERRED_CONFIRMATION'); assert.equal(data.downloadAvailable, true);
+    assert.equal(data.document.amountDue, 800); assert.equal(data.document.currency, 'EGP');
+    assert.equal(data.document.deferredChargeReference, String(charge._id));
+    const first = await fetch(`${documentUrl}/download`, { headers: ownerHeaders });
+    assert.equal(first.status, 200); assert.match(first.headers.get('content-type'), /text\/plain; charset=utf-8/i);
+    assert.match(first.headers.get('content-disposition'), /attachment; filename="extra-hours-deferral-/);
+    assert.equal(first.headers.get('cache-control'), 'no-store');
+    const text = await first.text();
+    assert.match(text, /DEFERRED \/ UNPAID/); assert.match(text, /Amount due: 800.00 EGP/);
+    assert.ok(text.includes(data.document.confirmationDate));
+    assert.equal(await (await fetch(`${documentUrl}/download`, { headers: ownerHeaders })).text(), text);
+    assert.equal(await InstallmentDeferredCharge.countDocuments({}), 1);
+    assert.equal(await ExtraHoursFinancialRecord.countDocuments({}), 1);
+    assert.deepEqual(await ExtraHoursRequest.findById(settled._id).lean(), settled);
+  });
+  await t.test('94 protects both view and download from anonymous, foreign owners and staff', async () => {
+    const advisorHeaders = await login(fixture.advisor);
+    for (const suffix of ['', '/download']) {
+      assert.equal((await fetch(documentUrl + suffix)).status, 401);
+      assert.equal((await fetch(documentUrl + suffix, { headers: otherHeaders })).status, 404);
+      assert.equal((await fetch(documentUrl + suffix, { headers: advisorHeaders })).status, 403);
+      assert.equal((await fetch(documentUrl.replace(result.requestId, 'invalid') + suffix, { headers: ownerHeaders })).status, 400);
+      assert.equal((await fetch(documentUrl + suffix + '?amount=1', { headers: ownerHeaders })).status, 400);
+    }
+  });
+  await t.test('94 blocks tampered billing evidence, incorrect states, reversals and duplicate records', async () => {
+    async function blocked() {
+      assert.equal((await (await fetch(documentUrl, { headers: ownerHeaders })).json()).data.downloadAvailable, false);
+      assert.equal((await fetch(`${documentUrl}/download`, { headers: ownerHeaders })).status, 409);
+    }
+    // Deliberately bypass the model's immutable amount to simulate corrupt stored
+    // evidence in this owned disposable fixture; normal app writers cannot do so.
+    assert.equal((await InstallmentDeferredCharge.collection.updateOne({ _id: charge._id }, { $set: { amountPiasters: 1 } })).modifiedCount, 1);
+    await blocked();
+    await InstallmentDeferredCharge.collection.updateOne({ _id: charge._id }, { $set: { amountPiasters: 80000 } });
+    await ExtraHoursRequest.updateOne({ _id: settled._id }, { $set: { requestStatus: 'CANCELLED' } }); await blocked();
+    await ExtraHoursRequest.updateOne({ _id: settled._id }, { $set: { requestStatus: 'SUBMITTED' } });
+    const ledger = await ExtraHoursFinancialRecord.findOne({ extraHoursRequestId: settled._id }).lean();
+    const { _id, ...copy } = ledger;
+    const duplicate = await ExtraHoursFinancialRecord.create(copy); await blocked(); await ExtraHoursFinancialRecord.deleteOne({ _id: duplicate._id });
+    const reversal = await ExtraHoursFinancialRecord.create({ ...copy, recordType: 'DEFERRED_CHARGE_CANCELLATION', status: 'PENDING', reversesRecordId: _id });
+    await blocked(); await ExtraHoursFinancialRecord.updateOne({ _id: reversal._id }, { $set: { status: 'SUCCEEDED' } }); await blocked();
+    await ExtraHoursFinancialRecord.deleteOne({ _id: reversal._id });
+    await ExtraHoursFinancialRecord.updateOne({ _id }, { $set: { status: 'FAILED' } }); await blocked();
+    await ExtraHoursFinancialRecord.updateOne({ _id }, { $set: { status: 'SUCCEEDED' } });
+    assert.equal((await (await fetch(documentUrl, { headers: ownerHeaders })).json()).data.downloadAvailable, true);
+    assert.equal((await StudentWallet.findOne({ studentId: fixture.profile._id }).lean()).balance, 1000);
+  });
 });

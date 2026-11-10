@@ -101,7 +101,7 @@ export default function DirectoryFilters({
     }));
   }
 
- 
+
 function handleApplyFilters() {
   // Apply all filters together.
   // Only the Advisor Directory uses advisorView.

@@ -1,9 +1,9 @@
-# Current-branch integration review
+# Previous integration review (historical)
 
-Integrated without committing on `feature/sprint2-req83-88`, based on `148e11d`.
+This review describes an earlier, uncommitted integration on `feature/sprint2-req83-88`, based on `148e11d`.
 Source: `origin/feature/req-94-extra-hours-payment-confirmation-complete`, `ccc4409`.
-The original implementation report follows below as historical provenance; its
-browser/database execution claims do not describe this integration run.
+The original implementation report follows below as historical provenance; none
+of these browser/database execution claims describe the current merge.
 
 ## Integration changes
 

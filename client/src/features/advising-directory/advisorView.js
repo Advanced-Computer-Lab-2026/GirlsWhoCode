@@ -4,7 +4,7 @@
  */
 export function toAdvisorView(criteria = {}) {
   if (criteria.scope === 'mine') return 'mine';
-  return criteria.advisorId ? `advisor:${criteria.advisorId}` : ''; 
+  return criteria.advisorId ? `advisor:${criteria.advisorId}` : '';
 }
 
 export function fromAdvisorView(value) {

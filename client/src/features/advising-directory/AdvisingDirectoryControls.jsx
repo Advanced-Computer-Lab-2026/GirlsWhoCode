@@ -38,7 +38,7 @@ export function AdvisingDirectoryControls({
           </button>;
         })}
       </div>
-      
+
       <section aria-label="Search and filter advising students" className="guc-directory-filter-panel">
         <div className="guc-directory-toolbar">
           <DirectorySearch id={id} state={state} dispatch={dispatch}/>

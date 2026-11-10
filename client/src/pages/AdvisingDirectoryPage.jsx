@@ -116,7 +116,7 @@ export function AdvisingDirectoryPage() {
     ? options.error
     : null;
 
-  
+
 function dispatch(action) {
   const next = directoryReducer(state, action);
 

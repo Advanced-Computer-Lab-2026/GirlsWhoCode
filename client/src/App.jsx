@@ -17,6 +17,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
+import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 
 import { StaffBachelorProjectPage } from './pages/StaffBachelorProjectPage.jsx';
 import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPage.jsx";
@@ -354,7 +355,7 @@ export default function App() {
                             >
                                 <Route
                                     path="/advisor/students"
-                                    element={<AdvisingDirectoryPage />}
+                                    element={<Suspense fallback={<AdvisingPageSkeleton />}><AdvisingDirectoryPage /></Suspense>}
                                 />
 
                                 <Route
@@ -386,7 +387,7 @@ export default function App() {
 
                                 <Route
                                     path="/advisor/students/:studentId"
-                                    element={<AdvisingDirectoryPage />}
+                                    element={<Suspense fallback={<AdvisingPageSkeleton details />}><AdvisingDirectoryPage /></Suspense>}
                                 />
 
                                 <Route

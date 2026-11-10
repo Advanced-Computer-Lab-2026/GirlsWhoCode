@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
     ArrowLeft,
     GraduationCap,
@@ -17,6 +17,8 @@ import {
     BookOpen,
     Calendar,
     LayoutList,
+    Clock,
+    FileCheck2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -27,10 +29,22 @@ import {
     saveGraduationPlan,
     deleteGraduationPlan,
 } from '../api/graduationPlan.js';
+import { requestExitExam } from '../api/exitExam.js';
 
 export function GraduationPlanPage() {
     const { studentId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    const handleBack = () => {
+        if (location.state?.from) {
+            navigate(location.state.from);
+        } else if (window.history.length > 1) {
+            navigate(-1);
+        } else {
+            navigate(`/advisor/students/${encodeURIComponent(studentId)}`);
+        }
+    };
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -103,10 +117,86 @@ export function GraduationPlanPage() {
         [upcomingTerms]
     );
 
-    const approvedExitExamCourseMap = useMemo(
-        () => new Map(approvedExitExams.map((e) => [String(e.courseId), e])),
-        [approvedExitExams]
-    );
+    const approvedExitExamCourseMap = useMemo(() => {
+        const map = new Map();
+        for (const e of approvedExitExams) {
+            const rawId = e.courseId?._id || e.courseId;
+            const code = e.courseCode || e.courseId?.courseCode;
+            if (rawId) map.set(String(rawId), e);
+            if (code) map.set(String(code), e);
+        }
+        return map;
+    }, [approvedExitExams]);
+
+    const exitExamRequests = context?.exitExamRequests || [];
+    const exitExamRequestByCourseId = useMemo(() => {
+        const map = new Map();
+        for (const r of exitExamRequests) {
+            const rawId = r.courseId?._id || r.courseId;
+            const code = r.courseCode || r.courseId?.courseCode;
+            if (rawId) map.set(String(rawId), r);
+            if (code) map.set(String(code), r);
+        }
+        return map;
+    }, [exitExamRequests]);
+
+    const [exitExamModalCourse, setExitExamModalCourse] = useState(null);
+    const [exitExamReason, setExitExamReason] = useState('');
+    const [exitExamSubmitting, setExitExamSubmitting] = useState(false);
+    const [exitExamError, setExitExamError] = useState(null);
+
+    const handleOpenExitExamModal = (course) => {
+        setExitExamModalCourse(course);
+        setExitExamReason('');
+        setExitExamError(null);
+    };
+
+    const handleSubmitExitExam = async () => {
+        if (!exitExamModalCourse) return;
+        if (!exitExamReason.trim()) {
+            setExitExamError('A justification reason is required.');
+            return;
+        }
+
+        try {
+            setExitExamSubmitting(true);
+            setExitExamError(null);
+            const res = await requestExitExam(studentId, {
+                courseId: exitExamModalCourse._id,
+                reason: exitExamReason.trim(),
+            });
+
+            const newReq = res.data || res;
+            const normalizedReq = {
+                ...newReq,
+                courseId: String(newReq.courseId?._id || newReq.courseId || exitExamModalCourse._id),
+                courseCode: newReq.courseCode || newReq.courseId?.courseCode || exitExamModalCourse.courseCode,
+                status: newReq.status || 'PENDING',
+            };
+
+            setContext((prev) => ({
+                ...prev,
+                exitExamRequests: [
+                    normalizedReq,
+                    ...(prev?.exitExamRequests || []).filter(
+                        (existing) =>
+                            String(existing.courseId?._id || existing.courseId) !== String(exitExamModalCourse._id) &&
+                            existing.courseCode !== exitExamModalCourse.courseCode
+                    ),
+                ],
+            }));
+
+            setFeedback({
+                type: 'success',
+                message: `Exit-exam request for ${exitExamModalCourse.courseCode} submitted and is awaiting Coordinator review.`,
+            });
+            setExitExamModalCourse(null);
+        } catch (err) {
+            setExitExamError(err.response?.data?.error?.message || 'Failed to submit exit-exam request.');
+        } finally {
+            setExitExamSubmitting(false);
+        }
+    };
 
     const isSubmitted = existingPlan?.status && existingPlan.status !== 'DRAFT';
 
@@ -247,30 +337,47 @@ export function GraduationPlanPage() {
     };
 
     // 1-Click "Populate Recommended Plan" with Smart Prerequisite & Credit Load Balancing
-    // 1-Click "Populate Recommended Plan" with Smart Constraint Solving (Zero Overloads)
+    // 1-Click "Populate Recommended Plan" with Smart Constraint Solving & Balanced Fallback
     const handlePopulateRecommended = useCallback(() => {
         if (upcomingTerms.length === 0 || remainingCourses.length === 0) return;
 
         const termsSorted = [...upcomingTerms].sort((a, b) => a.chronoKey - b.chronoKey);
-        const approvedExitExamSet = new Set(approvedExitExams.map((e) => String(e.courseId)));
+        const approvedExitExamSet = new Set(
+            approvedExitExams.flatMap((e) => [
+                String(e.courseId?._id || e.courseId),
+                e.courseId?.courseCode,
+            ]).filter(Boolean)
+        );
 
         const newAssignments = [];
         const toSchedule = [];
         for (const c of remainingCourses) {
-            if (approvedExitExamSet.has(String(c._id))) {
+            const isApprovedExitExam =
+                approvedExitExamSet.has(String(c._id)) ||
+                approvedExitExamSet.has(c.courseCode);
+
+            if (isApprovedExitExam) {
                 newAssignments.push({
                     courseId: String(c._id),
                     targetAcademicTermId: null,
                     fulfillmentType: 'APPROVED_EXIT_EXAM',
                     exitExamRequestId:
-                        approvedExitExams.find((e) => String(e.courseId) === String(c._id))?._id || null,
+                        approvedExitExams.find(
+                            (e) =>
+                                String(e.courseId?._id || e.courseId) === String(c._id) ||
+                                e.courseId?.courseCode === c.courseCode
+                        )?._id || null,
                 });
             } else {
                 toSchedule.push(c);
             }
         }
 
-        // Sort toSchedule: courses with prereq relationships first, then by recommendedSemester
+        // Sort toSchedule:
+        // 1. Courses that are prerequisites to other courses come first
+        // 2. Courses with tightly restricted seasons (e.g. Winter-only) come before flexible multi-season courses
+        // 3. Earlier recommended semesters come first
+        // 4. Higher credit hours come first
         toSchedule.sort((a, b) => {
             const aIsPrereq = toSchedule.some((other) =>
                 (other.prerequisites || []).some(
@@ -284,6 +391,10 @@ export function GraduationPlanPage() {
             );
             if (aIsPrereq && !bIsPrereq) return -1;
             if (!aIsPrereq && bIsPrereq) return 1;
+
+            const aSeasonsCount = (a.offeringSeasons || []).length || 99;
+            const bSeasonsCount = (b.offeringSeasons || []).length || 99;
+            if (aSeasonsCount !== bSeasonsCount) return aSeasonsCount - bSeasonsCount;
 
             const semA = a.recommendedSemester ?? 7;
             const semB = b.recommendedSemester ?? 7;
@@ -323,6 +434,11 @@ export function GraduationPlanPage() {
                 const exact1 = t1.semesterNumber === recSem ? 0 : 1;
                 const exact2 = t2.semesterNumber === recSem ? 0 : 1;
                 if (exact1 !== exact2) return exact1 - exact2;
+
+                const remaining1 = termLimits[i1] - termCredits[i1];
+                const remaining2 = termLimits[i2] - termCredits[i2];
+                if (remaining1 !== remaining2) return remaining2 - remaining1;
+
                 const dist1 = Math.abs((t1.semesterNumber ?? 8) - recSem);
                 const dist2 = Math.abs((t2.semesterNumber ?? 8) - recSem);
                 if (dist1 !== dist2) return dist1 - dist2;
@@ -332,8 +448,11 @@ export function GraduationPlanPage() {
         }
 
         let solution = null;
+        let stepCount = 0;
+        const MAX_STEPS = 50000;
 
         function backtrack(courseIdx) {
+            if (++stepCount > MAX_STEPS) return false;
             if (courseIdx === toSchedule.length) {
                 solution = new Map(courseTermIdx);
                 return true;
@@ -359,26 +478,30 @@ export function GraduationPlanPage() {
         }
 
         const found = backtrack(0);
+        const finalTermLoads = new Map(termsSorted.map((t) => [String(t._id), 0]));
 
         if (found && solution) {
             for (const course of toSchedule) {
                 const tIdx = solution.get(String(course._id));
+                const termIdStr = String(termsSorted[tIdx]._id);
                 newAssignments.push({
                     courseId: String(course._id),
-                    targetAcademicTermId: String(termsSorted[tIdx]._id),
+                    targetAcademicTermId: termIdStr,
                     fulfillmentType: 'COURSE',
                     exitExamRequestId: null,
                 });
+                finalTermLoads.set(termIdStr, (finalTermLoads.get(termIdStr) || 0) + (course.creditHours || 0));
             }
         } else {
-            // Fallback greedy assignment
+            // Balanced greedy fallback with load balancing across all eligible terms
             const courseAssignedTermChrono = new Map();
             const termLoads = new Map(
                 termsSorted.map((t, idx) => [
                     String(t._id),
-                    { credits: 0, limit: termLimits[idx] },
+                    { credits: 0, limit: termLimits[idx], term: t },
                 ])
             );
+
             for (const course of toSchedule) {
                 const credits = course.creditHours || 0;
                 let minChronoKey = 0;
@@ -396,11 +519,39 @@ export function GraduationPlanPage() {
                     if (seasons.length > 0 && !seasons.includes(t.season)) return false;
                     return true;
                 });
-                let chosen = eligible.find((t) => {
+
+                const candidatesWithRoom = eligible.filter((t) => {
                     const load = termLoads.get(String(t._id));
                     return load && load.credits + credits <= load.limit;
                 });
-                if (!chosen) chosen = eligible[0] || termsSorted[0];
+
+                let chosen = null;
+                const recSem = course.recommendedSemester || 7;
+
+                if (candidatesWithRoom.length > 0) {
+                    candidatesWithRoom.sort((a, b) => {
+                        const exactA = a.semesterNumber === recSem ? 0 : 1;
+                        const exactB = b.semesterNumber === recSem ? 0 : 1;
+                        if (exactA !== exactB) return exactA - exactB;
+                        const roomA = termLoads.get(String(a._id)).limit - termLoads.get(String(a._id)).credits;
+                        const roomB = termLoads.get(String(b._id)).limit - termLoads.get(String(b._id)).credits;
+                        if (roomA !== roomB) return roomB - roomA;
+                        return a.chronoKey - b.chronoKey;
+                    });
+                    chosen = candidatesWithRoom[0];
+                } else if (eligible.length > 0) {
+                    const sortedByRelativeLoad = [...eligible].sort((a, b) => {
+                        const loadA = termLoads.get(String(a._id));
+                        const loadB = termLoads.get(String(b._id));
+                        const ratioA = (loadA.credits + credits) / Math.max(loadA.limit, 1);
+                        const ratioB = (loadB.credits + credits) / Math.max(loadB.limit, 1);
+                        return ratioA - ratioB;
+                    });
+                    chosen = sortedByRelativeLoad[0];
+                } else {
+                    chosen = termsSorted[0];
+                }
+
                 newAssignments.push({
                     courseId: String(course._id),
                     targetAcademicTermId: String(chosen._id),
@@ -410,15 +561,31 @@ export function GraduationPlanPage() {
                 courseAssignedTermChrono.set(course.courseCode, chosen.chronoKey);
                 courseAssignedTermChrono.set(String(course._id), chosen.chronoKey);
                 const load = termLoads.get(String(chosen._id));
-                if (load) load.credits += credits;
+                if (load) {
+                    load.credits += credits;
+                    finalTermLoads.set(String(chosen._id), load.credits);
+                }
             }
         }
 
-        setAssignments(newAssignments);
-        setFeedback({
-            type: 'info',
-            message: `Populated ${newAssignments.length} course(s) respecting prerequisite order, offering seasons, and credit limits.`,
+        const hasOverload = termsSorted.some((t, idx) => {
+            const used = finalTermLoads.get(String(t._id)) || 0;
+            return used > termLimits[idx];
         });
+
+        setAssignments(newAssignments);
+
+        if (hasOverload) {
+            setFeedback({
+                type: 'warning',
+                message: `Auto-filled ${newAssignments.length} course(s). Note: Limited seasonal term offerings caused some terms to exceed credit limits. Please adjust term placements or save as private draft.`,
+            });
+        } else {
+            setFeedback({
+                type: 'info',
+                message: `Populated ${newAssignments.length} course(s) respecting prerequisite order, offering seasons, and credit limits.`,
+            });
+        }
     }, [upcomingTerms, remainingCourses, approvedExitExams, defaultAllowance]);
 
     // Save action: draft vs finalized
@@ -516,7 +683,7 @@ export function GraduationPlanPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentId)}`)}
+                    onClick={handleBack}
                     className="gap-1.5"
                 >
                     <ArrowLeft className="size-4" />
@@ -544,7 +711,7 @@ export function GraduationPlanPage() {
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => navigate(`/advisor/students/${encodeURIComponent(studentId)}`)}
+                            onClick={handleBack}
                             className="h-8 gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground -ml-2"
                         >
                             <ArrowLeft className="size-3.5" />
@@ -734,6 +901,22 @@ export function GraduationPlanPage() {
                 </div>
             )}
 
+            {/* ── Coordinator Rejection / Correction Callout ── */}
+            {existingPlan?.coordinatorDecision === 'REJECTED' && existingPlan?.responseNote && (
+                <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-xs">
+                    <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                        <div className="font-bold text-sm text-amber-800 dark:text-amber-300">
+                            Plan Returned for Correction by Coordinator
+                        </div>
+                        <p className="italic font-medium">"{existingPlan.responseNote}"</p>
+                        <p className="text-[11px] text-muted-foreground pt-0.5">
+                            This plan was returned to you as an editable private draft. You can adjust the course term assignments and re-finalize once ready.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             {/* ── Feedback Message ── */}
             {feedback && (
                 <div
@@ -908,8 +1091,58 @@ export function GraduationPlanPage() {
                                                     <td className="py-2.5 pr-3 font-mono font-bold text-primary">
                                                         {course.courseCode}
                                                     </td>
-                                                    <td className="py-2.5 pr-4 font-medium text-foreground">
-                                                        {course.name}
+                                                    <td className="py-2.5 pr-4">
+                                                        <div className="font-medium text-foreground">{course.name}</div>
+                                                        {course.isFailed && (
+                                                            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                                                                <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30 bg-destructive/5 py-0 px-1">
+                                                                    Failed Course
+                                                                </Badge>
+                                                                {(exitExamRequestByCourseId.has(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.has(course.courseCode))) ? (
+                                                                    (() => {
+                                                                        const req = exitExamRequestByCourseId.get(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.get(course.courseCode));
+                                                                        if (req.status === 'APPROVED') {
+                                                                            return (
+                                                                                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                                    <CheckCircle2 className="size-2.5" />
+                                                                                    Exit Exam Approved
+                                                                                </Badge>
+                                                                            );
+                                                                        }
+                                                                        if (req.status === 'REJECTED') {
+                                                                            return (
+                                                                                <Badge
+                                                                                    className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 text-[10px] py-0 px-1 gap-1 cursor-help"
+                                                                                    title={req.responseNote ? `Coordinator Note: ${req.responseNote}` : 'Rejected by Coordinator'}
+                                                                                >
+                                                                                    <AlertTriangle className="size-2.5" />
+                                                                                    Exit Exam Rejected
+                                                                                </Badge>
+                                                                            );
+                                                                        }
+                                                                        return (
+                                                                            <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                                <Clock className="size-2.5" />
+                                                                                Exit Exam Requested (Pending)
+                                                                            </Badge>
+                                                                        );
+                                                                    })()
+                                                                ) : (
+                                                                    !isSubmitted && (
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="outline"
+                                                                            size="xs"
+                                                                            onClick={() => handleOpenExitExamModal(course)}
+                                                                            className="h-5 text-[10px] px-1.5 gap-1 border-primary/30 text-primary hover:bg-primary/5"
+                                                                        >
+                                                                            <FileCheck2 className="size-2.5" />
+                                                                            Request Exit Exam
+                                                                        </Button>
+                                                                    )
+                                                                )}
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="py-2.5 pr-3 text-center font-mono text-muted-foreground font-semibold">
                                                         {course.creditHours}
@@ -974,6 +1207,65 @@ export function GraduationPlanPage() {
                         </div>
                     </Card>
                 </div>
+
+                {/* Exit Exam Request Dialog Modal (Req 108) */}
+                {exitExamModalCourse && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+                        <Card className="w-full max-w-lg p-6 space-y-4 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+                            <div className="space-y-1 border-b pb-3">
+                                <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+                                    <FileCheck2 className="size-5 text-primary" />
+                                    Request Exit Exam
+                                </h3>
+                                <p className="text-xs text-muted-foreground">
+                                    For failed course: <strong className="text-foreground">{exitExamModalCourse.courseCode} — {exitExamModalCourse.name}</strong> ({exitExamModalCourse.creditHours} Cr.)
+                                </p>
+                            </div>
+
+                            {exitExamError && (
+                                <div className="rounded-md bg-destructive/10 border border-destructive/30 p-3 text-xs text-destructive">
+                                    {exitExamError}
+                                </div>
+                            )}
+
+                            <div className="space-y-2">
+                                <label className="text-xs font-semibold text-foreground flex items-center justify-between">
+                                    <span>Explanatory Reason / Justification (Required)</span>
+                                    <span className="text-[11px] text-muted-foreground font-normal">Why it cannot be placed before graduation</span>
+                                </label>
+                                <textarea
+                                    rows={4}
+                                    value={exitExamReason}
+                                    onChange={(e) => setExitExamReason(e.target.value)}
+                                    placeholder="Explain why this failed course cannot be placed in the next Winter, Spring or Summer term (e.g., course not offered in upcoming sessions or no valid term placement remaining)..."
+                                    className="w-full rounded-md border border-input bg-background p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                />
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setExitExamModalCourse(null)}
+                                    disabled={exitExamSubmitting}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    disabled={exitExamSubmitting || !exitExamReason.trim()}
+                                    onClick={handleSubmitExitExam}
+                                    className="gap-1.5"
+                                >
+                                    {exitExamSubmitting && <RefreshCw className="size-3.5 animate-spin" />}
+                                    Submit Request to Coordinator
+                                </Button>
+                            </div>
+                        </Card>
+                    </div>
+                )}
         </main>
     );
 }

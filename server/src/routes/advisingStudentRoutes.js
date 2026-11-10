@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 import { assignAdvisor } from "../controllers/advisingStudentController.js";
@@ -12,6 +11,7 @@ import {
   directoryListSchema,
   directoryDetailsSchema,
   directoryOptionsSchema,
+  advisorAttentionSchema,
   academicHistorySchema,
   transcriptSchema,
 } from "../validation/advisingDirectorySchemas.js";
@@ -20,6 +20,7 @@ import {
   listAdvisingStudents,
   getAdvisingStudent,
   getDirectoryOptions,
+  getAdvisorAttention,
   getAcademicHistory,
   getTranscript,
 } from "../controllers/advisingDirectoryController.js";
@@ -33,10 +34,15 @@ import {
 } from "../middleware/requireFeatureUser.js";
 
 import { graduationPlanRouter } from "./graduationPlanRoutes.js";
+import { exitExamRoutes } from "./exitExamRoutes.js";
+import {
+  listSubmittedPlans,
+  getSubmittedPlan,
+  decidePlan,
+} from "../controllers/graduationPlanController.js";
 
 // Req 123: Schedule Activity History
 import { studentScheduleHistorySchema } from "../validation/scheduleActivityHistorySchemas.js";
-
 import { getStudentScheduleActivityHistory } from "../controllers/scheduleActivityHistoryController.js";
 
 const router = Router();
@@ -55,9 +61,38 @@ router.get(
   requireAdvisingReader,
   validateRequest(directoryOptionsSchema),
   getDirectoryOptions,
+  getAdvisorAttention,
 );
 
-// Specific sub-resource routes must come before /:studentId.
+// The advisor's own actionable students. Must precede /:studentId.
+router.get(
+  '/attention',
+  requireAdvisingReader,
+  validateRequest(advisorAttentionSchema),
+  getAdvisorAttention,
+);
+
+// Exit Exam and Graduation Plan routes (Must come before /:studentId to avoid shadowing)
+router.use("/exit-exam-requests", exitExamRoutes);
+router.use("/:studentId/exit-exam-requests", exitExamRoutes);
+router.get(
+  "/graduation-plans/submitted",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  listSubmittedPlans,
+);
+router.get(
+  "/graduation-plans/:planId",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  getSubmittedPlan,
+);
+router.post(
+  "/graduation-plans/:planId/decision",
+  requireFeatureUser,
+  requireFeatureActors("coordinator"),
+  decidePlan,
+);
 router.use(
   "/:studentId/graduation-plan",
   graduationPlanRouter,

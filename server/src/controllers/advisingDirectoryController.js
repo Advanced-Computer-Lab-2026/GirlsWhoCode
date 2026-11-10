@@ -5,8 +5,28 @@ import { readAcademicHistory, readTranscript } from '../services/advising-direct
 
 export async function listAdvisingStudents(req, res, next) {
     try {
-        const { scheduleStatus, advisingReason, ...query } = req.validated.query;
-        const result = await readAdvisingDirectory({ ...query, workflowStatus: scheduleStatus, advisingReason: advisingReason?.toUpperCase() });
+        const { scheduleStatus, advisingReason, scope = 'all', ...query } = req.validated.query;
+        if (scope === 'mine' && req.user.actor !== 'advisor') {
+            return res.status(403).json({ error: { code: 'ADVISOR_REQUIRED', message: 'Only an Advisor can open their assigned students.' } });
+        }
+        // 'My students' is bound to the authenticated advisor, never a user-provided ID.
+        const advisorId = scope === 'mine' ? req.user.id : query.advisorId;
+        const result = await readAdvisingDirectory({ ...query, advisorId, workflowStatus: scheduleStatus, advisingReason: advisingReason?.toUpperCase() });
+        res.json({ data: result.data.map(directoryStudent), meta: result.meta });
+    } catch (error) { next(error); }
+}
+
+// GET /api/advising-students/attention — scoped to the authenticated advisor,
+// never to a user-supplied advisorId.
+export async function getAdvisorAttention(req, res, next) {
+    try {
+        if (req.user.actor !== 'advisor') {
+            return res.status(403).json({ error: { code: 'ADVISOR_REQUIRED', message: 'Advisor access required.' } });
+        }
+        const result = await readAdvisingDirectory({
+            advisorId: req.user.id, attentionOnly: true,
+            page: req.validated.query.page, pageSize: 4,
+        });
         res.json({ data: result.data.map(directoryStudent), meta: result.meta });
     } catch (error) { next(error); }
 }

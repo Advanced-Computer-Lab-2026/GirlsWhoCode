@@ -1,3 +1,6 @@
+import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { buttonVariants } from '../components/ui/button-variants.js';
+import '../features/extra-hours/extra-hours.css';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getPaymentChoice, confirmPaymentChoice } from '../api/extraHoursPayments.js';
@@ -60,8 +63,8 @@ export function PaymentChoiceForm({ requestId }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 rounded-xl border bg-card p-6 text-card-foreground">
-      <h1 className="text-2xl font-bold tracking-tight">Extra-hours payment choice</h1>
+    <div className="extra-hours eh-payment-page space-y-5">
+      <RequestHeader title="Extra-hours payment choice" subtitle="Choose the payment timing that suits you." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />
       <p className="text-sm text-muted-foreground">Choose when to pay. Confirming does not charge money, add an installment charge, or activate extra hours. Payment method is selected separately.</p>
       {loading && <p role="status">Loading payment choice…</p>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
@@ -80,10 +83,12 @@ export function PaymentChoiceForm({ requestId }) {
             </label>)}
           </fieldset>
           <p className="text-sm text-muted-foreground">Select an option, then confirm. Once confirmed, this choice cannot be changed here.</p>
-          <button type="submit" disabled={!choice || saving} className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">{saving ? 'Confirming…' : 'Confirm choice'}</button>
+          <button type="submit" disabled={!choice || saving} className={buttonVariants()}>{saving ? 'Confirming…' : 'Confirm choice'}</button>
         </form>}
         {request.paymentChoice === 'PAY_LATER' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
-          && <a className="underline" href={`/student/extra-hours/${encodeURIComponent(requestId)}/deferred-payment`}>Review installment deferral</a>}
+          && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/deferred-payment`}>Review installment deferral</a>}
+        {request.paymentChoice === 'PAY_NOW' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
+          && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/pay-now`}>Continue Pay Now</a>}
       </>}
     </div>
   );

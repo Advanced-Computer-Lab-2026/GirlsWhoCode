@@ -27,6 +27,7 @@ export function evaluateExtraHoursConfirmation({ request, records = [] }, { prod
   }
   const record = successful[0];
   const reasons = [];
+  if (request.paymentReviewRequired === true) reasons.push(reason('PAYMENT_REVIEW_REQUIRED', 'The settlement requires review. Contact the university before requesting a confirmation.'));
   if (records.some(item => ['REFUND', 'DEFERRED_CHARGE_CANCELLATION'].includes(item.recordType) && item.status === 'PENDING')) {
     reasons.push(reason('REVERSAL_PENDING', 'A pending reversal requires reconciliation before a document can be issued.'));
   }
@@ -63,7 +64,7 @@ export function evaluateExtraHoursConfirmation({ request, records = [] }, { prod
   if (!exact(record.amount) || !exact(request.approvedTotalCost) || record.amount !== request.approvedTotalCost) {
     reasons.push(reason('APPROVED_AMOUNT_MISMATCH', 'An exact settlement matching the approved amount is required.'));
   }
-  if (typeof record.currency !== 'string' || !/^[A-Z]{3}$/.test(record.currency)) {
+  if (record.currency !== 'EGP') {
     reasons.push(reason('SETTLEMENT_CURRENCY_UNCONFIRMED', 'Authoritative settlement currency is unavailable.'));
   }
   if (!validDate(record.occurredAt)) {
@@ -76,7 +77,7 @@ export function evaluateExtraHoursConfirmation({ request, records = [] }, { prod
       paid ? 'A valid recorded transaction reference is required.' : 'An authoritative related installment reference is required.'));
   }
   if (producerContractVerified !== true) {
-    reasons.push(reason('PRODUCER_CONTRACT_UNVERIFIED', 'Completed settlement and activation evidence from Requirements 91/92 cannot yet be verified.'));
+    reasons.push(reason('PRODUCER_CONTRACT_UNVERIFIED', 'The completed settlement could not be verified. Contact the university for assistance.'));
   }
   if (reasons.length) return result('BLOCKED', reasons);
   return paid ? result('AVAILABLE', [], 'PAID_RECEIPT', {

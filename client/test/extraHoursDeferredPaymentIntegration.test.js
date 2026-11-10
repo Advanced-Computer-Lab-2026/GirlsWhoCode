@@ -6,6 +6,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup, renderToPipeableStream } from 'react-dom/server';
 import { Writable } from 'node:stream';
 import { createServer } from 'vite';
+import { MemoryRouter } from 'react-router-dom';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), requestId = '1'.repeat(24);
 const blocked = { requestId, status: 'BLOCKED', readyForConfirmation: false, approvedAmount: 600.25,
@@ -52,7 +53,7 @@ function setup(get = async () => structuredClone(blocked)) {
     if (node.type === type) return node;
     for (const child of [node.props?.children].flat(Infinity)) { const found = find(child, type); if (found) return found; }
   }
-  return { calls, tree, html: () => renderToStaticMarkup(tree()),
+  return { calls, tree, html: () => renderToStaticMarkup(h(MemoryRouter, null, tree())),
     async flush() { tree(); effects.forEach(effect => { if (effect.pending) { effect.pending = false; effect.cleanup = effect.fn(); } }); await new Promise(resolve => setImmediate(resolve)); },
     refresh() { find(tree(), 'button').props.onClick(); },
     review() { find(tree(), 'input').props.onChange({ target: { checked: true } }); },
@@ -128,7 +129,7 @@ for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false
       sink.on('finish', () => resolve(output)); sink.on('error', reject);
       const stream = renderToPipeableStream(h(App), { onAllReady() { stream.pipe(sink); }, onError: reject });
     });
-    assert.equal(html.includes('My Extra Hours'), allowed);
+    assert.equal(html.includes('My Extra-Hours Requests'), allowed);
     assert.doesNotMatch(html, /Page not found/);
   });
 }
@@ -143,11 +144,24 @@ test('verified posted charge read-back shows outstanding amount and installment'
   const app = setup(async () => ({ ...blocked, status: 'INELIGIBLE', settlementStatus: 'DEFERRED_TO_NEXT_INSTALLMENT', postingVerified: true,
     installmentReference: 'TEST-POSTED', installmentDueDate: '2027-02-01', deferredCharge: { reference: 'TEST-CHARGE', amountPiasters: 60025 } }));
   await app.flush(); assert.match(app.html(), /Deferral recorded/); assert.match(app.html(), /TEST-CHARGE/);
-  assert.match(app.html(), /600\.25/); assert.doesNotMatch(app.html(), /Confirm deferral/); app.unmount();
+  assert.match(app.html(), /600\.25/); assert.match(app.html(), /View or download deferred confirmation/); assert.doesNotMatch(app.html(), /Confirm deferral/); app.unmount();
 });
 
 for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false], [{ role: 'ADVISOR' }, false], [{ role: 'ADVISING_STUDENT' }, true]]) {
-  test(`94 actual confirmation route authorization ${JSON.stringify(user)}`, async () => {
+  test(`91 Pay Now route authorization ${JSON.stringify(user)}`, async () => {
+    setup(); Object.assign(globalThis.__deferralTest, { user, path: `/student/extra-hours/${requestId}/pay-now` });
+    const html = await new Promise((resolve, reject) => {
+      let output = '';
+      const sink = new Writable({ write(chunk, _encoding, done) { output += chunk.toString(); done(); } });
+      sink.on('finish', () => resolve(output)); sink.on('error', reject);
+      const stream = renderToPipeableStream(h(App), { onAllReady() { stream.pipe(sink); }, onError: reject });
+    });
+    assert.equal(html.includes('Pay approved extra hours now'), allowed); assert.doesNotMatch(html, /Page not found/);
+  });
+}
+
+for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false], [{ role: 'ADVISOR' }, false], [{ role: 'ADVISING_STUDENT' }, true]]) {
+  test(`94 confirmation page uses the current normal application role guard ${JSON.stringify(user)}`, async () => {
     setup(); Object.assign(globalThis.__deferralTest, { user, path: `/student/extra-hours/${requestId}/confirmation` });
     const html = await new Promise((resolve, reject) => {
       let output = '';

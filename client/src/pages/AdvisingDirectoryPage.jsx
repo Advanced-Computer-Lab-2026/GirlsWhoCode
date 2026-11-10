@@ -1,5 +1,7 @@
 
-import { useState, lazy, Suspense } from 'react';
+import { useEffect, useState } from 'react';
+import '../styles/advising-attention.css';
+import '../styles/advising-workspace.css';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
 import {
@@ -8,27 +10,20 @@ import {
 } from '../features/advising-directory/directoryState.js';
 
 import {
-  useDirectoryResource,
+  useCachedDirectoryResource,
 } from '../features/advising-directory/useDirectoryResource.js';
 
 import {
   listAdvisingStudents,
+  listMyAdvisorAttention,
   getAdvisingStudent,
   getAdvisingDirectoryOptions,
   toDirectoryView,
 } from '../api/advisingStudents.js';
 
 import { Button } from '@/components/ui/button';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
-import { Users } from 'lucide-react';
-
-const AdvisingDirectory = lazy(() =>
-  import('../features/advising-directory/AdvisingDirectory.jsx').then(
-    (module) => ({
-      default: module.AdvisingDirectory,
-    })
-  )
-);
+import { AdvisingDirectory } from '../features/advising-directory/AdvisingDirectory.jsx';
+import { useAuth } from '../context/useAuth.js';
 
 const loadList = (key, signal) =>
   listAdvisingStudents(JSON.parse(key), { signal });
@@ -39,13 +34,23 @@ const loadDetails = (key, signal) =>
 const loadOptions = (_key, signal) =>
   getAdvisingDirectoryOptions({ signal });
 
+const loadAttention = (key, signal) =>
+  listMyAdvisorAttention(Number(key), { signal });
+
 export function AdvisingDirectoryPage() {
   const [params] = useSearchParams();
   const { studentId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const sessionKey = user?.gucEmail ?? '';
 
   const [draft, setDraft] = useState(null);
-  const [retry, setRetry] = useState(0);
+  const [listRetry, setListRetry] = useState(0);
+  const [detailRetry, setDetailRetry] = useState(0);
+  const [optionsRetry, setOptionsRetry] = useState(0);
+  const [attentionRetry, setAttentionRetry] = useState(0);
+  const [attentionPage, setAttentionPage] = useState(1);
+  const [optionsRequested, setOptionsRequested] = useState(false);
 
   const criteria = createDirectoryState().criteria;
 
@@ -71,22 +76,32 @@ export function AdvisingDirectoryPage() {
     selectedStudentId: studentId ?? null,
   };
 
-  const list = useDirectoryResource(
+  const list = useCachedDirectoryResource(
     loadList,
     studentId ? null : JSON.stringify(criteria),
-    retry
+    listRetry,
+    { sessionKey, maxAge: 20_000 }
   );
 
-  const detail = useDirectoryResource(
+  const detail = useCachedDirectoryResource(
     loadDetails,
     studentId ?? null,
-    retry
+    detailRetry,
+    { sessionKey, maxAge: 20_000 }
   );
 
-  const options = useDirectoryResource(
+  const options = useCachedDirectoryResource(
     loadOptions,
-    studentId ? null : 'options',
-    retry
+    studentId || !optionsRequested ? null : 'options',
+    optionsRetry,
+    { sessionKey, maxAge: 300_000 }
+  );
+
+  const attention = useCachedDirectoryResource(
+    loadAttention,
+    studentId ? null : String(attentionPage),
+    attentionRetry,
+    { sessionKey, maxAge: 10_000 }
   );
 
   const active = studentId ? detail : list;
@@ -101,49 +116,95 @@ export function AdvisingDirectoryPage() {
     ? options.error
     : null;
 
-  function dispatch(action) {
-    const next = directoryReducer(state, action);
 
-    if (action.type === 'searchEdited') {
-      setDraft({
-        key: searchKey,
-        value: next.searchInput,
-      });
+function dispatch(action) {
+  const next = directoryReducer(state, action);
+
+  // User is typing in the search bar
+  if (action.type === 'searchEdited') {
+    const value = action.value ?? '';
+
+    // If the input is empty, clear the draft and
+    // remove the applied search from the URL.
+    if (value.trim() === '') {
+      setDraft(null);
+
+      const query = new URLSearchParams(params);
+      query.delete('search');
+      query.delete('page');
+
+      const queryString = query.toString();
+
+      navigate(
+        `/advisor/students${queryString ? `?${queryString}` : ''}`,
+        { replace: true }
+      );
+
       return;
     }
 
-    const query = new URLSearchParams();
-
-    for (const [key, value] of Object.entries(next.criteria)) {
-      if (value !== '') {
-        query.set(key, String(value));
-      }
-    }
-
-    const path = next.selectedStudentId
-      ? `/advisor/students/${encodeURIComponent(
-          next.selectedStudentId
-        )}`
-      : '/advisor/students';
-
-    setDraft(null);
-
-    navigate(`${path}?${query}`, {
-      replace: ![
-        'studentSelected',
-        'returnedToDirectory',
-      ].includes(action.type),
+    // Keep the typed text visible while typing
+    setDraft({
+      key: searchKey,
+      value,
     });
+
+    return;
   }
 
-  const refresh = () =>
-    setRetry((value) => value + 1);
+  // Apply search, filters, pagination, and other actions
+  const query = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(next.criteria)) {
+    if (value !== '') {
+      query.set(key, String(value));
+    }
+  }
+
+  const path = next.selectedStudentId
+    ? `/advisor/students/${encodeURIComponent(
+        next.selectedStudentId
+      )}`
+    : '/advisor/students';
+
+  setDraft(null);
+
+  navigate(`${path}?${query}`, {
+    replace: ![
+      'studentSelected',
+      'returnedToDirectory',
+    ].includes(action.type),
+  });
+}
+
+// Live search: automatically apply after 300ms
+useEffect(() => {
+  if (!draft || draft.key !== searchKey) return;
+
+  const timer = setTimeout(() => {
+    dispatch({ type: 'searchApplied' });
+  }, 300);
+
+  return () => clearTimeout(timer);
+}, [draft, searchKey]);
+
+
+
+  const refreshList = () => setListRetry((value) => value + 1);
+  const refreshDetails = () => setDetailRetry((value) => value + 1);
+  const refreshOptions = () => setOptionsRetry((value) => value + 1);
+  const refreshAttention = () => setAttentionRetry((value) => value + 1);
+  const refreshAccess = () => {
+    if (studentId) refreshDetails();
+    else refreshList();
+    if (optionsRequested) refreshOptions();
+  };
 
   return (
-    <div className="advisor-directory-page guc-redesigned-directory space-y-6">
+    <div className="advisor-directory-page guc-redesigned-directory guc-attention-page">
       {!studentId && (
   <AdvisorPageHeader
-    totalStudents={list.value?.meta?.total}
+    description="See who needs a decision, follow each schedule, and open student details."
   />
 )}
 
@@ -163,36 +224,18 @@ export function AdvisingDirectoryPage() {
               'This account cannot access the advising directory.'}
           </p>
 
-          <Button type="button" onClick={refresh}>
+          <Button type="button" onClick={refreshAccess}>
             Check access again
           </Button>
         </div>
       ) : (
         <>
-          {!studentId && options.status === 'error' && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 space-y-2"
-            >
-              <p className="text-sm font-medium text-destructive">
-                Filter options could not be loaded.
-              </p>
-
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={refresh}
-              >
-                Retry
-              </Button>
-            </div>
-          )}
-
-          <Suspense fallback={<PageLoadingFallback />}>
-            <AdvisingDirectory
+          <AdvisingDirectory
               state={state}
               dispatch={dispatch}
+              optionsStatus={options.status}
+              onRequestOptions={() => setOptionsRequested(true)}
+              onRetryOptions={refreshOptions}
               options={
                 options.status === 'success'
                   ? {
@@ -215,6 +258,17 @@ export function AdvisingDirectoryPage() {
                   list.value?.data.map(toDirectoryView) ?? [],
                 meta: list.value?.meta,
               }}
+              attention={{
+                status: attention.status,
+                students: attention.status === 'success'
+                  ? attention.value.data.map(toDirectoryView)
+                  : [],
+                meta: attention.status === 'success'
+                  ? attention.value.meta : undefined,
+              }}
+              attentionPage={attentionPage}
+              onAttentionPageChange={setAttentionPage}
+              onRetryAttention={refreshAttention}
               details={{
                 status: detail.status,
                 studentId,
@@ -222,10 +276,9 @@ export function AdvisingDirectoryPage() {
                   ? toDirectoryView(detail.value.data)
                   : null,
               }}
-              onRetryList={refresh}
-              onRetryDetails={refresh}
-            />
-          </Suspense>
+              onRetryList={refreshList}
+              onRetryDetails={refreshDetails}
+          />
         </>
       )}
     </div>

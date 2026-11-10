@@ -1,56 +1,95 @@
 
+
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 export default function AdvisorDirectoryPagination({
-  page,
-  pageSize,
-  total,
+  page = 1,
+  pageSize = 10,
+  total = 0,
   onPageChange,
 }) {
+  const safePageSize = Math.max(1, pageSize);
   const totalPages = Math.max(
     1,
-    Math.ceil(total / pageSize)
+    Math.ceil(total / safePageSize)
+  );
+
+  const currentPage = Math.min(
+    Math.max(1, page),
+    totalPages
   );
 
   const start =
-    total === 0 ? 0 : (page - 1) * pageSize + 1;
+    total === 0 ? 0 : (currentPage - 1) * safePageSize + 1;
 
-  const end = Math.min(page * pageSize, total);
+  const end = Math.min(currentPage * safePageSize, total);
+
+  // Show a maximum of five page numbers at once.
+  const firstPage = Math.max(
+    1,
+    Math.min(currentPage - 2, totalPages - 4)
+  );
+
+  const lastPage = Math.min(totalPages, firstPage + 4);
+
+  const pageNumbers = Array.from(
+    { length: lastPage - firstPage + 1 },
+    (_, index) => firstPage + index
+  );
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-      <p className="text-xs text-muted-foreground">
-        Showing {start}–{end} of {total} students
+    <nav
+      className="guc-advisor-pagination"
+      aria-label="Student table pagination"
+    >
+      <p className="guc-advisor-pagination-summary">
+        Showing <strong>{start}–{end}</strong> of{" "}
+        <strong>{total}</strong> students
       </p>
 
-      <div className="flex items-center gap-2">
-        <Button
+      <div className="guc-advisor-pagination-controls">
+        <button
           type="button"
-          size="icon"
-          variant="outline"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
+          className="guc-advisor-pagination-button"
           aria-label="Previous page"
+          disabled={currentPage <= 1 || !onPageChange}
+          onClick={() => onPageChange?.(currentPage - 1)}
         >
-          <ChevronLeft size={17} />
-        </Button>
+          <ChevronLeft size={18} />
+        </button>
 
-        <span className="min-w-16 text-center text-xs font-medium">
-          {page} / {totalPages}
-        </span>
+        {pageNumbers.map((pageNumber) => (
+          <button
+            key={pageNumber}
+            type="button"
+            className={`guc-advisor-pagination-button ${
+              currentPage === pageNumber
+                ? "guc-advisor-pagination-button--active"
+                : ""
+            }`}
+            aria-label={`Go to page ${pageNumber}`}
+            aria-current={
+              currentPage === pageNumber ? "page" : undefined
+            }
+            disabled={!onPageChange}
+            onClick={() => onPageChange?.(pageNumber)}
+          >
+            {pageNumber}
+          </button>
+        ))}
 
-        <Button
+        <button
           type="button"
-          size="icon"
-          variant="outline"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
+          className="guc-advisor-pagination-button"
           aria-label="Next page"
+          disabled={
+            currentPage >= totalPages || !onPageChange
+          }
+          onClick={() => onPageChange?.(currentPage + 1)}
         >
-          <ChevronRight size={17} />
-        </Button>
+          <ChevronRight size={18} />
+        </button>
       </div>
-    </div>
+    </nav>
   );
 }

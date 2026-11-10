@@ -6,7 +6,7 @@ import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { getAdvisingEligibleCourses } from './advisingEligibleCoursesService.js';
 import { calculateAdvisingCreditHours } from './advisingCreditHoursPolicy.js';
 import { selectExtraHoursAuthorization } from './advisingExtraHoursAuthorizationPolicy.js';
-
+import { getRequiredMandatoryCourses } from "./advisingMandatoryCourseSelectionService.js";
 function fail(status, code, message) {
   throw Object.assign(new Error(message), { status, code });
 }
@@ -19,7 +19,7 @@ export async function addEligibleCourseToDraft({ studentId, termId, offeringId, 
     let output;
     await session.withTransaction(async () => {
       const student = await Student.findById(studentId)
-        .select('_id studentType assignedAdvisorId currentSemester gpa').session(session).lean();
+        .select('_id studentType assignedAdvisorId currentSemester gpa courseRecords').session(session).lean();
       if (!student || student.studentType !== 'ADVISING') fail(404, 'STUDENT_NOT_FOUND', 'Advising student not found.');
       if (!['advisor', 'coordinator'].includes(actor)) fail(403, 'FORBIDDEN', 'Staff access required.');
       if (actor === 'advisor' && String(student.assignedAdvisorId) !== String(userId)) {
@@ -32,6 +32,40 @@ export async function addEligibleCourseToDraft({ studentId, termId, offeringId, 
       if (schedule.courseAssignments.some(item => String(item.courseOfferingId) === offeringId)) {
         fail(409, 'COURSE_ALREADY_SELECTED', 'The course is already in this draft.');
       }
+
+      const requiredMandatory = await getRequiredMandatoryCourses({
+  student,
+  termId,
+  session,
+});
+
+const selectedOfferingIds = schedule.courseAssignments.map(
+  (assignment) => assignment.courseOfferingId
+);
+
+const selectedOfferings = await CourseOffering.find({
+  _id: { $in: selectedOfferingIds },
+})
+  .select("courseId")
+  .session(session)
+  .lean();
+
+const selectedCourseIds = new Set(
+  selectedOfferings.map((offering) => String(offering.courseId))
+);
+
+const missingMandatory = requiredMandatory.filter(
+  (course) => !selectedCourseIds.has(String(course.courseId))
+);
+
+if (missingMandatory.length > 0) {
+  fail(
+    409,
+    "MANDATORY_COURSES_FIRST",
+    "Select all mandatory courses before adding non-mandatory courses."
+  );
+}
+
       const eligible = await getAdvisingEligibleCourses({ studentId, termId, session });
       const selected = eligible.courses.find(item => item.courseOfferingId === offeringId);
       if (!selected) fail(409, 'COURSE_NOT_ELIGIBLE', 'This offering is not currently eligible for selection. Refresh the list.');
@@ -57,7 +91,7 @@ export async function addEligibleCourseToDraft({ studentId, termId, offeringId, 
           requestStatus: 'SUBMITTED',
           coordinatorDecision: 'APPROVED',
           settlementStatus: { $in: ['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT'] },
-        }).select('_id requestedHours requestedCourses requestStatus coordinatorDecision settlementStatus')
+        }).select('_id requestedHours requestedCourses requestStatus coordinatorDecision settlementStatus paymentReviewRequired')
           .session(session).lean();
 
         const authorization = selectExtraHoursAuthorization({

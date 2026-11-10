@@ -17,11 +17,12 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
+import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 
 import { StaffBachelorProjectPage } from './pages/StaffBachelorProjectPage.jsx';
 import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPage.jsx";
 import ExtraHoursFinancialRecordsPage from "./pages/ExtraHoursFinancialRecordsPage.jsx";
-
+import ExtraHoursFinancialRecordDetailsPage from "./pages/ExtraHoursFinancialRecordDetailsPage.jsx";
 // Public pages
 const Login = lazy(() => import('./pages/Login.jsx'));
 
@@ -47,8 +48,9 @@ const NotificationsPage = lazy(() =>
 
 // Student pages
 const ExtraHoursPaymentChoicePage = lazy(() => import('./pages/ExtraHoursPaymentChoicePage.jsx'));
-const ExtraHoursDeferredPaymentPage = lazy(() => import('./pages/ExtraHoursDeferredPaymentPage.jsx'));
 const ExtraHoursConfirmationPage = lazy(() => import('./pages/ExtraHoursConfirmationPage.jsx'));
+const ExtraHoursImmediatePaymentPage = lazy(() => import('./pages/ExtraHoursImmediatePaymentPage.jsx'));
+const ExtraHoursDeferredPaymentPage = lazy(() => import('./pages/ExtraHoursDeferredPaymentPage.jsx'));
 const StudentExtraHoursPage = lazy(() => import('./pages/StudentExtraHoursPage.jsx'));
 const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
 const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
@@ -151,13 +153,24 @@ const CoordinatorStandardScheduleTemplatesPage = lazy(() =>
     import('./pages/CoordinatorStandardScheduleTemplatesPage.jsx')
 );
 
+const CoordinatorExitExamsPage = lazy(() =>
+    import('./pages/CoordinatorExitExamsPage.jsx').then((module) => ({
+        default: module.CoordinatorExitExamsPage,
+    }))
+);
+
+const CoordinatorGraduationPlansPage = lazy(() =>
+    import('./pages/CoordinatorGraduationPlansPage.jsx').then((module) => ({
+        default: module.CoordinatorGraduationPlansPage,
+    }))
+);
+
 const CoordinatorPendingWorkPage = lazy(() =>
     import('./pages/CoordinatorPendingWorkPage.jsx')
 );
 
-
 const CoordinatorMandatoryRemovalRequestsPage = lazy(() =>
-  import("./pages/CoordinatorMandatoryRemovalRequestsPage.jsx")
+    import('./pages/CoordinatorMandatoryRemovalRequestsPage.jsx')
 );
 
 
@@ -329,6 +342,7 @@ export default function App() {
                                     path="/student/extra-hours/:requestId/payment-choice"
                                     element={<ExtraHoursPaymentChoicePage />}
                                 />
+                                <Route path="/student/extra-hours/:requestId/pay-now" element={<ExtraHoursImmediatePaymentPage />} />
                                 <Route path="/student/extra-hours" element={<StudentExtraHoursPage />} />
                                 <Route path="/student/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="student" />} />
                                 <Route path="/student/extra-hours/:requestId/deferred-payment" element={<ExtraHoursDeferredPaymentPage />} />
@@ -356,7 +370,7 @@ export default function App() {
                             >
                                 <Route
                                     path="/advisor/students"
-                                    element={<AdvisingDirectoryPage />}
+                                    element={<Suspense fallback={<AdvisingPageSkeleton />}><AdvisingDirectoryPage /></Suspense>}
                                 />
 
                                 <Route
@@ -388,7 +402,7 @@ export default function App() {
 
                                 <Route
                                     path="/advisor/students/:studentId"
-                                    element={<AdvisingDirectoryPage />}
+                                    element={<Suspense fallback={<AdvisingPageSkeleton details />}><AdvisingDirectoryPage /></Suspense>}
                                 />
 
                                 <Route
@@ -416,6 +430,11 @@ export default function App() {
                                 <Route
                                     path="/advisor/students/:studentId/graduation-plan"
                                     element={<GraduationPlanPage />}
+                                />
+
+                                <Route
+                                    path="/advisor/graduation-plans"
+                                    element={<CoordinatorGraduationPlansPage />}
                                 />
                             </Route>
 
@@ -550,6 +569,10 @@ export default function App() {
                                         <MandatoryCourseCandidatesPage />
                                     }
                                 />
+                                <Route
+  path="/coordinator/extra-hours-financial-records/:recordId"
+  element={<ExtraHoursFinancialRecordDetailsPage />}
+/>
 
                                 <Route
                                     path="/coordinator/student-group-assignment"
@@ -563,6 +586,16 @@ export default function App() {
                                     element={
                                         <CoordinatorStandardScheduleTemplatesPage />
                                     }
+                                />
+
+                                <Route
+                                    path="/coordinator/exit-exams"
+                                    element={<CoordinatorExitExamsPage />}
+                                />
+
+                                <Route
+                                    path="/coordinator/graduation-plans"
+                                    element={<CoordinatorGraduationPlansPage />}
                                 />
                             </Route>
 
@@ -584,6 +617,10 @@ export default function App() {
                                     path="/admin/schedule-activity-history"
                                     element={<ScheduleActivityHistoryPage />}
                                 />
+                                <Route
+  path="/admin/extra-hours-financial-records/:recordId"
+  element={<ExtraHoursFinancialRecordDetailsPage />}
+/>
 
                                 <Route
                                     path="/admin/students/:studentId"

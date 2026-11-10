@@ -1,3 +1,62 @@
+# Previous integration review (historical)
+
+This review describes an earlier, uncommitted integration on `feature/sprint2-req83-88`, based on `148e11d`.
+Source: `origin/feature/req-94-extra-hours-payment-confirmation-complete`, `ccc4409`.
+The original implementation report follows below as historical provenance; none
+of these browser/database execution claims describe the current merge.
+
+## Integration changes
+
+- Added the Req94 confirmation page, API client, backend policy/evidence reader,
+  text document generator, guarded view/download routes and focused tests.
+- Normal router supplies the existing `extraHoursPaymentVerifier`; PAID alone is
+  insufficient. Independent Req91 proof, ledger and gateway attempt are verified
+  using one read snapshot. Missing/mismatched proof blocks downloads.
+- Both paid and deferred documents honor `paymentReviewRequired` and EGP currency.
+  A missing legacy deferred-ledger currency is accepted only when independently
+  established by the matching persisted EGP installment charge.
+- Req92 services and the Req91 verifier remain byte-for-byte unchanged from `148e11d`.
+- Navigation was adapted to StudentExtraHoursCards/StudentExtraHoursDetails and
+  successful immediate-payment / verified deferred-posting screens. The redesigned
+  student pages were preserved; old source-branch list/details replacements were
+  not applied. Held/cancelled/unsettled requests do not offer confirmation links.
+- Confirmation uses the GUC shared header, outlined return navigation and button
+  variants. Downloads are read-only UTF-8 .txt documents, not PDFs. Paid receipts
+  and outstanding deferred confirmations remain explicitly distinct.
+
+## Verification in this integration run
+
+- Req94 plus Req90–92 backend regressions: 385 passed, 0 failed.
+- Existing Req83–88 / timestamp regression suite: 29 passed, 0 failed.
+- Focused frontend Req90–94, student navigation and payment tests: 107 passed, 0 failed.
+- Full frontend suite: 238 passed, 5 failed (243 total). The five failures are in
+  unchanged studentProfileReturnNavigation tests: their transform expects single-
+  quoted router imports, while the current StudentManagementPage uses double quotes;
+  the unmocked useLocation hook then runs outside the test renderer. These unrelated
+  files were not modified.
+- Changed frontend/backend-module lint, production frontend build and diff check pass.
+- No browser, isolated replica-set integration, Atlas connection, financial execution,
+  seed, migration, password action, branch switch, staging or commit was performed.
+  The source branch's database/browser harness modifications were not transplanted;
+  real Req91/92 settlement-to-download testing remains an isolated-environment check.
+
+## Manual checks, isolated environment only
+
+1. For a genuinely verified wallet or sandbox-gateway payment, sign in as its owning
+   Advising Student. Extra Hours -> View/download confirmation (also linked after
+   verified Pay Now success). Expect Paid receipt, EGP amount, method, transaction
+   reference and payment date. Download .txt and compare to the displayed facts.
+2. For a genuinely posted installment charge, open View/download confirmation from
+   the request card/details or installment review. Expect Deferred-payment
+   confirmation, installment, amount due and confirmation date. The document must
+   state outstanding/unpaid and must not claim payment.
+3. Refresh and download twice; there must be no new financial records or charges.
+4. Wrong student: 404. Staff: 403. Missing session: 401. Invalid ID: 400.
+5. Held, refunded, cancelled, duplicate or mismatched evidence: no download. Endpoint
+   must recheck evidence even if a previously displayed link or document was valid.
+
+---
+
 # Requirement 94 — settlement documents
 
 Implemented on `feature/req-94-extra-hours-payment-confirmation-complete`, based

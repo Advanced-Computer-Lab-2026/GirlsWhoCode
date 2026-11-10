@@ -5,7 +5,7 @@ import { buttonVariants } from '@/components/ui/button-variants.js';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { displayAdvisor, displayBlockingStep, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { AdvisingDetailsSkeleton } from './DirectorySkeletons.jsx';
 import { useAuth } from '../../context/useAuth';
 
 export function AdvisingStudentSummary({
@@ -26,9 +26,7 @@ export function AdvisingStudentSummary({
             </div>
 
             {loading ? (
-                <div className="rounded-xl border border-border bg-card p-12">
-                    <PageLoadingFallback />
-                </div>
+                <AdvisingDetailsSkeleton />
             ) : error ? (
                 <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
                     <p className="text-sm font-medium text-destructive">Unable to load student advising details.</p>
@@ -307,7 +305,7 @@ export function AdvisingStudentSummary({
                             </div>
                             <div>
                                 <Link
-                                    to={`/advisor/students/${encodeURIComponent(student.id)}/graduation-plan`}
+                                    to={`/advisor/students/${encodeURIComponent(student.id)}/graduation-plan`} state={{ from: `/advisor/students/${encodeURIComponent(student.id)}` }}
                                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-amber-500/10 hover:text-amber-800 dark:hover:text-amber-300 transition-all whitespace-nowrap"
                                 >
                                     Manage Graduation Plan

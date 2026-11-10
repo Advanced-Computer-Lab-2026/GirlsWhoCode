@@ -57,6 +57,7 @@ export async function listMandatoryCourseRemovalRequests({
       request.requestedByUserId?.gucEmail ?? null,
 
     reason: request.reason ?? null,
+    reasonCode: request.reasonCode ?? null,
     status: request.status,
     submittedAt: request.submittedAt,
 

@@ -3,6 +3,9 @@ export const money = piasters => piasters == null ? '—' : new Intl.NumberForma
 export const cairoDate = value => value ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(new Date(value)) : '—';
 export const errorMessage = error => {
   const apiError = error.response?.data?.error;
+  if (['PLAN_APPLICABILITY_UNCONFIRMED', 'GRADUATION_EXCEPTION_UNCONFIRMED'].includes(apiError?.code)) {
+    return 'Requests for more than three extra hours need graduation eligibility confirmation. Contact the Coordinator before submitting this request.';
+  }
   const message = apiError?.message ?? error.message ?? 'The request could not be completed.';
   const details = Array.isArray(apiError?.details) ? apiError.details
     .filter(detail => typeof detail.message === 'string').map(detail => detail.message) : [];

@@ -66,11 +66,13 @@ test('contract-based posting uses approved amount and records outstanding deferr
   assert.equal(result.amountPiasters, 60025); assert.equal(result.settlementStatus, 'DEFERRED_TO_NEXT_INSTALLMENT');
   const state = app.state(); assert.equal(state.postings.length, 1); assert.equal(state.postings[0].amountPiasters, 60025);
   assert.equal(state.records[0].amount, 600.25); assert.equal(state.records[0].recordType, 'DEFERRED_CHARGE');
+  assert.equal(state.records[0].currency, 'EGP');
   assert.equal(state.records[0].status, 'SUCCEEDED'); assert.equal(state.records[0].walletId, undefined);
   await new ExtraHoursFinancialRecord(state.records[0]).validate();
   assert.equal(choose(state.request).requestId, requestId);
 });
 for (const options of [{ missing: true }, { overrides: { studentId: '5'.repeat(24) } },
+  { overrides: { paymentReviewRequired: true } },
   { overrides: { coordinatorDecision: 'PENDING' } }, { overrides: { paymentChoice: 'PAY_NOW' } },
   { overrides: { paymentChoiceConfirmedAt: null } }, { overrides: { approvedTotalCost: 600.125 } },
   { overrides: { settlementOption: 'WALLET' } }, { overrides: { settlementStatus: 'PAID' } },
@@ -105,6 +107,7 @@ test('store claims request with owner, version and payment guards on the same se
   await store.claim(fixture().state().request, actor.id, at); await store.record({ recordType: 'DEFERRED_CHARGE' });
   assert.equal(updates[0].filter.studentId, studentId); assert.equal(updates[0].filter.settlementOption, null);
   assert.equal(updates[0].filter.settlementStatus, 'PAYMENT_PENDING'); assert.equal(updates[0].filter.paymentChoice, 'PAY_LATER');
+  assert.deepEqual(updates[0].filter.paymentReviewRequired, { $ne: true });
   assert.equal(updates[0].update.$set.settlementStatus, 'DEFERRED_TO_NEXT_INSTALLMENT');
 });
 test('deferral service has no wallet/gateway dependency', async () => {

@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { ExtraHoursFinancialRecord } from '../models/ExtraHoursFinancialRecord.js';
 import { InstallmentDeferredCharge } from '../models/InstallmentDeferredCharge.js';
@@ -29,7 +29,7 @@ export function createExtraHoursConfirmationService({ requests = ExtraHoursReque
       if (!confirmationRequestIdSchema.safeParse(studentId).success) fail(403, 'FORBIDDEN', 'An authenticated student identity is required.');
       return runRead(async session => {
         const request = await requests.findOne({ _id: requestId, studentId })
-          .select('_id studentId academicTermId approvedTotalCost requestStatus coordinatorDecision paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption').session(session).lean();
+          .select('_id studentId academicTermId approvedTotalCost requestStatus coordinatorDecision paymentChoice paymentChoiceConfirmedAt settlementStatus settlementOption paymentReviewRequired').session(session).lean();
         if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Extra-hours request unavailable.');
         const records = await financialRecords.find({ studentId, extraHoursRequestId: requestId,
           recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE', 'REFUND', 'DEFERRED_CHARGE_CANCELLATION'] },
@@ -54,8 +54,8 @@ export function createExtraHoursConfirmationService({ requests = ExtraHoursReque
             if (verified && (record.currency == null || record.currency === charge.currency)) record.currency = charge.currency;
             else verified = false;
           } else if (paymentVerifier) {
-            // No Req91 verifier is configured in the normal app. Future trusted
-            // same-deployment verification must match independent payment facts.
+            // The normal router supplies the Req91 verifier. All evidence must
+            // match independent payment facts within this same snapshot.
             const proof = await paymentVerifier.verify({ request, record, session });
             verified = !!(proof?.verified === true && same(proof.recordId, record._id) && same(proof.studentId, studentId)
               && same(proof.requestId, requestId) && proof.currency === record.currency

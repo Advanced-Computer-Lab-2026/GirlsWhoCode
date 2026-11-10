@@ -6,6 +6,7 @@ import {
     CircleUserRound,
     ClipboardList,
     FileText,
+    FileCheck2,
     GraduationCap,
     LayoutList,
     UserRoundCog,
@@ -82,7 +83,11 @@ export const navigationByRole = {
             label: 'Advising Students',
             icon: Users,
         },
-
+        {
+            to: '/advisor/graduation-plans',
+            label: 'Graduation Plans',
+            icon: GraduationCap,
+        },
         {
             to: '/advisor/bachelor-project',
             label: 'Bachelor Project',
@@ -127,6 +132,16 @@ export const navigationByRole = {
             to: '/coordinator/standard-schedule-templates',
             label: 'Standard Schedule Templates',
             icon: CalendarDays,
+        },
+        {
+            to: '/coordinator/exit-exams',
+            label: 'Exit Exams',
+            icon: FileCheck2,
+        },
+        {
+            to: '/coordinator/graduation-plans',
+            label: 'Graduation Plans',
+            icon: GraduationCap,
         },
         {
             to: '/coordinator/bachelor-project',

@@ -19,6 +19,10 @@ export default defineConfig(({ mode }) => {
     ...(mode === 'req92-demo' ? { host: '127.0.0.1', strictPort: true } : {}),
     proxy: {
       '/api': `http://127.0.0.1:${localApiPort}`,
+      // Forward hosted mock paths even when Vite is started with ordinary npm
+      // dev. The backend independently gates these routes to isolated tests;
+      // forwarding a path never enables mock payments on a normal backend.
+      '/test-provider': `http://127.0.0.1:${localApiPort}`,
     },
   },
   });

@@ -4,6 +4,9 @@ const reason = (code, message) => ({ code, message });
 // No request flag or academic term can establish a genuine billing installment.
 export function evaluateExtraHoursDeferralEligibility(request = {}, { hasConflictingSettlement = false } = {}) {
   const blockingReasons = [];
+  if (request.paymentReviewRequired === true) {
+    blockingReasons.push(reason('PAYMENT_REVIEW_REQUIRED', 'Payment requires reconciliation before deferral.'));
+  }
   const approved = request.coordinatorDecision === 'APPROVED';
   const amount = request.approvedTotalCost;
   const piasters = Math.round(amount * 100);

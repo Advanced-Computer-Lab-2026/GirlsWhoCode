@@ -1,5 +1,9 @@
+import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { buttonVariants } from '../components/ui/button-variants.js';
+import '../features/extra-hours/extra-hours.css';
+import '../features/extra-hours/confirmation.css';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { getExtraHoursConfirmation, downloadExtraHoursConfirmation } from '../api/extraHoursConfirmations.js';
 import PaymentConfirmationPanel from '../features/extra-hours-payment/PaymentConfirmationPanel.jsx';
 
@@ -43,11 +47,10 @@ export function ConfirmationReview({ requestId }) {
       if (!operation.signal.aborted) setDownloading(false);
     }
   }
-  return <section className="mx-auto max-w-2xl space-y-4">
-    <h1 className="text-2xl font-bold">Extra-hours settlement document</h1>
-    <Link className="underline" to="/student/extra-hours">Back to Extra Hours</Link>
+  return <section className="extra-hours eh-confirmation-page space-y-4">
+    <RequestHeader title="Extra-hours settlement document" subtitle="Review your verified receipt or installment confirmation and keep a copy for your records." back="/student/extra-hours" backButton backLabel="Back to My Extra-Hours Requests" />
     <PaymentConfirmationPanel confirmation={loading ? null : result?.data} loading={loading} error={!loading && result?.error}
       onDownload={download} downloading={downloading} downloadError={downloadError} />
-    <button type="button" disabled={loading || downloading} onClick={() => setAttempt(value => value + 1)}>Refresh confirmation</button>
+    <button type="button" className={buttonVariants({ variant: 'outline' })} disabled={loading || downloading} onClick={() => setAttempt(value => value + 1)}>Refresh confirmation</button>
   </section>;
 }

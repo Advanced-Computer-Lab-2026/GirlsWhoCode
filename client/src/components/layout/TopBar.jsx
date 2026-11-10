@@ -1,7 +1,6 @@
 
 import {
   Bell,
-  CircleHelp,
   ChevronDown,
 } from "lucide-react";
 
@@ -35,19 +34,9 @@ export default function TopBar({ user }) {
           onClick={() => navigate("/notifications")}
           className="guc-topbar-icon-button"
         >
-          <Bell size={19} />
+          <Bell size={19} strokeWidth={2.7} />
         </Button>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Help"
-          onClick={() => navigate("/help")}
-          className="guc-topbar-icon-button"
-        >
-          <CircleHelp size={19} />
-        </Button>
+        <span className="guc-topbar-divider" aria-hidden="true" />
 
         <button
           type="button"

@@ -69,6 +69,18 @@ export function filterCoursesForStudentMajor({ courses = [], student }) {
             .map((r) => (r.courseId._id || r.courseId).toString())
     );
 
+    const failedCodes = new Set(
+        (student?.courseRecords || [])
+            .filter((r) => (r.status?.toLowerCase() === 'failed' || r.grade === 'F' || r.grade === 'FAIL') && r.courseId)
+            .map((r) => (r.courseId.courseCode || r.courseId).toString())
+    );
+
+    const failedIds = new Set(
+        (student?.courseRecords || [])
+            .filter((r) => (r.status?.toLowerCase() === 'failed' || r.grade === 'F' || r.grade === 'FAIL') && r.courseId)
+            .map((r) => (r.courseId._id || r.courseId).toString())
+    );
+
     const faculty = student?.faculty?.trim();
     const major = student?.major?.trim();
 
@@ -105,6 +117,7 @@ export function filterCoursesForStudentMajor({ courses = [], student }) {
                 name: c.name,
                 creditHours: c.creditHours,
                 courseType: c.courseType,
+                isFailed: failedCodes.has(c.courseCode) || failedIds.has(String(c._id)),
                 recommendedSemester: placement?.recommendedSemester ?? null,
                 offeringSeasons: c.offeringSeasons || [],
                 prerequisites: (c.prerequisites || []).map((p) => ({
@@ -327,8 +340,13 @@ export function validateAssignments({
             const prereqCode = prereq.courseCode;
             const prereqIdStr = String(prereq._id);
 
-            // If already completed in past semesters, prerequisite is fulfilled
-            if (completedCodes.has(prereqCode) || completedCodes.has(prereqIdStr)) {
+            // If already completed in past semesters or covered by an approved exit exam, prerequisite is fulfilled
+            if (
+                completedCodes.has(prereqCode) ||
+                completedCodes.has(prereqIdStr) ||
+                approvedExitExamCourseIds.has(prereqCode) ||
+                approvedExitExamCourseIds.has(prereqIdStr)
+            ) {
                 continue;
             }
 
@@ -347,9 +365,17 @@ export function validateAssignments({
         }
     }
 
-    // For final plan (Req 103), EVERY remaining course must be assigned
+    // For final plan (Req 103, Req 107), EVERY remaining course must be assigned,
+    // or when the only unassigned failed course has an approved exit-exam request.
     if (!isDraft) {
-        const unassigned = remainingCourses.filter((c) => !assignedCourseIds.has(String(c._id)));
+        const unassigned = remainingCourses.filter((c) => {
+            const courseIdStr = String(c._id);
+            if (assignedCourseIds.has(courseIdStr)) return false;
+            // Unassigned course covered by approved exit exam request is allowed (Req 107)
+            if (approvedExitExamCourseIds.has(courseIdStr)) return false;
+            return true;
+        });
+
         if (unassigned.length > 0) {
             errors.push(
                 `Every remaining course must be assigned to complete the graduation plan (${unassigned.length} course(s) currently unassigned in the tray below).`
@@ -390,12 +416,14 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
     const remainingCourses = await getRemainingCoursesForStudent(student);
     const upcomingTerms = await getUpcomingAcademicTerms(student);
 
-    const approvedExitExams = await ExitExamRequest.find({
+    const allExitExams = await ExitExamRequest.find({
         studentId: student._id,
-        status: 'APPROVED',
     })
         .populate('courseId', 'courseCode name creditHours')
+        .populate('respondedByUserId', 'fullName gucEmail')
         .lean();
+
+    const approvedExitExams = allExitExams.filter((e) => e.status === 'APPROVED');
 
     // Fetch existing plan
     const rawPlan = await GraduationPlan.findOne({ studentId: student._id })
@@ -455,6 +483,18 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
             reason: e.reason,
             status: e.status,
         })),
+        exitExamRequests: allExitExams.map((e) => ({
+            _id: String(e._id),
+            courseId: String(e.courseId?._id || e.courseId),
+            courseCode: e.courseId?.courseCode || '',
+            name: e.courseId?.name || '',
+            reason: e.reason,
+            status: e.status,
+            responseNote: e.responseNote || null,
+            respondedBy: e.respondedByUserId?.fullName || null,
+            submittedAt: e.submittedAt,
+            respondedAt: e.respondedAt || null,
+        })),
         plan,
     };
 }
@@ -508,8 +548,13 @@ export async function saveGraduationPlan({ studentId, advisorUserId, courseAssig
     const approvedExitExams = await ExitExamRequest.find({
         studentId: student._id,
         status: 'APPROVED',
-    }).lean();
-    const approvedExitExamCourseIds = new Set(approvedExitExams.map((e) => String(e.courseId)));
+    }).populate('courseId', 'courseCode').lean();
+    const approvedExitExamCourseIds = new Set(
+        approvedExitExams.flatMap((e) => [
+            String(e.courseId?._id || e.courseId),
+            e.courseId?.courseCode,
+        ]).filter(Boolean)
+    );
 
     const validation = validateAssignments({
         remainingCourses,
@@ -539,6 +584,21 @@ export async function saveGraduationPlan({ studentId, advisorUserId, courseAssig
                   approvedExitExams.find((e) => String(e.courseId) === String(a.courseId))?._id
                 : null,
     }));
+
+    // Auto-fulfill unassigned courses covered by an approved exit exam (Req 107)
+    for (const course of remainingCourses) {
+        const cIdStr = String(course._id);
+        const alreadyAssigned = sanitizedAssignments.some((a) => String(a.courseId) === cIdStr);
+        if (!alreadyAssigned && approvedExitExamCourseIds.has(cIdStr)) {
+            const exitReq = approvedExitExams.find((e) => String(e.courseId) === cIdStr);
+            sanitizedAssignments.push({
+                courseId: course._id,
+                fulfillmentType: 'APPROVED_EXIT_EXAM',
+                targetAcademicTermId: null,
+                exitExamRequestId: exitReq?._id || null,
+            });
+        }
+    }
 
     const targetStatus = isDraft ? 'DRAFT' : 'SUBMITTED';
 
@@ -606,4 +666,231 @@ export async function deleteGraduationPlan({ studentId, advisorUserId }) {
         success: true,
         message: 'Draft graduation plan deleted successfully.',
     };
+}
+
+/**
+ * Lists submitted graduation plans (Req 110, 112).
+ * - Advisors see plans they submitted (status in ['SUBMITTED', 'ACCEPTED']).
+ * - Coordinators see all submitted plans across all advisors.
+ * - Private drafts (status: 'DRAFT') remain strictly visible only to their creating Advisor.
+ * - Searchable by Student ID, Advisor's name, or Advisor's GUC email (Req 112).
+ */
+export async function listSubmittedGraduationPlans({
+    userRole,
+    userId,
+    search = '',
+    status = null,
+}) {
+    const query = {
+        status: { $in: ['SUBMITTED', 'ACCEPTED'] },
+    };
+
+    if (status && ['SUBMITTED', 'ACCEPTED'].includes(status.toUpperCase())) {
+        query.status = status.toUpperCase();
+    }
+
+    if (userRole === 'advisor') {
+        query.createdByAdvisorId = userId;
+    }
+
+    const plans = await GraduationPlan.find(query)
+        .populate({
+            path: 'studentId',
+            select: 'studentNumber major currentSemester gpa faculty academicStanding',
+            populate: { path: 'userId', select: 'fullName gucEmail' },
+        })
+        .populate('createdByAdvisorId', 'fullName gucEmail')
+        .populate('respondedByUserId', 'fullName gucEmail')
+        .populate('courseAssignments.courseId', 'courseCode name creditHours offeringSeasons')
+        .populate('courseAssignments.targetAcademicTermId', 'academicYear season')
+        .sort({ submittedAt: -1 })
+        .lean();
+
+    const formatted = plans.map((p) => ({
+        _id: String(p._id),
+        student: p.studentId
+            ? {
+                  _id: String(p.studentId._id),
+                  studentNumber: p.studentId.studentNumber,
+                  fullName: p.studentId.userId?.fullName || 'Student',
+                  gucEmail: p.studentId.userId?.gucEmail || '',
+                  major: p.studentId.major,
+                  currentSemester: p.studentId.currentSemester,
+                  gpa: p.studentId.gpa,
+                  faculty: p.studentId.faculty,
+                  academicStanding: p.studentId.academicStanding,
+              }
+            : null,
+        advisor: p.createdByAdvisorId
+            ? {
+                  _id: String(p.createdByAdvisorId._id),
+                  fullName: p.createdByAdvisorId.fullName,
+                  gucEmail: p.createdByAdvisorId.gucEmail,
+              }
+            : null,
+        respondedBy: p.respondedByUserId
+            ? {
+                  _id: String(p.respondedByUserId._id),
+                  fullName: p.respondedByUserId.fullName,
+                  gucEmail: p.respondedByUserId.gucEmail,
+              }
+            : null,
+        status: p.status,
+        coordinatorDecision: p.coordinatorDecision,
+        responseNote: p.responseNote || null,
+        submittedAt: p.submittedAt,
+        respondedAt: p.respondedAt || null,
+        courseCount: p.courseAssignments?.length || 0,
+        totalCreditHours: (p.courseAssignments || []).reduce(
+            (acc, a) => acc + (a.courseId?.creditHours || 0),
+            0
+        ),
+        courseAssignments: p.courseAssignments || [],
+        decisionHistory: p.decisionHistory || [],
+    }));
+
+    if (!search || !search.trim()) {
+        return formatted;
+    }
+
+    const q = search.trim().toLowerCase();
+    return formatted.filter((p) => {
+        const studentId = p.student?.studentNumber?.toLowerCase() || '';
+        const studentName = p.student?.fullName?.toLowerCase() || '';
+        const advisorName = p.advisor?.fullName?.toLowerCase() || '';
+        const advisorEmail = p.advisor?.gucEmail?.toLowerCase() || '';
+        return (
+            studentId.includes(q) ||
+            studentName.includes(q) ||
+            advisorName.includes(q) ||
+            advisorEmail.includes(q)
+        );
+    });
+}
+
+/**
+ * Reviews a submitted graduation plan (Req 113).
+ * - Coordinator accepts or rejects plan with a response note.
+ * - Acceptance confirms that the student can complete the remaining graduation requirements within one year.
+ * - Rejection returns the plan to its creating Advisor as a private draft that can be corrected and resubmitted.
+ */
+export async function reviewSubmittedGraduationPlan({
+    planId,
+    coordinatorUserId,
+    decision,
+    responseNote,
+}) {
+    const dec = decision?.toUpperCase();
+    if (!['ACCEPTED', 'REJECTED'].includes(dec)) {
+        const error = new Error("Decision must be either 'ACCEPTED' or 'REJECTED'.");
+        error.status = 400;
+        error.code = 'INVALID_DECISION';
+        throw error;
+    }
+
+    if (!responseNote || !responseNote.trim()) {
+        const error = new Error('A response note is required when accepting or rejecting a graduation plan.');
+        error.status = 400;
+        error.code = 'RESPONSE_NOTE_REQUIRED';
+        throw error;
+    }
+
+    const plan = await GraduationPlan.findById(planId);
+    if (!plan) {
+        const error = new Error('Graduation plan not found.');
+        error.status = 404;
+        error.code = 'PLAN_NOT_FOUND';
+        throw error;
+    }
+
+    if (plan.status === 'DRAFT') {
+        const error = new Error('Cannot review a draft graduation plan. Only submitted plans can be reviewed.');
+        error.status = 400;
+        error.code = 'PLAN_IS_DRAFT';
+        throw error;
+    }
+
+    const now = new Date();
+    const cleanNote = responseNote.trim();
+
+    plan.coordinatorDecision = dec;
+    plan.responseNote = cleanNote;
+    plan.respondedByUserId = coordinatorUserId;
+    plan.respondedAt = now;
+
+    plan.decisionHistory.push({
+        decision: dec,
+        responseNote: cleanNote,
+        respondedByUserId: coordinatorUserId,
+        respondedAt: now,
+    });
+
+    if (dec === 'ACCEPTED') {
+        plan.status = 'ACCEPTED';
+    } else {
+        // Rejection returns the plan to its creating Advisor as a private draft that can be corrected and resubmitted (Req 113)
+        plan.status = 'DRAFT';
+        plan.submittedAt = null;
+    }
+
+    await plan.save();
+
+    const populated = await GraduationPlan.findById(plan._id)
+        .populate({
+            path: 'studentId',
+            select: 'studentNumber major currentSemester gpa faculty academicStanding',
+            populate: { path: 'userId', select: 'fullName gucEmail' },
+        })
+        .populate('createdByAdvisorId', 'fullName gucEmail')
+        .populate('respondedByUserId', 'fullName gucEmail')
+        .populate('courseAssignments.courseId', 'courseCode name creditHours offeringSeasons')
+        .populate('courseAssignments.targetAcademicTermId', 'academicYear season')
+        .lean();
+
+    return populated;
+}
+
+/**
+ * Fetches a single submitted graduation plan with full details for review (Req 110, 113).
+ */
+export async function getSubmittedGraduationPlanById({ planId, userRole, userId }) {
+    const plan = await GraduationPlan.findById(planId)
+        .populate({
+            path: 'studentId',
+            select: 'studentNumber major currentSemester gpa faculty academicStanding',
+            populate: { path: 'userId', select: 'fullName gucEmail' },
+        })
+        .populate('createdByAdvisorId', 'fullName gucEmail')
+        .populate('respondedByUserId', 'fullName gucEmail')
+        .populate('courseAssignments.courseId', 'courseCode name creditHours offeringSeasons prerequisites')
+        .populate('courseAssignments.targetAcademicTermId', 'academicYear season')
+        .lean();
+
+    if (!plan) {
+        const error = new Error('Graduation plan not found.');
+        error.status = 404;
+        error.code = 'PLAN_NOT_FOUND';
+        throw error;
+    }
+
+    // Role visibility check:
+    if (plan.status === 'DRAFT') {
+        const isCreator = userRole === 'advisor' && String(plan.createdByAdvisorId?._id) === String(userId);
+        if (!isCreator) {
+            const error = new Error('Private draft plans are visible only to the creating advisor.');
+            error.status = 403;
+            error.code = 'FORBIDDEN';
+            throw error;
+        }
+    } else if (userRole === 'advisor') {
+        const isCreator = String(plan.createdByAdvisorId?._id) === String(userId);
+        if (!isCreator) {
+            const error = new Error('Advisors can view only graduation plans they submitted.');
+            error.status = 403;
+            error.code = 'FORBIDDEN';
+            throw error;
+        }
+    }
+
+    return plan;
 }

@@ -1,12 +1,68 @@
 import http from './http.js';
+
 const base = '/extra-hours-requests';
-export const listExtraHours = async (params, { signal } = {}) => (await http.get(base, { params, signal })).data;
-export const getExtraHours = async (id, { signal } = {}) => (await http.get(`${base}/${encodeURIComponent(id)}`, { signal })).data;
-export const getExtraHoursContext = async (studentId, termId, { signal } = {}) => (await http.get(`${base}/context`, { params: { studentId, termId }, signal })).data;
-export const getExtraHoursOptions = async ({ signal } = {}) => (await http.get(`${base}/filter-options`, { signal })).data;
-export const createExtraHours = async (input, { signal } = {}) => (await http.post(base, input, { signal })).data;
-export const decideExtraHours = async (id, input, { signal } = {}) => (await http.post(`${base}/${encodeURIComponent(id)}/decision`, input, { signal })).data;
-export const getExtraHoursTerms = async ({ signal } = {}) => (await http.get('/academic-terms', { signal })).data;
+
+export const listExtraHours = async (params, { signal } = {}) =>
+  (await http.get(base, { params, signal })).data;
+
+export const getExtraHours = async (id, { signal } = {}) =>
+  (
+    await http.get(`${base}/${encodeURIComponent(id)}`, {
+      signal,
+    })
+  ).data;
+
+export const getExtraHoursContext = async (
+  studentId,
+  termId,
+  { signal } = {},
+) =>
+  (
+    await http.get(`${base}/context`, {
+      params: { studentId, termId },
+      signal,
+    })
+  ).data;
+
+export const getExtraHoursOptions = async ({ signal } = {}) =>
+  (
+    await http.get(`${base}/filter-options`, {
+      signal,
+    })
+  ).data;
+
+export const createExtraHours = async (
+  input,
+  { signal } = {},
+) =>
+  (
+    await http.post(base, input, {
+      signal,
+    })
+  ).data;
+
+export const decideExtraHours = async (
+  id,
+  input,
+  { signal } = {},
+) =>
+  (
+    await http.post(
+      `${base}/${encodeURIComponent(id)}/decision`,
+      input,
+      {
+        signal,
+      },
+    )
+  ).data;
+
+export const getExtraHoursTerms = async ({ signal } = {}) =>
+  (
+    await http.get('/academic-terms', {
+      signal,
+    })
+  ).data;
+
 export async function getMyExtraHoursFinancialHistory({
   page = 1,
   pageSize = 20,
@@ -39,14 +95,43 @@ export async function getMyExtraHoursFinancialHistory({
 
   return payload.data;
 }
+
 export async function getAllExtraHoursFinancialRecords({
   page = 1,
   pageSize = 20,
+  search = "",
+  fromDate = "",
+  toDate = "",
+  settlementOption = "",
+  status = "",
 } = {}) {
   const params = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
   });
+
+  if (search.trim()) {
+    params.set("search", search.trim());
+  }
+
+  if (fromDate) {
+    params.set("fromDate", fromDate);
+  }
+
+  if (toDate) {
+    params.set("toDate", toDate);
+  }
+
+  if (settlementOption) {
+    params.set(
+      "settlementOption",
+      settlementOption,
+    );
+  }
+
+  if (status) {
+    params.set("status", status);
+  }
 
   const response = await fetch(
     `/api/extra-hours-financial-records?${params.toString()}`,
@@ -66,6 +151,93 @@ export async function getAllExtraHoursFinancialRecords({
       payload?.error?.message ??
         payload?.message ??
         "Failed to load extra-hours financial records.",
+    );
+  }
+
+  return payload.data;
+}
+export async function getExtraHoursFinancialRecordDetails(recordId) {
+  const response = await fetch(
+    `/api/extra-hours-financial-records/${encodeURIComponent(recordId)}`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  const payload = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message ??
+        payload?.message ??
+        "Failed to load financial record details.",
+    );
+  }
+
+  return payload.data;
+}
+export async function reverseExtraHoursFinancialRecord(
+  recordId,
+  reason,
+) {
+  const csrfResponse = await fetch(
+    "/api/auth/csrf-token",
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+      },
+    },
+  );
+
+  const csrfPayload = await csrfResponse.json();
+
+  if (!csrfResponse.ok) {
+    throw new Error(
+      csrfPayload?.error?.message ??
+        "Failed to obtain CSRF token.",
+    );
+  }
+
+  const csrfToken =
+    csrfPayload?.data?.csrfToken;
+
+  if (!csrfToken) {
+    throw new Error(
+      "CSRF token is unavailable.",
+    );
+  }
+
+  const response = await fetch(
+    `/api/extra-hours-financial-records/${encodeURIComponent(
+      recordId,
+    )}/reverse`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      body: JSON.stringify({
+        reason,
+      }),
+    },
+  );
+
+  const payload = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      payload?.error?.message ??
+        payload?.message ??
+        "Failed to reverse financial action.",
     );
   }
 

@@ -1,3 +1,4 @@
+import { buttonVariants } from '../../components/ui/button-variants.js';
 const validAmount = value => Number.isFinite(value) && value > 0;
 const validText = value => typeof value === 'string' && value.trim().length > 0
   && value.length <= 200 && Array.from(value).every(character => character.codePointAt(0) >= 32 && character.codePointAt(0) !== 127);
@@ -19,15 +20,15 @@ export default function PaymentConfirmationPanel({ confirmation = null, loading 
   const available = !loading && !error && confirmation?.status === 'AVAILABLE' && complete;
 
   return (
-    <section aria-label="Extra-hours payment confirmation" className="mx-auto max-w-2xl space-y-4 rounded-xl border bg-card p-6 text-card-foreground">
-      <h2 className="text-2xl font-bold tracking-tight">Extra-hours payment confirmation</h2>
+    <section aria-label="Extra-hours payment confirmation" className="eh-confirmation-panel space-y-4">
+      <h2 className="eh-section-title">Extra-hours payment confirmation</h2>
       <p className="text-sm text-muted-foreground">View your recorded settlement details or download a text document. Downloading does not create a payment or charge.</p>
       {loading ? <p role="status">Loading confirmation availability…</p>
         : error ? <p role="alert">Unable to load confirmation availability.</p>
           : available ? <>
             <h3 className="text-lg font-semibold">{paid ? 'Paid receipt' : 'Deferred-payment confirmation'}</h3>
             {deferred && <p>The deferred amount remains outstanding. This is not a paid receipt.</p>}
-            <dl className="space-y-2">
+            <dl className="eh-confirmation-facts">
               {document.reference && <div><dt>Document reference</dt><dd>{document.reference}</dd></div>}
               <div><dt>{paid ? 'Amount paid' : 'Amount due'}</dt><dd>{formatAmount(paid ? document.amount : document.amountDue)} {document.currency}</dd></div>
               {paid ? <>
@@ -52,7 +53,7 @@ export default function PaymentConfirmationPanel({ confirmation = null, loading 
           </>}
       {downloadError && <p role="alert">{downloadError}</p>}
       <button type="button" onClick={onDownload} disabled={!available || !confirmation.downloadAvailable || !onDownload || downloading}
-        className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">{downloading ? 'Downloading...' : 'Download confirmation (.txt)'}</button>
+        className={buttonVariants()}>{downloading ? 'Downloading...' : 'Download confirmation (.txt)'}</button>
     </section>
   );
 }

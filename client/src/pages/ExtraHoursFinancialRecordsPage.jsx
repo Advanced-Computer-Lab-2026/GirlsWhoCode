@@ -1,4 +1,8 @@
+import { RequestHeader, RequestBadge } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { buttonVariants } from '../components/ui/button-variants.js';
+import '../features/extra-hours/extra-hours.css';
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
@@ -6,6 +10,19 @@ export default function ExtraHoursFinancialRecordsPage() {
   const [records, setRecords] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [page, setPage] = useState(1);
+
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+
+  const [fromDateInput, setFromDateInput] = useState("");
+  const [toDateInput, setToDateInput] = useState("");
+  const [settlementInput, setSettlementInput] = useState("");
+  const [statusInput, setStatusInput] = useState("");
+
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [settlementOption, setSettlementOption] = useState("");
+  const [status, setStatus] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,6 +39,11 @@ export default function ExtraHoursFinancialRecordsPage() {
           await getAllExtraHoursFinancialRecords({
             page,
             pageSize: 20,
+            search,
+            fromDate,
+            toDate,
+            settlementOption,
+            status,
           });
 
         if (cancelled) {
@@ -51,7 +73,14 @@ export default function ExtraHoursFinancialRecordsPage() {
     return () => {
       cancelled = true;
     };
-  }, [page]);
+  }, [
+    page,
+    search,
+    fromDate,
+    toDate,
+    settlementOption,
+    status,
+  ]);
 
   const formatDate = (value) => {
     if (!value) {
@@ -69,20 +98,178 @@ export default function ExtraHoursFinancialRecordsPage() {
     return `${Number(value).toLocaleString()} EGP`;
   };
 
+  const applyFilters = (event) => {
+    event.preventDefault();
+
+    setPage(1);
+    setSearch(searchInput.trim());
+    setFromDate(fromDateInput);
+    setToDate(toDateInput);
+    setSettlementOption(settlementInput);
+    setStatus(statusInput);
+  };
+
+  const clearFilters = () => {
+    setSearchInput("");
+    setFromDateInput("");
+    setToDateInput("");
+    setSettlementInput("");
+    setStatusInput("");
+
+    setSearch("");
+    setFromDate("");
+    setToDate("");
+    setSettlementOption("");
+    setStatus("");
+
+    setPage(1);
+  };
+
+  const hasActiveFilters =
+    search ||
+    fromDate ||
+    toDate ||
+    settlementOption ||
+    status ||
+    searchInput ||
+    fromDateInput ||
+    toDateInput ||
+    settlementInput ||
+    statusInput;
+
   return (
-    <main style={{ padding: "2rem" }}>
+    <main className="extra-hours eh-financial space-y-4">
       <div
         style={{
           maxWidth: "1400px",
           margin: "0 auto",
         }}
       >
-        <h1>Extra-Hours Financial Records</h1>
+        <RequestHeader title="Extra-Hours Financial Records" subtitle="View extra-hours payment, deferred-charge, refund, and cancellation records for all students." />
 
-        <p>
-          View extra-hours payment, deferred-charge,
-          refund, and cancellation records for all students.
-        </p>
+        <form
+          onSubmit={applyFilters}
+          style={{
+            marginTop: "1.5rem",
+            marginBottom: "1.5rem",
+          }}
+        >
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
+              gap: "0.75rem",
+            }}
+          >
+            <label className="eh-filter-field"><span>Search student, request or reference</span><input
+              type="text"
+              aria-label="Search student, request or reference"
+              value={searchInput}
+              onChange={(event) =>
+                setSearchInput(event.target.value)
+              }
+              placeholder="Search student / request / reference"
+              style={inputStyle}
+            /></label>
+
+            <label className="eh-filter-field"><span>From date</span><input
+              type="date"
+              aria-label="From date"
+              value={fromDateInput}
+              onChange={(event) =>
+                setFromDateInput(event.target.value)
+              }
+              style={inputStyle}
+            /></label>
+
+            <label className="eh-filter-field"><span>To date</span><input
+              type="date"
+              aria-label="To date"
+              value={toDateInput}
+              onChange={(event) =>
+                setToDateInput(event.target.value)
+              }
+              style={inputStyle}
+            /></label>
+
+            <label className="eh-filter-field"><span>Settlement option</span><select
+              aria-label="Settlement option"
+              value={settlementInput}
+              onChange={(event) =>
+                setSettlementInput(event.target.value)
+              }
+              style={inputStyle}
+            >
+              <option value="">
+                All settlement options
+              </option>
+
+              <option value="WALLET">
+                Wallet
+              </option>
+
+              <option value="PAYMENT_GATEWAY">
+                Payment Gateway
+              </option>
+
+              <option value="DEFERRED_CHARGE">
+                Deferred Charge
+              </option>
+            </select></label>
+
+            <label className="eh-filter-field"><span>Financial status</span><select
+              aria-label="Financial status"
+              value={statusInput}
+              onChange={(event) =>
+                setStatusInput(event.target.value)
+              }
+              style={inputStyle}
+            >
+              <option value="">
+                All statuses
+              </option>
+
+              <option value="PENDING">
+                Pending
+              </option>
+
+              <option value="SUCCEEDED">
+                Succeeded
+              </option>
+
+              <option value="FAILED">
+                Failed
+              </option>
+
+              <option value="CANCELLED">
+                Cancelled
+              </option>
+            </select></label>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              gap: "0.75rem",
+              marginTop: "0.75rem",
+              flexWrap: "wrap",
+            }}
+          >
+            <button className={buttonVariants({ variant: 'outline' })} type="submit">
+              Apply Filters
+            </button>
+
+            {hasActiveFilters && (
+              <button className={buttonVariants({ variant: 'outline' })}
+                type="button"
+                onClick={clearFilters}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </form>
 
         {loading && <p>Loading financial records...</p>}
 
@@ -90,7 +277,7 @@ export default function ExtraHoursFinancialRecordsPage() {
           <div
             style={{
               padding: "1rem",
-              border: "1px solid #d33",
+              border: "1px solid var(--destructive)",
               borderRadius: "8px",
             }}
           >
@@ -107,7 +294,7 @@ export default function ExtraHoursFinancialRecordsPage() {
         {!loading &&
           !error &&
           records.length > 0 && (
-            <div
+            <div className="eh-financial-table"
               style={{
                 overflowX: "auto",
                 marginTop: "1.5rem",
@@ -139,6 +326,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                     <th style={headerStyle}>
                       Deferred Charge Reference
                     </th>
+                    <th style={headerStyle}>Actions</th>
                   </tr>
                 </thead>
 
@@ -153,6 +341,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                         <div>
                           {record.student?.name ?? "—"}
                         </div>
+
                         <small>
                           {record.student?.email ?? "—"}
                         </small>
@@ -172,7 +361,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                       </td>
 
                       <td style={cellStyle}>
-                        {record.status}
+                        <RequestBadge value={record.status?.toLowerCase()} />
                       </td>
 
                       <td style={cellStyle}>
@@ -192,6 +381,20 @@ export default function ExtraHoursFinancialRecordsPage() {
                         {record.deferredChargeReference ??
                           "—"}
                       </td>
+
+                      <td style={cellStyle}>
+                        <Link className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                          to={
+                            window.location.pathname.startsWith(
+                              "/admin",
+                            )
+                              ? `/admin/extra-hours-financial-records/${record.id}`
+                              : `/coordinator/extra-hours-financial-records/${record.id}`
+                          }
+                        >
+                          View Details
+                        </Link>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -207,7 +410,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                       marginTop: "1.5rem",
                     }}
                   >
-                    <button
+                    <button className={buttonVariants({ variant: 'outline' })}
                       type="button"
                       disabled={page <= 1}
                       onClick={() =>
@@ -224,7 +427,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                       {pagination.totalPages}
                     </span>
 
-                    <button
+                    <button className={buttonVariants({ variant: 'outline' })}
                       type="button"
                       disabled={
                         page >= pagination.totalPages
@@ -246,14 +449,25 @@ export default function ExtraHoursFinancialRecordsPage() {
   );
 }
 
+const inputStyle = {
+  width: "100%",
+  padding: "0.75rem",
+  border: "1px solid var(--border)",
+  borderRadius: "8px",
+  boxSizing: "border-box",
+  background: "var(--card)",
+  color: "var(--foreground)",
+};
+
 const headerStyle = {
   textAlign: "left",
   padding: "0.75rem",
-  borderBottom: "2px solid #ddd",
+  borderBottom: "1px solid var(--border)",
 };
 
 const cellStyle = {
   padding: "0.75rem",
-  borderBottom: "1px solid #eee",
+  borderBottom: "1px solid var(--border)",
   verticalAlign: "top",
+  color: "var(--foreground)",
 };

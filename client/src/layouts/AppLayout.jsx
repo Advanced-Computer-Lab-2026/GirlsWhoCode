@@ -1,7 +1,7 @@
-import "../index.css";
 
 import { Navigate, Outlet } from "react-router-dom";
-import AppShell from "../components/layout/AppShell.jsx";
+import Sidebar from "../components/layout/Sidebar.jsx";
+import TopBar from "../components/layout/TopBar.jsx";
 import { useAuth } from "../context/useAuth";
 
 export default function AppLayout() {
@@ -20,8 +20,18 @@ export default function AppLayout() {
   }
 
   return (
-    <AppShell user={user} onLogout={logout}>
-      <Outlet />
-    </AppShell>
+    <div className="guc-app-layout">
+      <Sidebar role={user.role} onLogout={logout} />
+
+      <div className="guc-shell-content">
+        <TopBar user={user} />
+
+        <main className="min-w-0 flex-1 overflow-x-hidden">
+          <div className="w-full p-4 sm:px-6 sm:py-8 print:p-0">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
   );
 }

@@ -1,54 +1,66 @@
-import { NavLink } from 'react-router-dom';
-import { useAuth } from '../../context/useAuth';
+import { NavLink } from "react-router-dom";
 import {
   UserPlus,
   UserMinus,
   UserRoundCog,
-} from 'lucide-react';
+  ChevronRight,
+} from "lucide-react";
+
+import { useAuth } from "../../context/useAuth";
+
+const links = [
+  [
+    "/coordinator/advisors/add",
+    "Add Advisor",
+    UserPlus,
+  ],
+  [
+    "/coordinator/advisors/remove",
+    "Remove Advisor",
+    UserMinus,
+  ],
+  [
+    "/coordinator/advisors/assign",
+    "Assign / Reassign Advisor",
+    UserRoundCog,
+  ],
+];
 
 export function AdvisorNavigation() {
   const { user } = useAuth();
-  const isCoordinator = user?.role === 'COORDINATOR';
 
-  const getLinkClassName = ({ isActive }) =>
-    `inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
-      isActive
-        ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
-        : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
-    }`;
+  if (user?.role !== "COORDINATOR") {
+    return null;
+  }
 
   return (
     <nav
-      className="flex flex-wrap items-center gap-2 border-b border-border pb-4"
+      className="guc-directory-tabs advisor-management-tabs advisor-management-navigation"
       aria-label="Advisor management navigation"
     >
-      {isCoordinator && (
-        <>
-          <NavLink
-            to="/coordinator/advisors/add"
-            className={getLinkClassName}
-          >
-            <UserPlus className="size-4 shrink-0" aria-hidden="true" />
-            Add Advisor
-          </NavLink>
-
-          <NavLink
-            to="/coordinator/advisors/remove"
-            className={getLinkClassName}
-          >
-            <UserMinus className="size-4 shrink-0" aria-hidden="true" />
-            Remove Advisor
-          </NavLink>
-
-          <NavLink
-            to="/coordinator/advisors/assign"
-            className={getLinkClassName}
-          >
-            <UserRoundCog className="size-4 shrink-0" aria-hidden="true" />
-            Assign / Reassign Advisor
-          </NavLink>
-        </>
-      )}
+      {links.map(([to, label, Icon]) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) =>
+            `guc-directory-tab ${
+              isActive
+                ? "guc-directory-tab--active"
+                : ""
+            }`
+          }
+        >
+          <span className="advisor-management-nav-icon" aria-hidden="true">
+            <Icon size={21} />
+          </span>
+          <span className="advisor-management-nav-label">{label}</span>
+          <ChevronRight
+            size={16}
+            className="advisor-management-nav-chevron"
+            aria-hidden="true"
+          />
+        </NavLink>
+      ))}
     </nav>
   );
 }

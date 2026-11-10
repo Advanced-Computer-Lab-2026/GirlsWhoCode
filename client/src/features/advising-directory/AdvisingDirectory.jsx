@@ -2,7 +2,8 @@
 import { useEffect, useRef, lazy, Suspense } from 'react';
 import { AdvisingDirectoryControls } from './AdvisingDirectoryControls.jsx';
 import { AdvisingDirectoryResults } from './AdvisingDirectoryResults.jsx';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { AdvisorAttentionQueue } from './AdvisorAttentionQueue.jsx';
+import { AdvisingDetailsSkeleton, DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
 
 const AdvisingStudentSummary = lazy(() =>
     import('./AdvisingStudentSummary.jsx').then((module) => ({
@@ -14,7 +15,14 @@ export function AdvisingDirectory({
     state,
     dispatch,
     options,
+    optionsStatus,
+    onRequestOptions,
+    onRetryOptions,
     results,
+    attention,
+    attentionPage,
+    onAttentionPageChange,
+    onRetryAttention,
     details,
     onRetryList,
     onRetryDetails,
@@ -34,7 +42,7 @@ export function AdvisingDirectory({
         details?.studentId === state.selectedStudentId;
 
     return (
-        <section className="space-y-6">
+        <section className="guc-advising-directory-layout">
             <h2
                 ref={heading}
                 tabIndex={-1}
@@ -46,7 +54,7 @@ export function AdvisingDirectory({
             </h2>
 
             {state.selectedStudentId ? (
-                <Suspense fallback={<PageLoadingFallback />}>
+                <Suspense fallback={<AdvisingDetailsSkeleton />}>
                     <AdvisingStudentSummary
                         student={matchingDetails && details.status === 'success'
                             && details.student?.id === state.selectedStudentId ? details.student : null}
@@ -58,33 +66,25 @@ export function AdvisingDirectory({
                 </Suspense>
             ) : (
                 <>
-                    <AdvisingDirectoryControls
+                    <AdvisorAttentionQueue
+                        resource={attention}
+                        page={attentionPage}
+                        onPageChange={onAttentionPageChange}
+                        onRetry={onRetryAttention}
+                        onSelectStudent={(id) => dispatch({ type: 'studentSelected', id })}
+                    />
+                    <div className="guc-advising-directory-listing">
+                      <AdvisingDirectoryControls
                         state={state}
                         dispatch={dispatch}
                         options={options}
+                        optionsStatus={optionsStatus}
+                        onRequestOptions={onRequestOptions}
+                        onRetryOptions={onRetryOptions}
                     />
 
-                    {results?.status === 'success' && (
-                        <div
-                            className="advisor-stats"
-                            aria-label="Advising student statistics"
-                        >
-
-                            <p className="advisor-stat-note">
-                                Status and request counts reflect students
-                                on the current results page; total students
-                                uses the API total.
-                            </p>
-                        </div>
-                    )}
-
                     {!results || results.status === 'idle' ? (
-                        <p
-                            role="status"
-                            className="text-sm text-muted-foreground"
-                        >
-                            Search results are not available yet.
-                        </p>
+                        <DirectoryResultsSkeleton />
                     ) : (
                         <AdvisingDirectoryResults
                             students={
@@ -106,6 +106,7 @@ export function AdvisingDirectory({
                                     id,
                                 })
                             }
+                            scope={state.criteria.scope}
                             onPageChange={(page) =>
                                 dispatch({
                                     type: 'pageChanged',
@@ -114,6 +115,7 @@ export function AdvisingDirectory({
                             }
                         />
                     )}
+                    </div>
                 </>
             )}
         </section>

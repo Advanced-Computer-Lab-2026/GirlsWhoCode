@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { req91MockIdentity } from '../services/req91MockIdentityPolicy.js';
 
 const advisorMembershipSchema = new mongoose.Schema({
     isActive: {type: Boolean,required: true,default: false},
@@ -15,6 +16,7 @@ const userSchema = new mongoose.Schema({
             validator: function(value){
                 if (!this.role) return true;
                 const normalizedEmail = value.trim().toLowerCase();
+                if (req91MockIdentity(normalizedEmail, this.role)) return true;
 
                 if (this.role === 'STUDENT') {
                     return normalizedEmail.endsWith('@student.guc.edu.eg');

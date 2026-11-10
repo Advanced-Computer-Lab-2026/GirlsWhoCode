@@ -59,3 +59,24 @@ test('94 unmount cancels an in-flight download and ignores its late failure', as
   app.unmount(); assert.equal(call[2].signal.aborted, true); reject(new Error('cancelled')); await pending;
   assert.equal(app.panel().props.downloadError, '');
 });
+
+test('94 successful download uses the authenticated blob, triggers one download and releases the object URL', async t => {
+  const blob = new Blob(['Verified settlement confirmation'], { type: 'text/plain' });
+  const app = setup({ download: async () => blob }); await app.flush();
+  const originalDocument = globalThis.document;
+  const calls = [];
+  let revoke;
+  const anchor = { remove() { calls.push('remove'); }, click() { calls.push('click'); } };
+  globalThis.document = { createElement(tag) { assert.equal(tag, 'a'); return anchor; }, body: { appendChild(value) { assert.equal(value, anchor); calls.push('append'); } } };
+  t.after(() => { if (originalDocument === undefined) delete globalThis.document; else globalThis.document = originalDocument; app.unmount(); });
+  t.mock.method(URL, 'createObjectURL', value => { assert.equal(value, blob); return 'blob:req94-confirmation'; });
+  t.mock.method(URL, 'revokeObjectURL', value => { assert.equal(value, 'blob:req94-confirmation'); calls.push('revoke'); });
+  t.mock.method(globalThis, 'setTimeout', fn => { revoke = fn; return 0; });
+  await app.panel().props.onDownload();
+  assert.equal(anchor.href, 'blob:req94-confirmation');
+  assert.match(anchor.download, /^extra-hours-confirmation-.*\.txt$/);
+  assert.deepEqual(calls, ['append', 'click', 'remove']);
+  revoke(); assert.deepEqual(calls, ['append', 'click', 'remove', 'revoke']);
+  assert.equal(app.panel().props.downloading, false);
+  assert.equal(app.calls.filter(call => call[0] === 'download').length, 1);
+});

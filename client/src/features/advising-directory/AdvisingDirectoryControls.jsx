@@ -1,216 +1,51 @@
+import { useId } from 'react';
+import { ClipboardList, GraduationCap, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import DirectorySearch from '@/components/advising/DirectorySearch.jsx';
+import DirectoryFilters from '@/components/advising/DirectoryFilters.jsx';
+import DirectorySort from '@/components/advising/DirectorySort.jsx';
+import { activeDirectoryTab, directoryTabViews } from './directoryTabs.js';
 
-
-import { useId } from "react";
-import {
-  Search,
-  Users,
-  ClipboardList,
-  GraduationCap,
-  Filter,
-} from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { toSentenceCase } from "./presentation.js";
-
-const filterFields = [
-  ["advisorId", "Advisor"],
-  ["major", "Major"],
-  ["advisingReason", "Advising Reason"],
-  ["workflowStatus", "Schedule Status"],
-  ["pendingRequestType", "Pending Request Type"],
-];
+const icons = { all: Users, requests: ClipboardList, removals: GraduationCap };
+const descriptions = {
+  requests: 'Students with pending requests. Individual slot-change requests have their own page.',
+  removals: 'Students with pending removal requests. Approval is handled by coordinators.',
+};
 
 export function AdvisingDirectoryControls({
-  state,
-  dispatch,
-  options = {},
-  studentRequestsCount = 0,
-  removalRequestsCount = 0,
+  state, dispatch, options = {}, optionsStatus = 'idle', onRequestOptions, onRetryOptions,
 }) {
   const id = useId();
-
-  const hasFilters = filterFields.some(
-    ([name]) => Boolean(state.criteria[name])
-  );
-
-  const hasSearch = Boolean(
-    state.searchInput || state.criteria.search
-  );
-
-  function clearFilters() {
-    dispatch({ type: "criteriaCleared" });
-  }
-
+  const pendingRequestType = state.criteria.pendingRequestType ?? '';
+  const selectedTab = activeDirectoryTab(pendingRequestType);
+  const filterFields = [
+    ['advisorView', 'Advisor', 'All advising students'],
+    ['major', 'Major', 'All majors'],
+    ['advisingReason', 'Advising reason', 'All reasons'],
+    ['workflowStatus', 'Schedule status', 'All statuses'],
+    ['pendingRequestType', 'Pending request type', 'All types'],
+  ];
   return (
-    <div className="guc-directory-controls">
-      {/* Tabs */}
-      <div className="guc-directory-tabs">
-        <button
-          type="button"
-          className="guc-directory-tab guc-directory-tab--active"
-          aria-current="page"
-        >
-          <Users size={16} />
-          <span>My Students</span>
-        </button>
-
-        <button
-          type="button"
-          className="guc-directory-tab"
-        >
-          <ClipboardList size={16} />
-          <span>Student Requests</span>
-          {studentRequestsCount > 0 && (
-            <span className="guc-directory-tab-count">
-              {studentRequestsCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          className="guc-directory-tab"
-        >
-          <GraduationCap size={17} />
-          <span>Course Removal Requests</span>
-          {removalRequestsCount > 0 && (
-            <span className="guc-directory-tab-count">
-              {removalRequestsCount}
-            </span>
-          )}
-        </button>
+    <div className="guc-directory-controls acl-directory-controls">
+      <div className="guc-directory-tabs acl-request-tabs" role="group" aria-label="Request view">
+        {directoryTabViews.map(view => {
+          const Icon = icons[view.id]; const selected = selectedTab === view.id;
+          return <button key={view.id} type="button"
+            className={`guc-directory-tab ${selected ? 'guc-directory-tab--active' : ''}`}
+            aria-pressed={selected}
+            onClick={() => pendingRequestType !== view.pendingRequestType && dispatch({ type: 'filterChanged', name: 'pendingRequestType', value: view.pendingRequestType })}>
+            <Icon size={16} aria-hidden="true" /><span>{view.label}</span>
+          </button>;
+        })}
       </div>
 
-      {/* Filters */}
-      <section
-        aria-label="Search and filter advising students"
-        className="guc-directory-filter-panel"
-      >
-        <form
-          role="search"
-          className="guc-directory-search-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            dispatch({ type: "searchApplied" });
-          }}
-        >
-          <div className="guc-directory-search-wrap">
-            <Search size={15} aria-hidden="true" />
-
-            <input
-              id={`${id}-search`}
-              type="search"
-              maxLength={200}
-              placeholder="Search by student ID, full name, or GUC email..."
-              value={state.searchInput}
-              onChange={(event) =>
-                dispatch({
-                  type: "searchEdited",
-                  value: event.target.value,
-                })
-              }
-            />
-          </div>
-        </form>
-
-        <div className="guc-directory-filter-row">
-          {filterFields.map(([name, label]) => {
-            const rawChoices = options[name];
-
-            const choices =
-              name === "advisorId" && rawChoices
-                ? [...rawChoices].sort((a, b) =>
-                    a.label.localeCompare(
-                      b.label,
-                      undefined,
-                      { numeric: true }
-                    )
-                  )
-                : rawChoices;
-
-            const selected = state.criteria[name] ?? "";
-
-            const missingSelection =
-              selected &&
-              !choices?.some(
-                (choice) => choice.value === selected
-              );
-
-            return (
-              <div
-                key={name}
-                className="guc-directory-filter-field"
-              >
-                <label htmlFor={`${id}-${name}`}>
-                  {label}
-                </label>
-
-                <select
-                  id={`${id}-${name}`}
-                  value={selected}
-                  disabled={!choices && !selected}
-                  onChange={(event) =>
-                    dispatch({
-                      type: "filterChanged",
-                      name,
-                      value: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">
-                    {name === "advisorId"
-                      ? "All Advisors"
-                      : name === "major"
-                        ? "All Majors"
-                        : name === "advisingReason"
-                          ? "All Reasons"
-                          : name === "workflowStatus"
-                            ? "All Statuses"
-                            : "All Types"}
-                  </option>
-
-                  {missingSelection && (
-                    <option value={selected}>
-                      {toSentenceCase(selected)} (unavailable)
-                    </option>
-                  )}
-
-                  {choices?.map((choice) => (
-                    <option
-                      key={choice.value}
-                      value={choice.value}
-                    >
-                      {["advisorId", "major"].includes(name)
-                        ? choice.label
-                        : toSentenceCase(choice.label)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            );
-          })}
-
-          <div className="guc-directory-filter-actions">
-            <button
-              type="button"
-              className="guc-directory-clear-button"
-              onClick={clearFilters}
-              disabled={!hasFilters && !hasSearch}
-            >
-              Clear Filters
-            </button>
-
-            <Button
-              type="button"
-              className="guc-directory-apply-button"
-              onClick={() =>
-                dispatch({ type: "searchApplied" })
-              }
-            >
-              <Filter size={13} />
-              Apply Filters
-            </Button>
-          </div>
+      <section aria-label="Search and filter advising students" className="guc-directory-filter-panel">
+        <div className="guc-directory-toolbar">
+          <DirectorySearch id={id} state={state} dispatch={dispatch}/>
+          <DirectoryFilters id={id} state={state} dispatch={dispatch} options={options} fields={filterFields}
+            onOpen={onRequestOptions} loading={optionsStatus === 'loading'}
+            error={optionsStatus === 'error'} onRetry={onRetryOptions}/>
+          <DirectorySort value={state.criteria.sort} onChange={value => dispatch({type:'sortChanged',value})}/>
         </div>
       </section>
     </div>

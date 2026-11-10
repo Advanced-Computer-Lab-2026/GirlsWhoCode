@@ -1,80 +1,113 @@
 
 
-
-import { useState } from "react";
+import { Button } from '@/components/ui/button';
+import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import TableWithCheckboxes from '@/components/advising/TableWithCheckboxes.jsx';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  CheckCircle2,
-  AlertTriangle,
-  FileText,
-  Clock3,
-} from "lucide-react";
+  displayAdvisor,
+  displayBlockingStep,
+  displayUpdatedAt,
+} from './presentation.js';
+import {
+  workflowNextStep,
+  workflowStatusView,
+} from './workflowGuidance.js';
+import AdvisorDirectoryPagination from '@/components/advising/AdvisorDirectoryPagination.jsx';
 
-import { Button } from "@/components/ui/button";
-import { displayStatus } from "./presentation.js";
-import PageLoadingFallback from "@/components/shared/PageLoadingFallback.jsx";
+// Combined Progress + Next Action badge
+function WorkflowBadge({ student, scope }) {
+  const view = workflowStatusView(student.workflowStatus);
+  const action = workflowNextStep(student);
 
-function WorkflowBadge({ status }) {
-  const value = String(status ?? "").toLowerCase();
+  const owner =
+    action.owner === 'Advisor' && scope === 'mine'
+      ? 'You'
+      : action.owner;
 
-  const processed = value === "processed";
-  const draft = value === "draft";
-  const review = value === "ready_for_student_review";
-
-  const className = processed
-    ? "guc-table-badge guc-table-badge--success"
-    : draft || review
-      ? "guc-table-badge guc-table-badge--warning"
-      : "guc-table-badge guc-table-badge--neutral";
-
-  const Icon = processed
-    ? CheckCircle2
-    : draft || review
-      ? FileText
-      : Clock3;
-
-  return (
-    <span className={className}>
-      <Icon size={15} />
-      {displayStatus(status)}
-    </span>
-  );
-}
-
-function AcademicStandingBadge({ standing }) {
-  if (!standing) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-
-  const value = String(standing).toLowerCase();
-
-  const good =
-    value === "good_academic_standing" ||
-    value === "good_standing";
+  const nextAction =
+    action.text === 'No action needed'
+      ? 'No action'
+      : action.text === 'No step recorded'
+        ? 'No step recorded'
+        : action.text;
 
   return (
     <span
-      className={
-        good
-          ? "guc-table-badge guc-table-badge--success"
-          : "guc-table-badge guc-table-badge--warning"
-      }
+      className={`acl-workflow-badge acl-workflow-state--${view.tone}`}
+      title={`Scheduling status: ${view.label}. Recorded blocking step: ${displayBlockingStep(student.blockingStep)}${action.confirmed ? '' : '. Next step inferred from workflow status or no step recorded.'}${owner ? ` Next action owner: ${owner}.` : ''}`}
     >
-      {good ? (
-        <CheckCircle2 size={15} />
-      ) : (
-        <AlertTriangle size={15} />
-      )}
-      {good
-        ? "Good Standing"
-        : value.includes("warning")
-          ? "Academic Warning"
-          : standing.replaceAll("_", " ")}
+      <span className="acl-workflow-badge-title">
+        {view.label}
+      </span>
+
+      <span className="acl-workflow-badge-subtitle">
+        {nextAction}
+      </span>
     </span>
   );
 }
+
+// Table columns
+const columns = (scope, onSelectStudent) => [
+  {
+    key: 'studentNumber',
+    label: 'Student ID',
+    render: student => (
+      <strong className="guc-reference-student-number">
+        {student.studentNumber || '—'}
+      </strong>
+    ),
+  },
+  {
+    key: 'fullName',
+    label: 'Student',
+    render: student => (
+      <span className="guc-directory-student-identity">
+        <button
+          type="button"
+          className="guc-directory-student-link"
+          disabled={!onSelectStudent}
+          onClick={event => {
+            event.stopPropagation();
+            onSelectStudent?.(student.id);
+          }}
+          aria-label={`Open details for ${student.fullName || student.studentNumber}`}
+        >
+          {student.fullName || '—'}
+        </button>
+
+        <small>{student.gucEmail || ''}</small>
+      </span>
+    ),
+  },
+  {
+    key: 'assignedAdvisor',
+    label: 'Assigned advisor',
+    render: student => displayAdvisor(student),
+  },
+  {
+    key: 'major',
+    label: 'Major',
+    render: student => student.major || '—',
+  },
+  {
+    key: 'workflowStatus',
+    label: 'Progress',
+    render: student => (
+      <WorkflowBadge student={student} scope={scope} />
+    ),
+  },
+  {
+    key: 'workflowUpdatedAt',
+    label: 'Updated',
+    render: student => (
+      <time dateTime={student.workflowUpdatedAt || undefined}>
+        {displayUpdatedAt(student.workflowUpdatedAt)}
+      </time>
+    ),
+  },
+];
 
 export function AdvisingDirectoryResults({
   students = [],
@@ -84,205 +117,65 @@ export function AdvisingDirectoryResults({
   onRetry,
   onSelectStudent,
   onPageChange,
+  selectable = false,
+  scope = 'all',
 }) {
-  const [selectedIds, setSelectedIds] = useState([]);
-
-  if (loading) {
-    return (
-      <div className="rounded-xl border border-border bg-card p-10">
-        <PageLoadingFallback />
-      </div>
-    );
-  }
+  if (loading) return <DirectoryResultsSkeleton />;
 
   if (error) {
     return (
-      <div role="alert" className="rounded-xl border border-destructive/30 bg-card p-6">
-        <p className="mb-3 font-semibold text-destructive">
-          Unable to load advising students.
-        </p>
-        {onRetry && (
-          <Button onClick={onRetry} size="sm">
-            Try again
-          </Button>
-        )}
+      <div
+        role="alert"
+        className="guc-directory-results guc-directory-results--error"
+      >
+        <p>Could not load students.</p>
+        <Button
+          type="button"
+          size="sm"
+          onClick={onRetry}
+        >
+          Retry
+        </Button>
       </div>
     );
   }
 
   const total = meta?.total ?? students.length;
   const page = meta?.page ?? 1;
-  const totalPages = Math.max(1, meta?.totalPages ?? 1);
+  const pageSize =
+    meta?.pageSize ??
+    meta?.limit ??
+    (students.length || 6);
 
-  const visibleIds = students.map((student) => student.id);
-  const allSelected =
-    visibleIds.length > 0 &&
-    visibleIds.every((id) => selectedIds.includes(id));
-
-  function toggleStudent(id) {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id]
-    );
-  }
-
-  function toggleAll() {
-    setSelectedIds((current) =>
-      allSelected
-        ? current.filter((id) => !visibleIds.includes(id))
-        : [...new Set([...current, ...visibleIds])]
-    );
-  }
+  const Table = selectable
+    ? TableWithCheckboxes
+    : TableWithoutCheckboxes;
 
   return (
     <section
-      className="guc-reference-students-table"
+      className="guc-directory-results acl-directory-sheet"
       aria-label="Advising student results"
     >
-      <div className="guc-reference-table-scroll">
-        <table>
-          <caption className="sr-only">
-            Advising students directory
-          </caption>
-
-          <thead>
-            <tr>
-              <th className="guc-reference-checkbox-col">
-                <input
-                  type="checkbox"
-                  aria-label="Select all students on this page"
-                  checked={allSelected}
-                  onChange={toggleAll}
-                />
-              </th>
-              <th>Student Number </th>
-              <th>Student Name </th>
-              <th>Major </th>
-              <th>Semester </th>
-              <th>GPA </th>
-              <th>Academic Standing </th>
-              <th>Workflow Status </th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {students.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="guc-reference-empty">
-                  No students match your search and filters.
-                </td>
-              </tr>
-            ) : (
-              students.map((student) => (
-                <tr key={student.id}>
-                  <td className="guc-reference-checkbox-col">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${student.fullName}`}
-                      checked={selectedIds.includes(student.id)}
-                      onChange={() => toggleStudent(student.id)}
-                    />
-                  </td>
-
-                  <td className="guc-reference-student-number">
-                    {student.studentNumber || "—"}
-                  </td>
-
-                  <td className="guc-reference-student-name">
-                    {student.fullName || "—"}
-                  </td>
-
-                  <td>{student.major || "—"}</td>
-
-                  <td>{student.currentSemester ?? "—"}</td>
-
-                  <td>
-                    {student.gpa != null
-                      ? Number(student.gpa).toFixed(2)
-                      : "—"}
-                  </td>
-
-                  <td>
-                    <AcademicStandingBadge
-                      standing={student.academicStanding}
-                    />
-                  </td>
-
-                  <td>
-                    <WorkflowBadge
-                      status={student.workflowStatus}
-                    />
-                  </td>
-
-                  <td>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="guc-reference-view-button"
-                      disabled={!onSelectStudent}
-                      onClick={() => onSelectStudent(student.id)}
-                    >
-                      <Eye size={15} />
-                      View
-                    </Button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      <div className="acl-directory-table-scroll">
+        <Table
+          columns={columns(scope, onSelectStudent)}
+          rows={students}
+          getRowId={student => student.id}
+          emptyMessage="No students match these filters. Try another view or clear filters."
+          onRowClick={
+            onSelectStudent
+              ? student => onSelectStudent(student.id)
+              : undefined
+          }
+        />
       </div>
 
-      <div className="guc-reference-table-footer">
-        <span>
-          Showing {students.length} of {total} students
-        </span>
-
-        <div className="guc-reference-pagination">
-          <button
-            type="button"
-            aria-label="Previous page"
-            disabled={page <= 1 || !onPageChange}
-            onClick={() => onPageChange(page - 1)}
-          >
-            <ChevronLeft size={17} />
-          </button>
-
-          {Array.from(
-            { length: totalPages },
-            (_, index) => index + 1
-          ).map((number) => (
-            <button
-              key={number}
-              type="button"
-              className={
-                number === page
-                  ? "guc-reference-page--active"
-                  : ""
-              }
-              aria-current={
-                number === page ? "page" : undefined
-              }
-              disabled={!onPageChange}
-              onClick={() => onPageChange(number)}
-            >
-              {number}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            aria-label="Next page"
-            disabled={page >= totalPages || !onPageChange}
-            onClick={() => onPageChange(page + 1)}
-          >
-            <ChevronRight size={17} />
-          </button>
-        </div>
-      </div>
+      <AdvisorDirectoryPagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={onPageChange}
+      />
     </section>
   );
 }

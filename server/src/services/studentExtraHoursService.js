@@ -13,7 +13,8 @@ export function presentStudentExtraHours(request) {
   const timingConsistent = confirmed || (request.paymentChoice == null && request.paymentChoiceConfirmedAt == null);
   if (!timingConsistent) choiceAvailable = false;
   let explanation;
-  if (request.requestStatus !== 'SUBMITTED') explanation = `This request is ${String(request.requestStatus).toLowerCase()}; payment selection is unavailable.`;
+  if (request.paymentReviewRequired) explanation = 'Payment requires reconciliation. Extra-hours authorization is paused; do not make another payment.';
+  else if (request.requestStatus !== 'SUBMITTED') explanation = `This request is ${String(request.requestStatus).toLowerCase()}; payment selection is unavailable.`;
   else if (request.coordinatorDecision === 'PENDING') explanation = 'Awaiting Coordinator approval. Payment selection is unavailable until approval and an approved cost are recorded.';
   else if (request.coordinatorDecision === 'REJECTED') explanation = 'The Coordinator rejected this request. Payment selection is unavailable.';
   else if (!approved) explanation = 'Coordinator approval is unavailable; payment selection is unavailable.';
@@ -30,6 +31,7 @@ export function presentStudentExtraHours(request) {
   return {
     requestId: String(request._id), requestStatus: request.requestStatus, coordinatorDecision: request.coordinatorDecision,
     settlementStatus: request.settlementStatus, paymentChoice: request.paymentChoice ?? null,
+    paymentReviewRequired: request.paymentReviewRequired === true,
     approvedAmount: request.coordinatorDecision === 'APPROVED' && amountValid ? request.approvedTotalCost : null,
     currency: 'EGP', requestedHours: request.requestedHours, submittedAt: request.submittedAt,
     term: request.academicTermId?.academicYear && request.academicTermId?.season
@@ -47,7 +49,7 @@ export function createStudentExtraHoursService({ requests = ExtraHoursRequest } 
     if (typeof studentId !== 'string' || !/^[a-f\d]{24}$/i.test(studentId)) throw Object.assign(new Error('An authenticated student is required.'), { status: 403 });
     const pageSize = 20, filter = { studentId };
     const [rows, total] = await Promise.all([
-      requests.find(filter).select('_id academicTermId requestedCourses.courseId requestedCourses.requestedHours requestedHours submittedAt requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus')
+      requests.find(filter).select('_id academicTermId requestedCourses.courseId requestedCourses.requestedHours requestedHours submittedAt requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus paymentReviewRequired')
         .sort({ submittedAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize)
         .populate({ path: 'academicTermId', model: AcademicTerm, select: 'academicYear season' })
         .populate({ path: 'requestedCourses.courseId', model: Course, select: 'courseCode name' }).lean(),

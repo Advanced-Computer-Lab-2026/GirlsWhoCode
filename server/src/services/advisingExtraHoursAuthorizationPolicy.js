@@ -12,6 +12,7 @@ export function selectExtraHoursAuthorization({
   const candidates = (requests ?? []).filter(request =>
     request.requestStatus === 'SUBMITTED' &&
     request.coordinatorDecision === 'APPROVED' &&
+    request.paymentReviewRequired !== true &&
     ['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT'].includes(request.settlementStatus) &&
     !used.has(String(request._id)) &&
     Number.isFinite(request.requestedHours) &&

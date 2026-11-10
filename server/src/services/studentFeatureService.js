@@ -386,15 +386,66 @@ export async function readMandatoryCourseCandidates({
         courses.map((course) => [String(course._id), course]),
     );
 
-    return {
-        studentId: String(student._id),
-        termId: String(termId),
-        courses: toMandatoryCandidates(
-            student.courseRecords,
-            coursesById,
-            approvedRemovalCourseIds,
-        ),
-    };
+    const candidates = toMandatoryCandidates(
+  student.courseRecords,
+  coursesById,
+  approvedRemovalCourseIds
+);
+
+const offerings = await CourseOffering.find({
+  academicTermId: termId,
+  isPublished: true,
+  courseId: {
+    $in: candidates.map((course) => course.courseId),
+  },
+})
+  .select("_id courseId")
+  .lean();
+
+const schedule = await Schedule.findOne({
+  studentId,
+  academicTermId: termId,
+  scheduleType: "ADVISING",
+})
+  .select("state courseAssignments")
+  .lean();
+
+const selectedOfferingIds = new Set(
+  (schedule?.courseAssignments ?? []).map(
+    (assignment) => String(assignment.courseOfferingId)
+  )
+);
+
+const selectedOfferings = await CourseOffering.find({
+  _id: { $in: [...selectedOfferingIds] },
+})
+  .select("courseId")
+  .lean();
+
+const selectedCourseIds = new Set(
+  selectedOfferings.map((offering) => String(offering.courseId))
+);
+
+return {
+  studentId: String(student._id),
+  termId: String(termId),
+  draftEditable: schedule?.state === "DRAFT",
+
+  courses: candidates.map((course) => ({
+    ...course,
+
+    offerings: offerings
+      .filter(
+        (offering) =>
+          String(offering.courseId) === String(course.courseId)
+      )
+      .map((offering) => ({
+        offeringId: String(offering._id),
+      })),
+
+    selected: selectedCourseIds.has(String(course.courseId)),
+  })),
+};
 }
 
 export async function listInAppNotifications({ userId, page, pageSize }) {

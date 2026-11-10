@@ -66,8 +66,9 @@ async function setup(t, { pathname = '/admin/students', search = '', role = 'ADM
       },
       transform(code, id) {
         if (/\/pages\/Student(Schedule|Management)Page\.jsx$/.test(id)) {
-          return code.replace("from 'react';", "from 'virtual:student-navigation-hooks';")
-            .replace("from 'react-router-dom';", "from 'virtual:student-navigation-router';");
+          // Match module specifiers regardless of the page's quote or spacing style.
+          return code.replace(/\bfrom\s+(['"])react\1/g, "from 'virtual:student-navigation-hooks'")
+            .replace(/\bfrom\s+(['"])react-router-dom\1/g, "from 'virtual:student-navigation-router'");
         }
         if (id.endsWith('/api/students.js')) return 'export const getStudent = (...args) => globalThis.__studentNavigationTest.getStudent(...args);';
         if (id.endsWith('/features/student-management/useStudentDirectory.js')) return `export const useStudentDirectory = () => ({

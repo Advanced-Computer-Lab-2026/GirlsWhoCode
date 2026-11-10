@@ -1,3 +1,4 @@
+import { extraHoursPaymentVerifier } from '../services/extraHoursPaymentEvidenceService.js';
 import { Router } from 'express';
 import { requireFeatureUser, requireFeatureActors } from '../middleware/requireFeatureUser.js';
 import { validateRequest } from '../middleware/validateRequest.js';
@@ -6,7 +7,7 @@ import { createExtraHoursConfirmationService } from '../services/extraHoursConfi
 import { extraHoursConfirmationDocument } from '../services/extraHoursConfirmationDocument.js';
 
 // View and download independently authenticate and re-read owned evidence.
-export function createExtraHoursConfirmationRouter({ service = createExtraHoursConfirmationService() } = {}) {
+export function createExtraHoursConfirmationRouter({ service = createExtraHoursConfirmationService({ paymentVerifier: extraHoursPaymentVerifier }) } = {}) {
   const router = Router();
   router.use(requireFeatureUser, requireFeatureActors('advising_student'));
   router.use((req, res, next) => {

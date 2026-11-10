@@ -6,6 +6,7 @@ import MongoStore from 'connect-mongo';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { req91LocalConfig, activateReq91Payments, req91Disabled } from './services/req91PaymentRuntime.js';
+import { req91SharedWalletConfig, activateReq91SharedWallet } from './services/req91SharedWalletRuntime.js';
 import { createExtraHoursImmediatePaymentRouter } from './routes/extraHoursImmediatePaymentRoutes.js';
 import { createExtraHoursPaymentEligibilityRouter } from './routes/extraHoursPaymentEligibilityRoutes.js';
 import {
@@ -21,6 +22,8 @@ import { createExtraHoursRouter } from './routes/extraHoursRoutes.js';
 import { createExtraHoursDeferralConfirmationRouter } from './routes/extraHoursDeferralConfirmationRoutes.js';
 import { createExtraHoursDeferralEligibilityService } from './services/extraHoursDeferralEligibilityService.js';
 import { req92LocalConfig, activateReq92Local, req92Disabled } from './services/req92LocalActivation.js';
+import { req92SharedProjectConfig, activateReq92SharedProject } from './services/req92SharedProjectRuntime.js';
+import { createInstallmentImportRouter } from './routes/installmentImportRoutes.js';
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
@@ -55,7 +58,11 @@ const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
 // Validate local activation before constructing either database client.
 const req92Config = req92LocalConfig();
+const req92SharedConfig = req92SharedProjectConfig();
+let req92SharedRuntime = null;
 const req91Config = req91LocalConfig();
+const req91SharedConfig = req91SharedWalletConfig();
+let req91SharedRuntime = null;
 let req91Runtime = null;
 let req92Runtime = null;
 const req92ReadOnly = createExtraHoursDeferralEligibilityService();
@@ -175,21 +182,23 @@ app.use(
 );
 
 app.use('/api/wallets', walletRouter);
+app.use('/api/admin/installment-imports', createInstallmentImportRouter({ runtime: () => req92SharedRuntime }));
 app.use('/api/student-extra-hours', createStudentExtraHoursRouter());
 app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentChoiceRouter());
 app.use('/api/extra-hours-payments', createExtraHoursConfirmationRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentEligibilityRouter());
-app.use('/api/extra-hours-payments', createExtraHoursImmediatePaymentRouter({ runtime: () => req91Runtime || req91Disabled() }));
+app.use('/api/extra-hours-payments', createExtraHoursImmediatePaymentRouter({ runtime: () => req91Runtime || req91SharedRuntime || req91Disabled() }));
 app.use('/api/extra-hours-payments', createExtraHoursDeferralRouter({ service: { async get(args) {
   if (req92Runtime) return req92Runtime.get(args);
+  if (req92SharedRuntime) return req92SharedRuntime.get(args);
   const data = await req92ReadOnly.get(args);
   return { ...data, confirmationEnabled: false, blockingReasons: data.blockingReasons.map(reason =>
     reason.code === 'DEFERRAL_EXECUTION_NOT_ENABLED' ? { ...reason,
       message: 'Pay Later confirmation is disabled on this server. Explicit isolated local activation is required.' } : reason) };
 } } }));
 app.use('/api/extra-hours-payments', createExtraHoursDeferralConfirmationRouter({ service: {
-  confirm: args => req92Runtime ? req92Runtime.confirm(args) : req92Disabled(),
+  confirm: args => req92Runtime ? req92Runtime.confirm(args) : req92SharedRuntime ? req92SharedRuntime.confirm(args) : req92Disabled(),
 } }));
 app.use("/api/coordinator/pending-work", pendingWorkRoutes);
 app.use(
@@ -206,9 +215,12 @@ app.use(errorHandler);
 
 export async function startServer({ paymentProvider } = {}) {
   try {
-    await connectToDatabase();
+    // Shared rollout must never deploy schema collections/indexes implicitly.
+    await connectToDatabase(req92SharedConfig || req91SharedConfig ? { autoCreate: false, autoIndex: false } : {});
     if (req92Config) req92Runtime = await activateReq92Local(req92Config);
+    if (req92SharedConfig) req92SharedRuntime = await activateReq92SharedProject(req92SharedConfig);
     if (req91Config) req91Runtime = await activateReq91Payments(req91Config, { provider: paymentProvider });
+    if (req91SharedConfig) req91SharedRuntime = await activateReq91SharedWallet(req91SharedConfig);
 
     await CourseOffering.init();
 

@@ -5,6 +5,7 @@ import express from 'express';
 import session from 'express-session';
 import publicationRouter from '../src/routes/courseOfferings.js';
 import { CourseOffering } from '../src/models/CourseOffering.js';
+import { StandardScheduleTemplate } from '../src/models/StandardScheduleTemplate.js';
 import { Schedule } from '../src/models/Schedule.js';
 import { User } from '../src/models/User.js';
 import { createAuthenticatedCourseOfferingsRouter } from '../src/routes/courseOfferingsRoutes.js';
@@ -84,8 +85,12 @@ test('Coordinator lists both publication states but cannot access details or any
 });
 test('Req27 publication remains reachable for Administrator with CSRF and its conflict rules', async (t) => {
   const f = await fixture(t, 'ADMINISTRATOR'); let saves = 0;
-  t.mock.method(CourseOffering, 'findById', async () => ({ _id: id, isPublished: false, save: async () => { saves++; } }));
+  const offering = { _id: id, academicTermId: id, slots: [], isPublished: false };
+  t.mock.method(CourseOffering, 'findById', () => Object.assign(Promise.resolve(offering), { lean: async () => ({ ...offering }) }));
+  t.mock.method(CourseOffering, 'find', () => ({ lean: async () => [] }));
+  t.mock.method(CourseOffering, 'findOneAndUpdate', async () => { saves++; offering.isPublished = true; return offering; });
   t.mock.method(Schedule, 'exists', async () => true);
+  t.mock.method(StandardScheduleTemplate, 'exists', async () => false);
   const publish = ['PATCH', `/${id}/publication`, { isPublished: true }];
   assert.equal((await f.request(publish, { token: null })).status, 403);
   assert.equal((await f.request(publish, { origin: 'https://untrusted.invalid' })).status, 403);

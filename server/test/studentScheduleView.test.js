@@ -68,3 +68,15 @@ test('read-only schedule viewing does not persist changes', async t => {
     await getStudentScheduleView({actor:'administrator',studentId,academicTermId});
     assert.equal(save.mock.callCount(), 0);
 });
+
+test('weekly view and available-slot API preserve identical raw Monday/Friday weekdays',async t=>{
+  const {serializeAvailableSlots}=await import('../src/services/advisingAvailableSlotsPolicy.js');
+  const document=fixture(t,'ADVISING','DRAFT','ADVISING');
+  document.courseAssignments[0].courseOfferingId.slots[2].day=5;
+  const raw=document.courseAssignments[0].courseOfferingId.slots;
+  const before=structuredClone(raw);
+  const weekly=await getStudentScheduleView({actor:'advisor',studentId,academicTermId});
+  const available=serializeAvailableSlots(raw.map(slot=>({...slot,maximumCapacity:40,assignedStudentCount:0})));
+  assert.deepEqual(weekly.schedule.courses[0].slots.map(slot=>slot.day),[1,2,5]);
+  assert.deepEqual(available.map(slot=>slot.day),[1,2,5]);assert.deepEqual(raw,before);
+});

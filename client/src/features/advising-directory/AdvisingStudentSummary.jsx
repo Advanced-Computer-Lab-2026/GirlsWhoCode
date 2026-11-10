@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, AlertTriangle, GraduationCap, Mail, School } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants.js';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { displayAdvisor, displayBlockingStep, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { useAuth } from '../../context/useAuth';
 
 export function AdvisingStudentSummary({
     student,
@@ -13,6 +15,7 @@ export function AdvisingStudentSummary({
     error = false,
     onRetry,
 }) {
+    const user = useAuth()?.user;
     return (
         <section className="space-y-6" aria-label="Advising-student details">
             <div>
@@ -217,6 +220,18 @@ export function AdvisingStudentSummary({
                         </Card>
                     </div>
 
+                    {user?.role === 'ADVISOR' && (
+                        <div className="flex">
+                            <Link
+                                to={`/advisor/students/${encodeURIComponent(student.id)}/extra-hours/new`}
+                                className={buttonVariants({ size: 'lg', className: 'w-full sm:w-auto px-4' })}
+                                style={{ '--primary': '#911b25', '--primary-foreground': '#fff', '--ring': '#911b25' }}
+                            >
+                                Request Extra Hours
+                                <ArrowRight className="size-4" aria-hidden="true" />
+                            </Link>
+                        </div>
+                    )}
                     {/* ── Student Actions: Academic Records, Schedule Review, Mandatory Courses & Graduation Plan ── */}
                     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                         <Card className="border-primary/20 bg-primary/5 p-5 space-y-3 flex flex-col justify-between">

@@ -10,6 +10,7 @@ import { Course } from '../models/Course.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { Instructor } from '../models/Instructor.js';
 import { CourseOffering } from '../models/CourseOffering.js';
+import { assertPublicationTimetable } from './courseOfferingTimetablePolicy.js';
 
 export class CourseOfferingError extends Error {
   constructor(status, code, message, details) {
@@ -263,6 +264,9 @@ export function createCourseOfferingsService(store = repository) {
           }
         }
 
+      } else if (patch.isPublished === true) {
+        try { await assertPublicationTimetable(current, await store.offerings(termId), { courses: store.courses, instructors: store.instructorDetails }); }
+        catch (error) { throw new CourseOfferingError(error.status, error.code, error.message, error.details); }
       } else if (current.isPublished && patch.isPublished === false) {
         assertCanUnpublish(await store.publicationReferences(offeringId));
       }

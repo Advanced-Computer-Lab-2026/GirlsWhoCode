@@ -1,0 +1,189 @@
+/* Layout only: colors inherit the current application theme across every role. */
+.extra-hours {
+  min-width: 0;
+  color: var(--foreground);
+  background: var(--background);
+  border-radius: var(--radius);
+  padding: 20px;
+  font-size: 13px;
+}
+.eh-header { padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.eh-header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.eh-header h1 { margin: 4px 0 6px; font-size: 25px; line-height: 1.25; font-weight: 650; letter-spacing: -.6px; }
+.eh-eyebrow { font-size: 10px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
+.eh-subtitle { font-size: 13px; color: var(--muted-foreground); max-width: 680px; }
+.eh-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--primary); font-size: 12px; font-weight: 550; }
+.eh-back:hover { text-decoration: underline; }
+.extra-hours a:focus-visible, .extra-hours input:focus-visible, .extra-hours select:focus-visible, .extra-hours textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.extra-hours [data-slot="button"], .extra-hours a[class*="group/button"] { min-height: 34px; }
+.extra-hours label { display: block; font-size: 12px; font-weight: 550; color: var(--foreground); }
+.extra-hours input:not([type="checkbox"]):not([type="radio"]), .extra-hours select, .extra-hours textarea { border-color: var(--input); background-color: var(--card); border-radius: 7px; font-size: 13px; min-height: 36px; }
+.extra-hours select { padding-right: 24px; text-overflow: ellipsis; }
+.extra-hours input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
+.extra-hours input:disabled, .extra-hours textarea:disabled { background: var(--muted); cursor: not-allowed; }
+.eh-filters { padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); display: grid; gap: 12px; }
+.eh-filters form > label { flex-basis: 260px; }
+.eh-table-wrap { border: 1px solid var(--border); border-radius: 10px; background: var(--card); overflow: hidden; box-shadow: 0 3px 14px color-mix(in srgb, var(--foreground) 4%, transparent); min-width: 0; }
+.eh-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.eh-section-heading h2, .eh-section-title { font-size: 14px; font-weight: 650; }
+.eh-section-heading > span { color: var(--muted-foreground); font-size: 11px; }
+.extra-hours table { table-layout: fixed; }
+.extra-hours thead { background: var(--color-table-header); }
+.extra-hours th { color: var(--color-on-dark); font-size: var(--table-header-font-size); font-weight: 650; height: auto; }
+.extra-hours th, .extra-hours td { padding: 11px 10px; white-space: normal; overflow-wrap: anywhere; border-color: var(--border); line-height: 1.5; }
+.extra-hours td { font-size: var(--table-body-font-size); }
+.extra-hours th:first-child, .extra-hours td:first-child { width: 23%; }
+.extra-hours tbody tr:hover { background: var(--muted); }
+.extra-hours tr[data-selected="true"] { background: var(--ui-accent-soft); }
+.extra-hours td:last-child { font-variant-numeric: tabular-nums; }
+.extra-hours td a { white-space: normal; text-align: center; height: auto; padding: 6px 9px; }
+.eh-badge { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 600; line-height: 1.4; background: var(--muted); color: var(--foreground); }
+.eh-badge--success { background: var(--guc-success-bg); color: var(--guc-success); border-color: var(--guc-success); }
+.eh-badge--pending { background: var(--guc-warning-bg); color: var(--guc-warning); border-color: var(--guc-warning); }
+.eh-badge--danger { background: var(--ui-error-surface); color: var(--ui-error-text); border-color: var(--destructive); }
+.eh-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 10px 2px; color: var(--muted-foreground); font-size: 12px; }
+.eh-empty { padding: 30px 18px; border: 1px dashed var(--border); border-radius: 10px; background: var(--card); text-align: center; }
+.eh-empty > svg { margin: 0 auto 10px; color: var(--primary); }
+.eh-empty h2 { font-size: 15px; font-weight: 650; margin-bottom: 6px; }
+.eh-empty button { margin-top: 12px; }
+.eh-metadata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 24px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); font-size: 13px; }
+.eh-metadata dt { margin-bottom: 4px; color: var(--muted-foreground); font-size: 11px; }
+.eh-metadata dd { overflow-wrap: anywhere; }
+.eh-eligibility { padding: 14px 16px; border-left: 3px solid var(--primary); background: var(--muted); border-radius: 0 8px 8px 0; }
+.eh-eligibility p { line-height: 1.7; }
+.eh-total { padding: 12px 16px; background: var(--muted); border-top: 1px solid var(--border); text-align: right; font-weight: 650; color: var(--primary); }
+/* Compact cost groups fill the row instead of accumulating on the right. */
+.eh-cost-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 12px 14px; background: var(--muted); border-block: 1px solid var(--border); }
+.eh-cost-summary > div { display: grid; gap: 3px; flex: 1 1 120px; min-width: 0; }
+.eh-cost-summary > .eh-summary-selection { flex-grow: 2; }
+.eh-cost-summary span { font-size: 11px; color: var(--muted-foreground); text-transform: capitalize; }
+.eh-cost-summary strong { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.eh-cost-summary > .eh-summary-total { flex-grow: 0; flex-basis: auto; border-left: 1px solid var(--border); padding-left: 20px; }
+.eh-summary-total strong { color: var(--primary); font-size: 17px; font-weight: 650; }
+.eh-request-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 2px; }
+.eh-decision { display: grid; gap: 16px; border-top: 1px solid var(--border); padding-top: 18px; }
+.eh-decision-heading { display: grid; gap: 5px; }
+.eh-decision-heading > p { font-size: 12px; color: var(--muted-foreground); max-width: 760px; line-height: 1.6; }
+.eh-response-field { display: grid; gap: 8px; min-width: 0; }
+.extra-hours .eh-response-field label { font-size: 13px; }
+.eh-required { color: var(--muted-foreground); font-size: 11px; font-weight: 400; margin-left: 4px; }
+.extra-hours .eh-response-field textarea { display: block; width: 100%; min-height: 120px; padding: 12px 14px; resize: vertical; line-height: 1.65; transition: border-color 150ms, box-shadow 150ms; }
+.extra-hours .eh-response-field textarea:focus-visible { outline-offset: 2px; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent); }
+.eh-field-help { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; color: var(--muted-foreground); font-size: 11px; }
+.eh-decision-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.extra-hours .eh-reject-button { border-color: var(--destructive); color: var(--ui-error-text); background: var(--card); }
+.extra-hours .eh-reject-button:hover:not(:disabled) { border-color: var(--destructive); background: var(--ui-error-surface); }
+.eh-response { padding: 14px 16px; border-left: 3px solid var(--border); border-radius: 0 8px 8px 0; background: var(--muted); }
+.eh-response--approved { border-color: var(--guc-success); background: var(--guc-success-bg); }
+.eh-response--rejected { border-color: var(--destructive); background: var(--ui-error-surface); }
+.eh-response-heading { display: flex; align-items: flex-start; gap: 9px; }
+.eh-response-heading > svg { flex-shrink: 0; margin-top: 1px; color: var(--muted-foreground); }
+.eh-response--approved .eh-response-heading > svg { color: var(--guc-success); }
+.eh-response--rejected .eh-response-heading > svg { color: var(--ui-error-text); }
+.eh-response-heading h2 { font-size: 14px; font-weight: 650; line-height: 1.4; }
+.eh-response-heading p, .eh-response-date { font-size: 11px; color: var(--muted-foreground); }
+.eh-response-note { margin: 10px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.7; }
+.extra-hours .eh-decision-confirmation { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13px; font-weight: 550; border: 1px solid var(--border); }
+.extra-hours .eh-decision-confirmation--approved { background: var(--guc-success-bg); color: var(--guc-success); border-color: var(--guc-success); }
+.extra-hours .eh-decision-confirmation--rejected { background: var(--muted); color: var(--muted-foreground); border-color: var(--border); }
+.eh-decision-confirmation svg { flex-shrink: 0; }
+/* The label itself is the clickable course-selection target. */
+.extra-hours .eh-course-option { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 12px; padding: 5px 4px; min-height: 42px; cursor: pointer; }
+.eh-course-information { display: grid; gap: 3px; min-width: 0; }
+.eh-course-code { color: var(--foreground); font-size: 12px; font-weight: 650; }
+.eh-course-name { color: var(--muted-foreground); font-size: 11px; font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; }
+.extra-hours .eh-course-selection table { min-width: 740px; }
+.extra-hours .eh-course-selection th:first-child, .extra-hours .eh-course-selection td:first-child { width: 32%; padding-left: 14px; }
+.extra-hours .eh-course-selection th, .extra-hours .eh-course-selection td { padding-top: 9px; padding-bottom: 9px; vertical-align: middle; }
+.extra-hours .eh-course-selection :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5), :nth-child(6)) { text-align: right; font-variant-numeric: tabular-nums; }
+.extra-hours .eh-course-selection td:is(:nth-child(4), :nth-child(6)) { white-space: nowrap; }
+.extra-hours .eh-course-selection tr[data-selected="true"] { background: var(--ui-accent-soft); }
+.extra-hours .eh-course-selection tr[data-selected="true"]:hover { background: var(--ui-accent-soft); }
+.extra-hours .eh-course-selection tr:focus-within { box-shadow: inset 3px 0 var(--primary); }
+.extra-hours .eh-hours-input { width: 86px; max-width: 100%; padding: 7px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.extra-hours .eh-hours-input:disabled { color: var(--muted-foreground); opacity: 1; border-color: var(--border); }
+.extra-hours [role="alert"] { padding: 10px 12px; background: var(--ui-error-surface); color: var(--ui-error-text); border-radius: 7px; }
+.extra-hours [role="status"]:not(.eh-decision-confirmation) { padding: 12px; background: var(--muted); border-radius: 7px; }
+@media (max-width: 1100px) { .eh-filters > .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .extra-hours { padding: 14px; }
+  .eh-header h1 { font-size: 22px; }
+  .eh-metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .extra-hours table { table-layout: auto; min-width: 650px; }
+  .eh-section-heading > span { display: none; }
+}
+@media (max-width: 420px) { .eh-filters > .grid, .eh-metadata { grid-template-columns: minmax(0, 1fr); } }
+.eh-check-result { font-size: 12px; font-weight: 600; color: var(--foreground); }
+.eh-check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; padding: 8px 0; }
+.eh-check-grid dt { font-size: 11px; color: var(--muted-foreground); margin-bottom: 3px; }
+.eh-check-grid dd { font-weight: 600; font-size: 12px; }
+
+.eh-check-grid > div { min-width: 0; }
+.eh-check-grid dd { overflow-wrap: anywhere; line-height: 1.6; }
+.eh-check-grid { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px 20px; }
+@media (max-width: 600px) {
+  .eh-cost-summary { gap: 12px 16px; }
+  .eh-cost-summary > .eh-summary-total { flex: 1 1 100%; border-left: 0; border-top: 1px solid var(--border); padding: 10px 0 0; }
+  .eh-response { padding: 12px; }
+  .eh-decision-actions > button { flex: 1 1 auto; }
+}
+
+/* Shared sizing for the Coordinator's search row and combined filters. */
+.extra-hours .eh-filter-field { display: grid; gap: 6px; }
+.extra-hours .eh-filters :is(input, select) { box-sizing: border-box; height: 38px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--input); border-radius: 7px; font-size: 13px; line-height: 1.25; }
+.extra-hours .eh-filters select { padding-right: 24px; }
+.extra-hours .eh-filters [data-slot="button"] { height: 38px; }
+.extra-hours .eh-request-list :is(th, td):last-child { width: 116px; text-align: right; }
+.extra-hours .eh-request-list .eh-view-details { display: inline-flex; align-items: center; justify-content: center; min-width: 94px; min-height: 32px; height: 32px; padding: 6px 9px; white-space: nowrap; border-radius: 7px; color: var(--primary); border-color: var(--border); font-size: 11px; }
+.extra-hours .eh-view-details:hover { background: var(--ui-accent-soft); border-color: var(--ring); }
+.extra-hours .eh-view-details:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.eh-lifecycle { display: grid; gap: 7px; }
+.eh-lifecycle dt { color: var(--muted-foreground); font-size: 10px; margin-bottom: 2px; line-height: 1.3; }
+.eh-lifecycle dd { margin: 0; }
+.eh-payment-status { margin-top: -8px; padding: 12px 16px; border-left: 3px solid var(--border); border-radius: 0 8px 8px 0; background: var(--muted); }
+.eh-payment-status--pending { background: var(--guc-warning-bg); border-color: var(--guc-warning); }
+.eh-payment-status--failed { background: var(--ui-error-surface); border-color: var(--destructive); }
+.eh-payment-status--settled { background: var(--guc-success-bg); border-color: var(--guc-success); }
+.eh-payment-heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.eh-payment-heading h2 { font-size: 13px; font-weight: 650; }
+.eh-payment-status > p { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.eh-payment-status > .eh-payment-history { margin-top: 5px; color: var(--muted-foreground); font-size: 11px; }
+@media (max-width: 700px) { .extra-hours .eh-request-list table { min-width: 820px; } }
+
+/* Compact secondary navigation for request details; creation keeps its current link. */
+.extra-hours a.eh-back-button { max-width: 100%; min-height: 36px; height: auto; gap: 7px; margin-bottom: 14px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); color: var(--primary); font-size: 12px; line-height: 1.4; text-align: left; white-space: normal; }
+.extra-hours a.eh-back-button:hover { border-color: var(--ring); background: var(--muted); text-decoration: none; }
+.extra-hours a.eh-back-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+.eh-term-field { display: grid; gap: 8px; width: 100%; max-width: 24rem; }
+.eh-term-field > label { margin: 0; }
+
+/* Shared payment and financial surfaces use the same header, controls and tokens. */
+.extra-hours .eh-header { background: var(--color-topbar); border-left: 4px solid var(--primary); padding: 16px 18px; border-radius: var(--radius); }
+.extra-hours .eh-header h1 { color: var(--foreground); font-weight: 700; }
+.extra-hours .eh-eyebrow { color: var(--muted-foreground); }
+.extra-hours button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.extra-hours :is(input, select, textarea) { color: var(--foreground); }
+.extra-hours input[type="radio"] { accent-color: var(--color-sidebar-main); width: 16px; height: 16px; flex-shrink: 0; }
+.eh-payment-page label:has(> input:is([type="radio"], [type="checkbox"])) { display: flex; align-items: flex-start; gap: 10px; }
+.extra-hours button:disabled, .extra-hours select:disabled { opacity: .55; cursor: not-allowed; }
+.eh-payment-page { max-width: 920px; margin-inline: auto; }
+.eh-payment-page > dl, .eh-payment-page > fieldset { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.eh-payment-page dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; }
+.eh-payment-page dt { color: var(--muted-foreground); font-size: 12px; }
+.eh-payment-page dd { font-weight: 600; overflow-wrap: anywhere; }
+.eh-payment-page fieldset { display: grid; gap: 12px; min-width: 0; }
+.eh-payment-page input[type="tel"] { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); }
+.eh-payment-panel { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.eh-payment-panel h2 { font-size: 18px; font-weight: 650; }
+.eh-financial { max-width: 1440px; margin-inline: auto; }
+.eh-financial > div { min-width: 0; }
+.eh-financial table { width: 100%; table-layout: auto; }
+.eh-financial .eh-financial-table { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); margin-top: 16px; }
+.eh-financial .eh-detail-row { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(0, 3fr); gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--card); overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .extra-hours .eh-header { padding: 14px; }
+  .eh-payment-page dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .eh-payment-page dd { margin-bottom: 10px; }
+  .eh-financial .eh-detail-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

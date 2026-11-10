@@ -1,0 +1,455 @@
+/* Sign-in page using the shared application palette. */
+.guc-login {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 580px) minmax(0, 600px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(24px, 3vw, 48px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    var(--color-topbar),
+    var(--color-filter) 55%,
+    var(--color-page)
+  );
+  color: var(--color-text);
+  font-family: var(--font-app);
+}
+
+.guc-login::before,
+.guc-login::after {
+  position: absolute;
+  z-index: -1;
+  width: 540px;
+  height: 540px;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(70px);
+  content: "";
+}
+
+.guc-login::before {
+  top: -240px;
+  left: -200px;
+  background: radial-gradient(
+    circle,
+    var(--ui-accent-soft),
+    transparent 70%
+  );
+}
+
+.guc-login::after {
+  right: -240px;
+  bottom: -250px;
+  background: radial-gradient(
+    circle,
+    var(--color-page),
+    transparent 70%
+  );
+}
+
+.guc-login__form-section {
+  order: 0;
+  min-width: 0;
+}
+
+.guc-login__card {
+  position: relative;
+  width: 100%;
+  padding: 44px 48px;
+  border: 1px solid var(--ui-border);
+  border-radius: 34px;
+  background: var(--color-table-row);
+  box-shadow: var(--ui-shadow-card);
+}
+
+.guc-login__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 30px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+}
+
+.guc-login__brand-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 52px;
+  height: 52px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--ui-accent-soft);
+  color: var(--color-advising);
+}
+
+.guc-login__card-heading {
+  text-align: center;
+}
+
+.guc-login__eyebrow {
+  display: inline-flex;
+  margin: 0 0 18px;
+  padding: 8px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--ui-accent-soft);
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.guc-login__card-heading h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(36px, 3.6vw, 48px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -2.5px;
+}
+
+.guc-login__card-heading h2 span {
+  position: relative;
+  color: var(--color-advising);
+}
+
+.guc-login__card-heading h2 span::after {
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 2px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--color-sort),
+    transparent
+  );
+  content: "";
+}
+
+.guc-login__card-heading > p:last-child {
+  max-width: 350px;
+  margin: 22px auto 0;
+  color: var(--color-muted-text);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.guc-login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.guc-login__field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.guc-login__field label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.guc-login__field-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guc-login__field-heading a {
+  color: var(--color-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.guc-login__field-heading a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--color-advising);
+  text-underline-offset: 4px;
+}
+
+.guc-login__input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 16px;
+  background: var(--color-filter);
+  color: var(--color-muted-text);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.guc-login__input-wrap > svg {
+  flex-shrink: 0;
+}
+
+.guc-login__input-wrap:focus-within {
+  border-color: var(--color-advising);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.guc-login__input-wrap input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  box-shadow: none;
+}
+
+.guc-login__input-wrap input::placeholder {
+  color: var(--color-muted-text);
+}
+
+.guc-login__input-wrap input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.guc-login__input-wrap input:-webkit-autofill,
+.guc-login__input-wrap input:-webkit-autofill:hover,
+.guc-login__input-wrap input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--color-filter) inset;
+  box-shadow: 0 0 0 1000px var(--color-filter) inset;
+  caret-color: var(--color-text);
+}
+
+.guc-login__visibility {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted-text);
+  cursor: pointer;
+}
+
+.guc-login__visibility:hover {
+  background: var(--ui-accent-soft);
+  color: var(--color-text);
+}
+
+.guc-login__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 58px;
+  margin-top: 2px;
+  padding: 14px 20px;
+  border: 1px solid transparent;
+  border-radius: 17px;
+  background: var(--color-advising);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--ui-shadow-control);
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.guc-login__submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: var(--color-sort);
+}
+
+.guc-login__submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.guc-login__submit:disabled,
+.guc-login__visibility:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.guc-login :is(a, button):focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 4px;
+}
+
+.guc-login__error {
+  padding: 12px 14px;
+  border: 1px solid var(--ui-error-text);
+  border-radius: 14px;
+  background: var(--ui-error-surface);
+  color: var(--ui-error-text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.guc-login__intro {
+  position: relative;
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 34px;
+  background: var(--ui-brand-gradient);
+  color: var(--color-on-dark);
+  box-shadow: var(--ui-shadow-card);
+}
+
+.guc-login__intro-content {
+  position: relative;
+  z-index: 1;
+  padding: 40px 36px 28px;
+}
+
+.guc-login__title {
+  margin: 0;
+  color: var(--color-on-dark);
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -1.8px;
+}
+
+.guc-login__title span {
+  display: block;
+}
+
+.guc-login__title span:last-child {
+  color: var(--color-sort);
+}
+
+.guc-login__tagline {
+  margin: 16px 0 0;
+  color: var(--ui-on-dark-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.guc-login__features {
+  display: grid;
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.guc-login__feature {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid
+    color-mix(in srgb, var(--color-on-dark) 16%, transparent);
+  border-radius: 18px;
+  background:
+    color-mix(in srgb, var(--color-on-dark) 7%, transparent);
+}
+
+.guc-login__feature-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background:
+    color-mix(in srgb, var(--color-sort) 14%, transparent);
+  color: var(--color-sort);
+}
+
+.guc-login__feature h2 {
+  margin: 0 0 4px;
+  color: var(--color-on-dark);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.guc-login__feature p {
+  margin: 0;
+  color: var(--ui-on-dark-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.guc-login__campus {
+  position: relative;
+  flex: 1;
+  min-height: 140px;
+  background:
+    linear-gradient(
+      180deg,
+      var(--color-sidebar-main),
+      transparent 65%
+    ),
+    url("/images/guc.jpg") center 60% / cover no-repeat;
+}
+
+@media (max-width: 1023px) {
+  .guc-login {
+    grid-template-columns: minmax(0, 580px);
+    padding: 28px;
+  }
+
+  .guc-login__intro { display: none; }
+}
+
+@media (max-width: 600px) {
+  .guc-login { padding: 20px 12px; }
+
+  .guc-login__card {
+    padding: 32px 24px;
+    border-radius: 28px;
+  }
+
+  .guc-login__brand {
+    gap: 12px;
+    font-size: 17px;
+  }
+
+  .guc-login__brand-icon {
+    flex-basis: 44px;
+    height: 44px;
+  }
+
+  .guc-login__card-heading h2 {
+    font-size: 38px;
+    letter-spacing: -1.8px;
+  }
+
+  .guc-login__form { gap: 22px; }
+
+  .guc-login__input-wrap input { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guc-login *,
+  .guc-login *::before,
+  .guc-login *::after {
+    transition: none !important;
+  }
+}

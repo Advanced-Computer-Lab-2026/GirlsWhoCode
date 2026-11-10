@@ -1,4 +1,5 @@
 import {
+    ArrowRightLeft,
     Bell,
     BookOpen,
     CalendarDays,
@@ -15,18 +16,22 @@ import {
 
 export const navigationByRole = {
     NORMAL_STUDENT: [
-        {
-            to: '/student/schedule',
-            label: 'My Schedule',
-            icon: CalendarDays,
-        },
-        {
-            to: '/student/registered-courses',
-            label: 'Registered Courses',
-            icon: BookOpen,
-        },
-        
-    ],
+    {
+        to: '/student/schedule',
+        label: 'My Schedule',
+        icon: CalendarDays,
+    },
+    {
+        to: '/student/registered-courses',
+        label: 'Registered Courses',
+        icon: BookOpen,
+    },
+    {
+        to: '/student/swap-requests',
+        label: 'Swap Requests',
+        icon: ArrowRightLeft,
+    },
+],
 
     ADVISING_STUDENT: [
         {
@@ -55,13 +60,24 @@ export const navigationByRole = {
             icon: CircleUserRound,
         },
         {
+            to: '/student/extra-hours',
+            label: 'Extra Hours',
+            icon: ClipboardList,
+        },
+        {
             to: '/student/wallet',
             label: 'Wallet',
             icon: WalletCards,
         },
+        {
+  to: "/student/extra-hours-financial-history",
+  label: "Financial History",
+  icon: WalletCards,
+},
     ],
 
     ADVISOR: [
+        { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/advisor/students',
             label: 'Advising Students',
@@ -76,15 +92,31 @@ export const navigationByRole = {
             to: '/advisor/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,
-        }
+        },
+        {
+            to: '/advisor/slot-change-requests',
+            label: 'Slot-Change Requests',
+            icon: ArrowRightLeft,
+        },
     ],
 
     COORDINATOR: [
+        { to: '/coordinator/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/coordinator/students',
             label: 'Students',
             icon: Users,
         },
+        {
+        to: '/coordinator/pending-work',
+        label: 'Pending Work',
+        icon: ClipboardList,
+        },
+        {
+            to: "/coordinator/schedule-activity-history",
+            label: "Schedule History",
+            icon: ClipboardList,
+            },
         {
             to: '/coordinator/advisors/add',
             matchPrefix: '/coordinator/advisors',
@@ -115,7 +147,24 @@ export const navigationByRole = {
             to: '/coordinator/bachelor-project',
             label: 'Bachelor Project',
             icon: BookOpen,
-        }
+        },
+        {
+            to: '/coordinator/slot-change-requests',
+            label: 'Slot-Change Requests',
+            icon: ArrowRightLeft,
+        },
+
+{
+  to: "/coordinator/mandatory-course-removals",
+  label: "Course Removal Requests",
+  icon: BookOpen,
+},
+{
+  to: "/coordinator/extra-hours-financial-records",
+  label: "Financial Records",
+  icon: WalletCards,
+},
+
     ],
 
     ADMINISTRATOR: [
@@ -139,6 +188,16 @@ export const navigationByRole = {
             label: 'Course Offerings',
             icon: GraduationCap,
         },
+        {
+        to: "/admin/schedule-activity-history",
+        label: "Schedule History",
+        icon: ClipboardList,
+        },
+        {
+  to: "/admin/extra-hours-financial-records",
+  label: "Financial Records",
+  icon: WalletCards,
+},
     ],
 };
 

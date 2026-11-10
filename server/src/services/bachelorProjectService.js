@@ -1,3 +1,4 @@
+import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
 import mongoose from "mongoose";
 import { Student } from "../models/Student.js";
 import { Course } from "../models/Course.js";
@@ -9,6 +10,13 @@ import { bachelorProjectEligibility } from
 import {
   validateBachelorProjectSelection,
 } from "./bachelorProjectPolicy.js";
+
+
+import {
+  prepareBachelorProjectExtraHours,
+  createBachelorProjectExtraHoursRequest,
+} from "./bachelorProjectExtraHoursService.js";
+
 
 function fail(status, code, message) {
   const error = new Error(message);
@@ -96,8 +104,12 @@ export async function getBachelorProjectOptions({
 
   return {
     studentId: student._id,
-    eligible: eligibility.eligible === true,
-    eligibilityReason: eligibility.reason,
+    
+eligible: eligibility.eligible === true,
+eligibilityReason: eligibility.reason,
+missingEnglishCourses: eligibility.missingEnglishCourses ?? [],
+missingOtherCourses: eligibility.missingOtherCourses ?? [],
+
     terms: terms.map((term) => ({
       _id: term._id,
       season: term.season,
@@ -108,22 +120,21 @@ export async function getBachelorProjectOptions({
   };
 }
 
+
 export async function assignBachelorProject({
   studentId,
   termId,
   projectOfferingId,
-  assignedSlotIds,
-  additionalCourseOfferingIds,
+  assignedSlotIds = [],
+  additionalCourseOfferingIds = [],
+  requestedByUserId,
+  getCostPerHour,
 }) {
-  if (additionalCourseOfferingIds.length > 0) {
-    fail(
-      409,
-      "EXTRA_HOURS_WORKFLOW_REQUIRED",
-      "Additional courses require the extra-hours approval and payment workflow, which is not connected yet.",
-    );
-  }
 
-  const { eligibility } = await loadStudentEligibility(studentId);
+
+
+  const { student, eligibility } =
+  await loadStudentEligibility(studentId);
 
   if (eligibility.eligible !== true) {
     fail(409, "NOT_ELIGIBLE", "Student is not bachelor-project eligible.");
@@ -149,6 +160,7 @@ export async function assignBachelorProject({
     );
   }
 
+  await assertSchedulableOffering(offering);
   const validSlotIds = new Set(
     offering.slots.map((slot) => String(slot._id)),
   );
@@ -199,44 +211,98 @@ export async function assignBachelorProject({
     );
   }
 
-  // Atomic update prevents duplicate project assignments in this schedule.
-  const updated = await Schedule.findOneAndUpdate(
-    {
-      _id: schedule._id,
-      version: schedule.version,
-      state: { $ne: "PROCESSED" },
-      courseAssignments: {
-        $not: {
-          $elemMatch: { selectionType: "BACHELOR_PROJECT" },
-        },
-      },
-    },
-    {
-      $push: {
-        courseAssignments: {
-          courseOfferingId: new mongoose.Types.ObjectId(projectOfferingId),
-          assignedSlotIds: [],
-          selectionType: "BACHELOR_PROJECT",
-        },
-      },
-      $inc: { version: 1 },
-    },
-    { new: true, runValidators: true },
+const preparedExtraHours = await prepareBachelorProjectExtraHours({
+  student,
+  term,
+  additionalCourseOfferingIds,
+  getCostPerHour,
+});
+
+if (preparedExtraHours && !requestedByUserId) {
+  fail(
+    400,
+    "REQUESTER_REQUIRED",
+    "The authenticated staff user ID is required for an extra-hours request.",
   );
+}
 
-  if (!updated) {
-    fail(
-      409,
-      "SCHEDULE_CHANGED",
-      "Schedule changed. Refresh and try again.",
-    );
+
+  // Atomic update prevents duplicate project assignments in this schedule.
+ 
+  // Keep the Bachelor Project assignment and the extra-hours
+  // request together in one database transaction.
+  const session = await mongoose.startSession();
+
+  try {
+    let result;
+
+    await session.withTransaction(async () => {
+      const updated = await Schedule.findOneAndUpdate(
+        {
+          _id: schedule._id,
+          version: schedule.version,
+          state: { $ne: "PROCESSED" },
+          courseAssignments: {
+            $not: {
+              $elemMatch: {
+                selectionType: "BACHELOR_PROJECT",
+              },
+            },
+          },
+        },
+        {
+          $push: {
+            courseAssignments: {
+              courseOfferingId: new mongoose.Types.ObjectId(
+                projectOfferingId,
+              ),
+              assignedSlotIds: [],
+              selectionType: "BACHELOR_PROJECT",
+              addedByExtraHoursRequestId: null,
+            },
+          },
+          $inc: {
+            version: 1,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        },
+      );
+
+      if (!updated) {
+        fail(
+          409,
+          "SCHEDULE_CHANGED",
+          "Schedule changed. Refresh and try again.",
+        );
+      }
+
+      const extraHoursRequest =
+        await createBachelorProjectExtraHoursRequest({
+          studentId,
+          termId,
+          requestedByUserId,
+          prepared: preparedExtraHours,
+          session,
+        });
+
+      result = {
+        scheduleId: updated._id,
+        termId,
+        projectOfferingId,
+        selectionType: "BACHELOR_PROJECT",
+        extraHoursRequestId: extraHoursRequest?._id ?? null,
+        additionalCoursesStatus: extraHoursRequest
+          ? "PENDING_COORDINATOR_APPROVAL"
+          : "NOT_REQUESTED",
+      };
+    });
+
+    return result;
+  } finally {
+    await session.endSession();
   }
-
-  return {
-    scheduleId: updated._id,
-    termId,
-    projectOfferingId,
-    selectionType: "BACHELOR_PROJECT",
-    additionalCoursesStatus: "NOT_REQUESTED",
-  };
 }

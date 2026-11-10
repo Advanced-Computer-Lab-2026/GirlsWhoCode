@@ -40,6 +40,7 @@ export async function assignBachelorProjectController(
 ) {
   try {
     const data = await assignBachelorProject({
+      requestedByUserId: req.user._id,
       studentId: req.validated.params.studentId,
       ...req.validated.body,
     });

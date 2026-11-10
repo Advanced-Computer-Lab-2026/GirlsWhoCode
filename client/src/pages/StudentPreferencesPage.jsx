@@ -1,3 +1,4 @@
+import { DAY_NAMES as DAYS } from '@/lib/weekdays';
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
@@ -18,7 +19,7 @@ const CATEGORIES = [
     ['DESIRED_DAYS_OFF', 'Days off'],
 ];
 
-const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
 
 const blankPreferences = () => ({
     preferredDays: [],

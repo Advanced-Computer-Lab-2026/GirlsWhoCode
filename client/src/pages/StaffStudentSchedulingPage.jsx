@@ -1,3 +1,5 @@
+import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
+import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -18,10 +20,14 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { getMandatoryCourseCandidates, getStudentPreferences, getStudentSchedule } from '../api/studentFeatures.js';
 import { useAuth } from '../context/useAuth';
-import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { EditableScheduleCalendar } from '../features/student-scheduling/EditableScheduleCalendar.jsx';
+import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
+import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersistencePanel.jsx';
+import { AdvisingDraftValidationPanel } from '../features/student-scheduling/AdvisingDraftValidationPanel.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
+import { AdvisingSlotAssignmentPanel } from '../features/student-scheduling/AdvisingSlotAssignmentPanel.jsx';
 import { AdvisingCreditHoursPanel } from '../features/student-scheduling/AdvisingCreditHoursPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
@@ -40,7 +46,7 @@ function formatTimestamp(value) {
 }
 
 function formatDays(days = []) {
-    const labels = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const labels = DAY_NAMES;
     return days.map((day) => labels[day - 1] ?? `Day ${day}`).join(', ') || 'None';
 }
 
@@ -82,6 +88,10 @@ export function StaffStudentSchedulingPage() {
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('schedule');
+    const [assignmentNotice, setAssignmentNotice] = useState(null);
+    const [slotRemovalNotice, setSlotRemovalNotice] = useState(null);
+    const [courseAddNotice, setCourseAddNotice] = useState(null);
+    const [courseRemoveNotice, setCourseRemoveNotice] = useState(null);
     const [schedule, setSchedule] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [preferences, setPreferences] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
     const [mandatory, setMandatory] = useState({ status: 'idle', requestKey: '', data: null, error: '' });
@@ -246,6 +256,20 @@ export function StaffStudentSchedulingPage() {
             )}
 
             {/* Navigation Tabs */}
+            {assignmentNotice === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">Slots assigned successfully. The weekly schedule has been refreshed.</OfferingFeedback>}
+            {slotRemovalNotice?.key === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">{slotRemovalNotice.message}</OfferingFeedback>}
+            {courseAddNotice?.key === `${studentId}:${selectedTermId}` && (
+                <div className="flex items-start gap-2">
+                    <div className="flex-1"><OfferingFeedback kind="success">{courseAddNotice.courseLabel} was added to the draft successfully. Assign its slots separately.</OfferingFeedback></div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setCourseAddNotice(null)}>Dismiss</Button>
+                </div>
+            )}
+            {courseRemoveNotice?.key === `${studentId}:${selectedTermId}` && (
+                <div className="flex items-start gap-2">
+                    <div className="flex-1"><OfferingFeedback kind="success">{courseRemoveNotice.courseLabel} was removed from the draft. Any reserved slots were released.</OfferingFeedback></div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setCourseRemoveNotice(null)}>Dismiss</Button>
+                </div>
+            )}
             <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">
                 <button
                     type="button"
@@ -310,6 +334,8 @@ export function StaffStudentSchedulingPage() {
                             <CalendarClock className="size-4" />
                             <span>Available Slots</span>
                         </button>
+                        <button type="button" onClick={() => setActiveTab('assign-slots')}
+                            className={`-mb-px border-b-2 px-4 py-3 text-sm font-medium ${activeTab === 'assign-slots' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}>Assign Slots</button>
 
                         <button
                             type="button"
@@ -368,17 +394,50 @@ export function StaffStudentSchedulingPage() {
                         )
                     )}
                     {visibleSchedule.status === 'success' && visibleSchedule.data && (
-                        <ScheduleCalendar schedule={visibleSchedule.data} />
+                        <>
+                            {visibleSchedule.data.state === 'DRAFT' && (
+                                <DraftPersistencePanel
+                                    key={`${studentId}:${selectedTermId}`}
+                                    studentId={studentId}
+                                    termId={selectedTermId}
+                                />
+                            )}
+                            {visibleSchedule.data.state === 'DRAFT' && (
+                                <AdvisingDraftValidationPanel
+                                    key={`${studentId}:${selectedTermId}:${retry}:${visibleSchedule.data.updatedAt ?? visibleSchedule.data.version ?? ''}`}
+                                    studentId={studentId}
+                                    termId={selectedTermId}
+                                    schedule={visibleSchedule.data}
+                                />
+                            )}
+                            <EditableScheduleCalendar
+                                schedule={visibleSchedule.data}
+                                studentId={studentId}
+                                termId={selectedTermId}
+                                actor={actor}
+                                onRemoved={(message) => {
+                                    setSlotRemovalNotice({ key: `${studentId}:${selectedTermId}`, message });
+                                    setRetry(value => value + 1);
+                                }}
+                            />
+                            <DraftCoursesPanel schedule={visibleSchedule.data} studentId={studentId} termId={selectedTermId} actor={actor}
+                                onRemoved={(courseLabel) => { setCourseRemoveNotice({ key: `${studentId}:${selectedTermId}`, courseLabel }); setRetry(value => value + 1); }} />
+                        </>
                     )}
                 </section>
             )}
 
+            {activeTab === 'assign-slots' && actor && (
+                <AdvisingSlotAssignmentPanel key={`${studentId}:${selectedTermId}:${retry}`} studentId={studentId} termId={selectedTermId}
+                    onAssigned={() => { setAssignmentNotice(`${studentId}:${selectedTermId}`); setRetry(value => value + 1); setActiveTab('schedule'); }} />
+            )}
             {activeTab === 'slots' && ['advisor', 'coordinator'].includes(actor) && visibleSchedule.status === 'success' && (
                 <AdvisingAvailableSlotsPanel
                     key={`${studentId}:${selectedTermId}:${retry}`}
                     studentId={studentId}
                     termId={selectedTermId}
                     schedule={visibleSchedule.data}
+                    onRefresh={() => setRetry(value => value + 1)}
                 />
             )}
             {activeTab === 'slots' && visibleSchedule.status !== 'success' && (
@@ -510,6 +569,8 @@ export function StaffStudentSchedulingPage() {
                     studentId={studentId}
                     termId={selectedTermId}
                     schedule={visibleSchedule.data}
+                    onRefresh={() => setRetry(value => value + 1)}
+                    onCourseAdded={(courseLabel) => setCourseAddNotice({ key: `${studentId}:${selectedTermId}`, courseLabel })}
                 />
             )}
             {activeTab === 'eligible' && visibleSchedule.status !== 'success' && (

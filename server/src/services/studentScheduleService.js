@@ -1,3 +1,5 @@
+
+import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
 import mongoose from "mongoose";
 import { Schedule } from "../models/Schedule.js";
 import { Student } from "../models/Student.js";
@@ -405,6 +407,9 @@ export async function getStudentScheduleView({
       scheduleType: schedule.scheduleType,
       state: schedule.state,
       version: schedule.version,
+      updatedAt: schedule.updatedAt
+        ? new Date(schedule.updatedAt).toISOString()
+        : null,
       daysOff: [1, 2, 3, 4, 5, 6, 7].filter(
         (day) => !scheduledDays.has(day),
       ),
@@ -578,6 +583,7 @@ export async function assignStandardSchedule({
             );
           }
 
+          await assertSchedulableOffering(offering, session);
           for (const slotId of
             assignment.assignedSlotIds) {
             const slot =

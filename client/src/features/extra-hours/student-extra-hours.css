@@ -1,0 +1,56 @@
+/* Student-specific surfaces inherit the application theme and shared controls. */
+.extra-hours.eh-student { max-width: 1240px; margin-inline: auto; }
+.eh-student-requests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; }
+.eh-student-requests > li { min-width: 0; display: flex; }
+.extra-hours .eh-student-card { width: 100%; padding: 0; gap: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--card); box-shadow: 0 3px 12px color-mix(in srgb, var(--foreground) 3%, transparent); --tw-ring-shadow: 0 0 transparent; }
+.eh-student-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; }
+.eh-student-card-heading h2 { font-size: 15px; font-weight: 650; line-height: 1.5; }
+.eh-student-kicker { color: var(--muted-foreground); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.eh-student-card-heading > .eh-badge { flex-shrink: 0; margin-top: 3px; }
+.eh-student-card-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding: 2px 18px 14px; }
+.eh-student dt { color: var(--muted-foreground); font-size: 11px; margin-bottom: 5px; }
+.eh-student dd { font-size: 12px; font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
+.eh-student dd.eh-student-hours { font-size: 20px; line-height: 1.3; }
+.eh-student-hours > span { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.eh-student dd.eh-student-price { font-size: 18px; line-height: 1.4; font-weight: 650; color: var(--primary); }
+.eh-student-request-message { padding: 10px 18px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
+.eh-student-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 18px 16px; margin-top: auto; }
+.eh-student-card-actions a, .eh-student-payment a { white-space: normal; text-align: center; height: auto; padding-block: 8px; }
+.eh-student-overview { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.eh-student-overview-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 16px 18px; background: var(--muted); border-bottom: 1px solid var(--border); }
+.eh-student-overview-heading h2 { font-size: 18px; font-weight: 650; }
+.eh-student-overview-heading > div:last-child { display: grid; gap: 3px; }
+.eh-student-overview-heading span { font-size: 11px; color: var(--muted-foreground); }
+.eh-student-overview-heading strong { color: var(--primary); font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.eh-student-overview-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 22px; padding: 16px 18px; }
+.eh-student-overview-grid > div { min-width: 0; }
+.eh-student-secondary { display: block; color: var(--muted-foreground); font-size: 11px; font-weight: 400; }
+.eh-student-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.eh-student-section-heading h2 { font-size: 15px; font-weight: 650; }
+.eh-student-section-heading > span { font-size: 11px; color: var(--muted-foreground); }
+.eh-student-charges td:not(:first-child), .eh-student-charges th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.eh-student-decision-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.eh-student-decision-grid > * { min-width: 0; }
+.eh-student-payment { border-left: 3px solid var(--border); border-radius: 0 8px 8px 0; background: var(--muted); padding: 14px 16px; }
+.eh-student-payment > p { font-size: 12px; line-height: 1.65; margin: 8px 0; }
+.eh-student-payment > .eh-student-secondary { font-size: 11px; }
+.eh-student-loading { padding: 24px 16px; text-align: center; }
+.eh-student-error { display: grid; gap: 12px; justify-items: start; }
+@media (max-width: 1024px) {
+  .eh-student-requests { grid-template-columns: minmax(0, 1fr); }
+  .eh-student-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .eh-student-decision-grid { grid-template-columns: minmax(0, 1fr); }
+  .extra-hours.eh-student-details table { min-width: 0; table-layout: fixed; }
+  .eh-student-charges thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .eh-student-charges tbody { display: block; }
+  .eh-student-charges tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 12px; gap: 8px 14px; }
+  .extra-hours.eh-student-details .eh-student-charges td { display: block; width: auto; text-align: left; padding: 0; overflow-wrap: anywhere; }
+  .eh-student-charges td:first-child { grid-column: 1 / -1; }
+  .eh-student-charges td::before { content: attr(data-label); display: block; margin-bottom: 3px; font-size: 10px; font-weight: 500; color: var(--muted-foreground); }
+  .eh-student-charges td:first-child::before { display: none; }
+  .eh-student-card-heading, .eh-student-overview-heading, .eh-student-overview-grid { padding: 14px; }
+  .eh-student-card-summary { padding-inline: 14px; }
+  .eh-student-card-actions { padding-inline: 14px; }
+}

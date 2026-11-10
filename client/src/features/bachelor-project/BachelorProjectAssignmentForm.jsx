@@ -133,7 +133,22 @@ export function BachelorProjectAssignmentForm({ studentId }) {
           </strong>
         </p>
 
+        
         <p>{data.eligibilityReason}</p>
+
+        {data.missingEnglishCourses?.length > 0 && (
+          <p className="mt-2 text-red-600">
+            <strong>Missing English/RPW courses:</strong>{" "}
+            {data.missingEnglishCourses.join(", ")}
+          </p>
+        )}
+
+        {data.missingOtherCourses?.length > 0 && (
+          <p className="mt-2 text-red-600">
+            <strong>Missing required courses:</strong>{" "}
+            {data.missingOtherCourses.join(", ")}
+          </p>
+        )}
       </section>
 
       <BachelorProjectTermSelector
@@ -147,7 +162,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
         }}
       />
 
-      {termId && (
+      {data.eligible && termId && (
         <label className="block">
           <span className="block mb-2 font-medium">
             Bachelor Project
@@ -173,7 +188,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
         </label>
       )}
 
-      {termId && (
+      {data.eligible && termId && (
         <section className="space-y-3">
           <h3 className="font-semibold">
             Additional Courses

@@ -199,6 +199,18 @@ const extraHoursRequestSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Payment timing (Req 90) is independent of the eventual payment method.
+    paymentChoice: {
+      type: String,
+      enum: ["PAY_NOW", "PAY_LATER"],
+      default: null,
+    },
+
+    paymentChoiceConfirmedAt: {
+      type: Date,
+      default: null,
+    },
+
     settlementOption: {
       type: String,
       enum: SETTLEMENT_OPTIONS,
@@ -211,6 +223,8 @@ const extraHoursRequestSchema = new mongoose.Schema(
       required: true,
       default: "NOT_STARTED",
     },
+    // Integrity hold only; does not invent a refund or alter historical payment.
+    paymentReviewRequired: { type: Boolean, default: false },
 
     statusHistory: {
       type: [statusHistorySchema],

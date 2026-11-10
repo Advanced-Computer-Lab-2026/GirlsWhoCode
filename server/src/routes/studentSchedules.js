@@ -1,10 +1,13 @@
 import { Router } from "express";
+import { requireCsrfToken } from '../middleware/csrfProtection.js';
+import { draftSlotOptionsSchema, assignDraftSlotsSchema } from '../validation/advisingSlotAssignmentSchemas.js';
+import { draftSlotAssignmentController } from '../controllers/advisingSlotAssignmentController.js';
 import { validateRequest } from "../middleware/validateRequest.js";
 import {
   requireFeatureUser,
   requireFeatureActors,
 } from "../middleware/requireFeatureUser.js";
-
+import { selectMandatoryCourseController } from "../controllers/advisingMandatoryCourseSelectionController.js";
 import {
   createAdvisingDraftSchema,
   getRegisteredCoursesSchema,
@@ -13,13 +16,17 @@ import {
   getEligibleSwapGroupsSchema,
   getMandatoryCourseCandidatesSchema,
   getAdvisingEligibleCoursesSchema,
+  addEligibleCourseSchema,
+  removeNonMandatoryCourseSchema,
   getAdvisingCreditHoursSchema,
   getAdvisingAvailableSlotsSchema,
   assignStandardScheduleSchema,
   getStudentPreferencesSchema,
   updateStudentPreferencesSchema,
+  selectMandatoryCourseSchema,
 } from "../validation/studentScheduleSchemas.js";
-
+import { submitMandatoryRemoval } from "../services/mandatoryCourseRemovalSubmissionService.js";
+import { z } from "zod";
 import {
   createAdvisingDraftController,
   getRegisteredCoursesController,
@@ -46,9 +53,61 @@ import { getAdvisingAvailableSlotsController } from "../controllers/advisingAvai
 
 import { getAdvisingCreditHoursController } from "../controllers/advisingCreditHoursController.js";
 
+import { addEligibleCourseController, removeNonMandatoryCourseController } from '../controllers/advisingCourseSelectionController.js';
+
 import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
 
+import { changeDraftSlotGroupSchema } from '../validation/advisingSlotChangeSchemas.js';
+import { changeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotChangeController.js';
+
+import { removeDraftSlotGroupSchema } from '../validation/advisingSlotRemovalSchemas.js';
+import { removeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotRemovalController.js';
+
+import { validateAdvisingDraftController } from '../controllers/advisingDraftValidationController.js';
+
+const mandatoryRemovalSchema = z.object({
+  params: z.object({
+    studentId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+  }).strict(),
+
+  query: z.object({}).strict(),
+
+  body: z.object({
+    termId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+    courseId: z.string().regex(/^[0-9a-fA-F]{24}$/),
+
+    reasonCode: z.enum([
+      "FIRST_MAKEUP",
+      "SECOND_MAKEUP",
+      "OVER_157_HOURS",
+      "RESTRICTED_COURSE_PAIR",
+    ]),
+
+    reason: z.string().trim().min(10).max(2000),
+  }).strict(),
+}).strict();
+
 const router = Router();
+
+// Requirement 79: read-only validation; GET intentionally does not mutate the draft.
+router.get('/:studentId/advising-draft-validation', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), validateRequest(getStudentScheduleSchema), validateAdvisingDraftController);
+
+router.get('/:studentId/draft-slot-assignments', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), validateRequest(draftSlotOptionsSchema), draftSlotAssignmentController('options'));
+router.post('/:studentId/draft-slot-assignments/:offeringId', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(assignDraftSlotsSchema), draftSlotAssignmentController('assign'));
+
+// Requirement 77: replace an existing assigned component group atomically.
+router.patch('/:studentId/draft-slot-assignments/:offeringId/change-group', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(changeDraftSlotGroupSchema), changeAdvisingDraftSlotGroupController);
+
+// Requirement 78: remove one assigned component group while preserving the course.
+router.delete('/:studentId/draft-slot-assignments/:offeringId/group', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(removeDraftSlotGroupSchema), removeAdvisingDraftSlotGroupController);
 
 // Requirements 32 and 33 grant students access to their own registrations only.
 function requireOwnRegisteredCourses(req, res, next) {
@@ -120,6 +179,36 @@ router.get(
   getAdvisingEligibleCoursesController,
 );
 
+// Req 63: Select a mandatory course into the advising draft.
+router.post(
+  "/:studentId/mandatory-course-selections",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  requireCsrfToken,
+  validateRequest(selectMandatoryCourseSchema),
+  selectMandatoryCourseController
+);
+
+// Req 71: add an eligible non-mandatory course to the existing ADVISING DRAFT.
+router.post(
+  '/:studentId/advising-draft-courses',
+  requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'),
+  requireCsrfToken,
+  validateRequest(addEligibleCourseSchema),
+  addEligibleCourseController,
+);
+
+// Req 72: remove a selected non-mandatory course and release reserved slot seats.
+router.delete(
+  '/:studentId/advising-draft-courses/:offeringId',
+  requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'),
+  requireCsrfToken,
+  validateRequest(removeNonMandatoryCourseSchema),
+  removeNonMandatoryCourseController,
+);
+
 // Req 75: view lecture/tutorial/lab slots of a chosen eligible course; no assignment.
 router.get(
   "/:studentId/eligible-courses/:offeringId/slots",
@@ -145,6 +234,39 @@ router.get(
   requireFeatureActors("advisor", "coordinator"),
   validateRequest(getMandatoryCourseCandidatesSchema),
   getMandatoryCourseCandidatesController,
+);
+
+// Req 64: Advisor submits a mandatory-course removal request.
+router.post(
+  "/:studentId/mandatory-course-removal-requests",
+  requireFeatureUser,
+  requireFeatureActors("advisor"),
+  requireCsrfToken,
+  validateRequest(mandatoryRemovalSchema),
+
+  async (req, res, next) => {
+    try {
+      const data = await submitMandatoryRemoval({
+        studentId: req.validated.params.studentId,
+        ...req.validated.body,
+        actor: req.user.actor,
+        userId: req.user.id,
+      });
+
+      return res.status(201).json({ data });
+    } catch (error) {
+      if (Number.isInteger(error.status)) {
+        return res.status(error.status).json({
+          error: {
+            code: error.code,
+            message: error.message,
+          },
+        });
+      }
+
+      next(error);
+    }
+  }
 );
 
 // Req 30:

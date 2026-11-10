@@ -1,12 +1,5 @@
-const WEEKDAYS = [
-    { value: 1, label: 'Saturday' },
-    { value: 2, label: 'Sunday' },
-    { value: 3, label: 'Monday' },
-    { value: 4, label: 'Tuesday' },
-    { value: 5, label: 'Wednesday' },
-    { value: 6, label: 'Thursday' },
-    { value: 7, label: 'Friday' },
-];
+import { Trash2 } from 'lucide-react';
+import { WEEKDAYS } from '@/lib/weekdays';
 
 function formatMinute(value) {
     const hour = Math.floor(value / 60);
@@ -28,7 +21,7 @@ function formatTitleCase(value) {
         .join(' ');
 }
 
-export function ScheduleCalendar({ schedule }) {
+export function ScheduleCalendar({ schedule, onRemoveSlot, removalPending = false }) {
     if (!schedule) return null;
 
     const daysOff = new Set(schedule.daysOff ?? []);
@@ -176,9 +169,23 @@ export function ScheduleCalendar({ schedule }) {
                                                                     key={`${item.course.courseOfferingId}-${item.slotId}`}
                                                                     className="rounded-lg border border-border bg-background p-3 shadow-xs"
                                                                 >
-                                                                    <p className="text-sm font-semibold leading-tight">
-                                                                        {item.course.courseCode}
-                                                                    </p>
+                                                                    <div className="flex items-start justify-between gap-2">
+                                                                        <p className="text-sm font-semibold leading-tight">
+                                                                            {item.course.courseCode}
+                                                                        </p>
+                                                                        {onRemoveSlot && schedule.state === 'DRAFT' && (
+                                                                            <button
+                                                                                type="button"
+                                                                                aria-label={`Remove ${item.course.courseCode} ${formatTitleCase(item.type)} Group ${item.groupNumber}`}
+                                                                                title="Remove assigned group"
+                                                                                disabled={removalPending}
+                                                                                onClick={() => onRemoveSlot(item)}
+                                                                                className="rounded-md p-1 text-destructive hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 print:hidden"
+                                                                            >
+                                                                                <Trash2 className="size-4" aria-hidden="true" />
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
 
                                                                     <p className="mt-1 text-xs leading-snug text-muted-foreground">
                                                                         {item.course.courseName}

@@ -4,12 +4,14 @@ import { advisingReadDenial } from '../../middleware/requireAdvisingReader.js';
 import { directoryQuery, directoryDetailsSchema } from '../../validation/advisingDirectorySchemas.js';
 import { directoryStudent } from './response.js';
 
-test('only active advisors with active membership may read the directory', () => {
+test('active Coordinators and Advisors with active membership may read the directory', () => {
     const allowed = { role: 'ADVISOR', accountStatus: 'ACTIVE', advisorMembership: { isActive: true } };
     assert.equal(advisingReadDenial(allowed), null);
     assert.equal(advisingReadDenial(null)[0], 401);
     assert.equal(advisingReadDenial({ ...allowed, accountStatus: 'INACTIVE' })[0], 401);
-    for (const role of ['STUDENT', 'COORDINATOR', 'ADMINISTRATOR']) assert.equal(advisingReadDenial({ ...allowed, role })[0], 403);
+    assert.equal(advisingReadDenial({ ...allowed, role: 'COORDINATOR', advisorMembership: undefined }), null);
+    assert.equal(advisingReadDenial({ ...allowed, role: 'COORDINATOR', accountStatus: 'INACTIVE' })[0], 401);
+    for (const role of ['STUDENT', 'ADMINISTRATOR']) assert.equal(advisingReadDenial({ ...allowed, role })[0], 403);
     assert.equal(advisingReadDenial({ ...allowed, advisorMembership: { isActive: false } })[0], 403);
     assert.equal(advisingReadDenial({ ...allowed, advisorMembership: undefined })[0], 403);
 });

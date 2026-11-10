@@ -1,6 +1,8 @@
 import { isAuthenticated } from '../middleware/isAuthenticated.js';
 import { requireAdministrator } from '../middleware/requireAdministrator.js';
 import { requireCsrfToken } from '../middleware/csrfProtection.js';
+import { validateOfferingDuplication, validateOfferingDuplicationPreview } from '../validators/courseOfferingDuplicationSchema.js';
+import { offeringDuplicationController, offeringDuplicationPreviewController } from '../controllers/courseOfferingDuplicationController.js';
 import { CourseOfferingError, listOfferingInstructors } from '../services/courseOfferingsService.js';
 import { validateOfferingDelete, validateSlotDelete } from '../validators/courseOfferingDeleteSchema.js';
 import { validateOfferingUpdate, validateSlotUpdate } from '../validators/courseOfferingUpdateSchema.js';
@@ -11,7 +13,7 @@ import { validateCourseOfferingCreate } from '../validators/courseOfferingCreate
 import { validateCourseOfferingList, validateCourseOfferingDetail, validateInstructorLookup } from '../validators/courseOfferingViewSchema.js';
 import { instructorLookupController } from '../controllers/courseOfferingsController.js';
 
-export function createCourseOfferingsRouter({ service, protections, readProtections, listProtections, instructorLookup = listOfferingInstructors }) {
+export function createCourseOfferingsRouter({ service, protections, readProtections, listProtections, instructorLookup = listOfferingInstructors, duplicate, preview }) {
   const router = Router();
   const unavailable = (_req, res) => res.status(503).json({ error: {
     code: 'AUTH_INTEGRATION_REQUIRED',
@@ -30,8 +32,10 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
   const listChain = listProtections?.length ? listProtections : readChain;
   router.get('/', ...listChain, validateCourseOfferingList, listCourseOfferingsController(service));
   router.get('/lookups/instructors', ...readChain, validateInstructorLookup, instructorLookupController(instructorLookup));
+  router.get('/duplication-preview', ...readChain, validateOfferingDuplicationPreview, offeringDuplicationPreviewController(preview));
   router.get('/:offeringId', ...readChain, validateCourseOfferingDetail, detailCourseOfferingController(service));
   const mutationChain = protections?.length ? protections : [unavailable];
+  router.post('/duplicate', ...mutationChain, validateOfferingDuplication, offeringDuplicationController(duplicate));
   router.patch('/:offeringId', ...mutationChain, validateOfferingUpdate, updateOfferingController(service));
   router.patch('/:offeringId/slots/:slotId', ...mutationChain, validateSlotUpdate, updateSlotController(service));
   router.delete('/:offeringId', ...mutationChain, validateOfferingDelete, deleteOfferingController(service));
@@ -48,8 +52,8 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
 
 // Production composition uses the same trusted session loader and role check as
 // the shared Administrator endpoints. The unconfigured factory stays fail-closed.
-export function createAuthenticatedCourseOfferingsRouter({ service }) {
-  return createCourseOfferingsRouter({ service,
+export function createAuthenticatedCourseOfferingsRouter({ service, duplicate, preview }) {
+  return createCourseOfferingsRouter({ service, duplicate, preview,
     listProtections: [isAuthenticated, (req, res, next) => {
       if (req.user?.role === 'COORDINATOR') return next();
       return requireAdministrator(req, res, next);

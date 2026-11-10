@@ -1,128 +1,145 @@
-import { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
-import { navigationByRole } from './navigation.js';
-import LogoutConfirmationDialog from './LogoutConfirmationDialog.jsx';
 
-function SidebarLink({ item, collapsed }) {
-    const Icon = item.icon;
-    const location = useLocation();
+import { useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+import { useRef, useEffect } from "react";
+import { navigationByRole } from "./navigation.js";
+import LogoutConfirmationDialog from "./LogoutConfirmationDialog.jsx";
 
-    const isMatch = item.matchPrefix
-        ? location.pathname.startsWith(item.matchPrefix)
-        : item.to === '/'
-          ? location.pathname === '/'
-          : location.pathname.startsWith(item.to);
+const GUC_LOGO =
+  "https://commons.wikimedia.org/wiki/Special:FilePath/German_University_in_Cairo_Logo.jpg";
 
-    return (
-        <NavLink
-            to={item.to}
-            className={({ isActive: navLinkActive }) => {
-                const isActive = item.matchPrefix ? isMatch : navLinkActive || isMatch;
+function SidebarLink({ item, onNavigate }) {
+  const location = useLocation();
+  const Icon = item.icon;
 
-                return [
-                    'flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                    'hover:bg-muted hover:text-foreground',
-                    isActive
-                        ? 'bg-muted text-foreground'
-                        : 'text-muted-foreground',
-                    collapsed ? 'justify-center' : 'gap-3',
-                ].join(' ');
-            }}
-            title={collapsed ? item.label : undefined}
-        >
-            <Icon className="h-5 w-5 shrink-0" />
+  const active = item.matchPrefix
+    ? location.pathname.startsWith(item.matchPrefix)
+    : item.to === "/"
+      ? location.pathname === "/"
+      : location.pathname === item.to ||
+        location.pathname.startsWith(`${item.to}/`);
 
-            {!collapsed && (
-                <span className="truncate">
-                    {item.label}
-                </span>
-            )}
-        </NavLink>
-    );
+  return (
+    <NavLink
+      to={item.to}
+      onClick={onNavigate}
+      title={item.label}
+      aria-current={active ? "page" : undefined}
+      className={`guc-shell-nav-link ${
+        active ? "guc-shell-nav-link--active" : ""
+      }`}
+    >
+      <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
+      <span className="guc-shell-nav-label">
+        {item.label}
+      </span>
+    </NavLink>
+  );
 }
 
-export default function Sidebar({
-    role,
-    collapsed,
-    onToggle,
-    onLogout,
-}) {
-    const [hovered, setHovered] = useState(false);
+export default function Sidebar({ role, onLogout }) {
+  const [expanded, setExpanded] = useState(false);
+const [mobileOpen, setMobileOpen] = useState(false);
+const sidebarRef = useRef(null);
+const mouseLeftSinceMount = useRef(false);
 
-    const isExpanded = !collapsed || hovered;
-    const navigationItems = navigationByRole[role] ?? [];
+useEffect(() => {
+  // Always start collapsed.
+  setExpanded(false);
+}, []);
 
-    const formattedRole = role
-        ? role
-              .split(/[_\s]+/)
-              .filter(Boolean)
-              .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-              .join(' ')
-        : 'User';
+  const items = navigationByRole[role] ?? [];
 
-    return (
-        <aside
-            onMouseEnter={() => setHovered(true)}
-            onMouseLeave={() => setHovered(false)}
-            className={[
-                'flex min-h-screen flex-col border-r border-border bg-card transition-[width] duration-200 print:hidden',
-                isExpanded ? 'w-64' : 'w-16',
-            ].join(' ')}
+  function openSidebar() {
+    setExpanded(true);
+  }
+
+  function closeSidebar() {
+    setExpanded(false);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="guc-shell-mobile-toggle"
+        onClick={() => setMobileOpen(true)}
+        aria-label="Open navigation"
+        aria-expanded={mobileOpen}
+      >
+        <Menu size={21} />
+      </button>
+
+      {mobileOpen && (
+        <button
+          type="button"
+          className="guc-shell-scrim"
+          aria-label="Close navigation"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <aside
+  ref={sidebarRef}
+  className={[
+    "guc-shell-sidebar",
+    expanded ? "guc-shell-sidebar--expanded" : "",
+    mobileOpen ? "guc-shell-sidebar--open" : "",
+  ].join(" ")}
+  aria-label="Stakeholder navigation"
+  onMouseEnter={() => {
+    if (mouseLeftSinceMount.current) {
+      setExpanded(true);
+    }
+  }}
+  onMouseLeave={() => {
+    mouseLeftSinceMount.current = true;
+    setExpanded(false);
+  }}
+>
+        <div className="guc-shell-brand">
+          <div className="guc-shell-brand-logo">
+            <img
+              src={GUC_LOGO}
+              alt="German University in Cairo"
+            />
+          </div>
+
+          <button
+            type="button"
+            className="guc-shell-mobile-close"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <nav
+          aria-label="Primary navigation"
+          className="guc-shell-navigation"
         >
-            <div className="flex h-16 items-center justify-between border-b border-border px-3">
-                {isExpanded && (
-                    <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-foreground">
-                            University Scheduling
-                        </p>
+         {items.map((item) => (
+  <SidebarLink
+    key={item.to}
+    item={item}
+    onNavigate={() => {
+      setMobileOpen(false);
+      setExpanded(false);
+    }}
+  />
+))}
+        </nav>
 
-                        <p className="truncate text-xs text-muted-foreground">
-                            {formattedRole}
-                        </p>
-                    </div>
-                )}
-
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={onToggle}
-                    aria-label={
-                        collapsed
-                            ? 'Expand sidebar'
-                            : 'Collapse sidebar'
-                    }
-                >
-                    {collapsed ? (
-                        <ChevronRight className="h-5 w-5" />
-                    ) : (
-                        <ChevronLeft className="h-5 w-5" />
-                    )}
-                </Button>
-            </div>
-
-            <nav
-                    className="space-y-1 p-3"
-                    aria-label="Primary navigation"
-                >
-                {navigationItems.map((item) => (
-                    <SidebarLink
-                        key={item.to}
-                        item={item}
-                        collapsed={!isExpanded}
-                    />
-                ))}
-            </nav>
-
-            <div className="mt-2 p-3">
-                <LogoutConfirmationDialog
-                    iconOnly={!isExpanded}
-                    onLogout={onLogout}
-                />
-            </div>
-        </aside>
-    );
+        <div className="guc-shell-sidebar-footer">
+          <LogoutConfirmationDialog
+            onLogout={onLogout}
+            iconOnly={!expanded && !mobileOpen}
+          />
+        </div>
+      </aside>
+    </>
+  );
 }

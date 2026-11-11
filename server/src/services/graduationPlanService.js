@@ -396,10 +396,38 @@ export function validateAssignments({
 }
 
 /**
+ * Enforces plan visibility rules (Req 106, Req 114):
+ * - DRAFT: visible ONLY to the creating advisor.
+ * - SUBMITTED: visible to staff (advisors and coordinators), hidden from advising students until accepted.
+ * - ACCEPTED: visible to staff and the advising student.
+ */
+export function isPlanVisibleToViewer(rawPlan, currentUserId, currentUserActor) {
+    if (!rawPlan) return false;
+
+    if (rawPlan.status === 'DRAFT') {
+        return (
+            currentUserActor === 'advisor' &&
+            String(rawPlan.createdByAdvisorId?._id || rawPlan.createdByAdvisorId) === String(currentUserId)
+        );
+    }
+
+    if (currentUserActor === 'advising_student') {
+        return rawPlan.status === 'ACCEPTED';
+    }
+
+    return true;
+}
+
+/**
  * Context loader for building or viewing a graduation plan.
  */
 export async function getGraduationPlanContext(studentId, currentUserId, currentUserActor) {
-    const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
+    const studentQuery =
+        studentId === 'me' && currentUserActor === 'advising_student'
+            ? { userId: currentUserId, studentType: 'ADVISING' }
+            : { _id: studentId, studentType: 'ADVISING' };
+
+    const student = await Student.findOne(studentQuery)
         .populate('userId', 'fullName gucEmail')
         .populate('assignedAdvisorId', 'fullName gucEmail')
         .populate('courseRecords.courseId', 'courseCode name creditHours')
@@ -409,6 +437,17 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
         const error = new Error('Advising student not found.');
         error.status = 404;
         error.code = 'STUDENT_NOT_FOUND';
+        throw error;
+    }
+
+    // Advising students can only view their own graduation plan context (Req 114)
+    if (
+        currentUserActor === 'advising_student' &&
+        String(student.userId?._id || student.userId) !== String(currentUserId)
+    ) {
+        const error = new Error('You are not authorized to view another student\'s graduation plan.');
+        error.status = 403;
+        error.code = 'FORBIDDEN';
         throw error;
     }
 
@@ -428,30 +467,12 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
     // Fetch existing plan
     const rawPlan = await GraduationPlan.findOne({ studentId: student._id })
         .populate('createdByAdvisorId', 'fullName gucEmail')
+        .populate('respondedByUserId', 'fullName gucEmail')
         .populate('courseAssignments.courseId', 'courseCode name creditHours offeringSeasons prerequisites')
         .populate('courseAssignments.targetAcademicTermId', 'academicYear season')
         .lean();
 
-    let plan = null;
-    if (rawPlan) {
-        // Enforce Req 106 private draft visibility:
-        // A draft is visible ONLY to the Advisor who created it.
-        // It is not visible to the Coordinator, student, or other Advisors until submitted.
-        if (rawPlan.status === 'DRAFT') {
-            const isCreator =
-                currentUserActor === 'advisor' &&
-                String(rawPlan.createdByAdvisorId?._id || rawPlan.createdByAdvisorId) === String(currentUserId);
-
-            if (isCreator) {
-                plan = rawPlan;
-            } else {
-                plan = null;
-            }
-        } else {
-            // Submitted or accepted plans are visible to staff and student
-            plan = rawPlan;
-        }
-    }
+    const plan = isPlanVisibleToViewer(rawPlan, currentUserId, currentUserActor) ? rawPlan : null;
 
     return {
         student: {
@@ -671,8 +692,92 @@ export async function deleteGraduationPlan({ studentId, advisorUserId }) {
 /**
  * Lists submitted graduation plans (Req 110, 112).
  * - Advisors see plans they submitted (status in ['SUBMITTED', 'ACCEPTED']).
+/**
+ * Normalizes a Date or ISO date string into YYYY-MM-DD.
+ */
+function toIsoDateOnly(value) {
+    if (!value) return null;
+    const d = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(d.getTime())) return null;
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * Pure filtering helper for submitted graduation plans (Req 110, 111, 112).
+ * - Private drafts (status: 'DRAFT') are strictly excluded.
+ * - Filters by status, advisorId, submissionDate (and optional submittedFrom / submittedTo), and search.
+ */
+export function filterSubmittedGraduationPlans(
+    plans,
+    { status = null, advisorId = null, submissionDate = null, submittedFrom = null, submittedTo = null, search = '' } = {}
+) {
+    const normalizedStatus = status ? String(status).trim().toUpperCase() : '';
+    const normalizedAdvisor = advisorId ? String(advisorId).trim() : '';
+    const normalizedDate = submissionDate ? String(submissionDate).trim() : '';
+    const normalizedFrom = submittedFrom ? String(submittedFrom).trim() : '';
+    const normalizedTo = submittedTo ? String(submittedTo).trim() : '';
+    const q = search ? String(search).trim().toLowerCase() : '';
+
+    return (plans || []).filter((p) => {
+        // Private drafts are strictly excluded (Req 110, 111)
+        if (!p || p.status === 'DRAFT' || !['SUBMITTED', 'ACCEPTED'].includes(p.status)) {
+            return false;
+        }
+
+        if (normalizedStatus && normalizedStatus !== 'ALL') {
+            if (p.status !== normalizedStatus) return false;
+        }
+
+        if (normalizedAdvisor && normalizedAdvisor !== 'ALL') {
+            const planAdvisorId = String(p.advisor?._id || p.createdByAdvisorId?._id || p.createdByAdvisorId || '');
+            const planAdvisorName = (p.advisor?.fullName || p.createdByAdvisorId?.fullName || '').toLowerCase();
+            const planAdvisorEmail = (p.advisor?.gucEmail || p.createdByAdvisorId?.gucEmail || '').toLowerCase();
+            const advisorQuery = normalizedAdvisor.toLowerCase();
+            if (
+                planAdvisorId !== normalizedAdvisor &&
+                !planAdvisorName.includes(advisorQuery) &&
+                !planAdvisorEmail.includes(advisorQuery)
+            ) {
+                return false;
+            }
+        }
+
+        if (normalizedDate || normalizedFrom || normalizedTo) {
+            const subDateOnly = toIsoDateOnly(p.submittedAt);
+            if (!subDateOnly) return false;
+            if (normalizedDate && subDateOnly !== normalizedDate) return false;
+            if (normalizedFrom && subDateOnly < normalizedFrom) return false;
+            if (normalizedTo && subDateOnly > normalizedTo) return false;
+        }
+
+        if (q) {
+            const studentId = p.student?.studentNumber?.toLowerCase() || '';
+            const studentName = p.student?.fullName?.toLowerCase() || '';
+            const advisorName = p.advisor?.fullName?.toLowerCase() || '';
+            const advisorEmail = p.advisor?.gucEmail?.toLowerCase() || '';
+            if (
+                !studentId.includes(q) &&
+                !studentName.includes(q) &&
+                !advisorName.includes(q) &&
+                !advisorEmail.includes(q)
+            ) {
+                return false;
+            }
+        }
+
+        return true;
+    });
+}
+
+/**
+ * Lists submitted graduation plans (Req 110, 111, 112).
+ * - Advisors see plans they submitted.
  * - Coordinators see all submitted plans across all advisors.
- * - Private drafts (status: 'DRAFT') remain strictly visible only to their creating Advisor.
+ * - Private drafts (status: 'DRAFT') remain strictly excluded.
+ * - Filterable by status, Advisor, and submission date (Req 111).
  * - Searchable by Student ID, Advisor's name, or Advisor's GUC email (Req 112).
  */
 export async function listSubmittedGraduationPlans({
@@ -680,10 +785,19 @@ export async function listSubmittedGraduationPlans({
     userId,
     search = '',
     status = null,
+    advisorId = null,
+    submissionDate = null,
+    submittedFrom = null,
+    submittedTo = null,
 }) {
     const query = {
         status: { $in: ['SUBMITTED', 'ACCEPTED'] },
     };
+
+    if (status && status.toUpperCase() === 'DRAFT') {
+        // Private drafts are strictly excluded even if explicitly queried
+        return [];
+    }
 
     if (status && ['SUBMITTED', 'ACCEPTED'].includes(status.toUpperCase())) {
         query.status = status.toUpperCase();
@@ -749,22 +863,13 @@ export async function listSubmittedGraduationPlans({
         decisionHistory: p.decisionHistory || [],
     }));
 
-    if (!search || !search.trim()) {
-        return formatted;
-    }
-
-    const q = search.trim().toLowerCase();
-    return formatted.filter((p) => {
-        const studentId = p.student?.studentNumber?.toLowerCase() || '';
-        const studentName = p.student?.fullName?.toLowerCase() || '';
-        const advisorName = p.advisor?.fullName?.toLowerCase() || '';
-        const advisorEmail = p.advisor?.gucEmail?.toLowerCase() || '';
-        return (
-            studentId.includes(q) ||
-            studentName.includes(q) ||
-            advisorName.includes(q) ||
-            advisorEmail.includes(q)
-        );
+    return filterSubmittedGraduationPlans(formatted, {
+        status,
+        advisorId: userRole === 'coordinator' ? advisorId : null,
+        submissionDate,
+        submittedFrom,
+        submittedTo,
+        search,
     });
 }
 

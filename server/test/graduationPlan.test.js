@@ -6,6 +6,8 @@ import {
     validateAssignments,
     filterCoursesForStudentMajor,
     computeUpcomingTerms,
+    isPlanVisibleToViewer,
+    filterSubmittedGraduationPlans,
 } from '../src/services/graduationPlanService.js';
 
 describe('Graduation Plan Service - Unit & Business Logic Tests (Req 103, 104, 105, 106)', () => {
@@ -691,6 +693,87 @@ describe('Graduation Plan Service - Unit & Business Logic Tests (Req 103, 104, 1
                     coordinatorUserId: 'coord-1',
                 });
             }, /A response note is required/);
+        });
+    });
+
+    describe('Graduation Plan Visibility Rules (Req 106, Req 114)', () => {
+        const draftPlan = { status: 'DRAFT', createdByAdvisorId: 'adv-1' };
+        const submittedPlan = { status: 'SUBMITTED', createdByAdvisorId: 'adv-1' };
+        const acceptedPlan = { status: 'ACCEPTED', createdByAdvisorId: 'adv-1' };
+
+        it('restricts DRAFT plans exclusively to the creating advisor', () => {
+            assert.equal(isPlanVisibleToViewer(draftPlan, 'adv-1', 'advisor'), true);
+            assert.equal(isPlanVisibleToViewer(draftPlan, 'adv-2', 'advisor'), false);
+            assert.equal(isPlanVisibleToViewer(draftPlan, 'coord-1', 'coordinator'), false);
+            assert.equal(isPlanVisibleToViewer(draftPlan, 'stu-1', 'advising_student'), false);
+        });
+
+        it('hides SUBMITTED plans from advising students until Coordinator acceptance (Req 114)', () => {
+            assert.equal(isPlanVisibleToViewer(submittedPlan, 'adv-1', 'advisor'), true);
+            assert.equal(isPlanVisibleToViewer(submittedPlan, 'coord-1', 'coordinator'), true);
+            assert.equal(isPlanVisibleToViewer(submittedPlan, 'stu-1', 'advising_student'), false);
+        });
+
+        it('makes ACCEPTED plans visible to advising students and staff (Req 114)', () => {
+            assert.equal(isPlanVisibleToViewer(acceptedPlan, 'stu-1', 'advising_student'), true);
+            assert.equal(isPlanVisibleToViewer(acceptedPlan, 'coord-1', 'coordinator'), true);
+            assert.equal(isPlanVisibleToViewer(acceptedPlan, 'adv-1', 'advisor'), true);
+        });
+    });
+
+    describe('Coordinator Filtering of Submitted Plans (Req 111)', () => {
+        const samplePlans = [
+            {
+                _id: 'plan-draft',
+                status: 'DRAFT',
+                advisor: { _id: 'adv-1', fullName: 'Dr. Omar', gucEmail: 'omar@guc.edu.eg' },
+                student: { studentNumber: '64-10001', fullName: 'Student One' },
+                submittedAt: new Date(2026, 9, 15, 12, 0, 0),
+            },
+            {
+                _id: 'plan-sub-1',
+                status: 'SUBMITTED',
+                advisor: { _id: 'adv-1', fullName: 'Dr. Omar', gucEmail: 'omar@guc.edu.eg' },
+                student: { studentNumber: '64-10002', fullName: 'Student Two' },
+                submittedAt: new Date(2026, 9, 15, 12, 0, 0),
+            },
+            {
+                _id: 'plan-acc-2',
+                status: 'ACCEPTED',
+                advisor: { _id: 'adv-2', fullName: 'Dr. Salma', gucEmail: 'salma@guc.edu.eg' },
+                student: { studentNumber: '64-10003', fullName: 'Student Three' },
+                submittedAt: new Date(2026, 9, 20, 12, 0, 0),
+            },
+        ];
+
+        it('strictly excludes DRAFT plans even when status is ALL or DRAFT', () => {
+            const allRes = filterSubmittedGraduationPlans(samplePlans, { status: 'ALL' });
+            assert.deepEqual(
+                allRes.map((p) => p._id),
+                ['plan-sub-1', 'plan-acc-2']
+            );
+
+            const draftRes = filterSubmittedGraduationPlans(samplePlans, { status: 'DRAFT' });
+            assert.equal(draftRes.length, 0);
+        });
+
+        it('filters by status, advisorId, and submissionDate (plus range)', () => {
+            const byStatus = filterSubmittedGraduationPlans(samplePlans, { status: 'ACCEPTED' });
+            assert.deepEqual(byStatus.map((p) => p._id), ['plan-acc-2']);
+
+            const byAdvisor = filterSubmittedGraduationPlans(samplePlans, { advisorId: 'adv-1' });
+            assert.deepEqual(byAdvisor.map((p) => p._id), ['plan-sub-1']);
+
+            const byExactDate = filterSubmittedGraduationPlans(samplePlans, {
+                submissionDate: '2026-10-20',
+            });
+            assert.deepEqual(byExactDate.map((p) => p._id), ['plan-acc-2']);
+
+            const byRange = filterSubmittedGraduationPlans(samplePlans, {
+                submittedFrom: '2026-10-14',
+                submittedTo: '2026-10-16',
+            });
+            assert.deepEqual(byRange.map((p) => p._id), ['plan-sub-1']);
         });
     });
 });

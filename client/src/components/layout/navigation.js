@@ -60,6 +60,16 @@ export const navigationByRole = {
             icon: CircleUserRound,
         },
         {
+            to: '/student/graduation-plan',
+            label: 'Graduation Plan',
+            icon: GraduationCap,
+        },
+        {
+            to: '/student/exit-exams',
+            label: 'Exit Exams',
+            icon: FileCheck2,
+        },
+        {
             to: '/student/extra-hours',
             label: 'Extra Hours',
             icon: ClipboardList,

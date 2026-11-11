@@ -344,6 +344,7 @@ export async function updateStudentPreferences({ actor, currentStudentId, studen
 
 export async function readMandatoryCourseCandidates({
     actor,
+    userId,
     studentId,
     termId,
 }) {
@@ -352,6 +353,15 @@ export async function readMandatoryCourseCandidates({
     const student = await requireStudent(studentId);
     assertAdvisingStaff(actor, student);
 
+    const canManageMandatoryCourses =
+  actor === 'coordinator' ||
+  (
+    actor === 'advisor' &&
+    Boolean(userId) &&
+    Boolean(student.assignedAdvisorId) &&
+    String(student.assignedAdvisorId) === String(userId)
+  );
+
     const removals = await MandatoryCourseRemovalRequest.find({
         studentId,
         academicTermId: termId,
@@ -359,6 +369,19 @@ export async function readMandatoryCourseCandidates({
     })
         .select('courseId')
         .lean();
+
+        // Find removal requests that are still waiting for Coordinator approval.
+const pendingRemovals = await MandatoryCourseRemovalRequest.find({
+  studentId,
+  academicTermId: termId,
+  status: 'PENDING',
+})
+  .select('courseId')
+  .lean();
+
+const pendingRemovalCourseIds = new Set(
+  pendingRemovals.map((request) => String(request.courseId))
+);
 
     const approvedRemovalCourseIds = removals.map(
         (request) => request.courseId,
@@ -429,7 +452,8 @@ const selectedCourseIds = new Set(
 return {
   studentId: String(student._id),
   termId: String(termId),
-  draftEditable: schedule?.state === "DRAFT",
+  canManageMandatoryCourses,
+  draftEditable: schedule?.state === 'DRAFT',
 
   courses: candidates.map((course) => ({
     ...course,
@@ -444,6 +468,11 @@ return {
       })),
 
     selected: selectedCourseIds.has(String(course.courseId)),
+
+    // NEW: Tell the frontend whether a removal request is pending.
+    removalRequestPending: pendingRemovalCourseIds.has(
+      String(course.courseId)
+    ),
   })),
 };
 }

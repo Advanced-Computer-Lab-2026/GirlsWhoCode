@@ -18,7 +18,6 @@ function getErrorMessage(error) {
     'Something went wrong. Please try again.'
   );
 }
-
 const REMOVAL_REASONS = [
   {
     value: 'FIRST_MAKEUP',
@@ -48,6 +47,7 @@ export default function MandatoryCourseCandidatesPage() {
     error: termsError,
   } = useAcademicTerms();
 
+  const [pendingRemovalCourseIds, setPendingRemovalCourseIds] = useState(() => new Set());
   const [termId, setTermId] = useState('');
   const [retry, setRetry] = useState(0);
 
@@ -121,6 +121,7 @@ export default function MandatoryCourseCandidatesPage() {
     setActionSuccess('');
     setRemovalCourse(null);
     setSelectedOfferings({});
+    setPendingRemovalCourseIds(new Set());
   }
 
   function getOfferingId(course) {
@@ -136,6 +137,7 @@ export default function MandatoryCourseCandidatesPage() {
   }
 
   async function handleSelect(course) {
+    if (!canManageMandatoryCourses) return;
     const offeringId = getOfferingId(course);
 
     setActionError('');
@@ -177,6 +179,7 @@ export default function MandatoryCourseCandidatesPage() {
   }
 
   function openRemovalForm(course) {
+    if (course.removalRequestPending || pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`)) return;
     setRemovalCourse(course);
     setRemovalReason('FIRST_MAKEUP');
     setRemovalExplanation('');
@@ -193,7 +196,9 @@ export default function MandatoryCourseCandidatesPage() {
   async function handleRemovalSubmit(event) {
     event.preventDefault();
 
-    if (!removalCourse || !isAdvisor) return;
+    if (!removalCourse || !isAdvisor || !canManageMandatoryCourses ||
+        removalCourse.removalRequestPending ||
+        pendingRemovalCourseIds.has(`${selectedTermId}:${removalCourse.courseId}`)) return;
 
     if (!selectedTermId) {
       setActionError('Please select an academic term.');
@@ -225,11 +230,26 @@ export default function MandatoryCourseCandidatesPage() {
         'Removal request submitted successfully. The course remains mandatory until a Coordinator approves the request.'
       );
 
+      setPendingRemovalCourseIds((previous) => {
+        const next = new Set(previous);
+        next.add(`${selectedTermId}:${removalCourse.courseId}`);
+        return next;
+      });
       setRemovalCourse(null);
       setRemovalExplanation('');
 
       refreshCourses();
     } catch (error) {
+      const code = error.response?.data?.error?.code;
+      if (code === 'REQUEST_ALREADY_PENDING') {
+        setPendingRemovalCourseIds((previous) => {
+          const next = new Set(previous);
+          next.add(`${selectedTermId}:${removalCourse.courseId}`);
+          return next;
+        });
+        setRemovalCourse(null);
+        refreshCourses();
+      }
       setActionError(getErrorMessage(error));
     } finally {
       setBusyCourseId(null);
@@ -248,6 +268,8 @@ export default function MandatoryCourseCandidatesPage() {
   const courses = visibleResult.data?.courses ?? [];
   const draftEditable = visibleResult.data?.draftEditable === true;
 
+  const canManageMandatoryCourses =
+  visibleResult.data?.canManageMandatoryCourses === true;
   return (
     <main className="mx-auto max-w-5xl space-y-6 text-foreground">
       {/* PAGE HEADER */}
@@ -425,6 +447,9 @@ export default function MandatoryCourseCandidatesPage() {
 
             <div className="grid gap-4">
               {courses.map((course) => {
+                const isRemovalPending =
+                  course.removalRequestPending === true ||
+                  pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`);
                 const offerings = course.offerings ?? [];
                 const selectedOfferingId =
                   getOfferingId(course) ?? '';
@@ -534,12 +559,12 @@ export default function MandatoryCourseCandidatesPage() {
                         <Button
                           type="button"
                           disabled={
-                            !draftEditable ||
-                            busyCourseId !== null ||
-                            offerings.length === 0 ||
-                            (offerings.length > 1 &&
-                              !selectedOfferingId)
-                          }
+  !canManageMandatoryCourses ||
+  !draftEditable ||
+  busyCourseId !== null ||
+  offerings.length === 0 ||
+  (offerings.length > 1 && !selectedOfferingId)
+}
                           onClick={() => handleSelect(course)}
                         >
                           {busyCourseId === course.courseId
@@ -548,16 +573,26 @@ export default function MandatoryCourseCandidatesPage() {
                         </Button>
                       )}
 
-                      {isAdvisor && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={busyCourseId !== null}
-                          onClick={() => openRemovalForm(course)}
-                        >
-                          Request Removal
-                        </Button>
-                      )}
+                     {isAdvisor && (
+  <Button
+    type="button"
+    variant="outline"
+    disabled={
+      !canManageMandatoryCourses ||
+      busyCourseId !== null ||
+      isRemovalPending
+    }
+    onClick={() => openRemovalForm(course)}
+  >
+    {isRemovalPending ? 'Request Pending' : 'Request Removal'}
+  </Button>
+)}
+{isAdvisor && !canManageMandatoryCourses && (
+  <p className="mt-2 text-sm text-muted-foreground">
+    Only the assigned advisor can add or request removal
+    of mandatory courses for this student.
+  </p>
+)}
                     </div>
 
                     {!course.selected &&
@@ -661,7 +696,9 @@ export default function MandatoryCourseCandidatesPage() {
             <div className="flex flex-wrap gap-3">
               <Button
                 type="submit"
-                disabled={busyCourseId !== null}
+                disabled={busyCourseId !== null || !canManageMandatoryCourses ||
+                  removalCourse.removalRequestPending === true ||
+                  pendingRemovalCourseIds.has(`${selectedTermId}:${removalCourse.courseId}`)}
               >
                 {busyCourseId === removalCourse.courseId
                   ? 'Submitting...'

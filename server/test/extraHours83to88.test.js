@@ -98,8 +98,8 @@ function matches(row, filter) {
 
 // Serial transactions model successful commit/rollback, not Mongo's replica-set
 // engine. Real concurrent database behavior remains an isolated manual check.
-function fixture() {
-  const state = { students:[student()], requests:[], plans:[], terms:[{_id:termId,academicYear:'2026/2027',season:'WINTER'}],
+function fixture({ failNotification = null } = {}) {
+  const state = { notifications: [], students:[student()], requests:[], plans:[], terms:[{_id:termId,academicYear:'2026/2027',season:'WINTER'}],
     users:[{_id:advisorId,fullName:'Advisor A'},{_id:studentUserId,fullName:'Student A'}],
     schedules:[{_id:id(20),studentId,academicTermId:termId,scheduleType:'ADVISING',state:'DRAFT',courseAssignments:[{courseOfferingId:id(30),assignedSlotIds:[]}]}],
     offerings:[{_id:id(30),academicTermId:termId,isPublished:true,courseId:course(baseCourseId,24)}, {_id:id(31),academicTermId:termId,isPublished:true,courseId:course()}, {_id:id(32),academicTermId:termId,isPublished:true,courseId:course(otherCourseId)}] };
@@ -142,7 +142,17 @@ function fixture() {
   });
   let queue = Promise.resolve();
   const models = { ExtraHoursRequest:model('requests'), Student:model('students'), User:model('users'), AcademicTerm:model('terms'), CourseOffering:model('offerings'), Schedule:model('schedules'), GraduationPlan:model('plans') };
-  const service = createExtraHoursService({models,startSession:async()=>({
+  const service = createExtraHoursService({models, notifyAction: async event => {
+    assert.equal(event.type, 'EXTRA_HOURS_SUBMITTED'); assert.ok(event.session);
+    assert.equal(state.requests.at(-1).coordinatorDecision, 'PENDING');
+    if (failNotification === 'submission') throw new Error('notification failed');
+    state.notifications.push({ type: event.type, key: event.eventKey, requestId: event.entityId });
+  }, notifyStudent: async event => {
+    assert.equal(event.type, 'EXTRA_HOURS_DECIDED'); assert.ok(event.session);
+    assert.notEqual(state.requests.find(r => r._id === event.entityId).coordinatorDecision, 'PENDING');
+    if (failNotification === 'decision') throw new Error('notification failed');
+    state.notifications.push({ type: event.type, key: event.eventKey, requestId: event.entityId, studentId: event.studentId });
+  }, startSession:async()=>({
     async withTransaction(work){
       const previous=queue;let release;queue=new Promise(resolve=>{release=resolve;});await previous;
       stats.transactions++;const before=clone(state);
@@ -546,4 +556,31 @@ test('missing-version initialization rolls back with a failed request insert', a
   await assert.rejects(f.service.create(input(), advisor), /Insert failed/);
   assert.deepEqual(f.state, before);
   assert.equal(Object.hasOwn(f.state.students[0], 'updatedAt'), false);
+});
+
+
+test('117/120 extra-hours submission and decision events occur after writes; reads and repeated decisions emit nothing', async () => {
+  const f = fixture();
+  const created = await f.service.create(input(), advisor);
+  assert.equal(f.state.notifications.length, 1);
+  assert.equal(f.state.notifications[0].key, `extra-hours:${created.id}:submitted`);
+  await f.service.detail(created.id, advisor);
+  assert.equal(f.state.notifications.length, 1);
+  await f.service.decide(created.id, { decision: 'rejected', responseNote: 'Reviewed.', expectedUpdatedAt: created.updatedAt.toISOString() }, coordinator);
+  assert.equal(f.state.notifications.length, 2);
+  assert.equal(f.state.notifications[1].studentId, studentId);
+  await assert.rejects(f.service.decide(created.id, { decision: 'rejected', responseNote: 'Again.', expectedUpdatedAt: created.updatedAt.toISOString() }, coordinator), { code: 'REQUEST_ALREADY_DECIDED' });
+  assert.equal(f.state.notifications.length, 2);
+});
+for (const failure of ['submission', 'decision']) test(`117/120 extra-hours ${failure} notification failure aborts the business transaction`, async () => {
+  const f = fixture({ failNotification: failure });
+  if (failure === 'submission') {
+    const before = clone(f.state);
+    await assert.rejects(f.service.create(input(), advisor), /notification failed/);
+    assert.deepEqual(f.state, before);
+  } else {
+    const created = await f.service.create(input(), advisor), before = clone(f.state);
+    await assert.rejects(f.service.decide(created.id, { decision: 'approved', responseNote: 'Reviewed.', expectedUpdatedAt: created.updatedAt.toISOString() }, coordinator), /notification failed/);
+    assert.deepEqual(f.state, before);
+  }
 });

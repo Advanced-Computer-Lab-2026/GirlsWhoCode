@@ -1,3 +1,4 @@
+import { notifyCoordinatorAction, notifyStudentEvent } from './workflowNotificationService.js';
 import mongoose from 'mongoose';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { Student } from '../models/Student.js';
@@ -33,7 +34,7 @@ export function authorizeExtraHours(actor, action, request = null) {
 
 // Factory injection follows the existing isolated service-test pattern. No DB is
 // connected by importing this module.
-export function createExtraHoursService({ models = { ExtraHoursRequest, Student, User, AcademicTerm, CourseOffering, Schedule, GraduationPlan }, startSession = () => mongoose.startSession() } = {}) {
+export function createExtraHoursService({ models = { ExtraHoursRequest, Student, User, AcademicTerm, CourseOffering, Schedule, GraduationPlan }, startSession = () => mongoose.startSession(), notifyAction = notifyCoordinatorAction, notifyStudent = notifyStudentEvent } = {}) {
   const { ExtraHoursRequest: Requests, Student: Students, User: Users, AcademicTerm: Terms, CourseOffering: Offerings, Schedule: Schedules, GraduationPlan: Plans } = models;
 
   async function transaction(work) {
@@ -148,6 +149,8 @@ export function createExtraHoursService({ models = { ExtraHoursRequest, Student,
           requestStatus: 'SUBMITTED', coordinatorDecision: 'PENDING', settlementOption: null, settlementStatus: 'NOT_STARTED',
           statusHistory: [{ eventType: 'REQUEST_STATUS', value: 'SUBMITTED', changedByUserId: actor.id, changedAt: new Date(), note: 'Advisor submitted an extra-hours request.' }],
         }], { session });
+        await notifyAction({ type: 'EXTRA_HOURS_SUBMITTED', message: 'An extra-hours request requires your review.',
+          entityType: 'ExtraHoursRequest', entityId: request._id, eventKey: `extra-hours:${request._id}:submitted`, session });
         return sid(request);
       });
       return this.detail(requestId, actor);
@@ -221,6 +224,9 @@ export function createExtraHoursService({ models = { ExtraHoursRequest, Student,
         const update = await Requests.updateOne({ _id: requestId, requestStatus: 'SUBMITTED', coordinatorDecision: 'PENDING', settlementStatus: 'NOT_STARTED', updatedAt: request.updatedAt },
           { $set: fields, $push: { statusHistory: { $each: history } } }, { session, runValidators: true });
         if (update.modifiedCount !== 1) fail(409, 'REQUEST_CHANGED', 'Another decision won. Reload the request.');
+        await notifyStudent({ studentId: request.studentId, type: 'EXTRA_HOURS_DECIDED',
+          message: `Your extra-hours request has been ${fields.coordinatorDecision.toLowerCase()}.`,
+          entityType: 'ExtraHoursRequest', entityId: request._id, eventKey: `extra-hours:${request._id}:decided`, session });
       });
       return this.detail(requestId, actor);
     },

@@ -448,6 +448,25 @@ return {
 };
 }
 
+export async function createInAppNotification({
+    recipientUserId, type, message, relatedEntityType, relatedEntityId, dedupeKey, session,
+}) {
+    if (!recipientUserId || !type || !message || !dedupeKey) {
+        throw featureError(400, 'INVALID_NOTIFICATION', 'Recipient, type, message, and event key are required.');
+    }
+    return Notification.findOneAndUpdate(
+        { recipientUserId, channel: 'IN_APP', dedupeKey },
+        { $setOnInsert: {
+            recipientUserId, type, message, relatedEntityType, relatedEntityId, dedupeKey,
+            channel: 'IN_APP', deliveryStatus: 'sent', sentAt: new Date(),
+            isRead: false, readAt: null,
+        } },
+        { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true, session },
+    );
+}
+
+export const createStudentInAppNotification = createInAppNotification;
+
 export async function listInAppNotifications({ userId, page, pageSize }) {
     const filter = { recipientUserId: userId, channel: 'IN_APP' };
     const [notifications, total] = await Promise.all([

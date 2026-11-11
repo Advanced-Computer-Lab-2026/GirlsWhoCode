@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import { Student } from "../models/Student.js";
 import { User } from "../models/User.js";
+import { createInAppNotification } from "./studentFeatureService.js";
 
 export const assignAdvisorToStudent = async (
   studentGucEmail,
@@ -57,6 +58,9 @@ export const assignAdvisorToStudent = async (
   }
 
   const now = new Date();
+  // Stable across transaction retries; a later successful reassignment is a new event.
+  // Repeated requests are rejected by the existing assignment checks/CAS filter.
+  const assignmentEventId = new mongoose.Types.ObjectId();
   const session = await mongoose.startSession();
 
   try {
@@ -124,6 +128,16 @@ export const assignAdvisorToStudent = async (
       if (!updatedStudent) {
         throw new Error("ADVISOR_ASSIGNMENT_CONFLICT");
       }
+
+      await createInAppNotification({
+        recipientUserId: advisor._id,
+        type: "ADVISING_STUDENT_ASSIGNED",
+        message: `You have been assigned advising student ${studentUser.fullName} (${student.studentNumber}).`,
+        relatedEntityType: "Student",
+        relatedEntityId: student._id,
+        dedupeKey: `advisor-assignment:${assignmentEventId}`,
+        session,
+      });
     });
 
     await updatedStudent.populate({

@@ -24,6 +24,7 @@ import { req92LocalConfig, activateReq92Local, req92Disabled } from './services/
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
+import { Notification } from './models/Notification.js';
 import { createAuthenticatedCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { createCourseOfferingsService } from './services/courseOfferingsService.js';
 import pendingWorkRoutes from "./routes/pendingWorkRoutes.js";
@@ -211,6 +212,8 @@ export async function startServer({ paymentProvider } = {}) {
     if (req91Config) req91Runtime = await activateReq91Payments(req91Config, { provider: paymentProvider });
 
     await CourseOffering.init();
+    await Notification.init();
+    await Notification.createIndexes();
 
     app.listen(port, req92Config || req91Config ? '127.0.0.1' : process.env.HOST, () => {
       console.log(

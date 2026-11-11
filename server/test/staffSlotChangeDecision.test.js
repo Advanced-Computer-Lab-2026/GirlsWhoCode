@@ -1,3 +1,4 @@
+import { Notification } from '../src/models/Notification.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { once } from 'node:events';
@@ -77,6 +78,7 @@ function fixture() {
     students: [{
       _id: studentId,
       studentType: 'ADVISING',
+      userId: 'student-user',
       assignedAdvisorId: staffId,
       updatedAt: new Date(version),
     }],
@@ -141,6 +143,7 @@ function harness(t, initial = fixture()) {
   let state = structuredClone(initial);
 
   const session = {};
+  t.mock.method(Notification, 'findOneAndUpdate', async (_filter, update, options) => { assert.equal(options.session, session); return update.$setOnInsert; });
   const writes = [];
   const failures = {};
   let tail = Promise.resolve();
@@ -163,6 +166,7 @@ function harness(t, initial = fixture()) {
 
   function query(value) {
     return {
+      select() { return this; },
       session(actual) {
         assert.equal(actual, session);
         return this;

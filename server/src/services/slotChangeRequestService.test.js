@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Student } from '../models/Student.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { CourseOffering } from '../models/CourseOffering.js';
 import { Schedule } from '../models/Schedule.js';
@@ -15,6 +16,7 @@ const input = {
 
 test('Req 40 checks the owned review-ready schedule and derives the component from the assigned slot', async (t) => {
   const session = {};
+  t.mock.method(Student, 'findOne', () => ({ select() { return this; }, session() { return this; }, lean: async () => ({ assignedAdvisorId: null }) }));
   const query = (value) => ({
     select() { return this; },
     session(actual) {
@@ -53,6 +55,8 @@ test('Req 40 checks the owned review-ready schedule and derives the component fr
 });
 
 test('Req 42 only withdraws a pending request owned by the signed-in student', async (t) => {
+  t.mock.method(Schedule.db, 'transaction', async callback => callback({}));
+  t.mock.method(Student, 'findOne', () => ({ select() { return this; }, session() { return this; }, lean: async () => ({ assignedAdvisorId: null }) }));
   let modifiedCount = 1;
   let owned = true;
   t.mock.method(SlotChangeRequest, 'updateOne', async (filter, { $set }) => {
@@ -61,7 +65,7 @@ test('Req 42 only withdraws a pending request owned by the signed-in student', a
     assert.ok($set.withdrawnAt instanceof Date);
     return { modifiedCount };
   });
-  t.mock.method(SlotChangeRequest, 'exists', async () => owned);
+  t.mock.method(SlotChangeRequest, 'exists', () => ({ session: async () => owned }));
   assert.equal((await withdrawSlotChangeRequest('student', 'request')).status, 'WITHDRAWN');
   modifiedCount = 0;
   await assert.rejects(withdrawSlotChangeRequest('student', 'request'), { status: 409 });

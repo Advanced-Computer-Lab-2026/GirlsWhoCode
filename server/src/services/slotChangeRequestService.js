@@ -1,3 +1,4 @@
+import { notifyAssignedAdvisor } from './workflowNotificationService.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { CourseOffering } from '../models/CourseOffering.js';
 import { Schedule } from '../models/Schedule.js';
@@ -47,6 +48,7 @@ export async function submitSlotChangeRequest(studentId, input) {
       preferenceNote: preferenceNote || null,
     }], { session });
 
+    await notifyAssignedAdvisor({ studentId, requestId: request._id, action: 'SUBMITTED', session });
     return { id: String(request._id), status: request.status };
   });
 }
@@ -92,16 +94,20 @@ export async function listSlotChangeRequests(studentId, termId) {
 }
 
 export async function withdrawSlotChangeRequest(studentId, requestId) {
-  const ownedRequest = { _id: requestId, studentId };
-  const result = await SlotChangeRequest.updateOne(
-    { ...ownedRequest, status: 'PENDING' },
-    { $set: { status: 'WITHDRAWN', withdrawnAt: new Date() } },
-  );
-  if (!result.modifiedCount) {
-    if (!await SlotChangeRequest.exists(ownedRequest)) {
-      fail(404, 'REQUEST_NOT_FOUND', 'No slot-change request was found.');
+  return Schedule.db.transaction(async (session) => {
+    const ownedRequest = { _id: requestId, studentId };
+    const result = await SlotChangeRequest.updateOne(
+      { ...ownedRequest, status: 'PENDING' },
+      { $set: { status: 'WITHDRAWN', withdrawnAt: new Date() } },
+      { session, runValidators: true },
+    );
+    if (!result.modifiedCount) {
+      if (!await SlotChangeRequest.exists(ownedRequest).session(session)) {
+        fail(404, 'REQUEST_NOT_FOUND', 'No slot-change request was found.');
+      }
+      fail(409, 'REQUEST_NOT_PENDING', 'Only pending slot-change requests can be withdrawn.');
     }
-    fail(409, 'REQUEST_NOT_PENDING', 'Only pending slot-change requests can be withdrawn.');
-  }
-  return { id: requestId, status: 'WITHDRAWN' };
+    await notifyAssignedAdvisor({ studentId, requestId, action: 'WITHDRAWN', session });
+    return { id: requestId, status: 'WITHDRAWN' };
+  });
 }

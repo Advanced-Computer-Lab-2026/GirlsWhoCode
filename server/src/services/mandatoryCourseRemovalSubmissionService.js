@@ -1,3 +1,4 @@
+import { notifyCoordinatorAction } from './workflowNotificationService.js';
 import mongoose from "mongoose";
 
 import { Student } from "../models/Student.js";
@@ -105,22 +106,27 @@ export async function submitMandatoryRemoval({
   }
 
   try {
-    const request = await MandatoryCourseRemovalRequest.create({
-      studentId,
-      academicTermId: termId,
-      courseId,
-      requestedByUserId: userId,
-      reasonCode,
-      reason: reason.trim(),
-      status: "PENDING",
-    });
+    return await mongoose.connection.transaction(async (session) => {
+      const [request] = await MandatoryCourseRemovalRequest.create([{
+        studentId,
+        academicTermId: termId,
+        courseId,
+        requestedByUserId: userId,
+        reasonCode,
+        reason: reason.trim(),
+        status: "PENDING",
+      }], { session });
+      await notifyCoordinatorAction({ type: 'MANDATORY_COURSE_REMOVAL_SUBMITTED',
+        message: 'A mandatory-course removal request requires your review.', entityType: 'MandatoryCourseRemovalRequest',
+        entityId: request._id, eventKey: `mandatory-removal:${request._id}:submitted`, session });
 
-    return {
-      id: String(request._id),
-      status: request.status,
-      reasonCode: request.reasonCode,
-      submittedAt: request.submittedAt,
-    };
+      return {
+        id: String(request._id),
+        status: request.status,
+        reasonCode: request.reasonCode,
+        submittedAt: request.submittedAt,
+      };
+    });
   } catch (error) {
     if (error.code === 11000) {
       fail(

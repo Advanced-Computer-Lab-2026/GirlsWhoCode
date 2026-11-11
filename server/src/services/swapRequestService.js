@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createStudentInAppNotification } from "./studentFeatureService.js";
 
 import { AcademicTerm } from "../models/AcademicTerm.js";
 import { CourseOffering } from "../models/CourseOffering.js";
@@ -21,11 +22,12 @@ function swapError(status, code, message) {
   return error;
 }
 
-async function requireNormalStudent(studentId) {
+async function requireNormalStudent(studentId, session = null) {
   const student = await Student.findById(studentId)
     .select(
       "_id userId studentType studentNumber major currentSemester",
     )
+    .session(session)
     .lean();
 
   if (!student) {
@@ -47,11 +49,12 @@ async function requireNormalStudent(studentId) {
   return student;
 }
 
-async function requireSwapTerm(termId) {
+async function requireSwapTerm(termId, session = null) {
   const term = await AcademicTerm.findById(termId)
     .select(
       "_id academicYear season wholeScheduleSwapDeadline",
     )
+    .session(session)
     .lean();
 
   if (!term) {
@@ -329,6 +332,7 @@ async function validateDesiredTemplates({
 async function getProcessedScheduleView(
   studentId,
   termId,
+  session = null,
 ) {
   const schedule = await Schedule.findOne({
     studentId,
@@ -346,6 +350,7 @@ async function getProcessedScheduleView(
           "_id courseCode name creditHours",
       },
     })
+    .session(session)
     .lean();
 
   if (!schedule || !schedule.standardTemplateId) {
@@ -543,26 +548,55 @@ export async function submitSwapRequest({
     });
 
   let request;
-
+  const session = await mongoose.startSession();
   try {
-    request = await SwapRequest.create({
-      requesterStudentId: student._id,
-      academicTermId: term._id,
-      sourceTemplateId: sourceTemplate._id,
-      desiredTemplateIds: uniqueDesiredIds,
-      status: "OPEN",
-      submittedAt: new Date(),
+    await session.withTransaction(async () => {
+      const currentTerm = await requireSwapTerm(term._id, session);
+      if (!currentTerm.wholeScheduleSwapDeadline || !isWholeScheduleSwapDeadlineOpen(new Date(), currentTerm.wholeScheduleSwapDeadline)) {
+        throw swapError(409, "SWAP_DEADLINE_PASSED", "The whole-schedule swap deadline has passed.");
+      }
+      [request] = await SwapRequest.create([{
+        requesterStudentId: student._id,
+        academicTermId: term._id,
+        sourceTemplateId: sourceTemplate._id,
+        desiredTemplateIds: uniqueDesiredIds,
+        status: "OPEN",
+        submittedAt: new Date(),
+      }], { session });
+      const schedules = await Schedule.find({
+        academicTermId: term._id, scheduleType: "STANDARD", state: "PROCESSED",
+        standardTemplateId: { $in: uniqueDesiredIds }, studentId: { $ne: student._id },
+      }).select("studentId").session(session).lean();
+      const candidates = await Student.find({
+        _id: { $in: schedules.map((schedule) => schedule.studentId) }, studentType: "NORMAL",
+      }).select("_id userId").session(session).lean();
+      for (const candidate of candidates) {
+        // Reuse Req 36's exact eligibility rules within the request transaction.
+        let eligible;
+        try {
+          eligible = await listEligibleSwapRequests({
+            actor: "normal_student", currentStudentId: candidate._id, termId: term._id, session,
+          });
+        } catch (error) {
+          if (["PROCESSED_STANDARD_SCHEDULE_REQUIRED", "SCHEDULE_DATA_INCONSISTENT"].includes(error.code)) continue;
+          throw error;
+        }
+        if (!eligible.requests.some((item) => item.id === String(request._id))) continue;
+        await createStudentInAppNotification({
+          recipientUserId: candidate.userId, type: "GROUP_SWAP_OPEN",
+          message: "A whole-schedule group swap is available for your schedule.",
+          relatedEntityType: "SwapRequest", relatedEntityId: request._id,
+          dedupeKey: `swap:${request._id}:open`, session,
+        });
+      }
     });
   } catch (error) {
-    if (error?.code === 11000) {
-      throw swapError(
-        409,
-        "OPEN_SWAP_REQUEST_EXISTS",
-        "You already have an open whole-schedule swap request.",
-      );
+    if (error?.code === 11000 && error?.keyPattern?.requesterStudentId) {
+      throw swapError(409, "OPEN_SWAP_REQUEST_EXISTS", "You already have an open whole-schedule swap request.");
     }
-
     throw error;
+  } finally {
+    await session.endSession();
   }
 
   return {
@@ -616,6 +650,7 @@ export async function listEligibleSwapRequests({
   actor,
   currentStudentId,
   termId,
+  session = null,
 }) {
   if (actor !== "normal_student") {
     throw swapError(
@@ -636,9 +671,10 @@ export async function listEligibleSwapRequests({
   const viewer =
     await requireNormalStudent(
       currentStudentId,
+      session,
     );
 
-  const term = await requireSwapTerm(termId);
+  const term = await requireSwapTerm(termId, session);
 
   /*
    * Once the deadline passes, OPEN requests for
@@ -651,6 +687,10 @@ export async function listEligibleSwapRequests({
       term.wholeScheduleSwapDeadline,
     )
   ) {
+    // Notification eligibility checks must not expire requests outside their transaction.
+    if (session) {
+      throw swapError(409, "SWAP_DEADLINE_PASSED", "The whole-schedule swap deadline has passed.");
+    }
     await SwapRequest.updateMany(
       {
         academicTermId: term._id,
@@ -673,6 +713,7 @@ export async function listEligibleSwapRequests({
     await getProcessedScheduleView(
       viewer._id,
       term._id,
+      session,
     );
 
   if (!viewerSchedule) {
@@ -696,6 +737,7 @@ export async function listEligibleSwapRequests({
       .select(
         "_id major semester studyGroupNumber",
       )
+      .session(session)
       .lean();
 
   if (!viewerTemplate) {
@@ -722,6 +764,7 @@ export async function listEligibleSwapRequests({
         submittedAt: 1,
         _id: 1,
       })
+      .session(session)
       .lean();
 
   const eligibleRequests = [];
@@ -731,6 +774,7 @@ export async function listEligibleSwapRequests({
       await getProcessedScheduleView(
         request.requesterStudentId,
         term._id,
+        session,
       );
 
     if (!requesterSchedule) {
@@ -765,6 +809,7 @@ export async function listEligibleSwapRequests({
         .select(
           "_id major semester studyGroupNumber",
         )
+        .session(session)
         .lean();
 
     if (!sourceTemplate) {
@@ -1114,7 +1159,7 @@ export async function completeSwapRequest({
         },
         studentType: "NORMAL",
       })
-        .select("_id studentType")
+        .select("_id userId studentType")
         .session(session)
         .lean();
 
@@ -1439,6 +1484,15 @@ export async function completeSwapRequest({
           "SWAP_REQUEST_NOT_OPEN",
           "This whole-schedule swap request was already completed or is no longer open.",
         );
+      }
+
+      for (const student of students) {
+        await createStudentInAppNotification({
+          recipientUserId: student.userId, type: "GROUP_SWAP_COMPLETED",
+          message: "Your whole-schedule group swap has been completed.",
+          relatedEntityType: "SwapRequest", relatedEntityId: request._id,
+          dedupeKey: `swap:${request._id}:completed`, session,
+        });
       }
 
       result = {

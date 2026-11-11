@@ -1,3 +1,4 @@
+import { notifyStudentEvent } from './workflowNotificationService.js';
 import mongoose from 'mongoose';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { ExtraHoursFinancialRecord } from '../models/ExtraHoursFinancialRecord.js';
@@ -14,7 +15,7 @@ function piasters(value) {
   }
   return amount;
 }
-export function deferralStore(session, { requests = ExtraHoursRequest, records = ExtraHoursFinancialRecord } = {}) {
+export function deferralStore(session, { notifyStudent = notifyStudentEvent, requests = ExtraHoursRequest, records = ExtraHoursFinancialRecord } = {}) {
   return {
     session,
     request: (id, owner) => requests.findOne({ _id: id, studentId: owner }).session(session).lean(),
@@ -33,7 +34,12 @@ export function deferralStore(session, { requests = ExtraHoursRequest, records =
       }, { session, runValidators: true });
       return result.modifiedCount === 1;
     },
-    async record(record) { await records.create([record], { session }); },
+    async record(record) {
+      await records.create([record], { session });
+      await notifyStudent({ studentId: record.studentId, type: 'EXTRA_HOURS_CHARGE_DEFERRED',
+        message: 'Your extra-hours charge was added to your next university installment.', entityType: 'ExtraHoursRequest',
+        entityId: record.extraHoursRequestId, eventKey: `extra-hours:${record.extraHoursRequestId}:deferred`, session });
+    },
   };
 }
 async function transaction(work) {

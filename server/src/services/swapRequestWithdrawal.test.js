@@ -9,7 +9,7 @@ test('Req 39 only updates the requester’s still-open, unexpired swap', async (
   let request = { status: 'OPEN', academicTermId: 'term' };
   let deadline = new Date('2099-12-31');
   let modifiedCount = 1;
-  const query = (value) => ({ select() { return this; }, lean: async () => value });
+  const query = (value) => ({ select() { return this; }, session() { return this; }, lean: async () => value });
   t.mock.method(Student, 'findById', () => query({ _id: 'student', studentType: 'NORMAL' }));
   t.mock.method(SwapRequest, 'findOne', (filter) => {
     assert.deepEqual(filter, { _id: 'request', requesterStudentId: 'student' });

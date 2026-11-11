@@ -6,6 +6,7 @@ import { Student } from "../models/Student.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Course } from "../models/Course.js";
 import { StandardScheduleTemplate } from "../models/StandardScheduleTemplate.js";
+import { createStudentInAppNotification } from "./studentFeatureService.js";
 import {
   clockTimeToMinutes,
   isScheduleVisibleToStudent,
@@ -705,6 +706,20 @@ export async function assignStandardSchedule({
           new Date();
 
         await student.save({
+          session,
+        });
+
+        // Persist the notification with the assignment so neither can commit alone.
+        // Recipient and eligibility come from the validated student, never request input.
+        // Replaying this version deduplicates; a new assignment operation increments
+        // the version and is a distinct event, including a repeated HTTP request.
+        await createStudentInAppNotification({
+          recipientUserId: student.userId,
+          type: "SCHEDULE_PROCESSED",
+          message: `Your standard schedule for study group ${template.studyGroupNumber} has been processed and is ready to view.`,
+          relatedEntityType: "Schedule",
+          relatedEntityId: schedule._id,
+          dedupeKey: `schedule:${schedule._id}:processed:${schedule.version}`,
           session,
         });
 

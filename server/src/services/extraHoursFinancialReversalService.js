@@ -1,3 +1,4 @@
+import { notifyStudentEvent } from './workflowNotificationService.js';
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 
@@ -749,6 +750,11 @@ export async function reverseExtraHoursFinancialRecord({
             });
         }
 
+        await notifyStudentEvent({ studentId: request.studentId,
+          type: result.action === 'REFUND' ? 'EXTRA_HOURS_REFUNDED' : 'EXTRA_HOURS_DEFERRED_CHARGE_CANCELLED',
+          message: result.action === 'REFUND' ? 'Your extra-hours payment was refunded to your wallet.' : 'Your unpaid extra-hours deferred charge was cancelled.',
+          entityType: 'ExtraHoursFinancialRecord', entityId: result.reversalRecord._id,
+          eventKey: `extra-hours-reversal:${originalRecord._id}`, session });
         return {
           action: result.action,
 

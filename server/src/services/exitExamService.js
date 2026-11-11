@@ -1,3 +1,4 @@
+import { notifyCoordinatorAction, notifyStudentEvent } from './workflowNotificationService.js';
 import mongoose from 'mongoose';
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
 import { Student } from '../models/Student.js';
@@ -17,105 +18,111 @@ export async function createExitExamRequest({
     courseId,
     reason,
 }) {
-    if (!reason || !reason.trim()) {
-        const error = new Error('A reason explaining why this failed course cannot be placed in upcoming terms is required.');
-        error.status = 400;
-        error.code = 'REASON_REQUIRED';
-        throw error;
-    }
+    return mongoose.connection.transaction(async (session) => {
+        if (!reason || !reason.trim()) {
+            const error = new Error('A reason explaining why this failed course cannot be placed in upcoming terms is required.');
+            error.status = 400;
+            error.code = 'REASON_REQUIRED';
+            throw error;
+        }
 
-    const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
-        .populate('courseRecords.courseId', 'courseCode name creditHours')
-        .lean();
+        const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
+            .populate('courseRecords.courseId', 'courseCode name creditHours')
+            .session(session).lean();
 
-    if (!student) {
-        const error = new Error('Advising student not found.');
-        error.status = 404;
-        error.code = 'STUDENT_NOT_FOUND';
-        throw error;
-    }
+        if (!student) {
+            const error = new Error('Advising student not found.');
+            error.status = 404;
+            error.code = 'STUDENT_NOT_FOUND';
+            throw error;
+        }
 
-    const course = await Course.findById(courseId).lean();
-    if (!course) {
-        const error = new Error('Course not found.');
-        error.status = 404;
-        error.code = 'COURSE_NOT_FOUND';
-        throw error;
-    }
+        const course = await Course.findById(courseId).session(session).lean();
+        if (!course) {
+            const error = new Error('Course not found.');
+            error.status = 404;
+            error.code = 'COURSE_NOT_FOUND';
+            throw error;
+        }
 
-    // Check failed records for this course
-    const courseIdStr = String(course._id);
-    const courseCodeStr = course.courseCode;
+        // Check failed records for this course
+        const courseIdStr = String(course._id);
+        const courseCodeStr = course.courseCode;
 
-    const failedRecords = (student.courseRecords || []).filter((r) => {
-        const recCourseId = String(r.courseId?._id || r.courseId);
-        const recCode = r.courseId?.courseCode;
-        const isThisCourse = recCourseId === courseIdStr || recCode === courseCodeStr;
-        const isFailed =
-            r.status?.toLowerCase() === 'failed' ||
-            r.grade === 'F' ||
-            r.grade === 'FAIL';
-        return isThisCourse && isFailed;
+        const failedRecords = (student.courseRecords || []).filter((r) => {
+            const recCourseId = String(r.courseId?._id || r.courseId);
+            const recCode = r.courseId?.courseCode;
+            const isThisCourse = recCourseId === courseIdStr || recCode === courseCodeStr;
+            const isFailed =
+                r.status?.toLowerCase() === 'failed' ||
+                r.grade === 'F' ||
+                r.grade === 'FAIL';
+            return isThisCourse && isFailed;
+        });
+
+        const isCompleted = (student.courseRecords || []).some((r) => {
+            const recCourseId = String(r.courseId?._id || r.courseId);
+            const recCode = r.courseId?.courseCode;
+            return (recCourseId === courseIdStr || recCode === courseCodeStr) && r.status?.toLowerCase() === 'completed';
+        });
+
+        if (isCompleted) {
+            const error = new Error(`Course ${course.courseCode} has already been completed by this student.`);
+            error.status = 400;
+            error.code = 'COURSE_ALREADY_COMPLETED';
+            throw error;
+        }
+
+        if (failedRecords.length === 0) {
+            const error = new Error(`Student has no record of failing course ${course.courseCode}. Exit exams are reserved for failed courses.`);
+            error.status = 400;
+            error.code = 'COURSE_NOT_FAILED';
+            throw error;
+        }
+
+        // Check if an exit exam request already exists for this student and course
+        const existing = await ExitExamRequest.findOne({
+            studentId: student._id,
+            courseId: course._id,
+            status: { $in: ['PENDING', 'APPROVED'] },
+        }).session(session);
+
+        if (existing) {
+            const msg =
+                existing.status === 'APPROVED'
+                    ? `An approved exit-exam request already exists for ${course.courseCode}.`
+                    : `A pending exit-exam request already exists for ${course.courseCode}.`;
+            const error = new Error(msg);
+            error.status = 409;
+            error.code = 'EXIT_EXAM_ALREADY_EXISTS';
+            throw error;
+        }
+
+        const lock = await Student.updateOne({ _id: student._id }, { $inc: { __v: 1 } }, { session });
+        if (lock.matchedCount !== 1) throw Object.assign(new Error('The student changed.'), { status: 409, code: 'STUDENT_CHANGED' });
+        const [request] = await ExitExamRequest.create([{
+            studentId: student._id,
+            courseId: course._id,
+            requestedByAdvisorId: advisorUserId,
+            reason: reason.trim(),
+            status: 'PENDING',
+            submittedAt: new Date(),
+        }], { session });
+        await notifyCoordinatorAction({ type: 'EXIT_EXAM_SUBMITTED', message: 'An exit-exam request requires your review.',
+          entityType: 'ExitExamRequest', entityId: request._id, eventKey: `exit-exam:${request._id}:submitted`, session });
+
+        const populated = await ExitExamRequest.findById(request._id)
+            .populate('courseId', 'courseCode name creditHours')
+            .populate('requestedByAdvisorId', 'fullName gucEmail')
+            .populate({
+                path: 'studentId',
+                select: 'studentNumber major currentSemester gpa faculty',
+                populate: { path: 'userId', select: 'fullName gucEmail' },
+            })
+            .session(session).lean();
+
+        return populated;
     });
-
-    const isCompleted = (student.courseRecords || []).some((r) => {
-        const recCourseId = String(r.courseId?._id || r.courseId);
-        const recCode = r.courseId?.courseCode;
-        return (recCourseId === courseIdStr || recCode === courseCodeStr) && r.status?.toLowerCase() === 'completed';
-    });
-
-    if (isCompleted) {
-        const error = new Error(`Course ${course.courseCode} has already been completed by this student.`);
-        error.status = 400;
-        error.code = 'COURSE_ALREADY_COMPLETED';
-        throw error;
-    }
-
-    if (failedRecords.length === 0) {
-        const error = new Error(`Student has no record of failing course ${course.courseCode}. Exit exams are reserved for failed courses.`);
-        error.status = 400;
-        error.code = 'COURSE_NOT_FAILED';
-        throw error;
-    }
-
-    // Check if an exit exam request already exists for this student and course
-    const existing = await ExitExamRequest.findOne({
-        studentId: student._id,
-        courseId: course._id,
-        status: { $in: ['PENDING', 'APPROVED'] },
-    });
-
-    if (existing) {
-        const msg =
-            existing.status === 'APPROVED'
-                ? `An approved exit-exam request already exists for ${course.courseCode}.`
-                : `A pending exit-exam request already exists for ${course.courseCode}.`;
-        const error = new Error(msg);
-        error.status = 409;
-        error.code = 'EXIT_EXAM_ALREADY_EXISTS';
-        throw error;
-    }
-
-    const request = await ExitExamRequest.create({
-        studentId: student._id,
-        courseId: course._id,
-        requestedByAdvisorId: advisorUserId,
-        reason: reason.trim(),
-        status: 'PENDING',
-        submittedAt: new Date(),
-    });
-
-    const populated = await ExitExamRequest.findById(request._id)
-        .populate('courseId', 'courseCode name creditHours')
-        .populate('requestedByAdvisorId', 'fullName gucEmail')
-        .populate({
-            path: 'studentId',
-            select: 'studentNumber major currentSemester gpa faculty',
-            populate: { path: 'userId', select: 'fullName gucEmail' },
-        })
-        .lean();
-
-    return populated;
 }
 
 /**
@@ -216,46 +223,57 @@ export async function reviewExitExamRequest({
     decision,
     responseNote,
 }) {
-    const dec = decision?.toUpperCase();
-    if (!['APPROVED', 'REJECTED'].includes(dec)) {
-        const error = new Error("Decision must be either 'APPROVED' or 'REJECTED'.");
-        error.status = 400;
-        error.code = 'INVALID_DECISION';
-        throw error;
-    }
+    return mongoose.connection.transaction(async (session) => {
+        const dec = decision?.toUpperCase();
+        if (!['APPROVED', 'REJECTED'].includes(dec)) {
+            const error = new Error("Decision must be either 'APPROVED' or 'REJECTED'.");
+            error.status = 400;
+            error.code = 'INVALID_DECISION';
+            throw error;
+        }
 
-    if (!responseNote || !responseNote.trim()) {
-        const error = new Error('A response note is required when approving or rejecting an exit-exam request.');
-        error.status = 400;
-        error.code = 'RESPONSE_NOTE_REQUIRED';
-        throw error;
-    }
+        if (!responseNote || !responseNote.trim()) {
+            const error = new Error('A response note is required when approving or rejecting an exit-exam request.');
+            error.status = 400;
+            error.code = 'RESPONSE_NOTE_REQUIRED';
+            throw error;
+        }
 
-    const request = await ExitExamRequest.findById(requestId);
-    if (!request) {
-        const error = new Error('Exit-exam request not found.');
-        error.status = 404;
-        error.code = 'NOT_FOUND';
-        throw error;
-    }
+        const request = await ExitExamRequest.findById(requestId).session(session);
+        if (!request) {
+            const error = new Error('Exit-exam request not found.');
+            error.status = 404;
+            error.code = 'NOT_FOUND';
+            throw error;
+        }
 
-    request.status = dec;
-    request.responseNote = responseNote.trim();
-    request.respondedByUserId = coordinatorUserId;
-    request.respondedAt = new Date();
+        if (request.status !== 'PENDING') {
+            throw Object.assign(new Error('This exit-exam request has already been decided.'), { status: 409, code: 'REQUEST_ALREADY_DECIDED' });
+        }
+        request.status = dec;
+        request.responseNote = responseNote.trim();
+        request.respondedByUserId = coordinatorUserId;
+        request.respondedAt = new Date();
 
-    await request.save();
+        const saved = await ExitExamRequest.updateOne({ _id: request._id, status: 'PENDING' }, { $set: {
+          status: dec, responseNote: request.responseNote, respondedByUserId: coordinatorUserId, respondedAt: request.respondedAt,
+        } }, { session, runValidators: true });
+        if (saved.modifiedCount !== 1) throw Object.assign(new Error('The request changed.'), { status: 409, code: 'REQUEST_ALREADY_DECIDED' });
+        await notifyStudentEvent({ studentId: request.studentId, type: 'EXIT_EXAM_DECIDED',
+          message: `Your exit-exam request has been ${dec.toLowerCase()}.`, entityType: 'ExitExamRequest',
+          entityId: request._id, eventKey: `exit-exam:${request._id}:decided`, session });
 
-    const populated = await ExitExamRequest.findById(request._id)
-        .populate('courseId', 'courseCode name creditHours')
-        .populate('requestedByAdvisorId', 'fullName gucEmail')
-        .populate('respondedByUserId', 'fullName gucEmail')
-        .populate({
-            path: 'studentId',
-            select: 'studentNumber major currentSemester gpa faculty',
-            populate: { path: 'userId', select: 'fullName gucEmail' },
-        })
-        .lean();
+        const populated = await ExitExamRequest.findById(request._id)
+            .populate('courseId', 'courseCode name creditHours')
+            .populate('requestedByAdvisorId', 'fullName gucEmail')
+            .populate('respondedByUserId', 'fullName gucEmail')
+            .populate({
+                path: 'studentId',
+                select: 'studentNumber major currentSemester gpa faculty',
+                populate: { path: 'userId', select: 'fullName gucEmail' },
+            })
+            .session(session).lean();
 
-    return populated;
+        return populated;
+    });
 }

@@ -89,6 +89,7 @@ export function StaffStudentSchedulingPage() {
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('schedule');
     const [assignmentNotice, setAssignmentNotice] = useState(null);
+    const [readyNotice, setReadyNotice] = useState(null);
     const [slotRemovalNotice, setSlotRemovalNotice] = useState(null);
     const [courseAddNotice, setCourseAddNotice] = useState(null);
     const [courseRemoveNotice, setCourseRemoveNotice] = useState(null);
@@ -255,6 +256,19 @@ export function StaffStudentSchedulingPage() {
                 />
             )}
 
+            {/* Req 80: keep the success feedback outside the DRAFT-only panel,
+                which unmounts after the schedule transitions to READY. */}
+            {readyNotice?.key === `${studentId}:${selectedTermId}` && (
+                <div className="flex items-start gap-2">
+                    <div className="flex-1">
+                        <OfferingFeedback kind="success">
+                            Advising schedule marked ready for student review successfully. The student can now view the schedule.
+                        </OfferingFeedback>
+                    </div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setReadyNotice(null)}>Dismiss</Button>
+                </div>
+            )}
+
             {/* Navigation Tabs */}
             {assignmentNotice === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">Slots assigned successfully. The weekly schedule has been refreshed.</OfferingFeedback>}
             {slotRemovalNotice?.key === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">{slotRemovalNotice.message}</OfferingFeedback>}
@@ -408,6 +422,10 @@ export function StaffStudentSchedulingPage() {
                                     studentId={studentId}
                                     termId={selectedTermId}
                                     schedule={visibleSchedule.data}
+                                    onReady={() => {
+                                        setReadyNotice({ key: `${studentId}:${selectedTermId}` });
+                                        setRetry(value => value + 1);
+                                    }}
                                 />
                             )}
                             <EditableScheduleCalendar

@@ -64,6 +64,7 @@ import { removeDraftSlotGroupSchema } from '../validation/advisingSlotRemovalSch
 import { removeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotRemovalController.js';
 
 import { validateAdvisingDraftController } from '../controllers/advisingDraftValidationController.js';
+import { markAdvisingScheduleReadyController } from '../controllers/advisingReadyForReviewController.js';
 
 const mandatoryRemovalSchema = z.object({
   params: z.object({
@@ -88,6 +89,11 @@ const mandatoryRemovalSchema = z.object({
 }).strict();
 
 const router = Router();
+
+// Requirement 80: validate and mark an advising draft ready for student review.
+router.patch('/:studentId/advising-drafts/ready-for-review', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(createAdvisingDraftSchema), markAdvisingScheduleReadyController);
 
 // Requirement 79: read-only validation; GET intentionally does not mutate the draft.
 router.get('/:studentId/advising-draft-validation', requireFeatureUser,

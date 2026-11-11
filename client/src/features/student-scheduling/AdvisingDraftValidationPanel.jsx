@@ -2,10 +2,20 @@ import { useState } from 'react';
 import { AlertCircle, CheckCircle2, ClipboardCheck, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { validateDraftSchedule } from '@/api/sprint2Scheduling';
+import { validateDraftSchedule, markAdvisingDraftReady } from '@/api/sprint2Scheduling';
 
-export function AdvisingDraftValidationPanel({ studentId, termId}) {
+export function AdvisingDraftValidationPanel({ studentId, termId, onReady }) {
   const [state, setState] = useState({ loading: false, result: null, error: '' });
+  async function markReady() {
+    if (state.loading || !state.result?.valid) return;
+    setState(current => ({ ...current, loading: true, error: '' }));
+    try {
+      await markAdvisingDraftReady(studentId, termId);
+      onReady?.();
+    } catch (error) {
+      setState(current => ({ ...current, loading: false, result: null, error: error?.message ?? 'Unable to mark the schedule ready. Please validate again.' }));
+    }
+  }
   async function validate() {
     if (state.loading) return;
     setState({ loading: true, result: null, error: '' });
@@ -27,6 +37,9 @@ export function AdvisingDraftValidationPanel({ studentId, termId}) {
           <RefreshCw className={`mr-2 size-4 ${state.loading ? 'animate-spin' : ''}`} />{state.loading ? 'Validating…' : 'Validate Draft'}
         </Button>
       </div>
+      {state.result?.valid && !state.loading && (
+        <Button type="button" onClick={markReady}>Mark Ready for Student Review</Button>
+      )}
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       {state.result && (state.result.valid ? (
         <p role="status" className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />No validation issues found.</p>

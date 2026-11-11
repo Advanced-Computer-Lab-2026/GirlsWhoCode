@@ -7,7 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { displayAdvisor, displayBlockingStep, displayStatus, displayValue, displayUpdatedAt } from './presentation.js';
 import { AdvisingDetailsSkeleton } from './DirectorySkeletons.jsx';
 import { useAuth } from '../../context/useAuth';
-
+import { useEffect, useState } from 'react';
+import { getAdvisingCreditHours } from '../../api/studentFeatures.js';
+import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
 export function AdvisingStudentSummary({
     student,
     onBack,
@@ -16,6 +18,65 @@ export function AdvisingStudentSummary({
     onRetry,
 }) {
     const user = useAuth()?.user;
+
+    const { terms } = useAcademicTerms();
+
+const [creditHoursSummary, setCreditHoursSummary] = useState(null);
+const [creditHoursLoading, setCreditHoursLoading] = useState(true);
+
+useEffect(() => {
+  if (!student?.id || !terms.length) {
+    setCreditHoursSummary(null);
+    setCreditHoursLoading(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  async function loadCreditHours() {
+    setCreditHoursLoading(true);
+    setCreditHoursSummary(null);
+
+    try {
+      const results = await Promise.allSettled(
+        terms.map((term) =>
+          getAdvisingCreditHours(student.id, term._id, {
+            signal: controller.signal,
+          })
+        )
+      );
+
+      if (controller.signal.aborted) return;
+
+      const draftSummaries = results
+        .filter(
+          (result) =>
+            result.status === 'fulfilled' &&
+            result.value?.scheduleState === 'DRAFT'
+        )
+        .map((result) => result.value);
+
+      // Do not guess which term to display if multiple drafts exist.
+      setCreditHoursSummary(
+        draftSummaries.length === 1 ? draftSummaries[0] : null
+      );
+    } finally {
+      if (!controller.signal.aborted) {
+        setCreditHoursLoading(false);
+      }
+    }
+  }
+
+  loadCreditHours().catch(() => {
+    if (!controller.signal.aborted) {
+      setCreditHoursSummary(null);
+      setCreditHoursLoading(false);
+    }
+  });
+
+  return () => controller.abort();
+}, [student?.id, terms]);
+
     return (
         <section className="space-y-6" aria-label="Advising-student details">
             <div>
@@ -108,15 +169,18 @@ export function AdvisingStudentSummary({
                             <dl className="grid grid-cols-2 gap-4 text-sm">
 
                                 
+
 <div>
   <dt className="text-xs text-muted-foreground">
-    Credit-hour allowance
+    Available credit hours
   </dt>
 
   <dd className="font-semibold text-foreground">
-    {student.creditHourAllowance
-      ? `${student.creditHourAllowance.allowedHours} hours`
-      : 'Unavailable'}
+    {creditHoursLoading
+      ? 'Loading...'
+      : creditHoursSummary
+        ? `${creditHoursSummary.remainingHours} hours`
+        : 'Unavailable'}
   </dd>
 
   {student.creditHourAllowance?.probation && (

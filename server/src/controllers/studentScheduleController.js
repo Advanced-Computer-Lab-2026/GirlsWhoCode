@@ -49,11 +49,12 @@ export async function getRegisteredCoursesController(
 
 export async function getMandatoryCourseCandidatesController(req, res, next) {
   try {
-    const data = await readMandatoryCourseCandidates({
-      actor: req.user.actor,
-      studentId: req.validated.params.studentId,
-      termId: req.validated.query.termId,
-    });
+   const data = await readMandatoryCourseCandidates({
+  actor: req.user.actor,
+  userId: req.user.id,
+  studentId: req.validated.params.studentId,
+  termId: req.validated.query.termId,
+});
 
     return res.status(200).json({
       data,

@@ -1,4 +1,5 @@
 // Test-only entry point injecting a fictional provider into the NORMAL app.
+import { createExtraHoursHostedPaymentService } from '../../src/services/extraHoursHostedPaymentService.js';
 import { req91LocalConfig } from '../../src/services/req91PaymentRuntime.js';
 import { requireFeatureUser, requireFeatureActors } from '../../src/middleware/requireFeatureUser.js';
 import { requireCsrfToken } from '../../src/middleware/csrfProtection.js';
@@ -51,9 +52,9 @@ app.post('/test-provider/complete/:id', ...auth, requireCsrfToken, async (req, r
   completing.add(req.params.id);
   try {
   const callback = fixture.callback(attempt, outcome, prior ? { id: prior.id } : {});
-  const result = await fetch(`${origin}/api/extra-hours-payments/paymob/webhook?hmac=${callback.hmac}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(callback.body) });
-  res.sendStatus(result.status);
+  // Historical Paymob fixture is reachable only through this authenticated test route.
+  try { await createExtraHoursHostedPaymentService({ provider: fixture.provider }).webhook(callback); res.sendStatus(200); }
+  catch (error) { res.sendStatus(error.status || 503); }
   } finally { completing.delete(req.params.id); }
 });
 await startServer({ paymentProvider: fixture.provider });

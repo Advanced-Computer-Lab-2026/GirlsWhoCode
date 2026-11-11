@@ -177,7 +177,6 @@ export async function runReq92DemoBrowser({ fixture, requestId, mode = 'req92-de
       assert.ok((await evaluate('document.body.innerText')).includes(expectedAmount));
       if (payNow === 'gateway') {
         await evaluate(`document.querySelector('input[value="PAYMENT_GATEWAY"]').click()`);
-        await evaluate(`(()=>{const input=document.querySelector('input[type=tel]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'+201000000000');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
         await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent==='Start secure sandbox payment').click()`);
         await wait('document.body.innerText.includes("Gateway status: PENDING")');
         await evaluate(`(()=>{const link=Array.from(document.querySelectorAll('a')).find(link=>link.textContent==='Continue secure sandbox checkout');link.href+='?returnOrigin='+encodeURIComponent(location.origin);link.click();})()`);

@@ -47,7 +47,7 @@ test('initial loading, authoritative amount and wallet balance, and safe unavail
   const app = setup({ data: { ...initial, gatewayConfigured: false, gatewayEnabled: false } });
   assert.match(app.html(), /Loading payment details/); await app.flush();
   assert.match(app.html(), /800/); assert.match(app.html(), /1,000/); assert.match(app.html(), /not configured/);
-  assert.equal(app.button('Pay with Wallet').props.disabled, false); app.choose('PAYMENT_GATEWAY'); app.phone('+201000000000');
+  assert.equal(app.button('Pay with Wallet').props.disabled, false); app.choose('PAYMENT_GATEWAY');
   assert.equal(app.button('Start secure sandbox payment').props.disabled, true); app.unmount();
 });
 test('insufficient funds and server-disabled wallet prevent submissions, including direct handler calls', async () => {
@@ -65,12 +65,12 @@ test('double clicks are suppressed and successful HTTP response alone cannot mar
   app.setData({ ...initial, settlementStatus: 'PAID', paymentVerified: true, payment: { paymentMethod: 'WALLET', transactionReference: 'FICTIONAL-REF', verifiedAt: '2026-11-09T12:00:00Z' } });
   await app.flush(); assert.match(app.html(), /Payment verified/); assert.match(app.html(), /FICTIONAL-REF/); assert.match(app.html(), /View or download payment receipt/); assert.match(app.html(), /\/confirmation/); app.unmount();
 });
-test('gateway creation submits only the phone number; server-owned checkout and status survive refresh', async () => {
-  const app = setup(); await app.flush(); app.choose('PAYMENT_GATEWAY'); app.phone('invalid');
-  assert.equal(app.button('Start secure sandbox payment').props.disabled, true); app.phone('+201000000000');
+test('gateway creation submits no phone or amount; server-owned checkout and status survive refresh', async () => {
+  const app = setup(); await app.flush(); app.choose('PAYMENT_GATEWAY');
+  assert.equal(app.button('Start secure sandbox payment').props.disabled, false);
   await app.button('Start secure sandbox payment').props.onClick();
-  const call = app.calls.find(call => call.kind === 'gateway'); assert.equal(call.args[0], initial.requestId); assert.equal(call.args[1], '+201000000000');
-  app.setData({ ...initial, walletEnabled: false, attempt: { status: 'PENDING', checkoutUrl: 'https://accept.paymob.com/unifiedcheckout/?fictional=true' } });
+  const call = app.calls.find(call => call.kind === 'gateway'); assert.equal(call.args[0], initial.requestId); assert.ok(call.args[1].signal instanceof AbortSignal);
+  app.setData({ ...initial, walletEnabled: false, attempt: { status: 'PENDING', checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_fictional' } });
   await app.flush(); assert.match(app.html(), /Gateway status: PENDING/); assert.match(app.html(), /Continue secure sandbox checkout/);
   assert.doesNotMatch(app.html(), /<input[^>]*type="(?:password|number)"/); app.unmount();
 });

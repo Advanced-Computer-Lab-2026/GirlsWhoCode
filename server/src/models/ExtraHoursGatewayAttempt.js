@@ -9,6 +9,11 @@ const schema = new mongoose.Schema({
   currency: { type: String, enum: ['EGP'], required: true },
   merchantId: { type: String, required: true },
   status: { type: String, enum: ['CREATING', 'PENDING', 'UNKNOWN', 'FAILED', 'CANCELLED', 'EXPIRED', 'SUCCEEDED'], required: true },
+  provider: { type: String, enum: ['PAYMOB', 'STRIPE'] },
+  creationKey: String,
+  // Event IDs are added in the same transaction as settlement or review holds.
+  processedEventIds: [String],
+  // For Stripe, providerOrderId is the Checkout Session; transactionReference is the PaymentIntent.
   providerOrderId: String, providerIntentionId: String,
   checkoutUrl: { type: String, select: false },
   expiresAt: { type: Date, required: true },

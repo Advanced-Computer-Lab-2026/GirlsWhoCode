@@ -1,3 +1,5 @@
+import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
+import { ExtraHoursWithdrawal } from './ExtraHoursWithdrawal.jsx';
 import { StudentExtraHoursDetails } from './StudentExtraHoursDetails.jsx';
 import { PaymentStatus } from './PaymentStatus.jsx';
 import { CoordinatorResponse, DecisionConfirmation } from './DecisionFeedback.jsx';
@@ -62,6 +64,8 @@ export function ExtraHoursDetails({ role }) {
       {role !== 'student' && <EligibilitySnapshot eligibility={request.eligibility} pending={request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted'} />}
       {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={request} />}
       <PaymentStatus request={request} />
+      <ExtraHoursHistory request={request} />
+      {role === 'advisor' && <ExtraHoursWithdrawal key={request.updatedAt} request={request} onSaved={resource.retry} />}
       {role === 'coordinator' && request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted' && request.settlementStatus === 'not_started' && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
     </>}
   </section>;

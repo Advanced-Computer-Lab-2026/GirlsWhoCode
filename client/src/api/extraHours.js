@@ -243,3 +243,7 @@ export async function reverseExtraHoursFinancialRecord(
 
   return payload.data;
 }
+export const getExtraHoursHistory = async (id, { signal } = {}) =>
+  (await http.get(`${base}/${encodeURIComponent(id)}/history`, { signal })).data;
+export const withdrawExtraHours = async (id, input, { signal } = {}) =>
+  (await http.post(`${base}/${encodeURIComponent(id)}/withdraw`, input, { signal })).data;

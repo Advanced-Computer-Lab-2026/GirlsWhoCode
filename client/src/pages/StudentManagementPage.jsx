@@ -10,6 +10,7 @@ import {
 
 import {
   useLocation,
+  useNavigate,
   useSearchParams,
 } from "react-router-dom";
 
@@ -38,7 +39,7 @@ export default function StudentManagementPage() {
 
   const location = useLocation();
   const detailsRequest = useRef(null);
-
+const navigate = useNavigate();
   const [searchParams] =
     useSearchParams();
 
@@ -268,10 +269,30 @@ export default function StudentManagementPage() {
 
       {status === "success" && (
         <section className="guc-directory-results acl-directory-sheet">
-          <StudentDirectoryTable
-            students={students}
-            onViewStudent={handleViewStudent}
-          />
+          
+
+<StudentDirectoryTable
+  students={students}
+  onViewStudent={(studentId) => {
+    const student = students.find(
+      (item) => String(item.id) === String(studentId)
+    );
+
+    if (
+      isAdministratorView &&
+      student?.studentType === "ADVISING"
+    ) {
+      navigate(
+        `/admin/students/${encodeURIComponent(studentId)}`
+      );
+      return;
+    }
+
+    handleViewStudent(studentId);
+  }}
+/>
+
+
 
           <AdvisorDirectoryPagination
             page={meta.page}

@@ -2784,3 +2784,618 @@ html, body, button, input, select, textarea {
   color: #777;
   font-size: 13px;
 }
+
+
+/* ==============================================
+   SHARED TABLE WITHOUT CHECKBOXES
+   Advisor-style table used across all pages
+   ============================================== */
+
+
+/* ============================================
+   SHARED TABLE WITHOUT CHECKBOXES
+   Fix header colors across all pages
+   ============================================ */
+
+.guc-table-without-checkboxes
+  .guc-reference-students-table
+  .guc-student-table thead,
+.guc-table-without-checkboxes
+  .guc-reference-students-table
+  .guc-student-table thead tr {
+  background-color: #dfeef7 !important;
+}
+
+.guc-table-without-checkboxes
+  .guc-reference-students-table
+  .guc-student-table thead th {
+  background-color: #dfeef7 !important;
+  color: #244963 !important;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Preserve the existing Advisor-style rows */
+
+.guc-table-without-checkboxes
+  .guc-student-table tbody td {
+  color: #29445c;
+}
+
+.guc-table-without-checkboxes
+  .guc-student-table tbody tr:hover td {
+  background-color: #f3f8fc;
+}
+
+
+/* Header */
+
+.guc-table-without-checkboxes .guc-student-table thead th {
+  padding: 14px 16px;
+  background: var(--color-table-header);
+  color: var(--color-on-dark);
+  font-size: var(--table-header-font-size);
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* Body */
+
+.guc-table-without-checkboxes .guc-student-table tbody td {
+  padding: 14px 16px;
+  background: var(--color-table-row);
+  color: var(--color-sidebar-main);
+  font-size: var(--table-body-font-size);
+  font-weight: var(--table-font-weight);
+  line-height: 1.5;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-page);
+}
+
+/* Match Advisor table emphasis */
+
+.guc-table-without-checkboxes .guc-student-table tbody td:nth-child(2),
+.guc-table-without-checkboxes .guc-student-table tbody td:nth-child(3) {
+  font-weight: 700;
+}
+
+/* Clickable rows */
+
+.guc-table-without-checkboxes .guc-student-table tbody tr[data-clickable="true"] {
+  cursor: pointer;
+}
+
+.guc-table-without-checkboxes .guc-student-table tbody tr[data-clickable="true"]:hover td {
+  background: #edf5fa;
+  transition: background-color 180ms ease;
+}
+
+.guc-table-without-checkboxes .guc-student-table tbody tr:focus-visible {
+  outline: 2px solid #27648c;
+  outline-offset: -2px;
+}
+
+/* Empty state */
+
+.guc-table-without-checkboxes .guc-student-table-empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--color-students-tab);
+}
+
+/* Responsive table */
+
+@media (max-width: 767px) {
+  .guc-table-without-checkboxes .guc-student-table {
+    min-width: 760px;
+  }
+
+  .guc-table-without-checkboxes .guc-student-table thead th,
+  .guc-table-without-checkboxes .guc-student-table tbody td {
+    padding: 12px;
+    font-size: 12px;
+  }
+}
+
+
+
+/* =====================================================
+   REUSABLE TABLE — ADVISOR DIRECTORY APPEARANCE
+   ===================================================== */
+
+.guc-shared-table {
+  --table-header: #e0eef7;
+  --table-row-blue: #eaf4fa;
+  --table-row-white: #f8fbfd;
+  --table-border: #dbe9f2;
+  --table-text: #42627d;
+  --table-muted: #8196aa;
+  --table-orange: #f47735;
+
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid var(--table-border);
+  border-radius: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Keep existing StudentTable layout flexible */
+
+.guc-shared-table .guc-reference-students-table,
+.guc-shared-table .guc-reference-table-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.guc-shared-table .guc-reference-table-scroll {
+  overflow-x: auto;
+}
+
+/* Automatic sizing for any number of columns */
+
+.guc-shared-table .guc-student-table {
+  width: 100%;
+  min-width: 100%;
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* HEADER */
+
+.guc-shared-table .guc-student-table thead,
+.guc-shared-table .guc-student-table thead tr,
+.guc-shared-table .guc-student-table thead th {
+  background: var(--table-header);
+}
+
+.guc-shared-table .guc-student-table thead th {
+  width: auto;
+  padding: 16px;
+  color: #365772;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-bottom: 1px solid #cbdfea;
+}
+
+/* BODY */
+
+.guc-shared-table .guc-student-table tbody tr {
+  position: relative;
+}
+
+.guc-shared-table .guc-student-table tbody td {
+  width: auto;
+  padding: 16px;
+  color: var(--table-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--table-border);
+  transition: background-color 150ms ease;
+}
+
+/* Light alternating colors like Advisor Directory */
+
+.guc-shared-table .guc-student-table tbody tr:nth-child(odd) td {
+  background: var(--table-row-blue);
+}
+
+.guc-shared-table .guc-student-table tbody tr:nth-child(even) td {
+  background: var(--table-row-white);
+}
+
+/* HOVER — slightly brighter blue */
+
+.guc-shared-table .guc-student-table tbody tr:hover td {
+  background: #e4f1fa;
+}
+
+/* ORANGE LEFT BORDER ON HOVER */
+
+.guc-shared-table .guc-student-table tbody tr td:first-child {
+  position: relative;
+}
+
+.guc-shared-table .guc-student-table tbody tr:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--table-orange);
+}
+
+/* Keyboard focus gets the same orange indicator */
+
+.guc-shared-table .guc-student-table tbody tr:focus-visible td:first-child,
+.guc-shared-table .guc-student-table tbody tr:focus-within td:first-child {
+  box-shadow: inset 3px 0 0 var(--table-orange);
+}
+
+/* TEXT */
+
+.guc-shared-table .guc-student-table tbody strong,
+.guc-shared-table .guc-student-table tbody .guc-reference-student-number {
+  color: #42627d;
+  font-weight: 700;
+}
+
+.guc-shared-table .guc-student-table tbody small {
+  color: var(--table-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.guc-shared-table .guc-directory-student-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.guc-shared-table .guc-directory-student-link {
+  color: #42627d;
+  font-weight: 700;
+}
+
+/* Responsive horizontal scrolling */
+
+@media (max-width: 767px) {
+  .guc-shared-table .guc-student-table {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .guc-shared-table .guc-student-table th,
+  .guc-shared-table .guc-student-table td {
+    padding: 12px;
+    font-size: 12px;
+  }
+}
+
+/* ============================================
+   SHARED TABLE — LIGHTER, COMPACT ROWS
+   ============================================ */
+
+/* Very light blue rows */
+.guc-shared-table .guc-student-table tbody tr:nth-child(odd) > td {
+  background-color: #f8fbfd !important;
+}
+
+/* White alternating rows */
+.guc-shared-table .guc-student-table tbody tr:nth-child(even) > td {
+  background-color: #ffffff !important;
+}
+
+/* Subtle hover background */
+.guc-shared-table .guc-student-table tbody tr:hover > td {
+  background-color: #eef6fb !important;
+}
+
+/* Orange indicator on hover */
+.guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
+  box-shadow: inset 3px 0 0 #f47735;
+}
+
+/* Slimmer table rows */
+.guc-shared-table .guc-student-table tbody td {
+  padding: 11px 14px !important;
+  line-height: 1.4;
+}
+
+/* Compact header */
+.guc-shared-table .guc-student-table thead th {
+  padding: 13px 14px;
+}
+
+/* Softer blue text */
+.guc-shared-table .guc-student-table tbody td {
+  color: #496781;
+}
+
+/* ==========================================
+   SHARED TABLE — PREVENT COLUMN OVERLAPPING
+   ========================================== */
+
+/* Let table content determine column widths */
+.guc-shared-table,
+.guc-reference-students-table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Horizontal scrolling when columns cannot fit */
+.guc-shared-table,
+.guc-reference-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Never force all columns into too little space */
+.guc-shared-table .guc-student-table,
+.guc-reference-students-table .guc-student-table {
+  width: 100%;
+  min-width: max-content;
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Prevent fixed column widths from causing overlap */
+.guc-shared-table .guc-student-table th,
+.guc-shared-table .guc-student-table td,
+.guc-reference-students-table .guc-student-table th,
+.guc-reference-students-table .guc-student-table td {
+  width: auto;
+  max-width: none;
+  box-sizing: border-box;
+  padding-left: 16px;
+  padding-right: 16px;
+  vertical-align: middle;
+}
+
+/* Ensure text can wrap instead of colliding */
+.guc-shared-table .guc-student-table td,
+.guc-reference-students-table .guc-student-table td {
+  overflow-wrap: anywhere;
+}
+
+/* Keep buttons inside their own cells */
+.guc-shared-table .guc-student-table td button,
+.guc-reference-students-table .guc-student-table td button {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+/* Allow action cells enough space for buttons */
+.guc-shared-table .guc-student-table td:last-child,
+.guc-reference-students-table .guc-student-table td:last-child {
+  min-width: 120px;
+  white-space: nowrap;
+}
+
+/* Avoid content pushing outside the table */
+.guc-shared-table .guc-student-table td > *,
+.guc-reference-students-table .guc-student-table td > * {
+  max-width: 100%;
+}
+
+/* =====================================================
+   SHARED TABLE — RESPONSIVE COLUMN SIZING
+   Applies to TableWithoutCheckboxes everywhere
+   ===================================================== */
+
+.guc-shared-table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #dbe9f2;
+  border-radius: 14px;
+}
+
+/* The only horizontal scrolling container */
+
+.guc-shared-table .guc-reference-table-scroll {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.guc-shared-table .guc-reference-students-table {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Let columns grow based on their contents */
+
+.guc-shared-table .guc-student-table {
+  width: 100%;
+  min-width: max-content;
+  table-layout: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Remove forced column widths */
+
+.guc-shared-table .guc-student-table th,
+.guc-shared-table .guc-student-table td {
+  width: auto;
+  min-width: 100px;
+  max-width: none;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Advisor-style header */
+
+.guc-shared-table .guc-student-table thead th {
+  background: #e0eef7;
+  color: #365772;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #cbdfea;
+}
+
+/* Very light alternating rows */
+
+.guc-shared-table .guc-student-table tbody tr:nth-child(odd) > td {
+  background: #f8fbfd;
+}
+
+.guc-shared-table .guc-student-table tbody tr:nth-child(even) > td {
+  background: #ffffff;
+}
+
+/* Compact rows */
+
+.guc-shared-table .guc-student-table tbody td {
+  padding-top: 11px;
+  padding-bottom: 11px;
+  color: #496781;
+  font-size: 13px;
+  line-height: 1.4;
+  border-bottom: 1px solid #e2edf4;
+}
+
+/* Prevent text from colliding with neighboring cells */
+
+.guc-shared-table .guc-student-table td {
+  overflow-wrap: anywhere;
+}
+
+/* Preserve long student names */
+
+.guc-shared-table .guc-directory-student-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.guc-shared-table .guc-directory-student-identity small {
+  font-size: 11px;
+  color: #8296a9;
+}
+
+/* Actions column gets its own guaranteed space */
+
+.guc-shared-table .guc-student-table th.guc-student-table-actions,
+.guc-shared-table .guc-student-table td.guc-student-table-actions {
+  min-width: 130px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* View button */
+
+.guc-shared-table .guc-student-view-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 85px;
+  min-height: 34px;
+  padding: 7px 12px;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+
+/* Orange left border on hover */
+
+.guc-shared-table .guc-student-table tbody tr[data-clickable="true"] {
+  cursor: pointer;
+}
+
+.guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td {
+  background: #eef6fb;
+}
+
+.guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td:first-child {
+  box-shadow: inset 3px 0 0 #f47735;
+}
+
+/* Keyboard focus */
+
+.guc-shared-table .guc-student-table tbody tr:focus-visible {
+  outline: 2px solid #2672a0;
+  outline-offset: -2px;
+}
+
+/* Responsive scrolling */
+
+@media (max-width: 767px) {
+  .guc-shared-table .guc-student-table th,
+  .guc-shared-table .guc-student-table td {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+
+
+/* =========================================
+   ADMIN STUDENT TABLE — HEADER INDENTATION
+   ========================================= */
+
+/* Student ID */
+.student-management-directory
+.guc-student-table thead th:nth-child(1) {
+  text-indent: 0px;
+}
+
+/* Student */
+.student-management-directory
+.guc-student-table thead th:nth-child(2) {
+  text-indent: 33px;
+}
+
+/* Student Type */
+.student-management-directory
+.guc-student-table thead th:nth-child(3) {
+  text-indent: -10px;
+}
+
+/* Major */
+.student-management-directory
+.guc-student-table thead th:nth-child(4) {
+  text-indent: -6px;
+}
+
+/* Semester */
+.student-management-directory
+.guc-student-table thead th:nth-child(5) {
+  text-indent: -15px;
+}
+
+/* Assigned Advisor */
+.student-management-directory
+.guc-student-table thead th:nth-child(6) {
+  text-indent: -17px;
+}
+
+/* Workflow Status */
+.student-management-directory
+.guc-student-table thead th:nth-child(7) {
+  text-indent: 22px;
+}
+
+/* Blocking Step */
+.student-management-directory
+.guc-student-table thead th:nth-child(8) {
+  text-indent: -15px;
+}
+
+/* Account */
+.student-management-directory
+.guc-student-table thead th:nth-child(9) {
+  text-indent: -7px;
+}
+
+/* Actions */
+.student-management-directory
+.guc-student-table thead th:nth-child(10) {
+  text-indent: 20px;
+}

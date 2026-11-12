@@ -29,3 +29,6 @@ export const markAdvisingDraftReady = (studentId, termId, { signal } = {}) => re
 
 export const processAdvisingSchedule = (studentId, termId, { signal } = {}) => request('PATCH',
   `/students/${encodeURIComponent(studentId)}/advising-schedules/process`, { termId }, signal);
+
+export const reopenAdvisingSchedule = (studentId, termId, reason, { signal } = {}) => request('PATCH',
+  `/students/${encodeURIComponent(studentId)}/advising-schedules/reopen`, { termId, reason }, signal);

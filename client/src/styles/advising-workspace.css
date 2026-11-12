@@ -47,3 +47,65 @@
 .guc-app-layout .guc-attention-student:hover { background: rgba(236, 251, 255, .08); }
 .guc-app-layout .guc-attention-reason { color: #ffce9f; }
 @media (max-width: 800px) { .guc-app-layout .acl-request-tabs { overflow-x: auto; } }
+/* Administrator student directory table layout */
+
+.guc-app-layout
+.student-management-directory
+.guc-reference-students-table {
+  width: 100%;
+  min-width: 0;
+}
+
+.guc-app-layout
+.student-management-directory
+.guc-reference-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.guc-app-layout
+.student-management-directory
+.guc-student-table {
+  width: 100%;
+  min-width: 1700px;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+.guc-app-layout
+.student-management-directory
+.guc-student-table th,
+.guc-app-layout
+.student-management-directory
+.guc-student-table td {
+  padding: 14px 16px;
+  white-space: nowrap;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.guc-app-layout
+.student-management-directory
+.guc-student-table th:nth-child(2),
+.guc-app-layout
+.student-management-directory
+.guc-student-table td:nth-child(2) {
+  min-width: 190px;
+}
+
+.guc-app-layout
+.student-management-directory
+.guc-student-table th:nth-child(3),
+.guc-app-layout
+.student-management-directory
+.guc-student-table td:nth-child(3) {
+  min-width: 280px;
+}
+
+.guc-app-layout
+.student-management-directory
+.guc-student-table-actions {
+  min-width: 110px;
+}

@@ -1,3 +1,4 @@
+
 import { Eye } from "lucide-react";
 
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes.jsx";
@@ -12,6 +13,26 @@ const label = (value) =>
           character.toUpperCase()
         )
     : "—";
+
+const formatLastUpdated = (value) => {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Africa/Cairo",
+  }).format(date);
+};
 
 const columns = [
   {
@@ -60,8 +81,14 @@ const columns = [
     render: (student) => label(student.blockingStep),
   },
   {
+    key: "workflowLastUpdatedAt",
+    label: "Last Updated",
+    render: (student) =>
+      formatLastUpdated(student.workflowLastUpdatedAt),
+  },
+  {
     key: "accountStatus",
-    label: "Account",
+    label: "Account Status",
     render: (student) => label(student.accountStatus),
   },
 ];

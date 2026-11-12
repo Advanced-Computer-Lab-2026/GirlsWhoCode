@@ -95,7 +95,10 @@ export function buildStudentDirectoryPipeline(
             $match: {
                 $or: [
                     {
-                        studentNumber: text,
+                        studentNumber: {
+                            $regex: literal,
+                            $options: 'i',
+                        },
                     },
                     {
                         'studentUser.fullName': {

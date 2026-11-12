@@ -47,12 +47,12 @@ export function createAdvisingReopeningService({
           fail(403, 'FORBIDDEN', 'An active authorized staff account is required.');
         }
 
-        // Provisional agreement: each successful state transition creates a new version.
-        // Confirm increment semantics with the Req 123 owner before merging.
+        // Req 81 owns processing-version increments. Reopening retains the last
+        // finalized version so the REOPENED history refers to that version.
         const updated = await schedules.findOneAndUpdate({ _id: schedule._id, studentId,
           academicTermId: termId, scheduleType: 'ADVISING', state: 'PROCESSED',
           version: schedule.version, updatedAt: schedule.updatedAt },
-        { $set: { state: 'DRAFT' }, $inc: { version: 1 } }, { session, new: true });
+        { $set: { state: 'DRAFT' } }, { session, new: true });
         if (!updated) fail(409, 'SCHEDULE_CHANGED', 'The schedule changed. Refresh and try again.');
 
         const studentUpdate = await students.updateOne({ _id: studentId, studentType: 'ADVISING' },

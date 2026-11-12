@@ -30,12 +30,12 @@ function harness({ state = 'PROCESSED', advisor = userId, user = staff, updateSc
     schedules: { findOne: () => query(record),
       findOneAndUpdate: async (filter, update, options) => { calls.push('schedule-update');
         assert.equal(filter.state, 'PROCESSED'); assert.equal(filter.version, record.version);
-        assert.equal(update.$set.state, 'DRAFT'); assert.equal(update.$inc.version, 1);
+        assert.equal(update.$set.state, 'DRAFT'); assert.equal(update.$inc, undefined);
         assert.equal(options.session, session);
-        return updateSchedule ? { ...record, state: 'DRAFT', version: record.version + 1 } : null; } },
+        return updateSchedule ? { ...record, state: 'DRAFT', version: record.version } : null; } },
     users: { findById: () => query(user) },
     record: async args => { calls.push('history'); assert.equal(args.action, 'REOPENED');
-      assert.equal(args.reopeningReason, 'Correct slots'); assert.equal(args.schedule.version, 2);
+      assert.equal(args.reopeningReason, 'Correct slots'); assert.equal(args.schedule.version, 1);
       assert.equal(args.staff._id, userId); assert.equal(args.session, session);
       if (failHistory) throw new Error('history failed'); },
   });
@@ -45,7 +45,7 @@ const input = { studentId, termId, actor: 'advisor', userId, reopeningReason: ' 
 test('Req 82: actual service reopens and records history in same transaction', async () => {
   const { calls, service } = harness();
   const result = await service(input);
-  assert.equal(result.state, 'DRAFT'); assert.equal(result.version, 2);
+  assert.equal(result.state, 'DRAFT'); assert.equal(result.version, 1);
   assert.deepEqual(calls, ['begin', 'schedule-update', 'student-update', 'history', 'commit', 'end']);
 });
 test('Req 82: missing reason fails before session', async () => {

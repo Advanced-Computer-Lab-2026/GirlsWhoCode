@@ -2,6 +2,7 @@ import { AcademicTerm } from '../models/AcademicTerm.js';
 import { Student } from '../models/Student.js';
 import { Schedule } from '../models/Schedule.js';
 import { CourseOffering } from '../models/CourseOffering.js';
+import { Course } from '../models/Course.js';
 import { calculateAdvisingCreditHours } from './advisingCreditHoursPolicy.js';
 
 function fail(status, code, message) {
@@ -18,11 +19,11 @@ export async function getAdvisingCreditHours({ studentId, termId }) {
   if (!term) fail(404, 'TERM_NOT_FOUND', 'Academic term not found.');
 
   const schedule = await Schedule.findOne({ studentId, academicTermId: termId, scheduleType: 'ADVISING' })
-    .select('_id state courseAssignments.courseOfferingId').lean();
+    .select('_id state courseAssignments.courseOfferingId courseAssignments.courseId courseAssignments.selectionType').lean();
   if (!schedule) fail(409, 'ADVISING_DRAFT_REQUIRED', 'Create an advising schedule draft for the selected term first.');
 
   // Count each unique course only once, regardless of its lecture/tutorial/lab slots.
-  const ids = [...new Set(schedule.courseAssignments.map(a => String(a.courseOfferingId)))];
+  const ids = [...new Set(schedule.courseAssignments.filter(a => a.courseOfferingId).map(a => String(a.courseOfferingId)))];
   const offerings = await CourseOffering.find({ _id: { $in: ids }, academicTermId: termId })
     .select('_id courseId').populate({ path: 'courseId', select: 'creditHours' }).lean();
   const byId = new Map(offerings.map(o => [String(o._id), o]));
@@ -33,6 +34,16 @@ export async function getAdvisingCreditHours({ studentId, termId }) {
     }
     return offering.courseId.creditHours;
   });
+  const projectIds = schedule.courseAssignments
+    .filter(a => a.selectionType === 'BACHELOR_PROJECT' && !a.courseOfferingId)
+    .map(a => a.courseId);
+  if (projectIds.length) {
+    const projectCourses = await Course.find({ _id: { $in: projectIds } }).select('_id creditHours').lean();
+    if (projectCourses.length !== projectIds.length || projectCourses.some(c => !Number.isFinite(c.creditHours))) {
+      fail(409, 'INVALID_SCHEDULE_COURSE', 'Bachelor Project course has invalid credit hours.');
+    }
+    creditHours.push(...projectCourses.map(c => c.creditHours));
+  }
   let summary;
   try {
     summary = calculateAdvisingCreditHours({ semester: student.currentSemester, gpa: student.gpa, creditHours });

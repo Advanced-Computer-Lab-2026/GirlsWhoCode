@@ -1,3 +1,4 @@
+import { notifyStudentEvent } from './workflowNotificationService.js';
 import mongoose from 'mongoose';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { ExtraHoursFinancialRecord } from '../models/ExtraHoursFinancialRecord.js';
@@ -99,8 +100,22 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
         if (settled.modifiedCount !== 1) fail(409, 'PAYMENT_STATE_CONFLICT', 'The financial record changed.');
         await ExtraHoursPaymentEvidence.create([{ studentId: attempt.studentId, requestId: attempt.requestId, academicTermId: attempt.academicTermId,
           recordId: ledger._id, amountPiasters: attempt.amountPiasters, currency: 'EGP', paymentMethod: 'PAYMENT_GATEWAY',
-          transactionReference: proof.transactionReference, transactionKey: `${(proof.provider || 'PAYMOB').toLowerCase()}:${proof.merchantId}:${proof.transactionReference}`,
-          provider: proof.provider || 'PAYMOB', merchantId: proof.merchantId, providerOrderId: proof.providerOrderId, verifiedAt: at }], { session });
+          transactionReference: proof.transactionReference,
+          transactionKey: `${(proof.provider || 'PAYMOB').toLowerCase()}:${proof.merchantId}:${proof.transactionReference}`,
+          provider: proof.provider || 'PAYMOB',
+          merchantId: proof.merchantId,
+          providerOrderId: proof.providerOrderId,
+          verifiedAt: at }], { session });
+
+        await notifyStudentEvent({
+          studentId: attempt.studentId,
+          type: 'EXTRA_HOURS_PAYMENT_SUCCEEDED',
+          message: 'Your extra-hours payment was verified and completed.',
+          entityType: 'ExtraHoursRequest',
+          entityId: request._id,
+          eventKey: `extra-hours:${request._id}:paid`,
+          session
+        });
       }
       // A failed transaction is not a terminal order; keep its reservation.
       await ExtraHoursGatewayAttempt.updateOne({ _id: attempt._id }, { $set: { status: proof.status,

@@ -3,7 +3,7 @@ import { BookOpenCheck, RefreshCw, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getAdvisingEligibleCourses, addEligibleCourseToDraft } from '../../api/studentFeatures.js';
+import { getAdvisingEligibleCourses, getMandatoryCourseCandidates, addEligibleCourseToDraft } from '../../api/studentFeatures.js';
 
 function errorMessage(error) {
   return error.response?.data?.error?.message || 'Unable to load eligible courses.';
@@ -12,9 +12,13 @@ function errorMessage(error) {
 export function EligibleCoursesPanel({ studentId, termId, schedule, onRefresh, onCourseAdded }) {
   const [state, setState] = useState({ status: 'loading', courses: [], error: '' });
   const [reload, setReload] = useState(0);
+  const [mandatoryState, setMandatoryState] = useState({ status: 'loading', courses: [], error: '' });
+  const unselectedMandatoryCourses = mandatoryState.courses.filter(course => !course.selected);
+  const mandatorySelectionBlocked = mandatoryState.status !== 'success' || unselectedMandatoryCourses.length > 0;
   const [addingId, setAddingId] = useState(null);
   const [actionError, setActionError] = useState('');
   async function addCourse(course) {
+    if (mandatorySelectionBlocked || addingId !== null) return;
     setAddingId(course.courseOfferingId);
     setActionError('');
     try {
@@ -41,6 +45,24 @@ export function EligibleCoursesPanel({ studentId, termId, schedule, onRefresh, o
     return () => controller.abort();
   }, [studentId, termId, schedule?.state, reload, onRefresh]);
 
+  useEffect(() => {
+    if (!studentId || !termId || schedule?.state !== 'DRAFT') return undefined;
+    const controller = new AbortController();
+    setMandatoryState({ status: 'loading', courses: [], error: '' });
+    getMandatoryCourseCandidates(studentId, termId, { signal: controller.signal })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setMandatoryState({ status: 'success', courses: data.courses ?? [], error: '' });
+        }
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) {
+          setMandatoryState({ status: 'error', courses: [], error: errorMessage(error) });
+        }
+      });
+    return () => controller.abort();
+  }, [studentId, termId, schedule?.state, reload, onRefresh]);
+
   if (!schedule) return <Card className="p-5 text-sm text-muted-foreground">Create an advising draft to view other eligible courses.</Card>;
   if (schedule.state !== 'DRAFT') return <Card className="p-5 text-sm text-muted-foreground">Eligible course planning is available while the advising draft is open.</Card>;
 
@@ -57,6 +79,13 @@ export function EligibleCoursesPanel({ studentId, termId, schedule, onRefresh, o
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">Courses not yet completed, with satisfied prerequisites and a published offering for this term. Mandatory candidates are shown separately.</p>
+      {mandatoryState.status === 'loading' && <p className="text-xs text-muted-foreground">Checking mandatory-course selections…</p>}
+      {mandatoryState.status === 'error' && <p role="alert" className="text-xs text-destructive">Unable to verify mandatory courses. Other course selection is temporarily disabled. {mandatoryState.error}</p>}
+      {mandatoryState.status === 'success' && unselectedMandatoryCourses.length > 0 && (
+        <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          Mandatory courses are selected before other courses. 
+        </p>
+      )}
       {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
       {state.status === 'loading'  && <p role="status" className="text-sm text-muted-foreground">Loading eligible courses…</p>}
       {state.status === 'error' && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
@@ -69,10 +98,10 @@ export function EligibleCoursesPanel({ studentId, termId, schedule, onRefresh, o
                 <p className="text-sm font-semibold text-foreground">{course.courseCode} — {course.name}</p>
                 <p className="text-xs text-muted-foreground">{course.creditHours} credit hours · Recommended semester {course.recommendedSemester}</p>
               </div>
-              <Button type="button" size="sm" disabled={addingId !== null}
+              <Button type="button" size="sm" disabled={addingId !== null || mandatorySelectionBlocked}
                 onClick={() => addCourse(course)}>
                 <Plus className="mr-1 size-4" aria-hidden="true" />
-                {addingId === course.courseOfferingId ? 'Adding…' : 'Add to Draft'}
+                {addingId === course.courseOfferingId ? 'Adding…' : mandatoryState.status === 'success' && unselectedMandatoryCourses.length > 0 ? 'Select Mandatory First' : 'Add to Draft'}
               </Button>
             </div>
           ))}

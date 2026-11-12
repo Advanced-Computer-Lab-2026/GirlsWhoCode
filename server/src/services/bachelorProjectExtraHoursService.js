@@ -1,3 +1,4 @@
+import { notifyCoordinatorAction } from './workflowNotificationService.js';
 
 import { CourseOffering } from "../models/CourseOffering.js";
 import { ExtraHoursRequest } from "../models/ExtraHoursRequest.js";
@@ -195,5 +196,7 @@ export async function createBachelorProjectExtraHoursRequest({
     { session },
   );
 
+  await notifyCoordinatorAction({ type: 'EXTRA_HOURS_SUBMITTED', message: 'A Bachelor Project extra-hours request requires your review.',
+    entityType: 'ExtraHoursRequest', entityId: request._id, eventKey: `extra-hours:${request._id}:submitted`, session });
   return request;
 }

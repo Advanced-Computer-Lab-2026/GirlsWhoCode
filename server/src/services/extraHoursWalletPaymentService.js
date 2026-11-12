@@ -1,3 +1,4 @@
+import { notifyStudentEvent } from './workflowNotificationService.js';
 import mongoose from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
@@ -23,7 +24,11 @@ function exactStoredEgp(piasters) {
 
 // Exported for isolated adapter tests; importing this module never connects or writes.
 export function walletPaymentStore(session, {
-  requests = ExtraHoursRequest, wallets = StudentWallet, records = ExtraHoursFinancialRecord, evidence = ExtraHoursPaymentEvidence,
+  notifyStudent = notifyStudentEvent,
+  requests = ExtraHoursRequest,
+  wallets = StudentWallet,
+  records = ExtraHoursFinancialRecord,
+  evidence = ExtraHoursPaymentEvidence,
   gatewayAttempts = ExtraHoursGatewayAttempt,
 } = {}) {
   return {
@@ -64,6 +69,9 @@ export function walletPaymentStore(session, {
         academicTermId: request.academicTermId, recordId: ledger._id, amountPiasters: amountPiasters(record.amount), currency: 'EGP',
         paymentMethod: 'WALLET', provider: 'INTERNAL_WALLET', transactionReference: record.transactionReference,
         transactionKey: `wallet:${record.transactionReference}`, verifiedAt: record.occurredAt }], { session });
+      await notifyStudent({ studentId: record.studentId, type: 'EXTRA_HOURS_PAYMENT_SUCCEEDED',
+        message: 'Your extra-hours wallet payment was completed.', entityType: 'ExtraHoursRequest',
+        entityId: request._id, eventKey: `extra-hours:${request._id}:paid`, session });
     },
   };
 }

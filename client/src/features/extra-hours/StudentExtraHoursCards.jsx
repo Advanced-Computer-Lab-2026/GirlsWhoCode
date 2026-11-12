@@ -22,6 +22,7 @@ export function StudentExtraHoursCards({ items }) {
       </dl>
       <p className="eh-student-request-message">{studentRequestMessage(item)}</p>
       <div className="eh-student-card-actions">
+        <RequestLink to={`${path}/history`}>View status and decision history</RequestLink>
         {studentConfirmationAvailable(item.requestStatus, item.coordinatorDecision, item.settlementStatus, item.paymentReviewRequired) && <RequestLink to={`${path}/confirmation`}>View or download confirmation <ArrowRight size={14} aria-hidden="true" /></RequestLink>}
         {item.coordinatorDecision === 'APPROVED' ? <RequestLink to={path}>View Request Details <ArrowRight size={14} aria-hidden="true" /></RequestLink> : <Button variant="outline" disabled>View Request Details</Button>}
         {links.choice && <RequestLink primary to={`${path}/payment-choice`}><CreditCard size={14} aria-hidden="true" />{item.choiceConfirmed ? 'View payment timing' : 'Choose Pay Now / Pay Later'}</RequestLink>}

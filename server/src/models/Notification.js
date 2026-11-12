@@ -52,6 +52,12 @@ const notificationSchema = new mongoose.Schema({
 }
 );
 
+// Null keys remain available for notifications that do not represent a unique event.
+notificationSchema.index(
+    { recipientUserId: 1, channel: 1, dedupeKey: 1 },
+    { unique: true, partialFilterExpression: { dedupeKey: { $type: 'string' } } },
+);
+
 const Notification = mongoose.model('Notification', notificationSchema);
 
 export { Notification };

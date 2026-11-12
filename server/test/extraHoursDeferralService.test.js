@@ -103,7 +103,7 @@ test('store claims request with owner, version and payment guards on the same se
   const session = {}, updates = [];
   const models = { async updateOne(filter, update, options) { assert.equal(options.session, session); updates.push({ filter, update }); return { modifiedCount: 1 }; },
     async create(records, options) { assert.equal(options.session, session); assert.equal(records[0].recordType, 'DEFERRED_CHARGE'); } };
-  const store = deferralStore(session, { requests: models, records: models });
+  const store = deferralStore(session, { notifyStudent: async event => assert.equal(event.session, session), requests: models, records: models });
   await store.claim(fixture().state().request, actor.id, at); await store.record({ recordType: 'DEFERRED_CHARGE' });
   assert.equal(updates[0].filter.studentId, studentId); assert.equal(updates[0].filter.settlementOption, null);
   assert.equal(updates[0].filter.settlementStatus, 'PAYMENT_PENDING'); assert.equal(updates[0].filter.paymentChoice, 'PAY_LATER');

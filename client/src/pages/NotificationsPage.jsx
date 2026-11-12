@@ -6,7 +6,7 @@ import { useAuth } from '../context/useAuth';
 import { listNotifications, markNotificationRead } from '../api/notifications.js';
 
 function formatTimestamp(value) {
-    if (!value) return 'Time unavailable';
+    if (!value || !Number.isFinite(new Date(value).getTime())) return 'Time unavailable';
 
     return new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Africa/Cairo',
@@ -16,7 +16,7 @@ function formatTimestamp(value) {
 }
 
 function formatType(value) {
-    return value
+    return String(value || 'Update')
         .replaceAll('_', ' ')
         .toLowerCase()
         .replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -24,17 +24,22 @@ function formatType(value) {
 
 export default function NotificationsPage() {
     const navigate = useNavigate();
-    const { loading: authLoading, isAuthenticated } = useAuth();
+    const { user, loading: authLoading, isAuthenticated } = useAuth();
     const [page, setPage] = useState(1);
     const [retry, setRetry] = useState(0);
     const [pendingId, setPendingId] = useState(null);
 
-    const [result, setResult] = useState({
+    const userKey = user?.id ?? user?._id ?? '';
+    const queryKey = `${userKey}:${page}:${retry}`;
+    const [resource, setResult] = useState({
+        queryKey,
         status: 'loading',
         data: [],
         meta: null,
         error: '',
     });
+
+    const result = resource.queryKey === queryKey ? resource : { status: 'loading', data: [], meta: null, error: '' };
 
     useEffect(() => {
         if (authLoading || !isAuthenticated) return undefined;
@@ -46,7 +51,9 @@ export default function NotificationsPage() {
             signal: controller.signal,
         })
             .then((response) => {
+                if (controller.signal.aborted) return;
                 setResult({
+                    queryKey: `${userKey}:${page}:${retry}`,
                     status: 'success',
                     data: response.data,
                     meta: response.meta,
@@ -54,9 +61,10 @@ export default function NotificationsPage() {
                 });
             })
             .catch((error) => {
-                if (error.code === 'ERR_CANCELED') return;
+                if (controller.signal.aborted || error.code === 'ERR_CANCELED') return;
 
                 setResult({
+                    queryKey: `${userKey}:${page}:${retry}`,
                     status: 'error',
                     data: [],
                     meta: null,
@@ -67,15 +75,16 @@ export default function NotificationsPage() {
             });
 
         return () => controller.abort();
-    }, [authLoading, isAuthenticated, page, retry]);
+    }, [authLoading, isAuthenticated, userKey, page, retry]);
 
     async function handleMarkRead(notificationId) {
+        if (pendingId !== null) return;
         setPendingId(notificationId);
 
         try {
             const response = await markNotificationRead(notificationId);
 
-            setResult((current) => ({
+            setResult((current) => current.queryKey !== queryKey ? current : ({
                 ...current,
                 data: current.data.map((notification) =>
                     notification.id === notificationId
@@ -89,7 +98,7 @@ export default function NotificationsPage() {
                 error: '',
             }));
         } catch (error) {
-            setResult((current) => ({
+            setResult((current) => current.queryKey !== queryKey ? current : ({
                 ...current,
                 error:
                     error.response?.data?.error?.message ||
@@ -215,7 +224,7 @@ export default function NotificationsPage() {
                             }`}
                         >
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div className="space-y-2">
+                                <div className="min-w-0 space-y-2">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <h2 className="font-semibold">
                                             {formatType(notification.type)}
@@ -228,7 +237,7 @@ export default function NotificationsPage() {
                                         )}
                                     </div>
 
-                                    <p className="text-sm">
+                                    <p className="break-words text-sm">
                                         {notification.message}
                                     </p>
 
@@ -245,7 +254,7 @@ export default function NotificationsPage() {
                                         type="button"
                                         variant="outline"
                                         className="shrink-0 gap-2"
-                                        disabled={pendingId === notification.id}
+                                        disabled={pendingId !== null}
                                         onClick={() => handleMarkRead(notification.id)}
                                     >
                                         <Check className="h-4 w-4" />

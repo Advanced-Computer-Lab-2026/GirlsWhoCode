@@ -219,7 +219,14 @@ test('production adapter uses ownership/CAS filters and same session for every o
     async updateOne(filter, update, options) { writes.push([name, filter, update]); assert.equal(options.session, session); assert.equal(options.runValidators, true); return { modifiedCount: 1 }; },
     async create(items, options) { assert.equal(options.session, session); creations.push(items); return [{ ...items[0], _id: '7'.repeat(24) }]; },
   });
-  const store = walletPaymentStore(session, { requests: model('request'), wallets: model('wallet'), records: model('record'), evidence: model('evidence'), gatewayAttempts: model('gateway') });
+const store = walletPaymentStore(session, {
+  notifyStudent: async event => assert.equal(event.session, session),
+  requests: model('request'),
+  wallets: model('wallet'),
+  records: model('record'),
+  evidence: model('evidence'),
+  gatewayAttempts: model('gateway')
+});
   await store.request(requestId, studentId); await store.conflictingRecord(requestId, studentId); await store.wallet(studentId);
   assert.deepEqual(reads[0][1], { _id: requestId, studentId });
   assert.deepEqual(reads[1][1].status, { $in: ['PENDING', 'SUCCEEDED'] });
@@ -287,7 +294,7 @@ test('real Mongoose casting preserves wallet/request filters, history and ledger
     return { acknowledged: true, insertedId: record._id };
   });
   mock.method(ExtraHoursPaymentEvidence.collection, 'insertOne', async (proof, options) => { checkSession(options); seen.push('evidence'); assert.equal(proof.amountPiasters, 60025); assert.equal(proof.currency, 'EGP'); return { acknowledged: true, insertedId: proof._id }; });
-  const service = createExtraHoursWalletPaymentService({ runTransaction: work => work(walletPaymentStore(session)), now: () => at });
+  const service = createExtraHoursWalletPaymentService({ runTransaction: work => work(walletPaymentStore(session, { notifyStudent: async event => assert.equal(event.session, session) })), now: () => at });
   const result = await service.pay(input);
   assert.match(result.transactionReference, /^WALLET-[a-f\d-]+$/);
   assert.deepEqual(seen, ['request', 'wallet', 'ledger', 'evidence']);

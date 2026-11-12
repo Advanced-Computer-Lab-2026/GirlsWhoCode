@@ -64,6 +64,10 @@ import { removeDraftSlotGroupSchema } from '../validation/advisingSlotRemovalSch
 import { removeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotRemovalController.js';
 
 import { validateAdvisingDraftController } from '../controllers/advisingDraftValidationController.js';
+import { markAdvisingScheduleReadyController } from '../controllers/advisingReadyForReviewController.js';
+import { processAdvisingScheduleController } from '../controllers/advisingProcessingController.js';
+import { reopenAdvisingScheduleController } from '../controllers/advisingReopeningController.js';
+import { reopenAdvisingScheduleSchema } from '../validation/advisingReopeningSchemas.js';
 
 const mandatoryRemovalSchema = z.object({
   params: z.object({
@@ -88,6 +92,21 @@ const mandatoryRemovalSchema = z.object({
 }).strict();
 
 const router = Router();
+
+// Requirement 82: reopen a processed schedule with an audited reason.
+router.patch('/:studentId/advising-schedules/reopen', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(reopenAdvisingScheduleSchema), reopenAdvisingScheduleController);
+
+// Requirement 81: finalize a ready schedule after revalidation and workflow checks.
+router.patch('/:studentId/advising-schedules/process', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(createAdvisingDraftSchema), processAdvisingScheduleController);
+
+// Requirement 80: validate and mark an advising draft ready for student review.
+router.patch('/:studentId/advising-drafts/ready-for-review', requireFeatureUser,
+  requireFeatureActors('advisor', 'coordinator'), requireCsrfToken,
+  validateRequest(createAdvisingDraftSchema), markAdvisingScheduleReadyController);
 
 // Requirement 79: read-only validation; GET intentionally does not mutate the draft.
 router.get('/:studentId/advising-draft-validation', requireFeatureUser,

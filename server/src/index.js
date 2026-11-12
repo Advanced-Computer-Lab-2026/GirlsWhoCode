@@ -31,6 +31,7 @@ import { createInstallmentImportRouter } from './routes/installmentImportRoutes.
 import { connectToDatabase } from './config/db.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { CourseOffering } from './models/CourseOffering.js';
+import { Notification } from './models/Notification.js';
 import { createAuthenticatedCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { createCourseOfferingsService } from './services/courseOfferingsService.js';
 import pendingWorkRoutes from "./routes/pendingWorkRoutes.js";
@@ -216,6 +217,8 @@ export async function startServer({ paymentProvider } = {}) {
     });
 
     await CourseOffering.init();
+    await Notification.init();
+    await Notification.createIndexes();
 
     app.listen(port, req92Config || req91Config ? '127.0.0.1' : process.env.HOST, () => {
       console.log(

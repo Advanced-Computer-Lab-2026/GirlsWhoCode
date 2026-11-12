@@ -59,6 +59,14 @@ export function amountPiasters(egp) {
 
 const lower = value => value == null ? null : value.toLowerCase();
 const reference = value => value ? String(value._id ?? value) : null;
+export function presentExtraHoursHistory(request) {
+  return { id: String(request._id), requestStatus: lower(request.requestStatus),
+    coordinatorDecision: lower(request.coordinatorDecision), settlementStatus: lower(request.settlementStatus),
+    history: (request.statusHistory ?? []).map(item => ({ eventType: lower(item.eventType),
+      value: typeof item.value === 'string' ? lower(item.value) : item.value,
+      changedAt: item.changedAt, note: item.note })) };
+}
+
 export function presentExtraHours(request) {
   return {
     id: String(request._id), studentId: reference(request.studentId),
@@ -83,6 +91,6 @@ export function presentExtraHours(request) {
     paymentReviewRequired: request.paymentReviewRequired === true,
     responseNote: request.responseNote, respondedAt: request.respondedAt, submittedAt: request.submittedAt,
     updatedAt: request.updatedAt,
-    history: (request.statusHistory ?? []).map(item => ({ eventType: lower(item.eventType), value: typeof item.value === 'string' ? lower(item.value) : item.value, changedAt: item.changedAt, note: item.note })),
+    history: presentExtraHoursHistory(request).history,
   };
 }

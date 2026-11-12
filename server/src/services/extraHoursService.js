@@ -8,7 +8,7 @@ import { CourseOffering } from '../models/CourseOffering.js';
 import { Schedule } from '../models/Schedule.js';
 import { GraduationPlan } from '../models/graduationPlan.js';
 import { eligibleOtherCourses } from './advisingEligibilityPolicy.js';
-import { evaluateExtraHours, priceRequestedCourses, presentExtraHours, fail } from './extraHoursPolicy.js';
+import { evaluateExtraHours, priceRequestedCourses, presentExtraHours, presentExtraHoursHistory, fail } from './extraHoursPolicy.js';
 
 const sid = value => String(value?._id ?? value);
 const populated = query => query
@@ -18,7 +18,7 @@ const populated = query => query
   .populate('requestedCourses.courseId', 'courseCode name creditHours');
 
 export function authorizeExtraHours(actor, action, request = null) {
-  if (action === 'create' || action === 'context') {
+  if (action === 'create' || action === 'context' || action === 'withdraw') {
     if (actor.actor !== 'advisor') fail(403, 'FORBIDDEN', 'Advisor access is required.');
   } else if (action === 'decision' || action === 'options') {
     if (actor.actor !== 'coordinator') fail(403, 'FORBIDDEN', 'Coordinator access is required.');
@@ -26,7 +26,7 @@ export function authorizeExtraHours(actor, action, request = null) {
     fail(403, 'FORBIDDEN', 'Extra-hours access is not permitted.');
   }
   if (request && actor.actor === 'advising_student' &&
-      (sid(request.studentId) !== actor.studentId || request.coordinatorDecision !== 'APPROVED')) {
+      (sid(request.studentId) !== actor.studentId || (action !== 'history' && request.coordinatorDecision !== 'APPROVED'))) {
     fail(404, 'REQUEST_NOT_FOUND', 'Approved request not found.');
   }
   if (request && actor.actor === 'advisor' && sid(request.requestedByUserId) !== actor.id) fail(404, 'REQUEST_NOT_FOUND', 'Request not found.');
@@ -195,6 +195,44 @@ export function createExtraHoursService({ models = { ExtraHoursRequest, Student,
       if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Request not found.');
       authorizeExtraHours(actor, 'detail', request);
       return presentExtraHours(request);
+    },
+
+    async history(requestId, actor) {
+      authorizeExtraHours(actor, 'history');
+      const request = await Requests.findById(requestId).lean();
+      if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Request not found.');
+      authorizeExtraHours(actor, 'history', request);
+      // History is available for all of a student's own requests, independently
+      // of the approved-only itemized/payment detail contract (requirement 88).
+      return presentExtraHoursHistory(request);
+    },
+
+    async withdraw(requestId, input, actor) {
+      authorizeExtraHours(actor, 'withdraw');
+      await transaction(async session => {
+        const request = await Requests.findById(requestId).session(session).lean();
+        if (!request) fail(404, 'REQUEST_NOT_FOUND', 'Request not found.');
+        authorizeExtraHours(actor, 'withdraw', request);
+        if (request.requestStatus !== 'SUBMITTED' || request.coordinatorDecision !== 'PENDING'
+            || request.settlementStatus !== 'NOT_STARTED' || request.paymentChoice != null
+            || request.settlementOption != null || request.paymentReviewRequired === true) {
+          fail(409, 'REQUEST_NOT_WITHDRAWABLE', 'Only an undecided, unsettled request can be withdrawn. Approved requests require the cancellation or refund flow.');
+        }
+        if (new Date(request.updatedAt).toISOString() !== input.expectedUpdatedAt) fail(409, 'REQUEST_CHANGED', 'The request changed. Reload before withdrawing.');
+        const student = await Students.findById(request.studentId).session(session).lean();
+        if (!student) fail(404, 'STUDENT_NOT_FOUND', 'Student not found.');
+        await lockStudent(student, session);
+        const at = new Date();
+        const update = await Requests.updateOne({ _id: requestId, requestedByUserId: actor.id,
+          requestStatus: 'SUBMITTED', coordinatorDecision: 'PENDING', settlementStatus: 'NOT_STARTED',
+          paymentChoice: null, settlementOption: null, paymentReviewRequired: { $ne: true }, updatedAt: request.updatedAt },
+        { $set: { requestStatus: 'WITHDRAWN', withdrawnByUserId: actor.id, withdrawnAt: at },
+          $push: { statusHistory: { $each: [{ eventType: 'REQUEST_STATUS', value: 'WITHDRAWN',
+            changedByUserId: actor.id, changedAt: at, note: 'Advisor withdrew the request before Coordinator decision.' }] } } },
+        { session, runValidators: true });
+        if (update.modifiedCount !== 1) fail(409, 'REQUEST_CHANGED', 'The request changed. Reload before withdrawing.');
+      });
+      return this.detail(requestId, actor);
     },
 
     async decide(requestId, input, actor) {

@@ -53,6 +53,7 @@ const ExtraHoursImmediatePaymentPage = lazy(() => import('./pages/ExtraHoursImme
 const ExtraHoursDeferredPaymentPage = lazy(() => import('./pages/ExtraHoursDeferredPaymentPage.jsx'));
 const StudentExtraHoursPage = lazy(() => import('./pages/StudentExtraHoursPage.jsx'));
 const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
+const StudentExtraHoursHistoryPage = lazy(() => import('./features/extra-hours/ExtraHoursHistory.jsx').then(module => ({ default: module.StudentExtraHoursHistoryPage })));
 const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
 const ExtraHoursCreatePage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursCreatePage })));
 const StudentSchedulePage = lazy(() =>
@@ -344,6 +345,7 @@ export default function App() {
                                 />
                                 <Route path="/student/extra-hours/:requestId/pay-now" element={<ExtraHoursImmediatePaymentPage />} />
                                 <Route path="/student/extra-hours" element={<StudentExtraHoursPage />} />
+                                <Route path="/student/extra-hours/:requestId/history" element={<StudentExtraHoursHistoryPage />} />
                                 <Route path="/student/extra-hours/:requestId" element={<ExtraHoursDetailsPage role="student" />} />
                                 <Route path="/student/extra-hours/:requestId/deferred-payment" element={<ExtraHoursDeferredPaymentPage />} />
                                 <Route path="/student/extra-hours/:requestId/confirmation" element={<ExtraHoursConfirmationPage />} />

@@ -1,3 +1,4 @@
+
 export function buildStudentDirectoryPipeline(
     options,
     { userCollection, castId }
@@ -89,13 +90,19 @@ export function buildStudentDirectoryPipeline(
     const text = search.trim();
 
     if (text) {
-        const literal = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const literal = text.replace(
+            /[.*+?^${}()|[\]\\]/g,
+            '\\$&'
+        );
 
         pipeline.push({
             $match: {
                 $or: [
                     {
-                        studentNumber: text,
+                        studentNumber: {
+                            $regex: literal,
+                            $options: 'i',
+                        },
                     },
                     {
                         'studentUser.fullName': {

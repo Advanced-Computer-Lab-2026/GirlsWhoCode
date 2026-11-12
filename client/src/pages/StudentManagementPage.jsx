@@ -13,6 +13,9 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPagination.jsx";
 
@@ -39,7 +42,7 @@ export default function StudentManagementPage() {
   const location = useLocation();
   const detailsRequest = useRef(null);
 
-  const [searchParams] =
+  const [searchParams, setSearchParams] =
     useSearchParams();
 
   const [selectedStudent, setSelectedStudent] =
@@ -57,9 +60,7 @@ export default function StudentManagementPage() {
   const isCoordinatorView =
     location.pathname.startsWith("/coordinator/");
 
-  const profileStudentId = isAdministratorView
-    ? searchParams.get("studentId")
-    : null;
+  const profileStudentId = searchParams.get("studentId");
 
   const handleViewStudent = useCallback(
     async (studentId, { signal } = {}) => {
@@ -145,6 +146,27 @@ export default function StudentManagementPage() {
 
     return (
       <div className="space-y-6">
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSelectedStudent(null);
+              setDetailsStatus("idle");
+              if (searchParams.get("studentId")) {
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.delete("studentId");
+                setSearchParams(nextParams, { replace: true });
+              }
+            }}
+            className="h-8 gap-1.5 text-xs font-medium"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to students
+          </Button>
+        </div>
+
         <StudentDetails
           student={selectedStudent}
           onAccountStatusUpdated={

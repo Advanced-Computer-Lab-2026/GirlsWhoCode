@@ -1027,12 +1027,16 @@ html, body, button, input, select, textarea {
   }
 }
 .guc-directory-filter-panel {
+  position: relative;
+  z-index: 50;
   padding: 10px 12px;
   background: var(--color-topbar);
   border: 1px solid var(--color-page);
   border-radius: 12px;
 }
 .guc-directory-toolbar {
+  position: relative;
+  z-index: 50;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1211,19 +1215,21 @@ html, body, button, input, select, textarea {
 }
 .guc-directory-filters-container .guc-directory-filters-popover {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   right: 0;
   left: auto;
-  width: 340px;
-  min-width: 340px;
-  max-width: 340px;
+  width: 350px;
+  min-width: 350px;
+  max-width: calc(100vw - 24px);
   box-sizing: border-box;
-  padding: 12px 14px 10px;
+  padding: 10px 12px 8px;
   background-color: var(--directory-filter-bg);
   border: 1px solid var(--directory-filter-border);
   border-radius: 12px;
-  box-shadow: 0 8px 22px rgba(54, 75, 98, 0.12);
-  z-index: 1000;
+  box-shadow: 0 8px 24px rgba(54, 75, 98, 0.14);
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
 }
 .guc-directory-filters-popover .guc-directory-filters-pointer {
   position: absolute;
@@ -1239,13 +1245,25 @@ html, body, button, input, select, textarea {
 .guc-directory-filters-popover .guc-directory-filter-fields {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(54, 75, 98, 0.25) transparent;
+}
+.guc-directory-filters-popover .guc-directory-filter-fields::-webkit-scrollbar {
+  width: 5px;
+}
+.guc-directory-filters-popover .guc-directory-filter-fields::-webkit-scrollbar-thumb {
+  background: rgba(54, 75, 98, 0.25);
+  border-radius: 9999px;
 }
 .guc-directory-filters-popover .guc-directory-filter-row {
   display: grid;
-  grid-template-columns: 115px minmax(0, 1fr);
+  grid-template-columns: 120px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -1260,12 +1278,12 @@ html, body, button, input, select, textarea {
 .guc-directory-filters-popover .guc-directory-filter-row select {
   width: 100%;
   min-width: 0;
-  height: 27px;
-  min-height: 27px;
-  padding: 3px 8px;
+  height: 24px;
+  min-height: 24px;
+  padding: 2px 6px;
   background: #FFFFFF;
   border: 1px solid #D9DEE3;
-  border-radius: 7px;
+  border-radius: 6px;
   color: #364B62;
   font-family: var(--font-app);
   font-size: 11px;
@@ -1275,20 +1293,21 @@ html, body, button, input, select, textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 10px;
-  padding-top: 9px;
+  margin-top: 6px;
+  padding-top: 6px;
   border-top: 1px solid #E5DDD7;
 }
 .guc-directory-filters-popover .guc-directory-apply-filters {
-  min-height: 29px;
-  padding: 5px 14px;
+  min-height: 24px;
+  padding: 3px 12px;
   background: var(--directory-filter-blue);
   color: #FFFFFF;
   border: none;
-  border-radius: 7px;
+  border-radius: 6px;
   font-family: var(--font-app);
   font-size: 11px;
   font-weight: 800;
+  cursor: pointer;
 }
 .guc-directory-filters-popover .guc-directory-clear-filters {
   color: var(--directory-filter-blue);
@@ -1300,11 +1319,14 @@ html, body, button, input, select, textarea {
   border: none;
   cursor: pointer;
 }
-@media (max-width: 380px) {
+@media (max-width: 640px) {
   .guc-directory-filters-container .guc-directory-filters-popover {
     width: calc(100vw - 24px);
     min-width: 0;
     max-width: calc(100vw - 24px);
+  }
+  .guc-directory-filters-popover .guc-directory-filter-fields {
+    grid-template-columns: 1fr;
   }
 }
 .guc-redesigned-directory .guc-directory-filter-actions {
@@ -1547,8 +1569,29 @@ html, body, button, input, select, textarea {
   border-radius: 0;
   box-shadow: none;
 }
-.guc-directory-results .guc-reference-table-scroll {
+.guc-directory-results .guc-reference-table-scroll,
+.guc-reference-table-scroll,
+.acl-directory-table-scroll {
   overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(54, 75, 98, 0.25) transparent;
+}
+.guc-directory-results .guc-reference-table-scroll::-webkit-scrollbar,
+.guc-reference-table-scroll::-webkit-scrollbar,
+.acl-directory-table-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.guc-directory-results .guc-reference-table-scroll::-webkit-scrollbar-thumb,
+.guc-reference-table-scroll::-webkit-scrollbar-thumb,
+.acl-directory-table-scroll::-webkit-scrollbar-thumb {
+  background: rgba(54, 75, 98, 0.25);
+  border-radius: 9999px;
+}
+.guc-directory-results .guc-reference-table-scroll::-webkit-scrollbar-track,
+.guc-reference-table-scroll::-webkit-scrollbar-track,
+.acl-directory-table-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }
 .guc-directory-results .guc-student-table {
   width: 100%;

@@ -339,14 +339,24 @@
 /* CRITICAL FIX: Entrance animations create stacking contexts.
    Controls and results are siblings; controls must sit above the results
    so Sort and Filters dropdowns never render behind table cells. */
-.guc-app-layout .guc-redesigned-directory .guc-directory-controls {
+.guc-app-layout .guc-redesigned-directory .guc-directory-controls,
+.guc-app-layout .guc-directory-filter-panel,
+.guc-directory-filter-panel {
   position: relative;
   z-index: 50;
   overflow: visible;
 }
-.guc-app-layout .guc-redesigned-directory .guc-directory-filter-panel,
-.guc-app-layout .guc-redesigned-directory .guc-directory-toolbar {
+.guc-app-layout .guc-redesigned-directory .guc-directory-toolbar,
+.guc-app-layout .guc-directory-toolbar,
+.guc-directory-toolbar {
+  position: relative;
+  z-index: 50;
   overflow: visible;
+}
+.guc-app-layout .guc-directory-filters-container,
+.guc-directory-filters-container {
+  position: relative;
+  z-index: 60;
 }
 .guc-app-layout .guc-redesigned-directory .guc-directory-results {
   position: relative;
@@ -354,5 +364,5 @@
 }
 .guc-app-layout .guc-directory-sort-menu,
 .guc-app-layout .guc-directory-filters-popover {
-  z-index: 100;
+  z-index: 1050;
 }

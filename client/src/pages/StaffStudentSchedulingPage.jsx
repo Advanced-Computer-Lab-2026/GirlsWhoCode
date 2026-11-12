@@ -104,7 +104,7 @@ export function StaffStudentSchedulingPage() {
     const portalPath = actor === 'advisor'
         ? (studentId ? `/advisor/students/${encodeURIComponent(studentId)}` : '/advisor/students')
         : actor === 'coordinator'
-            ? '/coordinator/students'
+            ? (studentId ? `/coordinator/students?studentId=${encodeURIComponent(studentId)}` : '/coordinator/students')
             : '/admin/academic-terms';
 
     const now = new Date();
@@ -207,7 +207,7 @@ export function StaffStudentSchedulingPage() {
                     className="h-8 gap-1.5 text-xs font-medium"
                 >
                     <ArrowLeft className="size-3.5" />
-                    {actor === 'advisor' ? 'Back to student profile' : 'Back to students'}
+                    {studentId ? 'Back to student details' : 'Back to students'}
                 </Button>
             </div>
 

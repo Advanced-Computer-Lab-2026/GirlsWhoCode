@@ -77,7 +77,9 @@ export default function MandatoryCourseCandidatesPage() {
     ? studentId
       ? `/advisor/students/${encodeURIComponent(studentId)}`
       : '/advisor/students'
-    : '/coordinator/students';
+    : studentId
+      ? `/coordinator/students?studentId=${encodeURIComponent(studentId)}`
+      : '/coordinator/students';
 
   useEffect(() => {
     if (!studentId || !selectedTermId) return undefined;
@@ -279,7 +281,7 @@ export default function MandatoryCourseCandidatesPage() {
           to={returnPath}
           className="inline-flex text-sm font-medium text-primary hover:underline"
         >
-          ← Back to {isAdvisor ? 'student profile' : 'students'}
+          ← Back to {studentId ? 'student details' : 'students'}
         </Link>
 
         <div className="flex items-start gap-3">

@@ -13,11 +13,30 @@ export function stripeCheckoutConfig(env = process.env) {
       || !(origin.protocol === 'https:' || (origin.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(origin.hostname)))) throw new Error('A safe Stripe return origin is required.');
   return { secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET, accountId: env.STRIPE_ACCOUNT_ID, returnOrigin: origin.origin };
 }
-export function createStripeCheckoutProvider(config, { client = new Stripe(config.secretKey, { maxNetworkRetries: 2, timeout: 15000 }), now = () => new Date() } = {}) {
+export function createStripeCheckoutProvider(config, { client = new Stripe(config.secretKey, { maxNetworkRetries: 2, timeout: 15000 }), now = () => new Date(), reportFailure = details => console.error('Stripe sandbox API failure:', details) } = {}) {
   const metadata = a => ({ attemptId: String(a._id), requestId: String(a.requestId), studentId: String(a.studentId), academicTermId: String(a.academicTermId) });
-  async function call(work) { try { return await work(); } catch (error) { if (error.code === 'PROVIDER_EVIDENCE_INVALID') throw error; fail(503, 'PROVIDER_UNAVAILABLE'); } }
+  async function call(work, operation = 'stripe.read') {
+    try { return await work(); } catch (error) {
+      if (error.code === 'PROVIDER_EVIDENCE_INVALID') throw error;
+      // The initiation service preserves UNKNOWN after a remote failure. Keep a
+      // safe correlation to Workbench logs without logging SDK payloads,
+      // messages, headers, credentials, URLs or request bodies.
+      const details = { operation,
+        type: ['StripeInvalidRequestError', 'StripeAuthenticationError', 'StripePermissionError',
+          'StripeAPIError', 'StripeConnectionError', 'StripeRateLimitError', 'StripeIdempotencyError'].includes(error.type) ? error.type : 'StripeError',
+        status: Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : null,
+        requestId: /^req_[A-Za-z0-9]{1,100}$/.test(error.requestId || '') ? error.requestId : null,
+        code: ['parameter_unknown', 'parameter_missing', 'parameter_invalid_empty', 'parameter_invalid_integer',
+          'parameter_invalid_string_blank', 'currency_not_supported', 'idempotency_key_in_use', 'resource_missing'].includes(error.code) ? error.code : null,
+        parameter: ['payment_method_types', 'currency', 'mode', 'expires_at', 'line_items', 'payment_intent_data',
+          'adaptive_pricing', 'automatic_tax', 'success_url', 'cancel_url'].includes(error.param) ? error.param : null };
+      try { reportFailure(details); } catch { /* Diagnostics must not change payment safety. */ }
+      if (error.type === 'StripeIdempotencyError') fail(409, 'STRIPE_RECOVERY_BLOCKED');
+      fail(503, 'PROVIDER_UNAVAILABLE');
+    }
+  }
   async function account() {
-    const found = await call(() => client.accounts.retrieve());
+    const found = await call(() => client.accounts.retrieve(), 'account.retrieve');
     if (found.id !== config.accountId) fail();
   }
   function binding(object, attempt) {
@@ -56,13 +75,14 @@ export function createStripeCheckoutProvider(config, { client = new Stripe(confi
           || !(attempt.expiresAt instanceof Date) || !Number.isFinite(attempt.expiresAt.getTime())
           || attempt.expiresAt <= now() || now() - attempt.createdAt >= 23 * 3600000) fail();
       const returnUrl = `${config.returnOrigin}/student/extra-hours/${attempt.requestId}/pay-now`;
-      const session = await call(() => client.checkout.sessions.create({ mode: 'payment', payment_method_types: ['card'],
+      // Payment methods are configured in this sandbox's Stripe Dashboard.
+      const session = await call(() => client.checkout.sessions.create({ mode: 'payment',
         currency: 'egp', client_reference_id: `gwc-${attempt._id}`, metadata: metadata(attempt),
         payment_intent_data: { capture_method: 'automatic', metadata: metadata(attempt) },
         line_items: [{ quantity: 1, price_data: { currency: 'egp', unit_amount: attempt.amountPiasters, product_data: { name: 'Approved university extra hours' } } }],
         allow_promotion_codes: false, automatic_tax: { enabled: false }, adaptive_pricing: { enabled: false },
         expires_at: Math.floor(attempt.expiresAt.getTime() / 1000), success_url: returnUrl, cancel_url: returnUrl,
-      }, { idempotencyKey: attempt.creationKey }));
+      }, { idempotencyKey: attempt.creationKey }), 'checkout.sessions.create');
       if (!identifier(session.id, 'cs_test') || session.livemode !== false || !this.isCheckoutUrl(session.url)) fail();
       return { providerOrderId: session.id, checkoutUrl: session.url };
     },

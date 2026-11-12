@@ -14,7 +14,7 @@ test('Stripe config is optional but rejects live/incomplete/unsafe configuration
 });
 test('create sends exact server amount, EGP, binding, fixed return route and persisted idempotency key', async () => {
   const f = await setup(); const { params, options } = f.calls[0];
-  assert.equal(params.mode, 'payment'); assert.deepEqual(params.payment_method_types, ['card']);
+  assert.equal(params.mode, 'payment'); assert.equal(Object.hasOwn(params, 'payment_method_types'), false);
   assert.equal(params.line_items[0].price_data.unit_amount, 80000); assert.equal(params.currency, 'egp');
   assert.equal(params.metadata.requestId, f.a.requestId); assert.equal(params.client_reference_id, `gwc-${f.a._id}`);
   assert.deepEqual(params.payment_intent_data.metadata, params.metadata); assert.equal(options.idempotencyKey, f.a.creationKey);
@@ -63,6 +63,28 @@ test('Checkout URL allowlist and sanitized SDK errors', async () => {
   assert.equal(f.provider.isCheckoutUrl('https://user:password@checkout.stripe.com/pay'), false);
   const provider = createStripeCheckoutProvider(fictionalStripeConfig, { client: { accounts: { retrieve: async () => { throw new Error('sensitive provider payload'); } } } });
   await assert.rejects(provider.create(attempt()), error => error.code === 'PROVIDER_UNAVAILABLE' && !error.message.includes('sensitive'));
+});
+
+test('creation failure diagnostics retain only safe Stripe log correlation and never change the public error', async () => {
+  const reports = [];
+  const client = { accounts: { retrieve: async () => ({ id: fictionalStripeConfig.accountId }) },
+    checkout: { sessions: { create: async () => { throw Object.assign(new Error('sensitive provider payload'), {
+      type: 'StripeInvalidRequestError', statusCode: 400, requestId: 'req_fixture123', code: 'parameter_unknown', param: 'payment_method_types',
+      headers: { authorization: 'sensitive credential' }, raw: { message: 'private data' } }); } } } };
+  const provider = createStripeCheckoutProvider(fictionalStripeConfig, { client, reportFailure: details => reports.push(details) });
+  await assert.rejects(provider.create(attempt()), error => error.code === 'PROVIDER_UNAVAILABLE' && !error.message.includes('sensitive'));
+  assert.deepEqual(reports, [{ operation: 'checkout.sessions.create', type: 'StripeInvalidRequestError', status: 400, requestId: 'req_fixture123', code: 'parameter_unknown', parameter: 'payment_method_types' }]);
+  const brokenReporter = createStripeCheckoutProvider(fictionalStripeConfig, { client, reportFailure: () => { throw new Error('logger failed'); } });
+  await assert.rejects(brokenReporter.create(attempt()), { code: 'PROVIDER_UNAVAILABLE' });
+});
+
+test('Stripe idempotency conflict returns a safe explicit recovery block', async () => {
+  const f = stripeProviderFixture();
+  f.client.checkout.sessions.create = async () => { throw Object.assign(new Error('private Stripe message'), {
+    type: 'StripeIdempotencyError', statusCode: 400, requestId: 'req_conflict' }); };
+  await assert.rejects(f.provider.create(attempt()), error => error.status === 409
+    && error.code === 'STRIPE_RECOVERY_BLOCKED' && !error.message.includes('private'));
+  assert.equal(f.sessions.size, 0);
 });
 test('failed or authorization-only PaymentIntent cannot settle even after a signed Session event', async () => {
   for (const status of ['requires_payment_method', 'requires_capture', 'processing', 'canceled']) {

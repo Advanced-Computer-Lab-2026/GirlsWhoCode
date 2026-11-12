@@ -158,10 +158,12 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
               providerOrderId: started.providerOrderId, providerIntentionId: started.providerIntentionId, checkoutUrl: started.checkoutUrl,
               ...(['CREATING', 'UNKNOWN'].includes(current.status) && !current.reconciliationRequired ? { status: 'PENDING' } : {}) } }, { session, runValidators: true });
           });
-        } catch {
+        } catch (error) {
           // Creation might have succeeded remotely. Persist ambiguity and
           // preserve the reservation. Stripe recovery reuses the persisted creation key.
           await ExtraHoursGatewayAttempt.updateOne({ _id: result.attempt._id, status: 'CREATING' }, { $set: { status: 'UNKNOWN' } });
+          if (error.code === 'STRIPE_RECOVERY_BLOCKED') fail(409, 'STRIPE_RECOVERY_BLOCKED',
+            'Stripe rejected recovery with the existing key. Operator review is required; do not start another payment.');
         }
       }
       const current = await ExtraHoursGatewayAttempt.findById(result.attempt._id).select('+checkoutUrl').lean();

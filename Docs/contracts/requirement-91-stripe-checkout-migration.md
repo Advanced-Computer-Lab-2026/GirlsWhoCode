@@ -61,7 +61,9 @@ Subscribe to snapshot events matching the SDK API version:
 - charge.dispute.created / updated / closed
 - refund.created / updated
 
-Only card payments are offered initially. A declined attempt normally leaves its
+Payment methods are managed in the Stripe Dashboard. Session creation omits
+`payment_method_types`: the approved sandbox rejected that parameter with HTTP
+400 during genuine testing on 2026-11-12. A declined attempt normally leaves its
 Session open/unpaid; browser cancellation never proves nonpayment. Refund/dispute
 events retain review holds and block receipts, including after payment. A closed
 or unsuccessful refund/dispute event conservatively retains a review hold; no

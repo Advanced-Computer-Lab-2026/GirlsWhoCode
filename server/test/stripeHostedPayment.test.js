@@ -83,6 +83,39 @@ test('UNKNOWN creation recovery reuses durable key and existing remote Session w
   assert.equal(f.sessions.size, 1); assert.equal(f.state.evidence.length, 0);
   assert.equal(f.calls[0].options.idempotencyKey, f.calls[1].options.idempotencyKey);
 });
+
+test('UNKNOWN after rejected creation recovers the same reservation using Dashboard methods and the original key', async t => {
+  const f = await setup(t), originalKey = f.state.attempt.creationKey;
+  f.sessions.clear(); f.calls.length = 0; // Model validation rejection: no remote Session was created.
+  f.state.attempt.status = 'UNKNOWN'; delete f.state.attempt.providerOrderId; delete f.state.attempt.checkoutUrl;
+  t.mock.method(ExtraHoursGatewayAttempt, 'create', () => assert.fail('Must reuse the existing attempt'));
+  t.mock.method(ExtraHoursFinancialRecord, 'create', () => assert.fail('Must reuse the existing ledger'));
+  await f.gateway.reconcile({ requestId: id(2), actor: f.actor });
+  assert.equal(f.state.attempt.status, 'PENDING'); assert.equal(f.sessions.size, 1);
+  assert.equal(f.calls.length, 1); assert.equal(f.calls[0].options.idempotencyKey, originalKey);
+  assert.equal(Object.hasOwn(f.calls[0].params, 'payment_method_types'), false);
+  assert.equal(f.calls[0].params.line_items[0].price_data.unit_amount, 80000);
+  assert.equal(f.state.ledger.status, 'PENDING'); assert.equal(f.state.evidence.length, 0);
+  assert.equal(f.state.request.settlementStatus, 'PAYMENT_PENDING');
+});
+
+test('expired UNKNOWN reservation cannot create a replacement through reconciliation', async t => {
+  const f = await setup(t); f.calls.length = 0;
+  f.state.attempt.status = 'UNKNOWN'; delete f.state.attempt.providerOrderId;
+  f.state.attempt.expiresAt = new Date(0);
+  await assert.rejects(f.gateway.reconcile({ requestId: id(2), actor: f.actor }), { code: 'PAYMENT_REVIEW_REQUIRED' });
+  assert.equal(f.calls.length, 0); assert.equal(f.state.attempt.status, 'UNKNOWN');
+  assert.equal(f.state.ledger.status, 'PENDING'); assert.equal(f.state.evidence.length, 0);
+});
+
+test('idempotency-conflicted reconciliation reports 409 without silently returning UNKNOWN or changing reservation', async t => {
+  const f = await setup(t); f.state.attempt.status = 'UNKNOWN'; delete f.state.attempt.providerOrderId;
+  f.client.checkout.sessions.create = async () => { throw Object.assign(new Error('private error'), {
+    type: 'StripeIdempotencyError', statusCode: 400, requestId: 'req_conflict' }); };
+  const before = structuredClone(f.state);
+  await assert.rejects(f.gateway.reconcile({ requestId: id(2), actor: f.actor }), { status: 409, code: 'STRIPE_RECOVERY_BLOCKED' });
+  assert.deepEqual(f.state, before);
+});
 test('webhook arriving before create response binds its Session without duplicate settlement', async t => {
   const f = await setup(t), session = f.complete(f.state.attempt);
   delete f.state.attempt.providerOrderId; f.state.attempt.status = 'CREATING';

@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
 import { req91SharedStripeConfig, activateReq91SharedStripe } from './services/req91SharedStripeRuntime.js';
+import { req92SharedWalletConfig, activateReq92SharedWallet } from './services/req92SharedWalletRuntime.js';
+import { sharedWalletPaymentDispatch } from './services/sharedWalletPaymentDispatch.js';
 import { createStripeWebhookRouter } from './routes/stripeWebhookRoutes.js';
 import { stripeCheckoutConfig } from './services/stripeCheckoutProvider.js';
 import helmet from 'helmet';
@@ -64,8 +66,10 @@ const req92SharedConfig = req92SharedProjectConfig();
 let req92SharedRuntime = null;
 const req91Config = req91LocalConfig();
 const req91SharedStripe = req91SharedStripeConfig();
+const req92WalletConfig = req92SharedWalletConfig(process.env, req91SharedStripe?.requestIds || []);
 stripeCheckoutConfig(); // Fail closed before constructing database clients.
 let req91Runtime = null;
+let req92WalletDispatch = null;
 let req92Runtime = null;
 const req92ReadOnly = createExtraHoursDeferralEligibilityService();
 
@@ -172,7 +176,7 @@ app.use('/api/extra-hours-requests', createExtraHoursRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentChoiceRouter());
 app.use('/api/extra-hours-payments', createExtraHoursConfirmationRouter());
 app.use('/api/extra-hours-payments', createExtraHoursPaymentEligibilityRouter());
-app.use('/api/extra-hours-payments', createExtraHoursImmediatePaymentRouter({ runtime: () => req91Runtime || req91Disabled() }));
+app.use('/api/extra-hours-payments', createExtraHoursImmediatePaymentRouter({ runtime: () => req92WalletDispatch || req91Runtime || req91Disabled() }));
 app.use('/api/extra-hours-payments', createExtraHoursDeferralRouter({ service: { async get(args) {
   if (req92Runtime) return req92Runtime.get(args);
   if (req92SharedRuntime) return req92SharedRuntime.get(args);
@@ -200,11 +204,16 @@ app.use(errorHandler);
 export async function startServer({ paymentProvider } = {}) {
   try {
     // Shared activation validates existing schema without creating collections/indexes.
-    await connectToDatabase(req92SharedConfig || req91SharedStripe ? { autoCreate: false, autoIndex: false } : {});
+    await connectToDatabase(req92SharedConfig || req91SharedStripe || req92WalletConfig ? { autoCreate: false, autoIndex: false } : {});
     if (req92Config) req92Runtime = await activateReq92Local(req92Config);
     if (req92SharedConfig) req92SharedRuntime = await activateReq92SharedProject(req92SharedConfig);
     if (req91Config) req91Runtime = await activateReq91Payments(req91Config, { provider: paymentProvider });
     if (req91SharedStripe) req91Runtime = await activateReq91SharedStripe(req91SharedStripe);
+    if (!req91Config && !req92Config) req92WalletDispatch = sharedWalletPaymentDispatch({
+      wallet: await activateReq92SharedWallet(req92WalletConfig), stripe: req91Runtime,
+      stripeRequestIds: req91SharedStripe?.requestIds || [],
+      stripeScope: req91SharedStripe?.scope || 'requests',
+    });
 
     await CourseOffering.init();
 

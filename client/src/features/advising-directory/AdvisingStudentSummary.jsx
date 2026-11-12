@@ -295,7 +295,7 @@ useEffect(() => {
                         </div>
                     )}
                     {/* ── Student Actions: Academic Records, Schedule Review, Mandatory Courses & Graduation Plan ── */}
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         <Card className="border-primary/20 bg-primary/5 p-5 space-y-3 flex flex-col justify-between">
                             <div className="space-y-1">
                                 <h3 className="text-base font-semibold text-foreground">
@@ -336,25 +336,7 @@ useEffect(() => {
                             </div>
                         </Card>
 
-                        <Card className="p-5 space-y-3 flex flex-col justify-between">
-                            <div className="space-y-1">
-                                <h3 className="text-base font-semibold text-foreground">
-                                    Mandatory Courses
-                                </h3>
-                                <p className="text-sm text-muted-foreground">
-                                    Review failed and unattended courses that remain mandatory for this student.
-                                </p>
-                            </div>
-                            <div>
-                                <Link
-                                    to={`/advisor/students/${encodeURIComponent(student.id)}/mandatory-courses`}
-                                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted transition-all whitespace-nowrap"
-                                >
-                                    View Mandatory Courses
-                                    <ArrowRight className="size-4" />
-                                </Link>
-                            </div>
-                        </Card>
+                        
 
                         <Card className="p-5 space-y-3 flex flex-col justify-between border-amber-500/20 bg-amber-500/5">
                             <div className="space-y-1">

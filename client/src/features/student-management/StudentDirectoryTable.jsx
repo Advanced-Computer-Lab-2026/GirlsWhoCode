@@ -91,34 +91,17 @@ export function StudentDirectoryTable({
   onViewStudent,
 }) {
   return (
-    <div className="acl-directory-table-scroll">
-      <TableWithoutCheckboxes
-        columns={columns(onViewStudent)}
-        rows={students}
-        getRowId={(student) => student.id}
-        emptyMessage="No students match your search and filters."
-        onRowClick={
-          onViewStudent
-            ? (student) => onViewStudent(student.id)
-            : undefined
-        }
-        renderActions={(student) => (
-          <button
-            type="button"
-            className="guc-student-view-button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onViewStudent?.(student.id);
-            }}
-            aria-label={`View details for ${
-              student.fullName || student.studentNumber
-            }`}
-          >
-            <Eye size={17} aria-hidden="true" />
-            <span>View</span>
-          </button>
-        )}
-      />
-    </div>
+    <TableWithoutCheckboxes
+      columns={columns(onViewStudent)}
+      rows={students}
+      getRowId={(student) => student.id}
+      emptyMessage="No students match your search and filters."
+      onRowClick={
+        onViewStudent
+          ? (student) => onViewStudent(student.id)
+          : undefined
+      }
+     
+    />
   );
 }

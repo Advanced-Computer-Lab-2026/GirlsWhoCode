@@ -221,7 +221,7 @@ export function analyzeAdvisingDraft({ student, schedule, offerings, mandatoryCo
   };
 }
 
-export async function validateAdvisingDraft({ studentId, termId, actor, userId, session = null }) {
+export async function validateAdvisingDraft({ studentId, termId, actor, userId, session = null, allowedStates = ['DRAFT'] }) {
   if (!['advisor', 'coordinator'].includes(actor)) {
     fail(403, 'FORBIDDEN', 'Staff access required.');
   }
@@ -260,8 +260,8 @@ export async function validateAdvisingDraft({ studentId, termId, actor, userId, 
     fail(409, 'ADVISING_DRAFT_REQUIRED', 'Create a draft schedule before validating it.');
   }
 
-  if (schedule.state !== 'DRAFT') {
-    fail(409, 'DRAFT_NOT_EDITABLE', 'Only a DRAFT can be validated.');
+  if (!allowedStates.includes(schedule.state)) {
+    fail(409, 'DRAFT_NOT_EDITABLE', 'The schedule is not in a state that can be validated.');
   }
 
   const ids = schedule.courseAssignments.map(a => a.courseOfferingId);

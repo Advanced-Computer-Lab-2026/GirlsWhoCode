@@ -24,6 +24,8 @@ import { EditableScheduleCalendar } from '../features/student-scheduling/Editabl
 import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
 import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersistencePanel.jsx';
 import { AdvisingDraftValidationPanel } from '../features/student-scheduling/AdvisingDraftValidationPanel.jsx';
+import { AdvisingProcessingPanel } from '../features/student-scheduling/AdvisingProcessingPanel.jsx';
+import { AdvisingReopeningPanel } from '../features/student-scheduling/AdvisingReopeningPanel.jsx';
 import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
@@ -90,6 +92,8 @@ export function StaffStudentSchedulingPage() {
     const [activeTab, setActiveTab] = useState('schedule');
     const [assignmentNotice, setAssignmentNotice] = useState(null);
     const [readyNotice, setReadyNotice] = useState(null);
+    const [processedNotice, setProcessedNotice] = useState(null);
+    const [reopenedNotice, setReopenedNotice] = useState(null);
     const [slotRemovalNotice, setSlotRemovalNotice] = useState(null);
     const [courseAddNotice, setCourseAddNotice] = useState(null);
     const [courseRemoveNotice, setCourseRemoveNotice] = useState(null);
@@ -269,6 +273,20 @@ export function StaffStudentSchedulingPage() {
                 </div>
             )}
 
+            {processedNotice?.key === `${studentId}:${selectedTermId}` && (
+                <div className="flex items-start gap-2">
+                    <div className="flex-1"><OfferingFeedback kind="success">Advising schedule processed successfully. The student can now view and download the final schedule.</OfferingFeedback></div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setProcessedNotice(null)}>Dismiss</Button>
+                </div>
+            )}
+
+            {reopenedNotice?.key === `${studentId}:${selectedTermId}` && (
+                <div className="flex items-start gap-2">
+                    <div className="flex-1"><OfferingFeedback kind="success">Advising schedule reopened successfully. It is now a draft and hidden from the student until marked ready again.</OfferingFeedback></div>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setReopenedNotice(null)}>Dismiss</Button>
+                </div>
+            )}
+
             {/* Navigation Tabs */}
             {assignmentNotice === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">Slots assigned successfully. The weekly schedule has been refreshed.</OfferingFeedback>}
             {slotRemovalNotice?.key === `${studentId}:${selectedTermId}` && <OfferingFeedback kind="success">{slotRemovalNotice.message}</OfferingFeedback>}
@@ -424,6 +442,26 @@ export function StaffStudentSchedulingPage() {
                                     schedule={visibleSchedule.data}
                                     onReady={() => {
                                         setReadyNotice({ key: `${studentId}:${selectedTermId}` });
+                                        setRetry(value => value + 1);
+                                    }}
+                                />
+                            )}
+                            {visibleSchedule.data.state === 'READY_FOR_STUDENT_REVIEW' && actor && (
+                                <AdvisingProcessingPanel
+                                    studentId={studentId}
+                                    termId={selectedTermId}
+                                    onProcessed={() => {
+                                        setProcessedNotice({ key: `${studentId}:${selectedTermId}` });
+                                        setRetry(value => value + 1);
+                                    }}
+                                />
+                            )}
+                            {visibleSchedule.data.state === 'PROCESSED' && actor && (
+                                <AdvisingReopeningPanel
+                                    studentId={studentId}
+                                    termId={selectedTermId}
+                                    onReopened={() => {
+                                        setReopenedNotice({ key: `${studentId}:${selectedTermId}` });
                                         setRetry(value => value + 1);
                                     }}
                                 />

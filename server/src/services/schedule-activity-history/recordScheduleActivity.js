@@ -33,9 +33,9 @@ export async function recordScheduleActivity({
     !staff?._id ||
     !staff.fullName?.trim() ||
     !staff.gucEmail?.trim() ||
-    !["COORDINATOR", "ADMINISTRATOR"].includes(staff.role)
+    !["ADVISOR", "COORDINATOR", "ADMINISTRATOR"].includes(staff.role)
   ) {
-    throw new Error("Valid coordinator or administrator details are required.");
+    throw new Error("Valid staff details are required.");
   }
 
   const reason =

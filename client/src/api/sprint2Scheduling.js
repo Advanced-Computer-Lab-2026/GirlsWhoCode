@@ -26,3 +26,9 @@ export const validateDraftSchedule = (studentId, termId, { signal } = {}) => req
 
 export const markAdvisingDraftReady = (studentId, termId, { signal } = {}) => request('PATCH',
   `/students/${encodeURIComponent(studentId)}/advising-drafts/ready-for-review`, { termId }, signal);
+
+export const processAdvisingSchedule = (studentId, termId, { signal } = {}) => request('PATCH',
+  `/students/${encodeURIComponent(studentId)}/advising-schedules/process`, { termId }, signal);
+
+export const reopenAdvisingSchedule = (studentId, termId, reason, { signal } = {}) => request('PATCH',
+  `/students/${encodeURIComponent(studentId)}/advising-schedules/reopen`, { termId, reason }, signal);

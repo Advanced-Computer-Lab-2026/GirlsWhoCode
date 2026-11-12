@@ -15,8 +15,9 @@ const fail = (status, code, message) => { throw Object.assign(new Error(message)
 const validDate = value => value instanceof Date && Number.isFinite(value.getTime());
 
 export function createInstallmentBillingService({ installments = StudentInstallment, charges = InstallmentDeferredCharge,
-  students = Student, terms = AcademicTerm, now = () => new Date(), demoDatasetId = null } = {}) {
-  const scope = demoDatasetId ? { sourceSystem: 'REQ92-DEMO', 'demo.datasetId': demoDatasetId } : {};
+  students = Student, terms = AcademicTerm, now = () => new Date(), demoDatasetId = null, approvedSourceSystems = null } = {}) {
+  const scope = demoDatasetId ? { sourceSystem: 'REQ92-DEMO', 'demo.datasetId': demoDatasetId }
+    : approvedSourceSystems ? { sourceSystem: { $in: approvedSourceSystems }, demo: { $exists: false } } : {};
   function time() {
     const at = now();
     if (!validDate(at)) fail(500, 'BILLING_CLOCK_INVALID', 'Billing time is unavailable.');
@@ -32,15 +33,18 @@ export function createInstallmentBillingService({ installments = StudentInstallm
     transactional: true,
     // Explicit library command, not an API/seed/import that runs automatically.
     // Actor must have been loaded by existing trusted server authentication.
-    async provision({ actor, installment }) {
+    async provision({ actor, installment, session = null }) {
       if (actor?.actor !== 'administrator' || !id.safeParse(actor.id).success) fail(403, 'FORBIDDEN', 'An authenticated administrator is required for authoritative provisioning.');
       const parsed = provisionSchema.safeParse(installment);
       if (!parsed.success) fail(400, 'VALIDATION_ERROR', 'Explicit authoritative installment fields are required.');
       const data = parsed.data;
-      if (!await students.exists({ _id: data.studentId, studentType: 'ADVISING' })) fail(404, 'STUDENT_NOT_FOUND', 'Advising student unavailable.');
-      if (!await terms.exists({ _id: data.academicTermId })) fail(404, 'TERM_NOT_FOUND', 'Academic term unavailable.');
+      const studentQuery = students.exists({ _id: data.studentId, studentType: 'ADVISING' });
+      const termQuery = terms.exists({ _id: data.academicTermId });
+      if (!await (session ? studentQuery.session(session) : studentQuery)) fail(404, 'STUDENT_NOT_FOUND', 'Advising student unavailable.');
+      if (!await (session ? termQuery.session(session) : termQuery)) fail(404, 'TERM_NOT_FOUND', 'Academic term unavailable.');
       // Never infer dueAt from a term or create tuition/payment history.
-      return installments.create({ ...data, dueAt: new Date(data.dueAt), status: 'OPEN', provisionedByUserId: actor.id });
+      const row = { ...data, dueAt: new Date(data.dueAt), status: 'OPEN', provisionedByUserId: actor.id };
+      return session ? (await installments.create([row], { session }))[0] : installments.create(row);
     },
     async nextInstallment(context) {
       const row = await next(context);

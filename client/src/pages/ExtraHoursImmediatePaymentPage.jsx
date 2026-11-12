@@ -12,7 +12,7 @@ export default function ExtraHoursImmediatePaymentPage() {
 }
 export function ImmediatePaymentReview({ requestId }) {
   const [attempt, setAttempt] = useState(0), [result, setResult] = useState(null), [busy, setBusy] = useState(false);
-  const [error, setError] = useState(''), [phone, setPhone] = useState(''), [method, setMethod] = useState('WALLET');
+  const [error, setError] = useState(''), [method, setMethod] = useState('WALLET');
   const pending = useRef(null);
   useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
@@ -27,11 +27,11 @@ export function ImmediatePaymentReview({ requestId }) {
   async function act(kind) {
     if (pending.current || loading) return;
     if (kind === 'wallet' && (!data?.walletEnabled || !enough)) return;
-    if (kind === 'gateway' && (!data?.gatewayEnabled || !/^\+[1-9]\d{7,14}$/.test(phone))) return;
+    if (kind === 'gateway' && (!data?.gatewayEnabled)) return;
     const operation = new AbortController(); pending.current = operation; setBusy(true); setError('');
     try {
       if (kind === 'wallet') await payExtraHoursWallet(requestId, { signal: operation.signal });
-      else if (kind === 'gateway') await startExtraHoursGateway(requestId, phone, { signal: operation.signal });
+      else if (kind === 'gateway') await startExtraHoursGateway(requestId, { signal: operation.signal });
       else await reconcileExtraHoursGateway(requestId, { signal: operation.signal });
     } catch (failure) { if (!operation.signal.aborted) setError(failure.response?.data?.error?.message || 'Payment result is uncertain. Refresh before trying again; do not create another payment.'); }
     finally {
@@ -72,11 +72,11 @@ export function ImmediatePaymentReview({ requestId }) {
           {!data.gatewayConfigured && <p>Sandbox payment gateway is not configured. Wallet payment is available only when enabled and sufficiently funded.</p>}
           {!data.attempt && <fieldset disabled={busy}><legend>Payment method</legend>
             <label><input type="radio" name="method" value="WALLET" checked={method === 'WALLET'} onChange={() => setMethod('WALLET')} />Wallet</label>
-            <label><input type="radio" name="method" value="PAYMENT_GATEWAY" checked={method === 'PAYMENT_GATEWAY'} onChange={() => setMethod('PAYMENT_GATEWAY')} />Sandbox payment gateway</label>
+            <label><input type="radio" name="method" value="PAYMENT_GATEWAY" checked={method === 'PAYMENT_GATEWAY'} onChange={() => setMethod('PAYMENT_GATEWAY')} />Stripe test checkout</label>
             {method === 'WALLET' ? <><p>{enough ? 'Wallet covers the full approved amount.' : 'Insufficient wallet balance. Split payments are not supported.'}</p>
               <button className={buttonVariants()} type="button" disabled={!data.walletEnabled || !enough || busy} onClick={() => act('wallet')}>{busy ? 'Processing...' : 'Pay with Wallet'}</button></>
-              : <><label>International phone number for checkout<input type="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+20..." /></label>
-                <button className={buttonVariants()} type="button" disabled={!data.gatewayEnabled || busy || !/^\+[1-9]\d{7,14}$/.test(phone)} onClick={() => act('gateway')}>{busy ? 'Preparing checkout...' : 'Start secure sandbox payment'}</button></>}
+              : <>
+                <button className={buttonVariants()} type="button" disabled={!data.gatewayEnabled || busy} onClick={() => act('gateway')}>{busy ? 'Preparing checkout...' : 'Start secure sandbox payment'}</button></>}
           </fieldset>}
         </>}
     </>}

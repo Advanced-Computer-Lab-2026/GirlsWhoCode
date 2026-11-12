@@ -1,3 +1,4 @@
+import { receiptPdfText } from './helpers/receiptPdfText.js';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -148,10 +149,13 @@ for (const paymentMethod of ['WALLET', 'PAYMENT_GATEWAY']) {
     const response = await app.send({ suffix: '/download' });
     assert.equal(response.status, 200); assert.equal(response.cache, 'no-store');
     assert.match(response.disposition, /attachment; filename="extra-hours-receipt-/);
-    assert.ok(response.text.includes(`Payment method: ${paymentMethod}`));
-    assert.match(response.text, /Transaction reference: SYNTHETIC-PAYMENT/);
-    assert.match(response.text, /Amount paid: 600.00 EGP/);
-    assert.doesNotMatch(response.text, /UNPAID|Related installment/);
+    assert.match(response.text, /^%PDF-/);
+    assert.match(response.disposition, /\.pdf/);
+    const pdfText = receiptPdfText(response.text);
+    assert.ok(pdfText.includes(`Payment method: ${paymentMethod}`));
+    assert.match(pdfText, /Transaction reference: SYNTHETIC-PAYMENT/);
+    assert.match(pdfText, /Amount paid: 600.00 EGP/);
+    assert.doesNotMatch(pdfText, /UNPAID|Related installment/);
   });
 }
 

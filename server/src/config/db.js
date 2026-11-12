@@ -1,12 +1,12 @@
 import mongoose from 'mongoose';
 
-export async function connectToDatabase() {
+export async function connectToDatabase(options = {}) {
     const mongoUri = process.env.MONGO_URI;
 
     if (!mongoUri) {
         throw new Error('MONGO_URI is not configured.');
     }
 
-    await mongoose.connect(mongoUri);
+    await mongoose.connect(mongoUri, options);
     console.log('Connected to MongoDB');
 }

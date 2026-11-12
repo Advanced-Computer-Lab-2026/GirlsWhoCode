@@ -92,6 +92,18 @@ const StudentPreferencesPage = lazy(() =>
     }))
 );
 
+const StudentGraduationPlanPage = lazy(() =>
+    import('./pages/StudentGraduationPlanPage.jsx').then((module) => ({
+        default: module.StudentGraduationPlanPage,
+    }))
+);
+
+const StudentExitExamsPage = lazy(() =>
+    import('./pages/StudentExitExamsPage.jsx').then((module) => ({
+        default: module.StudentExitExamsPage,
+    }))
+);
+
 
 // Student management
 const StudentManagementPage = lazy(() =>
@@ -358,6 +370,16 @@ export default function App() {
                                 <Route
                                     path="/student/extra-hours-financial-history"
                                     element={<ExtraHoursFinancialHistoryPage />}
+                                />
+
+                                <Route
+                                    path="/student/graduation-plan"
+                                    element={<StudentGraduationPlanPage />}
+                                />
+
+                                <Route
+                                    path="/student/exit-exams"
+                                    element={<StudentExitExamsPage />}
                                 />
                             </Route>
 

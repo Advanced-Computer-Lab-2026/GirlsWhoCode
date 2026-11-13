@@ -8,7 +8,7 @@ export async function getStudentSchedule(
 ) {
   const response = await api.get(
     `/students/${encodeURIComponent(studentId)}/schedule`,
-    { params: { termId }, signal },
+    { params: { termId }, signal, timeout: 15000 },
   );
 
   return response.data.data;

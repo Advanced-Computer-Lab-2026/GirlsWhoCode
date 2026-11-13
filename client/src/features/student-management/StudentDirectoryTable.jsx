@@ -1,6 +1,4 @@
 
-import { Eye } from "lucide-react";
-
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes.jsx";
 import ScheduleStatusBadge from "@/components/advising/ScheduleStatusBadge.jsx";
 
@@ -111,6 +109,8 @@ const columns = (onViewStudent) => [
     render: (student) => label(student.accountStatus),
   },
 ];
+
+export const studentDirectoryColumnLabels = columns().map(({ label }) => label);
 
 export function StudentDirectoryTable({
   students = [],

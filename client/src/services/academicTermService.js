@@ -21,11 +21,12 @@ export async function createAcademicTerm(
   }
 }
 
-export async function getAcademicTerms() {
+export async function getAcademicTerms({ signal } = {}) {
   try {
     const response =
       await api.get(
         '/academic-terms',
+        { signal, timeout: 12000 },
       );
 
     return response.data.data;

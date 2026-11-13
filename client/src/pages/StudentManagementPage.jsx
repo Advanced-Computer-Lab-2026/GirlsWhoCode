@@ -11,34 +11,24 @@ import {
   useSearchParams,
 } from "react-router-dom";
 
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPagination.jsx";
 
 import { getStudent } from "../api/students.js";
 import { StudentDirectoryControls } from "../features/student-management/StudentDirectoryControls.jsx";
-import { StudentDirectoryTable } from "../features/student-management/StudentDirectoryTable.jsx";
+import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import { StudentDirectoryTable, studentDirectoryColumnLabels } from "../features/student-management/StudentDirectoryTable.jsx";
 import { StudentDetails, StudentDetailsSkeleton } from "../features/student-management/StudentDetails.jsx";
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
 
 export default function StudentManagementPage() {
-  const {
-    criteria,
-    students,
-    meta,
-    status,
-    error,
-    options,
-    optionsStatus,
-    optionsError,
-    updateCriterion,
-    resetFilters,
-  } = useStudentDirectory();
-
   const location = useLocation();
+  const navigate = useNavigate();
   const detailsRequest = useRef(null);
-const navigate = useNavigate();
-  const [searchParams] =
-    useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [selectedStudent, setSelectedStudent] =
     useState(null);
@@ -55,9 +45,23 @@ const navigate = useNavigate();
   const isCoordinatorView =
     location.pathname.startsWith("/coordinator/");
 
-  const profileStudentId = isAdministratorView
-    ? searchParams.get("studentId")
-    : null;
+  const profileStudentId = searchParams.get("studentId");
+
+  const {
+    criteria,
+    students,
+    meta,
+    status,
+    error,
+    options,
+    optionsStatus,
+    optionsError,
+    updateCriterion,
+    resetFilters,
+  } = useStudentDirectory({
+    active: !selectedStudent && detailsStatus !== "loading",
+    locationKey: location.key,
+  });
 
   const handleViewStudent = useCallback(
     async (studentId, { signal } = {}) => {
@@ -140,21 +144,61 @@ const navigate = useNavigate();
   if (selectedStudent) {
     const studentId = selectedStudent.id ?? selectedStudent._id;
     const portal = isCoordinatorView ? "coordinator" : "admin";
-    const actions = studentId
-      ? [{
-          label: "View Schedule",
-          to: `/${portal}/students/${encodeURIComponent(studentId)}/schedule`,
-          primary: true,
-        }]
-      : [];
+    const actions = [];
+
+    if (studentId) {
+      actions.push({
+        label: "View Schedule",
+        to: `/${portal}/students/${encodeURIComponent(studentId)}/schedule`,
+        primary: true,
+      });
+
+      if (isCoordinatorView && selectedStudent.studentType === "ADVISING") {
+        actions.push({
+          label: "Academic Records",
+          to: `/coordinator/students/${encodeURIComponent(studentId)}/academic-records`,
+        });
+        actions.push({
+          label: "Mandatory Courses",
+          to: `/coordinator/students/${encodeURIComponent(studentId)}/mandatory-courses`,
+        });
+        actions.push({
+          label: "Scheduling Review",
+          to: `/coordinator/students/${encodeURIComponent(studentId)}/scheduling-review`,
+        });
+      }
+    }
 
     return (
-      <StudentDetails
-        student={selectedStudent}
-        actions={actions}
-        onAccountStatusUpdated={handleAccountStatusUpdated}
-        canManageAccount={isAdministratorView}
-      />
+      <div className="space-y-6">
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSelectedStudent(null);
+              setDetailsStatus("idle");
+              if (searchParams.get("studentId")) {
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.delete("studentId");
+                setSearchParams(nextParams, { replace: true });
+              }
+            }}
+            className="h-8 gap-1.5 text-xs font-medium"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to students
+          </Button>
+        </div>
+
+        <StudentDetails
+          student={selectedStudent}
+          actions={actions}
+          onAccountStatusUpdated={handleAccountStatusUpdated}
+          canManageAccount={isAdministratorView}
+        />
+      </div>
     );
   }
 
@@ -194,12 +238,10 @@ const navigate = useNavigate();
       )}
 
       {status === "loading" && (
-        <div
-          role="status"
-          className="rounded-lg border border-border p-6 text-muted-foreground"
-        >
-          Loading students...
-        </div>
+        <DirectoryResultsSkeleton
+          columns={studentDirectoryColumnLabels}
+          loadingLabel="Loading students"
+        />
       )}
 
       {status === "error" && (

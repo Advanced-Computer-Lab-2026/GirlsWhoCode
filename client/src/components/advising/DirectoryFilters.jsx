@@ -415,10 +415,10 @@ function handleOutsideClick(event) {
                   draftFilters[name] ?? "";
 
                 const missingSelection =
-                  selected &&
+                  selected !== "" &&
+                  selected !== undefined &&
                   !choices?.some(
-                    (choice) =>
-                      String(choice.value) === String(selected)
+(choice) => String(choice.value) === String(selected)
                   );
 
                 const dateError = isDateField

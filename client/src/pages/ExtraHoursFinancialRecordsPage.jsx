@@ -4,7 +4,7 @@ import { RequestHeader, RequestBadge } from "../features/extra-hours/ExtraHoursU
 import { Button } from "../components/ui/button.jsx";
 import { buttonVariants } from "../components/ui/button-variants.js";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
+import { exportExtraHoursFinancialRecords, getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
 const PAGE_SIZE = 20;
 
@@ -63,6 +63,8 @@ export default function ExtraHoursFinancialRecordsPage() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -119,6 +121,24 @@ export default function ExtraHoursFinancialRecordsPage() {
     setSettlementOption("");
     setStatus("");
     setPage(1);
+  }
+
+  async function handleExport() {
+    try {
+      setExporting(true);
+      setExportError("");
+      await exportExtraHoursFinancialRecords({
+        search,
+        fromDate,
+        toDate,
+        settlementOption,
+        status,
+      });
+    } catch (err) {
+      setExportError(err?.message ?? "Failed to export extra-hours financial records.");
+    } finally {
+      setExporting(false);
+    }
   }
 
   const hasActiveFilters = Boolean(
@@ -195,9 +215,7 @@ export default function ExtraHoursFinancialRecordsPage() {
                 <option value="">All settlement options</option>
                 <option value="WALLET">Wallet</option>
                 <option value="PAYMENT_GATEWAY">Payment Gateway</option>
-                <option value="NEXT_UNIVERSITY_INSTALLMENT">
-  Next University Installment
-</option>
+                <option value="NEXT_UNIVERSITY_INSTALLMENT">Next University Installment</option>
               </select>
             </label>
             <label className="eh-filter-field">
@@ -215,8 +233,13 @@ export default function ExtraHoursFinancialRecordsPage() {
           <div className="eh-financial-filter-actions" style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.75rem" }}>
             <Button type="submit">Apply Filters</Button>
             {hasActiveFilters && <Button variant="outline" type="button" onClick={clearFilters}>Clear Filters</Button>}
+            <Button variant="outline" type="button" onClick={handleExport} disabled={exporting}>
+              {exporting ? "Exporting..." : "Export CSV"}
+            </Button>
           </div>
         </form>
+
+        {exportError && <div className="eh-financial-error" role="alert">{exportError}</div>}
 
         {loading && <p role="status">Loading financial records...</p>}
         {!loading && error && <div className="eh-financial-error" role="alert">{error}</div>}

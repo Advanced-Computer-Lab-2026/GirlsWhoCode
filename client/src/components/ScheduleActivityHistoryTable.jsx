@@ -19,60 +19,60 @@ export default function ScheduleActivityHistoryTable({ entries = [] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1050px] text-left text-sm">
-        <thead className="bg-muted text-muted-foreground">
+      <table className="schedule-history-table">
+        <thead>
           <tr>
-            <th scope="col" className="p-3">Student ID</th>
-            <th scope="col" className="p-3">Action</th>
-            <th scope="col" className="p-3">Version</th>
-            <th scope="col" className="p-3">Staff Member</th>
-            <th scope="col" className="p-3">GUC Email</th>
-            <th scope="col" className="p-3">Role</th>
-            <th scope="col" className="p-3">Date & Time (Cairo)</th>
-            <th scope="col" className="p-3">Reopening Reason</th>
+            <th scope="col">Student ID</th>
+            <th scope="col">Action</th>
+            <th scope="col">Version</th>
+            <th scope="col">Staff Member</th>
+            <th scope="col">GUC Email</th>
+            <th scope="col">Role</th>
+            <th scope="col">Date & Time (Cairo)</th>
+            <th scope="col">Reopening Reason</th>
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-border">
+        <tbody>
           {entries.map((entry) => (
-            <tr key={entry.id} className="align-top hover:bg-muted/30">
-              <td className="p-3">
-                <div className="font-medium">
+            <tr key={entry.id}>
+              <td>
+                <div className="font-semibold">
                   {entry.studentNumber ?? entry.studentId}
                 </div>
                 {entry.studentNumber && (
-                  <div className="break-all text-xs text-muted-foreground">
+                  <div className="schedule-history-internal-id">
                     {entry.studentId}
                   </div>
                 )}
               </td>
 
-              <td className="p-3">
-                <span className="rounded-md border border-border px-2 py-1 text-xs font-medium">
+              <td>
+                <span className="schedule-history-badge" data-action={entry.action}>
                   {entry.action === "REOPENED"
                     ? "Reopened"
                     : "Processed"}
                 </span>
               </td>
 
-              <td className="p-3">{entry.scheduleVersion}</td>
+              <td>{entry.scheduleVersion}</td>
 
-              <td className="p-3">{entry.staffName}</td>
+              <td>{entry.staffName}</td>
 
-              <td className="break-all p-3">{entry.staffEmail}</td>
+              <td>{entry.staffEmail}</td>
 
-              <td className="p-3">
+              <td>
                 {entry.staffRole
                   ?.replaceAll("_", " ")
                   .toLowerCase()
                   .replace(/\b\w/g, (letter) => letter.toUpperCase())}
               </td>
 
-              <td className="whitespace-nowrap p-3">
+              <td className="schedule-history-time">
                 {formatDate(entry.occurredAt)}
               </td>
 
-              <td className="max-w-[250px] break-words p-3">
+              <td>
                 {entry.action === "REOPENED"
                   ? entry.reopeningReason || "—"
                   : "—"}

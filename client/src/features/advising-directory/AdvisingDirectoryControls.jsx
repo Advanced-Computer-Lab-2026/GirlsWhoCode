@@ -1,12 +1,14 @@
 import { useId } from 'react';
 import { ClipboardList, GraduationCap, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import DirectorySearch from '@/components/advising/DirectorySearch.jsx';
 import DirectoryFilters from '@/components/advising/DirectoryFilters.jsx';
 import DirectorySort from '@/components/advising/DirectorySort.jsx';
 import { activeDirectoryTab, directoryTabViews } from './directoryTabs.js';
 
 const icons = { all: Users, requests: ClipboardList, removals: GraduationCap };
+const tabOptions = directoryTabViews.map(view => ({ ...view, icon: icons[view.id] }));
 const descriptions = {
   requests: 'Students with pending requests. Individual slot-change requests have their own page.',
   removals: 'Students with pending removal requests. Approval is handled by coordinators.',
@@ -27,17 +29,17 @@ export function AdvisingDirectoryControls({
   ];
   return (
     <div className="guc-directory-controls acl-directory-controls">
-      <div className="guc-directory-tabs acl-request-tabs" role="group" aria-label="Request view">
-        {directoryTabViews.map(view => {
-          const Icon = icons[view.id]; const selected = selectedTab === view.id;
-          return <button key={view.id} type="button"
-            className={`guc-directory-tab ${selected ? 'guc-directory-tab--active' : ''}`}
-            aria-pressed={selected}
-            onClick={() => pendingRequestType !== view.pendingRequestType && dispatch({ type: 'filterChanged', name: 'pendingRequestType', value: view.pendingRequestType })}>
-            <Icon size={16} aria-hidden="true" /><span>{view.label}</span>
-          </button>;
-        })}
-      </div>
+      <DirectoryTabs
+        views={tabOptions}
+        selectedId={selectedTab}
+        label="Request view"
+        onSelect={(id) => {
+          const view = tabOptions.find((option) => option.id === id);
+          if (pendingRequestType !== view.pendingRequestType) {
+            dispatch({ type: 'filterChanged', name: 'pendingRequestType', value: view.pendingRequestType });
+          }
+        }}
+      />
 
       <section aria-label="Search and filter advising students" className="guc-directory-filter-panel">
         <div className="guc-directory-toolbar">

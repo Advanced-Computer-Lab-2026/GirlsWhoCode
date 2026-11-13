@@ -566,6 +566,11 @@ export default function App() {
                                 />
 
                                 <Route
+                                    path="/coordinator/students/:studentId/schedule-activity-history"
+                                    element={<ScheduleActivityHistoryPage />}
+                                />
+
+                                <Route
                                     path="/coordinator/students/:studentId"
                                     element={
                                         <StaffAdvisingStudentDetailsPage />
@@ -645,6 +650,11 @@ export default function App() {
   path="/admin/extra-hours-financial-records/:recordId"
   element={<ExtraHoursFinancialRecordDetailsPage />}
 />
+
+                                <Route
+                                    path="/admin/students/:studentId/schedule-activity-history"
+                                    element={<ScheduleActivityHistoryPage />}
+                                />
 
                                 <Route
                                     path="/admin/students/:studentId"

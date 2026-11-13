@@ -70,6 +70,10 @@ function AdvisingStudentDetails({ student, role }) {
         actions.push({ label: 'View mandatory courses', to: `${path}/mandatory-courses` });
     }
 
+    if (role === 'coordinator' || role === 'admin') {
+        actions.push({ label: 'View Schedule History', to: `${path}/schedule-activity-history` });
+    }
+
     return (
         <StudentDetails
             student={{ ...student, studentType: 'ADVISING' }}

@@ -1,5 +1,4 @@
-import { Button } from '@/components/ui/button';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { AcademicRecordsError, AcademicRecordsLoading, AcademicRecordsSection } from './AcademicRecordsSection.jsx';
 
 function val(v) {
     return v === null || v === undefined || v === '' ? 'Not available' : String(v);
@@ -47,26 +46,11 @@ export function CompletedCoursesSection({
     loading = false,
     error = false,
     onRetry,
+    showCount = true,
 }) {
-    if (loading) {
-        return (
-            <div className="rounded-xl border border-border bg-card p-12">
-                <PageLoadingFallback />
-            </div>
-        );
-    }
-
+    if (loading) return <AcademicRecordsLoading />;
     if (error) {
-        return (
-            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-5 space-y-2">
-                <p className="text-sm font-medium text-destructive">Unable to load completed courses.</p>
-                {onRetry && (
-                    <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-                        Try again
-                    </Button>
-                )}
-            </div>
-        );
+        return <AcademicRecordsError onRetry={onRetry}>Unable to load completed courses.</AcademicRecordsError>;
     }
 
     if (!history) return null;
@@ -74,51 +58,43 @@ export function CompletedCoursesSection({
     const completedCourses = history.completedCourses ?? [];
 
     return (
-        <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <div>
-                    <h2 className="text-base font-semibold">Completed Courses History</h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                        Official graded courses successfully completed across previous academic terms.
-                    </p>
-                </div>
-                <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                    {completedCourses.length} Courses Completed
-                </span>
-            </div>
-
+        <AcademicRecordsSection
+            title="Completed Courses History"
+            description="Official graded courses successfully completed across previous academic terms."
+            count={showCount ? `${completedCourses.length} Courses Completed` : null}
+        >
             {!completedCourses.length ? (
-                <div className="rounded-lg bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                <div className="rounded-lg bg-muted/30 p-4 text-center text-sm text-muted-foreground">
                     No completed courses on record.
                 </div>
             ) : (
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
+                    <table className="academic-records-table w-full text-left text-sm">
                         <thead>
                             <tr className="border-b border-border text-xs text-muted-foreground uppercase">
-                                <th className="pb-3 pr-4 font-semibold">Code</th>
-                                <th className="pb-3 pr-4 font-semibold">Course Title</th>
-                                <th className="pb-3 pr-4 font-semibold text-center">Credits</th>
-                                <th className="pb-3 pr-4 font-semibold text-center">Grade</th>
-                                <th className="pb-3 font-semibold">Term Completed</th>
+                                <th className="pb-2 pr-4 font-semibold">Code</th>
+                                <th className="pb-2 pr-4 font-semibold">Course Title</th>
+                                <th className="pb-2 pr-4 font-semibold text-center">Credits</th>
+                                <th className="pb-2 pr-4 font-semibold text-center">Grade</th>
+                                <th className="pb-2 font-semibold">Term Completed</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border/60">
                             {completedCourses.map((c, i) => (
                                 <tr key={`${c.courseCode}-${i}`} className="hover:bg-muted/30 transition-colors">
-                                    <td className="py-2.5 pr-4 font-mono font-medium text-foreground">{val(c.courseCode)}</td>
-                                    <td className="py-2.5 pr-4 text-foreground">{val(c.name)}</td>
-                                    <td className="py-2.5 pr-4 text-center font-mono text-muted-foreground">{val(c.creditHours)}</td>
-                                    <td className="py-2.5 pr-4 text-center">
+                                    <td className="py-2 pr-4 font-mono font-medium text-foreground">{val(c.courseCode)}</td>
+                                    <td className="py-2 pr-4 text-foreground">{val(c.name)}</td>
+                                    <td className="py-2 pr-4 text-center font-mono text-muted-foreground">{val(c.creditHours)}</td>
+                                    <td className="py-2 pr-4 text-center">
                                         <GradeBadge grade={c.grade} isTransfer={c.isTransferCredit} />
                                     </td>
-                                    <td className="py-2.5 text-muted-foreground text-xs font-medium">{termLabel(c.term)}</td>
+                                    <td className="py-2 text-muted-foreground text-xs font-medium">{termLabel(c.term)}</td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
             )}
-        </div>
+        </AcademicRecordsSection>
     );
 }

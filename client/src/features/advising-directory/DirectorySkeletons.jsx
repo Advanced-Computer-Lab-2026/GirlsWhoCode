@@ -40,6 +40,7 @@ export function DirectoryResultsSkeleton({
   rows = 6,
   columns = headerLabels,
   loadingLabel = 'Loading advising students',
+  showPagination = true,
 }) {
   return (
     <section className="guc-directory-results acl-directory-sheet acl-directory-skeleton" role="status" aria-label={loadingLabel} aria-busy="true">
@@ -54,9 +55,9 @@ export function DirectoryResultsSkeleton({
           ))}</tbody>
         </table>
       </div>
-      <div className="acl-skeleton-pagination" aria-hidden="true">
+      {showPagination && <div className="acl-skeleton-pagination" aria-hidden="true">
         <Line width="128px" /><div className="acl-skeleton-page-buttons"><Line width="36px" className="acl-skeleton-button" /><Line width="36px" className="acl-skeleton-button" /><Line width="36px" className="acl-skeleton-button" /></div>
-      </div>
+      </div>}
     </section>
   );
 }

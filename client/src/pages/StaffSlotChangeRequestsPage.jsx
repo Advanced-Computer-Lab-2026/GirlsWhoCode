@@ -1,27 +1,154 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from "react";
 
-import { Button } from '../components/ui/button.jsx';
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import DirectorySearch from "../components/advising/DirectorySearch.jsx";
+import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
+import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
+import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import { Button } from "../components/ui/button.jsx";
 
 import {
   useStaffSlotChangeRequests,
-} from '../features/slot-change-requests/useStaffSlotChangeRequests.js';
-
-import {
-  StaffSlotChangeRequestsTable,
-} from '../features/slot-change-requests/StaffSlotChangeRequestsTable.jsx';
-
-import {
-  StaffSlotChangeRequestFilters,
-} from '../features/slot-change-requests/StaffSlotChangeRequestFilters.jsx';
+} from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
 
 import {
   StaffSlotChangeRequestDetails,
-} from '../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx';
+} from "../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx";
+
+// Filters supported by the reusable DirectoryFilters component.
+const FILTER_FIELDS = [
+  ["status", "Request Status", "All Statuses"],
+  ["advisorId", "Advisor", "All Advisors"],
+];
+
+const STATUS_OPTIONS = [
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "WITHDRAWN", label: "Withdrawn" },
+];
+
+const STATUS_STYLES = {
+  PENDING: "bg-[#FFF3D7] text-[#B45309]",
+  APPROVED: "bg-[#EAF3ED] text-[#2D5A43]",
+  REJECTED: "bg-[#FDE8E8] text-[#9B2226]",
+  WITHDRAWN: "bg-[#E8EDF2] text-[#475D76]",
+};
+
+const COMPONENT_LABELS = {
+  LECTURE: "Lecture",
+  TUTORIAL: "Tutorial",
+  LAB: "Lab",
+};
+
+function formatDate(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Cairo",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function RequestStatus({ value }) {
+  const label = value
+    ? value.charAt(0) + value.slice(1).toLowerCase()
+    : "Unknown";
+
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+        STATUS_STYLES[value] ??
+        "bg-[#E8EDF2] text-[#475D76]"
+      }`}
+    >
+      {label}
+    </span>
+  );
+}
+
+// Columns used by the reusable TableWithoutCheckboxes.
+const REQUEST_COLUMNS = [
+  {
+    key: "studentNumber",
+    label: "Student ID",
+    render: (request) => (
+      <strong className="guc-reference-student-number">
+        {request.studentNumber ?? "—"}
+      </strong>
+    ),
+  },
+  {
+    key: "studentName",
+    label: "Student",
+    render: (request) => (
+      <span className="guc-directory-student-identity">
+        <span className="guc-directory-student-link">
+          {request.studentName ?? "Name unavailable"}
+        </span>
+      </span>
+    ),
+  },
+  {
+    key: "advisorName",
+    label: "Advisor",
+    render: (request) => (
+      <span>{request.advisorName ?? "Unassigned"}</span>
+    ),
+  },
+  {
+    key: "courseCode",
+    label: "Course",
+    render: (request) => (
+      <span className="guc-directory-student-identity">
+        <strong>
+          {request.courseCode ?? "Code unavailable"}
+        </strong>
+
+        <small>
+          {request.courseName ?? "Name unavailable"}
+        </small>
+      </span>
+    ),
+  },
+  {
+    key: "componentType",
+    label: "Component",
+    render: (request) => (
+      <span>
+        {COMPONENT_LABELS[request.componentType] ??
+          request.componentType ??
+          "—"}
+      </span>
+    ),
+  },
+  {
+    key: "submittedAt",
+    label: "Submitted (Cairo)",
+    render: (request) => formatDate(request.submittedAt),
+  },
+  {
+    key: "status",
+    label: "Status",
+    render: (request) => (
+      <RequestStatus value={request.status} />
+    ),
+  },
+];
 
 export default function StaffSlotChangeRequestsPage({ role }) {
-  const [searchInput, setSearchInput] = useState('');
-  const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [searchInput, setSearchInput] = useState("");
+
+  const [selectedRequestId, setSelectedRequestId] =
+    useState(null);
 
   const {
     status,
@@ -39,115 +166,165 @@ export default function StaffSlotChangeRequestsPage({ role }) {
     refresh,
   } = useStaffSlotChangeRequests(role, searchInput);
 
-  const loading = status === 'loading';
+  const loading = status === "loading";
+
   const hasFilters = Object.values(filters).some(Boolean);
 
-  function clearSearch() {
-    setSearchInput('');
+  // Adapt the existing slot-change state to the
+  // interface expected by the reusable components.
+  const directoryState = {
+    searchInput,
+    criteria: filters,
+  };
+
+  const directoryOptions = {
+    status: STATUS_OPTIONS,
+    advisorId: options.advisors ?? [],
+  };
+
+  // Connect DirectorySearch and DirectoryFilters
+  // to the existing slot-change request hook.
+  function dispatch(action) {
+    switch (action.type) {
+      case "searchEdited":
+        setSearchInput(action.value);
+        break;
+
+      case "searchApplied":
+        // Search already updates automatically.
+        break;
+
+      case "filtersApplied":
+        setFilter("status", action.filters.status ?? "");
+        setFilter(
+          "advisorId",
+          action.filters.advisorId ?? ""
+        );
+        break;
+
+      case "criteriaCleared":
+        // Clear the dropdown filters.
+        setFilter("status", "");
+        setFilter("advisorId", "");
+        break;
+
+      default:
+        break;
+    }
   }
 
+  function openDetails(request) {
+    setSelectedRequestId(request.id);
+  }
+
+  const totalRequests = meta?.total ?? 0;
+
   return (
-    <main className="space-y-6">
-      <Link
-        to={`/${role}/students`}
-        className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        Back to students
-      </Link>
+    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page space-y-6">
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Slot-Change Requests
-          </h1>
-
-          <p className="mt-2 text-sm text-muted-foreground">
-            {role === 'advisor'
-              ? 'Requests from your currently assigned advising students.'
-              : 'Requests from all advising students.'}
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={refresh}
-          disabled={loading}
-        >
-          {loading ? 'Loading…' : 'Refresh'}
-        </Button>
-      </div>
-
-      <section
-        role="search"
-        aria-label="Search slot-change requests"
-        className="space-y-3 rounded-xl border border-border bg-card p-4"
-      >
-        <label
-          htmlFor="slot-change-search"
-          className="text-sm font-medium"
-        >
-          Search by student ID, student name, or course code
-        </label>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            id="slot-change-search"
-            type="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            maxLength={100}
-            placeholder="For example: 64-20005, Tarek, or CSEN501"
-            aria-describedby="slot-change-search-help"
-            className="h-9 min-w-0 flex-1 basis-64 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={clearSearch}
-            disabled={!searchInput && !search}
-          >
-            Clear
-          </Button>
-        </div>
-
-        <p
-          id="slot-change-search-help"
-          className="text-sm text-muted-foreground"
-        >
-          Results update automatically as you type.
-          Capitalization does not matter.
-        </p>
-      </section>
-
-      <StaffSlotChangeRequestFilters
-        filters={filters}
-        filterError={filterError}
-        options={options}
-        onChange={setFilter}
-        onClear={clearFilters}
-        onRetry={refresh}
+      {/* PAGE HEADER */}
+      <AdvisorPageHeader
+        eyebrow={
+          role === "advisor"
+            ? "ADVISOR PORTAL"
+            : "COORDINATOR PORTAL"
+        }
+        title="Slot-Change Requests"
+        description={
+          role === "advisor"
+            ? "Review and manage slot-change requests from your assigned advising students."
+            : "Review and manage slot-change requests from all advising students."
+        }
       />
 
+      {/* SEARCH AND FILTER TOOLBAR */}
       <section
-        aria-label="Slot-change request results"
-        hidden={Boolean(filterError)}
-        aria-busy={loading}
-        className="rounded-xl border border-border bg-card"
+        aria-label="Search and filter slot-change requests"
+        className="guc-directory-filter-panel"
       >
-        {loading && (
+        <div className="guc-directory-toolbar">
+          <DirectorySearch
+            id="slot-change"
+            state={directoryState}
+            dispatch={dispatch}
+            placeholder="Search by student ID, name, or course code..."
+            ariaLabel="Search slot-change requests"
+            maxLength={100}
+          />
+
+          <DirectoryFilters
+            id="slot-change"
+            state={directoryState}
+            dispatch={dispatch}
+            options={directoryOptions}
+            fields={FILTER_FIELDS}
+            loading={options.loading}
+            error={Boolean(options.error)}
+          />
+        </div>
+
+        {filterError && (
           <p
-            role="status"
-            className="p-6 text-sm text-muted-foreground"
+            role="alert"
+            className="mt-3 text-sm text-destructive"
           >
-            Loading slot-change requests…
+            {filterError}
           </p>
         )}
 
-        {status === 'error' && (
-          <div className="space-y-3 p-6">
-            <p role="alert" className="text-sm text-destructive">
+        {options.error && (
+          <p
+            role="alert"
+            className="mt-3 text-sm text-destructive"
+          >
+            {options.error}
+          </p>
+        )}
+      </section>
+
+      {/* REQUEST RESULTS - NO OUTER CARD */}
+      <section
+        aria-label="Slot-change request results"
+        aria-busy={loading}
+        className="space-y-4"
+      >
+        {/* SECTION TITLE */}
+        <div>
+          <h2
+            className="text-lg font-semibold"
+            style={{ color: "var(--color-sidebar-main)" }}
+          >
+            Submitted Requests
+          </h2>
+
+          {status === "success" && (
+            <p
+              role="status"
+              className="text-sm text-muted-foreground"
+            >
+              {totalRequests} request
+              {totalRequests === 1 ? "" : "s"}
+              {" · "}Newest first
+
+              {search && (
+                <> · Search: "{search}"</>
+              )}
+            </p>
+          )}
+        </div>
+
+        {/* LOADING SKELETON */}
+        {loading && !filterError && (
+          <DirectoryResultsSkeleton rows={6} />
+        )}
+
+        {/* ERROR STATE */}
+        {status === "error" && !filterError && (
+          <div className="space-y-3 rounded-xl border border-border bg-card p-6">
+            <p
+              role="alert"
+              className="text-sm text-destructive"
+            >
               {error}
             </p>
 
@@ -156,72 +333,41 @@ export default function StaffSlotChangeRequestsPage({ role }) {
               variant="outline"
               onClick={refresh}
             >
-              Try again
+              Try Again
             </Button>
           </div>
         )}
 
-        {status === 'success' && (
+        {/* REUSABLE TABLE */}
+        {status === "success" && !filterError && (
           <>
-            <div className="border-b border-border p-4">
-              <h2 className="font-semibold">
-                Submitted Requests
-              </h2>
+            <TableWithoutCheckboxes
+              columns={REQUEST_COLUMNS}
+              rows={data}
+              getRowId={(request) => request.id}
+              onRowClick={openDetails}
+              emptyMessage={
+                search || hasFilters
+                  ? "No requests match your search and filters."
+                  : role === "advisor"
+                    ? "Your assigned advising students have no slot-change requests."
+                    : "No slot-change requests have been submitted."
+              }
+            />
 
-              <p role="status" className="text-sm text-muted-foreground">
-                {meta.total} request{meta.total === 1 ? '' : 's'}
-                {' · '}Newest first
-                {search && <> · Search: “{search}”</>}
-              </p>
-            </div>
-
-            {data.length === 0 ? (
-              <p className="p-8 text-center text-sm text-muted-foreground">
-                {search || hasFilters
-                  ? 'No requests match your search and filters. Change or clear them to see more results.'
-                  : role === 'advisor'
-                    ? 'Your assigned advising students have no slot-change requests.'
-                    : 'No advising-student slot-change requests have been submitted.'}
-              </p>
-            ) : (
-             <StaffSlotChangeRequestsTable
-                requests={data}
-                onViewDetails={setSelectedRequestId}
-              />
-            )}
-
-            <nav
-              aria-label="Request list pagination"
-              className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4"
-            >
-              <p className="text-sm text-muted-foreground">
-                Page {meta.page} of {Math.max(meta.totalPages, 1)}
-              </p>
-
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => setPage((current) => current - 1)}
-                >
-                  Previous
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={page >= meta.totalPages}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </nav>
+            {/* REUSABLE PAGINATION */}
+            <AdvisorDirectoryPagination
+              page={page}
+              pageSize={20}
+              total={totalRequests}
+              onPageChange={setPage}
+            />
           </>
         )}
       </section>
-              {selectedRequestId && (
+
+      {/* REQUEST DETAILS DIALOG */}
+      {selectedRequestId && (
         <StaffSlotChangeRequestDetails
           key={selectedRequestId}
           requestId={selectedRequestId}

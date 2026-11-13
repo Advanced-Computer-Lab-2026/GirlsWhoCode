@@ -22,15 +22,12 @@ export function StaffAdvisingStudentDetailsPage() {
 
   const detail = useDirectoryResource(loadDetails, studentId);
 
-  // Req 123 permits coordinators and administrators,
-  // not advisors, to view schedule activity history.
-  const canViewScheduleHistory =
-    location.pathname.startsWith("/coordinator/") ||
-    location.pathname.startsWith("/admin/");
+  const role = location.pathname.startsWith("/admin/") ? "admin" : "coordinator";
 
   return (
     <div className="space-y-6">
       <AdvisingStudentSummary
+        role={role}
         student={
           detail.status === "success"
             ? toDirectoryView(detail.value.data)
@@ -38,10 +35,10 @@ export function StaffAdvisingStudentDetailsPage() {
         }
         loading={detail.status === "loading"}
         error={detail.status === "error"}
-        onBack={() => navigate(-1)}
+        onBack={() => navigate(`/${role}/students`)}
       />
 
-      {canViewScheduleHistory && detail.status === "success" && (
+      {detail.status === "success" && (
         <ScheduleActivityHistoryPage
           key={studentId}
           studentId={studentId}

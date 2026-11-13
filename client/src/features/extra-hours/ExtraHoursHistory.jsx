@@ -1,4 +1,3 @@
-import './extra-hours.css';
 import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { getExtraHoursHistory } from '../../api/extraHours.js';

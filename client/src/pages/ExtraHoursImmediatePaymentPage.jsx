@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
-import '../features/extra-hours/extra-hours.css';
 import { getImmediatePayment, payExtraHoursWallet, startExtraHoursGateway, reconcileExtraHoursGateway } from '../api/extraHoursImmediatePayments.js';
 
 const money = value => Number.isSafeInteger(value) && value >= 0 ? new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(value / 100) : 'Unavailable';

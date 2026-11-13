@@ -6,7 +6,6 @@ import {
   buttonVariants,
 } from "../components/ui/button-variants.js";
 
-import "../features/extra-hours/extra-hours.css";
 
 import {
   useEffect,

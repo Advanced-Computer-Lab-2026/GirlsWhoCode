@@ -1,6 +1,3 @@
-import "../styles/advising-attention.css";
-import "../styles/advising-workspace.css";
-
 import {
   useCallback,
   useEffect,
@@ -141,55 +138,23 @@ const navigate = useNavigate();
   }
 
   if (selectedStudent) {
-    const studentId =
-      selectedStudent.id ?? selectedStudent._id;
+    const studentId = selectedStudent.id ?? selectedStudent._id;
+    const portal = isCoordinatorView ? "coordinator" : "admin";
+    const actions = studentId
+      ? [{
+          label: "View Schedule",
+          to: `/${portal}/students/${encodeURIComponent(studentId)}/schedule`,
+          primary: true,
+        }]
+      : [];
 
     return (
-      <div className="space-y-6">
-        <StudentDetails
-          student={selectedStudent}
-          onAccountStatusUpdated={
-            handleAccountStatusUpdated
-          }
-          canManageAccount={isAdministratorView}
-          academicRecordsPath={
-            isCoordinatorView &&
-            studentId &&
-            selectedStudent.studentType === "ADVISING"
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/academic-records`
-              : null
-          }
-          schedulePath={
-            studentId
-              ? isCoordinatorView
-                ? `/coordinator/students/${encodeURIComponent(
-                    studentId
-                  )}/schedule`
-                : `/admin/students/${encodeURIComponent(
-                    studentId
-                  )}/schedule`
-              : null
-          }
-          mandatoryCoursesPath={
-            isCoordinatorView && studentId
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/mandatory-courses`
-              : null
-          }
-          schedulingReviewPath={
-            isCoordinatorView &&
-            studentId &&
-            selectedStudent.studentType === "ADVISING"
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/scheduling-review`
-              : null
-          }
-        />
-      </div>
+      <StudentDetails
+        student={selectedStudent}
+        actions={actions}
+        onAccountStatusUpdated={handleAccountStatusUpdated}
+        canManageAccount={isAdministratorView}
+      />
     );
   }
 
@@ -279,11 +244,11 @@ const navigate = useNavigate();
     );
 
     if (
-      isAdministratorView &&
+      (isAdministratorView || isCoordinatorView) &&
       student?.studentType === "ADVISING"
     ) {
       navigate(
-        `/admin/students/${encodeURIComponent(studentId)}`
+        `/${isCoordinatorView ? "coordinator" : "admin"}/students/${encodeURIComponent(studentId)}`
       );
       return;
     }

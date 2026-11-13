@@ -490,33 +490,35 @@ export default function StudentSchedulePage() {
     return (
         <main className="mx-auto max-w-7xl space-y-6 text-foreground">
             <header className="space-y-2 print:hidden">
-                {actor ===
-                    'administrator' &&
-                    routeStudentId &&
-                    location.pathname.startsWith(
-                        '/admin/students/',
-                    ) && (
-                        <Button
-                            variant="outline"
-                            render={
-                                <Link
-                                    to={`/admin/students?${new URLSearchParams(
-                                        {
-                                            studentId:
-                                                routeStudentId,
-                                        },
-                                    )}`}
+                {routeStudentId &&
+                    (actor === 'administrator' ||
+                        actor === 'coordinator') && (
+                        <div>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                render={
+                                    <Link
+                                        to={
+                                            actor === 'coordinator'
+                                                ? `/coordinator/students?studentId=${encodeURIComponent(
+                                                      routeStudentId
+                                                  )}`
+                                                : `/admin/students?studentId=${encodeURIComponent(
+                                                      routeStudentId
+                                                  )}`
+                                        }
+                                    />
+                                }
+                                className="h-8 gap-1.5 text-xs font-medium"
+                            >
+                                <ArrowLeft
+                                    aria-hidden="true"
+                                    className="size-3.5"
                                 />
-                            }
-                        >
-                            <ArrowLeft
-                                aria-hidden="true"
-                                className="size-4"
-                            />
-
-                            Back to Student
-                            Profile
-                        </Button>
+                                Back to student details
+                            </Button>
+                        </div>
                     )}
 
                 <div className="flex items-start gap-3">

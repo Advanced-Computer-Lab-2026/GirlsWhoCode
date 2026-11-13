@@ -1,6 +1,5 @@
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
-import '../features/extra-hours/extra-hours.css';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getDeferralEligibility } from '../api/extraHoursDeferrals.js';

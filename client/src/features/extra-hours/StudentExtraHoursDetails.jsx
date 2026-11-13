@@ -6,7 +6,6 @@ import { ExtraHoursItems } from './ExtraHoursItems.jsx';
 import { CoordinatorResponse } from './DecisionFeedback.jsx';
 import { money, cairoDate, displayStatus } from './presentation.js';
 import { studentCoordinatorNote, studentTerm, studentRequestMessage, studentConfirmationAvailable } from './studentPresentation.js';
-import './student-extra-hours.css';
 
 export function StudentExtraHoursDetails({ resource }) {
   const request = resource.data?.data;

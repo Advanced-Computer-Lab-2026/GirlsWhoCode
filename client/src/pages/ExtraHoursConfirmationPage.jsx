@@ -1,7 +1,5 @@
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
-import '../features/extra-hours/extra-hours.css';
-import '../features/extra-hours/confirmation.css';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getExtraHoursConfirmation, downloadExtraHoursConfirmation } from '../api/extraHoursConfirmations.js';

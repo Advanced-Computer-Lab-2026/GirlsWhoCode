@@ -1,6 +1,3 @@
-import "../styles/advising-attention.css";
-import "../styles/advising-workspace.css";
-
 import {
   useCallback,
   useEffect,
@@ -13,6 +10,9 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
+
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPagination.jsx";
@@ -39,9 +39,7 @@ export default function StudentManagementPage() {
 
   const location = useLocation();
   const detailsRequest = useRef(null);
-const navigate = useNavigate();
-  const [searchParams] =
-    useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [selectedStudent, setSelectedStudent] =
     useState(null);
@@ -58,9 +56,7 @@ const navigate = useNavigate();
   const isCoordinatorView =
     location.pathname.startsWith("/coordinator/");
 
-  const profileStudentId = isAdministratorView
-    ? searchParams.get("studentId")
-    : null;
+  const profileStudentId = searchParams.get("studentId");
 
   const handleViewStudent = useCallback(
     async (studentId, { signal } = {}) => {
@@ -141,53 +137,61 @@ const navigate = useNavigate();
   }
 
   if (selectedStudent) {
-    const studentId =
-      selectedStudent.id ?? selectedStudent._id;
+    const studentId = selectedStudent.id ?? selectedStudent._id;
+    const portal = isCoordinatorView ? "coordinator" : "admin";
+    const actions = [];
+
+    if (studentId) {
+      actions.push({
+        label: "View Schedule",
+        to: `/${portal}/students/${encodeURIComponent(studentId)}/schedule`,
+        primary: true,
+      });
+
+      if (isCoordinatorView && selectedStudent.studentType === "ADVISING") {
+        actions.push({
+          label: "Academic Records",
+          to: `/coordinator/students/${encodeURIComponent(studentId)}/academic-records`,
+        });
+        actions.push({
+          label: "Mandatory Courses",
+          to: `/coordinator/students/${encodeURIComponent(studentId)}/mandatory-courses`,
+        });
+        actions.push({
+          label: "Scheduling Review",
+          to: `/coordinator/students/${encodeURIComponent(studentId)}/scheduling-review`,
+        });
+      }
+    }
 
     return (
       <div className="space-y-6">
+        <div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setSelectedStudent(null);
+              setDetailsStatus("idle");
+              if (searchParams.get("studentId")) {
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.delete("studentId");
+                setSearchParams(nextParams, { replace: true });
+              }
+            }}
+            className="h-8 gap-1.5 text-xs font-medium"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to students
+          </Button>
+        </div>
+
         <StudentDetails
           student={selectedStudent}
-          onAccountStatusUpdated={
-            handleAccountStatusUpdated
-          }
+          actions={actions}
+          onAccountStatusUpdated={handleAccountStatusUpdated}
           canManageAccount={isAdministratorView}
-          academicRecordsPath={
-            isCoordinatorView &&
-            studentId &&
-            selectedStudent.studentType === "ADVISING"
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/academic-records`
-              : null
-          }
-          schedulePath={
-            studentId
-              ? isCoordinatorView
-                ? `/coordinator/students/${encodeURIComponent(
-                    studentId
-                  )}/schedule`
-                : `/admin/students/${encodeURIComponent(
-                    studentId
-                  )}/schedule`
-              : null
-          }
-          mandatoryCoursesPath={
-            isCoordinatorView && studentId
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/mandatory-courses`
-              : null
-          }
-          schedulingReviewPath={
-            isCoordinatorView &&
-            studentId &&
-            selectedStudent.studentType === "ADVISING"
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/scheduling-review`
-              : null
-          }
         />
       </div>
     );
@@ -279,11 +283,11 @@ const navigate = useNavigate();
     );
 
     if (
-      isAdministratorView &&
+      (isAdministratorView || isCoordinatorView) &&
       student?.studentType === "ADVISING"
     ) {
       navigate(
-        `/admin/students/${encodeURIComponent(studentId)}`
+        `/${isCoordinatorView ? "coordinator" : "admin"}/students/${encodeURIComponent(studentId)}`
       );
       return;
     }

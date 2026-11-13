@@ -1,15 +1,11 @@
 import { Link } from "react-router-dom";
 import AccountStatusAction from "./AccountStatusAction";
-import "./student-details.css";
 
-function formatValue(value) {
-  if (value === null || value === undefined || value === "") return "—";
-
-  return String(value)
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
+import {
+  displayBlockingStep,
+  displayStatus,
+  displayUpdatedAt,
+} from "../advising-directory/presentation.js";
 
 // Use the first and last name, without requiring a profile photograph.
 function getInitials(fullName) {
@@ -21,51 +17,41 @@ function getInitials(fullName) {
     .toUpperCase();
 }
 
-function DetailField({ label, value }) {
+function DetailField({ label, value, note }) {
   return (
     <div className="student-details-field">
       <dt>{label}</dt>
-      <dd>{value === "" || value === null || value === undefined ? "—" : value}</dd>
+      <dd>
+        {value === "" || value === null || value === undefined ? "—" : value}
+        {note && <span className="student-details-note">{note}</span>}
+      </dd>
     </div>
   );
 }
 
 export function StudentDetails({
   student,
-  mandatoryCoursesPath,
+  actions = [],
+  advisingFields = [],
   onAccountStatusUpdated,
   canManageAccount = false,
-  academicRecordsPath,
-  schedulePath,
-  schedulingReviewPath,
 }) {
   if (!student) return null;
 
-  const isAdvising = student.studentType === "ADVISING";
-  const hasActions = Boolean(
-    schedulePath || schedulingReviewPath ||
-    (isAdvising && (academicRecordsPath || mandatoryCoursesPath))
-  );
   const fields = [
-    ["Faculty", student.faculty],
-    ["Major", student.major],
-    ["Current semester", student.currentSemester],
-    ["Enrollment status", formatValue(student.enrollmentStatus)],
-    ["Academic standing", formatValue(student.academicStanding)],
-    ["Advisor", student.assignedAdvisor?.fullName],
-    ["Workflow status", formatValue(student.workflowStatus)],
-    ["Blocking step", formatValue(student.blockingStep)],
-    ["Completed hours", student.completedHours],
-    ["GPA", student.gpa],
-    ["Account status", formatValue(student.accountStatus)],
-    [
-      "Workflow last updated",
-      student.workflowLastUpdatedAt
-        ? new Date(student.workflowLastUpdatedAt).toLocaleString("en-GB", {
-            timeZone: "Africa/Cairo",
-          })
-        : null,
-    ],
+    { label: "Faculty", value: student.faculty },
+    { label: "Major", value: student.major },
+    { label: "Current semester", value: student.currentSemester },
+    { label: "Enrollment status", value: displayStatus(student.enrollmentStatus) },
+    { label: "Academic standing", value: displayStatus(student.academicStanding) },
+    { label: "Assigned advisor", value: student.assignedAdvisor?.fullName },
+    { label: "Workflow status", value: displayStatus(student.workflowStatus) },
+    { label: "Blocking step", value: displayBlockingStep(student.blockingStep) },
+    { label: "Completed hours", value: student.completedHours },
+    { label: "GPA", value: student.gpa },
+    { label: "Account status", value: displayStatus(student.accountStatus) },
+    { label: "Last workflow update (Cairo time)", value: displayUpdatedAt(student.workflowLastUpdatedAt) },
+    ...advisingFields,
   ];
 
   return (
@@ -89,38 +75,29 @@ export function StudentDetails({
             <DetailField label="GUC email" value={student.gucEmail} />
             <DetailField
               label="Student type"
-              value={<span className="student-details-type">{formatValue(student.studentType)}</span>}
+              value={<span className="student-details-type">{displayStatus(student.studentType)}</span>}
             />
           </dl>
 
-          {hasActions && (
+          {actions.length > 0 && (
             <div className="student-details-actions">
-              {academicRecordsPath && isAdvising && (
-                <Link to={academicRecordsPath} className="student-details-primary">
-                  View Academic Records
+              {actions.map(({ label, to, state, primary }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  state={state}
+                  className={primary ? "student-details-primary" : "student-details-secondary"}
+                >
+                  {label}
                 </Link>
-              )}
-              {schedulingReviewPath ? (
-                <Link to={schedulingReviewPath} className="student-details-secondary">
-                  Schedule &amp; Preferences Review
-                </Link>
-              ) : schedulePath ? (
-                <Link to={schedulePath} className="student-details-primary">
-                  View Schedule
-                </Link>
-              ) : null}
-              {mandatoryCoursesPath && isAdvising && (
-                <Link to={mandatoryCoursesPath} className="student-details-secondary">
-                  View mandatory courses
-                </Link>
-              )}
+              ))}
             </div>
           )}
         </section>
 
         <dl className="student-details-grid">
-          {fields.map(([label, value]) => (
-            <DetailField key={label} label={label} value={value} />
+          {fields.map(({ label, value, note }) => (
+            <DetailField key={label} label={label} value={value} note={note} />
           ))}
         </dl>
       </div>

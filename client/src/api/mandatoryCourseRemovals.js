@@ -1,16 +1,28 @@
 
-
 import http from "./http.js";
 
-// Requirement 65: Fetch requests.
 export async function getMandatoryCourseRemovalRequests(
-  { page = 1, pageSize = 20 } = {},
+  {
+    page = 1,
+    pageSize = 20,
+    search = "",
+    advisorId = "",
+    status = "",
+    submittedDate = "",
+  } = {},
   { signal } = {}
 ) {
   const response = await http.get(
     "/coordinator/mandatory-course-removals",
     {
-      params: { page, pageSize },
+      params: {
+        page,
+        pageSize,
+        search,
+        advisorId,
+        status,
+        submittedDate,
+      },
       signal,
     }
   );
@@ -18,7 +30,17 @@ export async function getMandatoryCourseRemovalRequests(
   return response.data;
 }
 
-// Requirement 69: Approve or reject a request.
+export async function getMandatoryRemovalFilterOptions(
+  { signal } = {}
+) {
+  const response = await http.get(
+    "/coordinator/mandatory-course-removals/filter-options",
+    { signal }
+  );
+
+  return response.data.data;
+}
+
 export async function decideMandatoryCourseRemovalRequest(
   requestId,
   { decision, responseNote }

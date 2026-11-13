@@ -1,4 +1,4 @@
-import '../../styles/advising-skeletons.css';
+import { StudentDetailsSkeleton } from "../student-management/StudentDetails.jsx";
 
 const headerLabels = [
   'Student ID',
@@ -58,26 +58,13 @@ export function DirectoryResultsSkeleton({ rows = 6 }) {
 }
 
 export function AdvisingPageSkeleton({ details = false }) {
-  if (details) return <AdvisingDetailsSkeleton />;
+  if (details) return <StudentDetailsSkeleton />;
   return (
     <div className="advisor-directory-page guc-redesigned-directory guc-attention-page acl-page-skeleton" aria-busy="true" role="status" aria-label="Opening advising directory">
       <div className="acl-skeleton-heading" aria-hidden="true"><Line width="116px" /><Line width="295px" className="acl-skeleton-heading-title" /><Line width="440px" /></div>
       <div className="acl-skeleton-navigation" aria-hidden="true"><Line width="136px" className="acl-skeleton-pill" /><Line width="136px" className="acl-skeleton-pill" /></div>
       <div className="acl-skeleton-toolbar" aria-hidden="true"><Line width="100%" className="acl-skeleton-search" /><Line width="104px" className="acl-skeleton-button" /><Line width="88px" className="acl-skeleton-button" /></div>
       <DirectoryResultsSkeleton />
-    </div>
-  );
-}
-
-export function AdvisingDetailsSkeleton() {
-  return (
-    <div className="acl-details-skeleton" role="status" aria-label="Loading student details" aria-busy="true">
-      <span className="sr-only">Loading student details</span>
-      <div className="acl-details-skeleton-heading" aria-hidden="true"><Line width="120px" /><Line width="300px" className="acl-skeleton-heading-title" /><Line width="200px" /></div>
-      <div className="acl-details-skeleton-grid" aria-hidden="true">
-        {Array.from({ length: 4 }, (_, index) => <div key={index} className="acl-details-skeleton-tile"><Line width="72px" /><Line width={index % 2 ? '130px' : '102px'} className="acl-skeleton-line--tall" /></div>)}
-      </div>
-      <div className="acl-details-skeleton-sheet" aria-hidden="true"><Line width="190px" className="acl-skeleton-heading-title" />{Array.from({ length: 5 }, (_, index) => <div className="acl-details-skeleton-row" key={index}><Line width="32%" /><Line width="51%" /></div>)}</div>
     </div>
   );
 }

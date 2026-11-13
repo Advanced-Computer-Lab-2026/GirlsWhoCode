@@ -1,6 +1,3 @@
-import "../styles/advising-attention.css";
-import "../styles/advising-workspace.css";
-
 import {
   useCallback,
   useEffect,
@@ -10,6 +7,7 @@ import {
 
 import {
   useLocation,
+  useNavigate,
   useSearchParams,
 } from "react-router-dom";
 
@@ -38,7 +36,7 @@ export default function StudentManagementPage() {
 
   const location = useLocation();
   const detailsRequest = useRef(null);
-
+const navigate = useNavigate();
   const [searchParams] =
     useSearchParams();
 
@@ -140,55 +138,23 @@ export default function StudentManagementPage() {
   }
 
   if (selectedStudent) {
-    const studentId =
-      selectedStudent.id ?? selectedStudent._id;
+    const studentId = selectedStudent.id ?? selectedStudent._id;
+    const portal = isCoordinatorView ? "coordinator" : "admin";
+    const actions = studentId
+      ? [{
+          label: "View Schedule",
+          to: `/${portal}/students/${encodeURIComponent(studentId)}/schedule`,
+          primary: true,
+        }]
+      : [];
 
     return (
-      <div className="space-y-6">
-        <StudentDetails
-          student={selectedStudent}
-          onAccountStatusUpdated={
-            handleAccountStatusUpdated
-          }
-          canManageAccount={isAdministratorView}
-          academicRecordsPath={
-            isCoordinatorView &&
-            studentId &&
-            selectedStudent.studentType === "ADVISING"
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/academic-records`
-              : null
-          }
-          schedulePath={
-            studentId
-              ? isCoordinatorView
-                ? `/coordinator/students/${encodeURIComponent(
-                    studentId
-                  )}/schedule`
-                : `/admin/students/${encodeURIComponent(
-                    studentId
-                  )}/schedule`
-              : null
-          }
-          mandatoryCoursesPath={
-            isCoordinatorView && studentId
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/mandatory-courses`
-              : null
-          }
-          schedulingReviewPath={
-            isCoordinatorView &&
-            studentId &&
-            selectedStudent.studentType === "ADVISING"
-              ? `/coordinator/students/${encodeURIComponent(
-                  studentId
-                )}/scheduling-review`
-              : null
-          }
-        />
-      </div>
+      <StudentDetails
+        student={selectedStudent}
+        actions={actions}
+        onAccountStatusUpdated={handleAccountStatusUpdated}
+        canManageAccount={isAdministratorView}
+      />
     );
   }
 
@@ -268,10 +234,30 @@ export default function StudentManagementPage() {
 
       {status === "success" && (
         <section className="guc-directory-results acl-directory-sheet">
-          <StudentDirectoryTable
-            students={students}
-            onViewStudent={handleViewStudent}
-          />
+          
+
+<StudentDirectoryTable
+  students={students}
+  onViewStudent={(studentId) => {
+    const student = students.find(
+      (item) => String(item.id) === String(studentId)
+    );
+
+    if (
+      (isAdministratorView || isCoordinatorView) &&
+      student?.studentType === "ADVISING"
+    ) {
+      navigate(
+        `/${isCoordinatorView ? "coordinator" : "admin"}/students/${encodeURIComponent(studentId)}`
+      );
+      return;
+    }
+
+    handleViewStudent(studentId);
+  }}
+/>
+
+
 
           <AdvisorDirectoryPagination
             page={meta.page}

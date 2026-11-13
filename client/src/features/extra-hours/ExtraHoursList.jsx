@@ -8,9 +8,6 @@ import { useExtraHoursResource } from './useExtraHoursResource.js';
 import { ExtraHoursListControls } from './ExtraHoursListControls.jsx';
 import { ExtraHoursListSkeleton } from './ExtraHoursListSkeleton.jsx';
 import { ExtraHoursRequestsTable } from './ExtraHoursRequestsTable.jsx';
-import '../../styles/advising-attention.css';
-import '../../styles/advising-workspace.css';
-import './extra-hours-list.css';
 
 const filterKeys = ['advisorId', 'decision', 'settlementOption', 'settlementStatus'];
 
@@ -90,8 +87,8 @@ export function ExtraHoursList({ role }) {
         eyebrow={`${role.toUpperCase()} PORTAL`}
         title={title}
         description={description}
+        action={role === 'advisor' ? <NewRequestLink /> : null}
       />
-      {role === 'advisor' && <div className="eh-list-actions"><NewRequestLink /></div>}
       {role === 'coordinator' && (
         <ExtraHoursListControls
           search={search}

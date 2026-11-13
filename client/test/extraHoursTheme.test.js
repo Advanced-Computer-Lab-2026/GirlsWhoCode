@@ -9,11 +9,11 @@ import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 test('Extra Hours surfaces inherit global colors instead of defining a private palette', async () => {
-  for (const file of ['extra-hours.css', 'student-extra-hours.css', 'confirmation.css']) {
-    const css = await readFile(`${root}src/features/extra-hours/${file}`, 'utf8');
-    assert.doesNotMatch(css, /--(?:primary|background|foreground|border|ring|muted|destructive)\s*:/);
-    assert.doesNotMatch(css, /#[a-f\d]{3,8}\b/i);
-  }
+  const css = await readFile(`${root}src/index.css`, 'utf8');
+  const surfaceStyles = css.match(/\/\* Extra-hours surfaces \*\/([\s\S]*?)\/\* Extra-hours request list \*\//);
+  assert.ok(surfaceStyles, 'Extra Hours surfaces are defined in index.css');
+  assert.doesNotMatch(surfaceStyles[1], /--(?:primary|background|foreground|border|ring|muted|destructive)\s*:/);
+  assert.doesNotMatch(surfaceStyles[1], /#[a-f\d]{3,8}\b/i);
 });
 
 test('financial pages share request headers, accessible filters, semantic statuses and pagination', async t => {

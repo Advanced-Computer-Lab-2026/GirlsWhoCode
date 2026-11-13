@@ -1,4 +1,3 @@
-import '../../styles/advising-skeletons.css';
 import { ExtraHoursRequestsTable } from './ExtraHoursRequestsTable.jsx';
 
 export function ExtraHoursListSkeleton() {

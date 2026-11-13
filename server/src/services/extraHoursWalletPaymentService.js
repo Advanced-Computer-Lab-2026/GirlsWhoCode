@@ -5,6 +5,7 @@ import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { StudentWallet } from '../models/StudentWallet.js';
 import { ExtraHoursFinancialRecord } from '../models/ExtraHoursFinancialRecord.js';
 import { ExtraHoursPaymentEvidence } from '../models/ExtraHoursPaymentEvidence.js';
+import { ExtraHoursGatewayAttempt } from '../models/ExtraHoursGatewayAttempt.js';
 import { amountPiasters } from './extraHoursPolicy.js';
 import { walletPaymentIdSchema } from '../validation/extraHoursWalletPaymentSchema.js';
 
@@ -23,7 +24,12 @@ function exactStoredEgp(piasters) {
 
 // Exported for isolated adapter tests; importing this module never connects or writes.
 export function walletPaymentStore(session, {
-  notifyStudent = notifyStudentEvent, requests = ExtraHoursRequest, wallets = StudentWallet, records = ExtraHoursFinancialRecord, evidence = ExtraHoursPaymentEvidence,
+  notifyStudent = notifyStudentEvent,
+  requests = ExtraHoursRequest,
+  wallets = StudentWallet,
+  records = ExtraHoursFinancialRecord,
+  evidence = ExtraHoursPaymentEvidence,
+  gatewayAttempts = ExtraHoursGatewayAttempt,
 } = {}) {
   return {
     request: (requestId, studentId) => requests.findOne({ _id: requestId, studentId }).session(session).lean(),
@@ -32,6 +38,9 @@ export function walletPaymentStore(session, {
       recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'] },
       status: { $in: ['PENDING', 'SUCCEEDED'] },
     }).session(session).lean(),
+    // A missing reservation marker or ledger is not proof that an existing
+    // gateway checkout cannot still accept payment. Never switch it to wallet.
+    gatewayAttempt: requestId => gatewayAttempts.findOne({ requestId }).session(session).lean(),
     wallet: studentId => wallets.findOne({ studentId }).session(session).lean(),
     async settle(request, studentId, userId, paidAt) {
       const result = await requests.updateOne({
@@ -105,6 +114,9 @@ export function createExtraHoursWalletPaymentService({ runTransaction = transact
         if (!(amount > 0)) fail(409, 'INVALID_APPROVED_COST', 'A positive approved cost is required.');
         if (await store.conflictingRecord(requestId, actor.studentId)) {
           fail(409, 'PAYMENT_STATE_CONFLICT', 'An existing financial operation requires reconciliation.');
+        }
+        if (await store.gatewayAttempt(requestId)) {
+          fail(409, 'PAYMENT_STATE_CONFLICT', 'An existing gateway attempt prevents wallet payment.');
         }
         const wallet = await store.wallet(actor.studentId);
         if (!wallet) fail(409, 'INSUFFICIENT_WALLET_BALANCE', 'The wallet has insufficient funds.');

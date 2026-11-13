@@ -4,7 +4,6 @@ import { ArrowLeft, BookOpen, GraduationCap, LoaderCircle, Mail, UserRound } fro
 
 import { Button } from '@/components/ui/button';
 import api from '@/lib/api';
-import './profile.css';
 
 function formatValue(value) {
     if (

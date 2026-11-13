@@ -8,7 +8,7 @@ import { ExtraHoursPaymentEvidence } from '../models/ExtraHoursPaymentEvidence.j
 import { ExtraHoursFinancialRecord } from '../models/ExtraHoursFinancialRecord.js';
 import { createExtraHoursWalletPaymentService } from './extraHoursWalletPaymentService.js';
 import { createExtraHoursHostedPaymentService } from './extraHoursHostedPaymentService.js';
-import { createPaymobSandboxProvider, paymobSandboxConfig } from './paymobSandboxProvider.js';
+import { createStripeCheckoutProvider, stripeCheckoutConfig } from './stripeCheckoutProvider.js';
 import { amountPiasters } from './extraHoursPolicy.js';
 import { extraHoursPaymentVerifier } from './extraHoursPaymentEvidenceService.js';
 
@@ -25,6 +25,22 @@ export async function activateReq91Payments(config, { provider } = {}) {
   const scopes = mongoose.connection.db.collection('req91_payment_scope');
   const marker = await scopes.findOne({ _id: config.datasetId, fictional: true });
   if (!marker?.studentIds?.length || !marker.academicTermIds?.length) throw new Error('Explicit fictional payment scope is required.');
+  await verifyPaymentIndexes();
+  const session = await mongoose.startSession();
+  try { await session.withTransaction(async () => {
+    if (!await scopes.findOne({ _id: config.datasetId, fictional: true }, { session })) throw new Error('Fictional scope changed.');
+  }, { readConcern: { level: 'snapshot' } }); } finally { await session.endSession(); }
+  async function check({ requestId, actor }, session = null) {
+    const scope = await scopes.findOne({ _id: config.datasetId, fictional: true }, { session });
+    if (!scope?.studentIds?.includes(actor.studentId)) fail(403, 'FICTIONAL_STUDENT_REQUIRED', 'An explicitly provisioned fictional student is required.');
+    const request = await ExtraHoursRequest.findOne({ _id: requestId, studentId: actor.studentId }).session(session).lean();
+    if (!request || !scope.academicTermIds.includes(String(request.academicTermId))) fail(404, 'REQUEST_NOT_FOUND', 'Extra-hours request unavailable.');
+    return request;
+  }
+  const providerConfig = provider ? null : stripeCheckoutConfig();
+  return createPaymentRuntime({ check, provider: provider || (providerConfig && createStripeCheckoutProvider(providerConfig)) });
+}
+export async function verifyPaymentIndexes() {
   for (const [model, expected] of [[ExtraHoursPaymentEvidence, [{ requestId: 1 }, { recordId: 1 }, { transactionKey: 1 }]],
     [ExtraHoursGatewayAttempt, [{ requestId: 1 }, { providerOrderId: 1 }]]]) {
     const indexes = await model.collection.listIndexes().toArray();
@@ -33,20 +49,9 @@ export async function activateReq91Payments(config, { provider } = {}) {
           ? JSON.stringify(index.partialFilterExpression) === JSON.stringify({ providerOrderId: { $type: 'string' } })
           : !index.partialFilterExpression)))) throw new Error('Payment uniqueness indexes must be provisioned explicitly.');
   }
-  const session = await mongoose.startSession();
-  try { await session.withTransaction(async () => {
-    if (!await scopes.findOne({ _id: config.datasetId, fictional: true }, { session })) throw new Error('Fictional scope changed.');
-  }, { readConcern: { level: 'snapshot' } }); } finally { await session.endSession(); }
-  const providerConfig = provider ? null : paymobSandboxConfig();
-  const gatewayProvider = provider || (providerConfig && createPaymobSandboxProvider(providerConfig));
+}
+export function createPaymentRuntime({ check, provider: gatewayProvider, walletEnabled = true }) {
   const wallet = createExtraHoursWalletPaymentService(), gateway = createExtraHoursHostedPaymentService({ provider: gatewayProvider });
-  async function check({ requestId, actor }, session = null) {
-    const scope = await scopes.findOne({ _id: config.datasetId, fictional: true }, { session });
-    if (!scope?.studentIds?.includes(actor.studentId)) fail(403, 'FICTIONAL_STUDENT_REQUIRED', 'An explicitly provisioned fictional student is required.');
-    const request = await ExtraHoursRequest.findOne({ _id: requestId, studentId: actor.studentId }).session(session).lean();
-    if (!request || !scope.academicTermIds.includes(String(request.academicTermId))) fail(404, 'REQUEST_NOT_FOUND', 'Extra-hours request unavailable.');
-    return request;
-  }
   return {
     async get(args) {
       const session = await mongoose.startSession();
@@ -71,7 +76,7 @@ export async function activateReq91Payments(config, { provider } = {}) {
       return { requestId: String(request._id), settlementStatus: request.settlementStatus, paymentChoice: request.paymentChoice,
         paymentReviewRequired: request.paymentReviewRequired === true,
         amountPiasters: amount, currency: 'EGP', walletBalancePiasters: studentWallet ? amountPiasters(studentWallet.balance) : null,
-        walletEnabled: eligible && request.settlementStatus === 'PAYMENT_PENDING' && request.settlementOption == null && operations === 0,
+        walletEnabled: walletEnabled && eligible && request.settlementStatus === 'PAYMENT_PENDING' && request.settlementOption == null && operations === 0,
         gatewayEnabled: eligible && !!gatewayProvider && request.settlementStatus === 'PAYMENT_PENDING' && !attempt && request.settlementOption == null && operations === 0,
         gatewayConfigured: !!gatewayProvider, attempt: attempt ? gateway.publicAttempt(attempt,
           eligible && request.settlementStatus === 'PAYMENT_PENDING' && request.settlementOption === 'PAYMENT_GATEWAY') : null,
@@ -81,7 +86,7 @@ export async function activateReq91Payments(config, { provider } = {}) {
       }, { readConcern: { level: 'snapshot' }, readPreference: 'primary' });
       } finally { await session.endSession(); }
     },
-    async pay(args) { await check(args); return wallet.pay(args); },
+    async pay(args) { if (!walletEnabled) fail(503, 'WALLET_DISABLED', 'Shared wallet execution requires separate authorization.'); await check(args); return wallet.pay(args); },
     async initiate(args) { await check(args); return gateway.initiate(args); },
     async reconcile(args) { await check(args); return gateway.reconcile(args); },
     async webhook(args) {

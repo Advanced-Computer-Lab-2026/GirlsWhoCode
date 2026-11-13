@@ -2,6 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { ClipboardList, Users } from "lucide-react";
+import DirectoryTabs from "@/components/advising/DirectoryTabs.jsx";
+import { buttonVariants } from "@/components/ui/button-variants.js";
 import { Button } from "@/components/ui/button";
 import { getPendingWork } from "../api/pendingWork.js";
 import { getStudentDirectoryOptions } from "../api/students.js";
@@ -24,12 +27,74 @@ const requestTypes = [
   ["exit_exam", "Exit exam"],
 ];
 
+const dashboardViews = [
+  { id: "workflows", label: "Student Workflows", icon: Users },
+  { id: "summary", label: "Grouped Summary", icon: ClipboardList },
+];
+
+const workflowColumns = [
+  "Student",
+  "Type",
+  "Advisor",
+  "Workflow",
+  "Blocking Step",
+  "Pending",
+  "Actions",
+];
+
 function formatLabel(value) {
   if (!value) return "None";
 
   return String(value)
     .replaceAll("_", " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function PendingWorkSkeleton({ view }) {
+  if (view === "summary") {
+    return (
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading grouped summary" aria-busy="true">
+        {["Student Types", "Advisors", "Request Types"].map((title) => (
+          <div key={title} className="space-y-3 rounded-xl border border-border bg-card p-4" aria-hidden="true">
+            <h2 className="font-semibold">{title}</h2>
+            <span className="acl-skeleton-line w-3/4" />
+            <span className="acl-skeleton-line w-1/2" />
+          </div>
+        ))}
+      </section>
+    );
+  }
+  return (
+    <section
+      className="acl-directory-skeleton"
+      role="status"
+      aria-label="Loading student workflows"
+      aria-busy="true"
+    >
+      <div className="overflow-x-auto" aria-hidden="true">
+        <table className="acl-skeleton-table text-left text-sm">
+          <thead>
+            <tr>
+              {workflowColumns.map((heading) => (
+                <th key={heading} scope="col" className="p-3">{heading}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 5 }, (_, row) => (
+              <tr key={row}>
+                {workflowColumns.map((heading) => (
+                  <td key={heading} className="p-3">
+                    <span className="acl-skeleton-line w-3/4" />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 function GroupCard({ title, items, advisorNames }) {
@@ -77,6 +142,7 @@ function GroupCard({ title, items, advisorNames }) {
 }
 
 export default function CoordinatorPendingWorkPage() {
+  const [view, setView] = useState("workflows");
   const [filters, setFilters] = useState(initialFilters);
 
   const [students, setStudents] = useState([]);
@@ -197,41 +263,25 @@ export default function CoordinatorPendingWorkPage() {
     setExpandedStudent(null);
   }
 
-  function refreshDashboard() {
+  function retryDashboard() {
     setReloadKey((value) => value + 1);
   }
 
   return (
-    <main className="space-y-6">
-      {/* Page heading */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Pending Work Dashboard
-          </h1>
+    <main className="guc-redesigned-directory space-y-4">
+      <header>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Pending Work Dashboard
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Monitor student workflows, blocking steps, and outstanding requests.
+        </p>
+      </header>
 
-          <p className="mt-1 text-sm text-muted-foreground">
-            Monitor student workflows, blocking steps,
-            and outstanding requests.
-          </p>
-        </div>
+      <DirectoryTabs views={dashboardViews} selectedId={view} onSelect={setView} label="Pending work views" />
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={refreshDashboard}
-        >
-          Refresh
-        </Button>
-      </div>
-
-      {/* Filters */}
-      <section className="rounded-xl border border-border bg-card p-5">
-        <h2 className="mb-4 text-lg font-semibold">
-          Filters
-        </h2>
-
-        <div className="grid gap-4 md:grid-cols-3">
+      <section aria-label="Pending work filters" className="rounded-xl border border-border bg-card p-4">
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
           {/* Student Type */}
           <div>
             <label
@@ -332,25 +382,14 @@ export default function CoordinatorPendingWorkPage() {
               </p>
             )}
           </div>
-        </div>
-
-        <div className="mt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={resetFilters}
-          >
+          <Button type="button" variant="outline" className="mt-7 justify-self-start" onClick={resetFilters}>
             Reset Filters
           </Button>
         </div>
       </section>
 
       {/* Loading state */}
-      {status === "loading" && (
-        <p role="status" className="text-muted-foreground">
-          Loading pending work...
-        </p>
-      )}
+      {status === "loading" && <PendingWorkSkeleton view={view} />}
 
       {/* Error state */}
       {status === "error" && (
@@ -366,7 +405,7 @@ export default function CoordinatorPendingWorkPage() {
             type="button"
             variant="outline"
             className="mt-3"
-            onClick={refreshDashboard}
+            onClick={retryDashboard}
           >
             Try Again
           </Button>
@@ -374,246 +413,230 @@ export default function CoordinatorPendingWorkPage() {
       )}
 
       {/* Dashboard results */}
-      {status === "success" && (
-        <>
-          {/* Grouping summaries */}
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <GroupCard
-              title="Student Types"
-              items={groups?.byStudentType ?? []}
-              advisorNames={advisorNames}
-            />
+      {status === "success" && view === "summary" && (
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <GroupCard
+            title="Student Types"
+            items={groups?.byStudentType ?? []}
+            advisorNames={advisorNames}
+          />
 
-            <GroupCard
-              title="Advisors"
-              items={groups?.byAdvisor ?? []}
-              advisorNames={advisorNames}
-            />
+          <GroupCard
+            title="Advisors"
+            items={groups?.byAdvisor ?? []}
+            advisorNames={advisorNames}
+          />
 
-            <GroupCard
-              title="Request Types"
-              items={groups?.byRequestType ?? []}
-              advisorNames={advisorNames}
-            />
-          </section>
+          <GroupCard
+            title="Request Types"
+            items={groups?.byRequestType ?? []}
+            advisorNames={advisorNames}
+          />
+        </section>
+      )}
 
-          {/* Student table */}
-          <section className="rounded-xl border border-border bg-card">
-            <div className="border-b border-border p-4">
-              <h2 className="text-lg font-semibold">
-                Student Workflows
-              </h2>
+      {status === "success" && view === "workflows" && (
+        <section aria-label="Student workflows" className="rounded-xl border border-border bg-card">
+          <p className="border-b border-border px-4 py-2 text-sm text-muted-foreground">
+            {meta?.total ?? 0} matching students
+          </p>
 
-              <p className="text-sm text-muted-foreground">
-                {meta?.total ?? 0} matching students
-              </p>
-            </div>
-
-            {students.length === 0 ? (
-              <p className="p-8 text-center text-muted-foreground">
-                No students match the current filters.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[850px] text-left text-sm">
-                  <thead className="bg-muted text-muted-foreground">
-                    <tr>
-                      {[
-                        "Student",
-                        "Type",
-                        "Advisor",
-                        "Workflow",
-                        "Blocking Step",
-                        "Pending",
-                        "Actions",
-                      ].map((heading) => (
-                        <th
-                          key={heading}
-                          scope="col"
-                          className="p-3"
-                        >
-                          {heading}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-border">
-                    {students.map((student) => (
-                      <tr
-                        key={student.id}
-                        className="align-top hover:bg-muted/30"
+          {students.length === 0 ? (
+            <p className="p-8 text-center text-muted-foreground">
+              No students match the current filters.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left text-sm">
+                <thead className="bg-muted text-muted-foreground">
+                  <tr>
+                    {workflowColumns.map((heading) => (
+                      <th
+                        key={heading}
+                        scope="col"
+                        className="p-3"
                       >
-                        {/* Student */}
-                        <td className="p-3">
-                          <p className="font-medium">
-                            {student.fullName ??
-                              "Unknown student"}
-                          </p>
-
-                          <p className="text-muted-foreground">
-                            {student.studentNumber}
-                          </p>
-                        </td>
-
-                        {/* Student Type */}
-                        <td className="p-3">
-                          {formatLabel(student.studentType)}
-                        </td>
-
-                        {/* Advisor */}
-                        <td className="p-3">
-                          {student.assignedAdvisor?.fullName ??
-                            "Unassigned"}
-                        </td>
-
-                        {/* Workflow */}
-                        <td className="p-3">
-                          {formatLabel(student.workflowStatus)}
-                        </td>
-
-                        {/* Blocking Step */}
-                        <td className="p-3">
-                          {student.blockingStep
-                            ? formatLabel(student.blockingStep)
-                            : "None"}
-                        </td>
-
-                        {/* Pending Requests */}
-                        <td className="p-3">
-                          <span className="inline-flex rounded-md bg-muted px-3 py-1 font-medium">
-                            {student.pendingRequestCount ?? 0}
-                          </span>
-                        </td>
-
-                        {/* Actions */}
-                        <td className="p-3">
-                          <div className="flex flex-col items-start gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              aria-expanded={
-                                expandedStudent === student.id
-                              }
-                              onClick={() =>
-                                setExpandedStudent((current) =>
-                                  current === student.id
-                                    ? null
-                                    : student.id,
-                                )
-                              }
-                            >
-                              {expandedStudent === student.id
-                                ? "Hide Requests"
-                                : "View Requests"}
-                            </Button>
-
-                            <Link
-                              className="text-primary underline-offset-4 hover:underline"
-                              to={`/coordinator/students/${encodeURIComponent(
-                                student.id,
-                              )}/schedule`}
-                            >
-                              View Schedule
-                            </Link>
-                          </div>
-
-                          {/* Expanded Requests */}
-                          {expandedStudent === student.id && (
-                            <div className="mt-3 space-y-2">
-                              {(student.requests ?? []).length === 0 ? (
-                                <p className="text-muted-foreground">
-                                  No recorded requests.
-                                </p>
-                              ) : (
-                                student.requests.map((request) => (
-                                  <div
-                                    key={`${request.requestType}-${request.id}`}
-                                    className="rounded-md border border-border p-2 text-xs"
-                                  >
-                                    <p className="font-medium">
-                                      {formatLabel(
-                                        request.requestType,
-                                      )}
-                                    </p>
-
-                                    <p>
-                                      Status:{" "}
-                                      {formatLabel(request.status)}
-                                    </p>
-
-                                    <p className="text-muted-foreground">
-                                      {request.isPending
-                                        ? "Outstanding"
-                                        : "Completed/closed"}
-                                    </p>
-
-                                    {request.submittedAt && (
-                                      <p className="text-muted-foreground">
-                                        Submitted:{" "}
-                                        {new Date(
-                                          request.submittedAt,
-                                        ).toLocaleString("en-EG", {
-                                          timeZone: "Africa/Cairo",
-                                        })}
-                                      </p>
-                                    )}
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          )}
-                        </td>
-                      </tr>
+                        {heading}
+                      </th>
                     ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+                  </tr>
+                </thead>
 
-            {/* Pagination */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
-              <p className="text-sm text-muted-foreground">
-                Page {meta?.page ?? 1} of{" "}
-                {Math.max(meta?.totalPages ?? 0, 1)}
-              </p>
+                <tbody className="divide-y divide-border">
+                  {students.map((student) => (
+                    <tr
+                      key={student.id}
+                      className="align-top hover:bg-muted/30"
+                    >
+                      {/* Student */}
+                      <td className="p-3">
+                        <p className="font-medium">
+                          {student.fullName ??
+                            "Unknown student"}
+                        </p>
 
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={filters.page <= 1}
-                  onClick={() => {
-                    setExpandedStudent(null);
-                    setFilters((current) => ({
-                      ...current,
-                      page: current.page - 1,
-                    }));
-                  }}
-                >
-                  Previous
-                </Button>
+                        <p className="text-muted-foreground">
+                          {student.studentNumber}
+                        </p>
+                      </td>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={
-                    filters.page >= (meta?.totalPages ?? 0)
-                  }
-                  onClick={() => {
-                    setExpandedStudent(null);
-                    setFilters((current) => ({
-                      ...current,
-                      page: current.page + 1,
-                    }));
-                  }}
-                >
-                  Next
-                </Button>
-              </div>
+                      {/* Student Type */}
+                      <td className="p-3">
+                        {formatLabel(student.studentType)}
+                      </td>
+
+                      {/* Advisor */}
+                      <td className="p-3">
+                        {student.assignedAdvisor?.fullName ??
+                          "Unassigned"}
+                      </td>
+
+                      {/* Workflow */}
+                      <td className="p-3">
+                        {formatLabel(student.workflowStatus)}
+                      </td>
+
+                      {/* Blocking Step */}
+                      <td className="p-3">
+                        {student.blockingStep
+                          ? formatLabel(student.blockingStep)
+                          : "None"}
+                      </td>
+
+                      {/* Pending Requests */}
+                      <td className="p-3">
+                        <span className="inline-flex rounded-md bg-muted px-3 py-1 font-medium">
+                          {student.pendingRequestCount ?? 0}
+                        </span>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="p-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-expanded={
+                              expandedStudent === student.id
+                            }
+                            onClick={() =>
+                              setExpandedStudent((current) =>
+                                current === student.id
+                                  ? null
+                                  : student.id,
+                              )
+                            }
+                          >
+                            {expandedStudent === student.id
+                              ? "Hide Requests"
+                              : "View Requests"}
+                          </Button>
+
+                          <Link
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                            to={`/coordinator/students/${encodeURIComponent(
+                              student.id,
+                            )}/schedule`}
+                          >
+                            View Schedule
+                          </Link>
+                        </div>
+
+                        {/* Expanded Requests */}
+                        {expandedStudent === student.id && (
+                          <div className="mt-3 space-y-2">
+                            {(student.requests ?? []).length === 0 ? (
+                              <p className="text-muted-foreground">
+                                No recorded requests.
+                              </p>
+                            ) : (
+                              student.requests.map((request) => (
+                                <div
+                                  key={`${request.requestType}-${request.id}`}
+                                  className="rounded-md border border-border p-2 text-xs"
+                                >
+                                  <p className="font-medium">
+                                    {formatLabel(
+                                      request.requestType,
+                                    )}
+                                  </p>
+
+                                  <p>
+                                    Status:{" "}
+                                    {formatLabel(request.status)}
+                                  </p>
+
+                                  <p className="text-muted-foreground">
+                                    {request.isPending
+                                      ? "Outstanding"
+                                      : "Completed/closed"}
+                                  </p>
+
+                                  {request.submittedAt && (
+                                    <p className="text-muted-foreground">
+                                      Submitted:{" "}
+                                      {new Date(
+                                        request.submittedAt,
+                                      ).toLocaleString("en-EG", {
+                                        timeZone: "Africa/Cairo",
+                                      })}
+                                    </p>
+                                  )}
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </section>
-        </>
+          )}
+
+          {/* Pagination */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
+            <p className="text-sm text-muted-foreground">
+              Page {meta?.page ?? 1} of{" "}
+              {Math.max(meta?.totalPages ?? 0, 1)}
+            </p>
+
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={filters.page <= 1}
+                onClick={() => {
+                  setExpandedStudent(null);
+                  setFilters((current) => ({
+                    ...current,
+                    page: current.page - 1,
+                  }));
+                }}
+              >
+                Previous
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  filters.page >= (meta?.totalPages ?? 0)
+                }
+                onClick={() => {
+                  setExpandedStudent(null);
+                  setFilters((current) => ({
+                    ...current,
+                    page: current.page + 1,
+                  }));
+                }}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </section>
       )}
     </main>
   );

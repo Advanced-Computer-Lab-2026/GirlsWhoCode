@@ -46,6 +46,7 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
 import studentSchedulesRouter from './routes/studentSchedules.js';
+import { calendarIntegrationRouter } from './routes/calendarIntegrationRoutes.js';
 import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
 import academicTermsRouter from './routes/academicTerms.js';
@@ -150,6 +151,7 @@ app.use(
   standardScheduleTemplatesRouter,
 );
 
+app.use('/api/calendar', calendarIntegrationRouter);
 app.use('/api/students', studentSchedulesRouter);
 app.use('/api/students', studentsRouter);
 

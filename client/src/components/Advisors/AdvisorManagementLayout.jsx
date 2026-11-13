@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 import { AdvisorNavigation } from "./AdvisorNavigation.jsx";
 import { AdvisorManagementFormSkeleton } from "./AdvisorManagementStates.jsx";
-import "./advisor-management.css";
 
 // Add, Remove and Assign/Reassign share one visual workspace.
 export function AdvisorManagementLayout({ children, assignment = false }) {

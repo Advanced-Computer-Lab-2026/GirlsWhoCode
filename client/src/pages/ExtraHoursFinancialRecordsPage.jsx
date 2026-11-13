@@ -1,6 +1,5 @@
 import { RequestHeader, RequestBadge } from '../features/extra-hours/ExtraHoursUI.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
-import '../features/extra-hours/extra-hours.css';
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 

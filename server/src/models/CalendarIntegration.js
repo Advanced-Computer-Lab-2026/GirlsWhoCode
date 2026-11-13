@@ -91,6 +91,8 @@ const calendarIntegrationSchema = new mongoose.Schema(
       default: null,
     },
 
+    syncLockUntil: { type: Date, default: null },
+
     eventMappings: {
       type: [eventMappingSchema],
       default: [],
@@ -100,6 +102,8 @@ const calendarIntegrationSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+calendarIntegrationSchema.index({ studentId: 1, provider: 1 }, { unique: true });
 
 export const CalendarIntegration = mongoose.model(
   "CalendarIntegration",

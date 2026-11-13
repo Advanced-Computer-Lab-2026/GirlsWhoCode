@@ -13,6 +13,7 @@ import {
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { CalendarSyncPanel } from '../features/student-scheduling/CalendarSyncPanel.jsx';
 import { SlotChangeRequestsPanel } from '../features/student-scheduling/SlotChangeRequestsPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
@@ -653,6 +654,14 @@ export default function StudentSchedulePage() {
                         are available yet.
                     </p>
                 )}
+
+            {(actor === 'normal_student' || actor === 'advising_student') && !routeStudentId && (
+                <CalendarSyncPanel
+                    termId={selectedTermId}
+                    schedule={visibleSchedule.status === 'success' ? visibleSchedule.value : null}
+                    callbackResult={new URLSearchParams(location.search).get('calendar')}
+                />
+            )}
 
             <section className="space-y-4">
                 <div className="print:hidden">

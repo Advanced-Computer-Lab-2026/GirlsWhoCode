@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CalendarCheck2, CalendarSync, Link2Off, ShieldCheck, ExternalLink } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
+import { GoogleCalendarMark, GoogleCalendarConnectionMenu } from '../../components/scheduling/GoogleCalendarConnectionMenu.jsx';
+import { describeStudentError, describeStudentWriteError } from './studentScheduleErrors.js';
 import {
   readCalendarConnection, startGoogleConnection,
   synchronizeCalendar, disconnectGoogleCalendar,
 } from '../../api/calendarIntegration.js';
-
-function serverMessage(error) {
-  return error?.response?.data?.error?.message || error?.message || 'Google Calendar could not be reached. Try again.';
-}
 
 const RETURN_MESSAGES = {
   connected: 'Google Calendar connected. Choose Sync schedule to add your weekly classes.',
@@ -19,23 +17,66 @@ const RETURN_MESSAGES = {
   CONNECT_FAILED: 'Connection failed. Check your Google account permission and try again.',
 };
 
-export function CalendarSyncPanel({ termId, schedule, callbackResult }) {
+
+export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 'card' }) {
   const [connection, setConnection] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [statusError, setStatusError] = useState('');
+  const [statusRetry, setStatusRetry] = useState(0);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState(RETURN_MESSAGES[callbackResult] || '');
   const [error, setError] = useState('');
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef(null);
+  const triggerRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    readCalendarConnection({ signal: controller.signal }).then((data) => {
-      if (!controller.signal.aborted) setConnection(data);
-    }).catch((err) => {
-      if (!controller.signal.aborted) setError(serverMessage(err));
+    setLoading(true);
+    setStatusError('');
+    readCalendarConnection({ signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) { setConnection(data); setStatusError(''); }
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setConnection(null); // Unknown is NOT the same as disconnected.
+        setStatusError(describeStudentError(err, 'connection check'));
+      }
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
+  }, [statusRetry]);
+
+  async function refreshConnection() {
+    try {
+      const updated = await readCalendarConnection();
+      setConnection(updated);
+      setStatusError('');
+      return updated;
+    } catch (err) {
+      setConnection(null);
+      setStatusError(describeStudentError(err, 'connection check'));
+      return null;
+    }
+  }
+
+  useEffect(() => { if (variant === 'header' && callbackResult) setOpen(true); }, [variant,callbackResult]);
+
+  useEffect(() => {
+    if (variant !== 'header' || !open) return undefined;
+    function onPointerDown(event) { if (!wrapperRef.current?.contains(event.target)) setOpen(false); }
+    function onKeyDown(event) { if (event.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); } }
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown); };
+  }, [open, variant]);
+
+  // A browser Back navigation from Google's authorization page must not leave a stuck Connecting label.
+  useEffect(() => {
+    function onReturn() { setBusy(current => current === 'connect' ? '' : current); }
+    window.addEventListener('pageshow', onReturn);
+    window.addEventListener('focus', onReturn);
+    return () => { window.removeEventListener('pageshow', onReturn); window.removeEventListener('focus', onReturn); };
   }, []);
 
   async function doConnect() {
@@ -48,7 +89,7 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult }) {
         throw new Error('Google authorization address is invalid.');
       }
       window.location.assign(url);
-    } catch (err) { setError(serverMessage(err)); setBusy(''); }
+    } catch (err) { setError(describeStudentError(err, 'Google connection')); setBusy(''); }
   }
 
   async function doSync() {
@@ -56,10 +97,10 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult }) {
     try {
       const result = await synchronizeCalendar(termId);
       setNotice(`${result.eventsSynced} recurring class ${result.eventsSynced === 1 ? 'event' : 'events'} synchronized in Google Calendar${result.eventsRemoved ? `; ${result.eventsRemoved} outdated events removed` : ''}.`);
-      setConnection(await readCalendarConnection());
+      await refreshConnection(); // Sync succeeded even if this separate status refresh fails.
     } catch (err) {
-      setError(serverMessage(err));
-      try { setConnection(await readCalendarConnection()); } catch { /* Keep previous state. */ }
+      setError(describeStudentWriteError(err, 'Google Calendar sync'));
+      await refreshConnection();
     } finally { setBusy(''); }
   }
 
@@ -68,15 +109,31 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult }) {
     setError(''); setNotice(''); setBusy('disconnect');
     try {
       const result = await disconnectGoogleCalendar();
-      setConnection(await readCalendarConnection());
-      setNotice(result.message);
-    } catch (err) { setError(serverMessage(err)); }
+      setConnection({ available: true, connected: false });
+      setNotice(result.message || 'Google Calendar disconnected. Previously synced events remain in Google Calendar.');
+      await refreshConnection();
+    } catch (err) {
+      setError(describeStudentWriteError(err, 'Google Calendar disconnect'));
+      await refreshConnection();
+    }
     finally { setBusy(''); }
   }
 
   const processed = schedule?.state === 'PROCESSED';
-  const connected = connection?.connected;
+  const connected = !statusError && connection?.connected;
   const reauth = connection?.connectionStatus === 'REAUTH_REQUIRED';
+  if (variant === 'header') {
+    return <GoogleCalendarConnectionMenu
+      wrapperRef={wrapperRef} triggerRef={triggerRef} open={open}
+      onToggle={() => setOpen(value => !value)}
+      connection={connection} loading={loading} statusError={statusError}
+      onRetry={() => setStatusRetry(value => value + 1)}
+      processed={processed} connected={connected} reauth={reauth} busy={busy} termId={termId}
+      onConnect={doConnect} onSync={doSync} onDisconnect={doDisconnect}
+      notice={notice} error={error}
+    />;
+  }
+
   return (
     <section aria-label="Third-party calendar synchronization" className="print:hidden rounded-2xl border border-[#d5e2ee] bg-gradient-to-r from-[#e8f2fd] via-white to-[#f1f7ff] px-5 py-5 shadow-[0_7px_25px_rgba(44,77,112,.06)]">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -94,13 +151,13 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!loading && connection?.available && (!connected || reauth) && (
+          {!statusError && !loading && connection?.available && (!connected || reauth) && (
             <Button type="button" disabled={Boolean(busy)} onClick={doConnect}>
               <ExternalLink className="size-4" aria-hidden="true" />
               {busy === 'connect' ? 'Connecting…' : reauth ? 'Reconnect Google' : 'Connect Google'}
             </Button>
           )}
-          {!loading && connected && (
+          {!statusError && !loading && connected && (
             <>
               <Button type="button" disabled={Boolean(busy) || !termId || !processed} onClick={doSync}>
                 <CalendarSync className="size-4" aria-hidden="true" />
@@ -114,7 +171,8 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult }) {
         </div>
       </div>
       {loading && <p role="status" className="mt-3 text-sm text-[#5c7185]">Checking calendar connection…</p>}
-      {!loading && connection?.available === false && (
+      {statusError && <div className="mt-3 flex flex-wrap items-center gap-2"><p role="alert" className="text-sm text-red-700">Could not verify Google Calendar status. {statusError}</p><Button type="button" variant="outline" onClick={() => setStatusRetry(value => value + 1)}>Retry</Button></div>}
+      {!statusError && !loading && connection?.available === false && (
         <p role="status" className="mt-3 text-sm text-[#835422]">Calendar integration isn't configured yet. An administrator must add the Google OAuth settings on the server.</p>
       )}
       {!loading && connected && !processed && (

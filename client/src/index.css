@@ -3814,23 +3814,79 @@ html, body, button, input, select, textarea {
   }
 }
 
-.academic-records-page .academic-records-table thead th {
-  padding-block: 0.625rem;
-  background-color: #e2edf8;
-  color: #24415d;
+.academic-records-page .academic-records-student-id {
+  border-color: #bfd3e7;
+  border-radius: 999px;
+  background: #e0edf8;
+  color: #25496a;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
 }
 
-.academic-records-page .academic-records-table thead th:first-child {
-  border-start-start-radius: 0.5rem;
+.dark .academic-records-page .academic-records-student-id {
+  border-color: #52738e;
+  background: #2c475f;
+  color: #e1effb;
 }
 
-.academic-records-page .academic-records-table thead th:last-child {
-  border-start-end-radius: 0.5rem;
+.academic-records-table.guc-shared-table .guc-student-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 44rem;
 }
 
-.dark .academic-records-page .academic-records-table thead th {
-  background-color: #233a50;
-  color: #e3eef8;
+.academic-records-table.guc-shared-table:has([data-column="prerequisites"]) .guc-student-table {
+  min-width: 48rem;
+}
+
+.academic-records-table .guc-student-table :is(th, td)[data-column] {
+  min-width: 0;
+}
+
+.academic-records-table .guc-student-table th[data-column="name"] {
+  width: 14rem;
+}
+
+.academic-records-table .guc-student-table th[data-column="courseCode"] {
+  width: 8rem;
+}
+
+.academic-records-table .guc-student-table th:is(
+  [data-column="creditHours"], [data-column="recommendedSemester"], [data-column="courseType"]
+) {
+  width: 6rem;
+}
+
+.academic-records-table .guc-student-table th[data-column="grade"] {
+  width: 7rem;
+}
+
+.academic-records-table .guc-student-table th[data-column="offeringSeasons"] {
+  width: 9rem;
+}
+
+.academic-records-table .guc-student-table td[data-column="name"] {
+  white-space: normal;
+}
+
+.academic-records-table .guc-student-table :is(th, td):is(
+  [data-column="creditHours"], [data-column="recommendedSemester"], [data-column="grade"]
+) {
+  text-align: center;
+}
+
+.academic-records-table .guc-student-table tbody td[data-column="courseCode"] {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.academic-records-table.guc-shared-table .guc-student-table tbody tr[data-clickable="false"]:hover > td {
+  background-color: #fff !important;
+  box-shadow: none;
+}
+
+.academic-records-table.guc-shared-table .guc-student-table tbody tr[data-clickable="false"]:nth-child(odd):hover > td {
+  background-color: #f8fbfd !important;
 }
 
 .guc-app-layout .guc-shell-content {
@@ -6424,19 +6480,7 @@ html, body, button, input, select, textarea {
 
 .guc-app-layout
 .student-management-directory
-.guc-student-table th:nth-child(2),
-.guc-app-layout
-.student-management-directory
-.guc-student-table td:nth-child(2) {
-  min-width: 190px;
-}
-
-.guc-app-layout
-.student-management-directory
-.guc-student-table th:nth-child(3),
-.guc-app-layout
-.student-management-directory
-.guc-student-table td:nth-child(3) {
+.guc-student-table [data-column="fullName"] {
   min-width: 280px;
 }
 

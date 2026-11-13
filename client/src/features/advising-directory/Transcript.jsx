@@ -1,14 +1,12 @@
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { downloadTranscript } from '../../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
 import { AcademicRecordsError, AcademicRecordsLoading } from './AcademicRecordsSection.jsx';
+import { displayValue } from './presentation.js';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
-function val(v) {
-    return v === null || v === undefined || v === '' ? 'Not available' : String(v);
-}
-
 const BUCKET_LABELS = {
     WINTER: 'Winter Semester',
     SPRING: 'Spring Semester',
@@ -40,7 +38,7 @@ function ResultBadge({ status }) {
             </span>
         );
     }
-    return <span className="text-xs text-muted-foreground whitespace-nowrap">{val(status)}</span>;
+    return <span className="text-xs text-muted-foreground whitespace-nowrap">{displayValue(status)}</span>;
 }
 
 function GradeBadge({ grade }) {
@@ -65,6 +63,14 @@ function GradeBadge({ grade }) {
     );
 }
 
+const columns = [
+    { key: 'courseCode', label: 'Course Code', render: (course) => displayValue(course.courseCode) },
+    { key: 'name', label: 'Course Title', render: (course) => displayValue(course.name) },
+    { key: 'creditHours', label: 'Credits', render: (course) => `${displayValue(course.creditHours)} Cr` },
+    { key: 'grade', label: 'Grade', render: (course) => <GradeBadge grade={course.grade} /> },
+    { key: 'status', label: 'Attempt Result', render: (course) => <ResultBadge status={course.status} /> },
+];
+
 function TranscriptTable({ season, rows }) {
     if (!rows?.length) return null;
     const totalCredits = rows.reduce((acc, r) => acc + (Number(r.creditHours) || 0), 0);
@@ -78,34 +84,12 @@ function TranscriptTable({ season, rows }) {
                 </span>
             </div>
 
-            <div className="overflow-x-auto">
-                <table className="academic-records-table w-full text-left text-sm">
-                    <thead>
-                        <tr className="border-b border-border text-xs text-muted-foreground uppercase">
-                            <th className="pb-3 pr-4 font-semibold">Course Code</th>
-                            <th className="pb-3 pr-4 font-semibold">Course Title</th>
-                            <th className="pb-3 pr-4 font-semibold text-center">Credits</th>
-                            <th className="pb-3 pr-4 font-semibold text-center">Grade</th>
-                            <th className="pb-3 font-semibold">Attempt Result</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
-                        {rows.map((r, i) => (
-                            <tr key={`${r.courseCode}-${i}`} className="hover:bg-muted/30 transition-colors">
-                                <td className="py-2 pr-4 font-mono font-medium text-foreground">{val(r.courseCode)}</td>
-                                <td className="py-2 pr-4 text-foreground">{val(r.name)}</td>
-                                <td className="py-2 pr-4 text-center font-mono text-muted-foreground">{val(r.creditHours)} Cr</td>
-                                <td className="py-2 pr-4 text-center">
-                                    <GradeBadge grade={r.grade} />
-                                </td>
-                                <td className="py-2">
-                                    <ResultBadge status={r.status} />
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <TableWithoutCheckboxes
+                className="academic-records-table"
+                columns={columns}
+                rows={rows.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
+                getRowId={(course) => course.rowId}
+            />
         </div>
     );
 }

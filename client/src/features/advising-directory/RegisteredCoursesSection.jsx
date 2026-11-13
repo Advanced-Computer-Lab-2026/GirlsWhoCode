@@ -1,10 +1,9 @@
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { Info } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { AcademicRecordsError, AcademicRecordsLoading, AcademicRecordsSection } from './AcademicRecordsSection.jsx';
+import { displayValue } from './presentation.js';
 
-function val(v) {
-    return v === null || v === undefined || v === '' ? 'Not available' : String(v);
-}
 
 function statusLabel(s) {
     if (!s) return 'Not available';
@@ -15,6 +14,22 @@ function statusLabel(s) {
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
         .join(' ');
 }
+
+const columns = [
+    { key: 'courseCode', label: 'Code', render: (course) => displayValue(course.courseCode) },
+    { key: 'name', label: 'Course Title', render: (course) => displayValue(course.name) },
+    { key: 'creditHours', label: 'Credit Hours', render: (course) => `${displayValue(course.creditHours)} Cr` },
+    { key: 'courseType', label: 'Type', render: (course) => statusLabel(course.courseType?.toLowerCase()) },
+    {
+        key: 'status',
+        label: 'Status',
+        render: () => (
+            <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-medium">
+                Enrolled
+            </Badge>
+        ),
+    },
+];
 
 export function RegisteredCoursesSection({
     history,
@@ -66,34 +81,12 @@ export function RegisteredCoursesSection({
                     No active registered courses found for the current term.
                 </div>
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="academic-records-table w-full text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-border text-xs text-muted-foreground uppercase">
-                                <th className="pb-2 pr-4 font-semibold">Code</th>
-                                <th className="pb-2 pr-4 font-semibold">Course Title</th>
-                                <th className="pb-2 pr-4 font-semibold text-center">Credit Hours</th>
-                                <th className="pb-2 pr-4 font-semibold">Type</th>
-                                <th className="pb-2 font-semibold">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/60">
-                            {history.currentCourses.map((c) => (
-                                <tr key={c.courseCode} className="hover:bg-muted/30 transition-colors">
-                                    <td className="py-2 pr-4 font-mono font-medium text-primary">{val(c.courseCode)}</td>
-                                    <td className="py-2 pr-4 font-medium">{val(c.name)}</td>
-                                    <td className="py-2 pr-4 text-center font-mono">{val(c.creditHours)} Cr</td>
-                                    <td className="py-2 pr-4 text-muted-foreground">{statusLabel(c.courseType?.toLowerCase())}</td>
-                                    <td className="py-2">
-                                        <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-medium">
-                                            Enrolled
-                                        </Badge>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <TableWithoutCheckboxes
+                    className="academic-records-table"
+                    columns={columns}
+                    rows={history.currentCourses}
+                    getRowId={(course) => course.courseCode}
+                />
             )}
         </AcademicRecordsSection>
     );

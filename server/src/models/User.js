@@ -35,7 +35,8 @@ const userSchema = new mongoose.Schema({
     advisorMembership: {type: advisorMembershipSchema,default: undefined,required: function () {return this.role === 'ADVISOR';},
     //to ensure students and other roles do not have advisorMembership
     validate: {validator: function (value) {
-        if (this.role === 'ADVISOR') {
+        const role = this.role ?? (typeof this.getFilter === 'function' ? this.getFilter()?.role : undefined);
+        if (role === 'ADVISOR' || this.role === 'ADVISOR') {
             return true;
         }
         return value == null;

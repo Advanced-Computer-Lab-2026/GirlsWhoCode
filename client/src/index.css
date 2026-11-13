@@ -2746,40 +2746,53 @@ html, body, button, input, select, textarea {
   transition: background-color 0.18s ease;
 }
 
-/* Adjust student directory column widths */
-.acl-directory-sheet .guc-student-table {
+/* Adjust student directory column widths (scoped strictly to 6-column advising directory) */
+.guc-advising-directory-listing:not(.student-management-directory) .acl-directory-sheet .guc-student-table {
   table-layout: fixed;
   width: 100%;
 }
 
 /* Student ID */
-.acl-directory-sheet .guc-student-table th:nth-child(1) {
+.guc-advising-directory-listing:not(.student-management-directory) .acl-directory-sheet .guc-student-table th:nth-child(1) {
   width: 10%;
 }
 
 /* Student */
-.acl-directory-sheet .guc-student-table th:nth-child(2) {
+.guc-advising-directory-listing:not(.student-management-directory) .acl-directory-sheet .guc-student-table th:nth-child(2) {
   width: 22%;
 }
 
 /* Assigned advisor */
-.acl-directory-sheet .guc-student-table th:nth-child(3) {
+.guc-advising-directory-listing:not(.student-management-directory) .acl-directory-sheet .guc-student-table th:nth-child(3) {
   width: 18%;
 }
 
 /* Major */
-.acl-directory-sheet .guc-student-table th:nth-child(4) {
+.guc-advising-directory-listing:not(.student-management-directory) .acl-directory-sheet .guc-student-table th:nth-child(4) {
   width: 10%;
 }
 
 /* Progress */
-.acl-directory-sheet .guc-student-table th:nth-child(5) {
+.guc-advising-directory-listing:not(.student-management-directory) .acl-directory-sheet .guc-student-table th:nth-child(5) {
   width: 15%;
 }
 
 /* Updated */
-.acl-directory-sheet .guc-student-table th:nth-child(6) {
+.guc-advising-directory-listing:not(.student-management-directory) .acl-directory-sheet .guc-student-table th:nth-child(6) {
   width: 12%;
+}
+
+/* Ensure 11-column student management directory table maintains auto-sizing and horizontal scrolling */
+.student-management-directory .guc-student-table {
+  table-layout: auto !important;
+  width: 100%;
+  min-width: 1400px !important;
+}
+
+.student-management-directory .guc-student-table th,
+.student-management-directory .guc-student-table td {
+  width: auto !important;
+  white-space: nowrap;
 }
 
 

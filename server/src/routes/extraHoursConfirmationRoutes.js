@@ -1,4 +1,5 @@
 import { extraHoursPaymentVerifier } from '../services/extraHoursPaymentEvidenceService.js';
+import { extraHoursPaidReceiptPdf } from '../services/extraHoursPaidReceiptPdf.js';
 import { Router } from 'express';
 import { requireFeatureUser, requireFeatureActors } from '../middleware/requireFeatureUser.js';
 import { validateRequest } from '../middleware/validateRequest.js';
@@ -24,9 +25,10 @@ export function createExtraHoursConfirmationRouter({ service = createExtraHoursC
     if (confirmation.status !== 'AVAILABLE' || !confirmation.downloadAvailable) {
       return res.status(409).json({ error: { code: 'CONFIRMATION_UNAVAILABLE', message: 'A verified settlement confirmation is not available.' } });
     }
-    const file = extraHoursConfirmationDocument(confirmation);
+    const paid = confirmation.documentType === 'PAID_RECEIPT';
+    const file = paid ? await extraHoursPaidReceiptPdf(confirmation) : extraHoursConfirmationDocument(confirmation);
     res.set('Cache-Control', 'no-store').vary('Cookie').set('X-Content-Type-Options', 'nosniff')
-      .attachment(file.filename).type('text/plain; charset=utf-8').send(file.text);
+      .attachment(file.filename).type(paid ? 'application/pdf' : 'text/plain; charset=utf-8').send(paid ? file.buffer : file.text);
   });
   return router;
 }

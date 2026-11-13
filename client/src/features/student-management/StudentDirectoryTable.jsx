@@ -9,9 +9,7 @@ const label = (value) =>
     ? String(value)
         .replaceAll("_", " ")
         .toLowerCase()
-        .replace(/\b\w/g, (character) =>
-          character.toUpperCase()
-        )
+        .replace(/\b\w/g, (character) => character.toUpperCase())
     : "—";
 
 const formatLastUpdated = (value) => {
@@ -34,18 +32,39 @@ const formatLastUpdated = (value) => {
   }).format(date);
 };
 
-const columns = [
+const columns = (onViewStudent) => [
   {
     key: "studentNumber",
-    label: "Student Number",
+    label: "Student ID",
+    render: (student) => (
+      <strong className="guc-reference-student-number">
+        {student.studentNumber || "—"}
+      </strong>
+    ),
   },
   {
     key: "fullName",
-    label: "Student Name",
-  },
-  {
-    key: "gucEmail",
-    label: "GUC Email",
+    label: "Student",
+    render: (student) => (
+      <span className="guc-directory-student-identity">
+        <button
+          type="button"
+          className="guc-directory-student-link"
+          disabled={!onViewStudent}
+          onClick={(event) => {
+            event.stopPropagation();
+            onViewStudent?.(student.id);
+          }}
+          aria-label={`Open details for ${
+            student.fullName || student.studentNumber
+          }`}
+        >
+          {student.fullName || "—"}
+        </button>
+
+        <small>{student.gucEmail || ""}</small>
+      </span>
+    ),
   },
   {
     key: "studentType",
@@ -55,10 +74,12 @@ const columns = [
   {
     key: "major",
     label: "Major",
+    render: (student) => student.major || "—",
   },
   {
     key: "currentSemester",
     label: "Semester",
+    render: (student) => student.currentSemester ?? "—",
   },
   {
     key: "assignedAdvisor",
@@ -70,9 +91,7 @@ const columns = [
     key: "workflowStatus",
     label: "Workflow Status",
     render: (student) => (
-      <ScheduleStatusBadge
-        status={student.workflowStatus}
-      />
+      <ScheduleStatusBadge status={student.workflowStatus} />
     ),
   },
   {
@@ -94,24 +113,20 @@ const columns = [
 ];
 
 export function StudentDirectoryTable({
-  students,
+  students = [],
   onViewStudent,
 }) {
   return (
     <TableWithoutCheckboxes
-      columns={columns}
+      columns={columns(onViewStudent)}
       rows={students}
+      getRowId={(student) => student.id}
       emptyMessage="No students match your search and filters."
-      renderActions={(student) => (
-        <button
-          type="button"
-          className="guc-student-view-button"
-          onClick={() => onViewStudent(student.id)}
-        >
-          <Eye size={17} aria-hidden="true" />
-          <span>View</span>
-        </button>
-      )}
+      onRowClick={
+        onViewStudent
+          ? (student) => onViewStudent(student.id)
+          : undefined
+      }
     />
   );
 }

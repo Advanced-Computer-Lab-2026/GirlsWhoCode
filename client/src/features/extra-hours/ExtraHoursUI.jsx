@@ -28,7 +28,12 @@ export function RequestEmpty({ title, children }) {
 }
 
 export function NewRequestLink() {
-  return <RequestLink to="/advisor/students" primary><Plus size={15} aria-hidden="true" /> New request · Choose student</RequestLink>;
+  return (
+    <RequestLink to="/advisor/students" primary className="eh-new-request">
+      <Plus aria-hidden="true" />
+      New request
+    </RequestLink>
+  );
 }
 
 export function EligibilityChecks({ checks, eligible }) {

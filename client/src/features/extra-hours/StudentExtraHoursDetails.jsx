@@ -1,3 +1,4 @@
+import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
 import { RequestHeader, RequestBadge, RequestLink } from './ExtraHoursUI.jsx';
@@ -5,7 +6,6 @@ import { ExtraHoursItems } from './ExtraHoursItems.jsx';
 import { CoordinatorResponse } from './DecisionFeedback.jsx';
 import { money, cairoDate, displayStatus } from './presentation.js';
 import { studentCoordinatorNote, studentTerm, studentRequestMessage, studentConfirmationAvailable } from './studentPresentation.js';
-import './student-extra-hours.css';
 
 export function StudentExtraHoursDetails({ resource }) {
   const request = resource.data?.data;
@@ -36,6 +36,7 @@ export function StudentExtraHoursDetails({ resource }) {
           {canChoose && <p className="eh-student-secondary">Choose Pay Now or payment with your next university installment. Extra hours require confirmed settlement.</p>}
         </section>
       </div>
+      <ExtraHoursHistory request={request} />
       <RequestLink to="/student/extra-hours">All my requests <ArrowRight size={14} aria-hidden="true" /></RequestLink>
     </>}
   </section>;

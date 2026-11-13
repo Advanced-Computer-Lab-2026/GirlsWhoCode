@@ -3,8 +3,6 @@ import { Button } from '../components/ui/button.jsx';
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
 import { StudentExtraHoursCards } from '../features/extra-hours/StudentExtraHoursCards.jsx';
 import { getStudentExtraHours } from '../api/studentExtraHours.js';
-import '../features/extra-hours/extra-hours.css';
-import '../features/extra-hours/student-extra-hours.css';
 
 export const ExtraHoursRequestList = StudentExtraHoursCards;
 

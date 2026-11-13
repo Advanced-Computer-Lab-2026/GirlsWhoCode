@@ -1,3 +1,4 @@
+import { receiptPdfText } from './helpers/receiptPdfText.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -51,7 +52,7 @@ test('normal Req94 router uses real Req91 verification for owned wallet/gateway 
   t.mock.method(ExtraHoursFinancialRecord, 'find', () => query([state.record]));
   t.mock.method(ExtraHoursFinancialRecord, 'countDocuments', () => query(state.operations));
   t.mock.method(ExtraHoursPaymentEvidence, 'findOne', filter => { assert.equal(filter.studentId, studentId); assert.equal(filter.recordId, recordId); return query(state.proof?.blocked ? null : state.proof); });
-  t.mock.method(ExtraHoursGatewayAttempt, 'exists', filter => { assert.equal(filter.status, 'SUCCEEDED'); assert.deepEqual(filter.reconciliationRequired, { $ne: true }); return query(state.gatewayVerified ? { _id: id(8) } : null); });
+  t.mock.method(ExtraHoursGatewayAttempt, 'exists', filter => { assert.equal(filter.status, 'SUCCEEDED'); if (state.proof.provider === 'STRIPE') assert.equal(filter.provider, 'STRIPE'); assert.deepEqual(filter.reconciliationRequired, { $ne: true }); return query(state.gatewayVerified ? { _id: id(8) } : null); });
   t.mock.method(InstallmentDeferredCharge, 'findOne', () => query(state.charge));
   t.mock.method(StudentInstallment, 'findOne', () => query(state.installment));
   const app = express();
@@ -61,16 +62,18 @@ test('normal Req94 router uses real Req91 verification for owned wallet/gateway 
   const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve)); t.after(() => server.close());
   const url = `http://127.0.0.1:${server.address().port}/api/extra-hours-payments/${requestId}/confirmation`;
   const get = (suffix = '', user = userId) => fetch(url + suffix, { headers: { 'test-user': user } });
-  for (const method of ['WALLET', 'PAYMENT_GATEWAY', 'NEXT_UNIVERSITY_INSTALLMENT']) {
-    state = fixture(method); const before = structuredClone(state);
+  for (const method of ['WALLET', 'PAYMENT_GATEWAY', 'STRIPE', 'NEXT_UNIVERSITY_INSTALLMENT']) {
+    state = fixture(method === 'STRIPE' ? 'PAYMENT_GATEWAY' : method); if (method === 'STRIPE') state.proof.provider = 'STRIPE'; const before = structuredClone(state);
     const response = await get(); assert.equal(response.status, 200); const result = (await response.json()).data;
     assert.equal(result.status, 'AVAILABLE'); assert.equal(result.downloadAvailable, true);
     assert.equal(result.documentType, method === 'NEXT_UNIVERSITY_INSTALLMENT' ? 'DEFERRED_CONFIRMATION' : 'PAID_RECEIPT');
     const first = await get('/download'); assert.equal(first.status, 200);
-    assert.match(first.headers.get('content-type'), /text\/plain/); assert.equal(first.headers.get('cache-control'), 'no-store');
+    assert.match(first.headers.get('content-type'), method === 'NEXT_UNIVERSITY_INSTALLMENT' ? /text\/plain/ : /application\/pdf/); assert.equal(first.headers.get('cache-control'), 'no-store');
     const text = await first.text(); assert.equal(await (await get('/download')).text(), text);
-    assert.match(text, /800.00 EGP/);
-    assert.match(text, method === 'NEXT_UNIVERSITY_INSTALLMENT' ? /DEFERRED \/ UNPAID/ : /Transaction reference: verified-transaction/);
+    const content = method === 'NEXT_UNIVERSITY_INSTALLMENT' ? text : receiptPdfText(text);
+    if (method !== 'NEXT_UNIVERSITY_INSTALLMENT') { assert.match(text, /^%PDF-/); assert.match(first.headers.get('content-disposition'), /\.pdf/); }
+    assert.match(content, /800.00 EGP/);
+    assert.match(content, method === 'NEXT_UNIVERSITY_INSTALLMENT' ? /DEFERRED \/ UNPAID/ : /Transaction reference: verified-transaction/);
     assert.deepEqual(state, before);
     for (const suffix of ['', '/download']) { assert.equal((await get(suffix, id(9))).status, 404); assert.equal((await get(suffix, id(8))).status, 403); }
   }

@@ -35,6 +35,8 @@ export function CoordinatorGraduationPlansPage() {
     const [plans, setPlans] = useState([]);
     const [error, setError] = useState(null);
     const [statusFilter, setStatusFilter] = useState('ALL');
+    const [advisorFilter, setAdvisorFilter] = useState('ALL');
+    const [submissionDateFilter, setSubmissionDateFilter] = useState('');
     const [searchTerm, setSearchTerm] = useState('');
     const [feedback, setFeedback] = useState(null);
 
@@ -62,11 +64,62 @@ export function CoordinatorGraduationPlansPage() {
         fetchPlans();
     }, []);
 
+    const advisorOptions = useMemo(() => {
+        if (!isCoordinator) return [];
+        const map = new Map();
+        plans.forEach((p) => {
+            const adv = p.advisor;
+            if (adv?._id && !map.has(String(adv._id))) {
+                map.set(String(adv._id), {
+                    _id: String(adv._id),
+                    fullName: adv.fullName || adv.gucEmail || 'Advisor',
+                    gucEmail: adv.gucEmail || '',
+                });
+            }
+        });
+        return Array.from(map.values()).sort((a, b) => a.fullName.localeCompare(b.fullName));
+    }, [plans, isCoordinator]);
+
+    const hasActiveFilters = Boolean(
+        searchTerm.trim() ||
+            statusFilter !== 'ALL' ||
+            (isCoordinator && advisorFilter !== 'ALL') ||
+            submissionDateFilter
+    );
+
+    const clearAllFilters = () => {
+        setStatusFilter('ALL');
+        setAdvisorFilter('ALL');
+        setSubmissionDateFilter('');
+        setSearchTerm('');
+    };
+
     // Filtered plans
     const filteredPlans = useMemo(() => {
+        const toLocalDateKey = (value) => {
+            if (!value) return '';
+            const d = new Date(value);
+            if (Number.isNaN(d.getTime())) return '';
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        };
+
         return plans.filter((p) => {
             if (statusFilter !== 'ALL' && p.status !== statusFilter) {
                 return false;
+            }
+            if (isCoordinator && advisorFilter !== 'ALL') {
+                const planAdvisorId = p.advisor?._id ? String(p.advisor._id) : '';
+                if (planAdvisorId !== advisorFilter) {
+                    return false;
+                }
+            }
+            if (submissionDateFilter) {
+                if (toLocalDateKey(p.submittedAt) !== submissionDateFilter) {
+                    return false;
+                }
             }
             if (searchTerm.trim()) {
                 const q = searchTerm.toLowerCase();
@@ -86,7 +139,7 @@ export function CoordinatorGraduationPlansPage() {
             }
             return true;
         });
-    }, [plans, statusFilter, searchTerm]);
+    }, [plans, statusFilter, advisorFilter, submissionDateFilter, searchTerm, isCoordinator]);
 
     const stats = useMemo(() => {
         const pending = plans.filter((p) => p.status === 'SUBMITTED').length;
@@ -263,8 +316,8 @@ export function CoordinatorGraduationPlansPage() {
                 </Card>
             </div>
 
-            {/* Search Bar */}
-            <div className="flex flex-col sm:flex-row gap-3">
+            {/* Search & Filters */}
+            <div className="flex flex-col lg:flex-row lg:items-end gap-3">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <input
@@ -279,16 +332,75 @@ export function CoordinatorGraduationPlansPage() {
                         className="w-full rounded-md border border-input bg-background pl-9 pr-4 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                 </div>
-                {searchTerm && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSearchTerm('')}
-                    >
-                        Clear Search
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-end gap-3">
+                    <div className="flex flex-col gap-1">
+                        <label
+                            htmlFor="plan-status-filter"
+                            className="text-xs font-medium text-muted-foreground"
+                        >
+                            Status
+                        </label>
+                        <select
+                            id="plan-status-filter"
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            <option value="ALL">All Statuses</option>
+                            <option value="SUBMITTED">Submitted (Pending Review)</option>
+                            <option value="ACCEPTED">Accepted</option>
+                        </select>
+                    </div>
+                    {isCoordinator && (
+                        <div className="flex flex-col gap-1">
+                            <label
+                                htmlFor="plan-advisor-filter"
+                                className="text-xs font-medium text-muted-foreground"
+                            >
+                                Advisor
+                            </label>
+                            <select
+                                id="plan-advisor-filter"
+                                value={advisorFilter}
+                                onChange={(e) => setAdvisorFilter(e.target.value)}
+                                className="h-9 min-w-[180px] rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <option value="ALL">All Advisors</option>
+                                {advisorOptions.map((adv) => (
+                                    <option key={adv._id} value={adv._id}>
+                                        {adv.fullName}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+                    <div className="flex flex-col gap-1">
+                        <label
+                            htmlFor="plan-submission-date-filter"
+                            className="text-xs font-medium text-muted-foreground"
+                        >
+                            Submission Date
+                        </label>
+                        <input
+                            id="plan-submission-date-filter"
+                            type="date"
+                            value={submissionDateFilter}
+                            onChange={(e) => setSubmissionDateFilter(e.target.value)}
+                            className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        />
+                    </div>
+                    {hasActiveFilters && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={clearAllFilters}
+                            className="h-9"
+                        >
+                            Clear Filters
+                        </Button>
+                    )}
+                </div>
             </div>
 
             {/* Plans List */}
@@ -313,8 +425,8 @@ export function CoordinatorGraduationPlansPage() {
                     <GraduationCap className="mx-auto size-10 text-muted-foreground/50" />
                     <h3 className="text-base font-semibold text-foreground">No Submitted Graduation Plans Found</h3>
                     <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                        {searchTerm || statusFilter !== 'ALL'
-                            ? 'No plans match your current search or status filter.'
+                        {hasActiveFilters
+                            ? 'No submitted plans match your current filters.'
                             : isCoordinator
                             ? 'There are currently no graduation plans awaiting coordinator review.'
                             : 'You have not submitted any graduation plans for your advising students yet.'}

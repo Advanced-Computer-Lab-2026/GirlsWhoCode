@@ -19,3 +19,6 @@ export const optionsSchema = z.strictObject({ params: empty, query: empty, body:
 export const decisionSchema = z.strictObject({ params: z.strictObject({ requestId: id }), query: empty, body: z.strictObject({
   decision: z.enum(['approved', 'rejected']), responseNote: z.string().trim().min(1).max(2000), expectedUpdatedAt: z.string().datetime(),
 }) });
+
+export const withdrawalSchema = z.strictObject({ params: z.strictObject({ requestId: id }), query: empty,
+  body: z.strictObject({ expectedUpdatedAt: z.string().datetime() }) });

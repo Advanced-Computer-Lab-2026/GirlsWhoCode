@@ -2,6 +2,7 @@ import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
 import {
     ArrowLeft,
     BookOpen,
@@ -633,59 +634,23 @@ export function StaffStudentSchedulingPage() {
                 <Card className="p-5 text-sm text-muted-foreground">Create or load an advising draft before viewing eligible courses.</Card>
             )}
 
-            {/* Tab 3: Mandatory Courses */}
-            {activeTab === 'mandatory' && ['advisor', 'coordinator'].includes(actor) && (
-                <Card className="p-5 space-y-4">
-                    <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                        <div className="flex items-center gap-2">
-                            <BookOpen className="size-4 text-primary" />
-                            <h2 className="text-base font-semibold">Mandatory-Course Candidates</h2>
-                        </div>
-                        {visibleMandatory.status === 'success' && (
-                            <Badge variant="outline" className="text-xs">
-                                {visibleMandatory.data?.courses?.length ?? 0} {visibleMandatory.data?.courses?.length === 1 ? 'Course' : 'Courses'}
-                            </Badge>
-                        )}
-                    </div>
-                    {visibleMandatory.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading candidates…</p>}
-                    {visibleMandatory.status === 'error' && <p role="alert" className="text-sm text-destructive">{visibleMandatory.error}</p>}
-                    {visibleMandatory.status === 'success' && !visibleMandatory.data?.courses?.length && (
-                        <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
-                            <CheckCircle2 className="size-8 mx-auto text-emerald-500 mb-2 opacity-80" />
-                            <p className="text-xs text-muted-foreground">There are no failed or unattended courses that remain mandatory after approved removals.</p>
-                        </div>
-                    )}
-                    {visibleMandatory.status === 'success' && visibleMandatory.data?.courses?.length > 0 && (
-                        <ul className="space-y-2.5">
-                            {visibleMandatory.data.courses.map((course) => (
-                                <li key={course.courseId} className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-2">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <p className="font-semibold text-sm text-foreground">{course.courseCode} · {course.name}</p>
-                                            <p className="text-xs text-muted-foreground">{course.creditHours} credit hours</p>
-                                        </div>
-                                        <Badge variant="destructive" className="text-[11px] font-semibold">
-                                            Mandatory Retake
-                                        </Badge>
-                                    </div>
-                                    {course.attempts && course.attempts.length > 0 && (
-                                        <div className="border-t border-border/40 pt-2">
-                                            <span className="text-[11px] font-semibold text-muted-foreground block mb-1">Previous Attempts:</span>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {course.attempts.map((attempt, index) => (
-                                                    <Badge key={`${attempt.academicTermId}-${attempt.attemptType}-${index}`} variant="outline" className="text-[11px] font-mono bg-background">
-                                                        {String(attempt.status || '').charAt(0).toUpperCase() + String(attempt.status || '').slice(1).toLowerCase()} · {String(attempt.attemptType || '').split(/[_\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')}
-                                                    </Badge>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Card>
-            )}
+            
+{/* Mandatory Courses — full existing functionality */}
+{activeTab === 'mandatory' &&
+  ['advisor', 'coordinator'].includes(actor) &&
+  selectedTermId && (
+    <MandatoryCourseCandidatesPage
+      key={`${studentId}:${selectedTermId}`}
+      embedded
+      studentId={studentId}
+      initialTermId={selectedTermId}
+      onChanged={() => {
+        setRetry((value) => value + 1);
+      }}
+    />
+  )}
+
+            
 
             {[visibleSchedule.status, visiblePreferences.status, visibleMandatory.status].includes('error') && (
                 <div className="pt-2">

@@ -54,6 +54,10 @@ function statusClasses(status) {
   return 'border-border bg-muted text-foreground';
 }
 
+function groupLabel(group) {
+  return group.studyGroupNumber == null ? 'Unavailable group' : `Group ${group.studyGroupNumber}`;
+}
+
 export default function StudentSwapRequestsPage() {
   const {
     status: termsStatus,
@@ -439,6 +443,10 @@ export default function StudentSwapRequestsPage() {
                       wants to move into your
                       current group.
                     </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Requested destinations:{' '}
+                      {request.desiredGroups?.map(groupLabel).join(', ') || '—'}
+                    </p>
                   </div>
 
                   <span className="w-fit rounded-full border border-border bg-muted px-3 py-1 text-xs font-medium">
@@ -598,7 +606,7 @@ export default function StudentSwapRequestsPage() {
               </h3>
 
               <p className="mt-1 text-sm text-muted-foreground">
-                You have not submitted a
+                You have not submitted or completed a
                 whole-schedule swap request for
                 this term.
               </p>
@@ -621,14 +629,17 @@ export default function StudentSwapRequestsPage() {
                         ?.studyGroupNumber ??
                         '—'}{' '}
                       →{' '}
-                      {request.desiredGroups
-                        ?.map(
-                          (group) =>
-                            `Group ${group.studyGroupNumber}`,
-                        )
+                      {request.status === 'COMPLETED'
+                        ? `Group ${request.completedGroup?.studyGroupNumber ?? '—'}`
+                        : request.desiredGroups
+                        ?.map(groupLabel)
                         .join(', ') ||
                         '—'}
                     </h3>
+
+                    <p className="text-sm text-muted-foreground">
+                      {request.participantRole === 'COMPLETER' ? 'You completed this request.' : 'You submitted this request.'}
+                    </p>
 
                     <p className="mt-1 text-sm text-muted-foreground">
                       Submitted{' '}
@@ -680,15 +691,12 @@ export default function StudentSwapRequestsPage() {
 
                   <div className="rounded-lg bg-muted/40 p-4">
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Desired group(s)
+                      Requester's original desired group(s)
                     </p>
 
                     <p className="mt-1 font-semibold">
                       {request.desiredGroups
-                        ?.map(
-                          (group) =>
-                            `Group ${group.studyGroupNumber}`,
-                        )
+                        ?.map(groupLabel)
                         .join(', ') ||
                         '—'}
                     </p>
@@ -698,7 +706,7 @@ export default function StudentSwapRequestsPage() {
                     'COMPLETED' && (
                     <div className="rounded-lg bg-muted/40 p-4">
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Completed destination
+                        Your completed destination
                       </p>
 
                       <p className="mt-1 font-semibold">

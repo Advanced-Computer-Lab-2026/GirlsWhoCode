@@ -85,13 +85,17 @@ export async function listSubmittedPlans(req, res, next) {
     try {
         const userRole = req.user.actor;
         const userId = req.user.id;
-        const { search, status } = req.query;
+        const { search, status, advisorId, submissionDate, submittedFrom, submittedTo } = req.query;
 
         const data = await listSubmittedGraduationPlans({
             userRole,
             userId,
             search,
             status,
+            advisorId,
+            submissionDate,
+            submittedFrom,
+            submittedTo,
         });
 
         res.status(200).json({ data });

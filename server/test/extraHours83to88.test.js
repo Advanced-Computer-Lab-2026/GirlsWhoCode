@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { createExtraHoursService, authorizeExtraHours } from '../src/services/extraHoursService.js';
 import { evaluateExtraHours, priceRequestedCourses, presentExtraHours, amountPiasters } from '../src/services/extraHoursPolicy.js';
-import { createSchema, listSchema, decisionSchema } from '../src/validation/extraHoursSchemas.js';
+import { createSchema, listSchema, decisionSchema, withdrawalSchema } from '../src/validation/extraHoursSchemas.js';
 import { createExtraHoursRouter } from '../src/routes/extraHoursRoutes.js';
 import { selectExtraHoursAuthorization } from '../src/services/advisingExtraHoursAuthorizationPolicy.js';
 
@@ -89,9 +89,11 @@ function matches(row, filter) {
     const actual = row[key];
     if (expected && typeof expected === 'object' && !(expected instanceof Date)) {
       if (Object.hasOwn(expected, '$exists')) return (actual !== undefined) === expected.$exists;
+      if (Object.hasOwn(expected, '$ne')) return actual !== expected.$ne;
       if (expected.$in) return expected.$in.map(String).includes(String(actual));
       if (expected.$nin) return !expected.$nin.map(String).includes(String(actual));
     }
+    if (expected === null) return actual == null;
     return actual instanceof Date || expected instanceof Date ? new Date(actual).getTime() === new Date(expected).getTime() : String(actual) === String(expected);
   });
 }
@@ -583,4 +585,138 @@ for (const failure of ['submission', 'decision']) test(`117/120 extra-hours ${fa
     await assert.rejects(f.service.decide(created.id, { decision: 'approved', responseNote: 'Reviewed.', expectedUpdatedAt: created.updatedAt.toISOString() }, coordinator), /notification failed/);
     assert.deepEqual(f.state, before);
   }
+});
+
+
+test('95 own history includes pending/rejected/withdrawn and every settlement state without expanding approved details', async () => {
+  const f = fixture(); const created = await f.service.create(input(), advisor);
+  const raw = f.state.requests[0];
+  assert.equal((await f.service.history(created.id, studentActor)).coordinatorDecision, 'pending');
+  await assert.rejects(f.service.detail(created.id, studentActor), { code: 'REQUEST_NOT_FOUND' });
+  for (const status of ['AWAITING_PAYMENT_CHOICE', 'PAID', 'DEFERRED_TO_NEXT_INSTALLMENT', 'FAILED', 'CANCELLED', 'REFUNDED']) {
+    raw.settlementStatus = status;
+    raw.statusHistory.push({ eventType: 'SETTLEMENT_STATUS', value: status, changedAt: at, note: 'Recorded outcome.' });
+    for (const actor of [advisor, coordinator, studentActor]) {
+      const view = await f.service.history(created.id, actor);
+      assert.equal(view.settlementStatus, status.toLowerCase());
+      assert.equal(view.history.at(-1).value, status.toLowerCase());
+      assert.equal(Object.hasOwn(view, 'requestedCourses'), false);
+    }
+  }
+  raw.coordinatorDecision = 'REJECTED'; raw.requestStatus = 'WITHDRAWN';
+  assert.equal((await f.service.history(created.id, studentActor)).coordinatorDecision, 'rejected');
+  for (const actor of [{ ...studentActor, studentId: id(99) }, { ...advisor, id: id(99) }, { actor: 'administrator' }]) {
+    await assert.rejects(f.service.history(created.id, actor));
+  }
+  await assert.rejects(f.service.history(id(999), advisor), { code: 'REQUEST_NOT_FOUND' });
+});
+
+test('96 withdrawal preserves itemization, decisions and finances, records audit, releases allowance and prevents repeat/decision', async () => {
+  const f = fixture(); const created = await f.service.create(input(), advisor);
+  const before = clone(f.state.requests[0]); const schedule = clone(f.state.schedules);
+  const result = await f.service.withdraw(created.id, { expectedUpdatedAt: created.updatedAt.toISOString() }, advisor);
+  assert.equal(result.requestStatus, 'withdrawn');
+  assert.equal(result.coordinatorDecision, 'pending'); assert.equal(result.settlementStatus, 'not_started');
+  assert.equal(result.history.at(-1).value, 'withdrawn');
+  assert.equal(f.state.requests[0].withdrawnByUserId, advisor.id);
+  assert.ok(f.state.requests[0].withdrawnAt instanceof Date);
+  assert.deepEqual(f.state.requests[0].requestedCourses, before.requestedCourses);
+  assert.deepEqual(f.state.schedules, schedule);
+  assert.equal(f.state.notifications.length, 1);
+  await assert.rejects(f.service.withdraw(created.id, { expectedUpdatedAt: result.updatedAt.toISOString() }, advisor), { code: 'REQUEST_NOT_WITHDRAWABLE' });
+  await assert.rejects(f.service.decide(created.id, { decision: 'approved', responseNote: 'Reviewed', expectedUpdatedAt: result.updatedAt.toISOString() }, coordinator), { code: 'REQUEST_ALREADY_DECIDED' });
+  assert.equal((await f.service.context({ studentId, termId }, advisor)).eligibility.checks.reservedHours, 0);
+  assert.equal((await f.service.create(input(), advisor)).requestStatus, 'submitted');
+});
+
+test('96 denies forbidden actors, other advisors, stale versions and all decided/settled/held requests with no writes', async () => {
+  const f = fixture(); const created = await f.service.create(input(), advisor);
+  const body = { expectedUpdatedAt: created.updatedAt.toISOString() };
+  for (const actor of [studentActor, coordinator, { actor: 'administrator' }, { ...advisor, id: id(99) }]) {
+    const before = clone(f.state); await assert.rejects(f.service.withdraw(created.id, body, actor)); assert.deepEqual(f.state, before);
+  }
+  await assert.rejects(f.service.withdraw(created.id, { expectedUpdatedAt: at.toISOString() }, advisor), { code: 'REQUEST_CHANGED' });
+  for (const patch of [{ coordinatorDecision: 'APPROVED' }, { coordinatorDecision: 'REJECTED' },
+    ...['PAID', 'DEFERRED_TO_NEXT_INSTALLMENT', 'PAYMENT_PENDING', 'FAILED', 'CANCELLED', 'REFUNDED', 'AWAITING_PAYMENT_CHOICE'].map(settlementStatus => ({ settlementStatus })),
+    { paymentChoice: 'PAY_NOW' }, { settlementOption: 'WALLET' }, { paymentReviewRequired: true }, { requestStatus: 'CANCELLED' }]) {
+    const original = clone(f.state.requests[0]); Object.assign(f.state.requests[0], patch);
+    const before = clone(f.state); await assert.rejects(f.service.withdraw(created.id, body, advisor), { code: 'REQUEST_NOT_WITHDRAWABLE' });
+    assert.deepEqual(f.state, before); f.state.requests[0] = original;
+  }
+});
+
+test('96 withdrawal/Coordinator decision race has one winner and preserves decision history', async () => {
+  for (const withdrawFirst of [true, false]) {
+    const f = fixture(); const created = await f.service.create(input(), advisor);
+    const withdraw = () => f.service.withdraw(created.id, { expectedUpdatedAt: created.updatedAt.toISOString() }, advisor);
+    const decide = () => f.service.decide(created.id, { decision: 'approved', responseNote: 'Reviewed', expectedUpdatedAt: created.updatedAt.toISOString() }, coordinator);
+    const results = await Promise.allSettled(withdrawFirst ? [withdraw(), decide()] : [decide(), withdraw()]);
+    assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+    assert.equal(f.state.requests[0].requestStatus, withdrawFirst ? 'WITHDRAWN' : 'SUBMITTED');
+    assert.equal(f.state.requests[0].coordinatorDecision, withdrawFirst ? 'PENDING' : 'APPROVED');
+  }
+});
+
+test('96 strict validation rejects forged status, unknown fields and invalid versions', () => {
+  const valid = { params: { requestId: id(100) }, query: {}, body: { expectedUpdatedAt: at.toISOString() } };
+  assert.equal(withdrawalSchema.safeParse(valid).success, true);
+  for (const body of [{}, { expectedUpdatedAt: 'invalid' }, { ...valid.body, requestStatus: 'WITHDRAWN' }]) {
+    assert.equal(withdrawalSchema.safeParse({ ...valid, body }).success, false);
+  }
+});
+
+test('95 history survives legacy financial inconsistencies without exposing amounts or financial identifiers', async () => {
+  const f = fixture(); const created = await f.service.create(input(), advisor);
+  f.state.requests[0].requestedCourses[0].calculatedCost = NaN;
+  assert.equal((await f.service.history(created.id, studentActor)).history.length, 1);
+});
+
+test('96 compare-and-set failure rolls back the student lock and retains the original request', async () => {
+  const f = fixture(); const created = await f.service.create(input(), advisor); const before = clone(f.state);
+  f.models.ExtraHoursRequest.updateOne = async () => ({ modifiedCount: 0 });
+  await assert.rejects(f.service.withdraw(created.id, { expectedUpdatedAt: created.updatedAt.toISOString() }, advisor), { code: 'REQUEST_CHANGED' });
+  assert.deepEqual(f.state, before);
+});
+
+test('95/96 HTTP routes enforce actor permissions, ownership, strict input and current state', async t => {
+  const { errorHandler } = await import('../src/middleware/errorHandler.js');
+  t.mock.method(console, 'error', () => {});
+  const f = fixture(); const created = await f.service.create(input(), advisor);
+  let actor = studentActor;
+  const app = express(); app.use(express.json());
+  app.use('/requests', createExtraHoursRouter({ service: f.service, authentication(req, res, next) {
+    if (!actor) return res.sendStatus(401);
+    req.user = actor; next();
+  } }));
+  app.use(errorHandler);
+  const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}/requests/${created.id}`;
+  const post = body => fetch(`${url}/withdraw`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const body = { expectedUpdatedAt: created.updatedAt.toISOString() };
+  assert.equal((await fetch(`${url}/history`)).status, 200);
+  assert.equal((await fetch(url)).status, 404);
+  assert.equal((await post(body)).status, 403);
+  actor = { ...studentActor, studentId: id(99) }; assert.equal((await fetch(`${url}/history`)).status, 404);
+  actor = coordinator; assert.equal((await post(body)).status, 403);
+  actor = advisor; assert.equal((await post({ ...body, settlementStatus: 'REFUNDED' })).status, 400);
+  assert.equal((await post(body)).status, 200);
+  assert.equal((await post(body)).status, 409);
+  assert.equal((await (await fetch(`${url}/history`)).json()).data.history.at(-1).value, 'withdrawn');
+  actor = null; assert.equal((await fetch(`${url}/history`)).status, 401);
+});
+
+test('assigned-advisor context normalizes a real Mongo ObjectId and still rejects a different authenticated Advisor', async () => {
+  const { Types } = await import('mongoose');
+  const f = fixture();
+  f.state.students[0].assignedAdvisorId = new Types.ObjectId(advisorId);
+  // Preserve BSON in this one query; structuredClone intentionally erases BSON prototypes.
+  const originalFind = f.models.Student.findById;
+  f.models.Student.findById = key => {
+    const q = originalFind(key); const lean = q.lean;
+    q.lean = async () => ({ ...await lean(), assignedAdvisorId: new Types.ObjectId(advisorId) });
+    return q;
+  };
+  assert.equal((await f.service.context({ studentId, termId }, advisor)).studentId, studentId);
+  await assert.rejects(f.service.context({ studentId, termId }, { ...advisor, id: id(99) }), { code: 'ASSIGNED_ADVISOR_REQUIRED' });
 });

@@ -1,8 +1,7 @@
 
-
 export default function StudentTable({
-  columns,
-  rows,
+  columns = [],
+  rows = [],
   selectable = false,
   selectedIds = [],
   onSelectionChange,
@@ -12,6 +11,7 @@ export default function StudentTable({
   onRowClick,
 }) {
   const selectedSet = new Set(selectedIds);
+
   const rowIds = rows.map(getRowId);
 
   const allSelected =
@@ -21,6 +21,7 @@ export default function StudentTable({
   const someSelected =
     rowIds.some((id) => selectedSet.has(id));
 
+  // Toggle a single row
   function toggleRow(id) {
     const next = new Set(selectedIds);
 
@@ -33,6 +34,7 @@ export default function StudentTable({
     onSelectionChange?.([...next]);
   }
 
+  // Toggle all rows on the current page
   function toggleAll() {
     const next = new Set(selectedIds);
 
@@ -45,10 +47,10 @@ export default function StudentTable({
     onSelectionChange?.([...next]);
   }
 
+  // Open row details unless an interactive element was clicked
   function handleRowClick(event, row) {
     if (!onRowClick) return;
 
-    // Do not open details when clicking interactive elements
     if (
       event.target.closest(
         'button, a, input, select, textarea, [role="button"]'
@@ -60,10 +62,10 @@ export default function StudentTable({
     onRowClick(row);
   }
 
+  // Allow keyboard navigation on clickable rows
   function handleRowKeyDown(event, row) {
     if (!onRowClick) return;
 
-    // Only respond when the row itself has focus
     if (event.target !== event.currentTarget) return;
 
     if (event.key === "Enter" || event.key === " ") {
@@ -76,10 +78,17 @@ export default function StudentTable({
     <div className="guc-reference-students-table">
       <div className="guc-reference-table-scroll">
         <table className="guc-student-table">
+          {/* =========================
+              TABLE HEADER
+              ========================= */}
+
           <thead>
             <tr>
               {selectable && (
-                <th className="guc-student-table-checkbox">
+                <th
+                  scope="col"
+                  className="guc-student-table-checkbox"
+                >
                   <input
                     type="checkbox"
                     aria-label="Select all students on this page"
@@ -96,16 +105,31 @@ export default function StudentTable({
               )}
 
               {columns.map((column) => (
-                <th key={column.key} scope="col">
+                <th
+                  key={column.key}
+                  scope="col"
+                  className="guc-student-table-column"
+                  data-column={column.key}
+                >
                   {column.label}
                 </th>
               ))}
 
               {renderActions && (
-                <th scope="col">Actions</th>
+                <th
+                  scope="col"
+                  className="guc-student-table-actions"
+                  data-column="actions"
+                >
+                  Actions
+                </th>
               )}
             </tr>
           </thead>
+
+          {/* =========================
+              TABLE BODY
+              ========================= */}
 
           <tbody>
             {rows.length === 0 ? (
@@ -132,7 +156,11 @@ export default function StudentTable({
                     tabIndex={onRowClick ? 0 : undefined}
                     aria-label={
                       onRowClick
-                        ? `Open details for ${row.fullName || row.studentNumber || id}`
+                        ? `Open details for ${
+                            row.fullName ||
+                            row.studentNumber ||
+                            id
+                          }`
                         : undefined
                     }
                     onClick={(event) =>
@@ -142,6 +170,8 @@ export default function StudentTable({
                       handleRowKeyDown(event, row)
                     }
                   >
+                    {/* Selection checkbox */}
+
                     {selectable && (
                       <td className="guc-student-table-checkbox">
                         <input
@@ -153,16 +183,27 @@ export default function StudentTable({
                       </td>
                     )}
 
+                    {/* Dynamic data columns */}
+
                     {columns.map((column) => (
-                      <td key={column.key}>
+                      <td
+                        key={column.key}
+                        className="guc-student-table-cell"
+                        data-column={column.key}
+                      >
                         {column.render
                           ? column.render(row)
                           : row[column.key] ?? "—"}
                       </td>
                     ))}
 
+                    {/* Actions column */}
+
                     {renderActions && (
-                      <td className="guc-student-table-actions">
+                      <td
+                        className="guc-student-table-actions"
+                        data-column="actions"
+                      >
                         {renderActions(row)}
                       </td>
                     )}

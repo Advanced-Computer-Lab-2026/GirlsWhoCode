@@ -9,7 +9,7 @@ const schema = new mongoose.Schema({
   paymentMethod: { type: String, enum: ['WALLET', 'PAYMENT_GATEWAY'], required: true },
   transactionReference: { type: String, required: true },
   transactionKey: { type: String, required: true },
-  provider: { type: String, enum: ['INTERNAL_WALLET', 'PAYMOB'], required: true },
+  provider: { type: String, enum: ['INTERNAL_WALLET', 'PAYMOB', 'STRIPE'], required: true },
   merchantId: String, providerOrderId: String,
   verifiedAt: { type: Date, required: true },
   blocked: { type: Boolean, default: false },

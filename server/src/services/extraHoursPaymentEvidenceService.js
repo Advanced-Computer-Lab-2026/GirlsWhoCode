@@ -22,8 +22,8 @@ export const extraHoursPaymentVerifier = {
       status: { $in: ['PENDING', 'SUCCEEDED'] } }).session(session);
     if (!active || operations !== 1) return null;
     if (proof.paymentMethod === 'PAYMENT_GATEWAY') {
-      if (proof.provider !== 'PAYMOB' || !await ExtraHoursGatewayAttempt.exists({ requestId: request._id, studentId: request.studentId,
-        recordId: record._id, status: 'SUCCEEDED', merchantId: proof.merchantId, providerOrderId: proof.providerOrderId,
+      if (!['PAYMOB', 'STRIPE'].includes(proof.provider) || !await ExtraHoursGatewayAttempt.exists({ requestId: request._id, studentId: request.studentId,
+        recordId: record._id, status: 'SUCCEEDED', ...(proof.provider === 'STRIPE' ? { provider: 'STRIPE' } : {}), merchantId: proof.merchantId, providerOrderId: proof.providerOrderId,
         transactionReference: proof.transactionReference, amountPiasters: proof.amountPiasters, currency: proof.currency,
         reconciliationRequired: { $ne: true } }).session(session)) return null;
     } else if (proof.paymentMethod !== 'WALLET' || proof.provider !== 'INTERNAL_WALLET') return null;

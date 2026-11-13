@@ -1,3 +1,4 @@
+
 import { AcademicTerm } from "../models/AcademicTerm.js";
 import { Schedule } from "../models/Schedule.js";
 import { Student } from "../models/Student.js";
@@ -17,17 +18,44 @@ export async function createAdvisingDraft({ studentId, termId }) {
     AcademicTerm.findById(termId).select("_id").lean(),
   ]);
 
-  if (!student) throw failure(404, "STUDENT_NOT_FOUND", "Student not found.");
-  if (student.studentType !== "ADVISING") {
-    throw failure(409, "NOT_ADVISING_STUDENT", "Only advising students can have advising drafts.");
+  if (!student) {
+    throw failure(
+      404,
+      "STUDENT_NOT_FOUND",
+      "Student not found."
+    );
   }
-  if (!term) throw failure(404, "TERM_NOT_FOUND", "Academic term not found.");
 
-  // Optimistic pre-check for a friendly error; the schema unique index is the
-  // concurrency-safe final guard against two requests creating the same draft.
-  const existing = await Schedule.findOne({ studentId, academicTermId: termId }).select("_id").lean();
+  if (student.studentType !== "ADVISING") {
+    throw failure(
+      409,
+      "NOT_ADVISING_STUDENT",
+      "Only advising students can have advising drafts."
+    );
+  }
+
+  if (!term) {
+    throw failure(
+      404,
+      "TERM_NOT_FOUND",
+      "Academic term not found."
+    );
+  }
+
+  // Check whether a schedule already exists.
+  const existing = await Schedule.findOne({
+    studentId,
+    academicTermId: termId,
+  })
+    .select("_id")
+    .lean();
+
   if (existing) {
-    throw failure(409, "SCHEDULE_ALREADY_EXISTS", "A schedule already exists for this student and term. Open the existing schedule instead.");
+    throw failure(
+      409,
+      "SCHEDULE_ALREADY_EXISTS",
+      "A schedule already exists for this student and term. Open the existing schedule instead."
+    );
   }
 
   try {
@@ -39,6 +67,7 @@ export async function createAdvisingDraft({ studentId, termId }) {
       standardTemplateId: null,
       courseAssignments: [],
     });
+
     return {
       id: String(schedule._id),
       studentId: String(schedule.studentId),
@@ -50,8 +79,13 @@ export async function createAdvisingDraft({ studentId, termId }) {
     };
   } catch (error) {
     if (error.code === 11000) {
-      throw failure(409, "SCHEDULE_ALREADY_EXISTS", "A schedule already exists for this student and term. Open the existing schedule instead.");
+      throw failure(
+        409,
+        "SCHEDULE_ALREADY_EXISTS",
+        "A schedule already exists for this student and term. Open the existing schedule instead."
+      );
     }
+
     throw error;
   }
 }

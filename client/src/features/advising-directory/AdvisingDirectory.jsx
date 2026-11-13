@@ -3,7 +3,9 @@ import { useEffect, useRef, lazy, Suspense } from 'react';
 import { AdvisingDirectoryControls } from './AdvisingDirectoryControls.jsx';
 import { AdvisingDirectoryResults } from './AdvisingDirectoryResults.jsx';
 import { AdvisorAttentionQueue } from './AdvisorAttentionQueue.jsx';
-import { AdvisingDetailsSkeleton, DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
+import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
+
+import { StudentDetailsSkeleton } from "../student-management/StudentDetails.jsx";
 
 const AdvisingStudentSummary = lazy(() =>
     import('./AdvisingStudentSummary.jsx').then((module) => ({
@@ -54,7 +56,7 @@ export function AdvisingDirectory({
             </h2>
 
             {state.selectedStudentId ? (
-                <Suspense fallback={<AdvisingDetailsSkeleton />}>
+                <Suspense fallback={<StudentDetailsSkeleton />}>
                     <AdvisingStudentSummary
                         student={matchingDetails && details.status === 'success'
                             && details.student?.id === state.selectedStudentId ? details.student : null}

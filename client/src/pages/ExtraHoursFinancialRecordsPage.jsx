@@ -5,7 +5,6 @@ import { Button } from "../components/ui/button.jsx";
 import { buttonVariants } from "../components/ui/button-variants.js";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
-import "../features/extra-hours/extra-hours.css";
 
 const PAGE_SIZE = 20;
 
@@ -165,14 +164,14 @@ export default function ExtraHoursFinancialRecordsPage() {
 
   return (
     <main className="extra-hours eh-financial eh-financial-records space-y-4">
-      <div className="eh-financial-content">
+      <div className="eh-financial-content" style={{ width: "100%", minWidth: 0 }}>
         <RequestHeader
           title="Extra-Hours Financial Records"
           subtitle="View extra-hours payment, deferred-charge, refund, and cancellation records for all students."
         />
 
         <form className="eh-financial-filter-form" onSubmit={applyFilters}>
-          <div className="eh-financial-filter-grid">
+          <div className="eh-financial-filter-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: "0.75rem" }}>
             <label className="eh-filter-field">
               <span>Search student, request or reference</span>
               <input type="search" aria-label="Search student, request or reference"
@@ -213,7 +212,7 @@ export default function ExtraHoursFinancialRecordsPage() {
               </select>
             </label>
           </div>
-          <div className="eh-financial-filter-actions">
+          <div className="eh-financial-filter-actions" style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.75rem" }}>
             <Button type="submit">Apply Filters</Button>
             {hasActiveFilters && <Button variant="outline" type="button" onClick={clearFilters}>Clear Filters</Button>}
           </div>
@@ -224,7 +223,7 @@ export default function ExtraHoursFinancialRecordsPage() {
 
         {!loading && !error && (
           <>
-            <section className="eh-financial-results" aria-label="Financial records">
+            <section className="eh-financial-results" aria-label="Financial records" style={{ width: "100%", minWidth: 0, overflowX: "auto" }}>
               <TableWithoutCheckboxes
                 columns={columns}
                 rows={records}

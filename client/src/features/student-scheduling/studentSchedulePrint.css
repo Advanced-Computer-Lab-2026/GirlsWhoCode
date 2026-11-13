@@ -1,0 +1,22 @@
+/* Print only the processed Advising Student timetable, never the application shell. */
+@media print {
+  .guc-app-layout:has(.acl-student-schedule-print) .guc-shell-sidebar,
+  .guc-app-layout:has(.acl-student-schedule-print) .guc-shell-topbar,
+  .guc-app-layout:has(.acl-student-schedule-print) .guc-shell-scrim { display: none !important; }
+  .guc-app-layout:has(.acl-student-schedule-print),
+  .guc-app-layout:has(.acl-student-schedule-print) .guc-shell-content {
+    display: block !important; width: 100% !important; margin: 0 !important;
+    padding: 0 !important; min-height: 0 !important; background: #fff !important;
+  }
+  .guc-app-layout:has(.acl-student-schedule-print) main,
+  .guc-app-layout:has(.acl-student-schedule-print) .acl-student-schedule-print {
+    overflow: visible !important; width: 100% !important; max-width: none !important;
+    padding: 0 !important; margin: 0 !important; color: #1c2936 !important;
+  }
+  .acl-student-schedule-print-summary {
+    display: block !important; margin: 0 0 18px !important;
+    padding: 0 0 12px !important; border-bottom: 1px solid #aab7c4;
+    break-after: avoid;
+  }
+  .acl-student-schedule-print section { break-inside: auto; }
+}

@@ -227,9 +227,10 @@ function handleApplyFilters() {
                 const selected = draftFilters[name] ?? "";
 
                 const missingSelection =
-                  selected &&
+                  selected !== "" &&
+                  selected !== undefined &&
                   !choices?.some(
-                    (choice) => choice.value === selected
+                    (choice) => String(choice.value) === String(selected)
                   );
 
                 return (
@@ -271,7 +272,7 @@ function handleApplyFilters() {
                       {choices?.map((choice) => (
                         <option
                           key={choice.value}
-                          value={choice.value}
+                          value={String(choice.value)}
                         >
                           {["advisorView", "major"].includes(name)
                             ? choice.label

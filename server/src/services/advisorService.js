@@ -29,7 +29,6 @@ export const activateAdvisorByEmail = async (gucEmail) => {
     },
     {
       new: true,
-      runValidators: true,
     },
   ).select('_id fullName gucEmail role advisorMembership');
 };
@@ -50,7 +49,6 @@ export const deactivateAdvisorByEmail = async (gucEmail) => {
     },
     {
       new: true,
-      runValidators: true,
     },
   ).select('_id fullName gucEmail role advisorMembership');
 };

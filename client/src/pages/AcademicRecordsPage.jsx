@@ -169,7 +169,9 @@ export function AcademicRecordsPage() {
                         onClick={() =>
                             navigate(
                                 showCoordinatorBackLink
-                                    ? '/coordinator/students'
+                                    ? `/coordinator/students?studentId=${encodeURIComponent(
+                                          studentId
+                                      )}`
                                     : `/advisor/students/${encodeURIComponent(
                                           studentId
                                       )}`
@@ -178,9 +180,7 @@ export function AcademicRecordsPage() {
                         className="h-8 gap-1.5 text-xs font-medium"
                     >
                         <ArrowLeft className="size-3.5" />
-                        {showCoordinatorBackLink
-                            ? 'Back to students'
-                            : 'Back to student details'}
+                        Back to student details
                     </Button>
                 </div>
             )}

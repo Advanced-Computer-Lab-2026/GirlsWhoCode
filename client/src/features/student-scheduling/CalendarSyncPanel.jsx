@@ -22,6 +22,23 @@ const RETURN_MESSAGES = {
 };
 
 
+// A timestamp is the only browser-stored OAuth marker: never keep codes or tokens here.
+const PENDING_GOOGLE_OAUTH_KEY = 'acl-google-calendar-authorization-started';
+const GOOGLE_OAUTH_MAX_AGE_MS = 10 * 60 * 1000;
+function hasPendingGoogleAuthorization() {
+  try {
+    const started = Number(window.sessionStorage.getItem(PENDING_GOOGLE_OAUTH_KEY));
+    return Number.isFinite(started) && started > 0 && Date.now() >= started &&
+      Date.now() - started < GOOGLE_OAUTH_MAX_AGE_MS;
+  } catch { return false; }
+}
+function rememberGoogleAuthorization() {
+  try { window.sessionStorage.setItem(PENDING_GOOGLE_OAUTH_KEY, String(Date.now())); } catch { /* Storage may be blocked. */ }
+}
+function forgetGoogleAuthorization() {
+  try { window.sessionStorage.removeItem(PENDING_GOOGLE_OAUTH_KEY); } catch { /* Storage may be blocked. */ }
+}
+
 export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 'card' }) {
   const [connection, setConnection] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -35,9 +52,11 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
   const triggerRef = useRef(null);
+  const pendingGoogleRef = useRef(hasPendingGoogleAuthorization());
 
   useEffect(() => {
     const controller = new AbortController();
+    const returningFromGoogle = pendingGoogleRef.current;
     setLoading(true);
     setStatusError('');
     readCalendarConnection({ signal: controller.signal }).then(data => {
@@ -56,17 +75,33 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
       } else if (callbackResult) {
         setNotice('');
         setError(RETURN_MESSAGES[callbackResult] || RETURN_MESSAGES.CONNECT_FAILED);
+      } else if (returningFromGoogle) {
+        // Browser Back may restore the page without a callback URL or a React remount.
+        if (data?.connected && data?.connectionStatus !== 'REAUTH_REQUIRED') {
+          setNotice(RETURN_MESSAGES.connected);
+          setError('');
+        } else {
+          setNotice('');
+          setError('Google authorization did not complete. Return to Google, approve calendar access, or try connecting again.');
+        }
       }
     }).catch(err => {
       if (controller.signal.aborted) return;
       setConnection(null); // Unknown is NOT the same as disconnected.
       setStatusError(describeStudentError(err, 'connection check'));
-      if (callbackResult) {
+      if (callbackResult || returningFromGoogle) {
         setNotice('');
-        setError('Google returned you to ACL, but we could not check the connection. Try checking again.');
+        setError('We could not verify whether Google Calendar connected. Retry the connection check.');
       }
     }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted) {
+        if (callbackResult || returningFromGoogle) {
+          pendingGoogleRef.current = false;
+          forgetGoogleAuthorization();
+        }
+        setBusy(current => current === 'verify' ? '' : current);
+        setLoading(false);
+      }
     });
     return () => controller.abort();
   }, [statusRetry, callbackResult]);
@@ -93,12 +128,26 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
     return () => { document.removeEventListener('pointerdown', onPointerDown); document.removeEventListener('keydown', onKeyDown); };
   }, [open, variant]);
 
-  // A browser Back navigation from Google's authorization page must not leave a stuck Connecting label.
+  // Back/forward cache restores React state without mounting this component again.
+  // Refresh the connection status instead of preserving an obsolete "Not connected" label.
   useEffect(() => {
-    function onReturn() { setBusy(current => current === 'connect' ? '' : current); }
-    window.addEventListener('pageshow', onReturn);
-    window.addEventListener('focus', onReturn);
-    return () => { window.removeEventListener('pageshow', onReturn); window.removeEventListener('focus', onReturn); };
+    let navigatedAway = false;
+    function onPageHide() { navigatedAway = true; }
+    function onPageShow() {
+      if (!navigatedAway) return; // Ignore the first pageshow of a normal page load.
+      navigatedAway = false;
+      if (pendingGoogleRef.current || hasPendingGoogleAuthorization()) {
+        pendingGoogleRef.current = true;
+        setFeedbackDismissed(false);
+        setBusy('verify');
+        setStatusRetry(value => value + 1);
+      } else {
+        setBusy(current => current === 'connect' ? '' : current);
+      }
+    }
+    window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('pageshow', onPageShow);
+    return () => { window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', onPageShow); };
   }, []);
 
   async function doConnect() {
@@ -110,8 +159,15 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
       if (destination.origin !== 'https://accounts.google.com' || destination.pathname !== '/o/oauth2/v2/auth') {
         throw new Error('Google authorization address is invalid.');
       }
+      pendingGoogleRef.current = true;
+      rememberGoogleAuthorization();
       window.location.assign(url);
-    } catch (err) { setError(describeStudentError(err, 'Google connection')); setBusy(''); }
+    } catch (err) {
+      pendingGoogleRef.current = false;
+      forgetGoogleAuthorization();
+      setError(describeStudentError(err, 'Google connection'));
+      setBusy('');
+    }
   }
 
   async function doSync() {
@@ -149,7 +205,7 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   const progressMessage = busy === 'connect' ? 'Opening Google authorization…'
     : busy === 'sync' ? 'Synchronizing your timetable with Google Calendar…'
     : busy === 'disconnect' ? 'Disconnecting Google Calendar…'
-    : busy === 'verify' || (callbackResult && loading) ? 'Verifying your Google Calendar connection…'
+    : busy === 'verify' || ((callbackResult || pendingGoogleRef.current) && loading) ? 'Verifying your Google Calendar connection…'
     : '';
   const feedbackMessage = progressMessage || error || notice;
   const feedbackIsError = Boolean(!progressMessage && error);
@@ -165,7 +221,7 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
         notice={notice} error={error}
       />
       {!feedbackDismissed && feedbackMessage && <div role={feedbackIsError ? 'alert' : 'status'} aria-live={feedbackIsError ? 'assertive' : 'polite'}
-        className={`fixed bottom-5 right-5 z-[70] flex w-[min(380px,calc(100vw-2.5rem))] items-start gap-3 rounded-xl border bg-white p-4 text-sm shadow-[0_10px_36px_rgba(30,54,78,0.18)] ${feedbackIsError ? 'border-red-300 text-red-800' : 'border-[#cedce9] text-[#24435e]'}`}>
+        className={`fixed left-1/2 top-5 z-[70] flex w-[min(440px,calc(100vw-2.5rem))] -translate-x-1/2 items-start gap-3 rounded-xl border bg-white p-4 text-sm shadow-[0_10px_36px_rgba(30,54,78,0.18)] ${feedbackIsError ? 'border-red-300 text-red-800' : 'border-[#cedce9] text-[#24435e]'}`}>
         {progressMessage ? <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin text-[#375f80]" aria-hidden="true" /> :
           feedbackIsError ? <AlertCircle className="mt-0.5 size-5 shrink-0 text-red-600" aria-hidden="true" /> :
           <CalendarCheck2 className="mt-0.5 size-5 shrink-0 text-[#218461]" aria-hidden="true" /> }

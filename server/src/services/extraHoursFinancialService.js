@@ -665,3 +665,318 @@ export async function getExtraHoursFinancialRecordDetails({
       null,
   };
 }
+/*
+ * Requirement 127:
+ * Coordinator/Admin exports all extra-hours financial
+ * records matching the currently applied filters.
+ */
+export async function exportExtraHoursFinancialRecords({
+  actor,
+  search = "",
+  fromDate = "",
+  toDate = "",
+  settlementOption = "",
+  status = "",
+}) {
+  if (
+    actor !== "coordinator" &&
+    actor !== "administrator"
+  ) {
+    throw financialError(
+      403,
+      "FORBIDDEN",
+      "Only Coordinators and Administrators can export extra-hours financial records.",
+    );
+  }
+
+  const normalizedSearch =
+    search.trim();
+
+  const filter = {};
+
+  /*
+   * Reuse the same search behavior as Req 99:
+   * - student number
+   * - transaction reference
+   * - deferred-charge reference
+   * - request ID
+   */
+  if (normalizedSearch) {
+    const matchingStudents =
+      await Student.find({
+        studentNumber: {
+          $regex: normalizedSearch,
+          $options: "i",
+        },
+      })
+        .select("_id")
+        .lean();
+
+    const matchingStudentIds =
+      matchingStudents.map(
+        (student) => student._id,
+      );
+
+    filter.$or = [
+      {
+        transactionReference: {
+          $regex: normalizedSearch,
+          $options: "i",
+        },
+      },
+      {
+        deferredChargeReference: {
+          $regex: normalizedSearch,
+          $options: "i",
+        },
+      },
+    ];
+
+    if (
+      matchingStudentIds.length > 0
+    ) {
+      filter.$or.push({
+        studentId: {
+          $in: matchingStudentIds,
+        },
+      });
+    }
+
+    if (
+      /^[a-f\d]{24}$/i.test(
+        normalizedSearch,
+      )
+    ) {
+      filter.$or.push({
+        extraHoursRequestId:
+          normalizedSearch,
+      });
+    }
+  }
+
+  /*
+   * Reuse the same filters as Req 100.
+   */
+  if (settlementOption) {
+    filter.settlementOption =
+      settlementOption;
+  }
+
+  if (status) {
+    filter.status = status;
+  }
+
+  if (fromDate || toDate) {
+    filter.occurredAt = {};
+
+    if (fromDate) {
+      const start =
+        new Date(
+          `${fromDate}T00:00:00.000Z`,
+        );
+
+      if (
+        Number.isNaN(
+          start.getTime(),
+        )
+      ) {
+        throw financialError(
+          400,
+          "INVALID_FROM_DATE",
+          "Invalid fromDate value.",
+        );
+      }
+
+      filter.occurredAt.$gte =
+        start;
+    }
+
+    if (toDate) {
+      const end =
+        new Date(
+          `${toDate}T23:59:59.999Z`,
+        );
+
+      if (
+        Number.isNaN(
+          end.getTime(),
+        )
+      ) {
+        throw financialError(
+          400,
+          "INVALID_TO_DATE",
+          "Invalid toDate value.",
+        );
+      }
+
+      filter.occurredAt.$lte =
+        end;
+    }
+  }
+
+  if (
+    filter.occurredAt?.$gte &&
+    filter.occurredAt?.$lte &&
+    filter.occurredAt.$gte >
+      filter.occurredAt.$lte
+  ) {
+    throw financialError(
+      400,
+      "INVALID_DATE_RANGE",
+      "fromDate cannot be after toDate.",
+    );
+  }
+
+  /*
+   * Unlike Req 98, export has NO pagination.
+   * Every matching filtered record is exported.
+   */
+  const records =
+    await ExtraHoursFinancialRecord.find(
+      filter,
+    )
+      .sort({
+        occurredAt: -1,
+        _id: -1,
+      })
+      .populate({
+        path: "studentId",
+        select:
+          "studentNumber userId",
+
+        populate: {
+          path: "userId",
+          select:
+            "fullName gucEmail",
+        },
+      })
+      .select(
+        [
+          "_id",
+          "studentId",
+          "extraHoursRequestId",
+          "recordType",
+          "status",
+          "settlementOption",
+          "amount",
+          "transactionReference",
+          "deferredChargeReference",
+          "installmentReference",
+          "installmentDueDate",
+          "balanceAfter",
+          "reversesRecordId",
+          "occurredAt",
+        ].join(" "),
+      )
+      .lean();
+
+  /*
+   * Escape values safely for CSV.
+   */
+  const csvValue = (value) => {
+    if (
+      value === null ||
+      value === undefined
+    ) {
+      return "";
+    }
+
+    let text =
+      value instanceof Date
+        ? value.toISOString()
+        : String(value);
+
+    /*
+     * Avoid spreadsheet formula execution when
+     * opening exported CSV files.
+     */
+    if (
+      /^[=+\-@]/.test(text)
+    ) {
+      text = `'${text}`;
+    }
+
+    return `"${text.replace(
+      /"/g,
+      '""',
+    )}"`;
+  };
+
+  const headers = [
+    "Record ID",
+    "Date",
+    "Student Name",
+    "Student Email",
+    "Student Number",
+    "Extra-Hours Request ID",
+    "Record Type",
+    "Status",
+    "Settlement Option",
+    "Amount (EGP)",
+    "Transaction Reference",
+    "Deferred Charge Reference",
+    "Installment Reference",
+    "Installment Due Date",
+    "Balance After (EGP)",
+    "Reverses Record ID",
+  ];
+
+  const rows =
+    records.map((record) => [
+      record._id,
+
+      record.occurredAt,
+
+      record.studentId
+        ?.userId
+        ?.fullName ?? "",
+
+      record.studentId
+        ?.userId
+        ?.gucEmail ?? "",
+
+      record.studentId
+        ?.studentNumber ?? "",
+
+      record.extraHoursRequestId,
+
+      record.recordType,
+
+      record.status,
+
+      record.settlementOption,
+
+      record.amount,
+
+      record.transactionReference ??
+        "",
+
+      record.deferredChargeReference ??
+        "",
+
+      record.installmentReference ??
+        "",
+
+      record.installmentDueDate ??
+        "",
+
+      record.balanceAfter ??
+        "",
+
+      record.reversesRecordId ??
+        "",
+    ]);
+
+  return [
+    headers
+      .map(csvValue)
+      .join(","),
+
+    ...rows.map(
+      (row) =>
+        row
+          .map(csvValue)
+          .join(","),
+    ),
+  ].join("\r\n");
+}

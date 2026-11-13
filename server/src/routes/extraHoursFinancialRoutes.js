@@ -9,12 +9,14 @@ import { validateRequest } from "../middleware/validateRequest.js";
 
 import {
   allFinancialRecordsSchema,
+  exportFinancialRecordsSchema,
   financialRecordDetailsSchema,
   myFinancialHistorySchema,
   reverseFinancialRecordSchema,
 } from "../validation/extraHoursFinancialSchemas.js";
 
 import {
+  exportExtraHoursFinancialRecordsController,
   getAllExtraHoursFinancialRecords,
   getExtraHoursFinancialRecordDetailsController,
   getMyExtraHoursFinancialHistory,
@@ -44,6 +46,22 @@ router.get(
   ),
   validateRequest(allFinancialRecordsSchema),
   getAllExtraHoursFinancialRecords,
+);
+
+// Req 127 - Coordinator/Admin exports the currently
+// filtered extra-hours financial records as CSV.
+//
+// IMPORTANT:
+// Keep this route BEFORE "/:recordId" so Express does not
+// interpret "export" as a financial record ID.
+router.get(
+  "/export",
+  requireFeatureActors(
+    "coordinator",
+    "administrator",
+  ),
+  validateRequest(exportFinancialRecordsSchema),
+  exportExtraHoursFinancialRecordsController,
 );
 
 // Req 101 - Coordinator/Admin views one financial record.

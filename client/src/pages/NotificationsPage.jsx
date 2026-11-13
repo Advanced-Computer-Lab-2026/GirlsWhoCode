@@ -83,7 +83,7 @@ export default function NotificationsPage() {
 
         try {
             const response = await markNotificationRead(notificationId);
-
+            window.dispatchEvent(new Event("notifications:updated"));
             setResult((current) => current.queryKey !== queryKey ? current : ({
                 ...current,
                 data: current.data.map((notification) =>

@@ -1,0 +1,59 @@
+[33m695926c[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mrefactor/ui/advisorPART2[m[33m, [m[1;31morigin/refactor/ui/advisorPART2[m[33m)[m refactor:changing ui of slot change request
+[33m5c9b17a[m Merge pull request #144 from Advanced-Computer-Lab-2026/fix/admin-student
+[33m6958003[m[33m ([m[1;31morigin/fix/admin-student[m[33m, [m[1;32mfix/admin-student[m[33m)[m feat:implementing reqs 66,67,68 and enhancing tables component
+[33m83079e7[m Merge pull request #143 from Advanced-Computer-Lab-2026/reafctor/mandatory-course
+[33m474fc22[m[33m ([m[1;31morigin/reafctor/mandatory-course[m[33m, [m[1;32mreafctor/mandatory-course[m[33m)[m refactor:merged mandatory course card to schedule prefrences and added missing connection in admin for viewing student details
+[33m93ed609[m Merge pull request #141 from Advanced-Computer-Lab-2026/testing/reqs-advisor-63andmore
+[33mae1bb64[m[33m ([m[1;31morigin/testing/reqs-advisor-63andmore[m[33m, [m[1;32mtesting/reqs-advisor-63andmore[m[33m)[m refactor:adding restriction to add mandatory course before non mandatory course
+[33m26d12a1[m Merge pull request #138 from Advanced-Computer-Lab-2026/testing/adviros-reqsmandtorycourse
+[33m970da30[m[33m ([m[1;31morigin/testing/adviros-reqsmandtorycourse[m[33m, [m[1;32mtesting/adviros-reqsmandtorycourse[m[33m)[m refactor:mandatory courses removal and addition
+[33m4e05547[m Merge pull request #134 from Advanced-Computer-Lab-2026/refactor/ui-advisor
+[33m640df1d[m[33m ([m[1;31morigin/refactor/ui-advisor[m[33m)[m Merge branch 'main' into refactor/ui-advisor
+[33m9932f62[m[33m ([m[1;32mrefactor/ui-advisor[m[33m)[m refactor: improve advising directory search, filters, tables
+[33m294ecf8[m Merge pull request #126 from Advanced-Computer-Lab-2026/feat/req-63-64-mandatory-course-management
+[33m86f650e[m[33m ([m[1;31morigin/feat/req-63-64-mandatory-course-management[m[33m, [m[1;32mfeat/req-63-64-mandatory-course-management[m[33m)[m feat(advising): adding the mandatory course removal or adding to schedule
+[33mf6bc829[m Merge pull request #121 from Advanced-Computer-Lab-2026/feat/completing-ui
+[33m6dc15bf[m[33m ([m[1;31morigin/feat/completing-ui[m[33m, [m[1;32mfeat/completing-ui[m[33m)[m refactor(ui): organize shared styles and improve advisor directory components
+[33m4122d8d[m Merge pull request #120 from Advanced-Computer-Lab-2026/feat/ui-implementation-and-reqs
+[33m8466491[m[33m ([m[1;31morigin/feat/ui-implementation-and-reqs[m[33m, [m[1;32mfeat/ui-implementation-and-reqs[m[33m)[m feat:implemetnng the new colors we decided ,doing the top and side bar
+[33mbd82ebe[m Merge pull request #112 from Advanced-Computer-Lab-2026/feat/ui-advisor-implmenetation
+[33m3381998[m[33m ([m[1;31morigin/feat/ui-advisor-implmenetation[m[33m, [m[1;32mfeat/ui-advisor-implmenetation[m[33m)[m feat: add mandatory course removal approvals and enhance GUC portal UI
+[33m18a4f7e[m Merge pull request #102 from Advanced-Computer-Lab-2026/feat/reqs-implement
+[33mcfbdbc6[m[33m ([m[1;31morigin/feat/reqs-implement[m[33m, [m[1;32mfeat/reqs-implement[m[33m)[m feat: implementing reqs 65-69 and putting route for coordinator in bachelor project req
+[33m2cf7c8b[m Merge pull request #94 from Advanced-Computer-Lab-2026/feature/redesign-ui
+[33mfc16920[m[33m ([m[1;31morigin/feature/redesign-ui[m[33m, [m[1;32mfeature/redesign-ui[m[33m)[m feat(ui): add hover-expand GUC advisor sidebar with smooth transitions and changed ui for login page and advisor main page
+[33m21e5f05[m Merge pull request #92 from Advanced-Computer-Lab-2026/feature/60-bachelor
+[33m1a19a2d[m[33m ([m[1;31morigin/feature/60-bachelor[m[33m, [m[1;32mfeature/60-bachelor[m[33m)[m feat: add Bachelor Project eligibility checks and assignment workflow
+[33m09b0acd[m Merge pull request #78 from Advanced-Computer-Lab-2026/59-advising-student-academic-details
+[33mee4d458[m[33m ([m[1;31morigin/59-advising-student-academic-details[m[33m, [m[1;32m59-advising-student-academic-details[m[33m)[m feat: display advising student academic details and bachelor project eligibility & add bachelor project assignment flow for advisors and coordinators
+[33m3c19c3f[m[33m ([m[1;32mfix/student-schedule[m[33m)[m fix: resolve MongoDB Atlas DNS issues on mobile hotspots and fixing dropdown for schedule to appear by the latest term
+[33md453fea[m Merge pull request #72 from Advanced-Computer-Lab-2026/fix/sprint1-integration-issues
+[33m8e88e86[m[33m ([m[1;31morigin/fix/sprint1-integration-issues[m[33m, [m[1;32mfix/sprint1-integration-issues[m[33m)[m fix: resolve Sprint 1 frontend-backend integration issues
+[33m630b30d[m Merge pull request #59 from Advanced-Computer-Lab-2026/chore/evaluation-data-integration
+[33m9f3b588[m[33m ([m[1;31morigin/chore/evaluation-data-integration[m[33m, [m[1;32mchore/evaluation-data-integration[m[33m)[m chore(final db): add validated database fixtures and seeding scripts
+[33m7e2dc8d[m Merge pull request #55 from Advanced-Computer-Lab-2026/fix/req11-12-13-14-15-89-lint
+[33m05b6b14[m[33m ([m[1;31morigin/fix/req11-12-13-14-15-89-lint[m[33m, [m[1;32mfix/req11-12-13-14-15-89-lint[m[33m)[m fix: resolve ESLint errors in shared UI components and reqs:11-15 &89
+[33m5a4790c[m Merge pull request #51 from Advanced-Computer-Lab-2026/feature/13-advisor-email
+[33mdec02ca[m[33m ([m[1;31morigin/feature/13-advisor-email[m[33m, [m[1;32mfeature/13-advisor-email[m[33m)[m feat(req-13): send email notifications when advisors are added or removed
+[33m2e5300b[m[33m ([m[1;31morigin/feature/req-1-4-auth-final[m[33m)[m Merge pull request #46 from Advanced-Computer-Lab-2026/fix/14-assign-reassign-advisor
+[33m19da703[m[33m ([m[1;31morigin/fix/14-assign-reassign-advisor[m[33m, [m[1;32mfix/14-assign-reassign-advisor[m[33m)[m feat: implement separate advisor assignment and reassignment with history preservation
+[33ma29f912[m Merge pull request #41 from Advanced-Computer-Lab-2026/fix/add-advisor-and-remove-advisor
+[33m0b1cc03[m[33m ([m[1;31morigin/fix/add-advisor-and-remove-advisor[m[33m, [m[1;32mfix/add-advisor-and-remove-advisor[m[33m)[m git commit -m "fix: secure advisor management routes, remove email notifications, and integrate CSRF protection"
+[33mf58665d[m Merge pull request #32 from Advanced-Computer-Lab-2026/feature/89-view-student-wallet-and-transaction
+[33m2b9f118[m[33m ([m[1;31morigin/feature/89-view-student-wallet-and-transaction[m[33m, [m[1;32mfeature/89-view-student-wallet-and-transaction[m[33m)[m feat(wallet): add advising student wallet balance and transaction history view
+[33m72f3582[m Merge pull request #29 from Advanced-Computer-Lab-2026/feature/13-send-an-email-to-advisor
+[33m48046d3[m[33m ([m[1;31morigin/feature/13-send-an-email-to-advisor[m[33m, [m[1;32mfeature/13-send-an-email-to-advisor[m[33m)[m feat(req-11-13): implement advisor membership changes and email notifications (still in progress)
+[33m4681219[m[33m ([m[1;31morigin/fix/assigned-advisor-integration[m[33m)[m git commit -m "fix: change the order of code inside Assigned Advisor of student "
+[33m9d5c32f[m Merge pull request #18 from Advanced-Computer-Lab-2026/feature/15-view-assigned-advisor
+[33mcf24255[m[33m ([m[1;31morigin/feature/15-view-assigned-advisor[m[33m)[m feat: add assigned advisor view for advising students(still in progress)
+[33m78af422[m Merge pull request #14 from Advanced-Computer-Lab-2026/feature/12-remove-advisor-FE
+[33m6666592[m[33m ([m[1;31morigin/feature/12-remove-advisor-FE[m[33m)[m feat:did the FE for req 12 (remove an advisor) and finished BE and FE for req 14(assign and reassign an advisor) while keeping navigation easy between requirments 11,12,14
+[33m0aed195[m Merge pull request #13 from Advanced-Computer-Lab-2026/feature/12-remove-advisor-BE
+[33m39e8640[m[33m ([m[1;31morigin/feature/12-remove-advisor-BE[m[33m)[m feat: add advisor removal backend
+[33md330a9d[m Merge pull request #12 from Advanced-Computer-Lab-2026/feature/11-add-advisors-frontend
+[33m362ded8[m[33m ([m[1;31morigin/feature/11-add-advisors-frontend[m[33m)[m feat: add advisor lookup frontend
+[33mb86f7cb[m Merge pull request #10 from Advanced-Computer-Lab-2026/chore/frontend-structure
+[33m0ed9615[m[33m ([m[1;31morigin/chore/frontend-structure[m[33m)[m chore(client): add frontend folder structure
+[33m25f822f[m feat: add backend advisor lookup by GUC email
+[33mc18c292[m Merge pull request #3 from Advanced-Computer-Lab-2026/feature/database-models
+[33ma201a64[m feat(models): add course offering, mandatory course removal request, schedule, slot change request, standard schedule template, swap request, and extra hours request schemas

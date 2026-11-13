@@ -1,8 +1,6 @@
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { AcademicRecordsError, AcademicRecordsLoading, AcademicRecordsSection } from './AcademicRecordsSection.jsx';
-
-function val(v) {
-    return v === null || v === undefined || v === '' ? 'Not available' : String(v);
-}
+import { displayValue } from './presentation.js';
 
 function termLabel(term) {
     if (!term) return 'Not available';
@@ -41,6 +39,18 @@ function GradeBadge({ grade, isTransfer }) {
     );
 }
 
+const columns = [
+    { key: 'courseCode', label: 'Code', render: (course) => displayValue(course.courseCode) },
+    { key: 'name', label: 'Course Title', render: (course) => displayValue(course.name) },
+    { key: 'creditHours', label: 'Credits', render: (course) => displayValue(course.creditHours) },
+    {
+        key: 'grade',
+        label: 'Grade',
+        render: (course) => <GradeBadge grade={course.grade} isTransfer={course.isTransferCredit} />,
+    },
+    { key: 'term', label: 'Term Completed', render: (course) => termLabel(course.term) },
+];
+
 export function CompletedCoursesSection({
     history,
     loading = false,
@@ -68,32 +78,12 @@ export function CompletedCoursesSection({
                     No completed courses on record.
                 </div>
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="academic-records-table w-full text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-border text-xs text-muted-foreground uppercase">
-                                <th className="pb-2 pr-4 font-semibold">Code</th>
-                                <th className="pb-2 pr-4 font-semibold">Course Title</th>
-                                <th className="pb-2 pr-4 font-semibold text-center">Credits</th>
-                                <th className="pb-2 pr-4 font-semibold text-center">Grade</th>
-                                <th className="pb-2 font-semibold">Term Completed</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-border/60">
-                            {completedCourses.map((c, i) => (
-                                <tr key={`${c.courseCode}-${i}`} className="hover:bg-muted/30 transition-colors">
-                                    <td className="py-2 pr-4 font-mono font-medium text-foreground">{val(c.courseCode)}</td>
-                                    <td className="py-2 pr-4 text-foreground">{val(c.name)}</td>
-                                    <td className="py-2 pr-4 text-center font-mono text-muted-foreground">{val(c.creditHours)}</td>
-                                    <td className="py-2 pr-4 text-center">
-                                        <GradeBadge grade={c.grade} isTransfer={c.isTransferCredit} />
-                                    </td>
-                                    <td className="py-2 text-muted-foreground text-xs font-medium">{termLabel(c.term)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <TableWithoutCheckboxes
+                    className="academic-records-table"
+                    columns={columns}
+                    rows={completedCourses.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
+                    getRowId={(course) => course.rowId}
+                />
             )}
         </AcademicRecordsSection>
     );

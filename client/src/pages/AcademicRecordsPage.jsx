@@ -175,7 +175,7 @@ export function AcademicRecordsPage() {
             size="sm"
             nativeButton={false}
             render={<Link to={backPath} />}
-            className="h-8 gap-1.5 border-[#bdd1e5] bg-[#e2edf8] px-2.5 text-[#24415d] hover:bg-[#d4e4f4] hover:text-[#24415d] dark:border-[#bdd1e5] dark:bg-[#e2edf8] dark:hover:bg-[#d4e4f4]"
+            className="h-[29px] gap-1.5 rounded-md border-[#c8d2dc] bg-white px-2 text-[#2c435c] hover:bg-[#f3f6f9] hover:text-[#2c435c] focus-visible:border-ring dark:border-[#526980] dark:bg-[#24374c] dark:text-[#e8f0fa] dark:hover:bg-[#31465b] dark:hover:text-[#e8f0fa]"
         >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             Back to student details
@@ -278,9 +278,12 @@ function AcademicRecordSummary({ student }) {
                         <h1 className="text-xl font-bold tracking-tight">
                             {displayValue(student.fullName)}
                         </h1>
-                        <Badge variant="outline" className="border-[#f5d7bd] bg-[#fff1e4] text-[#844019] dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                                {displayValue(student.studentNumber)}
+                        {student.studentNumber && (
+                            <Badge variant="outline" className="academic-records-student-id">
+                                <span className="sr-only">Student ID: </span>
+                                {student.studentNumber}
                             </Badge>
+                        )}
                         {student.enrollmentStatus && (
                             <Badge variant="outline">{displayStatus(student.enrollmentStatus)}</Badge>
                         )}

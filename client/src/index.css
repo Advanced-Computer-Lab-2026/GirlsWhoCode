@@ -278,6 +278,8 @@ html, body, button, input, select, textarea {
   background: var(--color-page);
 }
 .guc-shell-content {
+  /* Keep page controls below the sidebar and its mobile scrim. */
+  isolation: isolate;
   min-width: 0;
   width: calc(100% - var(--guc-current-sidebar-width));
   margin-left: var(--guc-current-sidebar-width);
@@ -1501,7 +1503,15 @@ html, body, button, input, select, textarea {
 .guc-workflow-badge--processed {
   background: var(--workflow-processed-bg);
 }
-.guc-workflow-badge--draft, .guc-workflow-badge--default {
+.guc-workflow-badge--draft {
+  background: #efe9f8;
+  color: #624282;
+}
+.guc-workflow-badge--waiting {
+  background: #e1eefb;
+  color: #2d5980;
+}
+.guc-workflow-badge--default {
   background: var(--workflow-draft-bg);
 }
 .guc-advisor-pagination {
@@ -3731,7 +3741,6 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-workflow-badge--processed { color: #16613f; }
 .guc-app-layout .guc-workflow-badge--review { color: #95600b; }
 .guc-app-layout .guc-workflow-badge--not-started { color: #42617f; }
-.guc-app-layout .guc-workflow-badge--draft { color: #667586; }
 .guc-app-layout .guc-advisor-pagination { border-color: #e4eaf0; }
 
 /* Respect mobile navigation drawer and reduced motion. */

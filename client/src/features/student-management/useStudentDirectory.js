@@ -18,7 +18,8 @@ const defaultCriteria = {
     pageSize: 20,
 };
 
-export function useStudentDirectory() {
+export function useStudentDirectory({ active, locationKey }) {
+    const [focusRevision, setFocusRevision] = useState(0);
     const [criteria, setCriteria] = useState(defaultCriteria);
     const [students, setStudents] = useState([]);
     const [meta, setMeta] = useState({
@@ -31,55 +32,74 @@ export function useStudentDirectory() {
     const [status, setStatus] = useState('loading');
     const [error, setError] = useState('');
     const [options, setOptions] = useState({
-    studentTypes: [],
-    majors: [],
-    semesters: [],
-    academicStandings: [],
-    workflowStatuses: [],
-    blockingSteps: [],
-    accountStatuses: [],
-    advisors: [],
-});
+        studentTypes: [],
+        majors: [],
+        semesters: [],
+        academicStandings: [],
+        workflowStatuses: [],
+        blockingSteps: [],
+        accountStatuses: [],
+        advisors: [],
+    });
 
-const [optionsStatus, setOptionsStatus] = useState('loading');
-const [optionsError, setOptionsError] = useState('');
-
-useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadOptions() {
-        setOptionsStatus('loading');
-        setOptionsError('');
-
-        try {
-            const result = await getStudentDirectoryOptions({
-                signal: controller.signal,
-            });
-
-            setOptions(result.data);
-            setOptionsStatus('success');
-        } catch (requestError) {
-            if (requestError?.code === 'ERR_CANCELED') {
-                return;
-            }
-
-            setOptionsError(
-                requestError?.message ??
-                    'Unable to load student filter options.'
-            );
-
-            setOptionsStatus('error');
-        }
-    }
-
-    loadOptions();
-
-    return () => {
-        controller.abort();
-    };
-}, []);
+    const [optionsStatus, setOptionsStatus] = useState('loading');
+    const [optionsError, setOptionsError] = useState('');
 
     useEffect(() => {
+        if (!active) return;
+
+        function refreshOnFocus() {
+            if (document.visibilityState === 'visible') {
+                setFocusRevision((revision) => revision + 1);
+            }
+        }
+
+        window.addEventListener('focus', refreshOnFocus);
+        return () => window.removeEventListener('focus', refreshOnFocus);
+    }, [active]);
+
+    useEffect(() => {
+        if (!active) return;
+
+        const controller = new AbortController();
+
+        async function loadOptions() {
+            setOptionsStatus('loading');
+            setOptionsError('');
+
+            try {
+                const result = await getStudentDirectoryOptions({
+                    signal: controller.signal,
+                });
+
+                if (controller.signal.aborted) return;
+
+                setOptions(result.data);
+                setOptionsStatus('success');
+            } catch (requestError) {
+                if (controller.signal.aborted || requestError?.code === 'ERR_CANCELED') {
+                    return;
+                }
+
+                setOptionsError(
+                    requestError?.message ??
+                        'Unable to load student filter options.'
+                );
+
+                setOptionsStatus('error');
+            }
+        }
+
+        loadOptions();
+
+        return () => {
+            controller.abort();
+        };
+    }, [active, locationKey, focusRevision]);
+
+    useEffect(() => {
+        if (!active) return;
+
         const controller = new AbortController();
 
         async function loadStudents() {
@@ -91,11 +111,13 @@ useEffect(() => {
                     signal: controller.signal,
                 });
 
+                if (controller.signal.aborted) return;
+
                 setStudents(result.data);
                 setMeta(result.meta);
                 setStatus('success');
             } catch (requestError) {
-                if (requestError?.code === 'ERR_CANCELED') {
+                if (controller.signal.aborted || requestError?.code === 'ERR_CANCELED') {
                     return;
                 }
 
@@ -113,7 +135,7 @@ useEffect(() => {
         return () => {
             controller.abort();
         };
-    }, [criteria]);
+    }, [active, criteria, locationKey, focusRevision]);
 
     function updateCriterion(name, value) {
         setCriteria((current) => ({
@@ -128,17 +150,17 @@ useEffect(() => {
     }
 
     return {
-    criteria,
-    students,
-    meta,
-    status,
-    error,
+        criteria,
+        students,
+        meta,
+        status,
+        error,
 
-    options,
-    optionsStatus,
-    optionsError,
+        options,
+        optionsStatus,
+        optionsError,
 
-    updateCriterion,
-    resetFilters,
-};
+        updateCriterion,
+        resetFilters,
+    };
 }

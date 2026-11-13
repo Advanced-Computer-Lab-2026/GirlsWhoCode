@@ -12,6 +12,7 @@ import { ExtraHoursRequest } from '../src/models/ExtraHoursRequest.js';
 import { ExtraHoursPaymentEvidence } from '../src/models/ExtraHoursPaymentEvidence.js';
 import { StudentWallet } from '../src/models/StudentWallet.js';
 import { ExtraHoursFinancialRecord } from '../src/models/ExtraHoursFinancialRecord.js';
+import { ExtraHoursGatewayAttempt } from '../src/models/ExtraHoursGatewayAttempt.js';
 import { selectExtraHoursAuthorization } from '../src/services/advisingExtraHoursAuthorizationPolicy.js';
 import { amountPiasters } from '../src/services/extraHoursPolicy.js';
 
@@ -36,7 +37,7 @@ test.afterEach(() => mock.restoreAll());
 
 // A serialized, snapshot/rollback fixture exercises service behavior only.
 // It is NOT a MongoDB concurrency or replica-set integration test.
-function fixture({ overrides = {}, balance = 1000.50, records = [], failure, claim = true, debit = true, missingWallet = false } = {}) {
+function fixture({ overrides = {}, balance = 1000.50, records = [], gatewayAttempt = null, failure, claim = true, debit = true, missingWallet = false } = {}) {
   let state = { request: { ...request(), ...overrides }, wallet: { _id: walletId, studentId, balance }, records };
   let tail = Promise.resolve();
   const calls = [];
@@ -46,6 +47,7 @@ function fixture({ overrides = {}, balance = 1000.50, records = [], failure, cla
       const result = await work({
         async request(id, owner) { calls.push('read'); return draft.request._id === id && draft.request.studentId === owner ? draft.request : null; },
         async conflictingRecord() { return draft.records.find(r => ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'].includes(r.recordType) && ['PENDING', 'SUCCEEDED'].includes(r.status)); },
+        async gatewayAttempt() { return gatewayAttempt; },
         async wallet() { return missingWallet ? null : draft.wallet; },
         async settle(_request, owner, user, paidAt) {
           calls.push('settle');
@@ -173,6 +175,14 @@ for (const recordType of ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE']) for (const stat
     assert.deepEqual(app.state(), before);
   });
 }
+for (const status of ['CREATING', 'PENDING', 'UNKNOWN', 'SUCCEEDED', 'FAILED', 'CANCELLED', 'EXPIRED']) {
+  test(`gateway ${status} blocks wallet even when its reservation marker and ledger are missing`, async () => {
+    const app = fixture({ gatewayAttempt: { requestId, studentId, provider: 'STRIPE', status } }), before = app.state();
+    await assert.rejects(app.service.pay(input), { status: 409, code: 'PAYMENT_STATE_CONFLICT' });
+    assert.deepEqual(app.state(), before); assert.deepEqual(app.calls, ['read']);
+  });
+}
+
 test('previous failed attempt does not establish payment success', async () => {
   const app = fixture({ records: [{ recordType: 'PAYMENT_ATTEMPT', status: 'FAILED' }] });
   await app.service.pay(input);
@@ -209,10 +219,19 @@ test('production adapter uses ownership/CAS filters and same session for every o
     async updateOne(filter, update, options) { writes.push([name, filter, update]); assert.equal(options.session, session); assert.equal(options.runValidators, true); return { modifiedCount: 1 }; },
     async create(items, options) { assert.equal(options.session, session); creations.push(items); return [{ ...items[0], _id: '7'.repeat(24) }]; },
   });
-  const store = walletPaymentStore(session, { notifyStudent: async event => assert.equal(event.session, session), requests: model('request'), wallets: model('wallet'), records: model('record'), evidence: model('evidence') });
+const store = walletPaymentStore(session, {
+  notifyStudent: async event => assert.equal(event.session, session),
+  requests: model('request'),
+  wallets: model('wallet'),
+  records: model('record'),
+  evidence: model('evidence'),
+  gatewayAttempts: model('gateway')
+});
   await store.request(requestId, studentId); await store.conflictingRecord(requestId, studentId); await store.wallet(studentId);
   assert.deepEqual(reads[0][1], { _id: requestId, studentId });
   assert.deepEqual(reads[1][1].status, { $in: ['PENDING', 'SUCCEEDED'] });
+  await store.gatewayAttempt(requestId);
+  assert.deepEqual(reads.at(-1), ['gateway', { requestId }]);
   await store.settle(request(), studentId, userId, at);
   await store.debit({ _id: walletId, balance: 1000.50 }, studentId, 400.25, at);
   await store.record({ amount: 600.25, studentId, extraHoursRequestId: requestId, transactionReference: 'WALLET-test-reference', occurredAt: at }, request());
@@ -251,6 +270,7 @@ test('real Mongoose casting preserves wallet/request filters, history and ledger
     return { _id: new mongoose.Types.ObjectId(walletId), studentId, balance: 1000.50 };
   });
   mock.method(ExtraHoursFinancialRecord.collection, 'findOne', async (_filter, options) => { checkSession(options); return null; });
+  mock.method(ExtraHoursGatewayAttempt.collection, 'findOne', async (filter, options) => { checkSession(options); assert.equal(String(filter.requestId), requestId); return null; });
   mock.method(ExtraHoursRequest.collection, 'updateOne', async (filter, update, options) => {
     checkSession(options); seen.push('request');
     assert.equal(String(filter._id), requestId); assert.equal(String(filter.studentId), studentId);

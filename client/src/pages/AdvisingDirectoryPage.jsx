@@ -1,7 +1,4 @@
-
 import { useEffect, useState } from 'react';
-import '../styles/advising-attention.css';
-import '../styles/advising-workspace.css';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
 import {
@@ -201,7 +198,7 @@ useEffect(() => {
   };
 
   return (
-    <div className="advisor-directory-page guc-redesigned-directory guc-attention-page">
+    <div className={studentId ? undefined : "advisor-directory-page guc-redesigned-directory guc-attention-page"}>
       {!studentId && (
   <AdvisorPageHeader
     description="See who needs a decision, follow each schedule, and open student details."

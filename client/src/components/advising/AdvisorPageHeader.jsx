@@ -3,6 +3,7 @@ export default function AdvisorPageHeader({
   title = "Advising Students",
   description = "Manage your assigned students, track their progress, view academic details, and take advising actions.",
   totalStudents,
+  action,
 }) {
   return (
     <header className="guc-reference-advisor-header">
@@ -24,6 +25,7 @@ export default function AdvisorPageHeader({
           <span>Students in directory</span>
         </div>
       )}
+      {action && <div className="guc-reference-advisor-action">{action}</div>}
     </header>
   );
 }

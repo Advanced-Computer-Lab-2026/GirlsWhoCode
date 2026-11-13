@@ -1,7 +1,5 @@
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
-import '../features/extra-hours/extra-hours.css';
-import '../features/extra-hours/confirmation.css';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getExtraHoursConfirmation, downloadExtraHoursConfirmation } from '../api/extraHoursConfirmations.js';
@@ -34,7 +32,7 @@ export function ConfirmationReview({ requestId }) {
       if (operation.signal.aborted) return;
       const url = URL.createObjectURL(blob), anchor = document.createElement('a');
       try {
-        anchor.href = url; anchor.download = `extra-hours-confirmation-${requestId}.txt`;
+        anchor.href = url; anchor.download = `extra-hours-confirmation-${requestId}.${blob.type.split(';')[0] === 'application/pdf' ? 'pdf' : 'txt'}`;
         document.body.appendChild(anchor); anchor.click();
       } finally { anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     } catch {

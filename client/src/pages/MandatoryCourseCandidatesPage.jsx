@@ -37,10 +37,15 @@ const REMOVAL_REASONS = [
   },
 ];
 
-export default function MandatoryCourseCandidatesPage() {
-  const { studentId } = useParams();
+export default function MandatoryCourseCandidatesPage({
+  embedded = false,
+  studentId: providedStudentId,
+  initialTermId = '',
+  onChanged,
+}) {
+  const { studentId: routeStudentId } = useParams();
+  const studentId = providedStudentId ?? routeStudentId;
   const location = useLocation();
-
   const {
     status: termsStatus,
     terms,
@@ -48,7 +53,7 @@ export default function MandatoryCourseCandidatesPage() {
   } = useAcademicTerms();
 
   const [pendingRemovalCourseIds, setPendingRemovalCourseIds] = useState(() => new Set());
-  const [termId, setTermId] = useState('');
+const [termId, setTermId] = useState('');
   const [retry, setRetry] = useState(0);
 
   const [busyCourseId, setBusyCourseId] = useState(null);
@@ -68,7 +73,9 @@ export default function MandatoryCourseCandidatesPage() {
     error: '',
   });
 
-  const selectedTermId = termId || String(terms[0]?._id ?? '');
+const selectedTermId = embedded
+  ? initialTermId
+  : termId || String(terms[0]?._id ?? '');
   const requestKey = `${studentId}:${selectedTermId}:${retry}`;
 
   const isAdvisor = location.pathname.startsWith('/advisor/');
@@ -169,8 +176,13 @@ export default function MandatoryCourseCandidatesPage() {
       );
 
       setActionSuccess(
-        `${course.courseCode} was successfully added to the advising draft.`
-      );
+  `${course.courseCode} was successfully added to the advising draft.`
+);
+
+refreshCourses();
+onChanged?.();
+
+
 
       refreshCourses();
     } catch (error) {
@@ -190,9 +202,10 @@ export default function MandatoryCourseCandidatesPage() {
   }
 
   function closeRemovalForm() {
-    setRemovalCourse(null);
-    setRemovalExplanation('');
-    setActionError('');
+   setRemovalCourse(null);
+setRemovalExplanation('');
+
+
   }
 
   async function handleRemovalSubmit(event) {
@@ -273,9 +286,10 @@ export default function MandatoryCourseCandidatesPage() {
   const canManageMandatoryCourses =
   visibleResult.data?.canManageMandatoryCourses === true;
   return (
-    <main className="mx-auto max-w-5xl space-y-6 text-foreground">
-      {/* PAGE HEADER */}
+  <div className="mx-auto max-w-5xl space-y-6 text-foreground">
+    {/* PAGE HEADER */}
 
+    {!embedded && (
       <header className="space-y-3">
         <Link
           to={returnPath}
@@ -300,11 +314,15 @@ export default function MandatoryCourseCandidatesPage() {
             </p>
           </div>
         </div>
-      </header>
+           </header>
+    )}
 
       {/* ACADEMIC TERM */}
 
-      <section className="rounded-xl border border-border bg-card p-5">
+      {/* ACADEMIC TERM */}
+
+{!embedded && (
+  <section className="rounded-xl border border-border bg-card p-5">
         <div className="max-w-sm space-y-2">
           <label
             htmlFor="candidate-term"
@@ -320,11 +338,14 @@ export default function MandatoryCourseCandidatesPage() {
             disabled={termsStatus !== 'success'}
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {terms.map((term) => (
-              <option key={term._id} value={term._id}>
-                {term.academicYear} · {term.season}
-              </option>
-            ))}
+            {terms.map((term, index) => (
+  <option
+    key={`${String(term._id)}-${index}`}
+    value={term._id}
+  >
+    {term.academicYear} · {term.season}
+  </option>
+))}
           </select>
         </div>
 
@@ -351,8 +372,8 @@ export default function MandatoryCourseCandidatesPage() {
             No academic terms are available.
           </p>
         )}
-      </section>
-
+        </section>
+)}
       {/* ACTION MESSAGES */}
 
       {actionError && (
@@ -448,7 +469,7 @@ export default function MandatoryCourseCandidatesPage() {
             )}
 
             <div className="grid gap-4">
-              {courses.map((course) => {
+              {courses.map((course, courseIndex) => {
                 const isRemovalPending =
                   course.removalRequestPending === true ||
                   pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`);
@@ -458,9 +479,7 @@ export default function MandatoryCourseCandidatesPage() {
 
                 return (
                   <article
-                    key={course.courseId}
-                    className="rounded-xl border border-border bg-card p-5"
-                  >
+  key={`${course.courseId}-${courseIndex}`}>
                     {/* COURSE INFORMATION */}
 
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -536,10 +555,10 @@ export default function MandatoryCourseCandidatesPage() {
                             </option>
 
                             {offerings.map((offering, index) => (
-                              <option
-                                key={offering.offeringId}
-                                value={offering.offeringId}
-                              >
+  <option
+    key={`${offering.offeringId}-${index}`}
+    value={offering.offeringId}
+  >
                                 Offering {index + 1}
                                 {offering.label
                                   ? ` — ${offering.label}`
@@ -719,6 +738,6 @@ export default function MandatoryCourseCandidatesPage() {
           </form>
         </section>
       )}
-    </main>
+    </div>
   );
 }

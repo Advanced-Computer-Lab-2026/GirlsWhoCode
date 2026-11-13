@@ -22,7 +22,7 @@ const command = process.argv[2];
 if (process.env.NODE_ENV === 'production') throw new Error('Mock website launcher is unavailable in production.');
 function environment(config) {
   const env = { ...process.env };
-  for (const key of Object.keys(env)) if (/^PAYMOB_|^REQ91_PAYMOB_|^NODE_OPTIONS$|^VITE_/.test(key)) delete env[key];
+  for (const key of Object.keys(env)) if (/^PAYMOB_|^REQ91_PAYMOB_|^STRIPE_|^REQ91_STRIPE_|^NODE_OPTIONS$|^VITE_/.test(key)) delete env[key];
   return { ...env, NODE_ENV: 'test', REQ91_MOCK_WEBSITE: 'enabled', REQ92_RUN_DISPOSABLE_TESTS: 'yes',
     REQ91_LOCAL_PAY_NOW: 'enabled', REQ92_LOCAL_PAY_LATER: 'enabled', REQ92_DEMO_MODE: 'fictional-only',
     REQ92_DEMO_DATABASE: config.database, MONGO_URI: `mongodb://127.0.0.1:27099/${config.database}?replicaSet=req92-isolated&directConnection=true`,

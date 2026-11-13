@@ -1,9 +1,0 @@
-.eh-confirmation-page { max-width: 920px; margin-inline: auto; }
-.eh-confirmation-panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-.eh-confirmation-panel > p { color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
-.eh-confirmation-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
-.eh-confirmation-facts > div { min-width: 0; }
-.eh-confirmation-facts dt { color: var(--muted-foreground); font-size: 11px; margin-bottom: 4px; }
-.eh-confirmation-facts dd { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
-.eh-confirmation-panel button { height: auto; min-height: 36px; padding: 8px 12px; white-space: normal; }
-@media (max-width: 520px) { .eh-confirmation-facts { grid-template-columns: minmax(0, 1fr); } .eh-confirmation-panel { padding: 14px; } }

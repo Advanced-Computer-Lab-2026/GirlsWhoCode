@@ -32,7 +32,7 @@ const publicAttempt = (attempt, provider, now, checkoutAllowed = true) => ({ att
   amountPiasters: attempt.amountPiasters, currency: attempt.currency,
   // A processed transaction may have consumed the checkout token. Failure is
   // not permission to reuse it, replace the order, or switch payment methods.
-  checkoutUrl: checkoutAllowed && !attempt.reconciliationRequired && !attempt.verifiedAt && attempt.status === 'PENDING'
+  checkoutUrl: checkoutAllowed && !attempt.reconciliationRequired && (!attempt.verifiedAt || attempt.provider === 'STRIPE') && attempt.status === 'PENDING'
     && attempt.expiresAt > now && provider?.merchantId === attempt.merchantId && provider?.isCheckoutUrl(attempt.checkoutUrl) ? attempt.checkoutUrl : null,
   transactionReference: attempt.status === 'SUCCEEDED' ? attempt.transactionReference : null,
   reconciliationRequired: attempt.reconciliationRequired === true || ['UNKNOWN', 'CREATING', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(attempt.status) || (attempt.status !== 'SUCCEEDED' && attempt.expiresAt <= now),
@@ -60,6 +60,12 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
       if (!attempt || (attempt.providerOrderId && attempt.providerOrderId !== proof.providerOrderId)
           || proof.merchantId !== attempt.merchantId
           || proof.currency !== attempt.currency) fail(409, 'PROVIDER_EVIDENCE_INVALID', 'Provider evidence does not match an owned checkout.');
+      if (proof.provider === 'STRIPE' && (attempt.provider !== 'STRIPE' || proof.requestId !== String(attempt.requestId)
+          || proof.studentId !== String(attempt.studentId) || proof.academicTermId !== String(attempt.academicTermId))) fail(409, 'PROVIDER_EVIDENCE_INVALID', 'Stripe binding mismatch.');
+      if (proof.eventId) {
+        if (attempt.processedEventIds?.includes(proof.eventId)) return { received: true };
+        await ExtraHoursGatewayAttempt.updateOne({ _id: attempt._id }, { $addToSet: { processedEventIds: proof.eventId } }, { session });
+      }
       if (attempt.reconciliationRequired === true) return { review: attempt.reconciliationReason || 'PAYMENT_REVIEW_REQUIRED' };
       // A partial refund may report the refunded amount rather than the original
       // total. Trusted order/merchant correlation still requires a review hold.
@@ -94,11 +100,22 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
         if (settled.modifiedCount !== 1) fail(409, 'PAYMENT_STATE_CONFLICT', 'The financial record changed.');
         await ExtraHoursPaymentEvidence.create([{ studentId: attempt.studentId, requestId: attempt.requestId, academicTermId: attempt.academicTermId,
           recordId: ledger._id, amountPiasters: attempt.amountPiasters, currency: 'EGP', paymentMethod: 'PAYMENT_GATEWAY',
-          transactionReference: proof.transactionReference, transactionKey: `paymob:${proof.merchantId}:${proof.transactionReference}`,
-          provider: 'PAYMOB', merchantId: proof.merchantId, providerOrderId: proof.providerOrderId, verifiedAt: at }], { session });
-        await notifyStudentEvent({ studentId: attempt.studentId, type: 'EXTRA_HOURS_PAYMENT_SUCCEEDED',
-          message: 'Your extra-hours payment was verified and completed.', entityType: 'ExtraHoursRequest',
-          entityId: request._id, eventKey: `extra-hours:${request._id}:paid`, session });
+          transactionReference: proof.transactionReference,
+          transactionKey: `${(proof.provider || 'PAYMOB').toLowerCase()}:${proof.merchantId}:${proof.transactionReference}`,
+          provider: proof.provider || 'PAYMOB',
+          merchantId: proof.merchantId,
+          providerOrderId: proof.providerOrderId,
+          verifiedAt: at }], { session });
+
+        await notifyStudentEvent({
+          studentId: attempt.studentId,
+          type: 'EXTRA_HOURS_PAYMENT_SUCCEEDED',
+          message: 'Your extra-hours payment was verified and completed.',
+          entityType: 'ExtraHoursRequest',
+          entityId: request._id,
+          eventKey: `extra-hours:${request._id}:paid`,
+          session
+        });
       }
       // A failed transaction is not a terminal order; keep its reservation.
       await ExtraHoursGatewayAttempt.updateOne({ _id: attempt._id }, { $set: { status: proof.status,
@@ -113,7 +130,6 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
   return {
     async initiate({ requestId, actor, phoneNumber }) {
       owner(actor); if (!id(requestId)) fail(400, 'VALIDATION_ERROR', 'A valid request ID is required.'); requireProvider();
-      if ((actor.fullName?.trim().split(/\s+/).length || 0) < 2 || !actor.gucEmail || !/^\+[1-9]\d{7,14}$/.test(phoneNumber || '')) fail(400, 'BILLING_PROFILE_REQUIRED', 'A complete account name, email and international phone number are required.');
       const result = await runTransaction(async session => {
         const request = await ExtraHoursRequest.findOne({ _id: requestId, studentId: actor.studentId }).session(session).lean();
         const amount = eligible(request);
@@ -122,7 +138,9 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
           if (existing.amountPiasters !== amount || !same(existing.academicTermId, request.academicTermId)
               || existing.merchantId !== provider.merchantId || existing.reconciliationRequired || request.settlementOption !== 'PAYMENT_GATEWAY'
               || request.settlementStatus !== (existing.status === 'SUCCEEDED' ? 'PAID' : 'PAYMENT_PENDING')) fail(409, 'PAYMENT_STATE_CONFLICT', 'The request and checkout require reconciliation.');
-          return { attempt: existing, create: false };
+          return { attempt: existing, create: provider.provider === 'STRIPE' && existing.provider === 'STRIPE'
+            && ['CREATING', 'UNKNOWN'].includes(existing.status) && !existing.providerOrderId && !!existing.creationKey
+            && existing.expiresAt > now() && now() - existing.createdAt < 23 * 3600000 };
         }
         if (request.settlementStatus !== 'PAYMENT_PENDING' || request.settlementOption != null
             || await ExtraHoursFinancialRecord.exists({ extraHoursRequestId: requestId, studentId: actor.studentId,
@@ -135,7 +153,8 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
           recordType: 'PAYMENT_ATTEMPT', status: 'PENDING', settlementOption: 'PAYMENT_GATEWAY', amount: amount / 100, currency: 'EGP', occurredAt: at }], { session });
         const [attempt] = await ExtraHoursGatewayAttempt.create([{ _id: attemptId, requestId, studentId: actor.studentId,
           academicTermId: request.academicTermId, initiatedBy: actor.id, recordId, amountPiasters: amount, currency: 'EGP',
-          merchantId: provider.merchantId,
+          merchantId: provider.merchantId, provider: provider.provider || 'PAYMOB',
+          creationKey: `gwc-checkout-${attemptId}`,
           status: 'CREATING', expiresAt: new Date(at.getTime() + 3600000) }], { session });
         return { attempt: attempt.toObject(), create: true };
       });
@@ -143,7 +162,7 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
         try {
           const names = actor.fullName?.trim().split(/\s+/) || [];
           const started = await provider.create(result.attempt, { first_name: names[0], last_name: names.slice(1).join(' '), email: actor.gucEmail, phone_number: phoneNumber });
-          if (!provider.isCheckoutUrl(started.checkoutUrl) || !ref(started.providerOrderId) || !ref(started.providerIntentionId)) fail(409, 'PROVIDER_EVIDENCE_INVALID', 'Invalid checkout response.');
+          if (!provider.isCheckoutUrl(started.checkoutUrl) || !ref(started.providerOrderId) || (provider.provider !== 'STRIPE' && !ref(started.providerIntentionId))) fail(409, 'PROVIDER_EVIDENCE_INVALID', 'Invalid checkout response.');
           await runTransaction(async session => {
             const current = await ExtraHoursGatewayAttempt.findById(result.attempt._id).session(session).lean();
             if (!current) fail(409, 'PAYMENT_STATE_CONFLICT', 'The checkout is unavailable.');
@@ -154,10 +173,12 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
               providerOrderId: started.providerOrderId, providerIntentionId: started.providerIntentionId, checkoutUrl: started.checkoutUrl,
               ...(['CREATING', 'UNKNOWN'].includes(current.status) && !current.reconciliationRequired ? { status: 'PENDING' } : {}) } }, { session, runValidators: true });
           });
-        } catch {
-          // Creation might have succeeded remotely. Persist ambiguity and never
-          // retry a non-idempotent Intention POST, including after a process crash.
+        } catch (error) {
+          // Creation might have succeeded remotely. Persist ambiguity and
+          // preserve the reservation. Stripe recovery reuses the persisted creation key.
           await ExtraHoursGatewayAttempt.updateOne({ _id: result.attempt._id, status: 'CREATING' }, { $set: { status: 'UNKNOWN' } });
+          if (error.code === 'STRIPE_RECOVERY_BLOCKED') fail(409, 'STRIPE_RECOVERY_BLOCKED',
+            'Stripe rejected recovery with the existing key. Operator review is required; do not start another payment.');
         }
       }
       const current = await ExtraHoursGatewayAttempt.findById(result.attempt._id).select('+checkoutUrl').lean();
@@ -176,10 +197,24 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
       if (attempt.merchantId !== provider.merchantId) fail(409, 'PROVIDER_EVIDENCE_INVALID', 'The checkout belongs to a different merchant configuration.');
       const request = await ExtraHoursRequest.findOne({ _id: requestId, studentId: actor.studentId }).lean();
       eligible(request);
-      if (attempt.status === 'SUCCEEDED') return publicAttempt(attempt, provider, now());
+      if (attempt.status === 'SUCCEEDED' && attempt.provider !== 'STRIPE') return publicAttempt(attempt, provider, now());
+      if (!attempt.providerOrderId && attempt.provider === 'STRIPE') {
+        if (['CREATING', 'UNKNOWN'].includes(attempt.status) && attempt.expiresAt > now()) return this.initiate({ requestId, actor });
+        fail(409, 'PAYMENT_REVIEW_REQUIRED', 'Unknown checkout requires review; no replacement payment is allowed.');
+      }
       return apply(await provider.inquireOrder(attempt));
     },
-    async webhook(args) { requireProvider(); return apply(await provider.webhook(args)); },
+    async webhook(args) {
+      requireProvider();
+      const proof = await provider.webhook({ ...args, findAttempt: async ({ providerOrderId, attemptId }) => {
+        if (!id(attemptId)) return null;
+        const attempt = await ExtraHoursGatewayAttempt.findById(attemptId).session(null).lean();
+        if (!attempt || attempt.provider !== 'STRIPE' || attempt.merchantId !== provider.merchantId
+            || (providerOrderId && attempt.providerOrderId && attempt.providerOrderId !== providerOrderId)) return null;
+        return attempt;
+      } });
+      return proof ? apply(proof) : { received: true };
+    },
     publicAttempt: (attempt, checkoutAllowed = true) => publicAttempt(attempt, provider, now(), checkoutAllowed),
   };
 }

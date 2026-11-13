@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -15,7 +14,6 @@ import {
 
 import api from '../lib/api';
 import { useAuth } from '../context/useAuth';
-import './login.css';
 
 const ROLE_DESTINATIONS = {
     ADVISOR: '/advisor/students',

@@ -1,6 +1,4 @@
 
-
-
 import StudentTable from "./StudentTable.jsx";
 
 export default function TableWithoutCheckboxes({
@@ -12,14 +10,16 @@ export default function TableWithoutCheckboxes({
   onRowClick,
 }) {
   return (
-    <StudentTable
-      columns={columns}
-      rows={rows}
-      selectable={false}
-      getRowId={getRowId}
-      renderActions={renderActions}
-      emptyMessage={emptyMessage}
-      onRowClick={onRowClick}
-    />
+    <div className="guc-shared-table">
+      <StudentTable
+        columns={columns}
+        rows={rows}
+        selectable={false}
+        getRowId={getRowId}
+        renderActions={renderActions}
+        emptyMessage={emptyMessage}
+        onRowClick={onRowClick}
+      />
+    </div>
   );
 }

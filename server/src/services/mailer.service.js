@@ -47,3 +47,23 @@ You have been removed from the GUC advising system.
 GUC ACL Support`,
   });
 };
+
+export const sendProbationWarningEmail = async (
+  email,
+  { mailTransport = transport, fromEmail = process.env.EMAIL_USER } = {},
+) => {
+  if (typeof email !== 'string' || !email.trim() || typeof fromEmail !== 'string' || !fromEmail.trim()) {
+    throw Object.assign(new Error('A student email and configured sender are required.'), {
+      code: 'EMAIL_PROVIDER_NOT_CONFIGURED',
+    });
+  }
+
+  const text = 'You have been on probation for two consecutive academic semesters. If you do not leave probation in the following semester, you may be exposed to termination from the university.';
+  return mailTransport.sendMail({
+    from: `"GUC ACL Support" <${fromEmail.trim()}>`,
+    to: email.trim(),
+    subject: 'Academic Probation Warning',
+    text,
+    html: `<p>${text}</p>`,
+  });
+};

@@ -1,8 +1,11 @@
 
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, RefreshCw } from "lucide-react";
+import DirectorySearch from "@/components/advising/DirectorySearch.jsx";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants.js";
 
 import {
   getScheduleActivityHistory,
@@ -12,12 +15,8 @@ import {
 import { exportScheduleActivityHistory } from "../features/schedule-activity-history/exportScheduleActivityHistory.js";
 import ScheduleActivityHistoryTable from "../components/ScheduleActivityHistoryTable.jsx";
 
-export default function ScheduleActivityHistoryPage({
-  studentId: studentIdProp,
-  embedded = false,
-}) {
-  const params = useParams();
-  const studentId = studentIdProp ?? params.studentId;
+export default function ScheduleActivityHistoryPage() {
+  const { studentId } = useParams();
   const isStudentHistory = Boolean(studentId);
 
   const [dateFrom, setDateFrom] = useState("");
@@ -89,37 +88,59 @@ export default function ScheduleActivityHistoryPage({
     return () => controller.abort();
   }, [studentId, isStudentHistory, action, dateFrom, dateTo, search, page, pageSize, reloadKey, requestKey]);
 
-  const inputClass =
-    "rounded-md border border-input bg-background px-3 py-2 text-sm";
+  const searchLabel = "Search by student ID, staff name or GUC email";
+
+  function updateSearch(event) {
+    if (event.type === "searchEdited") {
+      setSearchInput(event.value);
+    } else if (event.type === "searchApplied") {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }
+  }
+
+  function clearFilters() {
+    setSearchInput("");
+    setSearch("");
+    setDateFrom("");
+    setDateTo("");
+    setAction("");
+    setPage(1);
+  }
 
   return (
-    <section className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="schedule-history">
+      {isStudentHistory && (
+        <Link
+          to=".."
+          relative="path"
+          className={buttonVariants({ variant: "outline", className: "schedule-history-back" })}
+        >
+          <ArrowLeft aria-hidden="true" />
+          Back to student details
+        </Link>
+      )}
+      <header className="schedule-history-header">
         <div>
-          {embedded ? (
-            <h2 className="text-xl font-semibold">
-              Schedule Activity History
-            </h2>
-          ) : (
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Schedule Activity History
-            </h1>
-          )}
+          <h1 className="schedule-history-title">
+            Schedule Activity History
+          </h1>
 
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="schedule-history-description">
             {isStudentHistory
               ? "Processing and reopening history for this advising student."
               : "Processing and reopening history for all advising students."}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="schedule-history-actions">
           <Button
             type="button"
-            variant="outline"
+            className="schedule-history-primary"
             disabled={status !== "success" || loadedRequestKey !== requestKey || entries.length === 0}
             onClick={() => exportScheduleActivityHistory(entries)}
           >
+            <Download aria-hidden="true" />
             Export current page
           </Button>
           <Button
@@ -127,86 +148,59 @@ export default function ScheduleActivityHistoryPage({
             variant="outline"
             onClick={() => setReloadKey((current) => current + 1)}
           >
+            <RefreshCw aria-hidden="true" />
             Refresh
+          </Button>
+        </div>
+      </header>
+
+      <div className="schedule-history-card schedule-history-controls">
+        <DirectorySearch
+          id="schedule-history"
+          state={{ searchInput }}
+          dispatch={updateSearch}
+          placeholder={searchLabel}
+          ariaLabel={searchLabel}
+          submitAction={
+            <Button type="submit" className="schedule-history-primary">Search</Button>
+          }
+        />
+
+        <div className="schedule-history-filters">
+          <label className="flex flex-col gap-2 text-sm font-medium">
+            From date (Cairo)
+            <input type="date" className="schedule-history-input" value={dateFrom}
+              max={dateTo || undefined} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} />
+          </label>
+          <label className="flex flex-col gap-2 text-sm font-medium">
+            To date (Cairo, inclusive)
+            <input type="date" className="schedule-history-input" value={dateTo}
+              min={dateFrom || undefined} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} />
+          </label>
+          <label className="flex flex-col gap-2 text-sm font-medium">
+            Action
+            <select
+              className="schedule-history-input"
+              value={action}
+              onChange={(event) => {
+                setAction(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All actions</option>
+              <option value="PROCESSED">Processed</option>
+              <option value="REOPENED">Reopened</option>
+            </select>
+          </label>
+          <Button type="button" variant="outline" className="schedule-history-clear" onClick={clearFilters}>
+            Clear filters
           </Button>
         </div>
       </div>
 
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
-        event.preventDefault(); setSearch(searchInput.trim()); setPage(1);
-      }}>
-        <label className="flex min-w-64 flex-1 flex-col gap-2 text-sm font-medium">
-          Search by student ID, staff name or GUC email
-          <input type="search" maxLength={200} className={inputClass}
-            value={searchInput} onChange={(event) => setSearchInput(event.target.value)} />
-        </label>
-        <Button type="submit">Search</Button>
-        <Button type="button" variant="outline" onClick={() => {
-          setSearchInput(""); setSearch(""); setDateFrom(""); setDateTo(""); setAction(""); setPage(1);
-        }}>Clear filters</Button>
-      </form>
-
-      <div className="flex flex-wrap items-end gap-4 rounded-xl border border-border bg-card p-4">
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          From date (Cairo)
-          <input type="date" className={inputClass} value={dateFrom}
-            max={dateTo || undefined} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} />
-        </label>
-        <label className="flex flex-col gap-2 text-sm font-medium">
-          To date (Cairo, inclusive)
-          <input type="date" className={inputClass} value={dateTo}
-            min={dateFrom || undefined} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} />
-        </label>
-        <div className="space-y-2">
-          <label
-            htmlFor={`history-action-${embedded ? "embedded" : "page"}`}
-            className="block text-sm font-medium"
-          >
-            Action
-          </label>
-
-          <select
-            id={`history-action-${embedded ? "embedded" : "page"}`}
-            className={inputClass}
-            value={action}
-            onChange={(event) => {
-              setAction(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">All actions</option>
-            <option value="PROCESSED">Processed</option>
-            <option value="REOPENED">Reopened</option>
-          </select>
-        </div>
-
-        <div className="space-y-2">
-          <label
-            htmlFor={`history-size-${embedded ? "embedded" : "page"}`}
-            className="block text-sm font-medium"
-          >
-            Rows per page
-          </label>
-
-          <select
-            id={`history-size-${embedded ? "embedded" : "page"}`}
-            className={inputClass}
-            value={pageSize}
-            onChange={(event) => {
-              setPageSize(Number(event.target.value));
-              setPage(1);
-            }}
-          >
-            <option value={10}>10</option>
-            <option value={20}>20</option>
-            <option value={50}>50</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-border p-4">
-          <p className="text-sm text-muted-foreground">
+      <div className="schedule-history-card schedule-history-results">
+        <div className="schedule-history-count">
+          <p>
             {status === "success"
               ? `${meta?.total ?? 0} history entries`
               : "Schedule activity records"}
@@ -234,28 +228,41 @@ export default function ScheduleActivityHistoryPage({
           </div>
         )}
 
-        {status === "success" && (
-          <>
-            <ScheduleActivityHistoryTable entries={entries} />
+        {status === "success" && <ScheduleActivityHistoryTable entries={entries} />}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4">
-              <p className="text-sm text-muted-foreground">
-                Page {meta?.page ?? page} of{" "}
-                {Math.max(meta?.totalPages ?? 0, 1)}
-              </p>
+        <div className="schedule-history-footer">
+          {status === "success" && (
+            <p>Page {meta?.page ?? page} of {Math.max(meta?.totalPages ?? 0, 1)}</p>
+          )}
 
-              <div className="flex gap-2">
+          <div className="schedule-history-pagination">
+            <label className="flex items-center gap-2">
+              Rows per page
+              <select
+                className="schedule-history-input"
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setPage(1);
+                }}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </label>
+
+            {status === "success" && (
+              <nav aria-label="History pages" className="flex gap-2">
                 <Button
                   type="button"
                   variant="outline"
                   disabled={page <= 1}
-                  onClick={() =>
-                    setPage((current) => Math.max(1, current - 1))
-                  }
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
                 >
+                  <ChevronLeft aria-hidden="true" />
                   Previous
                 </Button>
-
                 <Button
                   type="button"
                   variant="outline"
@@ -263,11 +270,12 @@ export default function ScheduleActivityHistoryPage({
                   onClick={() => setPage((current) => current + 1)}
                 >
                   Next
+                  <ChevronRight aria-hidden="true" />
                 </Button>
-              </div>
-            </div>
-          </>
-        )}
+              </nav>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

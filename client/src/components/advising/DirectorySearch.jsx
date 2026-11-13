@@ -7,6 +7,7 @@ export default function DirectorySearch({
   placeholder = "Search by student ID, full name, or GUC email...",
   ariaLabel = "Search students",
   maxLength = 200,
+  submitAction,
 }) {
   return (
     <form
@@ -35,6 +36,7 @@ export default function DirectorySearch({
           }
         />
       </div>
+      {submitAction}
     </form>
   );
 }

@@ -322,11 +322,11 @@ setTemplatesStatus("success");
 
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
-      <header className="space-y-2">
+    <section className="group-assignment">
+      <header className="group-assignment-heading">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <UsersRound className="size-5" />
+          <div className="group-assignment-icon">
+            <UsersRound className="size-5" aria-hidden="true" />
           </div>
 
           <div>
@@ -344,10 +344,10 @@ setTemplatesStatus("success");
       </header>
 
 
-      <Card>
+      <Card className="group-assignment-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <UserRound className="size-5" />
+            <UserRound className="size-5" aria-hidden="true" />
             Assignment Details
           </CardTitle>
         </CardHeader>
@@ -355,197 +355,181 @@ setTemplatesStatus("success");
         <CardContent>
           <form
             onSubmit={handleSubmit}
-            className="space-y-6"
+            className="group-assignment-form"
           >
-            {/* Student */}
-            <div className="space-y-2">
-              <label
-                htmlFor="studentId"
-                className="text-sm font-medium"
-              >
-                Normal Student
-              </label>
+            <div className="group-assignment-fields">
+              {/* Student */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="studentId"
+                  className="text-sm font-medium"
+                >
+                  Normal Student
+                </label>
 
-              {studentsStatus ===
-              "loading" ? (
-                <p
-                  role="status"
-                  className="text-sm text-muted-foreground"
-                >
-                  Loading students...
-                </p>
-              ) : studentsStatus ===
-                "error" ? (
-                <p
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {studentsError}
-                </p>
-              ) : normalStudents.length ===
-                0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No Normal Students were
-                  found.
-                </p>
-              ) : (
-                <Select
-                  value={selectedStudentId}
-                  onValueChange={
-                    handleStudentChange
-                  }
-                >
-                  <SelectTrigger
-                    id="studentId"
-                    className="w-full"
+                {studentsStatus ===
+                "loading" ? (
+                  <p
+                    role="status"
+                    className="text-sm text-muted-foreground"
                   >
-                    <SelectValue>
-                      {selectedStudent
-                        ? `${
-                            selectedStudent.fullName ??
-                            selectedStudent.studentNumber ??
-                            "Normal Student"
-                          }${
-                            selectedStudent.studentNumber
-                              ? ` · ${selectedStudent.studentNumber}`
-                              : ""
-                          }`
-                        : "Select a Normal Student"}
-                    </SelectValue>
-                  </SelectTrigger>
+                    Loading students...
+                  </p>
+                ) : studentsStatus ===
+                  "error" ? (
+                  <p
+                    role="alert"
+                    className="text-sm text-destructive"
+                  >
+                    {studentsError}
+                  </p>
+                ) : normalStudents.length ===
+                  0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No Normal Students were
+                    found.
+                  </p>
+                ) : (
+                  <Select
+                    value={selectedStudentId}
+                    onValueChange={
+                      handleStudentChange
+                    }
+                  >
+                    <SelectTrigger
+                      id="studentId"
+                      className="w-full"
+                    >
+                      <SelectValue>
+                        {selectedStudent
+                          ? `${
+                              selectedStudent.fullName ??
+                              selectedStudent.studentNumber ??
+                              "Normal Student"
+                            }${
+                              selectedStudent.studentNumber
+                                ? ` · ${selectedStudent.studentNumber}`
+                                : ""
+                            }`
+                          : "Select a Normal Student"}
+                      </SelectValue>
+                    </SelectTrigger>
 
-                  <SelectContent>
-                    {normalStudents.map(
-                      (student) => {
-                        const id = String(
-                          student.id ??
-                            student._id,
-                        );
+                    <SelectContent>
+                      {normalStudents.map(
+                        (student) => {
+                          const id = String(
+                            student.id ??
+                              student._id,
+                          );
 
-                        return (
-                          <SelectItem
-                            key={id}
-                            value={id}
-                          >
-                            {student.fullName ??
-                              student.studentNumber ??
-                              "Normal Student"}
+                          return (
+                            <SelectItem
+                              key={id}
+                              value={id}
+                            >
+                              {student.fullName ??
+                                student.studentNumber ??
+                                "Normal Student"}
 
-                            {student.studentNumber
-                              ? ` · ${student.studentNumber}`
-                              : ""}
-                          </SelectItem>
-                        );
-                      },
-                    )}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-
-            {/* Student information */}
-            {selectedStudent && (
-              <div className="rounded-lg border border-border bg-muted/30 p-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      Major
-                    </p>
-
-                    <p className="font-medium">
-                      {selectedStudent.major ??
-                        "—"}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-sm text-muted-foreground">
-                      Current Semester
-                    </p>
-
-                    <p className="font-medium">
-                      {selectedStudent.currentSemester ??
-                        "—"}
-                    </p>
-                  </div>
-                </div>
+                              {student.studentNumber
+                                ? ` · ${student.studentNumber}`
+                                : ""}
+                            </SelectItem>
+                          );
+                        },
+                      )}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
-            )}
 
 
-            {/* Term */}
-            <div className="space-y-2">
-              <label
-                htmlFor="group-term"
-                className="text-sm font-medium"
-              >
-                Academic Term
-              </label>
+              {/* Term */}
+              <div className="space-y-2">
+                <label
+                  htmlFor="group-term"
+                  className="text-sm font-medium"
+                >
+                  Academic Term
+                </label>
 
-              {termsStatus === "loading" ? (
-                <p
-                  role="status"
-                  className="text-sm text-muted-foreground"
-                >
-                  Loading academic terms...
-                </p>
-              ) : termsStatus === "error" ? (
-                <p
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {termsError}
-                </p>
-              ) : terms.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No academic terms are
-                  available.
-                </p>
-              ) : (
-                <Select
-                  value={selectedTermId}
-                  onValueChange={
-                    handleTermChange
-                  }
-                >
-                  <SelectTrigger
-                    id="group-term"
-                    className="w-full"
+                {termsStatus === "loading" ? (
+                  <p
+                    role="status"
+                    className="text-sm text-muted-foreground"
                   >
-                    <SelectValue>
-                      {selectedTerm
-                        ? `${selectedTerm.academicYear} · ${selectedTerm.season}`
-                        : "Select an academic term"}
-                    </SelectValue>
-                  </SelectTrigger>
+                    Loading academic terms...
+                  </p>
+                ) : termsStatus === "error" ? (
+                  <p
+                    role="alert"
+                    className="text-sm text-destructive"
+                  >
+                    {termsError}
+                  </p>
+                ) : terms.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No academic terms are
+                    available.
+                  </p>
+                ) : (
+                  <Select
+                    value={selectedTermId}
+                    onValueChange={
+                      handleTermChange
+                    }
+                  >
+                    <SelectTrigger
+                      id="group-term"
+                      className="w-full"
+                    >
+                      <SelectValue>
+                        {selectedTerm
+                          ? `${selectedTerm.academicYear} · ${selectedTerm.season}`
+                          : "Select an academic term"}
+                      </SelectValue>
+                    </SelectTrigger>
 
-                  <SelectContent>
-                    {terms.map((term) => (
-                      <SelectItem
-                        key={term._id}
-                        value={String(
-                          term._id,
-                        )}
-                      >
-                        {term.academicYear} ·{" "}
-                        {term.season}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+                    <SelectContent>
+                      {terms.map((term) => (
+                        <SelectItem
+                          key={term._id}
+                          value={String(
+                            term._id,
+                          )}
+                        >
+                          {term.academicYear} ·{" "}
+                          {term.season}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
 
-              {templatesError && (
-                <p
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {templatesError}
-                </p>
-              )}
+                {templatesError && (
+                  <p
+                    role="alert"
+                    className="text-sm text-destructive"
+                  >
+                    {templatesError}
+                  </p>
+                )}
+              </div>
             </div>
 
+            {selectedStudent && (
+              <dl className="group-assignment-summary">
+                <div>
+                  <dt>Major</dt>
+                  <dd>{selectedStudent.major ?? "—"}</dd>
+                </div>
+                <div>
+                  <dt>Current Semester</dt>
+                  <dd>{selectedStudent.currentSemester ?? "—"}</dd>
+                </div>
+              </dl>
+            )}
 
             {/* Published group */}
             <div className="space-y-2">
@@ -714,22 +698,25 @@ setTemplatesStatus("success");
             )}
 
 
-            <Button
-              type="submit"
-              disabled={
-                saving ||
-                !selectedStudentId ||
-                !selectedTermId ||
-                !selectedTemplateId
-              }
-            >
-              {saving
-                ? "Saving..."
-                : "Assign / Reassign Group"}
-            </Button>
+            <div className="group-assignment-footer">
+              <Button
+                type="submit"
+                className="group-assignment-submit"
+                disabled={
+                  saving ||
+                  !selectedStudentId ||
+                  !selectedTermId ||
+                  !selectedTemplateId
+                }
+              >
+                {saving
+                  ? "Saving..."
+                  : "Assign / Reassign Group"}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
-    </main>
+    </section>
   );
 }

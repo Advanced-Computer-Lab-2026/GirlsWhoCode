@@ -5958,6 +5958,286 @@ html, body, button, input, select, textarea {
   .extra-hours-list .eh-list-pagination { padding: 14px; }
 }
 
+/* Schedule activity history */
+.schedule-history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: var(--acl-ink);
+}
+
+.schedule-history .schedule-history-back {
+  justify-self: start;
+  min-height: 38px;
+  padding-inline: 14px;
+  border-color: var(--acl-navy);
+  background: var(--acl-surface);
+  color: var(--acl-navy);
+}
+
+.schedule-history .schedule-history-back:hover {
+  background: var(--acl-canvas);
+  color: var(--acl-navy-deep);
+}
+
+.schedule-history-header,
+.schedule-history-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.schedule-history-title {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+}
+
+.schedule-history-description {
+  margin-top: 6px;
+  color: var(--acl-ink-secondary);
+}
+
+.schedule-history-actions,
+.schedule-history-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-history .schedule-history-primary {
+  background: var(--acl-navy);
+  color: var(--color-on-dark);
+}
+
+.schedule-history .schedule-history-primary:hover {
+  background: var(--acl-navy-deep);
+}
+
+.schedule-history-card {
+  border: 1px solid var(--acl-line);
+  border-radius: 14px;
+  background: var(--acl-surface);
+}
+
+.schedule-history-controls {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+
+.schedule-history-controls .guc-directory-search-form {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.schedule-history-controls .guc-directory-search-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.schedule-history-controls .schedule-history-primary,
+.schedule-history-actions > button {
+  min-height: 40px;
+  padding-inline: 14px;
+}
+
+.schedule-history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 16px;
+}
+
+.schedule-history-clear {
+  margin-inline-start: auto;
+}
+
+.schedule-history-input {
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--acl-line);
+  border-radius: 8px;
+  background: var(--acl-surface-muted);
+  color: var(--acl-ink);
+}
+
+.schedule-history-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.schedule-history-results {
+  overflow: hidden;
+}
+
+.schedule-history-count,
+.schedule-history-footer {
+  padding: 12px 16px;
+}
+
+.schedule-history-count {
+  border-bottom: 1px solid var(--acl-line);
+  font-weight: 650;
+}
+
+.schedule-history-footer {
+  border-top: 1px solid var(--acl-line);
+  color: var(--acl-ink-secondary);
+  font-size: 13px;
+}
+
+.schedule-history-pagination {
+  margin-inline-start: auto;
+}
+
+.schedule-history-table {
+  width: 100%;
+  min-width: 1040px;
+  table-layout: fixed;
+  text-align: start;
+  font-size: 14px;
+}
+
+.schedule-history-table th,
+.schedule-history-table td {
+  padding: 12px 14px;
+  text-align: start;
+  vertical-align: top;
+}
+
+.schedule-history-table th {
+  background: var(--workflow-not-started-bg, #e1eefb);
+  font-weight: 650;
+}
+
+.schedule-history-table th:nth-child(1) { width: 14%; }
+.schedule-history-table th:nth-child(2) { width: 9%; }
+.schedule-history-table th:nth-child(3) { width: 7%; }
+.schedule-history-table th:nth-child(4) { width: 12%; }
+.schedule-history-table th:nth-child(5) { width: 18%; }
+.schedule-history-table th:nth-child(6) { width: 10%; }
+.schedule-history-table th:nth-child(7) { width: 15%; }
+
+.schedule-history-table td {
+  border-top: 1px solid var(--acl-line);
+  overflow-wrap: anywhere;
+}
+
+.schedule-history-table tbody tr:nth-child(even) {
+  background: var(--acl-surface-muted);
+}
+
+.schedule-history-table tbody tr:hover {
+  background: var(--acl-canvas);
+}
+
+.schedule-history-internal-id {
+  margin-top: 3px;
+  color: var(--acl-ink-secondary);
+  font-size: 12px;
+}
+
+.schedule-history-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-history-badge {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--workflow-not-started-bg, #e1eefb);
+  color: var(--acl-navy);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.schedule-history-badge[data-action="REOPENED"] {
+  background: var(--acl-orange-wash);
+  color: var(--guc-warning);
+}
+
+/* Student group assignment */
+.group-assignment {
+  width: min(100%, 64rem);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.group-assignment-heading {
+  color: var(--acl-ink);
+}
+
+.group-assignment-icon {
+  display: grid;
+  flex: 0 0 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.625rem;
+  background: var(--workflow-not-started-bg, #e1eefb);
+  color: var(--acl-navy);
+}
+
+.group-assignment .group-assignment-card {
+  border: 1px solid var(--acl-line);
+  background: var(--acl-surface);
+}
+
+.group-assignment-form,
+.group-assignment-fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.group-assignment-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.625rem;
+  background: var(--workflow-not-started-bg, #e1eefb);
+}
+
+.group-assignment-summary dt {
+  color: var(--acl-ink-secondary);
+  font-size: 0.875rem;
+}
+
+.group-assignment-summary dd {
+  color: var(--acl-ink);
+  font-weight: 650;
+}
+
+.group-assignment-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--acl-line);
+}
+
+.group-assignment .group-assignment-submit {
+  min-height: 2.5rem;
+  padding-inline: 0.875rem;
+  background: var(--acl-navy);
+  color: var(--color-on-dark);
+}
+
+.group-assignment .group-assignment-submit:hover {
+  background: var(--acl-navy-deep);
+}
+
+@media (min-width: 640px) {
+  .group-assignment-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* Financial records directory: reuse the shared advising table without
    changing its appearance on Student or Advisor pages. */
 .eh-financial-records .eh-financial-content {

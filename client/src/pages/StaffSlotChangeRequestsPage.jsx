@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -7,6 +8,7 @@ import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxe
 import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import { Button } from "../components/ui/button.jsx";
+import TableEmptyState from "@/components/shared/TableEmptyState";
 
 import {
   useStaffSlotChangeRequests,
@@ -16,10 +18,11 @@ import {
   StaffSlotChangeRequestDetails,
 } from "../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx";
 
-// Filters supported by the reusable DirectoryFilters component.
-const FILTER_FIELDS = [
+const COMMON_FILTER_FIELDS = [
   ["status", "Request Status", "All Statuses"],
-  ["advisorId", "Advisor", "All Advisors"],
+  ["courseCode", "Course", "All Courses"],
+  ["dateFrom", "Submitted From", "Select start date"],
+  ["dateTo", "Submitted To", "Select end date"],
 ];
 
 const STATUS_OPTIONS = [
@@ -28,13 +31,6 @@ const STATUS_OPTIONS = [
   { value: "REJECTED", label: "Rejected" },
   { value: "WITHDRAWN", label: "Withdrawn" },
 ];
-
-const STATUS_STYLES = {
-  PENDING: "bg-[#FFF3D7] text-[#B45309]",
-  APPROVED: "bg-[#EAF3ED] text-[#2D5A43]",
-  REJECTED: "bg-[#FDE8E8] text-[#9B2226]",
-  WITHDRAWN: "bg-[#E8EDF2] text-[#475D76]",
-};
 
 const COMPONENT_LABELS = {
   LECTURE: "Lecture",
@@ -63,19 +59,22 @@ function RequestStatus({ value }) {
     ? value.charAt(0) + value.slice(1).toLowerCase()
     : "Unknown";
 
+  const statusClass = {
+    PENDING: "guc-request-status--pending",
+    APPROVED: "guc-request-status--approved",
+    REJECTED: "guc-request-status--rejected",
+    WITHDRAWN: "guc-request-status--withdrawn",
+  }[value] ?? "guc-request-status--default";
+
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-        STATUS_STYLES[value] ??
-        "bg-[#E8EDF2] text-[#475D76]"
-      }`}
+      className={`guc-request-status ${statusClass}`}
     >
       {label}
     </span>
   );
 }
 
-// Columns used by the reusable TableWithoutCheckboxes.
 const REQUEST_COLUMNS = [
   {
     key: "studentNumber",
@@ -101,7 +100,9 @@ const REQUEST_COLUMNS = [
     key: "advisorName",
     label: "Advisor",
     render: (request) => (
-      <span>{request.advisorName ?? "Unassigned"}</span>
+      <span>
+        {request.advisorName ?? "Unassigned"}
+      </span>
     ),
   },
   {
@@ -112,7 +113,6 @@ const REQUEST_COLUMNS = [
         <strong>
           {request.courseCode ?? "Code unavailable"}
         </strong>
-
         <small>
           {request.courseName ?? "Name unavailable"}
         </small>
@@ -133,7 +133,8 @@ const REQUEST_COLUMNS = [
   {
     key: "submittedAt",
     label: "Submitted (Cairo)",
-    render: (request) => formatDate(request.submittedAt),
+    render: (request) =>
+      formatDate(request.submittedAt),
   },
   {
     key: "status",
@@ -144,8 +145,22 @@ const REQUEST_COLUMNS = [
   },
 ];
 
-export default function StaffSlotChangeRequestsPage({ role }) {
-  const [searchInput, setSearchInput] = useState("");
+export default function StaffSlotChangeRequestsPage({
+  role,
+}) {
+  const isCoordinator =
+    String(role).toLowerCase() === "coordinator";
+
+  const filterFields = isCoordinator
+    ? [
+        COMMON_FILTER_FIELDS[0],
+        ["advisorId", "Advisor", "All Advisors"],
+        ...COMMON_FILTER_FIELDS.slice(1),
+      ]
+    : COMMON_FILTER_FIELDS;
+
+  const [searchInput, setSearchInput] =
+    useState("");
 
   const [selectedRequestId, setSelectedRequestId] =
     useState(null);
@@ -160,18 +175,20 @@ export default function StaffSlotChangeRequestsPage({ role }) {
     filters,
     filterError,
     options,
-    setFilter,
+    applyFilters,
     clearFilters,
     setPage,
     refresh,
-  } = useStaffSlotChangeRequests(role, searchInput);
+  } = useStaffSlotChangeRequests(
+    role,
+    searchInput
+  );
 
   const loading = status === "loading";
 
-  const hasFilters = Object.values(filters).some(Boolean);
+  const hasFilters =
+    Object.values(filters).some(Boolean);
 
-  // Adapt the existing slot-change state to the
-  // interface expected by the reusable components.
   const directoryState = {
     searchInput,
     criteria: filters,
@@ -179,11 +196,12 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
   const directoryOptions = {
     status: STATUS_OPTIONS,
-    advisorId: options.advisors ?? [],
+    advisorId: isCoordinator
+      ? options.advisors ?? []
+      : [],
+    courseCode: options.courses ?? [],
   };
 
-  // Connect DirectorySearch and DirectoryFilters
-  // to the existing slot-change request hook.
   function dispatch(action) {
     switch (action.type) {
       case "searchEdited":
@@ -191,21 +209,14 @@ export default function StaffSlotChangeRequestsPage({ role }) {
         break;
 
       case "searchApplied":
-        // Search already updates automatically.
         break;
 
       case "filtersApplied":
-        setFilter("status", action.filters.status ?? "");
-        setFilter(
-          "advisorId",
-          action.filters.advisorId ?? ""
-        );
+        applyFilters(action.filters);
         break;
 
       case "criteriaCleared":
-        // Clear the dropdown filters.
-        setFilter("status", "");
-        setFilter("advisorId", "");
+        clearFilters();
         break;
 
       default:
@@ -217,27 +228,30 @@ export default function StaffSlotChangeRequestsPage({ role }) {
     setSelectedRequestId(request.id);
   }
 
+  function handleClearSearchAndFilters() {
+    setSearchInput("");
+    clearFilters();
+    setPage(1);
+  }
+
   const totalRequests = meta?.total ?? 0;
 
   return (
     <main className="advisor-directory-page guc-redesigned-directory guc-attention-page space-y-6">
-
-      {/* PAGE HEADER */}
       <AdvisorPageHeader
         eyebrow={
-          role === "advisor"
-            ? "ADVISOR PORTAL"
-            : "COORDINATOR PORTAL"
+          isCoordinator
+            ? "COORDINATOR PORTAL"
+            : "ADVISOR PORTAL"
         }
         title="Slot-Change Requests"
         description={
-          role === "advisor"
-            ? "Review and manage slot-change requests from your assigned advising students."
-            : "Review and manage slot-change requests from all advising students."
+          isCoordinator
+            ? "Review and manage slot-change requests from all advising students."
+            : "Review and manage slot-change requests from your assigned advising students."
         }
       />
 
-      {/* SEARCH AND FILTER TOOLBAR */}
       <section
         aria-label="Search and filter slot-change requests"
         className="guc-directory-filter-panel"
@@ -257,7 +271,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
             state={directoryState}
             dispatch={dispatch}
             options={directoryOptions}
-            fields={FILTER_FIELDS}
+            fields={filterFields}
             loading={options.loading}
             error={Boolean(options.error)}
           />
@@ -282,21 +296,12 @@ export default function StaffSlotChangeRequestsPage({ role }) {
         )}
       </section>
 
-      {/* REQUEST RESULTS - NO OUTER CARD */}
       <section
         aria-label="Slot-change request results"
         aria-busy={loading}
         className="space-y-4"
       >
-        {/* SECTION TITLE */}
         <div>
-          <h2
-            className="text-lg font-semibold"
-            style={{ color: "var(--color-sidebar-main)" }}
-          >
-            Submitted Requests
-          </h2>
-
           {status === "success" && (
             <p
               role="status"
@@ -305,7 +310,6 @@ export default function StaffSlotChangeRequestsPage({ role }) {
               {totalRequests} request
               {totalRequests === 1 ? "" : "s"}
               {" · "}Newest first
-
               {search && (
                 <> · Search: "{search}"</>
               )}
@@ -313,66 +317,120 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           )}
         </div>
 
-        {/* LOADING SKELETON */}
         {loading && !filterError && (
           <DirectoryResultsSkeleton rows={6} />
         )}
 
-        {/* ERROR STATE */}
-        {status === "error" && !filterError && (
-          <div className="space-y-3 rounded-xl border border-border bg-card p-6">
-            <p
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {error}
-            </p>
+        {status === "error" &&
+          !filterError && (
+            <div className="space-y-3 rounded-xl border border-border bg-card p-6">
+              <p
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {error}
+              </p>
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={refresh}
-            >
-              Try Again
-            </Button>
-          </div>
-        )}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={refresh}
+              >
+                Try Again
+              </Button>
+            </div>
+          )}
 
-        {/* REUSABLE TABLE */}
-        {status === "success" && !filterError && (
-          <>
-            <TableWithoutCheckboxes
-              columns={REQUEST_COLUMNS}
-              rows={data}
-              getRowId={(request) => request.id}
-              onRowClick={openDetails}
-              emptyMessage={
-                search || hasFilters
-                  ? "No requests match your search and filters."
-                  : role === "advisor"
-                    ? "Your assigned advising students have no slot-change requests."
-                    : "No slot-change requests have been submitted."
-              }
-            />
+        {status === "success" &&
+          !filterError && (
+            <>
+              {data.length === 0 ? (
+                <div className="overflow-hidden rounded-xl border border-border bg-card">
+                  <table className="w-full border-collapse text-left">
+                    <thead className="bg-muted">
+                      <tr>
+                        {REQUEST_COLUMNS.map(
+                          (column) => (
+                            <th
+                              key={column.key}
+                              className="px-4 py-4 text-xs font-semibold text-foreground"
+                            >
+                              {column.label}
+                            </th>
+                          )
+                        )}
+                      </tr>
+                    </thead>
 
-            {/* REUSABLE PAGINATION */}
-            <AdvisorDirectoryPagination
-              page={page}
-              pageSize={20}
-              total={totalRequests}
-              onPageChange={setPage}
-            />
-          </>
-        )}
+                    <tbody>
+                      <tr>
+                        <td
+                          colSpan={
+                            REQUEST_COLUMNS.length
+                          }
+                          className="p-0"
+                        >
+                          <TableEmptyState
+                            title={
+                              search || hasFilters
+                                ? "No matching requests"
+                                : "No requests yet"
+                            }
+                            description={
+                              search || hasFilters
+                                ? `No requests match${
+                                    search
+                                      ? ` "${search}"`
+                                      : ""
+                                  } with your current search and filters.`
+                                : isCoordinator
+                                  ? "No slot-change requests have been submitted."
+                                  : "Your assigned advising students have no slot-change requests."
+                            }
+                            actionLabel="Clear search and filters"
+                            onClear={
+                              handleClearSearchAndFilters
+                            }
+                            showAction={Boolean(
+                              search || hasFilters
+                            )}
+                          />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <TableWithoutCheckboxes
+                  columns={REQUEST_COLUMNS}
+                  rows={data}
+                  getRowId={(request) =>
+                    request.id
+                  }
+                  onRowClick={openDetails}
+                />
+              )}
+
+              {data.length > 0 && (
+                <AdvisorDirectoryPagination
+                  page={page}
+                  pageSize={20}
+                  total={totalRequests}
+                  onPageChange={setPage}
+                />
+              )}
+            </>
+          )}
       </section>
 
-      {/* REQUEST DETAILS DIALOG */}
       {selectedRequestId && (
         <StaffSlotChangeRequestDetails
           key={selectedRequestId}
           requestId={selectedRequestId}
           onChanged={refresh}
-          onClose={() => setSelectedRequestId(null)}
+          onClose={() =>
+            setSelectedRequestId(null)
+          }
         />
       )}
     </main>

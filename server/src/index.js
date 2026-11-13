@@ -53,6 +53,7 @@ import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
+import courseFilterOptionsRouter from './routes/courseFilterOptions.js';
 import studentsRouter from './routes/students.js';
 import swapRequestsRouter from './routes/swapRequests.js';
 import slotChangeRequestsRouter from './routes/slotChangeRequests.js';
@@ -131,6 +132,16 @@ app.use('/api/notifications', notificationsRouter);
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
+
+app.use('/api/profile', profileRoutes);
+app.use('/api/academic-terms', academicTermsRouter);
+app.use('/api/courses', coursesRouter);
+
+// Dynamically load course codes and names for filters
+app.use(
+  '/api/course-filter-options',
+  courseFilterOptionsRouter
+);
 
 // CRUD uses shared session authentication, Administrator authorization and CSRF.
 // Its exact CRUD paths do not match the separate /:offeringId/publication route.

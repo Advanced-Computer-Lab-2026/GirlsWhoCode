@@ -816,10 +816,23 @@ export async function listEligibleSwapRequests({
       continue;
     }
 
+    const desiredTemplates = await StandardScheduleTemplate.find({
+      _id: { $in: request.desiredTemplateIds },
+      academicTermId: term._id,
+    }).select('_id major semester studyGroupNumber').session(session).lean();
+    const desiredById = new Map(desiredTemplates.map(template => [String(template._id), template]));
+
     eligibleRequests.push({
       id: String(request._id),
 
       status: request.status,
+
+      desiredGroups: request.desiredTemplateIds.map(templateId => {
+        const template = desiredById.get(String(templateId));
+        return template
+          ? { templateId: String(template._id), ...toGroupSnapshot(template) }
+          : { templateId: String(templateId), studyGroupNumber: null };
+      }),
 
       submittedAt:
         request.submittedAt,
@@ -1585,8 +1598,11 @@ export async function listMySwapRequests({
   }
 
   const requests = await SwapRequest.find({
-    requesterStudentId: student._id,
     academicTermId: term._id,
+    $or: [
+      { requesterStudentId: student._id },
+      { completedByStudentId: student._id, status: 'COMPLETED' },
+    ],
   })
     .sort({
       submittedAt: -1,
@@ -1659,9 +1675,15 @@ export async function listMySwapRequests({
   }
 
   const history = requests.map((request) => {
+    const isRequester = String(request.requesterStudentId) === String(student._id);
+    const desiredGroup = templateId => groupFromTemplateId(templateId)
+      ?? { templateId: String(templateId), studyGroupNumber: null };
     const item = {
       id: String(request._id),
       status: request.status,
+      participantRole: isRequester ? 'REQUESTER' : 'COMPLETER',
+      // These are the requester's original options, not the viewer's final movement.
+      desiredGroups: request.desiredTemplateIds.map(desiredGroup),
       submittedAt: request.submittedAt,
       completedAt:
         request.completedAt ?? null,
@@ -1679,19 +1701,19 @@ export async function listMySwapRequests({
     ) {
       item.sourceGroup = {
         ...request.completionGroupSnapshot
-          .requesterFrom,
+          [isRequester ? 'requesterFrom' : 'completerFrom'],
       };
 
-      item.desiredGroups = [
-        {
-          ...request.completionGroupSnapshot
-            .requesterTo,
-        },
-      ];
+      // The chosen option has an immutable snapshot; unchosen options only have IDs.
+      item.desiredGroups = request.desiredTemplateIds.map(templateId =>
+        String(templateId) === String(request.completedDesiredTemplateId)
+          ? { templateId: String(templateId), ...request.completionGroupSnapshot.requesterTo }
+          : desiredGroup(templateId),
+      );
 
       item.completedGroup = {
         ...request.completionGroupSnapshot
-          .requesterTo,
+          [isRequester ? 'requesterTo' : 'completerTo'],
       };
 
       return item;
@@ -1699,18 +1721,13 @@ export async function listMySwapRequests({
 
     item.sourceGroup =
       groupFromTemplateId(
-        request.sourceTemplateId,
+        isRequester ? request.sourceTemplateId : request.completedDesiredTemplateId,
       );
-
-    item.desiredGroups =
-      request.desiredTemplateIds
-        .map(groupFromTemplateId)
-        .filter(Boolean);
 
     item.completedGroup =
       request.completedDesiredTemplateId
         ? groupFromTemplateId(
-            request.completedDesiredTemplateId,
+            isRequester ? request.completedDesiredTemplateId : request.sourceTemplateId,
           )
         : null;
 

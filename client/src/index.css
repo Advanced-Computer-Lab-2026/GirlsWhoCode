@@ -3808,6 +3808,31 @@ html, body, button, input, select, textarea {
 }
 
 /* Background plane: NO noisy texture; just soft directional daylight */
+@media screen {
+  .guc-app-layout .guc-shell-page:has(> .academic-records-page) {
+    padding-block-start: 1rem;
+  }
+}
+
+.academic-records-page .academic-records-table thead th {
+  padding-block: 0.625rem;
+  background-color: #e2edf8;
+  color: #24415d;
+}
+
+.academic-records-page .academic-records-table thead th:first-child {
+  border-start-start-radius: 0.5rem;
+}
+
+.academic-records-page .academic-records-table thead th:last-child {
+  border-start-end-radius: 0.5rem;
+}
+
+.dark .academic-records-page .academic-records-table thead th {
+  background-color: #233a50;
+  color: #e3eef8;
+}
+
 .guc-app-layout .guc-shell-content {
   background:
     radial-gradient(ellipse 640px 320px at 90% 5%, rgba(176, 204, 230, .18), transparent 72%),

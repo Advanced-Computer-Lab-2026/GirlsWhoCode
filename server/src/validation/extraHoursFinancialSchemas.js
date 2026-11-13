@@ -34,14 +34,14 @@ export const allFinancialRecordsSchema =
       fromDate: z.string().trim().default(""),
       toDate: z.string().trim().default(""),
 
-      settlementOption: z
-        .enum([
-          "",
-          "WALLET",
-          "PAYMENT_GATEWAY",
-          "DEFERRED_CHARGE",
-        ])
-        .default(""),
+settlementOption: z
+  .enum([
+    "",
+    "WALLET",
+    "PAYMENT_GATEWAY",
+    "NEXT_UNIVERSITY_INSTALLMENT",
+  ])
+  .default(""),
 
       status: z
         .enum([

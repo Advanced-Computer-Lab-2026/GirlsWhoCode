@@ -56,9 +56,10 @@ test('Google OAuth state and backend callbacks remain in their original controll
   assert.match(view,/onConnect|onSync|onDisconnect/);
 });
 
-test('shared weekly view maintains no nested scrolling and a print-only week view', () => {
+test('shared weekly view has no nested vertical scrolling, preserves Week choice and prints the full schedule', () => {
   const src=componentSource('WeeklyTimetable.jsx');
-  assert.doesNotMatch(src,/overflow-y-auto|overflow-x-auto|overflow-scroll/);
+  assert.doesNotMatch(src,/overflow-y-auto|overflow-scroll/);
+  assert.match(src,/overflow-x-auto/); // Horizontal overflow only on narrow viewports; never auto-switch to List.
   assert.match(src,/hidden print:block/);
   assert.match(src,/print:hidden/);
 });

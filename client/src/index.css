@@ -6445,3 +6445,169 @@ html, body, button, input, select, textarea {
 .guc-student-table-actions {
   min-width: 110px;
 }
+
+/* Standard schedule templates */
+.schedule-templates-page {
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 72rem);
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(0.875rem, 2vw, 1.5rem);
+}
+
+.guc-app-layout .schedule-templates-page .guc-reference-advisor-header {
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 1rem 1.25rem;
+}
+
+.guc-app-layout .schedule-templates-page .guc-reference-advisor-copy {
+  width: auto;
+  flex: 1 1 24rem;
+  min-width: 0;
+  padding: 0;
+}
+
+.schedule-templates-page .guc-reference-advisor-eyebrow:empty {
+  display: none;
+}
+
+.guc-app-layout .schedule-templates-page .guc-reference-advisor-copy h1,
+.schedule-templates-editor-header h1 {
+  color: var(--acl-ink);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.schedule-templates-editor-header p {
+  margin-top: 0.25rem;
+  color: var(--acl-ink-secondary);
+}
+
+.schedule-templates-editor-header h1 {
+  margin-top: 0.75rem;
+}
+
+.schedule-templates-toolbar,
+.schedule-templates-footer,
+.schedule-templates-row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.schedule-templates-toolbar label {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.schedule-templates-toolbar [data-slot="select-trigger"] {
+  width: min(100%, 16rem);
+  background: var(--acl-surface);
+}
+
+.schedule-templates-page .schedule-templates-primary {
+  background: var(--acl-navy);
+  color: var(--color-on-dark);
+}
+
+.schedule-templates-page .schedule-templates-primary:hover {
+  background: var(--acl-navy-deep);
+}
+
+.schedule-templates-page .guc-reference-students-table,
+.schedule-templates-page .guc-shared-table,
+.schedule-templates-page .acl-directory-skeleton {
+  min-width: 0;
+}
+
+.schedule-templates-page .guc-student-table {
+  min-width: 39rem;
+  table-layout: auto;
+}
+
+.schedule-templates-page .guc-student-table-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.schedule-templates-row-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.schedule-templates-page .schedule-templates-status {
+  background: var(--workflow-draft-bg);
+  color: var(--acl-navy);
+}
+
+.schedule-templates-page .schedule-templates-status[data-status="PUBLISHED"] {
+  background: var(--workflow-processed-bg);
+  color: #2d5a43;
+}
+
+.schedule-templates-empty,
+.schedule-templates-editor,
+.schedule-templates-message {
+  border: 1px solid var(--acl-line);
+  border-radius: 0.75rem;
+  background: var(--acl-surface);
+}
+
+.schedule-templates-message {
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.schedule-templates-editor {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.schedule-templates-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+.schedule-templates-fields [data-slot="input"] {
+  min-height: 2.375rem;
+  background: var(--acl-surface);
+}
+
+.schedule-templates-offerings,
+.schedule-templates-offering-list {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.schedule-templates-offering-list,
+.schedule-templates-footer {
+  border-top: 1px solid var(--acl-line);
+}
+
+.schedule-templates-offering-list {
+  gap: 0;
+}
+
+.schedule-templates-offering {
+  padding-block: 0.625rem;
+  border-bottom: 1px solid var(--acl-line);
+}
+
+.schedule-templates-slots {
+  margin: 0.5rem 0 0 1.75rem;
+  padding: 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--acl-surface-muted);
+}
+
+.schedule-templates-footer {
+  justify-content: flex-end;
+  padding-top: 0.875rem;
+}

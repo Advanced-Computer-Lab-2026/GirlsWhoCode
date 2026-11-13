@@ -243,6 +243,110 @@ export async function reverseExtraHoursFinancialRecord(
 
   return payload.data;
 }
+export async function exportExtraHoursFinancialRecords({
+  search = "",
+  fromDate = "",
+  toDate = "",
+  settlementOption = "",
+  status = "",
+} = {}) {
+  const params = new URLSearchParams();
+
+  if (search.trim()) {
+    params.set("search", search.trim());
+  }
+
+  if (fromDate) {
+    params.set("fromDate", fromDate);
+  }
+
+  if (toDate) {
+    params.set("toDate", toDate);
+  }
+
+  if (settlementOption) {
+    params.set(
+      "settlementOption",
+      settlementOption,
+    );
+  }
+
+  if (status) {
+    params.set("status", status);
+  }
+
+  const query = params.toString();
+
+  const response = await fetch(
+    `/api/extra-hours-financial-records/export${
+      query ? `?${query}` : ""
+    }`,
+    {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Accept: "text/csv",
+      },
+    },
+  );
+
+  if (!response.ok) {
+    let message =
+      "Failed to export extra-hours financial records.";
+
+    try {
+      const payload =
+        await response.json();
+
+      message =
+        payload?.error?.message ??
+        payload?.message ??
+        message;
+    } catch {
+      // Keep the default message if the response is not JSON.
+    }
+
+    throw new Error(message);
+  }
+
+  const blob = await response.blob();
+
+  const disposition =
+    response.headers.get(
+      "Content-Disposition",
+    );
+
+  const filenameMatch =
+    disposition?.match(
+      /filename="?([^"]+)"?/i,
+    );
+
+  const filename =
+    filenameMatch?.[1] ??
+    "extra-hours-financial-records.csv";
+
+  const url =
+    window.URL.createObjectURL(
+      blob,
+    );
+
+  const link =
+    document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(
+    link,
+  );
+
+  link.click();
+  link.remove();
+
+  window.URL.revokeObjectURL(
+    url,
+  );
+}
 export const getExtraHoursHistory = async (id, { signal } = {}) =>
   (await http.get(`${base}/${encodeURIComponent(id)}/history`, { signal })).data;
 export const withdrawExtraHours = async (id, input, { signal } = {}) =>

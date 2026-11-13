@@ -6,7 +6,6 @@ import {
     Route,
     Routes,
 } from 'react-router-dom';
-
 import { StaffBachelorProjectSelectionPage } from './pages/StaffBachelorProjectSelectionPage.jsx';
 import ScheduleActivityHistoryPage from './pages/ScheduleActivityHistoryPage.jsx';
 import {

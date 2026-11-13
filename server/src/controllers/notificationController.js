@@ -1,8 +1,9 @@
+
 import {
     listInAppNotifications,
     markInAppNotificationRead,
+    countUnreadInAppNotifications,
 } from '../services/studentFeatureService.js';
-
 function handleError(error, res, next) {
     if (error.status) {
         return res.status(error.status).json({
@@ -30,6 +31,17 @@ export async function getMyNotifications(req, res, next) {
     }
 }
 
+export async function getUnreadNotificationCount(req, res, next) {
+    try {
+        const count = await countUnreadInAppNotifications(
+            String(req.user._id)
+        );
+
+        return res.json({ data: { count } });
+    } catch (error) {
+        next(error);
+    }
+}
 export async function markMyNotificationRead(req, res, next) {
     try {
         const data = await markInAppNotificationRead({

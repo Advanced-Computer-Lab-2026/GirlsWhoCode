@@ -3,7 +3,7 @@ const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api', with
 let csrfPromise = null;
 async function csrfToken() {
   if (!csrfPromise) {
-    csrfPromise = api.get('/auth/csrf-token').then(r => {
+    csrfPromise = api.get('/auth/csrf-token', {timeout: 12000}).then(r => {
       const token = r.data?.data?.csrfToken;
       if (!token) throw new Error('CSRF token missing from server response');
       return token;

@@ -69,7 +69,19 @@ async function setup(t, role, studentType) {
         for (const child of [node.props?.children].flat(Infinity)) { const found = find(child, predicate); if (found) return found; }
     }
     tree(); await flush(); tree(); await flush();
-    return { runtime, markup, flush, changeTerm(value) { find(tree(), node => node.type === 'select').props.onChange({target:{value}}); tree(); } };
+    return { runtime, markup, flush, changeTerm(value) {
+        // The Advising Student header is now a reusable child component.
+        // Exercise its parent-controlled term-change contract without reaching into its DOM.
+        const root = tree();
+        const selector = find(root, node => node.type === 'select');
+        if (selector) selector.props.onChange({target:{value}});
+        else {
+            const workspace = find(root, node => typeof node.props?.onTermChange === 'function' && node.props?.selectedTermId);
+            assert.ok(workspace, 'Expected Advising Schedule workspace with term-change callback');
+            workspace.props.onTermChange(value);
+        }
+        tree();
+    } };
 }
 
 for (const [role, type] of [['STUDENT', 'NORMAL'], ['STUDENT', 'ADVISING'], ['ADVISOR'], ['COORDINATOR'], ['ADMINISTRATOR']]) {

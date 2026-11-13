@@ -1,4 +1,5 @@
 
+
 import { useState } from "react";
 
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -237,7 +238,7 @@ export default function StaffSlotChangeRequestsPage({
   const totalRequests = meta?.total ?? 0;
 
   return (
-    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page space-y-6">
+    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page guc-slot-change-page space-y-6">
       <AdvisorPageHeader
         eyebrow={
           isCoordinator
@@ -301,21 +302,7 @@ export default function StaffSlotChangeRequestsPage({
         aria-busy={loading}
         className="space-y-4"
       >
-        <div>
-          {status === "success" && (
-            <p
-              role="status"
-              className="text-sm text-muted-foreground"
-            >
-              {totalRequests} request
-              {totalRequests === 1 ? "" : "s"}
-              {" · "}Newest first
-              {search && (
-                <> · Search: "{search}"</>
-              )}
-            </p>
-          )}
-        </div>
+        
 
         {loading && !filterError && (
           <DirectoryResultsSkeleton rows={6} />
@@ -345,80 +332,43 @@ export default function StaffSlotChangeRequestsPage({
           !filterError && (
             <>
               {data.length === 0 ? (
-                <div className="overflow-hidden rounded-xl border border-border bg-card">
-                  <table className="w-full border-collapse text-left">
-                    <thead className="bg-muted">
-                      <tr>
-                        {REQUEST_COLUMNS.map(
-                          (column) => (
-                            <th
-                              key={column.key}
-                              className="px-4 py-4 text-xs font-semibold text-foreground"
-                            >
-                              {column.label}
-                            </th>
-                          )
-                        )}
-                      </tr>
-                    </thead>
+    <TableEmptyState
+        title={
+            search || hasFilters
+                ? "No matching requests"
+                : "No requests yet"
+        }
+        description={
+            search || hasFilters
+                ? `No requests match${search ? ` "${search}"` : ""} with your current search and filters.`
+                : isCoordinator
+                    ? "No slot-change requests have been submitted."
+                    : "Your assigned advising students have no slot-change requests."
+        }
+        actionLabel="Clear search and filters"
+        onClear={handleClearSearchAndFilters}
+        showAction={Boolean(search || hasFilters)}
+    />
+) : (
+    <div className="guc-slot-change-requests-table">
+        <TableWithoutCheckboxes
+            columns={REQUEST_COLUMNS}
+            rows={data}
+            getRowId={(request) => request.id}
+            onRowClick={openDetails}
+        />
+    </div>
+)}
+             
 
-                    <tbody>
-                      <tr>
-                        <td
-                          colSpan={
-                            REQUEST_COLUMNS.length
-                          }
-                          className="p-0"
-                        >
-                          <TableEmptyState
-                            title={
-                              search || hasFilters
-                                ? "No matching requests"
-                                : "No requests yet"
-                            }
-                            description={
-                              search || hasFilters
-                                ? `No requests match${
-                                    search
-                                      ? ` "${search}"`
-                                      : ""
-                                  } with your current search and filters.`
-                                : isCoordinator
-                                  ? "No slot-change requests have been submitted."
-                                  : "Your assigned advising students have no slot-change requests."
-                            }
-                            actionLabel="Clear search and filters"
-                            onClear={
-                              handleClearSearchAndFilters
-                            }
-                            showAction={Boolean(
-                              search || hasFilters
-                            )}
-                          />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <TableWithoutCheckboxes
-                  columns={REQUEST_COLUMNS}
-                  rows={data}
-                  getRowId={(request) =>
-                    request.id
-                  }
-                  onRowClick={openDetails}
-                />
-              )}
-
-              {data.length > 0 && (
-                <AdvisorDirectoryPagination
-                  page={page}
-                  pageSize={20}
-                  total={totalRequests}
-                  onPageChange={setPage}
-                />
-              )}
+              {totalRequests > 20 && (
+  <AdvisorDirectoryPagination
+    page={page}
+    pageSize={20}
+    total={totalRequests}
+    onPageChange={setPage}
+  />
+)}
             </>
           )}
       </section>

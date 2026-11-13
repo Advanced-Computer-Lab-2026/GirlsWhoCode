@@ -93,7 +93,7 @@ const columns = (scope, onSelectStudent) => [
   },
   {
     key: 'workflowStatus',
-    label: 'Progress',
+    label: 'Workflow Status',
     render: student => (
       <WorkflowBadge student={student} scope={scope} />
     ),

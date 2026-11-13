@@ -30,21 +30,34 @@ export default function SearchableDropdown({
     (option) => String(option.value) === String(value)
   );
 
-  function updatePosition() {
-    if (!triggerRef.current) return;
+  
+function updatePosition() {
+  if (!triggerRef.current) return;
 
-    const rect = triggerRef.current.getBoundingClientRect();
+  const rect = triggerRef.current.getBoundingClientRect();
 
-    setPosition({
-      top: rect.bottom + 5,
-      left: rect.left,
-      width: rect.width,
-      availableHeight: Math.max(
-        80,
-        window.innerHeight - rect.bottom - 16
-      ),
-    });
-  }
+  const viewportPadding = 12;
+  const width = rect.width;
+
+  const left = Math.max(
+    viewportPadding,
+    Math.min(
+      rect.left,
+      window.innerWidth - width - viewportPadding
+    )
+  );
+
+  setPosition({
+    top: rect.bottom + 5,
+    left,
+    width,
+    availableHeight: Math.max(
+      80,
+      window.innerHeight - rect.bottom - 16
+    ),
+  });
+}
+
 
   useEffect(() => {
     if (!open) return;

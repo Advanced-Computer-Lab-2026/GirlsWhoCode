@@ -18,7 +18,7 @@ export function AdvisingStudentScheduleContent({ termId, scheduleState, advising
     advisingDeadline={advisingDeadline} selectedClass={selectedClass} onCloseClass={()=>setSelectedClass(null)} /> : null;
 
   if (scheduleState.status==='loading' || scheduleState.status==='idle') {
-    return <div className="space-y-3"><div role="status" className="rounded-2xl border border-[#dce5ef] bg-white p-8 text-sm text-[#536a80]">Loading schedule…</div><div className="flex justify-end">{requestControl}</div></div>;
+    return <div className="space-y-3"><div role="status" aria-live="polite" className="flex items-center gap-4 rounded-2xl border border-[#dce5ef] bg-white p-6 text-sm text-[#536a80]"><span className="size-5 shrink-0 animate-spin rounded-full border-2 border-[#d5e0ea] border-t-[#395f7f]" aria-hidden="true"/><span><strong className="block text-sm text-[#274461]">Loading schedule…</strong>Retrieving classes for the selected academic term…</span></div><div className="flex justify-end">{requestControl}</div></div>;
   }
   if (scheduleState.status==='error' && scheduleState.failureKind==='error') {
     return <div className="space-y-3"><div className="space-y-4 rounded-2xl border border-red-200 bg-white p-7">

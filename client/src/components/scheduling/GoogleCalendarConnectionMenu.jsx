@@ -1,4 +1,4 @@
-import { CalendarSync, Link2Off, ShieldCheck, ExternalLink, ChevronDown, AlertCircle } from 'lucide-react';
+import { CalendarSync, Link2Off, ShieldCheck, ExternalLink, ChevronDown, AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 
 export function GoogleCalendarMark() {
@@ -35,17 +35,18 @@ export function GoogleCalendarConnectionMenu({
         </button>
         {open && <div id="student-google-calendar-menu" role="region" aria-label="Google Calendar connection controls" className="absolute top-[calc(100%+9px)] right-0 z-50 w-[min(360px,calc(100vw-40px))] rounded-xl border border-[#d9e3ec] bg-white p-4 text-[#293f58] shadow-[0_16px_42px_rgba(26,54,79,0.18)]">
           <div className="flex items-center gap-2"><GoogleCalendarMark /><h2 className="text-sm font-semibold">Google Calendar</h2></div>
-          <p className="mt-2 text-sm text-[#61788f]">Connect your Google account now; you can synchronize classes once the university processes your timetable.</p>
+          <p className="mt-2 text-sm text-[#536a80]">{loading ? 'Checking whether Google Calendar is connected…' : statusError ? 'We could not verify your connection. Try checking again.' : connected && !reauth ? 'Your Google account is connected to ACL. You can sync classes from a processed timetable.' : reauth ? 'Google Calendar needs a fresh authorization before you can sync.' : 'Connect a Google account to sync your processed timetable.'}</p>
           {!processed && <p className="mt-2 text-xs font-medium text-[#536a80]">Sync is available only for a processed schedule. You can still check or disconnect your Google account.</p>}
           {statusError && <div className="mt-3 space-y-2 rounded-lg border border-red-200 bg-red-50 p-3">
             <p role="alert" className="text-xs text-red-700">Couldn't check Google Calendar status. {statusError}</p>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>Retry connection check</Button>
           </div>}
-          {loading && <p role="status" className="mt-3 text-xs text-[#536a80]">Checking your Google Calendar connection…</p>}
+          {loading && <p role="status" className="mt-3 flex items-center gap-2 text-xs text-[#536a80]"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Checking your Google Calendar connection…</p>}
+          {busy && <p role="status" className="mt-3 flex items-center gap-2 text-xs font-medium text-[#365b7e]"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> {busy === 'connect' ? 'Opening Google authorization…' : busy === 'sync' ? 'Synchronizing classes…' : busy === 'disconnect' ? 'Disconnecting…' : 'Verifying connection status…'}</p>}
           {!statusError && !loading && connection?.available===false && <p role="status" className="mt-3 rounded-lg bg-[#fff4e5] p-3 text-xs text-[#8d5c28]">Calendar integration isn't configured on the server.</p>}
           {!statusError && !loading && connection?.available && (!connected || reauth) && <Button type="button" className="mt-4 w-full gap-2" disabled={Boolean(busy)} onClick={onConnect}><ExternalLink className="size-4"/>{busy==='connect'?'Opening Google…':reauth?'Reconnect Google account':'Connect Google account'}</Button>}
           {!statusError && !loading && connected && !reauth && <>
-            <Button type="button" className="mt-4 w-full gap-2" disabled={Boolean(busy) || !termId || !processed} onClick={onSync}><CalendarSync className="size-4"/>{busy==='sync'?'Synchronizing…':'Sync this schedule'}</Button>
+            <Button type="button" className="mt-4 w-full gap-2" disabled={Boolean(busy) || !termId || !processed} onClick={onSync}><CalendarSync className="size-4"/>{busy==='sync'||busy==='verify'?'Working…':'Sync this schedule'}</Button>
             {connection?.lastSyncedAt && <p className="mt-2 text-xs text-[#536a80]">Last synced: {new Date(connection.lastSyncedAt).toLocaleString()}</p>}
             <button type="button" disabled={Boolean(busy)} onClick={onDisconnect} className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#5f748a] underline-offset-2 hover:underline disabled:opacity-40"><Link2Off className="size-3.5"/> Disconnect account</button>
             <p className="mt-2 text-xs text-[#536a80]">Disconnecting does not delete previously synced events.</p>

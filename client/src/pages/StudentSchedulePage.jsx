@@ -4,7 +4,7 @@ import {
     useLocation,
     useParams,
 } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, Printer, RefreshCw } from 'lucide-react';
+import { ArrowLeft, CalendarDays, LoaderCircle, Printer, RefreshCw } from 'lucide-react';
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
@@ -417,11 +417,14 @@ export default function StudentSchedulePage() {
         profileStatus === 'loading'
     ) {
         return (
-            <main
-                className="mx-auto max-w-7xl p-6"
-                role="status"
-            >
-                Checking your session…
+            <main className="mx-auto max-w-7xl p-6" role="status" aria-live="polite">
+                <div className="flex items-center gap-3 rounded-xl border border-[#dce5ef] bg-white px-5 py-5 text-[#294663]">
+                    <LoaderCircle className="size-5 shrink-0 animate-spin" aria-hidden="true" />
+                    <div>
+                        <h1 className="text-base font-semibold">{new URLSearchParams(location.search).has('calendar') ? 'Returning from Google Calendar' : 'Opening your schedule'}</h1>
+                        <p className="mt-0.5 text-sm text-[#536a80]">Checking your university session before loading your timetable…</p>
+                    </div>
+                </div>
             </main>
         );
     }

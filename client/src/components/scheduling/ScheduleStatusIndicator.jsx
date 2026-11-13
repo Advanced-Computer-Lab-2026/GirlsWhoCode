@@ -2,9 +2,9 @@ import { CheckCircle2, Clock3 } from 'lucide-react';
 
 /** Pure schedule status display; never derives permissions for user actions. */
 export function ScheduleStatusIndicator({ state, waiting = false, loading = false }) {
-  if (state === 'PROCESSED') return <span className="inline-flex items-center gap-1.5 rounded-full border border-[#bcead4] bg-[#e4f8ed] px-3 py-2 text-xs font-semibold text-[#176549]"><CheckCircle2 className="size-4"/> Processed</span>;
-  if (state === 'READY_FOR_STUDENT_REVIEW') return <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dfd1fb] bg-[#f1edfd] px-3 py-2 text-xs font-semibold text-[#5f4ba3]"><Clock3 className="size-4"/> Ready for Student Review</span>;
-  if (waiting || ['DRAFT','REOPENED'].includes(state)) return <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e1d5fa] bg-[#f3effe] px-3 py-2 text-xs font-semibold text-[#6656a7]"><Clock3 className="size-4"/> Schedule in progress</span>;
-  if (loading) return <span role="status" className="text-xs text-[#536a80]">Loading status…</span>;
+  if (state === 'PROCESSED') return <span className="inline-flex items-center gap-2 border-l-2 border-[#218461] pl-3 text-sm font-semibold text-[#176549]"><CheckCircle2 className="size-4" aria-hidden="true"/>Processed</span>;
+  if (state === 'READY_FOR_STUDENT_REVIEW') return <span className="inline-flex items-center gap-2 border-l-2 border-[#7760a8] pl-3 text-sm font-semibold text-[#5f4ba3]"><Clock3 className="size-4" aria-hidden="true"/>Ready for Student Review</span>;
+  if (waiting || ['DRAFT','REOPENED'].includes(state)) return <span className="inline-flex items-center gap-2 border-l-2 border-[#b18d38] pl-3 text-sm font-semibold text-[#775e2d]"><Clock3 className="size-4" aria-hidden="true"/>Schedule in progress</span>;
+  if (loading) return <span role="status" className="inline-flex items-center gap-2 text-sm text-[#536a80]"><span className="size-3.5 animate-spin rounded-full border-2 border-[#c6d4e0] border-t-[#375d7b]" aria-hidden="true"/>Loading schedule status…</span>;
   return null;
 }

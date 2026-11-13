@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarCheck2, CalendarSync, Link2Off, ShieldCheck, ExternalLink } from 'lucide-react';
+import { CalendarCheck2, CalendarSync, Link2Off, ShieldCheck, ExternalLink, LoaderCircle, AlertCircle, X } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '../../components/ui/alert-dialog.jsx';
 import { GoogleCalendarMark, GoogleCalendarConnectionMenu } from '../../components/scheduling/GoogleCalendarConnectionMenu.jsx';
 import { describeStudentError, describeStudentWriteError } from './studentScheduleErrors.js';
 import {
@@ -24,7 +28,9 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   const [statusError, setStatusError] = useState('');
   const [statusRetry, setStatusRetry] = useState(0);
   const [busy, setBusy] = useState('');
-  const [notice, setNotice] = useState(RETURN_MESSAGES[callbackResult] || '');
+  const [notice, setNotice] = useState('');
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
@@ -35,17 +41,35 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
     setLoading(true);
     setStatusError('');
     readCalendarConnection({ signal: controller.signal }).then(data => {
-      if (!controller.signal.aborted) { setConnection(data); setStatusError(''); }
+      if (controller.signal.aborted) return;
+      setConnection(data);
+      setStatusError('');
+      // An OAuth redirect is not proof of connection. Verify with the status API first.
+      if (callbackResult === 'connected') {
+        if (data?.connected && data?.connectionStatus !== 'REAUTH_REQUIRED') {
+          setNotice(RETURN_MESSAGES.connected);
+          setError('');
+        } else {
+          setNotice('');
+          setError('Google returned you to ACL, but the connection could not be verified. Check your connection and try again.');
+        }
+      } else if (callbackResult) {
+        setNotice('');
+        setError(RETURN_MESSAGES[callbackResult] || RETURN_MESSAGES.CONNECT_FAILED);
+      }
     }).catch(err => {
-      if (!controller.signal.aborted) {
-        setConnection(null); // Unknown is NOT the same as disconnected.
-        setStatusError(describeStudentError(err, 'connection check'));
+      if (controller.signal.aborted) return;
+      setConnection(null); // Unknown is NOT the same as disconnected.
+      setStatusError(describeStudentError(err, 'connection check'));
+      if (callbackResult) {
+        setNotice('');
+        setError('Google returned you to ACL, but we could not check the connection. Try checking again.');
       }
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [statusRetry]);
+  }, [statusRetry, callbackResult]);
 
   async function refreshConnection() {
     try {
@@ -59,8 +83,6 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
       return null;
     }
   }
-
-  useEffect(() => { if (variant === 'header' && callbackResult) setOpen(true); }, [variant,callbackResult]);
 
   useEffect(() => {
     if (variant !== 'header' || !open) return undefined;
@@ -80,7 +102,7 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   }, []);
 
   async function doConnect() {
-    setError(''); setNotice(''); setBusy('connect');
+    setError(''); setNotice(''); setFeedbackDismissed(false); setOpen(false); setBusy('connect');
     try {
       const url = await startGoogleConnection();
       // The destination comes from our authenticated backend, not user input.
@@ -93,10 +115,11 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   }
 
   async function doSync() {
-    setError(''); setNotice(''); setBusy('sync');
+    setError(''); setNotice(''); setFeedbackDismissed(false); setOpen(false); setBusy('sync');
     try {
       const result = await synchronizeCalendar(termId);
       setNotice(`${result.eventsSynced} recurring class ${result.eventsSynced === 1 ? 'event' : 'events'} synchronized in Google Calendar${result.eventsRemoved ? `; ${result.eventsRemoved} outdated events removed` : ''}.`);
+      setBusy('verify');
       await refreshConnection(); // Sync succeeded even if this separate status refresh fails.
     } catch (err) {
       setError(describeStudentWriteError(err, 'Google Calendar sync'));
@@ -105,12 +128,13 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   }
 
   async function doDisconnect() {
-    if (!window.confirm('Disconnect Google Calendar? Already-synced events will remain on your calendar.')) return;
-    setError(''); setNotice(''); setBusy('disconnect');
+    setConfirmDisconnect(false);
+    setError(''); setNotice(''); setFeedbackDismissed(false); setOpen(false); setBusy('disconnect');
     try {
       const result = await disconnectGoogleCalendar();
       setConnection({ available: true, connected: false });
       setNotice(result.message || 'Google Calendar disconnected. Previously synced events remain in Google Calendar.');
+      setBusy('verify');
       await refreshConnection();
     } catch (err) {
       setError(describeStudentWriteError(err, 'Google Calendar disconnect'));
@@ -122,16 +146,47 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   const processed = schedule?.state === 'PROCESSED';
   const connected = !statusError && connection?.connected;
   const reauth = connection?.connectionStatus === 'REAUTH_REQUIRED';
+  const progressMessage = busy === 'connect' ? 'Opening Google authorization…'
+    : busy === 'sync' ? 'Synchronizing your timetable with Google Calendar…'
+    : busy === 'disconnect' ? 'Disconnecting Google Calendar…'
+    : busy === 'verify' || (callbackResult && loading) ? 'Verifying your Google Calendar connection…'
+    : '';
+  const feedbackMessage = progressMessage || error || notice;
+  const feedbackIsError = Boolean(!progressMessage && error);
   if (variant === 'header') {
-    return <GoogleCalendarConnectionMenu
-      wrapperRef={wrapperRef} triggerRef={triggerRef} open={open}
-      onToggle={() => setOpen(value => !value)}
-      connection={connection} loading={loading} statusError={statusError}
-      onRetry={() => setStatusRetry(value => value + 1)}
-      processed={processed} connected={connected} reauth={reauth} busy={busy} termId={termId}
-      onConnect={doConnect} onSync={doSync} onDisconnect={doDisconnect}
-      notice={notice} error={error}
-    />;
+    return <>
+      <GoogleCalendarConnectionMenu
+        wrapperRef={wrapperRef} triggerRef={triggerRef} open={open}
+        onToggle={() => setOpen(value => !value)}
+        connection={connection} loading={loading} statusError={statusError}
+        onRetry={() => { setFeedbackDismissed(false); setStatusRetry(value => value + 1); }}
+        processed={processed} connected={connected} reauth={reauth} busy={busy} termId={termId}
+        onConnect={doConnect} onSync={doSync} onDisconnect={() => setConfirmDisconnect(true)}
+        notice={notice} error={error}
+      />
+      {!feedbackDismissed && feedbackMessage && <div role={feedbackIsError ? 'alert' : 'status'} aria-live={feedbackIsError ? 'assertive' : 'polite'}
+        className={`fixed bottom-5 right-5 z-[70] flex w-[min(380px,calc(100vw-2.5rem))] items-start gap-3 rounded-xl border bg-white p-4 text-sm shadow-[0_10px_36px_rgba(30,54,78,0.18)] ${feedbackIsError ? 'border-red-300 text-red-800' : 'border-[#cedce9] text-[#24435e]'}`}>
+        {progressMessage ? <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin text-[#375f80]" aria-hidden="true" /> :
+          feedbackIsError ? <AlertCircle className="mt-0.5 size-5 shrink-0 text-red-600" aria-hidden="true" /> :
+          <CalendarCheck2 className="mt-0.5 size-5 shrink-0 text-[#218461]" aria-hidden="true" /> }
+        <div className="min-w-0 flex-1"><p className="font-semibold">Google Calendar</p><p className="mt-0.5 leading-relaxed">{feedbackMessage}</p>
+          {progressMessage && <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#d9e7f1]"><div className="h-full w-1/2 animate-pulse rounded-full bg-[#366389]" /></div>}
+        </div>
+        {!progressMessage && <button type="button" onClick={() => setFeedbackDismissed(true)} aria-label="Dismiss Google Calendar notification" className="rounded-md p-1 text-[#536a80] hover:bg-[#edf2f7]"><X className="size-4" /></button>}
+      </div>}
+      <AlertDialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disconnect Google Calendar?</AlertDialogTitle>
+            <AlertDialogDescription>ACL will stop accessing your Google Calendar. Classes already synchronized will remain in Google Calendar.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={Boolean(busy)}>Keep connected</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={Boolean(busy)} onClick={doDisconnect}>Disconnect</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>;
   }
 
   return (
@@ -163,7 +218,7 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
                 <CalendarSync className="size-4" aria-hidden="true" />
                 {busy === 'sync' ? 'Synchronizing…' : 'Sync schedule'}
               </Button>
-              <Button type="button" variant="outline" disabled={Boolean(busy)} onClick={doDisconnect}>
+              <Button type="button" variant="outline" disabled={Boolean(busy)} onClick={() => setConfirmDisconnect(true)}>
                 <Link2Off className="size-4" aria-hidden="true" /> Disconnect
               </Button>
             </>
@@ -183,6 +238,14 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
       )}
       {notice && <p role="status" className="mt-3 text-sm font-medium text-[#176854]">{notice}</p>}
       {error && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+      <AlertDialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Disconnect Google Calendar?</AlertDialogTitle>
+            <AlertDialogDescription>Previously synchronized classes will remain in your Google Calendar.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel disabled={Boolean(busy)}>Keep connected</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" disabled={Boolean(busy)} onClick={doDisconnect}>Disconnect</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

@@ -24,6 +24,7 @@ export function SlotChangeRequestsPanel({ termId, schedule, advisingDeadline, se
   const [authExpired,setAuthExpired] = useState(false);
   const [submissionUncertain,setSubmissionUncertain] = useState(false);
   const [notice,setNotice] = useState('');
+  const [pendingWithdrawalId,setPendingWithdrawalId] = useState(null);
   const dialogRef = useRef(null);
   const isOpen = historyOpen || Boolean(selectedClass);
   const view = selectedClass ? 'class' : 'history';
@@ -47,7 +48,7 @@ export function SlotChangeRequestsPanel({ termId, schedule, advisingDeadline, se
   },[isOpen]);
   useEffect(()=>{setShowForm(false);setPreferenceNote('');setError('');setSubmissionUncertain(false);},[selectedClass?.key]);
 
-  function close(){setHistoryOpen(false);setShowForm(false);onCloseClass?.();}
+  function close(){setHistoryOpen(false);setShowForm(false);setPendingWithdrawalId(null);onCloseClass?.();}
   async function submit(event){
     event.preventDefault();
     if(!canSubmit || busy || submissionUncertain || !selectedClass) return;
@@ -69,11 +70,17 @@ export function SlotChangeRequestsPanel({ termId, schedule, advisingDeadline, se
     finally{setBusy(false);}
   }
   async function withdraw(id){
-    if(busy || !window.confirm('Withdraw this pending slot-change request?')) return;
+    if(busy) return;
+    setPendingWithdrawalId(id); // Confirm in the existing request panel, not a browser dialog.
+  }
+  async function confirmWithdrawal(){
+    if(busy || !pendingWithdrawalId) return;
+    const id = pendingWithdrawalId;
     setBusy(true);setError('');setAuthExpired(false);setNotice('');
     try{
       await withdrawSlotChangeRequest(id);
       setNotice('Request withdrawn.');
+      setPendingWithdrawalId(null);
       setReload(x=>x+1);
     }catch(err){
       setError(describeStudentWriteError(err,'withdrawal'));
@@ -86,18 +93,26 @@ export function SlotChangeRequestsPanel({ termId, schedule, advisingDeadline, se
   const showTrigger=Boolean(schedule?.state==='READY_FOR_STUDENT_REVIEW' || schedule?.state==='PROCESSED' || count || history.status==='error');
   return (
     <>
-      {showTrigger && <button type="button" onClick={()=>{setHistoryOpen(true);onCloseClass?.();setError('');}}
+      {showTrigger && <button type="button" onClick={()=>{setHistoryOpen(true);onCloseClass?.();setError('');setPendingWithdrawalId(null);}}
         aria-haspopup="dialog" aria-label={history.status==='error' ? 'View slot-change requests, history unavailable' : `View slot-change requests, ${count} total`}
         className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#d8e5f5] bg-[#eff4fd] px-3 text-xs font-semibold text-[#365e91] hover:bg-[#e4edfc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ee8330] print:hidden">
         <ArrowLeftRight className="size-4" aria-hidden="true"/> Requests ({history.status==='error'?'Unavailable':history.status==='loading'?'…':count})
       </button>}
       <dialog ref={dialogRef} onClose={close} aria-label={view==='history'?'Slot-change requests':'Class details'}
-        className="fixed inset-y-0 right-0 left-auto m-0 ml-auto h-dvh max-h-dvh w-full max-w-[460px] overflow-y-auto border-l border-[#dbe5ef] bg-white p-0 text-[#253e59] shadow-[-18px_0_50px_rgba(26,54,79,0.17)] backdrop:bg-[#152f4d]/35 print:hidden">
+        onClick={event => {
+          // Native dialog handles Escape; clicking its backdrop also dismisses it.
+          if (event.target !== dialogRef.current) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close();
+        }}
+        className={view === 'class'
+          ? 'fixed inset-0 m-auto h-fit max-h-[min(90dvh,680px)] w-[min(540px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-[#dbe5ef] bg-white p-0 text-[#253e59] shadow-[0_20px_70px_rgba(26,54,79,0.24)] backdrop:bg-[#152f4d]/35 print:hidden'
+          : 'fixed inset-y-0 right-0 left-auto m-0 ml-auto h-dvh max-h-dvh w-full max-w-[460px] overflow-y-auto border-l border-[#dbe5ef] bg-white p-0 text-[#253e59] shadow-[-18px_0_50px_rgba(26,54,79,0.17)] backdrop:bg-[#152f4d]/35 print:hidden'}>
         <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#e4ebf2] bg-white px-5 py-5">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.09em] text-[#536a80]">{view==='history'?'Advising requests':'Assigned class'}</p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight">{view==='history'?'Slot-change requests':`${selectedClass?.courseCode ?? ''} · ${String(selectedClass?.type ?? '').toLowerCase()}`}</h2>
-            <p className="mt-1 text-xs text-[#536a80]">{view==='history'?'Track decisions and Advisor responses.':'Details from your current timetable.'}</p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight">{view==='history'?'Slot-change requests':'Class details'}</h2>
+            {view==='history' && <p className="mt-1 text-xs text-[#536a80]">Track decisions and Advisor responses.</p>}
           </div>
           <button type="button" onClick={close} aria-label="Close panel" className="grid size-9 shrink-0 place-items-center rounded-lg text-[#536a80] hover:bg-[#f1f5f9] focus-visible:outline-2 focus-visible:outline-[#ee8330]"><X className="size-5"/></button>
         </div>
@@ -124,7 +139,13 @@ export function SlotChangeRequestsPanel({ termId, schedule, advisingDeadline, se
               {history.status==='loading' && <p role="status" className="text-sm text-[#536a80]">Loading requests…</p>}
               {history.status==='error' && <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3"><p role="alert" className="text-sm text-red-700">Couldn't load request history. {history.error}</p><div className="flex items-center gap-3"><Button type="button" variant="outline" size="sm" onClick={()=>setReload(v=>v+1)}>Retry history</Button>{history.authExpired && <Link to="/login" className="text-sm font-semibold underline">Sign in again</Link>}</div></div>}
               {history.status==='success' && count===0 && <div className="rounded-xl border border-[#e2eaf2] bg-[#f8fafc] p-5"><h3 className="font-semibold">No requests for this term</h3><p className="mt-1 text-sm text-[#536a80]">If you request a slot change during student review, you can track its status and response here.</p></div>}
-              {history.status==='success' && count>0 && <RequestHistoryList requests={history.requests} canWithdraw={request => request.status === 'PENDING'} onWithdraw={withdraw} withdrawalBusy={busy} />}
+              {pendingWithdrawalId && <div role="group" aria-label="Confirm withdrawal" className="sticky top-[94px] z-20 space-y-3 rounded-xl border border-[#e9c58b] bg-[#fff9ef] p-4 shadow-sm">
+                <p className="text-sm font-semibold text-[#624b25]">Withdraw this pending request?</p>
+                <p className="text-xs text-[#715d39]">This will cancel the request. It won't change your schedule.</p>
+                <div className="flex gap-2"><Button type="button" variant="outline" size="sm" disabled={busy} onClick={()=>setPendingWithdrawalId(null)}>Keep request</Button>
+                  <Button type="button" size="sm" disabled={busy} onClick={confirmWithdrawal}>{busy?'Withdrawing…':'Withdraw request'}</Button></div>
+              </div>}
+              {history.status==='success' && count>0 && <RequestHistoryList requests={history.requests} canWithdraw={request => request.status === 'PENDING'} onWithdraw={withdraw} withdrawalBusy={busy || Boolean(pendingWithdrawalId)} />}
               {schedule?.state==='PROCESSED' && <p className="flex gap-2 rounded-lg bg-[#f3f6fb] p-3 text-xs text-[#536a80]"><Info className="size-4 shrink-0"/>Your schedule is finalized. New slot-change requests are unavailable.</p>}
             </>
           )}

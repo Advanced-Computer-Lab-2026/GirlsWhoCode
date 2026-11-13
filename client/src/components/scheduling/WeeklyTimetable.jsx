@@ -62,12 +62,13 @@ export function WeeklyTimetable({ schedule, toolbar, onSelectEvent, onRetry, tit
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {toolbar}
-          <div className="inline-flex items-center rounded-lg border border-[#e0e7ef] bg-[#f3f6fa] p-1" role="group" aria-label="Timetable view">
+          <div className="hidden items-center rounded-lg border border-[#e0e7ef] bg-[#f3f6fa] p-1 md:inline-flex" role="group" aria-label="Timetable view">
             <button type="button" aria-pressed={view === 'week'} onClick={() => setView('week')}
               className={`rounded-md px-3 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#ee8330] ${view === 'week' ? 'bg-white text-[#263f5a] shadow-sm' : 'text-[#536a80]'}`}>Week</button>
             <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}
               className={`rounded-md px-3 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#ee8330] ${view === 'list' ? 'bg-white text-[#263f5a] shadow-sm' : 'text-[#536a80]'}`}>List</button>
           </div>
+          <span className="text-xs font-medium text-[#536a80] md:hidden">Day list on compact screens</span>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-b border-[#edf1f5] px-4 py-2.5 text-xs text-[#61788e] sm:px-6 print:hidden">
@@ -84,8 +85,8 @@ export function WeeklyTimetable({ schedule, toolbar, onSelectEvent, onRetry, tit
       {total > 0 && view === 'week' && (
         <>
           {/* On narrow screens use the accessible day list instead of a horizontal timetable scrollbar. */}
-          <div className="lg:hidden print:hidden">{groupedDays}</div>
-          <div className="hidden lg:block print:hidden" aria-label="Weekly calendar, Monday through Sunday">
+          <div className="md:hidden print:hidden">{groupedDays}</div>
+          <div className="hidden md:block print:hidden" aria-label="Weekly calendar, Monday through Sunday">
             <div className="grid border-b border-[#e0e8f0] bg-[#f6f8fb]" style={{gridTemplateColumns:dayColumns}}>
               <div className="border-r border-[#e2eaf1] py-3 text-center text-[10px] font-bold uppercase tracking-wider text-[#536a80]">Time</div>
               {layout.days.map(day => <div key={day.value} className={`border-r border-[#e2eaf1] px-1 py-2.5 text-center last:border-r-0 ${day.events.length ? 'bg-[#f0f5fb]' : ''}`}>

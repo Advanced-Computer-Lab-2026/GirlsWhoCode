@@ -19,25 +19,14 @@ import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPa
 
 import { getStudent } from "../api/students.js";
 import { StudentDirectoryControls } from "../features/student-management/StudentDirectoryControls.jsx";
-import { StudentDirectoryTable } from "../features/student-management/StudentDirectoryTable.jsx";
+import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import { StudentDirectoryTable, studentDirectoryColumnLabels } from "../features/student-management/StudentDirectoryTable.jsx";
 import { StudentDetails, StudentDetailsSkeleton } from "../features/student-management/StudentDetails.jsx";
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
 
 export default function StudentManagementPage() {
-  const {
-    criteria,
-    students,
-    meta,
-    status,
-    error,
-    options,
-    optionsStatus,
-    optionsError,
-    updateCriterion,
-    resetFilters,
-  } = useStudentDirectory();
-
   const location = useLocation();
+  const navigate = useNavigate();
   const detailsRequest = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -57,6 +46,22 @@ export default function StudentManagementPage() {
     location.pathname.startsWith("/coordinator/");
 
   const profileStudentId = searchParams.get("studentId");
+
+  const {
+    criteria,
+    students,
+    meta,
+    status,
+    error,
+    options,
+    optionsStatus,
+    optionsError,
+    updateCriterion,
+    resetFilters,
+  } = useStudentDirectory({
+    active: !selectedStudent && detailsStatus !== "loading",
+    locationKey: location.key,
+  });
 
   const handleViewStudent = useCallback(
     async (studentId, { signal } = {}) => {
@@ -233,12 +238,10 @@ export default function StudentManagementPage() {
       )}
 
       {status === "loading" && (
-        <div
-          role="status"
-          className="rounded-lg border border-border p-6 text-muted-foreground"
-        >
-          Loading students...
-        </div>
+        <DirectoryResultsSkeleton
+          columns={studentDirectoryColumnLabels}
+          loadingLabel="Loading students"
+        />
       )}
 
       {status === "error" && (

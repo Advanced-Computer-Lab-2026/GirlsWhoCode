@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import ScheduleStatusBadge from "../../components/advising/ScheduleStatusBadge.jsx";
+import DetailActionLinks from "../../components/shared/DetailActionLinks.jsx";
 import AccountStatusAction from "./AccountStatusAction";
 
 import {
@@ -45,7 +46,7 @@ export function StudentDetails({
     { label: "Enrollment status", value: displayStatus(student.enrollmentStatus) },
     { label: "Academic standing", value: displayStatus(student.academicStanding) },
     { label: "Assigned advisor", value: student.assignedAdvisor?.fullName },
-    { label: "Workflow status", value: displayStatus(student.workflowStatus) },
+    { label: "Workflow status", value: student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : "—" },
     { label: "Blocking step", value: displayBlockingStep(student.blockingStep) },
     { label: "Completed hours", value: student.completedHours },
     { label: "GPA", value: student.gpa },
@@ -79,20 +80,7 @@ export function StudentDetails({
             />
           </dl>
 
-          {actions.length > 0 && (
-            <div className="student-details-actions">
-              {actions.map(({ label, to, state, primary }) => (
-                <Link
-                  key={to}
-                  to={to}
-                  state={state}
-                  className={primary ? "student-details-primary" : "student-details-secondary"}
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
-          )}
+          <DetailActionLinks actions={actions} />
         </section>
 
         <dl className="student-details-grid">

@@ -6133,38 +6133,9 @@ html, body, button, input, select, textarea {
   background: var(--acl-surface);
 }
 
-.schedule-history-controls {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-}
-
-.schedule-history-controls .guc-directory-search-form {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-}
-
-.schedule-history-controls .guc-directory-search-wrap {
-  flex: 1;
-  min-width: 0;
-}
-
-.schedule-history-controls .schedule-history-primary,
 .schedule-history-actions > button {
   min-height: 40px;
   padding-inline: 14px;
-}
-
-.schedule-history-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 10px 16px;
-}
-
-.schedule-history-clear {
-  margin-inline-start: auto;
 }
 
 .schedule-history-input {
@@ -6346,116 +6317,57 @@ html, body, button, input, select, textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-/* Financial records directory: reuse the shared advising table without
-   changing its appearance on Student or Advisor pages. */
-.eh-financial-records .eh-financial-content {
-  width: 100%;
-  max-width: 1400px;
-  min-width: 0;
-  margin-inline: auto;
-}
-.eh-financial-records .eh-financial-filter-form {
-  margin-block: 1.5rem;
-}
-.eh-financial-records .eh-financial-filter-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: 0.75rem;
-}
-.eh-financial-records .eh-financial-filter-actions {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-top: 0.875rem;
-}
-.eh-financial-records .eh-financial-filter-actions [data-slot="button"] {
-  min-height: 38px;
-  padding-inline: 18px;
-  cursor: pointer;
-}
-.eh-financial-records .eh-financial-results {
-  min-width: 0;
-  margin-top: 1.25rem;
-}
-.eh-financial-records .guc-reference-students-table {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-}
-.eh-financial-records .guc-reference-table-scroll {
-  max-width: 100%;
-  width: 100%;
-  overflow-x: auto;
-}
-.eh-financial-records .guc-student-table {
-  width: 100%;
-  min-width: 1920px;
-  table-layout: auto;
-}
-.eh-financial-records .guc-student-table thead th {
-  background: #dceaf4;
-  color: #203e58;
-  font-weight: 800;
-  white-space: nowrap;
-  text-align: left;
-  padding: 14px 16px;
-}
-.eh-financial-records .guc-student-table tbody td {
-  color: #284862;
-  white-space: nowrap;
-  vertical-align: middle;
-  padding: 14px 16px;
-}
-.eh-financial-records .guc-student-table tbody td:nth-child(2) {
-  min-width: 235px;
-}
-.eh-financial-records .eh-financial-student {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  white-space: normal;
-}
-.eh-financial-records .eh-financial-student span {
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
-}
-.eh-financial-records .eh-financial-reference {
-  display: inline-block;
-  max-width: 220px;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-.eh-financial-records .eh-financial-status,
-.eh-financial-records .eh-financial-status .eh-badge {
-  display: inline-flex;
-  width: max-content;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.eh-financial-records .guc-student-table-actions {
-  min-width: 135px;
-  white-space: nowrap;
-}
-.eh-financial-records .eh-financial-view-link {
-  white-space: nowrap;
-  text-decoration: none;
-}
-.eh-financial-records .eh-financial-pagination {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-top: 1.25rem;
-}
-.eh-financial-records .eh-financial-error {
-  padding: 1rem;
-  border: 1px solid var(--destructive);
-  border-radius: 8px;
+/* Keep shared filter popups visible below short results. */
+.guc-shell-content > main:has(.eh-financial-records, .schedule-history) {
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
+@media (max-width: 640px) {
+  :is(.eh-financial-records, .schedule-history) .guc-directory-filters-container {
+    position: static;
+  }
+
+  :is(.eh-financial-records, .schedule-history) .guc-directory-filters-container .guc-directory-filters-popover {
+    inset-inline: 0;
+    width: auto;
+    max-width: none;
+  }
+
+  :is(.eh-financial-records, .schedule-history) .guc-directory-filters-pointer {
+    display: none;
+  }
+}
+
+.eh-financial-records .guc-directory-search-form {
+  flex-basis: min(100%, 19rem);
+}
+
+.eh-financial-records .guc-directory-search-wrap {
+  min-width: 0;
+}
+
+.eh-financial-records .guc-shared-table .guc-student-table {
+  min-width: 0;
+}
+
+.eh-financial-records .guc-shared-table :is(th, td) {
+  padding-inline: 0.65rem;
+}
+
+.eh-financial-records .guc-shared-table [data-column="student"] {
+  min-width: 9rem;
+}
+
+.eh-financial-records .guc-shared-table :is([data-column="extraHoursRequestId"], [data-column="reference"]) {
+  min-width: 8rem;
+  max-width: 12rem;
+}
+
+.eh-financial-records .guc-shared-table .guc-student-table td:is([data-column="extraHoursRequestId"], [data-column="reference"]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 /* Administrator student directory table layout */
 
@@ -8523,4 +8435,120 @@ table:has(.table-empty-state) td {
     border-color 200ms ease,
     box-shadow 200ms ease,
     transform 200ms ease;
+}
+
+.eh-financial-detail {
+  min-width: 0;
+}
+
+.eh-financial-detail-panel {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--acl-line);
+  border-radius: 14px;
+  background: var(--acl-surface);
+  color: var(--acl-ink);
+  --student-details-muted: var(--acl-ink-secondary);
+}
+
+.eh-financial-detail-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.eh-financial-detail-summary h2 {
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.eh-financial-detail-amount {
+  display: grid;
+  gap: 2px;
+}
+
+.eh-financial-detail-amount span {
+  font-size: 0.8125rem;
+  color: var(--acl-ink-secondary);
+}
+
+.eh-financial-detail-amount strong {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.eh-financial-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.eh-financial-detail-stack {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.eh-financial-detail-panel h2 {
+  margin-bottom: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.eh-financial-detail-reversal {
+  background: var(--acl-surface-muted);
+}
+
+.eh-financial-detail-grid {
+  display: grid;
+  gap: 10px 20px;
+}
+
+.eh-financial-detail-payment {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  border-top: 1px solid var(--acl-line);
+  padding-top: 12px;
+}
+
+.eh-financial-detail-references .student-details-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--acl-line);
+}
+
+.eh-financial-detail-references dt {
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .eh-financial-detail-references .student-details-field {
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 1.8fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .eh-financial-detail-layout {
+    grid-template-columns: minmax(14rem, 0.95fr) minmax(0, 1.7fr);
+  }
+
+  .eh-financial-detail-payment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.eh-financial-detail-loading {
+  display: grid;
+  gap: 12px;
+}
+
+.eh-financial-detail-loading .acl-skeleton-line {
+  width: min(100%, 18rem);
 }

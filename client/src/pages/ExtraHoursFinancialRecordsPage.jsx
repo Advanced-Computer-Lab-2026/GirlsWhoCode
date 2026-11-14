@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { RequestHeader, RequestBadge } from "../features/extra-hours/ExtraHoursUI.jsx";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
+import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import { Button } from "../components/ui/button.jsx";
-import { buttonVariants } from "../components/ui/button-variants.js";
+import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { exportExtraHoursFinancialRecords, getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
 const PAGE_SIZE = 20;
+const SEARCH_DELAY_MS = 220;
 
 function formatDate(value) {
   if (!value) return "—";
@@ -36,41 +40,47 @@ function formatEnum(value) {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-const inputStyle = {
-  width: "100%",
-  padding: "0.75rem",
-  border: "1px solid var(--border)",
-  borderRadius: "8px",
-  boxSizing: "border-box",
-  background: "var(--card)",
-  color: "var(--foreground)",
+const filterFields = [
+  ["dateFrom", "From date (Cairo)"],
+  ["dateTo", "To date (Cairo)"],
+  ["settlementOption", "Settlement option", "All settlement options"],
+  ["status", "Financial status", "All statuses"],
+];
+const filterOptions = {
+  settlementOption: ["WALLET", "PAYMENT_GATEWAY", "NEXT_UNIVERSITY_INSTALLMENT"]
+    .map((value) => ({ value, label: formatEnum(value) })),
+  status: ["PENDING", "SUCCEEDED", "FAILED", "CANCELLED"]
+    .map((value) => ({ value, label: formatEnum(value) })),
 };
 
 export default function ExtraHoursFinancialRecordsPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [records, setRecords] = useState([]);
   const [pagination, setPagination] = useState(null);
-  const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [fromDateInput, setFromDateInput] = useState("");
-  const [toDateInput, setToDateInput] = useState("");
-  const [settlementInput, setSettlementInput] = useState("");
-  const [statusInput, setStatusInput] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const [settlementOption, setSettlementOption] = useState("");
-  const [status, setStatus] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [params, setParams] = useSearchParams();
+  const searchInput = params.get("search") ?? "";
+  const search = searchInput.trim();
+  const fromDate = params.get("fromDate") ?? "";
+  const toDate = params.get("toDate") ?? "";
+  const settlementOption = params.get("settlementOption") ?? "";
+  const status = params.get("status") ?? "";
+  const requestedPage = Number(params.get("page"));
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100000
+    ? requestedPage : 1;
+
+  const [reload, setReload] = useState(0);
+  const queryKey = JSON.stringify([page, search, fromDate, toDate, settlementOption, status, reload]);
+  const [loadedQueryKey, setLoadedQueryKey] = useState(null);
+  const loading = loadedQueryKey !== queryKey;
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
 
     async function loadRecords() {
-      setLoading(true);
       setError("");
       try {
         const result = await getAllExtraHoursFinancialRecords({
@@ -81,46 +91,53 @@ export default function ExtraHoursFinancialRecordsPage() {
           toDate,
           settlementOption,
           status,
-        });
-        if (cancelled) return;
+        }, { signal: controller.signal });
+        if (controller.signal.aborted) return;
         setRecords(result.records ?? []);
         setPagination(result.pagination ?? null);
       } catch (err) {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
         setRecords([]);
         setPagination(null);
         setError(err?.message ?? "Failed to load extra-hours financial records.");
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) setLoadedQueryKey(queryKey);
       }
     }
 
-    loadRecords();
-    return () => { cancelled = true; };
-  }, [page, search, fromDate, toDate, settlementOption, status]);
+    const timer = window.setTimeout(loadRecords, SEARCH_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [page, search, fromDate, toDate, settlementOption, status, queryKey]);
 
-  function applyFilters(event) {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-    setFromDate(fromDateInput);
-    setToDate(toDateInput);
-    setSettlementOption(settlementInput);
-    setStatus(statusInput);
+  function updateCriteria(action) {
+    const next = new URLSearchParams(params);
+    next.delete("page");
+    const values = {
+      searchEdited: { search: action.value },
+      filtersApplied: {
+        fromDate: action.filters?.dateFrom,
+        toDate: action.filters?.dateTo,
+        settlementOption: action.filters?.settlementOption,
+        status: action.filters?.status,
+      },
+      criteriaCleared: { fromDate: "", toDate: "", settlementOption: "", status: "" },
+    }[action.type];
+    if (!values) return;
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setExportError("");
+    setParams(next, { replace: true });
   }
 
-  function clearFilters() {
-    setSearchInput("");
-    setFromDateInput("");
-    setToDateInput("");
-    setSettlementInput("");
-    setStatusInput("");
-    setSearch("");
-    setFromDate("");
-    setToDate("");
-    setSettlementOption("");
-    setStatus("");
-    setPage(1);
+  function changePage(nextPage) {
+    const next = new URLSearchParams(params);
+    next.set("page", String(nextPage));
+    setParams(next, { replace: true });
   }
 
   async function handleExport() {
@@ -141,136 +158,103 @@ export default function ExtraHoursFinancialRecordsPage() {
     }
   }
 
-  const hasActiveFilters = Boolean(
-    search || fromDate || toDate || settlementOption || status ||
-    searchInput || fromDateInput || toDateInput || settlementInput || statusInput
-  );
-
   const detailsPrefix = location.pathname.startsWith("/admin")
     ? "/admin/extra-hours-financial-records"
     : "/coordinator/extra-hours-financial-records";
 
   const columns = [
-    { key: "occurredAt", label: "Date", render: (record) => formatDate(record.occurredAt) },
-    { key: "student", label: "Student", render: (record) => (
-      <div className="eh-financial-student">
-        <strong>{record.student?.name ?? "—"}</strong>
-        <span>{record.student?.email ?? "—"}</span>
+    { key: "student", label: "Student", render: ({ student }) => (
+      <div className="guc-directory-student-identity">
+        <strong>{student?.name ?? "—"}</strong>
       </div>
     ) },
-    { key: "studentNumber", label: "Student Number", render: (record) => record.student?.studentNumber ?? "—" },
-    { key: "extraHoursRequestId", label: "Request ID", render: (record) => (
-      <span className="eh-financial-reference" title={record.extraHoursRequestId ?? undefined}>
-        {record.extraHoursRequestId ?? "—"}
-      </span>
-    ) },
-    { key: "recordType", label: "Type", render: (record) => formatEnum(record.recordType) },
-    { key: "status", label: "Status", render: (record) => (
-      <span className="eh-financial-status"><RequestBadge value={record.status?.toLowerCase()} /></span>
-    ) },
-    { key: "settlementOption", label: "Settlement", render: (record) => formatEnum(record.settlementOption) },
+    { key: "studentNumber", label: "Student ID", render: ({ student }) => student?.studentNumber ?? "—" },
+    { key: "occurredAt", label: "Date (Cairo)", render: (record) => formatDate(record.occurredAt) },
     { key: "amount", label: "Amount", render: (record) => formatMoney(record.amount) },
-    { key: "transactionReference", label: "Transaction Reference", render: (record) => (
-      <span className="eh-financial-reference" title={record.transactionReference ?? undefined}>
-        {record.transactionReference ?? "—"}
-      </span>
-    ) },
-    { key: "deferredChargeReference", label: "Deferred Charge Reference", render: (record) => (
-      <span className="eh-financial-reference" title={record.deferredChargeReference ?? undefined}>
-        {record.deferredChargeReference ?? "—"}
-      </span>
-    ) },
+    { key: "recordType", label: "Type", render: (record) => formatEnum(record.recordType) },
+    { key: "status", label: "Status", render: (record) => formatEnum(record.status) },
+    { key: "settlementOption", label: "Settlement", render: (record) => formatEnum(record.settlementOption) },
+    { key: "extraHoursRequestId", label: "Request ID" },
+    { key: "reference", label: "Settlement reference", render: (record) => {
+      const { transactionReference, deferredChargeReference } = record;
+      return transactionReference && deferredChargeReference ? (
+        <div className="grid gap-1">
+          <span>Transaction {transactionReference}</span>
+          <span>Deferred {deferredChargeReference}</span>
+        </div>
+      ) : transactionReference ?? deferredChargeReference ?? "—";
+    } },
   ];
 
   return (
-    <main className="extra-hours eh-financial eh-financial-records space-y-4">
-      <div className="eh-financial-content" style={{ width: "100%", minWidth: 0 }}>
-        <RequestHeader
-          title="Extra-Hours Financial Records"
-          subtitle="View extra-hours payment, deferred-charge, refund, and cancellation records for all students."
-        />
+    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-records">
+      <AdvisorPageHeader
+        eyebrow=""
+        title="Extra-Hours Financial Records"
+        description="Search by student ID, request ID, or settlement reference. Dates use Cairo time."
+      />
 
-        <form className="eh-financial-filter-form" onSubmit={applyFilters}>
-          <div className="eh-financial-filter-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: "0.75rem" }}>
-            <label className="eh-filter-field">
-              <span>Search student, request or reference</span>
-              <input type="search" aria-label="Search student, request or reference"
-                value={searchInput} onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search student / request / reference" style={inputStyle} />
-            </label>
-            <label className="eh-filter-field">
-              <span>From date</span>
-              <input type="date" aria-label="From date" value={fromDateInput}
-                onChange={(event) => setFromDateInput(event.target.value)} style={inputStyle} />
-            </label>
-            <label className="eh-filter-field">
-              <span>To date</span>
-              <input type="date" aria-label="To date" value={toDateInput}
-                onChange={(event) => setToDateInput(event.target.value)} style={inputStyle} />
-            </label>
-            <label className="eh-filter-field">
-              <span>Settlement option</span>
-              <select aria-label="Settlement option" value={settlementInput}
-                onChange={(event) => setSettlementInput(event.target.value)} style={inputStyle}>
-                <option value="">All settlement options</option>
-                <option value="WALLET">Wallet</option>
-                <option value="PAYMENT_GATEWAY">Payment Gateway</option>
-                <option value="NEXT_UNIVERSITY_INSTALLMENT">Next University Installment</option>
-              </select>
-            </label>
-            <label className="eh-filter-field">
-              <span>Financial status</span>
-              <select aria-label="Financial status" value={statusInput}
-                onChange={(event) => setStatusInput(event.target.value)} style={inputStyle}>
-                <option value="">All statuses</option>
-                <option value="PENDING">Pending</option>
-                <option value="SUCCEEDED">Succeeded</option>
-                <option value="FAILED">Failed</option>
-                <option value="CANCELLED">Cancelled</option>
-              </select>
-            </label>
-          </div>
-          <div className="eh-financial-filter-actions" style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.75rem" }}>
-            <Button type="submit">Apply Filters</Button>
-            {hasActiveFilters && <Button variant="outline" type="button" onClick={clearFilters}>Clear Filters</Button>}
-            <Button variant="outline" type="button" onClick={handleExport} disabled={exporting}>
-              {exporting ? "Exporting..." : "Export CSV"}
-            </Button>
-          </div>
-        </form>
+      <section className="guc-directory-controls guc-directory-filter-panel" aria-label="Search and filter financial records">
+        <div className="guc-directory-toolbar flex-wrap">
+          <DirectorySearch
+            id="financial-records"
+            state={{ searchInput }}
+            dispatch={updateCriteria}
+            placeholder="Search by student ID, request ID, or reference"
+            ariaLabel="Search financial records"
+          />
+          <DirectoryFilters
+            id="financial-records"
+            state={{ criteria: { dateFrom: fromDate, dateTo: toDate, settlementOption, status } }}
+            dispatch={updateCriteria}
+            fields={filterFields}
+            options={filterOptions}
+            restrictDateRange={false}
+          />
+          <Button variant="outline" type="button" onClick={handleExport} disabled={exporting || loading || Boolean(error)}>
+            {exporting ? "Exporting…" : "Export CSV"}
+          </Button>
+        </div>
+      </section>
 
-        {exportError && <div className="eh-financial-error" role="alert">{exportError}</div>}
+      {exportError && <p className="text-destructive" role="alert">{exportError}</p>}
 
-        {loading && <p role="status">Loading financial records...</p>}
-        {!loading && error && <div className="eh-financial-error" role="alert">{error}</div>}
+      {loading && (
+        <DirectoryResultsSkeleton loadingLabel="Loading financial records" columns={columns.map(({ label }) => label)} />
+      )}
 
-        {!loading && !error && (
-          <>
-            <section className="eh-financial-results" aria-label="Financial records" style={{ width: "100%", minWidth: 0, overflowX: "auto" }}>
-              <TableWithoutCheckboxes
-                columns={columns}
-                rows={records}
-                getRowId={(record) => record.id}
-                emptyMessage="No extra-hours financial records found."
-                renderActions={(record) => (
-                  <Link className={`${buttonVariants({ variant: "outline", size: "sm" })} eh-financial-view-link`}
-                    to={`${detailsPrefix}/${record.id}`}>View Details</Link>
-                )}
-              />
-            </section>
+      {!loading && error && (
+        <div className="space-y-2 rounded-lg border border-destructive/40 p-4" role="alert">
+          <p>{error}</p>
+          <Button type="button" variant="outline" onClick={() => setReload((attempt) => attempt + 1)}>Try again</Button>
+        </div>
+      )}
 
-            {pagination && pagination.totalPages > 1 && (
-              <nav className="eh-financial-pagination" aria-label="Financial record pages">
-                <Button variant="outline" type="button" disabled={page <= 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</Button>
-                <span>Page {pagination.page} of {pagination.totalPages}</span>
-                <Button variant="outline" type="button" disabled={page >= pagination.totalPages}
-                  onClick={() => setPage((current) => current + 1)}>Next</Button>
-              </nav>
-            )}
-          </>
-        )}
-      </div>
+      {!loading && !error && (
+        <section className="guc-directory-results acl-directory-sheet" aria-label="Financial records">
+          <TableWithoutCheckboxes
+            columns={columns}
+            rows={records}
+            emptyMessage="No extra-hours financial records found."
+            getRowLabel={(record) => `Open ${formatEnum(record.recordType).toLowerCase().replace("—", "record")} details for ${record.student?.name ?? record.student?.studentNumber ?? "this student"}, ${formatDate(record.occurredAt)}`}
+            onRowClick={(record) => navigate({
+              pathname: `${detailsPrefix}/${encodeURIComponent(record.id)}`,
+              search: location.search,
+            })}
+          />
+
+          {pagination?.totalPages > 1 && (
+            <AdvisorDirectoryPagination
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              total={pagination.total}
+              itemLabel="records"
+              ariaLabel="Financial record pages"
+              onPageChange={changePage}
+            />
+          )}
+        </section>
+      )}
     </main>
   );
 }

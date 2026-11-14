@@ -9,6 +9,7 @@ export default function StudentTable({
   renderActions,
   emptyMessage = "No records found.",
   onRowClick,
+  getRowLabel,
 }) {
   const selectedSet = new Set(selectedIds);
 
@@ -156,7 +157,7 @@ export default function StudentTable({
                     tabIndex={onRowClick ? 0 : undefined}
                     aria-label={
                       onRowClick
-                        ? `Open details for ${
+                        ? getRowLabel?.(row) ?? `Open details for ${
                             row.fullName ||
                             row.studentNumber ||
                             id

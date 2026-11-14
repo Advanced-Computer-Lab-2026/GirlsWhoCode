@@ -1,5 +1,6 @@
 
 import api from '../lib/api.js';
+import { notifyStudentWorkflowUpdated } from './studentWorkflowUpdates.js';
 
 export async function getStudentSchedule(
   studentId,
@@ -73,6 +74,7 @@ export async function createAdvisingDraft(studentId, termId) {
     `/students/${encodeURIComponent(studentId)}/advising-drafts`,
     { termId },
   );
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 

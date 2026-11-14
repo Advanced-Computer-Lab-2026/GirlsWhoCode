@@ -18,8 +18,7 @@ const defaultCriteria = {
     pageSize: 20,
 };
 
-export function useStudentDirectory({ active, locationKey }) {
-    const [focusRevision, setFocusRevision] = useState(0);
+export function useStudentDirectory({ active, locationKey, workflowRevision }) {
     const [criteria, setCriteria] = useState(defaultCriteria);
     const [students, setStudents] = useState([]);
     const [meta, setMeta] = useState({
@@ -44,19 +43,6 @@ export function useStudentDirectory({ active, locationKey }) {
 
     const [optionsStatus, setOptionsStatus] = useState('loading');
     const [optionsError, setOptionsError] = useState('');
-
-    useEffect(() => {
-        if (!active) return;
-
-        function refreshOnFocus() {
-            if (document.visibilityState === 'visible') {
-                setFocusRevision((revision) => revision + 1);
-            }
-        }
-
-        window.addEventListener('focus', refreshOnFocus);
-        return () => window.removeEventListener('focus', refreshOnFocus);
-    }, [active]);
 
     useEffect(() => {
         if (!active) return;
@@ -95,7 +81,7 @@ export function useStudentDirectory({ active, locationKey }) {
         return () => {
             controller.abort();
         };
-    }, [active, locationKey, focusRevision]);
+    }, [active, locationKey, workflowRevision]);
 
     useEffect(() => {
         if (!active) return;
@@ -135,7 +121,7 @@ export function useStudentDirectory({ active, locationKey }) {
         return () => {
             controller.abort();
         };
-    }, [active, criteria, locationKey, focusRevision]);
+    }, [active, criteria, locationKey, workflowRevision]);
 
     function updateCriterion(name, value) {
         setCriteria((current) => ({

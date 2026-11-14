@@ -1,3 +1,4 @@
+import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import {
   useCallback,
   useEffect,
@@ -25,9 +26,11 @@ import { StudentDetails, StudentDetailsSkeleton } from "../features/student-mana
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
 
 export default function StudentManagementPage() {
+  const workflowRevision = useStudentWorkflowRevision();
   const location = useLocation();
   const navigate = useNavigate();
   const detailsRequest = useRef(null);
+  const requestedStudentId = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [selectedStudent, setSelectedStudent] =
@@ -61,6 +64,7 @@ export default function StudentManagementPage() {
   } = useStudentDirectory({
     active: !selectedStudent && detailsStatus !== "loading",
     locationKey: location.key,
+    workflowRevision,
   });
 
   const handleViewStudent = useCallback(
@@ -68,6 +72,7 @@ export default function StudentManagementPage() {
       if (signal?.aborted) return;
 
       detailsRequest.current?.abort();
+      requestedStudentId.current = studentId;
       const request = new AbortController();
       detailsRequest.current = request;
       const requestSignal = signal
@@ -113,6 +118,7 @@ export default function StudentManagementPage() {
         });
       }
 
+      requestedStudentId.current = null;
       setSelectedStudent(null);
       setDetailsStatus("idle");
       setDetailsError("");
@@ -123,6 +129,14 @@ export default function StudentManagementPage() {
       detailsRequest.current?.abort();
     };
   }, [profileStudentId, handleViewStudent, location.key]);
+
+  const lastDetailsRevision = useRef(workflowRevision);
+  useEffect(() => {
+    if (lastDetailsRevision.current === workflowRevision) return;
+    lastDetailsRevision.current = workflowRevision;
+    const studentId = profileStudentId ?? requestedStudentId.current;
+    if (studentId) handleViewStudent(studentId);
+  }, [workflowRevision, profileStudentId, handleViewStudent]);
 
   function handleAccountStatusUpdated(updatedUser) {
     setSelectedStudent((currentStudent) => {
@@ -177,6 +191,8 @@ export default function StudentManagementPage() {
             variant="outline"
             size="sm"
             onClick={() => {
+              requestedStudentId.current = null;
+              detailsRequest.current?.abort();
               setSelectedStudent(null);
               setDetailsStatus("idle");
               if (searchParams.get("studentId")) {

@@ -1,3 +1,4 @@
+import { displayBlockingStep, displayUpdatedAt } from "../advising-directory/presentation.js";
 
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes.jsx";
 import ScheduleStatusBadge from "@/components/advising/ScheduleStatusBadge.jsx";
@@ -9,26 +10,6 @@ const label = (value) =>
         .toLowerCase()
         .replace(/\b\w/g, (character) => character.toUpperCase())
     : "—";
-
-const formatLastUpdated = (value) => {
-  if (!value) return "—";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: "Africa/Cairo",
-  }).format(date);
-};
 
 const columns = (onViewStudent) => [
   {
@@ -89,19 +70,19 @@ const columns = (onViewStudent) => [
     key: "workflowStatus",
     label: "Workflow Status",
     render: (student) => (
-      <ScheduleStatusBadge status={student.workflowStatus} />
+      student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : "—"
     ),
   },
   {
     key: "blockingStep",
     label: "Blocking Step",
-    render: (student) => label(student.blockingStep),
+    render: (student) => displayBlockingStep(student.blockingStep),
   },
   {
     key: "workflowLastUpdatedAt",
     label: "Last Updated",
     render: (student) =>
-      formatLastUpdated(student.workflowLastUpdatedAt),
+      student.workflowLastUpdatedAt ? displayUpdatedAt(student.workflowLastUpdatedAt) : "—",
   },
   {
     key: "accountStatus",

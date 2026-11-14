@@ -1,4 +1,5 @@
 import http from "./http.js";
+import { notifyStudentWorkflowUpdated } from './studentWorkflowUpdates.js';
 
 export async function assignStandardSchedule(
   studentId,
@@ -15,5 +16,6 @@ export async function assignStandardSchedule(
     { signal },
   );
 
+  notifyStudentWorkflowUpdated();
   return response.data;
 }

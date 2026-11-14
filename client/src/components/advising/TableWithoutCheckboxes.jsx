@@ -9,6 +9,7 @@ export default function TableWithoutCheckboxes({
   renderActions,
   emptyMessage = "No records found.",
   onRowClick,
+  getRowLabel,
 }) {
   return (
     <div className={`guc-shared-table ${className}`.trim()}>
@@ -20,6 +21,7 @@ export default function TableWithoutCheckboxes({
         renderActions={renderActions}
         emptyMessage={emptyMessage}
         onRowClick={onRowClick}
+        getRowLabel={getRowLabel}
       />
     </div>
   );

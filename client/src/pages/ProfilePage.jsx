@@ -1,4 +1,4 @@
-
+import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import { useEffect, useState } from 'react';
 
 import {
@@ -295,6 +295,7 @@ const isStudent = [
 }
 
 export default function ProfilePage() {
+    const workflowRevision = useStudentWorkflowRevision();
     const { user } = useAuth();
 
     const [profile, setProfile] = useState(null);
@@ -302,12 +303,16 @@ export default function ProfilePage() {
     const [error, setError] = useState(null);
 
     useEffect(() => {
+        const controller = new AbortController();
         async function fetchProfile() {
+            setLoading(true);
+            setError(null);
             try {
-                const response = await api.get('/profile/me');
-
+                const response = await api.get('/profile/me', { signal: controller.signal });
+                if (controller.signal.aborted) return;
                 setProfile(response.data.data);
             } catch (err) {
+                if (controller.signal.aborted) return;
                 if (err.response?.status === 401) {
                     window.location.href = '/login';
                     return;
@@ -318,12 +323,13 @@ export default function ProfilePage() {
                         'Failed to fetch profile data'
                 );
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         }
 
         fetchProfile();
-    }, []);
+        return () => controller.abort();
+    }, [workflowRevision]);
 
     if (loading) {
         return (

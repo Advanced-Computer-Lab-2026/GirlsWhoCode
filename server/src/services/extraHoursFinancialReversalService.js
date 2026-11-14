@@ -594,6 +594,62 @@ async function runTransaction(work) {
   }
 }
 
+export async function readFinancialReversalEligibility(record, reversalRecord) {
+  const request = record.studentId
+    ? await ExtraHoursRequest.findOne({
+        _id: record.extraHoursRequestId,
+        studentId: record.studentId._id ?? record.studentId,
+      }).select("requestStatus settlementStatus").lean()
+    : null;
+  const requestStatus = request?.requestStatus ?? null;
+  const unavailable = (reversalBlockedReason) =>
+    ({ requestStatus, reversalAction: null, reversalBlockedReason });
+
+  if (reversalRecord) return unavailable("This financial record has already been reversed.");
+  if (record.status !== "SUCCEEDED" ||
+      !["PAYMENT_ATTEMPT", "DEFERRED_CHARGE"].includes(record.recordType)) {
+    return unavailable(null);
+  }
+  if (!request) return unavailable("The related extra-hours request is unavailable.");
+  if (requestStatus !== "CANCELLED") {
+    return unavailable("The extra-hours request must be cancelled before the charge can be reversed.");
+  }
+
+  let amountPiasters;
+  try {
+    amountPiasters = amountToPiasters(record.amount);
+  } catch (error) {
+    if (error.code !== "INVALID_FINANCIAL_AMOUNT") throw error;
+    return unavailable(error.message);
+  }
+
+  if (record.recordType === "PAYMENT_ATTEMPT") {
+    if (request.settlementStatus !== "PAID" ||
+        !["WALLET", "PAYMENT_GATEWAY"].includes(record.settlementOption)) {
+      return unavailable("This payment is no longer eligible for a wallet refund.");
+    }
+    return { requestStatus, reversalAction: "REFUND", reversalBlockedReason: null };
+  }
+
+  if (request.settlementStatus !== "DEFERRED_TO_NEXT_INSTALLMENT" ||
+      record.settlementOption !== "NEXT_UNIVERSITY_INSTALLMENT" ||
+      !mongoose.isObjectIdOrHexString(record.deferredChargeReference)) {
+    return unavailable("This record is no longer an eligible deferred charge.");
+  }
+
+  const charge = await InstallmentDeferredCharge.exists({
+    _id: record.deferredChargeReference,
+    studentId: record.studentId._id ?? record.studentId,
+    extraHoursRequestId: record.extraHoursRequestId,
+    status: "OUTSTANDING",
+    amountPiasters,
+    currency: "EGP",
+  });
+  return charge
+    ? { requestStatus, reversalAction: "DEFERRED_CHARGE_CANCELLATION", reversalBlockedReason: null }
+    : unavailable("The deferred charge is no longer outstanding.");
+}
+
 export async function reverseExtraHoursFinancialRecord({
   actor,
   recordId,

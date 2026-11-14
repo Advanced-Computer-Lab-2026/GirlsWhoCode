@@ -23,7 +23,7 @@ const defaultFilterFields = [
 
 const DATE_FIELDS = ["dateFrom", "dateTo"];
 
-function isValidDate(value) {
+function isValidDate(value, restrictDateRange) {
   if (!value) return true;
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -53,8 +53,7 @@ function isValidDate(value) {
 
   return (
     calendarDateIsValid &&
-    value >= minimumDate &&
-    value <= today
+    (!restrictDateRange || (value >= minimumDate && value <= today))
   );
 }
 
@@ -83,6 +82,7 @@ export default function DirectoryFilters({
   loading = false,
   error = false,
   onRetry,
+  restrictDateRange = true,
 }) {
   const filterFields = fields;
 
@@ -157,12 +157,12 @@ function handleOutsideClick(event) {
   const invalidDateFrom =
     hasDateFrom &&
     (Boolean(nativeDateErrors.dateFrom) ||
-      !isValidDate(dateFrom));
+      !isValidDate(dateFrom, restrictDateRange));
 
   const invalidDateTo =
     hasDateTo &&
     (Boolean(nativeDateErrors.dateTo) ||
-      !isValidDate(dateTo));
+      !isValidDate(dateTo, restrictDateRange));
 
   const invalidDateRange =
     hasDateFrom &&
@@ -204,7 +204,7 @@ function handleOutsideClick(event) {
     const invalid =
       input.validity.badInput ||
       input.validity.typeMismatch ||
-      Boolean(input.value && !isValidDate(input.value));
+      Boolean(input.value && !isValidDate(input.value, restrictDateRange));
 
     setNativeDateErrors((current) => {
       if (current[name] === invalid) {
@@ -236,7 +236,7 @@ function handleOutsideClick(event) {
       nativeErrors[name] =
         input.validity.badInput ||
         input.validity.typeMismatch ||
-        Boolean(input.value && !isValidDate(input.value));
+        Boolean(input.value && !isValidDate(input.value, restrictDateRange));
     }
 
     if (Object.values(nativeErrors).some(Boolean)) {
@@ -292,8 +292,8 @@ function handleOutsideClick(event) {
   function getDateError(name) {
     const value = draftFilters[name] ?? "";
 
-    if (nativeDateErrors[name] || !isValidDate(value)) {
-      return "Please enter a valid submission date.";
+    if (nativeDateErrors[name] || !isValidDate(value, restrictDateRange)) {
+      return restrictDateRange ? "Please enter a valid submission date." : "Please enter a valid date.";
     }
 
     if (name === "dateFrom" && invalidDateRange) {

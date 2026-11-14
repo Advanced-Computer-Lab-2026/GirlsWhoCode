@@ -1,4 +1,5 @@
 import { ExtraHoursFinancialRecord } from "../models/ExtraHoursFinancialRecord.js";
+import { readFinancialReversalEligibility } from "./extraHoursFinancialReversalService.js";
 import { Student } from "../models/Student.js";
 
 function financialError(status, code, message) {
@@ -146,6 +147,67 @@ export async function listMyExtraHoursFinancialHistory({
   };
 }
 
+async function buildStaffFinancialRecordFilter({ search, fromDate, toDate, settlementOption, status }) {
+  const normalizedSearch = search.trim();
+  const filter = {};
+
+  if (normalizedSearch) {
+    const contains = {
+      $regex: normalizedSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      $options: "i",
+    };
+    const matchingStudents = await Student.find({ studentNumber: contains }).select("_id").lean();
+
+    filter.$or = [
+      { transactionReference: contains },
+      { deferredChargeReference: contains },
+    ];
+    if (matchingStudents.length) {
+      filter.$or.push({ studentId: { $in: matchingStudents.map((student) => student._id) } });
+    }
+    if (/^[a-f\d]{24}$/i.test(normalizedSearch)) {
+      filter.$or.push({ extraHoursRequestId: normalizedSearch });
+    }
+  }
+
+  if (settlementOption) {
+    filter.settlementOption =
+      settlementOption;
+  }
+
+  if (status) {
+    filter.status = status;
+  }
+
+  for (const [value, code, label] of [
+    [fromDate, "INVALID_FROM_DATE", "From date"],
+    [toDate, "INVALID_TO_DATE", "To date"],
+  ]) {
+    if (!value) continue;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== value) {
+      throw financialError(400, code, `${label} must be a valid date.`);
+    }
+  }
+
+  if (fromDate && toDate && fromDate > toDate) {
+    throw financialError(400, "INVALID_DATE_RANGE", "From date cannot be after to date.");
+  }
+
+  if (fromDate || toDate) {
+    const cairoDay = {
+      $dateToString: { date: "$occurredAt", format: "%Y-%m-%d", timezone: "Africa/Cairo" },
+    };
+    filter.$expr = { $and: [
+      ...(fromDate ? [{ $gte: [cairoDay, fromDate] }] : []),
+      ...(toDate ? [{ $lte: [cairoDay, toDate] }] : []),
+    ] };
+  }
+
+  return filter;
+}
+
 /*
  * Requirement 98:
  * Coordinator/Admin views all extra-hours financial records.
@@ -178,139 +240,7 @@ export async function listAllExtraHoursFinancialRecords({
     );
   }
 
-  const normalizedSearch =
-    search.trim();
-
-  const filter = {};
-
-  if (normalizedSearch) {
-    const matchingStudents =
-      await Student.find({
-        studentNumber: {
-          $regex:
-            normalizedSearch,
-          $options: "i",
-        },
-      })
-        .select("_id")
-        .lean();
-
-    const matchingStudentIds =
-      matchingStudents.map(
-        (student) =>
-          student._id,
-      );
-
-    filter.$or = [
-      {
-        transactionReference: {
-          $regex:
-            normalizedSearch,
-          $options: "i",
-        },
-      },
-      {
-        deferredChargeReference: {
-          $regex:
-            normalizedSearch,
-          $options: "i",
-        },
-      },
-    ];
-
-    if (
-      matchingStudentIds.length >
-      0
-    ) {
-      filter.$or.push({
-        studentId: {
-          $in:
-            matchingStudentIds,
-        },
-      });
-    }
-
-    if (
-      /^[a-f\d]{24}$/i.test(
-        normalizedSearch,
-      )
-    ) {
-      filter.$or.push({
-        extraHoursRequestId:
-          normalizedSearch,
-      });
-    }
-  }
-
-  if (settlementOption) {
-    filter.settlementOption =
-      settlementOption;
-  }
-
-  if (status) {
-    filter.status = status;
-  }
-
-  if (fromDate || toDate) {
-    filter.occurredAt = {};
-
-    if (fromDate) {
-      const start =
-        new Date(
-          `${fromDate}T00:00:00.000Z`,
-        );
-
-      if (
-        Number.isNaN(
-          start.getTime(),
-        )
-      ) {
-        throw financialError(
-          400,
-          "INVALID_FROM_DATE",
-          "Invalid fromDate value.",
-        );
-      }
-
-      filter.occurredAt.$gte =
-        start;
-    }
-
-    if (toDate) {
-      const end =
-        new Date(
-          `${toDate}T23:59:59.999Z`,
-        );
-
-      if (
-        Number.isNaN(
-          end.getTime(),
-        )
-      ) {
-        throw financialError(
-          400,
-          "INVALID_TO_DATE",
-          "Invalid toDate value.",
-        );
-      }
-
-      filter.occurredAt.$lte =
-        end;
-    }
-  }
-
-  if (
-    filter.occurredAt?.$gte &&
-    filter.occurredAt?.$lte &&
-    filter.occurredAt.$gte >
-      filter.occurredAt.$lte
-  ) {
-    throw financialError(
-      400,
-      "INVALID_DATE_RANGE",
-      "fromDate cannot be after toDate.",
-    );
-  }
+  const filter = await buildStaffFinancialRecordFilter({ search, fromDate, toDate, settlementOption, status });
 
   const skip =
     (page - 1) * pageSize;
@@ -515,6 +445,7 @@ export async function getExtraHoursFinancialRecordDetails({
           "installmentDueDate",
           "balanceAfter",
           "reversesRecordId",
+          "reversalReason",
           "occurredAt",
         ].join(" "),
       )
@@ -554,6 +485,8 @@ export async function getExtraHoursFinancialRecordDetails({
         "_id recordType occurredAt",
       )
       .lean();
+
+  const eligibility = await readFinancialReversalEligibility(record, reversalRecord);
 
   return {
     id:
@@ -634,6 +567,9 @@ export async function getExtraHoursFinancialRecordDetails({
           )
         : null,
 
+    reversalReason: record.reversalReason ?? null,
+    ...eligibility,
+
     occurredAt:
       record.occurredAt,
 
@@ -689,143 +625,7 @@ export async function exportExtraHoursFinancialRecords({
     );
   }
 
-  const normalizedSearch =
-    search.trim();
-
-  const filter = {};
-
-  /*
-   * Reuse the same search behavior as Req 99:
-   * - student number
-   * - transaction reference
-   * - deferred-charge reference
-   * - request ID
-   */
-  if (normalizedSearch) {
-    const matchingStudents =
-      await Student.find({
-        studentNumber: {
-          $regex: normalizedSearch,
-          $options: "i",
-        },
-      })
-        .select("_id")
-        .lean();
-
-    const matchingStudentIds =
-      matchingStudents.map(
-        (student) => student._id,
-      );
-
-    filter.$or = [
-      {
-        transactionReference: {
-          $regex: normalizedSearch,
-          $options: "i",
-        },
-      },
-      {
-        deferredChargeReference: {
-          $regex: normalizedSearch,
-          $options: "i",
-        },
-      },
-    ];
-
-    if (
-      matchingStudentIds.length > 0
-    ) {
-      filter.$or.push({
-        studentId: {
-          $in: matchingStudentIds,
-        },
-      });
-    }
-
-    if (
-      /^[a-f\d]{24}$/i.test(
-        normalizedSearch,
-      )
-    ) {
-      filter.$or.push({
-        extraHoursRequestId:
-          normalizedSearch,
-      });
-    }
-  }
-
-  /*
-   * Reuse the same filters as Req 100.
-   */
-  if (settlementOption) {
-    filter.settlementOption =
-      settlementOption;
-  }
-
-  if (status) {
-    filter.status = status;
-  }
-
-  if (fromDate || toDate) {
-    filter.occurredAt = {};
-
-    if (fromDate) {
-      const start =
-        new Date(
-          `${fromDate}T00:00:00.000Z`,
-        );
-
-      if (
-        Number.isNaN(
-          start.getTime(),
-        )
-      ) {
-        throw financialError(
-          400,
-          "INVALID_FROM_DATE",
-          "Invalid fromDate value.",
-        );
-      }
-
-      filter.occurredAt.$gte =
-        start;
-    }
-
-    if (toDate) {
-      const end =
-        new Date(
-          `${toDate}T23:59:59.999Z`,
-        );
-
-      if (
-        Number.isNaN(
-          end.getTime(),
-        )
-      ) {
-        throw financialError(
-          400,
-          "INVALID_TO_DATE",
-          "Invalid toDate value.",
-        );
-      }
-
-      filter.occurredAt.$lte =
-        end;
-    }
-  }
-
-  if (
-    filter.occurredAt?.$gte &&
-    filter.occurredAt?.$lte &&
-    filter.occurredAt.$gte >
-      filter.occurredAt.$lte
-  ) {
-    throw financialError(
-      400,
-      "INVALID_DATE_RANGE",
-      "fromDate cannot be after toDate.",
-    );
-  }
+  const filter = await buildStaffFinancialRecordFilter({ search, fromDate, toDate, settlementOption, status });
 
   /*
    * Unlike Req 98, export has NO pagination.

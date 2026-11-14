@@ -1,4 +1,5 @@
 import http from './http.js';
+import { notifyStudentWorkflowUpdated } from './studentWorkflowUpdates.js';
 
 async function request(method, path, body, signal) {
   try { return (await http.request({ method, url: path, ...(body ? { data: body } : {}), signal })).data; }
@@ -24,11 +25,17 @@ export const previewOfferingDuplication = ({ sourceTermId, targetTermId, offerin
 export const validateDraftSchedule = (studentId, termId, { signal } = {}) => request('GET',
   `/students/${encodeURIComponent(studentId)}/advising-draft-validation?${new URLSearchParams({ termId })}`, null, signal);
 
-export const markAdvisingDraftReady = (studentId, termId, { signal } = {}) => request('PATCH',
+async function updateAdvisingWorkflow(path, body, signal) {
+  const result = await request('PATCH', path, body, signal);
+  notifyStudentWorkflowUpdated();
+  return result;
+}
+
+export const markAdvisingDraftReady = (studentId, termId, { signal } = {}) => updateAdvisingWorkflow(
   `/students/${encodeURIComponent(studentId)}/advising-drafts/ready-for-review`, { termId }, signal);
 
-export const processAdvisingSchedule = (studentId, termId, { signal } = {}) => request('PATCH',
+export const processAdvisingSchedule = (studentId, termId, { signal } = {}) => updateAdvisingWorkflow(
   `/students/${encodeURIComponent(studentId)}/advising-schedules/process`, { termId }, signal);
 
-export const reopenAdvisingSchedule = (studentId, termId, reason, { signal } = {}) => request('PATCH',
+export const reopenAdvisingSchedule = (studentId, termId, reason, { signal } = {}) => updateAdvisingWorkflow(
   `/students/${encodeURIComponent(studentId)}/advising-schedules/reopen`, { termId, reason }, signal);

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,10 +12,17 @@ const termId = '507f1f77bcf86cd799439012';
 function query(result) { return { select() { return { lean: async () => result }; } }; }
 function setup({ student = { _id:id, studentType:'ADVISING' }, term = { _id:termId }, existing = null, create } = {}) {
   const calls=[];
+  const session = { withTransaction: (work) => work(), async endSession() {} };
+  mock.method(mongoose, 'startSession', async () => session);
+  mock.method(Student, 'updateOne', async (_student, update, options) => {
+    assert.equal(options.session, session);
+    calls.workflow = update.$set;
+    return { matchedCount: 1 };
+  });
   mock.method(Student,'findById', () => query(student));
   mock.method(AcademicTerm,'findById', () => query(term));
   mock.method(Schedule,'findOne', () => query(existing));
-  mock.method(Schedule,'create', async data => { calls.push(data); if (create) return create(data); return { _id: id, ...data, version:1 }; });
+  mock.method(Schedule,'create', async ([data], options) => { assert.equal(options.session, session); calls.push(data); if (create) return create(data); return { _id: id, ...data, version:1 }; });
   return calls;
 }
 async function isolated(name, options, check) {
@@ -30,6 +38,9 @@ await isolated('Empty advising draft persists as DRAFT with no courses', {}, asy
   assert.equal(calls[0].state,'DRAFT');
   assert.deepEqual(calls[0].courseAssignments,[]);
   assert.equal(result.state,'DRAFT');
+  assert.equal(calls.workflow.workflowStatus, 'draft');
+  assert.equal(calls.workflow.blockingStep, 'ADVISOR_REVIEW_REQUIRED');
+  assert.ok(calls.workflow.workflowLastUpdatedAt instanceof Date);
   assert.deepEqual(result.courses,[]);
 });
 await isolated('Existing schedule is not overwritten or duplicated', {existing:{_id:id}}, async calls => {

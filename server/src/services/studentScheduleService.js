@@ -701,6 +701,7 @@ export async function assignStandardSchedule({
 
         student.workflowStatus =
           "schedule_assigned";
+        student.blockingStep = null;
 
         student.workflowLastUpdatedAt =
           new Date();

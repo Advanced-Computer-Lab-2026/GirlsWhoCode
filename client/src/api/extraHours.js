@@ -104,7 +104,7 @@ export async function getAllExtraHoursFinancialRecords({
   toDate = "",
   settlementOption = "",
   status = "",
-} = {}) {
+} = {}, { signal } = {}) {
   const params = new URLSearchParams({
     page: String(page),
     pageSize: String(pageSize),
@@ -137,6 +137,7 @@ export async function getAllExtraHoursFinancialRecords({
     `/api/extra-hours-financial-records?${params.toString()}`,
     {
       method: "GET",
+      signal,
       credentials: "include",
       headers: {
         Accept: "application/json",
@@ -156,11 +157,13 @@ export async function getAllExtraHoursFinancialRecords({
 
   return payload.data;
 }
-export async function getExtraHoursFinancialRecordDetails(recordId) {
+export async function getExtraHoursFinancialRecordDetails(recordId, { signal } = {}) {
   const response = await fetch(
     `/api/extra-hours-financial-records/${encodeURIComponent(recordId)}`,
     {
       method: "GET",
+      cache: "no-store",
+      signal,
       credentials: "include",
       headers: {
         Accept: "application/json",

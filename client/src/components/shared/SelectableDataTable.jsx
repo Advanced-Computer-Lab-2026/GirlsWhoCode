@@ -30,13 +30,22 @@ export default function SelectableDataTable({
       {caption && <caption className="sr-only">{caption}</caption>}
       <TableHeader>
         <TableRow>
-          {columns.map((column) => (
-            <TableHead key={column.key} scope="col">{column.label}</TableHead>
+          {columns.map((column, columnIndex) => (
+            <TableHead
+              key={column.key}
+              scope="col"
+              className={[
+                columnIndex === 0 ? 'rounded-tl-xl' : '',
+                columnIndex === columns.length - 1 ? 'rounded-tr-xl' : '',
+              ].filter(Boolean).join(' ')}
+            >
+              {column.label}
+            </TableHead>
           ))}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((row) => {
+        {rows.map((row, rowIndex) => {
           const id = getRowId(row);
           const selected = id === selectedId;
           return (
@@ -50,7 +59,11 @@ export default function SelectableDataTable({
               {columns.map((column, columnIndex) => (
                 <TableCell
                   key={column.key}
-                  className={column.cellClassName || (columnIndex === 0 ? primaryCellClassName : '')}
+                  className={[
+                    column.cellClassName || (columnIndex === 0 ? primaryCellClassName : ''),
+                    rowIndex === rows.length - 1 && columnIndex === 0 ? 'rounded-bl-xl' : '',
+                    rowIndex === rows.length - 1 && columnIndex === columns.length - 1 ? 'rounded-br-xl' : '',
+                  ].filter(Boolean).join(' ')}
                 >
                   {columnIndex === 0 ? (
                     <button

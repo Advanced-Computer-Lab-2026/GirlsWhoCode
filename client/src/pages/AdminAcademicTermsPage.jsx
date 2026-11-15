@@ -1,4 +1,7 @@
 import { ArrowLeft, Plus } from 'lucide-react';
+import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import { AcademicTermSummary } from '../components/AcademicTerms/AcademicTermSummary.jsx';
+import '../components/AcademicTerms/academicTerms.css';
 import {
   useCallback,
   useEffect,
@@ -116,6 +119,11 @@ export function AdminAcademicTermsPage() {
         await getAcademicTerms();
 
       setTerms(result);
+      // Keep the selected term when it still exists; otherwise select the
+      // first term in the API list, without inventing an "active" term.
+      setSelectedTerm((current) =>
+        result.find((term) => term._id === current?._id) ?? result[0] ?? null,
+      );
     } catch (error) {
       setError(error.message);
     } finally {
@@ -133,7 +141,6 @@ export function AdminAcademicTermsPage() {
 
   function handleAddTerm() {
     setFeedback('');
-    setSelectedTerm(null);
     setError('');
     setMode('create');
   }
@@ -147,6 +154,7 @@ export function AdminAcademicTermsPage() {
       );
 
     await loadTerms();
+    setSelectedTerm(createdTerm);
 
     setMode('list');
 
@@ -202,7 +210,6 @@ export function AdminAcademicTermsPage() {
   }
 
   function handleBackToTerms() {
-    setSelectedTerm(null);
     setError('');
     setMode('list');
   }
@@ -210,39 +217,34 @@ export function AdminAcademicTermsPage() {
   return (
     <main className="bg-background p-4 text-foreground sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Academic Terms
-        </h1>
-
-        <p className="mt-2 text-sm text-muted-foreground">Manage registration, teaching dates and student deadlines.</p>
+        <AdvisorPageHeader
+          eyebrow="ADMINISTRATOR PORTAL"
+          title="Academic Terms"
+          description="Create, review, and update academic terms and deadlines."
+        />
 
         {feedback && <p role="status" className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-sm">{feedback}</p>}
 
         <section className="mt-6">
           {mode === 'list' && (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="admin-terms-toolbar">
                 <div>
-                  <h2 className="text-xl font-semibold tracking-tight">
-                    Available terms
-                  </h2>
-
-                  <p className="mt-2 text-muted-foreground">
-                    View, create, and
-                    update academic terms.
-                  </p>
+                  <h2>Academic terms overview</h2>
+                  <p>Select a term to review its dates and deadlines.</p>
                 </div>
-
-                <Button
-                  type="button"
-                  onClick={
-                    handleAddTerm
-                  }
-                >
+                <Button type="button" onClick={handleAddTerm}>
                   <Plus aria-hidden="true" className="size-4" />
                   Add Academic Term
                 </Button>
               </div>
+
+              <AcademicTermSummary
+                term={selectedTerm}
+                loading={loading}
+                onEdit={() => selectedTerm && handleSelectTerm(selectedTerm)}
+                disabled={detailsLoading}
+              />
 
               <section className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-6">
                 <AcademicTermList

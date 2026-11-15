@@ -1,4 +1,4 @@
-
+import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import {
@@ -14,11 +14,12 @@ const loadDetails = (id, signal) =>
   getAdvisingStudent(id, { signal });
 
 export function StaffAdvisingStudentDetailsPage() {
+  const workflowRevision = useStudentWorkflowRevision();
   const { studentId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const detail = useDirectoryResource(loadDetails, studentId);
+  const detail = useDirectoryResource(loadDetails, studentId ?? null, workflowRevision);
 
   const role = location.pathname.startsWith("/admin/") ? "admin" : "coordinator";
 

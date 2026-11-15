@@ -27,7 +27,7 @@ export default function AppLayout() {
         <TopBar user={user} />
 
         <main className="min-w-0 flex-1 overflow-x-hidden">
-          <div className="w-full p-4 sm:px-6 sm:py-8 print:p-0">
+          <div className="guc-shell-page w-full p-4 sm:px-6 sm:py-8 print:p-0">
             <Outlet />
           </div>
         </main>

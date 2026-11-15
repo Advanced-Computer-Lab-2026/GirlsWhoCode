@@ -15,7 +15,12 @@ export function buildStudentDirectoryPipeline(
         accountStatus,
         page = 1,
         pageSize = 20,
+        sort = 'student-number',
     } = options;
+
+    if (!['student-number', 'name-asc', 'name-desc'].includes(sort)) {
+        throw new TypeError('Invalid student directory sort.');
+    }
 
     const match = {};
 
@@ -121,15 +126,17 @@ export function buildStudentDirectoryPipeline(
         });
     }
 
+    const sortStages = sort === 'student-number'
+        ? [{ $sort: { studentNumber: 1, _id: 1 } }]
+        : [
+            { $addFields: { _sortName: { $toLower: { $ifNull: ['$studentUser.fullName', ''] } } } },
+            { $sort: { _sortName: sort === 'name-asc' ? 1 : -1, studentNumber: 1, _id: 1 } },
+        ];
+
     pipeline.push({
         $facet: {
             data: [
-                {
-                    $sort: {
-                        studentNumber: 1,
-                        _id: 1,
-                    },
-                },
+                ...sortStages,
 
                 {
                     $skip: (page - 1) * pageSize,

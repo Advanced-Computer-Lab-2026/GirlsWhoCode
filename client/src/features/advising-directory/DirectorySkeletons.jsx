@@ -36,23 +36,28 @@ function CellContent({ index, row }) {
   }
 }
 
-export function DirectoryResultsSkeleton({ rows = 6 }) {
+export function DirectoryResultsSkeleton({
+  rows = 6,
+  columns = headerLabels,
+  loadingLabel = 'Loading advising students',
+  showPagination = true,
+}) {
   return (
-    <section className="guc-directory-results acl-directory-sheet acl-directory-skeleton" role="status" aria-label="Loading advising students" aria-busy="true">
-      <span className="sr-only">Loading student directory</span>
+    <section className="guc-directory-results acl-directory-sheet acl-directory-skeleton" role="status" aria-label={loadingLabel} aria-busy="true">
+      <span className="sr-only">{loadingLabel}</span>
       <div className="acl-directory-table-scroll" aria-hidden="true">
         <table className="guc-student-table acl-skeleton-table">
-          <thead><tr>{headerLabels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{Array.from({ length: rows }, (_, row) => (
-            <tr key={row}>{headerLabels.map((label, index) => (
-              <td key={label}><CellContent index={index} row={row} /></td>
+            <tr key={row}>{columns.map((label, index) => (
+              <td key={label}>{columns === headerLabels ? <CellContent index={index} row={row} /> : <Line width="70%" />}</td>
             ))}</tr>
           ))}</tbody>
         </table>
       </div>
-      <div className="acl-skeleton-pagination" aria-hidden="true">
+      {showPagination && <div className="acl-skeleton-pagination" aria-hidden="true">
         <Line width="128px" /><div className="acl-skeleton-page-buttons"><Line width="36px" className="acl-skeleton-button" /><Line width="36px" className="acl-skeleton-button" /><Line width="36px" className="acl-skeleton-button" /></div>
-      </div>
+      </div>}
     </section>
   );
 }

@@ -49,12 +49,15 @@ import studentSchedulesRouter from './routes/studentSchedules.js';
 import { calendarIntegrationRouter } from './routes/calendarIntegrationRoutes.js';
 import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
+import { startAdvisingDeadlineReminders } from './services/advisingDeadlineReminderService.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
 import coursesRouter from './routes/courses.js';
+import courseFilterOptionsRouter from './routes/courseFilterOptions.js';
 import studentsRouter from './routes/students.js';
 import swapRequestsRouter from './routes/swapRequests.js';
+import { startSwapRequestExpiry } from './services/swapWorkflowService.js';
 import slotChangeRequestsRouter from './routes/slotChangeRequests.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
@@ -131,6 +134,16 @@ app.use('/api/notifications', notificationsRouter);
 app.use('/api/profile', profileRoutes);
 app.use('/api/academic-terms', academicTermsRouter);
 app.use('/api/courses', coursesRouter);
+
+app.use('/api/profile', profileRoutes);
+app.use('/api/academic-terms', academicTermsRouter);
+app.use('/api/courses', coursesRouter);
+
+// Dynamically load course codes and names for filters
+app.use(
+  '/api/course-filter-options',
+  courseFilterOptionsRouter
+);
 
 // CRUD uses shared session authentication, Administrator authorization and CSRF.
 // Its exact CRUD paths do not match the separate /:offeringId/publication route.
@@ -222,10 +235,15 @@ export async function startServer({ paymentProvider } = {}) {
     await Notification.init();
     await Notification.createIndexes();
 
-    app.listen(port, req92Config || req91Config ? '127.0.0.1' : process.env.HOST, () => {
-      console.log(
-        `API running at http://localhost:${port}`,
-      );
+   const server = app.listen(port, req92Config || req91Config ? '127.0.0.1' : process.env.HOST, () => {
+      console.log(`API running at http://localhost:${port}`);
+
+      if (!req91Config && !req92Config) {
+        const stopReminders = startAdvisingDeadlineReminders();
+        server.once('close', stopReminders);
+        const stopSwapExpiry = startSwapRequestExpiry();
+        server.once('close', stopSwapExpiry);
+      }
     });
   } catch (error) {
     console.error(

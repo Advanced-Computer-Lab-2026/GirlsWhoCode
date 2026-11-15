@@ -1,25 +1,86 @@
-import { useEffect, useState } from 'react';
+
+import { useEffect, useState } from "react";
 
 import {
   getAdvisingDirectoryOptions,
-} from '../../api/advisingStudents.js';
+} from "../../api/advisingStudents.js";
 
 import {
   getStaffSlotChangeRequests,
-} from '../../api/staffSlotChangeRequests.js';
+} from "../../api/staffSlotChangeRequests.js";
+
+import {
+  getCourseFilterOptions,
+} from "../../api/courseFilterOptions.js";
 
 const emptyFilters = {
-  status: '',
-  advisorId: '',
-  courseCode: '',
-  dateFrom: '',
-  dateTo: '',
+  status: "",
+  advisorId: "",
+  courseCode: "",
+  dateFrom: "",
+  dateTo: "",
 };
 
-export function useStaffSlotChangeRequests(role, searchInput = '') {
+function normalizeCourseOptions(courses = []) {
+  if (!Array.isArray(courses)) return [];
+
+  const normalized = courses
+    .map((course) => {
+      if (typeof course === "string") {
+        return {
+          value: course,
+          label: course,
+        };
+      }
+
+      if (!course || typeof course !== "object") {
+        return null;
+      }
+
+      const value =
+        course.value ??
+        course.code ??
+        course.courseCode;
+
+      if (!value) return null;
+
+      return {
+        value: String(value),
+        label: String(
+          course.label ??
+          course.code ??
+          course.courseCode ??
+          course.name ??
+          value
+        ),
+      };
+    })
+    .filter(Boolean);
+
+  return Array.from(
+    new Map(
+      normalized.map((course) => [
+        course.value,
+        course,
+      ])
+    ).values()
+  ).sort((a, b) =>
+    a.label.localeCompare(b.label, undefined, {
+      numeric: true,
+    })
+  );
+}
+
+export function useStaffSlotChangeRequests(
+  role,
+  searchInput = ""
+) {
+  const isCoordinator =
+    String(role).toLowerCase() === "coordinator";
+
   const [query, setQuery] = useState({
     page: 1,
-    search: '',
+    search: "",
     ...emptyFilters,
   });
 
@@ -33,67 +94,85 @@ export function useStaffSlotChangeRequests(role, searchInput = '') {
     dateTo,
   } = query;
 
-  const filterError = dateFrom && dateTo && dateFrom > dateTo
-    ? 'From date must not be after To date.'
-    : '';
+  const filterError =
+    dateFrom && dateTo && dateFrom > dateTo
+      ? "From date must not be after To date."
+      : "";
 
   const [reloadKey, setReloadKey] = useState(0);
 
   const [options, setOptions] = useState({
     advisors: [],
+    courses: [],
     loading: true,
-    error: '',
+    error: "",
   });
 
   const [resource, setResource] = useState({
-    status: 'loading',
+    status: "loading",
     data: [],
     meta: null,
-    error: '',
+    error: "",
   });
 
-  // Reuse the existing advisor-directory options endpoint.
-  useEffect(() => {
-    const controller = new AbortController();
+  // Load available filter choices.
+ 
+useEffect(() => {
+  const controller = new AbortController();
 
-    async function loadOptions() {
+  async function loadOptions() {
+    setOptions({
+      advisors: [],
+      courses: [],
+      loading: true,
+      error: "",
+    });
+
+    try {
+      const [advisorResult, courseResult] =
+        await Promise.all([
+          role === "coordinator"
+            ? getAdvisingDirectoryOptions({
+                signal: controller.signal,
+              })
+            : Promise.resolve(null),
+
+          getCourseFilterOptions({
+            signal: controller.signal,
+          }),
+        ]);
+
+      if (controller.signal.aborted) return;
+
+      setOptions({
+        advisors:
+          advisorResult?.data?.advisors ?? [],
+        courses:
+          courseResult?.data ?? [],
+        loading: false,
+        error: "",
+      });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+
       setOptions({
         advisors: [],
-        loading: true,
-        error: '',
+        courses: [],
+        loading: false,
+        error:
+          error.response?.data?.error?.message ??
+          "Unable to load filter choices.",
       });
-
-      try {
-        const result = await getAdvisingDirectoryOptions({
-          signal: controller.signal,
-        });
-
-        if (controller.signal.aborted) return;
-
-        setOptions({
-          advisors: result.data.advisors,
-          loading: false,
-          error: '',
-        });
-      } catch (error) {
-        if (controller.signal.aborted) return;
-
-        setOptions({
-          advisors: [],
-          loading: false,
-          error:
-            error.response?.data?.error?.message ??
-            'Unable to load advisor choices.',
-        });
-      }
     }
+  }
 
-    loadOptions();
+  loadOptions();
 
-    return () => controller.abort();
-  }, [role, reloadKey]);
+  return () => controller.abort();
+}, [role, reloadKey]);
 
-  // Keep live search and preserve any selected filters.
+
+  // Live search.
   useEffect(() => {
     const nextSearch = searchInput.trim();
 
@@ -110,38 +189,44 @@ export function useStaffSlotChangeRequests(role, searchInput = '') {
     return () => clearTimeout(timer);
   }, [searchInput, search]);
 
+  // Load requests.
   useEffect(() => {
-    // Do not send an invalid date range to the server.
     if (filterError) return;
 
     const controller = new AbortController();
 
     async function loadRequests() {
       setResource({
-        status: 'loading',
+        status: "loading",
         data: [],
         meta: null,
-        error: '',
+        error: "",
       });
 
       try {
-        const result = await getStaffSlotChangeRequests(
-          {
-            page,
-            pageSize: 20,
-            search,
-            status: requestStatus,
-            advisorId,
-            courseCode,
-            dateFrom,
-            dateTo,
-          },
-          controller.signal,
-        );
+        const result =
+          await getStaffSlotChangeRequests(
+            {
+              page,
+              pageSize: 20,
+              search,
+              status: requestStatus,
+              advisorId: isCoordinator
+                ? advisorId
+                : "",
+              courseCode,
+              dateFrom,
+              dateTo,
+            },
+            controller.signal
+          );
 
         if (controller.signal.aborted) return;
 
-        const lastPage = Math.max(result.meta.totalPages, 1);
+        const lastPage = Math.max(
+          result.meta?.totalPages ?? 1,
+          1
+        );
 
         if (page > lastPage) {
           setQuery((current) => ({
@@ -152,21 +237,21 @@ export function useStaffSlotChangeRequests(role, searchInput = '') {
         }
 
         setResource({
-          status: 'success',
-          data: result.data,
-          meta: result.meta,
-          error: '',
+          status: "success",
+          data: result.data ?? [],
+          meta: result.meta ?? null,
+          error: "",
         });
       } catch (error) {
         if (controller.signal.aborted) return;
 
         setResource({
-          status: 'error',
+          status: "error",
           data: [],
           meta: null,
           error:
             error.response?.data?.error?.message ??
-            'Unable to load slot-change requests. Please try again.',
+            "Unable to load slot-change requests. Please try again.",
         });
       }
     }
@@ -185,14 +270,35 @@ export function useStaffSlotChangeRequests(role, searchInput = '') {
     filterError,
     reloadKey,
     role,
+    isCoordinator,
   ]);
 
   function setFilter(name, value) {
     if (!Object.hasOwn(emptyFilters, name)) return;
 
+    if (name === "advisorId" && !isCoordinator) {
+      return;
+    }
+
     setQuery((current) => ({
       ...current,
       [name]: value,
+      page: 1,
+    }));
+  }
+
+  // Apply all filters in one state update.
+  function applyFilters(nextFilters = {}) {
+    setQuery((current) => ({
+      ...current,
+      ...emptyFilters,
+      status: nextFilters.status ?? "",
+      advisorId: isCoordinator
+        ? nextFilters.advisorId ?? ""
+        : "",
+      courseCode: nextFilters.courseCode ?? "",
+      dateFrom: nextFilters.dateFrom ?? "",
+      dateTo: nextFilters.dateTo ?? "",
       page: 1,
     }));
   }
@@ -208,9 +314,10 @@ export function useStaffSlotChangeRequests(role, searchInput = '') {
   function setPage(value) {
     setQuery((current) => ({
       ...current,
-      page: typeof value === 'function'
-        ? value(current.page)
-        : value,
+      page:
+        typeof value === "function"
+          ? value(current.page)
+          : value,
     }));
   }
 
@@ -224,7 +331,7 @@ export function useStaffSlotChangeRequests(role, searchInput = '') {
     search,
     filters: {
       status: requestStatus,
-      advisorId,
+      advisorId: isCoordinator ? advisorId : "",
       courseCode,
       dateFrom,
       dateTo,
@@ -232,6 +339,7 @@ export function useStaffSlotChangeRequests(role, searchInput = '') {
     filterError,
     options,
     setFilter,
+    applyFilters,
     clearFilters,
     setPage,
     refresh,

@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
-    ArrowLeft,
     BookOpen,
     Calendar,
     CheckCircle2,
@@ -9,7 +8,6 @@ import {
     GraduationCap,
     ListFilter,
     Mail,
-    School,
 } from 'lucide-react';
 
 import {
@@ -18,10 +16,12 @@ import {
 } from '../api/advisingStudents.js';
 
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
+import { StudentBreadcrumbs } from '../features/advising-directory/StudentBreadcrumbs.jsx';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
+import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Badge } from '@/components/ui/badge';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { AcademicRecordsError, AcademicRecordsLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
 import { groupRemainingCourses } from '../features/advising-directory/courseGrouping.js';
 
 import {
@@ -59,6 +59,13 @@ const Transcript = lazy(() =>
     }))
 );
 
+const courseSections = {
+    registration: RegisteredCoursesSection,
+    completed: CompletedCoursesSection,
+    audit: RemainingRequirementsSection,
+    electives: ElectiveChoicesSection,
+};
+
 const loadHistory = (key, signal) => {
     const { studentId } = JSON.parse(key);
 
@@ -77,7 +84,7 @@ const loadTranscript = (key, signal) => {
 
 export function AcademicRecordsPage() {
     const { studentId = 'me' } = useParams();
-    const navigate = useNavigate();
+    const { pathname } = useLocation();
 
     const [params, setParams] = useSearchParams();
     const [retry, setRetry] = useState(0);
@@ -148,42 +155,37 @@ export function AcademicRecordsPage() {
     const electivesCount = remainingGroups.electives.length;
     const yearsCount = student?.availableYears?.length ?? 0;
 
-    const showCoordinatorBackLink =
-        window.location.pathname.startsWith(
-            '/coordinator'
-        );
+    const views = [
+        { id: 'registration', label: 'Current Registration', icon: Calendar, count: registeredCount, countTone: 'primary' },
+        { id: 'completed', label: 'Completed Courses', icon: CheckCircle2, count: completedCount, countTone: 'success' },
+        { id: 'audit', label: 'Remaining Core Courses', icon: BookOpen, count: nonElectivesCount },
+        { id: 'electives', label: 'Elective Choices', icon: ListFilter, count: electivesCount },
+        { id: 'transcript', label: 'Official Transcript', icon: FileText, count: yearsCount ? `${yearsCount} yrs` : null },
+    ];
+    const CourseSection = Object.hasOwn(courseSections, activeTab)
+        ? courseSections[activeTab]
+        : null;
 
-    const showAdvisorBackLink =
-        !showCoordinatorBackLink &&
-        studentId !== 'me';
+    const staffPortal = pathname.startsWith('/coordinator/')
+        ? 'coordinator'
+        : pathname.startsWith('/advisor/') ? 'advisor' : null;
+    const backPath = staffPortal && studentId !== 'me'
+        ? `/${staffPortal}/students/${encodeURIComponent(studentId)}`
+        : null;
+    const scheduleReviewPath = backPath && student?.selectedTermId
+        ? `${backPath}/scheduling-review?termId=${encodeURIComponent(student.selectedTermId)}`
+        : null;
 
     return (
-        <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
-            {(showCoordinatorBackLink ||
-                showAdvisorBackLink) && (
-                <div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                            navigate(
-                                showCoordinatorBackLink
-                                    ? `/coordinator/students?studentId=${encodeURIComponent(
-                                          studentId
-                                      )}`
-                                    : `/advisor/students/${encodeURIComponent(
-                                          studentId
-                                      )}`
-                            )
-                        }
-                        className="h-8 gap-1.5 text-xs font-medium"
-                    >
-                        <ArrowLeft className="size-3.5" />
-                        Back to student details
-                    </Button>
-                </div>
+        <div className="academic-records-page mx-auto max-w-7xl space-y-3 px-4 pb-4 text-foreground sm:px-8">
+            {backPath && (
+                <StudentBreadcrumbs
+                    directoryPath={`/${staffPortal}/students`}
+                    studentName={student?.fullName}
+                    studentPath={backPath}
+                />
             )}
+            <AdvisorPageHeader eyebrow="" title="Academic Records" description="" />
 
             {accessDenied ? (
                 <div
@@ -205,320 +207,103 @@ export function AcademicRecordsPage() {
                 </div>
             ) : (
                 <>
-                    {student && (
-                        <Card className="space-y-5 p-6">
-                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="flex items-center gap-4">
-                                    <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary font-bold text-lg shadow-xs">
-                                        {student.fullName
-                                            ? student.fullName
-                                                  .split(' ')
-                                                  .filter(Boolean)
-                                                  .slice(0, 2)
-                                                  .map((part) => part[0])
-                                                  .join('')
-                                                  .toUpperCase()
-                                            : <GraduationCap className="size-6" />}
-                                    </div>
-                                    <div className="space-y-1">
-                                        <div className="flex flex-wrap items-center gap-2.5">
-                                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                                                {displayValue(student.fullName)}
-                                            </h1>
-                                            <Badge variant="outline" className="font-mono text-xs font-semibold">
-                                                {displayValue(student.studentNumber)}
-                                            </Badge>
-                                            {student.enrollmentStatus && (
-                                                <Badge
-                                                    variant="outline"
-                                                    className={
-                                                        String(student.enrollmentStatus).toLowerCase() === 'active'
-                                                            ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold'
-                                                            : 'border-rose-500/30 bg-rose-500/15 text-rose-700 dark:text-rose-400 font-semibold'
-                                                    }
-                                                >
-                                                    {displayStatus(student.enrollmentStatus)}
-                                                </Badge>
-                                            )}
-                                        </div>
-                                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground font-mono">
-                                            <Mail className="size-3.5 text-muted-foreground/80 shrink-0" />
-                                            <span>{displayValue(student.gucEmail)}</span>
-                                        </div>
-                                    </div>
-                                </div>
+                    {student && <AcademicRecordSummary student={student} />}
 
-                                <div className="flex flex-wrap items-center gap-3 sm:self-center">
-                                    <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm">
-                                        <School className="size-4 text-muted-foreground shrink-0" />
-                                        <div>
-                                            <span className="block text-[10px] uppercase font-semibold text-muted-foreground leading-none">Faculty</span>
-                                            <span className="font-semibold text-foreground">{displayValue(student.faculty)}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3.5 py-2 text-sm">
-                                        <GraduationCap className="size-4 text-muted-foreground shrink-0" />
-                                        <div>
-                                            <span className="block text-[10px] uppercase font-semibold text-muted-foreground leading-none">Major</span>
-                                            <span className="font-semibold text-foreground">{displayValue(student.major)}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                    <DirectoryTabs
+                        views={views}
+                        selectedId={activeTab}
+                        onSelect={switchTab}
+                        label="Academic records sections"
+                        variant="academic"
+                    />
 
-                            <div className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3 text-sm sm:grid-cols-5">
-                                <div className="rounded-lg bg-muted/40 p-3">
-                                    <div className="text-xs text-muted-foreground">
-                                        Cumulative GPA
-                                    </div>
-
-                                    <div className="text-lg font-bold text-primary">
-                                        {displayValue(
-                                            student.gpa
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="rounded-lg bg-muted/40 p-3">
-                                    <div className="text-xs text-muted-foreground">
-                                        Completed Hours
-                                    </div>
-
-                                    <div className="text-lg font-bold">
-                                        {displayValue(
-                                            student.completedHours
-                                        )}{' '}
-                                        Cr
-                                    </div>
-                                </div>
-
-                                <div className="rounded-lg bg-muted/40 p-3">
-                                    <div className="text-xs text-muted-foreground">
-                                        Current Semester
-                                    </div>
-
-                                    <div className="text-lg font-bold">
-                                        Sem{' '}
-                                        {displayValue(
-                                            student.currentSemester
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="rounded-lg bg-muted/40 p-3">
-                                    <div className="text-xs text-muted-foreground">
-                                        Academic Standing
-                                    </div>
-
-                                    <div className="text-sm font-semibold capitalize">
-                                        {displayStatus(
-                                            student.academicStanding
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="col-span-2 rounded-lg bg-muted/40 p-3 sm:col-span-1">
-                                    <div className="text-xs text-muted-foreground">
-                                        Academic Advisor
-                                    </div>
-
-                                    <div className="truncate text-sm font-medium">
-                                        {student.advisor
-                                            ?.fullName ||
-                                            'Unassigned'}
-                                    </div>
-                                </div>
-                            </div>
-                        </Card>
-                    )}
-
-                    {/* Section Navigation Tabs */}
-                    <div className="flex flex-wrap border-b border-border gap-1 sm:gap-2">
-                        <button
-                            type="button"
-                            onClick={() => switchTab('registration')}
-                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                                activeTab === 'registration'
-                                    ? 'border-primary font-semibold text-primary'
-                                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <Calendar className="size-4" />
-                            <span>Current Registration</span>
-                            {registeredCount > 0 && (
-                                <span className="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                                    {registeredCount}
-                                </span>
-                            )}
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => switchTab('completed')}
-                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                                activeTab === 'completed'
-                                    ? 'border-primary font-semibold text-primary'
-                                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <CheckCircle2 className="size-4" />
-                            <span>Completed Courses</span>
-                            {completedCount > 0 && (
-                                <span className="ml-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                    {completedCount}
-                                </span>
-                            )}
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => switchTab('audit')}
-                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                                activeTab === 'audit'
-                                    ? 'border-primary font-semibold text-primary'
-                                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <BookOpen className="size-4" />
-                            <span>Degree Audit (Core)</span>
-                            {nonElectivesCount > 0 && (
-                                <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
-                                    {nonElectivesCount}
-                                </span>
-                            )}
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => switchTab('electives')}
-                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                                activeTab === 'electives'
-                                    ? 'border-primary font-semibold text-primary'
-                                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <ListFilter className="size-4" />
-                            <span>Elective Choices</span>
-                            {electivesCount > 0 && (
-                                <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
-                                    {electivesCount}
-                                </span>
-                            )}
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => switchTab('transcript')}
-                            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                                activeTab === 'transcript'
-                                    ? 'border-primary font-semibold text-primary'
-                                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                            }`}
-                        >
-                            <FileText className="size-4" />
-                            <span>Official Transcript</span>
-                            {yearsCount > 0 && (
-                                <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-                                    {yearsCount} yrs
-                                </span>
-                            )}
-                        </button>
-                    </div>
-
-                    {/* Section Tab Panels */}
-                    {activeTab === 'registration' && (
-                        <Suspense
-                            fallback={
-                                <div className="rounded-xl border border-border bg-card p-12">
-                                    <PageLoadingFallback />
-                                </div>
-                            }
-                        >
-                            <RegisteredCoursesSection
+                    <Suspense fallback={<AcademicRecordsLoading />}>
+                        {CourseSection && (
+                            <CourseSection
                                 history={student}
                                 loading={history.status === 'loading'}
                                 error={history.status === 'error'}
                                 onRetry={refresh}
+                                showCount={false}
+                                scheduleReviewPath={activeTab === 'registration' ? scheduleReviewPath : null}
                             />
-                        </Suspense>
-                    )}
-
-                    {activeTab === 'completed' && (
-                        <Suspense
-                            fallback={
-                                <div className="rounded-xl border border-border bg-card p-12">
-                                    <PageLoadingFallback />
-                                </div>
-                            }
-                        >
-                            <CompletedCoursesSection
-                                history={student}
-                                loading={history.status === 'loading'}
-                                error={history.status === 'error'}
+                        )}
+                        {activeTab === 'transcript' && history.status === 'loading' && <AcademicRecordsLoading />}
+                        {activeTab === 'transcript' && history.status === 'error' && (
+                            <AcademicRecordsError onRetry={refresh}>
+                                Unable to load academic records.
+                            </AcademicRecordsError>
+                        )}
+                        {activeTab === 'transcript' && history.status === 'success' && (
+                            <Transcript
+                                key={`${studentId}-${year}`}
+                                studentId={studentId}
+                                availableYears={student?.availableYears ?? []}
+                                selectedYear={year}
+                                onSelectYear={(value) => select('year', value)}
+                                transcript={transcript.value?.data}
+                                loading={transcript.status === 'loading'}
+                                error={transcript.status === 'error'}
                                 onRetry={refresh}
                             />
-                        </Suspense>
-                    )}
-
-                    {activeTab === 'audit' && (
-                        <Suspense
-                            fallback={
-                                <div className="rounded-xl border border-border bg-card p-12">
-                                    <PageLoadingFallback />
-                                </div>
-                            }
-                        >
-                            <RemainingRequirementsSection
-                                history={student}
-                                loading={history.status === 'loading'}
-                                error={history.status === 'error'}
-                                onRetry={refresh}
-                            />
-                        </Suspense>
-                    )}
-
-                    {activeTab === 'electives' && (
-                        <Suspense
-                            fallback={
-                                <div className="rounded-xl border border-border bg-card p-12">
-                                    <PageLoadingFallback />
-                                </div>
-                            }
-                        >
-                            <ElectiveChoicesSection
-                                history={student}
-                                loading={history.status === 'loading'}
-                                error={history.status === 'error'}
-                                onRetry={refresh}
-                            />
-                        </Suspense>
-                    )}
-
-                    {activeTab === 'transcript' && (
-                        <Suspense
-                            fallback={
-                                <div className="rounded-xl border border-border bg-card p-12">
-                                    <PageLoadingFallback />
-                                </div>
-                            }
-                        >
-                            {history.status === 'success' && (
-                                <Transcript
-                                    key={`${studentId}-${year}`}
-                                    studentId={studentId}
-                                    availableYears={student?.availableYears ?? []}
-                                    selectedYear={year}
-                                    onSelectYear={(value) => select('year', value)}
-                                    transcript={transcript.value?.data}
-                                    loading={transcript.status === 'loading'}
-                                    error={transcript.status === 'error'}
-                                    onRetry={refresh}
-                                />
-                            )}
-                        </Suspense>
-                    )}
+                        )}
+                    </Suspense>
                 </>
             )}
-        </main>
+        </div>
+    );
+}
+
+function AcademicRecordSummary({ student }) {
+    const initials = student.fullName?.trim().split(/\s+/).slice(0, 2)
+        .map((part) => part[0]).join('').toUpperCase();
+    const fields = [
+        ['Cumulative GPA', displayValue(student.gpa)],
+        ['Completed Hours', student.completedHours == null
+            ? displayValue(student.completedHours) : `${student.completedHours} Cr`],
+        ['Current Semester', student.currentSemester == null
+            ? displayValue(student.currentSemester) : `Sem ${student.currentSemester}`],
+        ['Academic Standing', displayStatus(student.academicStanding)],
+        ['Academic Advisor', student.advisor?.fullName || 'Unassigned'],
+        ['Faculty', displayValue(student.faculty)],
+        ['Major', displayValue(student.major)],
+    ];
+
+    return (
+        <header className="space-y-3">
+            <div className="flex min-w-0 items-center gap-3">
+                <div aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#f5d7bd] bg-[#ffecd9] font-semibold text-[#9a4615] dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                    {initials || <GraduationCap className="size-5" />}
+                </div>
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-xl font-bold tracking-tight">
+                            {displayValue(student.fullName)}
+                        </h2>
+                        {student.studentNumber && (
+                            <Badge variant="outline" className="academic-records-student-id">
+                                <span className="sr-only">Student ID: </span>
+                                {student.studentNumber}
+                            </Badge>
+                        )}
+                        {student.enrollmentStatus && (
+                            <Badge variant="outline">{displayStatus(student.enrollmentStatus)}</Badge>
+                        )}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span className="wrap-anywhere">{displayValue(student.gucEmail)}</span>
+                    </div>
+                </div>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border pt-3 text-sm sm:grid-cols-4 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.65fr)_minmax(0,1.45fr)_repeat(2,minmax(0,0.65fr))]">
+                {fields.map(([label, value]) => (
+                    <div key={label} className="min-w-0 xl:border-s xl:border-border xl:ps-3 xl:first:border-s-0 xl:first:ps-0">
+                        <dt className="text-xs text-muted-foreground">{label}</dt>
+                        <dd className="mt-0.5 font-semibold wrap-anywhere">{value}</dd>
+                    </div>
+                ))}
+            </dl>
+        </header>
     );
 }

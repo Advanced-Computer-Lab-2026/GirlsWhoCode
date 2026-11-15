@@ -1,14 +1,12 @@
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { downloadTranscript } from '../../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { AcademicRecordsError, AcademicRecordsLoading } from './AcademicRecordsSection.jsx';
+import { displayValue } from './presentation.js';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
-function val(v) {
-    return v === null || v === undefined || v === '' ? 'Not available' : String(v);
-}
-
 const BUCKET_LABELS = {
     WINTER: 'Winter Semester',
     SPRING: 'Spring Semester',
@@ -40,7 +38,7 @@ function ResultBadge({ status }) {
             </span>
         );
     }
-    return <span className="text-xs text-muted-foreground whitespace-nowrap">{val(status)}</span>;
+    return <span className="text-xs text-muted-foreground whitespace-nowrap">{displayValue(status)}</span>;
 }
 
 function GradeBadge({ grade }) {
@@ -65,12 +63,20 @@ function GradeBadge({ grade }) {
     );
 }
 
+const columns = [
+    { key: 'courseCode', label: 'Course Code', render: (course) => displayValue(course.courseCode) },
+    { key: 'name', label: 'Course Title', render: (course) => displayValue(course.name) },
+    { key: 'creditHours', label: 'Credits', render: (course) => `${displayValue(course.creditHours)} Cr` },
+    { key: 'grade', label: 'Grade', render: (course) => <GradeBadge grade={course.grade} /> },
+    { key: 'status', label: 'Attempt Result', render: (course) => <ResultBadge status={course.status} /> },
+];
+
 function TranscriptTable({ season, rows }) {
     if (!rows?.length) return null;
     const totalCredits = rows.reduce((acc, r) => acc + (Number(r.creditHours) || 0), 0);
 
     return (
-        <div className="rounded-xl border border-border bg-card p-6 shadow-xs space-y-4">
+        <div className="rounded-xl border border-border bg-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <h3 className="text-base font-semibold text-foreground">{BUCKET_LABELS[season] || season}</h3>
                 <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
@@ -78,34 +84,12 @@ function TranscriptTable({ season, rows }) {
                 </span>
             </div>
 
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                    <thead>
-                        <tr className="border-b border-border text-xs text-muted-foreground uppercase">
-                            <th className="pb-3 pr-4 font-semibold">Course Code</th>
-                            <th className="pb-3 pr-4 font-semibold">Course Title</th>
-                            <th className="pb-3 pr-4 font-semibold text-center">Credits</th>
-                            <th className="pb-3 pr-4 font-semibold text-center">Grade</th>
-                            <th className="pb-3 font-semibold">Attempt Result</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/60">
-                        {rows.map((r, i) => (
-                            <tr key={`${r.courseCode}-${i}`} className="hover:bg-muted/30 transition-colors">
-                                <td className="py-3 pr-4 font-mono font-medium text-foreground">{val(r.courseCode)}</td>
-                                <td className="py-3 pr-4 text-foreground">{val(r.name)}</td>
-                                <td className="py-3 pr-4 text-center font-mono text-muted-foreground">{val(r.creditHours)} Cr</td>
-                                <td className="py-3 pr-4 text-center">
-                                    <GradeBadge grade={r.grade} />
-                                </td>
-                                <td className="py-3">
-                                    <ResultBadge status={r.status} />
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <TableWithoutCheckboxes
+                className="academic-records-table"
+                columns={columns}
+                rows={rows.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
+                getRowId={(course) => course.rowId}
+            />
         </div>
     );
 }
@@ -147,9 +131,9 @@ export function Transcript({
         Object.values(transcript.results).some((bucket) => bucket.length > 0);
 
     return (
-        <section aria-label="Official Academic Transcript" className="space-y-6">
+        <section aria-label="Official Academic Transcript" className="space-y-3">
             {/* ── Control Bar: Academic Year Selector & Download Action ── */}
-            <div className="rounded-xl border border-border bg-card p-5 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-2">
                     <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
                         Select Academic Year
@@ -160,6 +144,7 @@ export function Transcript({
                                 <button
                                     key={y}
                                     type="button"
+                                    aria-pressed={selectedYear === y}
                                     onClick={() => onSelectYear(y)}
                                     className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all ${
                                         selectedYear === y
@@ -192,21 +177,16 @@ export function Transcript({
                 )}
             </div>
 
-            {loading && (
-                <div className="rounded-xl border border-border bg-card p-12">
-                    <PageLoadingFallback />
-                </div>
-            )}
+            {loading && <AcademicRecordsLoading />}
 
             {error && (
-                <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
-                    <p className="text-sm font-medium text-destructive">Unable to load transcript for {selectedYear}.</p>
-                    {onRetry && <Button type="button" variant="outline" size="sm" onClick={onRetry}>Try again</Button>}
-                </div>
+                <AcademicRecordsError onRetry={onRetry}>
+                    Unable to load transcript for {selectedYear}.
+                </AcademicRecordsError>
             )}
 
             {!loading && !error && !selectedYear && (
-                <div className="rounded-xl border border-dashed border-border bg-muted/20 p-12 text-center space-y-2">
+                <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 text-center space-y-2">
                     <p className="text-base font-semibold">Choose an Academic Year</p>
                     <p className="text-sm text-muted-foreground">
                         Select one of the attended academic years above to view course grades and download the official PDF transcript.
@@ -215,9 +195,9 @@ export function Transcript({
             )}
 
             {!loading && !error && transcript && (
-                <div className="space-y-6">
+                <div className="space-y-3">
                     {!hasResults ? (
-                        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                        <div className="rounded-xl border border-border bg-card p-4 text-center text-sm text-muted-foreground">
                             No enrolled course records found for academic year {transcript.academicYear}.
                         </div>
                     ) : (

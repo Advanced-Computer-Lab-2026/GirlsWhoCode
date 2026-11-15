@@ -4,20 +4,17 @@ import {
     useLocation,
     useParams,
 } from 'react-router-dom';
-import {
-    ArrowLeft,
-    CalendarDays,
-    Printer,
-    RefreshCw,
-} from 'lucide-react';
+import { ArrowLeft, CalendarDays, LoaderCircle, Printer, RefreshCw } from 'lucide-react';
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { CalendarSyncPanel } from '../features/student-scheduling/CalendarSyncPanel.jsx';
-import { SlotChangeRequestsPanel } from '../features/student-scheduling/SlotChangeRequestsPanel.jsx';
+import { AdvisingScheduleWorkspace } from '../features/student-scheduling/AdvisingScheduleWorkspace.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
+import { describeStudentError } from '../features/student-scheduling/studentScheduleErrors.js';
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
+import '../features/student-scheduling/studentSchedulePrint.css';
 
 import {
     getEligibleSwapGroups,
@@ -67,6 +64,7 @@ export default function StudentSchedulePage() {
         status: termsStatus,
         terms,
         error: termsError,
+        retry: retryTerms,
     } = useAcademicTerms();
 
     const [profileState, setProfileState] =
@@ -76,6 +74,7 @@ export default function StudentSchedulePage() {
             error: '',
         });
 
+    const [profileRetry, setProfileRetry] = useState(0);
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
 
@@ -115,9 +114,11 @@ export default function StudentSchedulePage() {
     useEffect(() => {
         const controller =
             new AbortController();
+        setProfileState({ status: 'loading', profile: null, error: '' });
 
         api.get('/profile/me', {
             signal: controller.signal,
+            timeout: 12000,
         })
             .then((response) => {
                 if (
@@ -155,15 +156,12 @@ export default function StudentSchedulePage() {
                 setProfileState({
                     status: 'error',
                     profile: null,
-                    error: messageFrom(
-                        error,
-                        'Your account profile could not be loaded.',
-                    ),
+                    error: describeStudentError(error, 'profile lookup'),
                 });
             });
 
         return () => controller.abort();
-    }, []);
+    }, [profileRetry]);
 
     const profile = profileState.profile;
 
@@ -419,11 +417,14 @@ export default function StudentSchedulePage() {
         profileStatus === 'loading'
     ) {
         return (
-            <main
-                className="mx-auto max-w-7xl p-6"
-                role="status"
-            >
-                Checking your session…
+            <main className="mx-auto max-w-7xl p-6" role="status" aria-live="polite">
+                <div className="flex items-center gap-3 rounded-xl border border-[#dce5ef] bg-white px-5 py-5 text-[#294663]">
+                    <LoaderCircle className="size-5 shrink-0 animate-spin" aria-hidden="true" />
+                    <div>
+                        <h1 className="text-base font-semibold">{new URLSearchParams(location.search).has('calendar') ? 'Returning from Google Calendar' : 'Opening your schedule'}</h1>
+                        <p className="mt-0.5 text-sm text-[#536a80]">Checking your university session before loading your timetable…</p>
+                    </div>
+                </div>
             </main>
         );
     }
@@ -433,12 +434,9 @@ export default function StudentSchedulePage() {
         'unauthenticated'
     ) {
         return (
-            <main
-                className="mx-auto max-w-7xl p-6"
-                role="alert"
-            >
-                Please sign in to view
-                this schedule.
+            <main className="mx-auto max-w-7xl p-6" role="alert">
+                <p>Please sign in to view this schedule.</p>
+                <Link to="/login" className="mt-3 inline-flex rounded-lg border px-4 py-2 font-semibold underline-offset-2 hover:underline">Sign in again</Link>
             </main>
         );
     }
@@ -447,11 +445,11 @@ export default function StudentSchedulePage() {
         profileStatus === 'error'
     ) {
         return (
-            <main
-                className="mx-auto max-w-7xl p-6"
-                role="alert"
-            >
-                {profileState.error}
+            <main className="mx-auto max-w-7xl space-y-3 p-6">
+                <p role="alert" className="text-sm text-red-700">{profileState.error}</p>
+                <Button variant="outline" type="button" onClick={() => setProfileRetry(value => value + 1)}>
+                    <RefreshCw className="size-4" /> Retry profile
+                </Button>
             </main>
         );
     }
@@ -478,6 +476,18 @@ export default function StudentSchedulePage() {
                 to view this schedule.
             </main>
         );
+    }
+
+    // Students' own advising workflow is composed in its own feature component.
+    // Normal Students and staff continue through their existing routes below.
+    if (actor === 'advising_student' && !routeStudentId) {
+        return <AdvisingScheduleWorkspace
+            profile={profile} visibleSchedule={visibleSchedule}
+            terms={terms} termsStatus={termsStatus} termsError={termsError}
+            selectedTermId={selectedTermId} onTermChange={setTermId}
+            retryTerms={retryTerms} onRetry={() => setRetry(value => value + 1)}
+            callbackResult={new URLSearchParams(location.search).get('calendar')}
+        />;
     }
 
     return (
@@ -657,7 +667,7 @@ export default function StudentSchedulePage() {
                     </p>
                 )}
 
-            {(actor === 'normal_student' || actor === 'advising_student') && !routeStudentId && (
+            {actor === 'normal_student' && !routeStudentId && (
                 <CalendarSyncPanel
                     termId={selectedTermId}
                     schedule={visibleSchedule.status === 'success' ? visibleSchedule.value : null}
@@ -749,15 +759,6 @@ export default function StudentSchedulePage() {
                         </div>
                     )}
             </section>
-
-            {actor === 'advising_student' && !routeStudentId && selectedTermId && (
-                <SlotChangeRequestsPanel
-                    key={selectedTermId}
-                    termId={selectedTermId}
-                    schedule={visibleSchedule.status === 'success' ? visibleSchedule.value : null}
-                    advisingDeadline={terms.find((term) => String(term._id) === selectedTermId)?.advisingDeadline}
-                />
-            )}
 
             {canViewEligibleGroups && (
                 <section className="space-y-4 border-t border-border pt-6 print:hidden">

@@ -7,6 +7,8 @@ export default function AdvisorDirectoryPagination({
   pageSize = 10,
   total = 0,
   onPageChange,
+  itemLabel = "students",
+  ariaLabel = "Student table pagination",
 }) {
   const safePageSize = Math.max(1, pageSize);
   const totalPages = Math.max(
@@ -40,11 +42,11 @@ export default function AdvisorDirectoryPagination({
   return (
     <nav
       className="guc-advisor-pagination"
-      aria-label="Student table pagination"
+      aria-label={ariaLabel}
     >
       <p className="guc-advisor-pagination-summary">
         Showing <strong>{start}–{end}</strong> of{" "}
-        <strong>{total}</strong> students
+        <strong>{total}</strong> {itemLabel}
       </p>
 
       <div className="guc-advisor-pagination-controls">

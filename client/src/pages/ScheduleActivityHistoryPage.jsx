@@ -1,11 +1,12 @@
-
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, RefreshCw } from "lucide-react";
+import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import DirectoryFilters from "@/components/advising/DirectoryFilters.jsx";
 import DirectorySearch from "@/components/advising/DirectorySearch.jsx";
 import { Button } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants.js";
+import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
+import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPagination.jsx";
 
 import {
   getScheduleActivityHistory,
@@ -15,15 +16,33 @@ import {
 import { exportScheduleActivityHistory } from "../features/schedule-activity-history/exportScheduleActivityHistory.js";
 import ScheduleActivityHistoryTable from "../components/ScheduleActivityHistoryTable.jsx";
 
+const HISTORY_FILTER_FIELDS = [
+  ["dateFrom", "From date (Cairo)"],
+  ["dateTo", "To date (Cairo, inclusive)"],
+  ["action", "Action", "All actions"],
+];
+
+const HISTORY_FILTER_OPTIONS = {
+  action: [
+    { value: "PROCESSED", label: "Processed" },
+    { value: "REOPENED", label: "Reopened" },
+  ],
+};
+
+const SEARCH_DELAY_MS = 220;
+
 export default function ScheduleActivityHistoryPage() {
   const { studentId } = useParams();
   const isStudentHistory = Boolean(studentId);
+  const { state } = useLocation();
+  const studentLabel = [state?.studentName, state?.studentNumber].filter(Boolean).join(" · ");
+  const studentDescription = studentLabel ? `Processing and reopening history for ${studentLabel}.`
+    : "Processing and reopening history for this advising student.";
 
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [search, setSearch] = useState("");
+  const [criteria, setCriteria] = useState({});
+  const { dateFrom = "", dateTo = "", action = "" } = criteria;
   const [searchInput, setSearchInput] = useState("");
-  const [action, setAction] = useState("");
+  const search = searchInput.trim();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [reloadKey, setReloadKey] = useState(0);
@@ -46,6 +65,7 @@ export default function ScheduleActivityHistoryPage() {
         setEntries([]);
         setMeta(null);
         setError("From date must not be after To date.");
+        setLoadedRequestKey(requestKey);
         setStatus("error");
         return;
       }
@@ -79,163 +99,112 @@ export default function ScheduleActivityHistoryPage() {
             requestError.message ??
             "Unable to load schedule history.",
         );
+        setLoadedRequestKey(requestKey);
         setStatus("error");
       }
     }
 
-    loadHistory();
-
-    return () => controller.abort();
+    const timer = window.setTimeout(loadHistory, SEARCH_DELAY_MS);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [studentId, isStudentHistory, action, dateFrom, dateTo, search, page, pageSize, reloadKey, requestKey]);
 
+  const currentStatus = loadedRequestKey === requestKey ? status : "loading";
   const searchLabel = "Search by student ID, staff name or GUC email";
 
-  function updateSearch(event) {
-    if (event.type === "searchEdited") {
-      setSearchInput(event.value);
-    } else if (event.type === "searchApplied") {
-      setSearch(searchInput.trim());
-      setPage(1);
+  function updateControls(event) {
+    switch (event.type) {
+      case "searchEdited":
+        setSearchInput(event.value);
+        break;
+      case "filtersApplied":
+        setCriteria(event.filters);
+        break;
+      case "criteriaCleared":
+        setCriteria({});
+        break;
+      default:
+        return;
     }
-  }
-
-  function clearFilters() {
-    setSearchInput("");
-    setSearch("");
-    setDateFrom("");
-    setDateTo("");
-    setAction("");
     setPage(1);
   }
 
   return (
-    <section className="schedule-history">
+    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history">
       {isStudentHistory && (
-        <Link
-          to=".."
-          relative="path"
-          className={buttonVariants({ variant: "outline", className: "schedule-history-back" })}
-        >
-          <ArrowLeft aria-hidden="true" />
-          Back to student details
-        </Link>
+        <nav className="student-breadcrumbs" aria-label="Breadcrumb">
+          <Link to=".." relative="path">{state?.studentName || "Student Details"}</Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Schedule Activity History</span>
+        </nav>
       )}
-      <header className="schedule-history-header">
-        <div>
-          <h1 className="schedule-history-title">
-            Schedule Activity History
-          </h1>
 
-          <p className="schedule-history-description">
-            {isStudentHistory
-              ? "Processing and reopening history for this advising student."
-              : "Processing and reopening history for all advising students."}
-          </p>
-        </div>
-
-        <div className="schedule-history-actions">
+      <AdvisorPageHeader
+        eyebrow=""
+        title="Schedule Activity History"
+        description={isStudentHistory
+          ? studentDescription
+          : "Processing and reopening history for all advising students."}
+        action={
           <Button
             type="button"
-            className="schedule-history-primary"
-            disabled={status !== "success" || loadedRequestKey !== requestKey || entries.length === 0}
+            size="lg"
+            disabled={currentStatus !== "success" || entries.length === 0}
             onClick={() => exportScheduleActivityHistory(entries)}
           >
-            <Download aria-hidden="true" />
             Export current page
           </Button>
+        }
+      />
+
+      <section className="guc-directory-controls guc-directory-filter-panel" aria-label="Search and filter schedule activity history">
+        <div className="guc-directory-toolbar">
+          <DirectorySearch
+            id="schedule-history"
+            state={{ searchInput }}
+            dispatch={updateControls}
+            placeholder={searchLabel}
+            ariaLabel={searchLabel}
+          />
+          <DirectoryFilters
+            id="schedule-history"
+            state={{ criteria }}
+            dispatch={updateControls}
+            fields={HISTORY_FILTER_FIELDS}
+            options={HISTORY_FILTER_OPTIONS}
+            restrictDateRange={false}
+          />
+        </div>
+      </section>
+
+      {currentStatus === "loading" && (
+        <DirectoryResultsSkeleton
+          loadingLabel="Loading schedule activity history"
+          columns={["Student ID", "Action", "Version", "Staff member", "GUC email", "Role", "Date and time (Cairo)", "Reopening reason"]}
+        />
+      )}
+
+      {currentStatus === "error" && (
+        <div role="alert" className="guc-directory-results acl-directory-sheet p-6">
+          <p className="text-sm text-destructive">{error}</p>
           <Button
             type="button"
             variant="outline"
+            className="mt-3"
             onClick={() => setReloadKey((current) => current + 1)}
           >
-            <RefreshCw aria-hidden="true" />
-            Refresh
+            Try again
           </Button>
         </div>
-      </header>
+      )}
 
-      <div className="schedule-history-card schedule-history-controls">
-        <DirectorySearch
-          id="schedule-history"
-          state={{ searchInput }}
-          dispatch={updateSearch}
-          placeholder={searchLabel}
-          ariaLabel={searchLabel}
-          submitAction={
-            <Button type="submit" className="schedule-history-primary">Search</Button>
-          }
-        />
+      {currentStatus === "success" && (
+        <section className="guc-directory-results acl-directory-sheet" aria-label="Schedule activity records">
+          <ScheduleActivityHistoryTable entries={entries} />
 
-        <div className="schedule-history-filters">
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            From date (Cairo)
-            <input type="date" className="schedule-history-input" value={dateFrom}
-              max={dateTo || undefined} onChange={(event) => { setDateFrom(event.target.value); setPage(1); }} />
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            To date (Cairo, inclusive)
-            <input type="date" className="schedule-history-input" value={dateTo}
-              min={dateFrom || undefined} onChange={(event) => { setDateTo(event.target.value); setPage(1); }} />
-          </label>
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            Action
-            <select
-              className="schedule-history-input"
-              value={action}
-              onChange={(event) => {
-                setAction(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All actions</option>
-              <option value="PROCESSED">Processed</option>
-              <option value="REOPENED">Reopened</option>
-            </select>
-          </label>
-          <Button type="button" variant="outline" className="schedule-history-clear" onClick={clearFilters}>
-            Clear filters
-          </Button>
-        </div>
-      </div>
-
-      <div className="schedule-history-card schedule-history-results">
-        <div className="schedule-history-count">
-          <p>
-            {status === "success"
-              ? `${meta?.total ?? 0} history entries`
-              : "Schedule activity records"}
-          </p>
-        </div>
-
-        {status === "loading" && (
-          <p role="status" className="p-8 text-center text-muted-foreground">
-            Loading history...
-          </p>
-        )}
-
-        {status === "error" && (
-          <div role="alert" className="p-6">
-            <p className="text-sm text-destructive">{error}</p>
-
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-3"
-              onClick={() => setReloadKey((current) => current + 1)}
-            >
-              Try Again
-            </Button>
-          </div>
-        )}
-
-        {status === "success" && <ScheduleActivityHistoryTable entries={entries} />}
-
-        <div className="schedule-history-footer">
-          {status === "success" && (
-            <p>Page {meta?.page ?? page} of {Math.max(meta?.totalPages ?? 0, 1)}</p>
-          )}
-
-          <div className="schedule-history-pagination">
+          <div className="schedule-history-footer">
             <label className="flex items-center gap-2">
               Rows per page
               <select
@@ -252,31 +221,17 @@ export default function ScheduleActivityHistoryPage() {
               </select>
             </label>
 
-            {status === "success" && (
-              <nav aria-label="History pages" className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                >
-                  <ChevronLeft aria-hidden="true" />
-                  Previous
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={page >= (meta?.totalPages ?? 0)}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  Next
-                  <ChevronRight aria-hidden="true" />
-                </Button>
-              </nav>
-            )}
+            <AdvisorDirectoryPagination
+              page={meta?.page ?? page}
+              pageSize={pageSize}
+              total={meta?.total ?? 0}
+              itemLabel="history entries"
+              ariaLabel="Schedule activity history pages"
+              onPageChange={setPage}
+            />
           </div>
-        </div>
-      </div>
-    </section>
+        </section>
+      )}
+    </main>
   );
 }

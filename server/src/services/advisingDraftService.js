@@ -1,4 +1,4 @@
-
+import mongoose from 'mongoose';
 import { AcademicTerm } from "../models/AcademicTerm.js";
 import { Schedule } from "../models/Schedule.js";
 import { Student } from "../models/Student.js";
@@ -59,24 +59,43 @@ export async function createAdvisingDraft({ studentId, termId }) {
   }
 
   try {
-    const schedule = await Schedule.create({
-      studentId,
-      academicTermId: termId,
-      scheduleType: "ADVISING",
-      state: "DRAFT",
-      standardTemplateId: null,
-      courseAssignments: [],
-    });
+    const session = await mongoose.startSession();
+    try {
+      return await session.withTransaction(async () => {
+        const [schedule] = await Schedule.create([{
+          studentId,
+          academicTermId: termId,
+          scheduleType: "ADVISING",
+          state: "DRAFT",
+          standardTemplateId: null,
+          courseAssignments: [],
+        }], { session });
+        const update = await Student.updateOne(
+          { _id: studentId, studentType: "ADVISING" },
+          { $set: {
+            workflowStatus: "draft",
+            blockingStep: "ADVISOR_REVIEW_REQUIRED",
+            workflowLastUpdatedAt: new Date(),
+          } },
+          { session },
+        );
+        if (update.matchedCount !== 1) {
+          throw failure(409, "STUDENT_CHANGED", "The advising student is no longer available.");
+        }
 
-    return {
-      id: String(schedule._id),
-      studentId: String(schedule.studentId),
-      termId: String(schedule.academicTermId),
-      scheduleType: schedule.scheduleType,
-      state: schedule.state,
-      version: schedule.version,
-      courses: [],
-    };
+        return {
+          id: String(schedule._id),
+          studentId: String(schedule.studentId),
+          termId: String(schedule.academicTermId),
+          scheduleType: schedule.scheduleType,
+          state: schedule.state,
+          version: schedule.version,
+          courses: [],
+        };
+      });
+    } finally {
+      await session.endSession();
+    }
   } catch (error) {
     if (error.code === 11000) {
       throw failure(

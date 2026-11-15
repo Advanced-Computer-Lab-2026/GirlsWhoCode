@@ -1,5 +1,6 @@
 
 import api from '../lib/api.js';
+import { notifyStudentWorkflowUpdated } from './studentWorkflowUpdates.js';
 
 export async function getStudentSchedule(
   studentId,
@@ -8,7 +9,7 @@ export async function getStudentSchedule(
 ) {
   const response = await api.get(
     `/students/${encodeURIComponent(studentId)}/schedule`,
-    { params: { termId }, signal },
+    { params: { termId }, signal, timeout: 15000 },
   );
 
   return response.data.data;
@@ -73,6 +74,7 @@ export async function createAdvisingDraft(studentId, termId) {
     `/students/${encodeURIComponent(studentId)}/advising-drafts`,
     { termId },
   );
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 
@@ -132,6 +134,7 @@ export async function completeSwapRequest(requestId) {
     {},
   );
 
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 export async function submitSwapRequest(
@@ -146,6 +149,7 @@ export async function submitSwapRequest(
     },
   );
 
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 export async function getMySwapRequests(
@@ -165,6 +169,7 @@ export async function getMySwapRequests(
 
 export async function withdrawSwapRequest(requestId) {
   const response = await api.post(`/swap-requests/${encodeURIComponent(requestId)}/withdraw`);
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 

@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import AdvisorPageHeader from "../../components/advising/AdvisorPageHeader.jsx";
+import ScheduleStatusBadge from "../../components/advising/ScheduleStatusBadge.jsx";
+import DetailActionLinks from "../../components/shared/DetailActionLinks.jsx";
 import AccountStatusAction from "./AccountStatusAction";
 
 import {
@@ -45,7 +47,7 @@ export function StudentDetails({
     { label: "Enrollment status", value: displayStatus(student.enrollmentStatus) },
     { label: "Academic standing", value: displayStatus(student.academicStanding) },
     { label: "Assigned advisor", value: student.assignedAdvisor?.fullName },
-    { label: "Workflow status", value: displayStatus(student.workflowStatus) },
+    { label: "Workflow status", value: student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : "—" },
     { label: "Blocking step", value: displayBlockingStep(student.blockingStep) },
     { label: "Completed hours", value: student.completedHours },
     { label: "GPA", value: student.gpa },
@@ -56,7 +58,7 @@ export function StudentDetails({
 
   return (
     <section className="student-details" aria-label="Student details">
-      <h1 className="student-details-title">Student details</h1>
+      <AdvisorPageHeader eyebrow="" title="Student details" description="" />
 
       <div className="student-details-layout">
         <section className="student-details-profile" aria-label="Student identity">
@@ -79,20 +81,7 @@ export function StudentDetails({
             />
           </dl>
 
-          {actions.length > 0 && (
-            <div className="student-details-actions">
-              {actions.map(({ label, to, state, primary }) => (
-                <Link
-                  key={to}
-                  to={to}
-                  state={state}
-                  className={primary ? "student-details-primary" : "student-details-secondary"}
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
-          )}
+          <DetailActionLinks actions={actions} />
         </section>
 
         <dl className="student-details-grid">
@@ -123,7 +112,9 @@ export function StudentDetailsSkeleton() {
   return (
     <section className="student-details" role="status" aria-busy="true">
       <span className="sr-only">Loading student details...</span>
-      <h1 className="student-details-title" aria-hidden="true">Student details</h1>
+      <div aria-hidden="true">
+        <AdvisorPageHeader eyebrow="" title="Student details" description="" />
+      </div>
       <div className="student-details-layout" aria-hidden="true">
         <div className="student-details-profile">
           <div className="student-details-skeleton student-details-avatar" />

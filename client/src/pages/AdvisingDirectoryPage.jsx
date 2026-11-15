@@ -1,3 +1,4 @@
+import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
@@ -8,6 +9,7 @@ import {
 
 import {
   useCachedDirectoryResource,
+  useDirectoryResource,
 } from '../features/advising-directory/useDirectoryResource.js';
 
 import {
@@ -35,6 +37,7 @@ const loadAttention = (key, signal) =>
   listMyAdvisorAttention(Number(key), { signal });
 
 export function AdvisingDirectoryPage() {
+  const workflowRevision = useStudentWorkflowRevision();
   const [params] = useSearchParams();
   const { studentId } = useParams();
   const navigate = useNavigate();
@@ -73,18 +76,16 @@ export function AdvisingDirectoryPage() {
     selectedStudentId: studentId ?? null,
   };
 
-  const list = useCachedDirectoryResource(
+  const list = useDirectoryResource(
     loadList,
     studentId ? null : JSON.stringify(criteria),
-    listRetry,
-    { sessionKey, maxAge: 20_000 }
+    `${workflowRevision}:${listRetry}:${sessionKey}`
   );
 
-  const detail = useCachedDirectoryResource(
+  const detail = useDirectoryResource(
     loadDetails,
     studentId ?? null,
-    detailRetry,
-    { sessionKey, maxAge: 20_000 }
+    `${workflowRevision}:${detailRetry}:${sessionKey}`
   );
 
   const options = useCachedDirectoryResource(
@@ -94,11 +95,10 @@ export function AdvisingDirectoryPage() {
     { sessionKey, maxAge: 300_000 }
   );
 
-  const attention = useCachedDirectoryResource(
+  const attention = useDirectoryResource(
     loadAttention,
     studentId ? null : String(attentionPage),
-    attentionRetry,
-    { sessionKey, maxAge: 10_000 }
+    `${workflowRevision}:${attentionRetry}:${sessionKey}`
   );
 
   const active = studentId ? detail : list;

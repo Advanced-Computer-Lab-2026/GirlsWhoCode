@@ -2,15 +2,17 @@
 import StudentTable from "./StudentTable.jsx";
 
 export default function TableWithoutCheckboxes({
+  className = "",
   columns = [],
   rows = [],
   getRowId = (row) => row.id,
   renderActions,
   emptyMessage = "No records found.",
   onRowClick,
+  getRowLabel,
 }) {
   return (
-    <div className="guc-shared-table">
+    <div className={`guc-shared-table ${className}`.trim()}>
       <StudentTable
         columns={columns}
         rows={rows}
@@ -19,6 +21,7 @@ export default function TableWithoutCheckboxes({
         renderActions={renderActions}
         emptyMessage={emptyMessage}
         onRowClick={onRowClick}
+        getRowLabel={getRowLabel}
       />
     </div>
   );

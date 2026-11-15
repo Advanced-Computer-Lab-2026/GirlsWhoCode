@@ -1,5 +1,5 @@
-
-import { Eye } from "lucide-react";
+import { useState } from "react";
+import { displayBlockingStep, displayUpdatedAt } from "../advising-directory/presentation.js";
 
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes.jsx";
 import ScheduleStatusBadge from "@/components/advising/ScheduleStatusBadge.jsx";
@@ -11,26 +11,6 @@ const label = (value) =>
         .toLowerCase()
         .replace(/\b\w/g, (character) => character.toUpperCase())
     : "—";
-
-const formatLastUpdated = (value) => {
-  if (!value) return "—";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: "Africa/Cairo",
-  }).format(date);
-};
 
 const columns = (onViewStudent) => [
   {
@@ -91,42 +71,57 @@ const columns = (onViewStudent) => [
     key: "workflowStatus",
     label: "Workflow Status",
     render: (student) => (
-      <ScheduleStatusBadge status={student.workflowStatus} />
+      student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : "—"
     ),
   },
   {
     key: "blockingStep",
     label: "Blocking Step",
-    render: (student) => label(student.blockingStep),
+    render: (student) => displayBlockingStep(student.blockingStep),
   },
   {
     key: "workflowLastUpdatedAt",
     label: "Last Updated",
     render: (student) =>
-      formatLastUpdated(student.workflowLastUpdatedAt),
+      student.workflowLastUpdatedAt ? displayUpdatedAt(student.workflowLastUpdatedAt) : "—",
   },
   {
     key: "accountStatus",
     label: "Account Status",
-    render: (student) => label(student.accountStatus),
+    render: (student) => (
+      <span className={`acl-admin-account-status acl-admin-account-status--${String(student.accountStatus ?? "unknown").toLowerCase()}`}>
+        {label(student.accountStatus)}
+      </span>
+    ),
   },
 ];
+
+export const studentDirectoryColumnLabels = columns().map(({ label }) => label);
 
 export function StudentDirectoryTable({
   students = [],
   onViewStudent,
 }) {
+  const [hasScrolledRight, setHasScrolledRight] = useState(false);
+
+  const handleScrollCapture = (event) => {
+    if (!event.target.classList?.contains("guc-reference-table-scroll")) return;
+    setHasScrolledRight(event.target.scrollLeft > 1);
+  };
+
   return (
-    <TableWithoutCheckboxes
-      columns={columns(onViewStudent)}
-      rows={students}
-      getRowId={(student) => student.id}
-      emptyMessage="No students match your search and filters."
-      onRowClick={
-        onViewStudent
-          ? (student) => onViewStudent(student.id)
-          : undefined
-      }
-    />
+    <div
+      className={`acl-admin-student-directory-table${hasScrolledRight ? " acl-admin-student-directory-table--scrolled" : ""}`}
+      onScrollCapture={handleScrollCapture}
+    >
+      <TableWithoutCheckboxes
+        className="acl-admin-student-table"
+        columns={columns(onViewStudent)}
+        rows={students}
+        getRowId={(student) => student.id}
+        emptyMessage="No students match your search and filters."
+        onRowClick={onViewStudent ? (student) => onViewStudent(student.id) : undefined}
+      />
+    </div>
   );
 }

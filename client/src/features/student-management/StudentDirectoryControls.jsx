@@ -2,6 +2,7 @@ import { useId } from "react";
 
 import DirectorySearch from "@/components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "@/components/advising/DirectoryFilters.jsx";
+import DirectorySort from "@/components/advising/DirectorySort.jsx";
 
 const fields = [
   ["studentType", "Student type", "All Types"],
@@ -24,6 +25,7 @@ export function StudentDirectoryControls({
   optionsStatus,
   updateCriterion,
   resetFilters,
+  retryOptions,
 }) {
   const id = useId();
 
@@ -85,6 +87,14 @@ export function StudentDirectoryControls({
           options={filterOptions}
           fields={fields}
           disabled={optionsStatus !== "success"}
+          loading={optionsStatus === "loading"}
+          error={optionsStatus === "error"}
+          onRetry={retryOptions}
+        />
+
+        <DirectorySort
+          value={criteria.sort}
+          onChange={(value) => updateCriterion("sort", value)}
         />
       </div>
     </section>

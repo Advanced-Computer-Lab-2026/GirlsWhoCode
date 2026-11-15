@@ -15,7 +15,13 @@ function featureError(status, code, message) {
     error.code = code;
     return error;
 }
-
+export async function countUnreadInAppNotifications(userId) {
+    return Notification.countDocuments({
+        recipientUserId: userId,
+        channel: 'IN_APP',
+        isRead: false,
+    });
+}
 async function requireTerm(termId) {
     const term = await AcademicTerm.findById(termId).select('_id academicYear season advisingDeadline').lean();
     if (!term) throw featureError(404, 'TERM_NOT_FOUND', 'No academic term was found for this ID.');

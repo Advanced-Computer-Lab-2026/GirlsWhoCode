@@ -1,4 +1,4 @@
-
+import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -142,6 +142,7 @@ function GroupCard({ title, items, advisorNames }) {
 }
 
 export default function CoordinatorPendingWorkPage() {
+  const workflowRevision = useStudentWorkflowRevision();
   const [view, setView] = useState("workflows");
   const [filters, setFilters] = useState(initialFilters);
 
@@ -246,7 +247,7 @@ export default function CoordinatorPendingWorkPage() {
     loadDashboard();
 
     return () => controller.abort();
-  }, [filters, reloadKey]);
+  }, [filters, reloadKey, workflowRevision]);
 
   function updateFilter(field, value) {
     setFilters((current) => ({

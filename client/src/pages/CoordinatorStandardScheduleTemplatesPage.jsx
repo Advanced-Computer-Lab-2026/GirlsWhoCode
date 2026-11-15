@@ -1,9 +1,5 @@
-import { useEffect, useState } from "react";
-import {
-  CalendarDays,
-  Layers3,
-  BookOpen,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BookOpen, CalendarDays, Plus } from "lucide-react";
 
 import {
   createStandardScheduleTemplate,
@@ -13,18 +9,17 @@ import {
 } from "@/api/standardScheduleTemplates";
 
 import { getCourseOfferings } from "@/api/courseOfferings";
+import { weekdayLabel } from "@/lib/weekdays";
 
 import StandardScheduleTemplatesTable from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
+import SelectedTemplateCourses from "@/features/standard-schedule-templates/SelectedTemplateCourses";
 import { useAcademicTerms } from "@/features/student-scheduling/useAcademicTerms.js";
 
+import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
+import FilterResetEmptyState from "@/components/shared/FilterResetEmptyState";
 import { Button } from "@/components/ui/button";
-
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { DirectoryResultsSkeleton } from "@/features/advising-directory/DirectorySkeletons";
 
 import {
   Select,
@@ -34,6 +29,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+
+const templateColumns = ["Major", "Semester", "Study Group", "Status", "Courses", "Actions"];
 
 const emptyForm = {
   major: "",
@@ -68,7 +65,13 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   const [editingTemplate, setEditingTemplate] =
     useState(null);
 
-  const [loading, setLoading] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const editorTitle = useRef(null);
+  const createButton = useRef(null);
+  const termTrigger = useRef(null);
+  const returnFocus = useRef(false);
+
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const [
@@ -165,7 +168,19 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   }, [selectedTermId]);
 
 
+  useEffect(() => {
+    if (editorOpen) {
+      editorTitle.current?.focus();
+    } else if (returnFocus.current) {
+      createButton.current?.focus();
+      returnFocus.current = false;
+    }
+  }, [editorOpen]);
+
   function handleTermChange(value) {
+    if (value === selectedTermId) return;
+
+    setLoading(true);
     setTermId(value);
 
     setEditingTemplate(null);
@@ -268,7 +283,15 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   }
 
 
+  function openEditor() {
+    setError("");
+    setSuccess("");
+    returnFocus.current = true;
+    setEditorOpen(true);
+  }
+
   function handleEdit(template) {
+    openEditor();
     setEditingTemplate(template);
 
     setForm({
@@ -297,13 +320,11 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
           }),
         ) ?? [],
     });
-
-    setSuccess("");
-    setError("");
   }
 
 
-  function handleCancelEdit() {
+  function closeEditor() {
+    setEditorOpen(false);
     setEditingTemplate(null);
     setForm(emptyForm);
     setError("");
@@ -444,6 +465,7 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
         );
       }
 
+      setEditorOpen(false);
       setEditingTemplate(null);
       setForm(emptyForm);
     } catch (requestError) {
@@ -459,216 +481,153 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   }
 
 
+  const termLabel = selectedTerm && `${selectedTerm.academicYear} · ${selectedTerm.season}`;
+  const changingPublication = updatingPublicationId !== null;
+  const loadingList = termsStatus === "loading" || Boolean(selectedTermId && loading);
+  const editorLabel = editingTemplate ? "Edit Template" : "Create Template";
+
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
-      {/* Page heading */}
-      <header className="space-y-2">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <CalendarDays className="size-5" />
-          </div>
-
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">
-              Standard Schedule Templates
-            </h1>
-
-            <p className="text-sm text-muted-foreground">
-              Create, edit, and publish
-              reusable schedules for Normal
-              Students.
-            </p>
-          </div>
+    <div className="schedule-templates-page">
+      {editorOpen ? (
+        <div className="schedule-templates-editor-header">
+          <nav className="schedule-templates-breadcrumb" aria-label="Breadcrumb">
+            <button type="button" onClick={closeEditor} disabled={saving}>Standard Schedule Templates</button>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{editorLabel}</span>
+          </nav>
+          <AdvisorPageHeader
+            eyebrow=""
+            title={editorLabel}
+            description={termLabel ?? ""}
+            headingRef={editorTitle}
+          />
         </div>
-      </header>
-
-
-      {/* Academic term */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <CalendarDays className="size-5" />
-            Academic Term
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          {termsStatus === "loading" ? (
-            <p
-              role="status"
-              className="text-sm text-muted-foreground"
-            >
-              Loading academic terms...
-            </p>
-          ) : termsStatus === "error" ? (
-            <p
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {termsError}
-            </p>
-          ) : terms.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No academic terms are
-              available.
-            </p>
-          ) : (
-            <div className="max-w-md space-y-2">
-              <label
-                htmlFor="template-term"
-                className="text-sm font-medium"
+      ) : (
+        <>
+          <AdvisorPageHeader
+            eyebrow=""
+            title="Standard Schedule Templates"
+            description="Manage reusable schedules for Normal Students."
+            action={
+              <Button
+                ref={createButton}
+                type="button"
+                size="lg"
+                className="schedule-templates-primary schedule-templates-create"
+                onClick={openEditor}
+                disabled={!selectedTermId || loadingList || changingPublication}
               >
-                Select Academic Term
-              </label>
-
+                <Plus className="size-5" aria-hidden="true" />
+                Create Template
+              </Button>
+            }
+          />
+          {terms.length > 0 && (
+            <div className="schedule-templates-toolbar">
+              <label htmlFor="template-term">Academic Term</label>
               <Select
                 value={selectedTermId}
-                onValueChange={
-                  handleTermChange
-                }
+                onValueChange={handleTermChange}
+                disabled={changingPublication}
               >
-                <SelectTrigger
-                  id="template-term"
-                  className="w-full"
-                >
-                  <SelectValue>
-                    {selectedTerm
-                      ? `${selectedTerm.academicYear} · ${selectedTerm.season}`
-                      : "Select an academic term"}
-                  </SelectValue>
+                <SelectTrigger id="template-term" ref={termTrigger}>
+                  <SelectValue>{termLabel}</SelectValue>
                 </SelectTrigger>
-
                 <SelectContent>
                   {terms.map((term) => (
-                    <SelectItem
-                      key={term._id}
-                      value={String(
-                        term._id,
-                      )}
-                    >
-                      {term.academicYear} ·{" "}
-                      {term.season}
+                    <SelectItem key={term._id} value={String(term._id)}>
+                      {term.academicYear} · {term.season}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-
-      {/* Feedback */}
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
-        >
-          {error}
-        </div>
+        </>
       )}
 
-      {success && (
-        <div
-          role="status"
-          className="rounded-lg border border-border bg-card p-4 text-sm"
-        >
-          {success}
-        </div>
+      {!editorOpen && (error || termsError) && (
+        <p role="alert" className="schedule-templates-message text-destructive">
+          {termsError || error}
+        </p>
+      )}
+      {!editorOpen && success && (
+        <p role="status" className="schedule-templates-message">{success}</p>
       )}
 
+      {editorOpen ? (
+        <form onSubmit={handleSubmit} className="schedule-templates-editor">
+          <div className="schedule-templates-fields">
+            <div className="space-y-2">
+              <label
+                htmlFor="major"
+                className="text-sm font-medium"
+              >
+                Major
+              </label>
 
-      {/* Create / Edit */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Layers3 className="size-5" />
-
-            {editingTemplate
-              ? "Edit Standard Schedule Template"
-              : "Create Standard Schedule Template"}
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-6"
-          >
-            <div className="grid gap-4 md:grid-cols-3">
-              <div className="space-y-2">
-                <label
-                  htmlFor="major"
-                  className="text-sm font-medium"
-                >
-                  Major
-                </label>
-
-                <input
-                  id="major"
-                  name="major"
-                  type="text"
-                  value={form.major}
-                  onChange={handleChange}
-                  placeholder="Example: CS"
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
-                  required
-                />
-              </div>
-
-
-              <div className="space-y-2">
-                <label
-                  htmlFor="semester"
-                  className="text-sm font-medium"
-                >
-                  Semester
-                </label>
-
-                <input
-                  id="semester"
-                  name="semester"
-                  type="number"
-                  min="1"
-                  value={form.semester}
-                  onChange={handleChange}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
-                  required
-                />
-              </div>
-
-
-              <div className="space-y-2">
-                <label
-                  htmlFor="studyGroupNumber"
-                  className="text-sm font-medium"
-                >
-                  Study Group
-                </label>
-
-                <input
-                  id="studyGroupNumber"
-                  name="studyGroupNumber"
-                  type="number"
-                  min="1"
-                  value={
-                    form.studyGroupNumber
-                  }
-                  onChange={handleChange}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
-                  required
-                />
-              </div>
+              <Input
+                id="major"
+                name="major"
+                type="text"
+                value={form.major}
+                onChange={handleChange}
+                placeholder="Example: CS"
+                required
+              />
             </div>
 
 
-            {/* Course offerings */}
-            <section className="space-y-4">
+            <div className="space-y-2">
+              <label
+                htmlFor="semester"
+                className="text-sm font-medium"
+              >
+                Semester
+              </label>
+
+              <Input
+                id="semester"
+                name="semester"
+                type="number"
+                min="1"
+                value={form.semester}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+
+            <div className="space-y-2">
+              <label
+                htmlFor="studyGroupNumber"
+                className="text-sm font-medium"
+              >
+                Study Group
+              </label>
+
+              <Input
+                id="studyGroupNumber"
+                name="studyGroupNumber"
+                type="number"
+                min="1"
+                value={
+                  form.studyGroupNumber
+                }
+                onChange={handleChange}
+                required
+              />
+            </div>
+          </div>
+
+
+          <div className="schedule-templates-workspace">
+            <section className="schedule-templates-offerings">
               <div>
-                <h3 className="flex items-center gap-2 font-medium">
-                  <BookOpen className="size-4" />
+                <h2 className="flex items-center gap-2 font-medium">
+                  <BookOpen className="size-4" aria-hidden="true" />
                   Course Offerings and Slots
-                </h3>
+                </h2>
 
                 <p className="mt-1 text-sm text-muted-foreground">
                   Select the courses and exact
@@ -679,233 +638,118 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
               </div>
 
 
-              {!selectedTermId ? (
-                <div className="rounded-lg border border-border p-5 text-sm text-muted-foreground">
-                  Select an academic term
-                  first.
-                </div>
-              ) : loading ? (
-                <div
-                  role="status"
-                  className="rounded-lg border border-border p-5 text-sm text-muted-foreground"
-                >
-                  Loading course offerings...
-                </div>
-              ) : offerings.length === 0 ? (
-                <div className="rounded-lg border border-border p-5 text-sm text-muted-foreground">
-                  No course offerings were
-                  found for this academic
-                  term.
-                </div>
+              {offerings.length === 0 ? (
+                <p className="schedule-templates-message text-muted-foreground">
+                  No course offerings were found for this term. You can save the template and add courses later.
+                </p>
               ) : (
-                <div className="space-y-4">
-                  {offerings.map(
-                    (offering) => {
-                      const assignment =
-                        form.courseAssignments.find(
-                          (item) =>
-                            item.courseOfferingId ===
-                            offering._id,
-                        );
+                <div className="schedule-templates-offering-list">
+                  {offerings.map((offering) => {
+                    const assignment = form.courseAssignments.find(
+                      (item) => item.courseOfferingId === offering._id,
+                    );
 
-                      const selected =
-                        Boolean(
-                          assignment,
-                        );
+                    return (
+                      <div key={offering._id} className="schedule-templates-offering">
+                        <label className="flex cursor-pointer items-start gap-3">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(assignment)}
+                            onChange={() => handleOfferingToggle(offering)}
+                            className="mt-1 size-4 accent-foreground"
+                          />
+                          <div>
+                            <p className="font-medium">
+                              {offering.courseId?.courseCode ?? "—"} · {offering.courseId?.name ?? "Unknown course"}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {offering.isPublished ? "Published offering" : "Unpublished offering"}
+                            </p>
+                          </div>
+                        </label>
 
-                      return (
-                        <div
-                          key={offering._id}
-                          className="rounded-lg border border-border bg-card p-4"
-                        >
-                          <label className="flex cursor-pointer items-start gap-3">
-                            <input
-                              type="checkbox"
-                              checked={
-                                selected
-                              }
-                              onChange={() =>
-                                handleOfferingToggle(
-                                  offering,
-                                )
-                              }
-                              className="mt-1 size-4 accent-foreground"
-                            />
-
-                            <div>
-                              <p className="font-medium">
-                                {offering
-                                  .courseId
-                                  ?.courseCode ??
-                                  "—"}{" "}
-                                —{" "}
-                                {offering
-                                  .courseId
-                                  ?.name ??
-                                  "Unknown course"}
+                        {assignment && (
+                          <div className="schedule-templates-slots">
+                            {offering.slots?.length ? (
+                              offering.slots.map((slot) => (
+                                <label
+                                  key={slot._id}
+                                  className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-muted"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={assignment.assignedSlotIds.includes(slot._id)}
+                                    onChange={() => handleSlotToggle(offering._id, slot._id)}
+                                    className="mt-1 size-4 accent-foreground"
+                                  />
+                                  <div className="text-sm">
+                                    <p className="font-medium">{slot.type} · Group {slot.groupNumber}</p>
+                                    <p className="text-muted-foreground">
+                                      {weekdayLabel(slot.day)} · {slot.startTime} – {slot.endTime} · {slot.room}
+                                    </p>
+                                  </div>
+                                </label>
+                              ))
+                            ) : (
+                              <p className="p-2 text-sm text-muted-foreground">
+                                No slots are available for this offering.
                               </p>
-
-                              <p className="text-sm text-muted-foreground">
-                                {offering.isPublished
-                                  ? "Published offering"
-                                  : "Unpublished offering"}
-                              </p>
-                            </div>
-                          </label>
-
-
-                          {selected && (
-                            <div className="mt-4 space-y-2 border-t border-border pt-4 pl-7">
-                              {offering
-                                .slots
-                                ?.length ? (
-                                offering.slots.map(
-                                  (
-                                    slot,
-                                  ) => (
-                                    <label
-                                      key={
-                                        slot._id
-                                      }
-                                      className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-muted"
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={assignment.assignedSlotIds.includes(
-                                          slot._id,
-                                        )}
-                                        onChange={() =>
-                                          handleSlotToggle(
-                                            offering._id,
-                                            slot._id,
-                                          )
-                                        }
-                                        className="mt-1 size-4 accent-foreground"
-                                      />
-
-                                      <div className="text-sm">
-                                        <p className="font-medium">
-                                          {
-                                            slot.type
-                                          }{" "}
-                                          · Group{" "}
-                                          {
-                                            slot.groupNumber
-                                          }
-                                        </p>
-
-                                        <p className="text-muted-foreground">
-                                          Day{" "}
-                                          {
-                                            slot.day
-                                          }{" "}
-                                          ·{" "}
-                                          {
-                                            slot.startTime
-                                          }{" "}
-                                          –{" "}
-                                          {
-                                            slot.endTime
-                                          }{" "}
-                                          ·{" "}
-                                          {
-                                            slot.room
-                                          }
-                                        </p>
-                                      </div>
-                                    </label>
-                                  ),
-                                )
-                              ) : (
-                                <p className="text-sm text-muted-foreground">
-                                  No slots are
-                                  available for
-                                  this offering.
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    },
-                  )}
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </section>
+            <SelectedTemplateCourses assignments={form.courseAssignments} offerings={offerings} />
+          </div>
 
-
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="submit"
-                disabled={
-                  saving ||
-                  !selectedTermId
-                }
-              >
-                {saving
-                  ? "Saving..."
-                  : editingTemplate
-                    ? "Update Template"
-                    : "Create Template"}
+          <div className="schedule-templates-footer">
+            {error && <p role="alert" className="schedule-templates-save-error text-sm text-destructive">{error}</p>}
+            <div className="schedule-templates-footer-actions">
+              <Button type="button" variant="outline" onClick={closeEditor} disabled={saving}>
+                Cancel
               </Button>
-
-              {editingTemplate && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={
-                    handleCancelEdit
-                  }
-                  disabled={saving}
-                >
-                  Cancel
-                </Button>
-              )}
+              <Button type="submit" className="schedule-templates-primary" disabled={saving}>
+                {saving ? "Saving…" : "Save Template"}
+              </Button>
             </div>
-          </form>
-        </CardContent>
-      </Card>
-
-
-      {/* Existing templates */}
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-xl font-semibold">
-            Existing Templates
-          </h2>
-
-          <p className="text-sm text-muted-foreground">
-            Review, edit, publish, or return
-            templates to draft.
-          </p>
-        </div>
-
-        {!selectedTermId ? (
-          <div className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground">
-            Select an academic term to view
-            its standard schedule templates.
           </div>
-        ) : loading ? (
-          <div
-            role="status"
-            className="rounded-lg border border-border p-6 text-center text-sm text-muted-foreground"
-          >
-            Loading standard schedule
-            templates...
-          </div>
-        ) : (
+        </form>
+      ) : loadingList ? (
+        <DirectoryResultsSkeleton
+          rows={4}
+          columns={templateColumns}
+          loadingLabel="Loading standard schedule templates"
+          showPagination={false}
+        />
+      ) : templates.length > 0 ? (
+        <section className="guc-directory-results acl-directory-sheet schedule-templates-results" aria-label="Standard schedule template results">
           <StandardScheduleTemplatesTable
             templates={templates}
             onEdit={handleEdit}
-            onTogglePublication={
-              handleTogglePublication
-            }
-            updatingPublicationId={
-              updatingPublicationId
-            }
+            onTogglePublication={handleTogglePublication}
+            updatingPublicationId={updatingPublicationId}
           />
-        )}
-      </section>
-    </main>
+        </section>
+      ) : !error && !termsError ? (
+        <FilterResetEmptyState
+          className="schedule-templates-empty"
+          title={selectedTermId ? "No templates for this term" : "No academic terms available"}
+          description={selectedTermId
+            ? "Create a template for this term or select another academic term."
+            : "An academic term is required before you can create a template."}
+          icon={CalendarDays}
+          onReset={termId && termId !== String(terms[0]?._id)
+            ? () => {
+                handleTermChange(String(terms[0]._id));
+                termTrigger.current?.focus();
+              }
+            : undefined}
+        />
+      ) : null}
+    </div>
   );
 }

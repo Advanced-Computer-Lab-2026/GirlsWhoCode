@@ -49,6 +49,7 @@ import studentSchedulesRouter from './routes/studentSchedules.js';
 import { calendarIntegrationRouter } from './routes/calendarIntegrationRoutes.js';
 import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
+import { startAdvisingDeadlineReminders } from './services/advisingDeadlineReminderService.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
@@ -233,10 +234,13 @@ export async function startServer({ paymentProvider } = {}) {
     await Notification.init();
     await Notification.createIndexes();
 
-    app.listen(port, req92Config || req91Config ? '127.0.0.1' : process.env.HOST, () => {
-      console.log(
-        `API running at http://localhost:${port}`,
-      );
+   const server = app.listen(port, req92Config || req91Config ? '127.0.0.1' : process.env.HOST, () => {
+      console.log(`API running at http://localhost:${port}`);
+
+      if (!req91Config && !req92Config) {
+        const stopReminders = startAdvisingDeadlineReminders();
+        server.once('close', stopReminders);
+      }
     });
   } catch (error) {
     console.error(

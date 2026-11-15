@@ -8794,6 +8794,7 @@ table:has(.table-empty-state) td {
 .student-management-directory .acl-admin-student-directory-table.acl-admin-student-directory-table--scrolled
   .acl-admin-student-table .guc-student-table [data-column="fullName"] {
   box-shadow: 2px 0 0 #cbdfea;
+  }
 /* The shared popup uses individual translate; reset it as well as transform. */
 .eh-guided-panel[data-slot="dialog-content"] {
   --primary: var(--acl-navy, #2C435C);

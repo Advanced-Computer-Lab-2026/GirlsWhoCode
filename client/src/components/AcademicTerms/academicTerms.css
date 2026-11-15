@@ -278,3 +278,28 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-terms-skeleton-line { animation: none; background: #dce9f3; }
 }
+
+/* Inline Academic Term validation; confined to Create and Edit. */
+.admin-terms-editor-workspace .admin-terms-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 2px 0 0;
+  color: #b42318;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.admin-terms-editor-workspace .admin-terms-field-error svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.admin-terms-editor-workspace .admin-terms-form-field input[aria-invalid="true"],
+.admin-terms-editor-workspace .admin-terms-season-trigger[aria-invalid="true"] {
+  border-color: #d92d20;
+  box-shadow: 0 0 0 2px rgb(217 45 32 / 9%);
+}
+.admin-terms-editor-workspace .admin-terms-form-field input[aria-invalid="true"]:focus-visible,
+.admin-terms-editor-workspace .admin-terms-season-trigger[aria-invalid="true"]:focus-visible {
+  outline-color: #d92d20;
+}

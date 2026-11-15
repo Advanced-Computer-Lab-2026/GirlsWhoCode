@@ -113,3 +113,23 @@ test('decision confirmations and finalized responses have accessible outcome-spe
     assert.doesNotMatch(html, /<textarea|<button/);
   }
 });
+
+test('full snapshot remains expanded with recorded checks and warnings available before any decision', async t => {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const vite = await createServer({ root, configFile: `${root}vite.config.js`, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error' });
+  t.after(() => vite.close());
+  const { EligibilitySnapshot } = await vite.ssrLoadModule('/src/features/extra-hours/EligibilitySnapshot.jsx');
+  for (const eligibility of [undefined, { eligible: false, checks: { probation: true, standardHours: 24, requestedHours: 3, projectedHours: 27, graduationStatus: 'unconfirmed' } }, { eligible: true, checks: { probation: false, absoluteMaximum: 34 } }]) {
+    const before = structuredClone(eligibility);
+    const html = renderToStaticMarkup(createElement(EligibilitySnapshot, { eligibility, pending: true }));
+    assert.doesNotMatch(html, /<details|<summary|hidden=|aria-hidden|display:\s*none/);
+    assert.match(html, /Eligibility snapshot/);
+    assert.match(html, /not a current eligibility assessment/);
+    assert.match(html, /Eligibility and costs are checked again when you approve/);
+    assert.match(html, eligibility?.checks ? /Only partial eligibility evidence/ : /Detailed eligibility information was not recorded/);
+    if (eligibility?.eligible === false) {
+      for (const text of ['Not eligible', 'On probation', '24 hours', '3 hours', '27 hours', 'Unconfirmed']) assert.ok(html.includes(text));
+    }
+    assert.deepEqual(eligibility, before);
+  }
+});

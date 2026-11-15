@@ -1,400 +1,577 @@
-import { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-    ArrowLeft,
-    FileCheck2,
-    CheckCircle2,
-    XCircle,
-    Clock,
-    Search,
-    RefreshCw,
-    AlertCircle,
-    User,
-    BookOpen,
-    MessageSquare,
-    Eye,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
-import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
-import RequestDecisionDialog from '@/components/shared/RequestDecisionDialog.jsx';
-import FilterResetEmptyState from '@/components/shared/FilterResetEmptyState.jsx';
-import { getExitExamRequests, decideExitExamRequest } from '../api/exitExam.js';
+import { useEffect, useState, useMemo } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { ArrowLeft, Eye, RefreshCw } from "lucide-react";
+
+import { Button } from "@/components/ui/button.jsx";
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import DirectorySearch from "../components/advising/DirectorySearch.jsx";
+import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
+import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
+import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
+import { getExitExamRequests, decideExitExamRequest } from "../api/exitExam.js";
+
+const PAGE_SIZE = 20;
+
+const FILTER_FIELDS = [
+  ["status", "Request Status", "All Statuses"],
+];
+
+const STATUS_OPTIONS = [
+  { value: "PENDING", label: "Pending" },
+  { value: "APPROVED", label: "Approved" },
+  { value: "REJECTED", label: "Rejected" },
+];
+
+function dateInCairo(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Cairo",
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function Status({ value }) {
+  const styles = {
+    PENDING: "bg-[#FFF3D7] text-[#B45309]",
+    APPROVED: "bg-[#EAF3ED] text-[#2D5A43]",
+    REJECTED: "bg-[#FDE8E8] text-[#9B2226]",
+  };
+
+  return (
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+        styles[value] ?? "bg-[#EADACD] text-[#52494B]"
+      }`}
+    >
+      {value
+        ? value.charAt(0) + value.slice(1).toLowerCase()
+        : "Unknown"}
+    </span>
+  );
+}
+
+const requestColumns = [
+  {
+    key: "studentNumber",
+    label: "Student ID",
+    render: (item) => (
+      <strong className="guc-reference-student-number">
+        {item.student?.studentNumber ?? "—"}
+      </strong>
+    ),
+  },
+  {
+    key: "studentName",
+    label: "Student",
+    render: (item) => (
+      <span className="guc-directory-student-identity">
+        <span className="guc-directory-student-link">
+          {item.student?.fullName ?? "—"}
+        </span>
+        {item.student?.studentEmail && (
+          <small>{item.student.studentEmail}</small>
+        )}
+      </span>
+    ),
+  },
+  {
+    key: "courseCode",
+    label: "Course",
+    render: (item) => (
+      <span className="guc-directory-student-identity">
+        <strong>{item.course?.courseCode ?? "—"}</strong>
+        <small>
+          {item.course?.name ?? ""} ({item.course?.creditHours ?? 0} Cr.)
+        </small>
+      </span>
+    ),
+  },
+  {
+    key: "requestedBy",
+    label: "Requested By",
+    render: (item) => (
+      <span className="guc-directory-student-identity">
+        <span>{item.requestedByAdvisor?.fullName ?? "—"}</span>
+        {item.requestedByAdvisor?.gucEmail && (
+          <small>{item.requestedByAdvisor.gucEmail}</small>
+        )}
+      </span>
+    ),
+  },
+  {
+    key: "submittedAt",
+    label: "Submitted (Cairo)",
+    render: (item) => dateInCairo(item.submittedAt),
+  },
+  {
+    key: "status",
+    label: "Status",
+    render: (item) => <Status value={item.status} />,
+  },
+];
 
 export function CoordinatorExitExamsPage() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-    const [loading, setLoading] = useState(true);
-    const [submitting, setSubmitting] = useState(false);
-    const [requests, setRequests] = useState([]);
-    const [error, setError] = useState(null);
-    const [statusFilter, setStatusFilter] = useState('ALL');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [feedback, setFeedback] = useState(null);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [requests, setRequests] = useState([]);
+  const [error, setError] = useState(null);
+  const [feedback, setFeedback] = useState("");
 
-    // Decision modal state
-    const [activeDecision, setActiveDecision] = useState(null); // { request, decision: 'APPROVED' | 'REJECTED' }
-    const [decisionError, setDecisionError] = useState(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [criteria, setCriteria] = useState({
+    search: "",
+    status: "",
+  });
 
-    const fetchRequests = () => {
-        setLoading(true);
-        setError(null);
-        getExitExamRequests()
-            .then((data) => {
-                setRequests(Array.isArray(data) ? data : []);
-                setLoading(false);
-            })
-            .catch((err) => {
-                setError(err.response?.data?.error?.message || 'Failed to load exit-exam requests.');
-                setLoading(false);
-            });
-    };
+  // Decision dialog state
+  const [activeDecision, setActiveDecision] = useState(null);
+  const [decisionError, setDecisionError] = useState("");
 
-    useEffect(() => {
-        fetchRequests();
-    }, []);
+  const fetchRequests = () => {
+    setLoading(true);
+    setError(null);
+    getExitExamRequests()
+      .then((data) => {
+        setRequests(Array.isArray(data) ? data : []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(
+          err.response?.data?.error?.message ||
+            "Failed to load exit-exam requests."
+        );
+        setLoading(false);
+      });
+  };
 
-    // Filtered requests
-    const filteredRequests = useMemo(() => {
-        return requests.filter((req) => {
-            // Status match
-            if (statusFilter !== 'ALL' && req.status !== statusFilter) {
-                return false;
-            }
-            // Search query
-            if (searchTerm.trim()) {
-                const q = searchTerm.toLowerCase();
-                const studentName = req.student?.fullName?.toLowerCase() || '';
-                const studentNumber = req.student?.studentNumber?.toLowerCase() || '';
-                const courseCode = req.course?.courseCode?.toLowerCase() || '';
-                const courseName = req.course?.name?.toLowerCase() || '';
-                const advisorName = req.requestedByAdvisor?.fullName?.toLowerCase() || '';
+  useEffect(() => {
+    fetchRequests();
+  }, []);
 
-                if (
-                    !studentName.includes(q) &&
-                    !studentNumber.includes(q) &&
-                    !courseCode.includes(q) &&
-                    !courseName.includes(q) &&
-                    !advisorName.includes(q)
-                ) {
-                    return false;
-                }
-            }
-            return true;
-        });
-    }, [requests, statusFilter, searchTerm]);
+  // Live search debounce
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      setCriteria((cur) => {
+        if (cur.search === trimmed) return cur;
+        setPage(1);
+        return { ...cur, search: trimmed };
+      });
+    }, 300);
 
-    const stats = useMemo(() => {
-        const pending = requests.filter((r) => r.status === 'PENDING').length;
-        const approved = requests.filter((r) => r.status === 'APPROVED').length;
-        const rejected = requests.filter((r) => r.status === 'REJECTED').length;
-        return { pending, approved, rejected, total: requests.length };
-    }, [requests]);
+    return () => clearTimeout(timeout);
+  }, [searchInput]);
 
-    const handleOpenDecision = (request, decision) => {
-        setActiveDecision({ request, decision });
-        setDecisionError(null);
-    };
+  function dispatch(action) {
+    switch (action.type) {
+      case "searchEdited":
+        setSearchInput(action.value);
+        break;
+      case "searchApplied":
+        setPage(1);
+        setCriteria((cur) => ({ ...cur, search: searchInput.trim() }));
+        break;
+      case "filtersApplied":
+        setPage(1);
+        setCriteria((cur) => ({
+          ...cur,
+          status: action.filters.status || "",
+        }));
+        break;
+      case "criteriaCleared":
+        setPage(1);
+        setSearchInput("");
+        setCriteria({ search: "", status: "" });
+        break;
+      default:
+        break;
+    }
+  }
 
-    return (
-        <main className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
-            {/* Advisor Page Header with Back Navigation & Refresh Action */}
-            <AdvisorPageHeader
-                eyebrow="COORDINATOR PORTAL"
-                title="Exit-Exam Requests"
-                description="Review advisor requests for advising students with failed courses preventing degree completion."
-                action={
-                    <div className="flex items-center gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => navigate('/coordinator/students')}
-                            className="gap-1.5"
-                        >
-                            <ArrowLeft className="size-4" />
-                            Back to Students
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={fetchRequests}
-                            disabled={loading}
-                            className="gap-1.5"
-                        >
-                            <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
-                            Refresh
-                        </Button>
-                    </div>
-                }
+  const hasCriteria = Boolean(criteria.search || criteria.status);
+
+  // Filter requests
+  const filteredRequests = useMemo(() => {
+    return requests.filter((req) => {
+      if (criteria.status && req.status !== criteria.status) {
+        return false;
+      }
+      if (criteria.search) {
+        const q = criteria.search.toLowerCase();
+        const studentName = req.student?.fullName?.toLowerCase() || "";
+        const studentNumber = req.student?.studentNumber?.toLowerCase() || "";
+        const courseCode = req.course?.courseCode?.toLowerCase() || "";
+        const courseName = req.course?.name?.toLowerCase() || "";
+        const advisorName =
+          req.requestedByAdvisor?.fullName?.toLowerCase() || "";
+
+        if (
+          !studentName.includes(q) &&
+          !studentNumber.includes(q) &&
+          !courseCode.includes(q) &&
+          !courseName.includes(q) &&
+          !advisorName.includes(q)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [requests, criteria]);
+
+  const total = filteredRequests.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const paginatedRequests = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filteredRequests.slice(start, start + PAGE_SIZE);
+  }, [filteredRequests, page]);
+
+  const handleOpenDecision = (request, decision) => {
+    setActiveDecision({ request, decision });
+    setDecisionError("");
+    setFeedback("");
+  };
+
+  return (
+    <section
+      className="space-y-6"
+      aria-labelledby="exit-exams-heading"
+    >
+      {/* PAGE HEADER */}
+      <AdvisorPageHeader
+        eyebrow="COORDINATOR PORTAL"
+        title="Exit-Exam Requests"
+        description="Review requests submitted by academic advisors and approve or reject pending requests."
+        action={
+          <div className="flex items-center gap-2">
+            {location.state?.from && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => navigate(location.state.from)}
+                className="gap-1.5"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={fetchRequests}
+              disabled={loading}
+              className="gap-1.5"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+          </div>
+        }
+      />
+
+      {/* FEEDBACK ALERT */}
+      {feedback && (
+        <div
+          role="status"
+          className="rounded-lg border border-[#2D5A43]/20 bg-[#EAF3ED] p-4 text-sm text-[#2D5A43]"
+        >
+          {feedback}
+        </div>
+      )}
+
+      {/* UNIFIED REQUESTS PANEL */}
+      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
+        {/* SEARCH AND FILTERS */}
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4">
+          <div className="min-w-[240px] flex-1">
+            <DirectorySearch
+              id="exit-exams"
+              state={{ searchInput }}
+              dispatch={dispatch}
+              placeholder="Search student ID, name, course code, or advisor..."
+              ariaLabel="Search exit-exam requests"
             />
+          </div>
 
-            {/* Feedback Alerts */}
-            {feedback && (
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-800 dark:text-emerald-300">
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                        <CheckCircle2 className="size-5 shrink-0" />
-                        <span>{feedback.message}</span>
-                    </div>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setFeedback(null)}
-                        className="h-7 text-xs"
-                    >
-                        Dismiss
-                    </Button>
-                </div>
-            )}
+          <DirectoryFilters
+            id="exit-exams"
+            state={{ criteria }}
+            dispatch={dispatch}
+            fields={FILTER_FIELDS}
+            options={{ status: STATUS_OPTIONS }}
+            loading={false}
+            error={false}
+          />
 
-            {/* Clean Filter Toolbar (Card slop removed) */}
-            <div className="flex flex-col sm:flex-row gap-3 bg-card p-3 rounded-xl border border-border shadow-xs">
-                <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    <input
-                        type="text"
-                        placeholder="Search by student name, ID (e.g. 64-10008), course code, or advisor..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full rounded-md border border-input bg-background pl-9 pr-4 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                </div>
-                <div className="w-full sm:w-64">
-                    <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        <option value="ALL">All Statuses ({stats.total})</option>
-                        <option value="PENDING">Pending Review ({stats.pending})</option>
-                        <option value="APPROVED">Approved ({stats.approved})</option>
-                        <option value="REJECTED">Rejected ({stats.rejected})</option>
-                    </select>
-                </div>
-                {(searchTerm || statusFilter !== 'ALL') && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            setSearchTerm('');
-                            setStatusFilter('ALL');
-                        }}
-                        className="self-center"
-                    >
-                        Reset Filters
-                    </Button>
-                )}
-            </div>
+          {hasCriteria && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => dispatch({ type: "criteriaCleared" })}
+            >
+              Clear all
+            </Button>
+          )}
+        </div>
 
-            {/* Content Area */}
-            {loading ? (
-                <PageLoadingFallback />
-            ) : error ? (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-center text-destructive">
-                    <AlertCircle className="mx-auto size-8 mb-2" />
-                    <p className="font-semibold">{error}</p>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={fetchRequests}
-                        className="mt-4"
-                    >
-                        Try Again
-                    </Button>
-                </div>
-            ) : filteredRequests.length === 0 ? (
-                <div className="rounded-xl border border-border bg-card p-6">
-                    <FilterResetEmptyState
-                        title="No exit-exam requests found"
-                        description={
-                            searchTerm || statusFilter !== 'ALL'
-                                ? "No requests match your current search and filter combination."
-                                : "There are currently no exit-exam requests submitted by advisors."
-                        }
-                        onReset={
-                            searchTerm || statusFilter !== 'ALL'
-                                ? () => {
-                                      setSearchTerm('');
-                                      setStatusFilter('ALL');
-                                  }
-                                : undefined
-                        }
-                    />
-                </div>
-            ) : (
-                <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm border-collapse">
-                            <thead>
-                                <tr className="bg-muted/50 border-b border-border text-muted-foreground font-semibold text-xs">
-                                    <th className="py-3 px-4">Student</th>
-                                    <th className="py-3 px-4">Course to Replace</th>
-                                    <th className="py-3 px-4">Advisor Justification</th>
-                                    <th className="py-3 px-4">Submitted</th>
-                                    <th className="py-3 px-4">Status</th>
-                                    <th className="py-3 px-4 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {filteredRequests.map((req) => (
-                                    <tr key={req._id} className="hover:bg-muted/30 transition-colors">
-                                        <td className="py-3.5 px-4">
-                                            <div className="font-semibold text-foreground">
-                                                {req.student?.fullName || 'Student'}
-                                            </div>
-                                            <div className="text-xs text-muted-foreground font-mono flex items-center gap-1.5 mt-0.5">
-                                                <span>{req.student?.studentNumber || '—'}</span>
-                                                <span>·</span>
-                                                <span>{req.student?.major} Sem {req.student?.currentSemester}</span>
-                                                <span>·</span>
-                                                <span>GPA: {typeof req.student?.gpa === 'number' ? req.student.gpa.toFixed(2) : '—'}</span>
-                                            </div>
-                                        </td>
-                                        <td className="py-3.5 px-4">
-                                            <div className="font-semibold text-foreground">
-                                                {req.course?.courseCode}
-                                            </div>
-                                            <div className="text-xs text-muted-foreground">
-                                                {req.course?.name || ''} ({req.course?.creditHours || 0} Cr.)
-                                            </div>
-                                        </td>
-                                        <td className="py-3.5 px-4 max-w-xs">
-                                            <div className="text-xs text-foreground italic line-clamp-2">
-                                                "{req.reason}"
-                                            </div>
-                                            <div className="text-[11px] text-muted-foreground mt-0.5">
-                                                By {req.requestedByAdvisor?.fullName || 'Advisor'}
-                                            </div>
-                                        </td>
-                                        <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
-                                            {req.submittedAt ? new Date(req.submittedAt).toLocaleDateString() : '—'}
-                                        </td>
-                                        <td className="py-3.5 px-4 whitespace-nowrap">
-                                            {req.status === 'PENDING' && (
-                                                <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 gap-1 text-xs">
-                                                    <Clock className="size-3" />
-                                                    Pending Review
-                                                </Badge>
-                                            )}
-                                            {req.status === 'APPROVED' && (
-                                                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 gap-1 text-xs">
-                                                    <CheckCircle2 className="size-3" />
-                                                    Approved
-                                                </Badge>
-                                            )}
-                                            {req.status === 'REJECTED' && (
-                                                <Badge className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 gap-1 text-xs">
-                                                    <XCircle className="size-3" />
-                                                    Rejected
-                                                </Badge>
-                                            )}
-                                        </td>
-                                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                            {req.status === 'PENDING' ? (
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    onClick={() => handleOpenDecision(req, 'APPROVED')}
-                                                    className="gap-1.5"
-                                                >
-                                                    <Eye className="size-3.5" />
-                                                    View / Decide
-                                                </Button>
-                                            ) : (
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => handleOpenDecision(req, req.status)}
-                                                    className="gap-1.5"
-                                                >
-                                                    View Note
-                                                </Button>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            )}
+        {/* ERROR MESSAGE */}
+        {error && (
+          <div
+            role="alert"
+            className="m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
+          >
+            <span>{error}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={fetchRequests}
+            >
+              Try Again
+            </Button>
+          </div>
+        )}
 
-            {/* Reusable Request Decision Dialog Modal */}
-            {activeDecision && (
-                <RequestDecisionDialog
-                    open={Boolean(activeDecision)}
-                    decision={activeDecision.decision}
-                    onDecisionChange={(newDec) => setActiveDecision((prev) => ({ ...prev, decision: newDec }))}
-                    title={`${activeDecision.decision === 'APPROVED' ? 'Approve' : 'Reject'} Exit-Exam Request`}
-                    description="Record an audited Coordinator decision for this exit-exam petition."
-                    details={[
-                        {
-                            label: "Student",
-                            value: (
-                                <div>
-                                    <div className="font-semibold">{activeDecision.request.student?.fullName || "Student"}</div>
-                                    <div className="text-xs text-muted-foreground font-mono">
-                                        {activeDecision.request.student?.studentNumber || "—"} · {activeDecision.request.student?.major} Sem {activeDecision.request.student?.currentSemester}
-                                    </div>
-                                </div>
-                            ),
-                        },
-                        {
-                            label: "Course",
-                            value: (
-                                <div>
-                                    <span className="font-semibold">{activeDecision.request.course?.courseCode}</span>
-                                    {activeDecision.request.course?.name && (
-                                        <span className="text-muted-foreground text-xs ml-1.5">{activeDecision.request.course?.name}</span>
-                                    )}
-                                    <span className="text-xs text-muted-foreground block">{activeDecision.request.course?.creditHours} Credit Hours</span>
-                                </div>
-                            ),
-                        },
-                        { label: "Requested By", value: activeDecision.request.requestedByAdvisor?.fullName || "Advisor" },
-                        { label: "Submitted", value: new Date(activeDecision.request.submittedAt).toLocaleDateString() },
-                        { label: "Advisor Justification", value: `"${activeDecision.request.reason}"` },
-                    ]}
-                    noteLabel="Coordinator Response Note"
-                    notePlaceholder="Enter response note explaining reason for approval or rejection..."
-                    noteRequired={true}
-                    loading={submitting}
-                    error={decisionError}
-                    onClose={() => setActiveDecision(null)}
-                    onSubmit={async (note) => {
-                        try {
-                            setSubmitting(true);
-                            setDecisionError(null);
-                            const res = await decideExitExamRequest(activeDecision.request._id, {
-                                decision: activeDecision.decision,
-                                responseNote: note,
-                            });
-
-                            setRequests((prev) =>
-                                prev.map((r) => (r._id === activeDecision.request._id ? res.data : r))
-                            );
-
-                            setFeedback({
-                                type: 'success',
-                                message: `Exit-exam request for ${activeDecision.request.course?.courseCode || 'course'} has been ${activeDecision.decision.toLowerCase()}.`,
-                            });
-                            setActiveDecision(null);
-                        } catch (err) {
-                            setDecisionError(err.response?.data?.error?.message || 'Failed to submit decision.');
-                        } finally {
-                            setSubmitting(false);
-                        }
-                    }}
+        {/* TABLE CONTENT */}
+        {loading ? (
+          <DirectoryResultsSkeleton rows={6} />
+        ) : (
+          <TableWithoutCheckboxes
+            columns={requestColumns}
+            rows={paginatedRequests}
+            getRowId={(item) => item._id}
+            emptyMessage={
+              hasCriteria ? (
+                <FilterResetEmptyState
+                  title="No exit-exam requests found"
+                  description="No exit-exam requests matched your search query or filter criteria."
+                  onReset={() => dispatch({ type: "criteriaCleared" })}
                 />
+              ) : (
+                "No exit-exam requests found."
+              )
+            }
+            onRowClick={(item) =>
+              handleOpenDecision(
+                item,
+                item.status === "PENDING" ? "APPROVED" : item.status
+              )
+            }
+            renderActions={(item) => (
+              <Button
+                type="button"
+                size="sm"
+                variant={item.status === "PENDING" ? "default" : "outline"}
+                className="gap-1.5"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleOpenDecision(
+                    item,
+                    item.status === "PENDING" ? "APPROVED" : item.status
+                  );
+                }}
+              >
+                <Eye className="size-3.5" />
+                {item.status === "PENDING" ? "Review & Decide" : "View Details"}
+              </Button>
             )}
-        </main>
-    );
+          />
+        )}
+
+        {/* PAGINATION FOOTER */}
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
+          <span>
+            {total
+              ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(
+                  page * PAGE_SIZE,
+                  total
+                )} of ${total}`
+              : "0 requests"}
+          </span>
+
+          <div className="flex items-center gap-3">
+            <span>
+              Page {page} of {totalPages}
+            </span>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading || page <= 1}
+              onClick={() => setPage((v) => v - 1)}
+            >
+              Previous
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading || page >= totalPages}
+              onClick={() => setPage((v) => v + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </footer>
+      </div>
+
+      {/* REUSABLE DECISION DIALOG MODAL */}
+      {activeDecision && (() => {
+        const isPending = activeDecision.request.status === "PENDING";
+        return (
+          <RequestDecisionDialog
+            open={Boolean(activeDecision)}
+            readOnly={!isPending}
+            decision={isPending ? activeDecision.decision : activeDecision.request.status}
+            onDecisionChange={
+              isPending
+                ? (newDec) =>
+                    setActiveDecision((prev) => ({ ...prev, decision: newDec }))
+                : undefined
+            }
+            title={
+              isPending
+                ? `${activeDecision.decision === "APPROVED" ? "Approve" : "Reject"} Exit-Exam Request`
+                : "Exit-Exam Request Details"
+            }
+            description={
+              isPending
+                ? "Record an audited Coordinator decision for this exit-exam petition."
+                : "Audited historical record for this processed exit-exam petition."
+            }
+            resolution={
+              !isPending
+                ? {
+                    status: activeDecision.request.status,
+                    decidedBy:
+                      activeDecision.request.respondedBy?.fullName || "Coordinator",
+                    decidedAt: activeDecision.request.respondedAt,
+                    responseNote: activeDecision.request.responseNote,
+                  }
+                : null
+            }
+            details={[
+              {
+                label: "Student",
+                value: (
+                  <div>
+                    <div className="font-bold text-slate-900 dark:text-foreground">
+                      {activeDecision.request.student?.fullName || "Student"}
+                    </div>
+                    <div className="text-xs text-muted-foreground font-mono">
+                      ID:{" "}
+                      <strong className="text-slate-700 dark:text-slate-300">
+                        {activeDecision.request.student?.studentNumber || "—"}
+                      </strong>
+                      {" · "}
+                      {activeDecision.request.student?.major} Sem{" "}
+                      {activeDecision.request.student?.currentSemester}
+                      {activeDecision.request.student?.studentEmail && (
+                        <span className="ml-2 font-sans text-slate-400">
+                          · {activeDecision.request.student.studentEmail}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                label: "Course to Replace",
+                value: (
+                  <div>
+                    <span className="font-bold text-[#364B62] dark:text-blue-300">
+                      {activeDecision.request.course?.courseCode}
+                    </span>
+                    {activeDecision.request.course?.name && (
+                      <span className="text-muted-foreground text-xs ml-1.5">
+                        {activeDecision.request.course?.name}
+                      </span>
+                    )}
+                    <span className="text-xs text-muted-foreground block">
+                      {activeDecision.request.course?.creditHours} Credit Hours
+                    </span>
+                  </div>
+                ),
+              },
+              {
+                label: "Requested By",
+                value: `${activeDecision.request.requestedByAdvisor?.fullName || "Advisor"}${
+                  activeDecision.request.requestedByAdvisor?.gucEmail
+                    ? ` (${activeDecision.request.requestedByAdvisor.gucEmail})`
+                    : ""
+                }`,
+              },
+              {
+                label: "Submitted (Cairo Time)",
+                value: dateInCairo(activeDecision.request.submittedAt),
+              },
+              {
+                label: "Advisor Justification",
+                value: `"${activeDecision.request.reason}"`,
+              },
+            ]}
+            noteLabel="Coordinator Decision Note"
+            notePlaceholder="Enter audited reason or explanation for this decision..."
+            noteRequired={isPending}
+            loading={submitting}
+            error={decisionError}
+            onClose={() => setActiveDecision(null)}
+            onSubmit={
+              isPending
+                ? async (note) => {
+                    try {
+                      setSubmitting(true);
+                      setDecisionError("");
+                      const res = await decideExitExamRequest(
+                        activeDecision.request._id,
+                        {
+                          decision: activeDecision.decision,
+                          responseNote: note,
+                        }
+                      );
+
+                      setRequests((prev) =>
+                        prev.map((r) =>
+                          r._id === activeDecision.request._id ? res.data : r
+                        )
+                      );
+
+                      setFeedback(
+                        `Exit-exam request for ${
+                          activeDecision.request.course?.courseCode || "course"
+                        } has been ${activeDecision.decision.toLowerCase()}.`
+                      );
+                      setActiveDecision(null);
+                    } catch (err) {
+                      setDecisionError(
+                        err.response?.data?.error?.message ||
+                          "Failed to submit decision."
+                      );
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }
+                : undefined
+            }
+          />
+        );
+      })()}
+    </section>
+  );
 }
+
 export default CoordinatorExitExamsPage;

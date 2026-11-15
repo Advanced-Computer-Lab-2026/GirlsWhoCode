@@ -1,17 +1,15 @@
 
 
 import { useState } from "react";
-import { Eye } from "lucide-react";
+import { Eye, RefreshCw } from "lucide-react";
 
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { Button } from "../components/ui/button.jsx";
-import TableEmptyState from "@/components/shared/TableEmptyState";
 
 import {
   useStaffSlotChangeRequests,
@@ -58,22 +56,22 @@ function formatDate(value) {
 }
 
 function RequestStatus({ value }) {
-  const label = value
-    ? value.charAt(0) + value.slice(1).toLowerCase()
-    : "Unknown";
-
-  const statusClass = {
-    PENDING: "guc-request-status--pending",
-    APPROVED: "guc-request-status--approved",
-    REJECTED: "guc-request-status--rejected",
-    WITHDRAWN: "guc-request-status--withdrawn",
-  }[value] ?? "guc-request-status--default";
+  const styles = {
+    PENDING: "bg-[#FFF3D7] text-[#B45309]",
+    APPROVED: "bg-[#EAF3ED] text-[#2D5A43]",
+    REJECTED: "bg-[#FDE8E8] text-[#9B2226]",
+    WITHDRAWN: "bg-[#EADACD] text-[#52494B]",
+  };
 
   return (
     <span
-      className={`guc-request-status ${statusClass}`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+        styles[value] ?? "bg-[#EADACD] text-[#52494B]"
+      }`}
     >
-      {label}
+      {value
+        ? value.charAt(0) + value.slice(1).toLowerCase()
+        : "Unknown"}
     </span>
   );
 }
@@ -239,8 +237,14 @@ export default function StaffSlotChangeRequestsPage({
 
   const totalRequests = meta?.total ?? 0;
 
+  const hasCriteria = Boolean(searchInput.trim() || hasFilters);
+
   return (
-    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page guc-slot-change-page space-y-6">
+    <section
+      className="space-y-6"
+      aria-labelledby="slot-change-heading"
+    >
+      {/* PAGE HEADER */}
       <AdvisorPageHeader
         eyebrow={
           isCoordinator
@@ -253,21 +257,34 @@ export default function StaffSlotChangeRequestsPage({
             ? "Review and manage slot-change requests from all advising students."
             : "Review and manage slot-change requests from your assigned advising students."
         }
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={refresh}
+            className="gap-1.5"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        }
       />
 
-      <section
-        aria-label="Search and filter slot-change requests"
-        className="guc-directory-filter-panel"
-      >
-        <div className="guc-directory-toolbar">
-          <DirectorySearch
-            id="slot-change"
-            state={directoryState}
-            dispatch={dispatch}
-            placeholder="Search by student ID, name, or course code..."
-            ariaLabel="Search slot-change requests"
-            maxLength={100}
-          />
+      {/* REQUESTS PANEL */}
+      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
+        {/* SEARCH AND FILTERS */}
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4">
+          <div className="min-w-[240px] flex-1">
+            <DirectorySearch
+              id="slot-change"
+              state={directoryState}
+              dispatch={dispatch}
+              placeholder="Search by student ID, name, or course code..."
+              ariaLabel="Search slot-change requests"
+              maxLength={100}
+            />
+          </div>
 
           <DirectoryFilters
             id="slot-change"
@@ -278,122 +295,141 @@ export default function StaffSlotChangeRequestsPage({
             loading={options.loading}
             error={Boolean(options.error)}
           />
+
+          {hasCriteria && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleClearSearchAndFilters}
+            >
+              Clear all
+            </Button>
+          )}
         </div>
 
+        {/* ERROR MESSAGES */}
         {filterError && (
-          <p
+          <div
             role="alert"
-            className="mt-3 text-sm text-destructive"
+            className="m-5 rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
           >
             {filterError}
-          </p>
+          </div>
         )}
 
         {options.error && (
-          <p
+          <div
             role="alert"
-            className="mt-3 text-sm text-destructive"
+            className="m-5 rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
           >
             {options.error}
-          </p>
+          </div>
         )}
-      </section>
 
-      <section
-        aria-label="Slot-change request results"
-        aria-busy={loading}
-        className="space-y-4"
-      >
-        {loading && !filterError && (
+        {status === "error" && !filterError && (
+          <div
+            role="alert"
+            className="m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
+          >
+            <span>{error || "Unable to load slot-change requests."}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={refresh}
+            >
+              Try Again
+            </Button>
+          </div>
+        )}
+
+        {/* TABLE CONTENT */}
+        {loading && !filterError ? (
           <DirectoryResultsSkeleton rows={6} />
-        )}
-
-        {status === "error" &&
-          !filterError && (
-            <div className="space-y-3 rounded-xl border border-border bg-card p-6">
-              <p
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {error}
-              </p>
-
+        ) : (
+          <TableWithoutCheckboxes
+            columns={REQUEST_COLUMNS}
+            rows={data}
+            getRowId={(request) => request.id}
+            emptyMessage={
+              hasCriteria ? (
+                <FilterResetEmptyState
+                  title="No slot-change requests found"
+                  description="No slot-change requests matched your search query or filter criteria."
+                  onReset={handleClearSearchAndFilters}
+                />
+              ) : (
+                isCoordinator
+                  ? "No slot-change requests have been submitted."
+                  : "Your assigned advising students have no slot-change requests."
+              )
+            }
+            onRowClick={openDetails}
+            renderActions={(request) => (
               <Button
                 type="button"
-                variant="outline"
-                onClick={refresh}
+                size="sm"
+                variant={request.status === "PENDING" ? "default" : "outline"}
+                className="gap-1.5"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openDetails(request);
+                }}
               >
-                Try Again
+                <Eye className="size-3.5" />
+                {request.status === "PENDING" ? "Review & Decide" : "View Details"}
               </Button>
-            </div>
-          )}
-
-        {status === "success" && !filterError && (
-          <>
-            {data.length === 0 ? (
-              <TableEmptyState
-                title={
-                  search || hasFilters
-                    ? "No matching requests"
-                    : "No requests yet"
-                }
-                description={
-                  search || hasFilters
-                    ? `No requests match${search ? ` "${search}"` : ""} with your current search and filters.`
-                    : isCoordinator
-                    ? "No slot-change requests have been submitted."
-                    : "Your assigned advising students have no slot-change requests."
-                }
-                actionLabel="Clear search and filters"
-                onClear={handleClearSearchAndFilters}
-                showAction={Boolean(search || hasFilters)}
-              />
-            ) : (
-              <div className="guc-slot-change-requests-table">
-                <TableWithoutCheckboxes
-                  columns={REQUEST_COLUMNS}
-                  rows={data}
-                  getRowId={(request) => request.id}
-                  onRowClick={openDetails}
-                  renderActions={(request) => (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={request.status === "PENDING" ? "default" : "outline"}
-                      className="gap-1.5"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        openDetails(request);
-                      }}
-                    >
-                      <Eye className="size-3.5" />
-                      {request.status === "PENDING" ? "Review & Decide" : "View Details"}
-                    </Button>
-                  )}
-                />
-              </div>
             )}
-
-            <AdvisorDirectoryPagination
-              page={page}
-              pageSize={20}
-              total={totalRequests}
-              onPageChange={setPage}
-            />
-          </>
+          />
         )}
-      </section>
 
+        {/* PAGINATION FOOTER */}
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
+          <span>
+            {totalRequests
+              ? `${(page - 1) * 20 + 1}–${Math.min(
+                  page * 20,
+                  totalRequests
+                )} of ${totalRequests}`
+              : "0 requests"}
+          </span>
+
+          <div className="flex items-center gap-3">
+            <span>
+              Page {page} of {Math.max(1, meta?.totalPages ?? 1)}
+            </span>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading || page <= 1}
+              onClick={() => setPage(page - 1)}
+            >
+              Previous
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading || page >= (meta?.totalPages ?? 1)}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </footer>
+      </div>
+
+      {/* DETAILS / DECISION MODAL */}
       {selectedRequestId && (
         <StaffSlotChangeRequestDetails
           key={selectedRequestId}
           requestId={selectedRequestId}
           onChanged={refresh}
-          onClose={() =>
-            setSelectedRequestId(null)
-          }
+          onClose={() => setSelectedRequestId(null)}
         />
       )}
-    </main>
+    </section>
   );
 }

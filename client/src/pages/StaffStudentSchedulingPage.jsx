@@ -2,7 +2,6 @@ import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
 import {
     ArrowLeft,
     BookOpen,
@@ -11,7 +10,6 @@ import {
     SlidersHorizontal,
 } from 'lucide-react';
 
-import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import SchedulingHeaderCreditHours from '../features/student-scheduling/SchedulingHeaderCreditHours.jsx';
 
 import SchedulingWorkspaceNavigation, {

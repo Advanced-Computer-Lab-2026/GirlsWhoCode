@@ -6,6 +6,7 @@ import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { Button } from "../components/ui/button.jsx";
 
 import {
@@ -347,11 +348,20 @@ export default function StaffSlotChangeRequestsPage({ role }) {
               getRowId={(request) => request.id}
               onRowClick={openDetails}
               emptyMessage={
-                search || hasFilters
-                  ? "No requests match your search and filters."
-                  : role === "advisor"
-                    ? "Your assigned advising students have no slot-change requests."
-                    : "No slot-change requests have been submitted."
+                search || hasFilters ? (
+                  <FilterResetEmptyState
+                    title="No slot-change requests found"
+                    description="No requests match your current search and filter combination."
+                    onReset={() => {
+                      setSearchInput("");
+                      clearFilters();
+                    }}
+                  />
+                ) : role === "advisor" ? (
+                  "Your assigned advising students have no slot-change requests."
+                ) : (
+                  "No slot-change requests have been submitted."
+                )
               }
             />
 

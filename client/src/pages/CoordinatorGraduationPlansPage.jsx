@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
+import FilterResetEmptyState from '@/components/shared/FilterResetEmptyState.jsx';
 import { useAuth } from '../context/useAuth';
 import {
     getSubmittedGraduationPlans,
@@ -207,46 +209,41 @@ export function CoordinatorGraduationPlansPage() {
 
     return (
         <main className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
-            {/* Reversible Back Navigation (Above Header) */}
-            <div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(isCoordinator ? '/coordinator/students' : '/advisor/students')}
-                    className="gap-1.5"
-                >
-                    <ArrowLeft className="size-4" />
-                    Back to Students
-                </Button>
-            </div>
-
-            {/* Header Title & Actions */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                        <GraduationCap className="size-6 text-primary" />
-                        Submitted Graduation Plans
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                        {isCoordinator
-                            ? 'Review finalized graduation plans submitted by advisors, verify degree completion within one year, and accept or return for correction.'
-                            : 'Track finalized graduation plans you submitted for your advising students, monitor coordinator decisions, and review feedback.'}
-                    </p>
-                </div>
-
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={fetchPlans}
-                    disabled={loading}
-                    className="gap-1.5 self-start sm:self-auto"
-                >
-                    <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
-                    Refresh
-                </Button>
-            </div>
+            {/* Advisor Page Header */}
+            <AdvisorPageHeader
+                eyebrow={isCoordinator ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
+                title="Submitted Graduation Plans"
+                description={
+                    isCoordinator
+                        ? 'Review finalized graduation plans submitted by advisors, verify degree completion within one year, and accept or return for correction.'
+                        : 'Track finalized graduation plans you submitted for your advising students, monitor coordinator decisions, and review feedback.'
+                }
+                action={
+                    <div className="flex items-center gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate(isCoordinator ? '/coordinator/students' : '/advisor/students')}
+                            className="gap-1.5"
+                        >
+                            <ArrowLeft className="size-4" />
+                            Back to Students
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={fetchPlans}
+                            disabled={loading}
+                            className="gap-1.5"
+                        >
+                            <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
+                            Refresh
+                        </Button>
+                    </div>
+                }
+            />
 
             {/* Feedback Banner */}
             {feedback && (
@@ -266,55 +263,6 @@ export function CoordinatorGraduationPlansPage() {
                     </Button>
                 </div>
             )}
-
-            {/* Metrics & Filter Tabs */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Card
-                    onClick={() => setStatusFilter('ALL')}
-                    className={`cursor-pointer p-4 transition-all hover:border-primary/50 ${
-                        statusFilter === 'ALL' ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : ''
-                    }`}
-                >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        All Submitted Plans
-                    </div>
-                    <div className="mt-1 text-2xl font-bold text-foreground">{stats.total}</div>
-                </Card>
-
-                <Card
-                    onClick={() => setStatusFilter('SUBMITTED')}
-                    className={`cursor-pointer p-4 transition-all hover:border-amber-500/50 ${
-                        statusFilter === 'SUBMITTED'
-                            ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-500/5'
-                            : ''
-                    }`}
-                >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center justify-between">
-                        <span>Awaiting Decision</span>
-                        <Clock className="size-4" />
-                    </div>
-                    <div className="mt-1 text-2xl font-bold text-amber-700 dark:text-amber-300">
-                        {stats.pending}
-                    </div>
-                </Card>
-
-                <Card
-                    onClick={() => setStatusFilter('ACCEPTED')}
-                    className={`cursor-pointer p-4 transition-all hover:border-emerald-500/50 ${
-                        statusFilter === 'ACCEPTED'
-                            ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-500/5'
-                            : ''
-                    }`}
-                >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center justify-between">
-                        <span>Accepted</span>
-                        <CheckCircle2 className="size-4" />
-                    </div>
-                    <div className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
-                        {stats.accepted}
-                    </div>
-                </Card>
-            </div>
 
             {/* Search & Filters */}
             <div className="flex flex-col lg:flex-row lg:items-end gap-3">
@@ -421,17 +369,19 @@ export function CoordinatorGraduationPlansPage() {
                     </Button>
                 </div>
             ) : filteredPlans.length === 0 ? (
-                <Card className="p-12 text-center space-y-3">
-                    <GraduationCap className="mx-auto size-10 text-muted-foreground/50" />
-                    <h3 className="text-base font-semibold text-foreground">No Submitted Graduation Plans Found</h3>
-                    <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                        {hasActiveFilters
-                            ? 'No submitted plans match your current filters.'
-                            : isCoordinator
-                            ? 'There are currently no graduation plans awaiting coordinator review.'
-                            : 'You have not submitted any graduation plans for your advising students yet.'}
-                    </p>
-                </Card>
+                <div className="rounded-xl border border-border bg-card p-6">
+                    <FilterResetEmptyState
+                        title="No submitted graduation plans found"
+                        description={
+                            hasActiveFilters
+                                ? 'No submitted plans match your current search and filter criteria.'
+                                : isCoordinator
+                                ? 'There are currently no graduation plans awaiting coordinator review.'
+                                : 'You have not submitted any graduation plans for your advising students yet.'
+                        }
+                        onReset={hasActiveFilters ? clearAllFilters : undefined}
+                    />
+                </div>
             ) : (
                 <div className="space-y-4">
                     {filteredPlans.map((plan) => (

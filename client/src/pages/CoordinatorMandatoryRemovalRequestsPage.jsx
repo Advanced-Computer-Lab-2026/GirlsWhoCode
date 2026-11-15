@@ -5,13 +5,16 @@ import { ClipboardList, RefreshCw } from "lucide-react";
 import {
   getMandatoryCourseRemovalRequests,
   getMandatoryRemovalFilterOptions,
+  decideMandatoryCourseRemovalRequest,
 } from "../api/mandatoryCourseRemovals.js";
 
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
-import RemovalDecisionDialog from "../components/mandatory-removals/RemovalDecisionDialog.jsx";
+import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
+import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { Button } from "../components/ui/button.jsx";
 
 const PAGE_SIZE = 20;
@@ -280,6 +283,8 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [viewingRequest, setViewingRequest] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [selectedDecision, setSelectedDecision] = useState(null);
+  const [decisionLoading, setDecisionLoading] = useState(false);
+  const [decisionError, setDecisionError] = useState("");
 
   /*
    * SEARCH AND FILTER ACTIONS
@@ -435,12 +440,14 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
     setViewingRequest(null);
     setSelectedRequest(request);
     setSelectedDecision(decision);
+    setDecisionError("");
     setSuccess("");
   }
 
   function closeDecision() {
     setSelectedRequest(null);
     setSelectedDecision(null);
+    setDecisionError("");
   }
 
   function handleDecisionSuccess() {
@@ -467,24 +474,25 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
       aria-labelledby="removal-heading"
     >
       {/* PAGE HEADER */}
-
-      <header className="border-b border-[#EADACD] pb-5">
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-[#7A1C19]">
-          Coordinator · Academic Requests
-        </p>
-
-        <h1
-          id="removal-heading"
-          className="text-3xl font-semibold tracking-tight text-[#2D1E20]"
-        >
-          Mandatory Course Removal Requests
-        </h1>
-
-        <p className="mt-2 text-sm text-[#52494B]">
-          Review requests submitted by academic advisors and
-          approve or reject pending requests.
-        </p>
-      </header>
+      <AdvisorPageHeader
+        eyebrow="COORDINATOR PORTAL"
+        title="Mandatory Course Removal Requests"
+        description="Review requests submitted by academic advisors and approve or reject pending requests."
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => {
+              setSuccess("");
+              setReload((value) => value + 1);
+            }}
+          >
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Refresh
+          </Button>
+        }
+      />
 
       {/* SUCCESS MESSAGE */}
 
@@ -599,7 +607,17 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             columns={requestColumns}
             rows={data}
             getRowId={(item) => item.id}
-            emptyMessage="No mandatory-course removal requests found."
+            emptyMessage={
+              hasCriteria ? (
+                <FilterResetEmptyState
+                  title="No removal requests found"
+                  description="No mandatory-course removal requests matched your search query or filter criteria."
+                  onReset={() => dispatch({ type: "criteriaCleared" })}
+                />
+              ) : (
+                "No mandatory-course removal requests found."
+              )
+            }
             onRowClick={(item) => setViewingRequest(item)}
             renderActions={(item) =>
               item.status === "PENDING" ? (
@@ -694,12 +712,62 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
       {/* DECISION DIALOG */}
 
       {selectedRequest && (
-        <RemovalDecisionDialog
+        <RequestDecisionDialog
           key={`${selectedRequest.id}-${selectedDecision}`}
-          request={selectedRequest}
+          open={Boolean(selectedRequest)}
           decision={selectedDecision}
+          title={`${selectedDecision === "APPROVED" ? "Approve" : "Reject"} Course Removal`}
+          description="Record an audited Coordinator decision for this mandatory course removal request."
+          details={[
+            {
+              label: "Student",
+              value: (
+                <div>
+                  <div className="font-semibold">{selectedRequest.studentName ?? "Student"}</div>
+                  <div className="text-xs text-muted-foreground font-mono">{selectedRequest.studentNumber ?? "—"}</div>
+                </div>
+              ),
+            },
+            {
+              label: "Course",
+              value: (
+                <div>
+                  <span className="font-semibold">{selectedRequest.courseCode ?? "—"}</span>
+                  {selectedRequest.courseName && (
+                    <span className="text-muted-foreground text-xs ml-1.5">{selectedRequest.courseName}</span>
+                  )}
+                </div>
+              ),
+            },
+            { label: "Requested By", value: selectedRequest.requestedBy ?? "—" },
+            { label: "Submitted", value: dateInCairo(selectedRequest.submittedAt) },
+            { label: "Advisor Reason", value: selectedRequest.reason || "No reason recorded." },
+          ]}
+          noteLabel="Coordinator Decision Note"
+          notePlaceholder="Enter audited reason or explanation for this decision..."
+          noteRequired={true}
+          loading={decisionLoading}
+          error={decisionError}
           onClose={closeDecision}
-          onSuccess={handleDecisionSuccess}
+          onSubmit={async (note) => {
+            try {
+              setDecisionLoading(true);
+              setDecisionError("");
+              await decideMandatoryCourseRemovalRequest(selectedRequest.id, {
+                decision: selectedDecision,
+                responseNote: note,
+              });
+              handleDecisionSuccess();
+            } catch (err) {
+              setDecisionError(
+                err.response?.data?.error?.message ??
+                  err.message ??
+                  "Failed to process the request."
+              );
+            } finally {
+              setDecisionLoading(false);
+            }
+          }}
         />
       )}
     </section>

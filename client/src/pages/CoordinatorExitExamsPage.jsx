@@ -17,6 +17,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
+import RequestDecisionDialog from '@/components/shared/RequestDecisionDialog.jsx';
+import FilterResetEmptyState from '@/components/shared/FilterResetEmptyState.jsx';
 import { getExitExamRequests, decideExitExamRequest } from '../api/exitExam.js';
 
 export function CoordinatorExitExamsPage() {
@@ -32,7 +35,6 @@ export function CoordinatorExitExamsPage() {
 
     // Decision modal state
     const [activeDecision, setActiveDecision] = useState(null); // { request, decision: 'APPROVED' | 'REJECTED' }
-    const [responseNote, setResponseNote] = useState('');
     const [decisionError, setDecisionError] = useState(null);
 
     const fetchRequests = () => {
@@ -92,86 +94,42 @@ export function CoordinatorExitExamsPage() {
 
     const handleOpenDecision = (request, decision) => {
         setActiveDecision({ request, decision });
-        setResponseNote(
-            decision === 'APPROVED'
-                ? 'Approved. Student may fulfill this remaining requirement via exit exam.'
-                : 'Rejected. Course must be placed in a valid upcoming academic term.'
-        );
         setDecisionError(null);
-    };
-
-    const handleConfirmDecision = async () => {
-        if (!activeDecision) return;
-        if (!responseNote.trim()) {
-            setDecisionError('A response note is required when deciding an exit-exam request.');
-            return;
-        }
-
-        try {
-            setSubmitting(true);
-            setDecisionError(null);
-            const res = await decideExitExamRequest(activeDecision.request._id, {
-                decision: activeDecision.decision,
-                responseNote: responseNote.trim(),
-            });
-
-            // Update in local state
-            setRequests((prev) =>
-                prev.map((r) => (r._id === activeDecision.request._id ? res.data : r))
-            );
-
-            setFeedback({
-                type: 'success',
-                message: `Exit-exam request for ${activeDecision.request.course?.courseCode || 'course'} has been ${activeDecision.decision.toLowerCase()}.`,
-            });
-            setActiveDecision(null);
-        } catch (err) {
-            setDecisionError(err.response?.data?.error?.message || 'Failed to submit decision.');
-        } finally {
-            setSubmitting(false);
-        }
     };
 
     return (
         <main className="mx-auto max-w-7xl p-4 sm:p-6 space-y-6">
-            {/* Reversible Back Navigation (Above Header) */}
-            <div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate('/coordinator/students')}
-                    className="gap-1.5"
-                >
-                    <ArrowLeft className="size-4" />
-                    Back to Students
-                </Button>
-            </div>
-
-            {/* Header Title & Actions */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                        <FileCheck2 className="size-6 text-primary" />
-                        Exit-Exam Requests
-                    </h1>
-                    <p className="text-sm text-muted-foreground mt-0.5">
-                        Review advisor requests for advising students with failed courses preventing degree completion.
-                    </p>
-                </div>
-
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={fetchRequests}
-                    disabled={loading}
-                    className="gap-1.5 self-start sm:self-auto"
-                >
-                    <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
-                    Refresh
-                </Button>
-            </div>
+            {/* Advisor Page Header with Back Navigation & Refresh Action */}
+            <AdvisorPageHeader
+                eyebrow="COORDINATOR PORTAL"
+                title="Exit-Exam Requests"
+                description="Review advisor requests for advising students with failed courses preventing degree completion."
+                action={
+                    <div className="flex items-center gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate('/coordinator/students')}
+                            className="gap-1.5"
+                        >
+                            <ArrowLeft className="size-4" />
+                            Back to Students
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={fetchRequests}
+                            disabled={loading}
+                            className="gap-1.5"
+                        >
+                            <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} />
+                            Refresh
+                        </Button>
+                    </div>
+                }
+            />
 
             {/* Feedback Alerts */}
             {feedback && (
@@ -192,74 +150,8 @@ export function CoordinatorExitExamsPage() {
                 </div>
             )}
 
-            {/* Quick Metrics / Tabs */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Card
-                    onClick={() => setStatusFilter('ALL')}
-                    className={`cursor-pointer p-4 transition-all hover:border-primary/50 ${
-                        statusFilter === 'ALL' ? 'border-primary ring-2 ring-primary/20 bg-primary/5' : ''
-                    }`}
-                >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        All Requests
-                    </div>
-                    <div className="mt-1 text-2xl font-bold text-foreground">{stats.total}</div>
-                </Card>
-
-                <Card
-                    onClick={() => setStatusFilter('PENDING')}
-                    className={`cursor-pointer p-4 transition-all hover:border-amber-500/50 ${
-                        statusFilter === 'PENDING'
-                            ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-500/5'
-                            : ''
-                    }`}
-                >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center justify-between">
-                        <span>Pending Review</span>
-                        <Clock className="size-4" />
-                    </div>
-                    <div className="mt-1 text-2xl font-bold text-amber-700 dark:text-amber-300">
-                        {stats.pending}
-                    </div>
-                </Card>
-
-                <Card
-                    onClick={() => setStatusFilter('APPROVED')}
-                    className={`cursor-pointer p-4 transition-all hover:border-emerald-500/50 ${
-                        statusFilter === 'APPROVED'
-                            ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-500/5'
-                            : ''
-                    }`}
-                >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center justify-between">
-                        <span>Approved</span>
-                        <CheckCircle2 className="size-4" />
-                    </div>
-                    <div className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
-                        {stats.approved}
-                    </div>
-                </Card>
-
-                <Card
-                    onClick={() => setStatusFilter('REJECTED')}
-                    className={`cursor-pointer p-4 transition-all hover:border-red-500/50 ${
-                        statusFilter === 'REJECTED'
-                            ? 'border-red-500 ring-2 ring-red-500/20 bg-red-500/5'
-                            : ''
-                    }`}
-                >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-red-600 dark:text-red-400 flex items-center justify-between">
-                        <span>Rejected</span>
-                        <XCircle className="size-4" />
-                    </div>
-                    <div className="mt-1 text-2xl font-bold text-red-700 dark:text-red-300">
-                        {stats.rejected}
-                    </div>
-                </Card>
-            </div>
-
-            {/* Search Filter Bar */}
-            <div className="flex flex-col sm:flex-row gap-3">
+            {/* Clean Filter Toolbar (Card slop removed) */}
+            <div className="flex flex-col sm:flex-row gap-3 bg-card p-3 rounded-xl border border-border shadow-xs">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                     <input
@@ -270,14 +162,30 @@ export function CoordinatorExitExamsPage() {
                         className="w-full rounded-md border border-input bg-background pl-9 pr-4 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     />
                 </div>
-                {searchTerm && (
+                <div className="w-full sm:w-64">
+                    <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <option value="ALL">All Statuses ({stats.total})</option>
+                        <option value="PENDING">Pending Review ({stats.pending})</option>
+                        <option value="APPROVED">Approved ({stats.approved})</option>
+                        <option value="REJECTED">Rejected ({stats.rejected})</option>
+                    </select>
+                </div>
+                {(searchTerm || statusFilter !== 'ALL') && (
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        onClick={() => setSearchTerm('')}
+                        onClick={() => {
+                            setSearchTerm('');
+                            setStatusFilter('ALL');
+                        }}
+                        className="self-center"
                     >
-                        Clear Search
+                        Reset Filters
                     </Button>
                 )}
             </div>
@@ -300,15 +208,24 @@ export function CoordinatorExitExamsPage() {
                     </Button>
                 </div>
             ) : filteredRequests.length === 0 ? (
-                <Card className="p-12 text-center space-y-3">
-                    <FileCheck2 className="mx-auto size-10 text-muted-foreground/50" />
-                    <h3 className="text-base font-semibold text-foreground">No Exit-Exam Requests Found</h3>
-                    <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                        {searchTerm || statusFilter !== 'ALL'
-                            ? 'No requests match your current filters. Try resetting the status or search term.'
-                            : 'There are currently no exit-exam requests submitted by advisors.'}
-                    </p>
-                </Card>
+                <div className="rounded-xl border border-border bg-card p-6">
+                    <FilterResetEmptyState
+                        title="No exit-exam requests found"
+                        description={
+                            searchTerm || statusFilter !== 'ALL'
+                                ? "No requests match your current search and filter combination."
+                                : "There are currently no exit-exam requests submitted by advisors."
+                        }
+                        onReset={
+                            searchTerm || statusFilter !== 'ALL'
+                                ? () => {
+                                      setSearchTerm('');
+                                      setStatusFilter('ALL');
+                                  }
+                                : undefined
+                        }
+                    />
+                </div>
             ) : (
                 <div className="space-y-4">
                     {filteredRequests.map((req) => (
@@ -438,79 +355,72 @@ export function CoordinatorExitExamsPage() {
                 </div>
             )}
 
-            {/* Decision Dialog Modal */}
+            {/* Reusable Request Decision Dialog Modal */}
             {activeDecision && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-                    <Card className="w-full max-w-lg p-6 space-y-5 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-                        <div className="space-y-1.5 border-b pb-3">
-                            <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                                {activeDecision.decision === 'APPROVED' ? (
-                                    <>
-                                        <CheckCircle2 className="size-5 text-emerald-600" />
-                                        Approve Exit-Exam Request
-                                    </>
-                                ) : (
-                                    <>
-                                        <XCircle className="size-5 text-red-600" />
-                                        Reject Exit-Exam Request
-                                    </>
-                                )}
-                            </h3>
-                            <p className="text-xs text-muted-foreground">
-                                For {activeDecision.request.student?.fullName} ({activeDecision.request.student?.studentNumber}) —{' '}
-                                <strong>{activeDecision.request.course?.courseCode}</strong>
-                            </p>
-                        </div>
+                <RequestDecisionDialog
+                    open={Boolean(activeDecision)}
+                    decision={activeDecision.decision}
+                    title={`${activeDecision.decision === 'APPROVED' ? 'Approve' : 'Reject'} Exit-Exam Request`}
+                    description="Record an audited Coordinator decision for this exit-exam petition."
+                    details={[
+                        {
+                            label: "Student",
+                            value: (
+                                <div>
+                                    <div className="font-semibold">{activeDecision.request.student?.fullName || "Student"}</div>
+                                    <div className="text-xs text-muted-foreground font-mono">
+                                        {activeDecision.request.student?.studentNumber || "—"} · {activeDecision.request.student?.major} Sem {activeDecision.request.student?.currentSemester}
+                                    </div>
+                                </div>
+                            ),
+                        },
+                        {
+                            label: "Course",
+                            value: (
+                                <div>
+                                    <span className="font-semibold">{activeDecision.request.course?.courseCode}</span>
+                                    {activeDecision.request.course?.name && (
+                                        <span className="text-muted-foreground text-xs ml-1.5">{activeDecision.request.course?.name}</span>
+                                    )}
+                                    <span className="text-xs text-muted-foreground block">{activeDecision.request.course?.creditHours} Credit Hours</span>
+                                </div>
+                            ),
+                        },
+                        { label: "Requested By", value: activeDecision.request.requestedByAdvisor?.fullName || "Advisor" },
+                        { label: "Submitted", value: new Date(activeDecision.request.submittedAt).toLocaleDateString() },
+                        { label: "Advisor Justification", value: `"${activeDecision.request.reason}"` },
+                    ]}
+                    noteLabel="Coordinator Response Note"
+                    notePlaceholder="Enter response note explaining reason for approval or rejection..."
+                    noteRequired={true}
+                    loading={submitting}
+                    error={decisionError}
+                    onClose={() => setActiveDecision(null)}
+                    onSubmit={async (note) => {
+                        try {
+                            setSubmitting(true);
+                            setDecisionError(null);
+                            const res = await decideExitExamRequest(activeDecision.request._id, {
+                                decision: activeDecision.decision,
+                                responseNote: note,
+                            });
 
-                        {decisionError && (
-                            <div className="rounded-md bg-destructive/10 border border-destructive/30 p-3 text-xs text-destructive">
-                                {decisionError}
-                            </div>
-                        )}
+                            setRequests((prev) =>
+                                prev.map((r) => (r._id === activeDecision.request._id ? res.data : r))
+                            );
 
-                        <div className="space-y-2">
-                            <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-                                <span>Coordinator Response Note (Required)</span>
-                                <span className="text-muted-foreground font-normal">Explains decision to Advisor</span>
-                            </label>
-                            <textarea
-                                rows={3}
-                                value={responseNote}
-                                onChange={(e) => setResponseNote(e.target.value)}
-                                placeholder="Enter response note explaining reason for approval or rejection..."
-                                className="w-full rounded-md border border-input bg-background p-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            />
-                        </div>
-
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setActiveDecision(null)}
-                                disabled={submitting}
-                            >
-                                Cancel
-                            </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                disabled={submitting || !responseNote.trim()}
-                                onClick={handleConfirmDecision}
-                                className={
-                                    activeDecision.decision === 'APPROVED'
-                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5'
-                                        : 'bg-red-600 hover:bg-red-700 text-white gap-1.5'
-                                }
-                            >
-                                {submitting && <RefreshCw className="size-3.5 animate-spin" />}
-                                {activeDecision.decision === 'APPROVED'
-                                    ? 'Confirm Approval'
-                                    : 'Confirm Rejection'}
-                            </Button>
-                        </div>
-                    </Card>
-                </div>
+                            setFeedback({
+                                type: 'success',
+                                message: `Exit-exam request for ${activeDecision.request.course?.courseCode || 'course'} has been ${activeDecision.decision.toLowerCase()}.`,
+                            });
+                            setActiveDecision(null);
+                        } catch (err) {
+                            setDecisionError(err.response?.data?.error?.message || 'Failed to submit decision.');
+                        } finally {
+                            setSubmitting(false);
+                        }
+                    }}
+                />
             )}
         </main>
     );

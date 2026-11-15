@@ -3,6 +3,7 @@ import { Student } from '../models/Student.js';
 import { Schedule } from '../models/Schedule.js';
 import { CourseOffering } from '../models/CourseOffering.js';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
+import { syncSlotChangeWorkflow } from './syncSlotChangeWorkflow.js';
 
 import {
   staffSlotChangeDecisionSchema,
@@ -461,7 +462,7 @@ export async function decideStaffSlotChangeRequest({
         'Another response or withdrawal won. Reload the request.',
       );
     }
-
+    await syncSlotChangeWorkflow(request.studentId, session);
     await notifyStudentEvent({ studentId: request.studentId, type: 'SLOT_CHANGE_DECIDED',
       message: `Your slot-change request has been ${input.decision.toLowerCase()}.`,
       entityType: 'SlotChangeRequest', entityId: request._id, eventKey: `slot-change:${request._id}:decided`, session });

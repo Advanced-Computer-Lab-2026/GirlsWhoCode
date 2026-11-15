@@ -58,7 +58,15 @@ export function CourseForm({ onSubmit, submitLabel, initialValues = INITIAL, onC
       offeringSeasons: formData.offeringSeasons, prerequisites: [...new Set([...prerequisites, ...prerequisiteEntry.split(',').map((v) => v.trim().toUpperCase()).filter(Boolean)])],
     };
     setLoading(true);
-    try { await onSubmit(data); } catch (submitError) { setError(submitError.message); }
+    try { await onSubmit(data); } catch (submitError) {
+      const message = submitError?.message || 'Unable to save course.';
+      if (/^Prerequisite course\(s\) not found:/i.test(message)) {
+        setErrors((current) => ({ ...current, prerequisites: message }));
+        setError('');
+      } else {
+        setError(message);
+      }
+    }
     finally { setLoading(false); }
   }
   const inputClass = 'admin-courses-input';
@@ -80,8 +88,9 @@ export function CourseForm({ onSubmit, submitLabel, initialValues = INITIAL, onC
         <section className="admin-courses-form-section"><SectionTitle icon={Link2}>Prerequisites</SectionTitle>
           <div className="admin-courses-prerequisites">
             <div className="admin-courses-prerequisite-chips">{prerequisites.map((code, index) => <span key={`${code}-${index}`} className="admin-courses-chip">{code}<button type="button" aria-label={`Remove ${code}`} onClick={() => setPrerequisites(prerequisites.filter((_, i) => i !== index))}>×</button></span>)}</div>
-            <div className="admin-courses-prerequisite-add"><input className={inputClass} type="text" value={prerequisiteEntry} placeholder="Add prerequisite code (e.g., CSEN301)" aria-label="Prerequisite course code" onChange={(e) => setPrerequisiteEntry(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPrerequisite(); } }}/><Button type="button" variant="outline" onClick={addPrerequisite} disabled={!prerequisiteEntry.trim()}><Plus size={16}/> Add</Button></div>
-            <p className="admin-courses-hint">Optional. Enter an existing course code, then select Add. Multiple codes can be comma-separated.</p>
+            <div className="admin-courses-prerequisite-add"><input className={inputClass} type="text" value={prerequisiteEntry} placeholder="Add prerequisite code (e.g., CSEN301)" aria-label="Prerequisite course code" aria-invalid={Boolean(errors.prerequisites)} aria-describedby={errors.prerequisites ? 'course-prerequisites-error' : 'course-prerequisites-hint'} onChange={(e) => { setPrerequisiteEntry(e.target.value); setErrors((current) => ({ ...current, prerequisites: undefined })); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPrerequisite(); } }}/><Button type="button" variant="outline" onClick={addPrerequisite} disabled={!prerequisiteEntry.trim()}><Plus size={16}/> Add</Button></div>
+            {errors.prerequisites && <p id="course-prerequisites-error" role="alert" className="admin-courses-field-error">{errors.prerequisites}</p>}
+            <p id="course-prerequisites-hint" className="admin-courses-hint">Optional. Enter an existing course code, then select Add. Multiple codes can be comma-separated.</p>
           </div>
         </section>
         <section className="admin-courses-form-section"><SectionTitle icon={BookOpen}>Curriculum placements</SectionTitle>

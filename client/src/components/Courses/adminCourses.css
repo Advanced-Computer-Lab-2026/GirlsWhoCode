@@ -107,3 +107,12 @@
 @media(max-width:850px) {.admin-courses-overview {grid-template-columns:1fr;} .admin-courses-directory {min-height:480px;}}
 @media(max-width:610px) {.admin-courses-header-actions {width:100%;} .admin-courses-header-actions button {flex:1;} .admin-courses-identity-grid,.admin-courses-placement-row {grid-template-columns:1fr;} .admin-courses-remove-placement {width:45px;} .admin-courses-prerequisite-add {flex-wrap:wrap;} .admin-courses-form-footer {flex-wrap:wrap;} .admin-courses-form-footer-actions {width:100%;} .admin-courses-form-footer-actions button {flex:1;} .admin-courses-form {padding:14px;} .admin-courses-import {padding:15px;} }
 @media(prefers-reduced-motion:reduce) {.admin-courses-skeleton {animation:none;}}
+
+/* Prerequisite validation: match the existing inline field-error treatment. */
+.admin-courses-prerequisite-add .admin-courses-input[aria-invalid="true"] {
+  border-color: #cf3c36;
+  box-shadow: 0 0 0 1px rgba(207, 60, 54, 0.12);
+}
+.admin-courses-prerequisites > .admin-courses-field-error {
+  margin: 7px 0 0;
+}

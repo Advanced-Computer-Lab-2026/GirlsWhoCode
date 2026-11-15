@@ -13,3 +13,22 @@
 .admin-terms-summary-placeholder { padding:26px 24px; font-size:14px; color:var(--color-muted-text); }
 @media (max-width:900px) { .admin-terms-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:600px) { .admin-terms-summary-grid { grid-template-columns:1fr; } .admin-terms-summary-heading { padding:18px; } .admin-terms-summary-row { padding:14px 18px; } }
+
+/* Academic Terms selectable list: keep this styling scoped to the feature. */
+.admin-terms-list { min-width:0; }
+.admin-terms-list-heading { margin-bottom:16px; }
+.admin-terms-list-heading h2 { color:var(--color-sidebar-main); font-size:18px; font-weight:750; }
+.admin-terms-list-heading p { margin-top:5px; color:var(--color-muted-text); font-size:13px; }
+.admin-terms-table { min-width:850px; border-collapse:separate; border-spacing:0; }
+.admin-terms-table thead th { background:var(--color-not-started); color:var(--color-sidebar-main); padding:14px 16px; font-size:12px; font-weight:750; border-bottom:1px solid var(--ui-border); }
+.admin-terms-table tbody td { padding:15px 16px; color:var(--color-sidebar-main); font-size:13px; border-bottom:1px solid var(--ui-border); white-space:normal; }
+.admin-terms-table-row { cursor:pointer; }
+.admin-terms-table-row:hover td { background:var(--color-filter); }
+.admin-terms-table-row[aria-selected="true"] td { background:var(--ui-accent-soft); }
+.admin-terms-table-row[aria-selected="true"] td:first-child { box-shadow:inset 3px 0 0 var(--color-advising); }
+.admin-terms-row-select { display:inline-flex; align-items:center; font:inherit; font-weight:750; background:transparent; color:inherit; text-align:left; border:0; border-radius:4px; cursor:pointer; }
+.admin-terms-row-select:focus-visible { outline:2px solid var(--color-advising); outline-offset:4px; }
+.admin-terms-season { font-weight:650; text-transform:capitalize; }
+.admin-terms-date-range { display:flex; flex-wrap:wrap; gap:5px; align-items:baseline; font-variant-numeric:tabular-nums; }
+.admin-terms-date-separator { color:var(--color-muted-text); }
+@media (max-width:640px) { .admin-terms-table thead th, .admin-terms-table tbody td { padding:12px; } }

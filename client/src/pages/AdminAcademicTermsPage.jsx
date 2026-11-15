@@ -162,9 +162,14 @@ export function AdminAcademicTermsPage() {
     return createdTerm;
   }
 
-  async function handleSelectTerm(
-    term,
-  ) {
+  function handleSelectTerm(term) {
+    // Row selection is read-only: it must never open the edit form or mutate data.
+    setSelectedTerm(term);
+    setFeedback('');
+  }
+
+  async function handleEditTerm() {
+    if (!selectedTerm) return;
     setFeedback('');
     setDetailsLoading(true);
     setError('');
@@ -172,7 +177,7 @@ export function AdminAcademicTermsPage() {
     try {
       const fullTerm =
         await getAcademicTermById(
-          term._id,
+          selectedTerm._id,
         );
 
       setSelectedTerm(fullTerm);
@@ -242,7 +247,7 @@ export function AdminAcademicTermsPage() {
               <AcademicTermSummary
                 term={selectedTerm}
                 loading={loading}
-                onEdit={() => selectedTerm && handleSelectTerm(selectedTerm)}
+                onEdit={handleEditTerm}
                 disabled={detailsLoading}
               />
 
@@ -254,9 +259,8 @@ export function AdminAcademicTermsPage() {
                     detailsLoading
                   }
                   error={error}
-                  onSelectTerm={
-                    handleSelectTerm
-                  }
+                  selectedTermId={selectedTerm?._id}
+                  onSelectTerm={handleSelectTerm}
                 />
               </section>
             </>

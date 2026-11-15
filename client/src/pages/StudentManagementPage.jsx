@@ -19,6 +19,7 @@ import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPagination.jsx";
 
 import { getStudent } from "../api/students.js";
+import TableEmptyState from "@/components/shared/TableEmptyState.jsx";
 import { StudentDirectoryControls } from "../features/student-management/StudentDirectoryControls.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import { StudentDirectoryTable, studentDirectoryColumnLabels } from "../features/student-management/StudentDirectoryTable.jsx";
@@ -61,6 +62,8 @@ export default function StudentManagementPage() {
     optionsError,
     updateCriterion,
     resetFilters,
+    retryStudents,
+    retryOptions,
   } = useStudentDirectory({
     active: !selectedStudent && detailsStatus !== "loading",
     locationKey: location.key,
@@ -137,6 +140,13 @@ export default function StudentManagementPage() {
     const studentId = profileStudentId ?? requestedStudentId.current;
     if (studentId) handleViewStudent(studentId);
   }, [workflowRevision, profileStudentId, handleViewStudent]);
+
+  const hasActiveSearchOrFilters = Boolean(
+    criteria.search ||
+    Object.entries(criteria).some(
+      ([key, value]) => !["search", "page", "pageSize"].includes(key) && value !== ""
+    )
+  );
 
   function handleAccountStatusUpdated(updatedUser) {
     setSelectedStudent((currentStudent) => {
@@ -236,6 +246,7 @@ export default function StudentManagementPage() {
         optionsStatus={optionsStatus}
         updateCriterion={updateCriterion}
         resetFilters={resetFilters}
+        retryOptions={retryOptions}
       />
 
       {optionsStatus === "error" && (
@@ -250,6 +261,9 @@ export default function StudentManagementPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {optionsError}
           </p>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={retryOptions}>
+            Retry loading filters
+          </Button>
         </div>
       )}
 
@@ -272,6 +286,9 @@ export default function StudentManagementPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {error}
           </p>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={retryStudents}>
+            Retry loading students
+          </Button>
         </div>
       )}
 
@@ -287,46 +304,65 @@ export default function StudentManagementPage() {
           <p className="mt-1 text-sm text-muted-foreground">
             {detailsError}
           </p>
+          {requestedStudentId.current && (
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => handleViewStudent(requestedStudentId.current)}>
+              Retry student details
+            </Button>
+          )}
         </div>
       )}
 
       {status === "success" && (
-        <section className="guc-directory-results acl-directory-sheet">
-          
+        <section className="guc-directory-results acl-directory-sheet" aria-label="Student directory results">
+          {students.length === 0 ? (
+            <TableEmptyState
+              title={hasActiveSearchOrFilters
+                ? "No matching students"
+                : "No students found"}
+              description={hasActiveSearchOrFilters
+                ? "Try another search or clear your filters to see more students."
+                : "There are no student records available to display."}
+              onClear={resetFilters}
+              showAction={hasActiveSearchOrFilters}
+            />
+          ) : (
+            <>
+              <div className="acl-admin-directory-result-heading" role="status">
+                <span className="acl-admin-directory-result-heading__count">
+                  {meta.total} {meta.total === 1 ? "student" : "students"} found
+                </span>
+                <span className="acl-admin-directory-result-heading__context">
+                  Select a student to view their details
+                </span>
+              </div>
+              <StudentDirectoryTable
+                students={students}
+                onViewStudent={(studentId) => {
+                  const student = students.find(
+                    (item) => String(item.id) === String(studentId)
+                  );
 
-<StudentDirectoryTable
-  students={students}
-  onViewStudent={(studentId) => {
-    const student = students.find(
-      (item) => String(item.id) === String(studentId)
-    );
+                  if (
+                    (isAdministratorView || isCoordinatorView) &&
+                    student?.studentType === "ADVISING"
+                  ) {
+                    navigate(
+                      `/${isCoordinatorView ? "coordinator" : "admin"}/students/${encodeURIComponent(studentId)}`
+                    );
+                    return;
+                  }
 
-    if (
-      (isAdministratorView || isCoordinatorView) &&
-      student?.studentType === "ADVISING"
-    ) {
-      navigate(
-        `/${isCoordinatorView ? "coordinator" : "admin"}/students/${encodeURIComponent(studentId)}`
-      );
-      return;
-    }
-
-    handleViewStudent(studentId);
-  }}
-/>
-
-
-
-          <AdvisorDirectoryPagination
-            page={meta.page}
-            pageSize={
-              meta.pageSize ?? criteria.pageSize
-            }
-            total={meta.total}
-            onPageChange={(page) =>
-              updateCriterion("page", page)
-            }
-          />
+                  handleViewStudent(studentId);
+                }}
+              />
+              <AdvisorDirectoryPagination
+                page={meta.page}
+                pageSize={meta.pageSize ?? criteria.pageSize}
+                total={meta.total}
+                onPageChange={(page) => updateCriterion("page", page)}
+              />
+            </>
+          )}
         </section>
       )}
     </main>

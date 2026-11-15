@@ -24,6 +24,7 @@ export function StudentDirectoryControls({
   optionsStatus,
   updateCriterion,
   resetFilters,
+  retryOptions,
 }) {
   const id = useId();
 
@@ -85,6 +86,9 @@ export function StudentDirectoryControls({
           options={filterOptions}
           fields={fields}
           disabled={optionsStatus !== "success"}
+          loading={optionsStatus === "loading"}
+          error={optionsStatus === "error"}
+          onRetry={retryOptions}
         />
       </div>
     </section>

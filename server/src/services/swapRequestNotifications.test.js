@@ -35,6 +35,13 @@ function fixture(t, { failNotification = false, failSchedule = false, incompatib
         return { select() { return this; }, populate() { this.populated = true; return this; }, sort() { return this; }, session(value) { assert.ok(value === session || value === null); return this; }, async lean() { return typeof value === 'function' ? value(this) : value; } };
     }
     t.mock.method(mongoose, 'startSession', async () => session);
+    const workflowUpdates = [];
+    t.mock.method(Student, 'updateOne', async (filter, { $set }, options) => {
+        assert.equal(options.session, session);
+        workflowUpdates.push([filter._id, $set.workflowStatus, $set.blockingStep]);
+        return { matchedCount: 1 };
+    });
+    t.mock.method(SwapRequest, 'exists', () => ({ session: async () => null }));
     t.mock.method(Student, 'findById', (id) => query(students.find((student) => student._id === id)));
     t.mock.method(Student, 'find', (filter) => {
         assert.equal(filter.studentType, 'NORMAL');
@@ -75,7 +82,7 @@ function fixture(t, { failNotification = false, failSchedule = false, incompatib
         if (!existing) notifications.set(key, update.$setOnInsert);
         return { lastErrorObject: { updatedExisting: existing }, value: notifications.get(key) };
     });
-    return { notifications, calls, get committed() { return committed; }, get ended() { return ended; }, get scheduleWrites() { return scheduleWrites; } };
+    return { notifications, calls, workflowUpdates, get committed() { return committed; }, get ended() { return ended; }, get scheduleWrites() { return scheduleWrites; } };
 }
 const submit = () => submitSwapRequest({ actor: 'normal_student', currentStudentId: 'a', termId: 'term', desiredTemplateIds: ['tb'] });
 const complete = () => completeSwapRequest({ actor: 'normal_student', currentStudentId: 'b', requestId: 'request' });
@@ -83,6 +90,7 @@ const complete = () => completeSwapRequest({ actor: 'normal_student', currentStu
 test('opening a swap notifies the eligible destination student, without requester identity', async (t) => {
     const state = fixture(t);
     await submit();
+    assert.deepEqual(state.workflowUpdates, [['a', 'swap_request_open', 'SWAP_MATCH_REQUIRED']]);
     assert.deepEqual(state.calls.map((call) => call.recipientUserId), ['user-b']);
     const [notification] = state.notifications.values();
     assert.equal(notification.type, 'GROUP_SWAP_OPEN');
@@ -117,6 +125,7 @@ for (const [name, action] of [['opening', submit], ['completion', complete]]) {
 test('completion notifies both participant user IDs inside the schedule transaction', async (t) => {
     const state = fixture(t);
     await complete();
+    assert.deepEqual(state.workflowUpdates, [['a', 'swap_completed', null], ['b', 'swap_completed', null]]);
     assert.deepEqual(state.calls.map((call) => call.recipientUserId).sort(), ['user-a', 'user-b']);
     assert.equal(state.scheduleWrites, 2);
     for (const notification of state.notifications.values()) {

@@ -10,6 +10,12 @@ test('Req 39 only updates the requester’s still-open, unexpired swap', async (
   let deadline = new Date('2099-12-31');
   let modifiedCount = 1;
   const query = (value) => ({ select() { return this; }, session() { return this; }, lean: async () => value });
+  const session = {};
+  t.mock.method(SwapRequest.db, 'transaction', async (callback) => callback(session));
+  const workflowUpdate = t.mock.method(Student, 'updateOne', async (_filter, _update, options) => {
+    assert.equal(options.session, session);
+    return { matchedCount: 1 };
+  });
   t.mock.method(Student, 'findById', () => query({ _id: 'student', studentType: 'NORMAL' }));
   t.mock.method(SwapRequest, 'findOne', (filter) => {
     assert.deepEqual(filter, { _id: 'request', requesterStudentId: 'student' });
@@ -25,9 +31,12 @@ test('Req 39 only updates the requester’s still-open, unexpired swap', async (
   assert.equal(update.mock.calls[0].arguments[1].$set.status, 'WITHDRAWN');
   modifiedCount = 0;
   await assert.rejects(withdrawSwapRequest(input), { status: 409 });
+  modifiedCount = 1;
   deadline = new Date('2000-01-01');
   await assert.rejects(withdrawSwapRequest(input), { status: 409 });
   assert.deepEqual(update.mock.calls[2].arguments[1].$set, { status: 'EXPIRED' });
+  assert.deepEqual(workflowUpdate.mock.calls.map(({ arguments: [, { $set }] }) =>
+    [$set.workflowStatus, $set.blockingStep]), [['swap_withdrawn', null], ['swap_expired', null]]);
   for (const status of ['COMPLETED', 'WITHDRAWN', 'EXPIRED']) {
     request = { status };
     await assert.rejects(withdrawSwapRequest(input), { status: 409 });

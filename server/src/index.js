@@ -57,6 +57,7 @@ import coursesRouter from './routes/courses.js';
 import courseFilterOptionsRouter from './routes/courseFilterOptions.js';
 import studentsRouter from './routes/students.js';
 import swapRequestsRouter from './routes/swapRequests.js';
+import { startSwapRequestExpiry } from './services/swapWorkflowService.js';
 import slotChangeRequestsRouter from './routes/slotChangeRequests.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
@@ -240,6 +241,8 @@ export async function startServer({ paymentProvider } = {}) {
       if (!req91Config && !req92Config) {
         const stopReminders = startAdvisingDeadlineReminders();
         server.once('close', stopReminders);
+        const stopSwapExpiry = startSwapRequestExpiry();
+        server.once('close', stopSwapExpiry);
       }
     });
   } catch (error) {

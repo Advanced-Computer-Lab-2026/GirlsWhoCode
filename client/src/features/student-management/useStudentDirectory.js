@@ -6,6 +6,7 @@ import {
 
 const defaultCriteria = {
     search: '',
+    sort: 'student-number',
     studentType: '',
     advisorId: '',
     major: '',

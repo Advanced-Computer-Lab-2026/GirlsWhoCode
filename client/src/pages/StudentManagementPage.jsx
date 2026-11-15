@@ -327,14 +327,6 @@ export default function StudentManagementPage() {
             />
           ) : (
             <>
-              <div className="acl-admin-directory-result-heading" role="status">
-                <span className="acl-admin-directory-result-heading__count">
-                  {meta.total} {meta.total === 1 ? "student" : "students"} found
-                </span>
-                <span className="acl-admin-directory-result-heading__context">
-                  Select a student to view their details
-                </span>
-              </div>
               <StudentDirectoryTable
                 students={students}
                 onViewStudent={(studentId) => {

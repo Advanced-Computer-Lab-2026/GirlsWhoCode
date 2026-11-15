@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table.jsx';
+import SelectableDataTable from '../shared/SelectableDataTable.jsx';
 
 const TERMS_PER_PAGE = 7;
 
@@ -108,50 +109,24 @@ export function AcademicTermList({
         <h2>All Academic Terms</h2>
         <p>Select a row to view its dates and deadlines in the card beside the table.</p>
       </div>
-      <Table className="admin-terms-table">
-        <TableHeader>
-          <TableRow>
-            <TableHead scope="col">Academic Year</TableHead>
-            <TableHead scope="col">Season</TableHead>
-            <TableHead scope="col">Term Dates</TableHead>
-            <TableHead scope="col">Registration Dates</TableHead>
-            <TableHead scope="col">Teaching Dates</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {visibleTerms.map((term) => {
-            const selected = term._id === selectedTermId;
-            return (
-              <TableRow
-                key={term._id}
-                aria-selected={selected}
-                data-state={selected ? 'selected' : undefined}
-                onClick={() => onSelectTerm(term)}
-                className="admin-terms-table-row"
-              >
-                <TableCell>
-                  <button
-                    type="button"
-                    className="admin-terms-row-select"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onSelectTerm(term);
-                    }}
-                    aria-label={`Select ${term.season} ${term.academicYear}`}
-                    aria-pressed={selected}
-                  >
-                    {term.academicYear}
-                  </button>
-                </TableCell>
-                <TableCell className="admin-terms-season">{term.season}</TableCell>
-                <TableCell><DateRange start={term.termStartDate} end={term.termEndDate} /></TableCell>
-                <TableCell><DateRange start={term.registrationStartDate} end={term.registrationEndDate} /></TableCell>
-                <TableCell><DateRange start={term.teachingStartDate} end={term.teachingEndDate} /></TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+      <SelectableDataTable
+        columns={[
+          { key: 'year', label: 'Academic Year', render: (term) => term.academicYear },
+          { key: 'season', label: 'Season', cellClassName: 'admin-terms-season', render: (term) => term.season },
+          { key: 'termDates', label: 'Term Dates', render: (term) => <DateRange start={term.termStartDate} end={term.termEndDate} /> },
+          { key: 'registrationDates', label: 'Registration Dates', render: (term) => <DateRange start={term.registrationStartDate} end={term.registrationEndDate} /> },
+          { key: 'teachingDates', label: 'Teaching Dates', render: (term) => <DateRange start={term.teachingStartDate} end={term.teachingEndDate} /> },
+        ]}
+        rows={visibleTerms}
+        getRowId={(term) => term._id}
+        selectedId={selectedTermId}
+        onSelectRow={onSelectTerm}
+        getRowLabel={(term) => `Select ${term.season} ${term.academicYear}`}
+        tableClassName="admin-terms-table"
+        rowClassName="admin-terms-table-row"
+        primaryButtonClassName="admin-terms-row-select"
+        caption="Academic terms. Select a year to review its details."
+      />
       <div className="admin-terms-pagination" aria-label="Academic term pagination">
         <p className="admin-terms-pagination-summary">
           Showing {startIndex + 1}–{Math.min(startIndex + TERMS_PER_PAGE, terms.length)} of {terms.length} terms

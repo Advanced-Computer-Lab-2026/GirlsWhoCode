@@ -303,3 +303,19 @@
 .admin-terms-editor-workspace .admin-terms-season-trigger[aria-invalid="true"]:focus-visible {
   outline-color: #d92d20;
 }
+/* Match the Academic Terms loading table to the rounded shared table. */
+.admin-terms-list-skeleton .admin-terms-table thead th:first-child {
+  border-top-left-radius: 12px;
+}
+
+.admin-terms-list-skeleton .admin-terms-table thead th:last-child {
+  border-top-right-radius: 12px;
+}
+
+.admin-terms-list-skeleton .admin-terms-table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 12px;
+}
+
+.admin-terms-list-skeleton .admin-terms-table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 12px;
+}

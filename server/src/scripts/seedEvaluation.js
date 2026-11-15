@@ -29,7 +29,7 @@ import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { ExtraHoursRequest } from '../models/ExtraHoursRequest.js';
 import { MandatoryCourseRemovalRequest } from '../models/MandatoryCourseRemovalRequest.js';
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
-
+import { StudentSchedulingPreference } from  '../models/StudentSchedulingPreferences.js';
 // ─── constants ────────────────────────────────────────────────────────────────
 const PASSWORD = 'Password123!';
 const SALT_ROUNDS = 10;
@@ -110,6 +110,8 @@ const TERMS = [
         wholeScheduleSwapDeadline: '2026-02-20',
     },
 ];
+
+
 
 // ─── courses — MET CS curriculum ─────────────────────────────────────────────
 // creditHours from curriculum sheet: each 2-hour block = 1 credit here.
@@ -384,6 +386,26 @@ const ADVISING_STUDENTS = [
         failedCourseCodes: [],
         unattendedCourseCodes: ['MATH401'],
     },
+
+
+{
+    fullName: 'Omar Samir',
+    email: 'omar.samir@student.guc.edu.eg',
+    studentNumber: '64-10011',
+    major: 'CS', faculty: 'MET', currentSemester: 5,
+    gpa: 2.6, completedHours: 96,
+    academicStanding: 'good_academic_standing',
+    advisingReason: 'TRANSFER_FROM_OTHER_MAJOR_OR_UNIVERSITY',
+    workflowStatus: 'not_started',
+    blockingStep: 'ADVISOR_DRAFT_REQUIRED',
+    advisorEmail: 'advisor3@guc.edu.eg',
+    completedCourseCodes: ['CSEN102','MATH103','PHYS101','CHEMP102','CHEMT102','EDPT201','AS102',
+        'MATH203','PHYS202','CSEN202','ENGD301','ELCT201','SM101',
+        'MATH301','ELCT301','CSEN301','CPS402',
+        'MATH401','CSEN403','CSIS402','CSEN401','ELCT401','COMM401','RPW401'],
+    failedCourseCodes: [],
+},
+
 ];
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -586,6 +608,54 @@ async function seed() {
         );
         console.log(`  ${s.studentNumber} ${s.fullName} (${s.major}, sem ${s.currentSemester}, GPA ${s.gpa})`);
     }
+
+
+    // 4.1 Req 62 — Student with submitted preferences but no draft
+    console.log('\n── Req 62: Scheduling Preferences');
+
+    const omar = await Student.findOne({
+        studentNumber: '64-10011',
+    });
+
+    const req62TermId = termMap.get('2025/2026|SPRING');
+
+    if (!omar || !req62TermId) {
+        throw new Error('Req 62 test student or term not found');
+    }
+
+    await StudentSchedulingPreference.findOneAndUpdate(
+        {
+            studentId: omar._id,
+            academicTermId: req62TermId,
+        },
+        {
+            $set: {
+                preferredDays: [1, 3, 5],
+                avoidedDays: [6],
+                preferredTimeRanges: [
+                    { startTime: 540, endTime: 780 },
+                ],
+                avoidedTimeRanges: [
+                    { startTime: 900, endTime: 1080 },
+                ],
+                preferredGroups: [],
+                desiredDaysOff: [7],
+                priorityOrder: [
+                    'PREFERRED_TIME_RANGES',
+                    'DESIRED_DAYS_OFF',
+                    'PREFERRED_DAYS',
+                    'AVOIDED_DAYS',
+                    'AVOIDED_TIME_RANGES',
+                ],
+                note: 'I prefer morning classes and would like Sunday off.',
+                submittedAt: new Date('2026-11-10T10:00:00Z'),
+            },
+        },
+        { upsert: true, new: true, runValidators: true },
+    );
+
+    console.log('  Submitted preferences seeded for Omar Samir (64-10011)');
+
 
     // 5. Course Offerings & Processed Schedules (Req 54 Current Courses)
     console.log('\n── Course Offerings & Processed Schedules');

@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { ClipboardList, Eye, RefreshCw } from "lucide-react";
 
 import {
   getMandatoryCourseRemovalRequests,
@@ -130,127 +130,7 @@ const requestColumns = [
   },
 ];
 
-/*
- * REQUEST DETAILS DIALOG
- *
- * Emails are still visible here.
- */
-function RequestDetailsDialog({
-  request,
-  onClose,
-  onDecision,
-}) {
-  if (!request) return null;
 
-  const details = [
-    ["Student ID", request.studentNumber],
-    ["Student", request.studentName],
-    ["Student Email", request.studentEmail],
-    ["Course", request.courseCode],
-    ["Course Name", request.courseName],
-    ["Advisor", request.requestedBy],
-    ["Advisor Email", request.requestedByEmail],
-    ["Submitted", dateInCairo(request.submittedAt)],
-    ["Status", request.status],
-  ];
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="removal-details-heading"
-        className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-xl bg-background p-6 text-foreground shadow-xl"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2
-              id="removal-details-heading"
-              className="text-xl font-semibold"
-            >
-              Mandatory Removal Request
-            </h2>
-
-            <p className="text-sm text-muted-foreground">
-              Request details
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onClose}
-          >
-            Close
-          </Button>
-        </div>
-
-        <dl className="grid grid-cols-2 gap-4 text-sm">
-          {details.map(([name, value]) => (
-            <div key={name} className="min-w-0">
-              <dt className="text-muted-foreground">
-                {name}
-              </dt>
-
-              <dd className="mt-1 break-words font-medium">
-                {value || "—"}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="space-y-1 text-sm">
-          <p className="font-semibold">Reason</p>
-
-          <p className="whitespace-pre-wrap text-muted-foreground">
-            {request.reason || "No reason recorded."}
-          </p>
-        </div>
-
-        {request.responseNote && (
-          <div className="space-y-1 text-sm">
-            <p className="font-semibold">
-              Response Note
-            </p>
-
-            <p className="whitespace-pre-wrap text-muted-foreground">
-              {request.responseNote}
-            </p>
-          </div>
-        )}
-
-        {request.status === "PENDING" && (
-          <div className="flex justify-end gap-2 border-t pt-4">
-            <Button
-              variant="outline"
-              onClick={() =>
-                onDecision(request, "REJECTED")
-              }
-            >
-              Reject
-            </Button>
-
-            <Button
-              onClick={() =>
-                onDecision(request, "APPROVED")
-              }
-            >
-              Approve
-            </Button>
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
 
 export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [page, setPage] = useState(1);
@@ -619,41 +499,21 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
               )
             }
             onRowClick={(item) => setViewingRequest(item)}
-            renderActions={(item) =>
-              item.status === "PENDING" ? (
-                <div className="flex items-center justify-end gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="border-[#2D5A43] text-[#2D5A43]"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openDecision(item, "APPROVED");
-                    }}
-                  >
-                    Approve
-                  </Button>
-
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="border-[#9B2226] text-[#9B2226]"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openDecision(item, "REJECTED");
-                    }}
-                  >
-                    Reject
-                  </Button>
-                </div>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  Processed
-                </span>
-              )
-            }
+            renderActions={(item) => (
+              <Button
+                type="button"
+                size="sm"
+                variant={item.status === "PENDING" ? "default" : "outline"}
+                className="gap-1.5"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openDecision(item, "APPROVED");
+                }}
+              >
+                <Eye className="size-3.5" />
+                {item.status === "PENDING" ? "Review & Decide" : "View Details"}
+              </Button>
+            )}
           />
         )}
 
@@ -701,30 +561,22 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         </footer>
       </div>
 
-      {/* REQUEST DETAILS */}
-
-      <RequestDetailsDialog
-        request={viewingRequest}
-        onClose={() => setViewingRequest(null)}
-        onDecision={openDecision}
-      />
-
       {/* DECISION DIALOG */}
-
       {selectedRequest && (
         <RequestDecisionDialog
-          key={`${selectedRequest.id}-${selectedDecision}`}
+          key={selectedRequest.id}
           open={Boolean(selectedRequest)}
           decision={selectedDecision}
-          title={`${selectedDecision === "APPROVED" ? "Approve" : "Reject"} Course Removal`}
-          description="Record an audited Coordinator decision for this mandatory course removal request."
+          onDecisionChange={(dec) => setSelectedDecision(dec)}
+          title={`${selectedDecision === "APPROVED" ? "Approve" : "Reject"} Mandatory Course Removal`}
+          description="Record an audited Coordinator decision for this course removal request."
           details={[
             {
               label: "Student",
               value: (
                 <div>
-                  <div className="font-semibold">{selectedRequest.studentName ?? "Student"}</div>
-                  <div className="text-xs text-muted-foreground font-mono">{selectedRequest.studentNumber ?? "—"}</div>
+                  <div className="font-semibold text-slate-900 dark:text-foreground">{selectedRequest.studentName ?? "Student"}</div>
+                  <div className="text-xs text-slate-500 font-mono">{selectedRequest.studentNumber ?? "—"} · {selectedRequest.studentEmail}</div>
                 </div>
               ),
             },
@@ -732,15 +584,15 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
               label: "Course",
               value: (
                 <div>
-                  <span className="font-semibold">{selectedRequest.courseCode ?? "—"}</span>
+                  <span className="font-bold text-[#364B62]">{selectedRequest.courseCode ?? "—"}</span>
                   {selectedRequest.courseName && (
-                    <span className="text-muted-foreground text-xs ml-1.5">{selectedRequest.courseName}</span>
+                    <span className="text-slate-500 text-xs ml-1.5">{selectedRequest.courseName}</span>
                   )}
                 </div>
               ),
             },
-            { label: "Requested By", value: selectedRequest.requestedBy ?? "—" },
-            { label: "Submitted", value: dateInCairo(selectedRequest.submittedAt) },
+            { label: "Requested By", value: `${selectedRequest.requestedBy ?? "Advisor"}${selectedRequest.requestedByEmail ? ` (${selectedRequest.requestedByEmail})` : ""}` },
+            { label: "Submitted (Cairo)", value: dateInCairo(selectedRequest.submittedAt) },
             { label: "Advisor Reason", value: selectedRequest.reason || "No reason recorded." },
           ]}
           noteLabel="Coordinator Decision Note"

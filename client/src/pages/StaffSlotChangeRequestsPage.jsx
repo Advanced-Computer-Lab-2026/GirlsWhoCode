@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Eye } from "lucide-react";
 
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
@@ -347,6 +348,21 @@ export default function StaffSlotChangeRequestsPage({ role }) {
               rows={data}
               getRowId={(request) => request.id}
               onRowClick={openDetails}
+              renderActions={(request) => (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={request.status === "PENDING" ? "default" : "outline"}
+                  className="gap-1.5"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    openDetails(request);
+                  }}
+                >
+                  <Eye className="size-3.5" />
+                  {request.status === "PENDING" ? "Review & Decide" : "View Details"}
+                </Button>
+              )}
               emptyMessage={
                 search || hasFilters ? (
                   <FilterResetEmptyState

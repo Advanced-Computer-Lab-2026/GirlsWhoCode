@@ -12,6 +12,7 @@ import {
     User,
     BookOpen,
     MessageSquare,
+    Eye,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -227,131 +228,101 @@ export function CoordinatorExitExamsPage() {
                     />
                 </div>
             ) : (
-                <div className="space-y-4">
-                    {filteredRequests.map((req) => (
-                        <Card key={req._id} className="p-5 space-y-4 hover:border-primary/30 transition-all">
-                            {/* Card Top Row */}
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-3">
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="font-bold text-foreground text-base">
-                                            {req.student?.fullName || 'Student'}
-                                        </span>
-                                        <Badge variant="outline" className="font-mono text-xs">
-                                            {req.student?.studentNumber || '—'}
-                                        </Badge>
-                                        <Badge variant="secondary" className="text-xs">
-                                            {req.student?.major} · Sem {req.student?.currentSemester}
-                                        </Badge>
-                                        <span className="text-xs text-muted-foreground">
-                                            GPA: {typeof req.student?.gpa === 'number' ? req.student.gpa.toFixed(2) : '—'}
-                                        </span>
-                                    </div>
-                                    <div className="text-xs text-muted-foreground flex items-center gap-3">
-                                        <span>
-                                            Requested by Advisor: <strong className="text-foreground">{req.requestedByAdvisor?.fullName || 'Advisor'}</strong>
-                                        </span>
-                                        <span>•</span>
-                                        <span>
-                                            Submitted: {new Date(req.submittedAt).toLocaleDateString()}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div>
-                                    {req.status === 'PENDING' && (
-                                        <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 gap-1">
-                                            <Clock className="size-3" />
-                                            Pending Coordinator Review
-                                        </Badge>
-                                    )}
-                                    {req.status === 'APPROVED' && (
-                                        <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 gap-1">
-                                            <CheckCircle2 className="size-3" />
-                                            Approved
-                                        </Badge>
-                                    )}
-                                    {req.status === 'REJECTED' && (
-                                        <Badge className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 gap-1">
-                                            <XCircle className="size-3" />
-                                            Rejected
-                                        </Badge>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Course & Reason Details */}
-                            <div className="grid gap-4 md:grid-cols-2">
-                                <div className="rounded-lg bg-muted/40 p-3.5 space-y-1.5 border">
-                                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                                        <BookOpen className="size-3.5 text-primary" />
-                                        Course to be Replaced via Exit Exam
-                                    </div>
-                                    <div className="font-semibold text-foreground text-sm">
-                                        {req.course?.courseCode} — {req.course?.name}
-                                    </div>
-                                    <div className="text-xs text-muted-foreground">
-                                        {req.course?.creditHours} Credit Hours
-                                    </div>
-                                </div>
-
-                                <div className="rounded-lg bg-muted/40 p-3.5 space-y-1.5 border">
-                                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                                        <MessageSquare className="size-3.5 text-primary" />
-                                        Advisor's Justification
-                                    </div>
-                                    <p className="text-xs text-foreground italic">
-                                        "{req.reason}"
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Response Note (if decided) */}
-                            {req.responseNote && (
-                                <div
-                                    className={`rounded-lg p-3.5 text-xs space-y-1 border ${
-                                        req.status === 'APPROVED'
-                                            ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-900 dark:text-emerald-200'
-                                            : 'bg-red-500/5 border-red-500/20 text-red-900 dark:text-red-200'
-                                    }`}
-                                >
-                                    <div className="font-semibold flex items-center gap-1.5">
-                                        <span>Coordinator Response Note</span>
-                                        <span className="text-muted-foreground font-normal">
-                                            ({req.respondedByUser?.fullName || 'Coordinator'} on{' '}
-                                            {req.respondedAt ? new Date(req.respondedAt).toLocaleDateString() : '—'})
-                                        </span>
-                                    </div>
-                                    <p className="italic font-normal">"{req.responseNote}"</p>
-                                </div>
-                            )}
-
-                            {/* Coordinator Action Buttons */}
-                            {req.status === 'PENDING' && (
-                                <div className="flex items-center justify-end gap-2 pt-2 border-t">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => handleOpenDecision(req, 'REJECTED')}
-                                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 gap-1.5"
-                                    >
-                                        <XCircle className="size-4" />
-                                        Reject Request
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        onClick={() => handleOpenDecision(req, 'APPROVED')}
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                                    >
-                                        <CheckCircle2 className="size-4" />
-                                        Approve Request
-                                    </Button>
-                                </div>
-                            )}
-                        </Card>
-                    ))}
+                <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr className="bg-muted/50 border-b border-border text-muted-foreground font-semibold text-xs">
+                                    <th className="py-3 px-4">Student</th>
+                                    <th className="py-3 px-4">Course to Replace</th>
+                                    <th className="py-3 px-4">Advisor Justification</th>
+                                    <th className="py-3 px-4">Submitted</th>
+                                    <th className="py-3 px-4">Status</th>
+                                    <th className="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                                {filteredRequests.map((req) => (
+                                    <tr key={req._id} className="hover:bg-muted/30 transition-colors">
+                                        <td className="py-3.5 px-4">
+                                            <div className="font-semibold text-foreground">
+                                                {req.student?.fullName || 'Student'}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground font-mono flex items-center gap-1.5 mt-0.5">
+                                                <span>{req.student?.studentNumber || '—'}</span>
+                                                <span>·</span>
+                                                <span>{req.student?.major} Sem {req.student?.currentSemester}</span>
+                                                <span>·</span>
+                                                <span>GPA: {typeof req.student?.gpa === 'number' ? req.student.gpa.toFixed(2) : '—'}</span>
+                                            </div>
+                                        </td>
+                                        <td className="py-3.5 px-4">
+                                            <div className="font-semibold text-foreground">
+                                                {req.course?.courseCode}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground">
+                                                {req.course?.name || ''} ({req.course?.creditHours || 0} Cr.)
+                                            </div>
+                                        </td>
+                                        <td className="py-3.5 px-4 max-w-xs">
+                                            <div className="text-xs text-foreground italic line-clamp-2">
+                                                "{req.reason}"
+                                            </div>
+                                            <div className="text-[11px] text-muted-foreground mt-0.5">
+                                                By {req.requestedByAdvisor?.fullName || 'Advisor'}
+                                            </div>
+                                        </td>
+                                        <td className="py-3.5 px-4 text-xs text-muted-foreground whitespace-nowrap">
+                                            {req.submittedAt ? new Date(req.submittedAt).toLocaleDateString() : '—'}
+                                        </td>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                            {req.status === 'PENDING' && (
+                                                <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 gap-1 text-xs">
+                                                    <Clock className="size-3" />
+                                                    Pending Review
+                                                </Badge>
+                                            )}
+                                            {req.status === 'APPROVED' && (
+                                                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 gap-1 text-xs">
+                                                    <CheckCircle2 className="size-3" />
+                                                    Approved
+                                                </Badge>
+                                            )}
+                                            {req.status === 'REJECTED' && (
+                                                <Badge className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 gap-1 text-xs">
+                                                    <XCircle className="size-3" />
+                                                    Rejected
+                                                </Badge>
+                                            )}
+                                        </td>
+                                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                            {req.status === 'PENDING' ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={() => handleOpenDecision(req, 'APPROVED')}
+                                                    className="gap-1.5"
+                                                >
+                                                    <Eye className="size-3.5" />
+                                                    View / Decide
+                                                </Button>
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => handleOpenDecision(req, req.status)}
+                                                    className="gap-1.5"
+                                                >
+                                                    View Note
+                                                </Button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             )}
 
@@ -360,6 +331,7 @@ export function CoordinatorExitExamsPage() {
                 <RequestDecisionDialog
                     open={Boolean(activeDecision)}
                     decision={activeDecision.decision}
+                    onDecisionChange={(newDec) => setActiveDecision((prev) => ({ ...prev, decision: newDec }))}
                     title={`${activeDecision.decision === 'APPROVED' ? 'Approve' : 'Reject'} Exit-Exam Request`}
                     description="Record an audited Coordinator decision for this exit-exam petition."
                     details={[

@@ -598,6 +598,11 @@ export default function App() {
                                         <MandatoryCourseCandidatesPage />
                                     }
                                 />
+
+                                <Route
+                                    path="/coordinator/students/:studentId/graduation-plan"
+                                    element={<GraduationPlanPage />}
+                                />
                                 <Route
   path="/coordinator/extra-hours-financial-records/:recordId"
   element={<ExtraHoursFinancialRecordDetailsPage />}

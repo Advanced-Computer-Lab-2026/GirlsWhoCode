@@ -41,6 +41,8 @@ export function GraduationPlanPage() {
             navigate(location.state.from);
         } else if (window.history.length > 1) {
             navigate(-1);
+        } else if (location.pathname.startsWith('/coordinator')) {
+            navigate('/coordinator/graduation-plans');
         } else {
             navigate(`/advisor/students/${encodeURIComponent(studentId)}`);
         }

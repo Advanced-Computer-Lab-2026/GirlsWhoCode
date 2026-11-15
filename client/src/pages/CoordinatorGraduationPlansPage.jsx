@@ -14,6 +14,7 @@ import {
     Calendar,
     MessageSquare,
     AlertTriangle,
+    X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -383,238 +384,334 @@ export function CoordinatorGraduationPlansPage() {
                     />
                 </div>
             ) : (
-                <div className="space-y-4">
-                    {filteredPlans.map((plan) => (
-                        <Card key={plan._id} className="p-5 space-y-4 hover:border-primary/30 transition-all">
-                            {/* Card Top Row */}
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b pb-3">
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="font-bold text-foreground text-base">
-                                            {plan.student?.fullName || 'Student'}
-                                        </span>
-                                        <Badge variant="outline" className="font-mono text-xs">
-                                            {plan.student?.studentNumber || '—'}
-                                        </Badge>
-                                        <Badge variant="secondary" className="text-xs">
-                                            {plan.student?.major} · Sem {plan.student?.currentSemester}
-                                        </Badge>
-                                        <span className="text-xs text-muted-foreground">
-                                            GPA: {typeof plan.student?.gpa === 'number' ? plan.student.gpa.toFixed(2) : '—'}
-                                        </span>
-                                    </div>
-                                    <div className="text-xs text-muted-foreground flex items-center gap-3">
-                                        <span>
-                                            Submitted by: <strong className="text-foreground">{plan.advisor?.fullName || 'Advisor'}</strong> ({plan.advisor?.gucEmail})
-                                        </span>
-                                        <span>•</span>
-                                        <span>
-                                            Submitted Date: {plan.submittedAt ? new Date(plan.submittedAt).toLocaleDateString() : '—'}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="flex items-center gap-2">
-                                    {plan.status === 'SUBMITTED' ? (
-                                        <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 gap-1">
-                                            <Clock className="size-3" />
-                                            Awaiting Decision
-                                        </Badge>
-                                    ) : (
-                                        <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 gap-1">
-                                            <CheckCircle2 className="size-3" />
-                                            Accepted
-                                        </Badge>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Plan Summary Stats */}
-                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-                                <div className="rounded-md bg-muted/40 p-2.5">
-                                    <span className="text-muted-foreground block text-[11px]">Total Courses</span>
-                                    <span className="font-semibold text-foreground text-sm">{plan.courseCount} courses</span>
-                                </div>
-                                <div className="rounded-md bg-muted/40 p-2.5">
-                                    <span className="text-muted-foreground block text-[11px]">Total Credit Hours</span>
-                                    <span className="font-semibold text-foreground text-sm">{plan.totalCreditHours} Cr.</span>
-                                </div>
-                                <div className="rounded-md bg-muted/40 p-2.5">
-                                    <span className="text-muted-foreground block text-[11px]">Academic Standing</span>
-                                    <span className="font-semibold text-foreground text-sm uppercase">{plan.student?.academicStanding || 'Good'}</span>
-                                </div>
-                                <div className="rounded-md bg-muted/40 p-2.5">
-                                    <span className="text-muted-foreground block text-[11px]">Degree Faculty</span>
-                                    <span className="font-semibold text-foreground text-sm">{plan.student?.faculty || 'MET'}</span>
-                                </div>
-                            </div>
-
-                            {/* Response Note (if decided) */}
-                            {plan.responseNote && (
-                                <div className="rounded-md bg-emerald-500/5 border border-emerald-500/20 p-3 text-xs space-y-1">
-                                    <div className="font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
-                                        <CheckCircle2 className="size-3.5" />
-                                        Coordinator Acceptance Note
-                                        <span className="text-muted-foreground font-normal">
-                                            ({plan.respondedBy?.fullName || 'Coordinator'} on{' '}
-                                            {plan.respondedAt ? new Date(plan.respondedAt).toLocaleDateString() : '—'})
-                                        </span>
-                                    </div>
-                                    <p className="text-emerald-800 dark:text-emerald-300 italic">"{plan.responseNote}"</p>
-                                </div>
-                            )}
-
-                            {/* Action Buttons */}
-                            <div className="flex items-center justify-between pt-2 border-t">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => navigate(`/advisor/students/${encodeURIComponent(plan.student?._id)}/graduation-plan`, { state: { from: isCoordinator ? '/coordinator/graduation-plans' : '/advisor/graduation-plans' } })}
-                                    className="text-xs text-muted-foreground gap-1 hover:text-foreground"
-                                >
-                                    View Full Matrix Page
-                                </Button>
-
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    onClick={() => handleOpenReview(plan)}
-                                    className="gap-1.5"
-                                >
-                                    <Eye className="size-4" />
-                                    {isCoordinator && plan.status === 'SUBMITTED' ? 'Review & Decide' : 'View Plan Details'}
-                                </Button>
-                            </div>
-                        </Card>
-                    ))}
+                <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr className="bg-muted/50 border-b border-border text-muted-foreground font-semibold text-xs">
+                                    <th className="py-3 px-4">Student</th>
+                                    <th className="py-3 px-4">Major & GPA</th>
+                                    <th className="py-3 px-4">Plan Scope</th>
+                                    <th className="py-3 px-4">Submitted By</th>
+                                    <th className="py-3 px-4">Status</th>
+                                    <th className="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-border">
+                                {filteredPlans.map((plan) => (
+                                    <tr key={plan._id} className="hover:bg-muted/30 transition-colors">
+                                        <td className="py-3.5 px-4">
+                                            <div className="font-semibold text-foreground">
+                                                {plan.student?.fullName || 'Student'}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground font-mono">
+                                                {plan.student?.studentNumber || '—'}
+                                            </div>
+                                        </td>
+                                        <td className="py-3.5 px-4">
+                                            <div className="font-medium text-foreground">
+                                                {plan.student?.major || '—'} · Sem {plan.student?.currentSemester || '—'}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground">
+                                                GPA: {typeof plan.student?.gpa === 'number' ? plan.student.gpa.toFixed(2) : '—'} · {plan.student?.academicStanding || 'Good'}
+                                            </div>
+                                        </td>
+                                        <td className="py-3.5 px-4">
+                                            <div className="font-semibold text-foreground">
+                                                {plan.courseCount} courses
+                                            </div>
+                                            <div className="text-xs text-muted-foreground">
+                                                {plan.totalCreditHours} Credit Hours
+                                            </div>
+                                        </td>
+                                        <td className="py-3.5 px-4">
+                                            <div className="text-foreground text-xs font-medium">
+                                                {plan.advisor?.fullName || 'Advisor'}
+                                            </div>
+                                            <div className="text-[11px] text-muted-foreground">
+                                                {plan.submittedAt ? new Date(plan.submittedAt).toLocaleDateString() : '—'}
+                                            </div>
+                                        </td>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
+                                            {plan.status === 'SUBMITTED' ? (
+                                                <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 gap-1 text-xs">
+                                                    <Clock className="size-3" />
+                                                    Pending Review
+                                                </Badge>
+                                            ) : (
+                                                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 gap-1 text-xs">
+                                                    <CheckCircle2 className="size-3" />
+                                                    Accepted
+                                                </Badge>
+                                            )}
+                                        </td>
+                                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => navigate(isCoordinator ? `/coordinator/students/${encodeURIComponent(plan.student?._id)}/graduation-plan` : `/advisor/students/${encodeURIComponent(plan.student?._id)}/graduation-plan`, { state: { from: isCoordinator ? '/coordinator/graduation-plans' : '/advisor/graduation-plans' } })}
+                                                    className="h-8 text-xs gap-1"
+                                                >
+                                                    Inspect Plan
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={() => handleOpenReview(plan)}
+                                                    className="h-8 text-xs gap-1.5"
+                                                >
+                                                    <Eye className="size-3.5" />
+                                                    {isCoordinator && plan.status === 'SUBMITTED' ? 'Decide' : 'View Details'}
+                                                </Button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             )}
 
             {/* Plan Review & Decision Modal */}
             {selectedPlan && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs overflow-y-auto">
-                    <Card className="w-full max-w-3xl max-h-[90vh] flex flex-col p-6 space-y-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-                        {/* Modal Header */}
-                        <div className="flex items-start justify-between border-b pb-3">
-                            <div className="space-y-1">
-                                <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                                    <GraduationCap className="size-5 text-primary" />
-                                    {isCoordinator ? 'Review Graduation Plan' : 'Submitted Graduation Plan Details'}
-                                </h3>
-                                <p className="text-xs text-muted-foreground">
-                                    Student: <strong>{selectedPlan.student?.fullName}</strong> ({selectedPlan.student?.studentNumber}) · Major: <strong>{selectedPlan.student?.major}</strong>
-                                </p>
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget && !submitting) {
+                            setSelectedPlan(null);
+                        }
+                    }}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card shadow-2xl overflow-hidden my-6 animate-in zoom-in-95 duration-150"
+                    >
+                        {/* ── TOP HEADER ── */}
+                        <div className="flex items-start justify-between gap-4 p-5 border-b border-slate-100 dark:border-border bg-slate-50/70 dark:bg-muted/30">
+                            <div className="flex items-center gap-3">
+                                <div className="flex size-10 items-center justify-center rounded-xl bg-[#364B62]/10 text-[#364B62] dark:bg-[#364B62]/30 dark:text-blue-300 shadow-2xs">
+                                    <GraduationCap className="size-5" />
+                                </div>
+                                <div>
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-muted-foreground block">
+                                        Coordinator Graduation Plan Review
+                                    </span>
+                                    <h2 className="text-base font-bold text-slate-900 dark:text-foreground tracking-tight">
+                                        {selectedPlan.student?.fullName || "Student"}
+                                        <span className="font-mono text-xs font-normal text-slate-500 ml-2">
+                                            ({selectedPlan.student?.studentNumber || "—"})
+                                        </span>
+                                    </h2>
+                                </div>
                             </div>
-                            <Button
+                            <button
                                 type="button"
-                                variant="ghost"
-                                size="sm"
                                 onClick={() => setSelectedPlan(null)}
-                                className="h-8 w-8 p-0"
+                                disabled={submitting}
+                                aria-label="Close dialog"
+                                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 dark:hover:bg-muted transition-colors"
                             >
-                                ✕
-                            </Button>
+                                <X className="size-4" />
+                            </button>
                         </div>
 
-                        {/* Error Message */}
-                        {decisionError && (
-                            <div className="rounded-md bg-destructive/10 border border-destructive/30 p-3 text-xs text-destructive">
-                                {decisionError}
-                            </div>
-                        )}
-
-                        {/* Assignments by Term */}
-                        <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-                            <div className="rounded-md bg-muted/40 p-3 text-xs border space-y-1">
-                                <div className="font-semibold text-foreground">Plan Overview</div>
-                                <div className="text-muted-foreground">
-                                    Submitted by Advisor: <strong>{selectedPlan.advisor?.fullName}</strong> ({selectedPlan.advisor?.gucEmail})
+                        {/* ── SCROLLABLE BODY ── */}
+                        <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+                            {decisionError && (
+                                <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 p-3 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+                                    <AlertCircle className="size-4 shrink-0 text-red-600" />
+                                    <span>{decisionError}</span>
                                 </div>
-                                <div className="text-muted-foreground">
-                                    Total Requirements: <strong>{selectedPlan.courseCount}</strong> courses · <strong>{selectedPlan.totalCreditHours}</strong> credit hours
+                            )}
+
+                            {/* 1. Student Identity & Scope Strip */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="rounded-xl border border-slate-200 dark:border-border bg-slate-50/60 dark:bg-muted/20 p-3.5 space-y-1">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                                        Student Profile
+                                    </span>
+                                    <div className="font-bold text-sm text-slate-900 dark:text-foreground">
+                                        {selectedPlan.student?.major || "—"} · Sem {selectedPlan.student?.currentSemester || "—"}
+                                    </div>
+                                    <div className="text-slate-500 text-[11px]">
+                                        GPA: <strong className="text-slate-700 dark:text-slate-300">{typeof selectedPlan.student?.gpa === 'number' ? selectedPlan.student.gpa.toFixed(2) : '—'}</strong> · Standing: <span className="uppercase font-semibold text-emerald-700 dark:text-emerald-400">{selectedPlan.student?.academicStanding || 'Good'}</span>
+                                    </div>
+                                </div>
+
+                                <div className="rounded-xl border border-slate-200 dark:border-border bg-slate-50/60 dark:bg-muted/20 p-3.5 space-y-1">
+                                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                                        Plan Requirements
+                                    </span>
+                                    <div className="font-bold text-sm text-[#364B62] dark:text-blue-300">
+                                        {selectedPlan.courseCount} Courses · {selectedPlan.totalCreditHours} Credit Hours
+                                    </div>
+                                    <div className="text-slate-500 text-[11px]">
+                                        Submitted by: <strong className="text-slate-700 dark:text-slate-300">{selectedPlan.advisor?.fullName || 'Advisor'}</strong> ({selectedPlan.advisor?.gucEmail})
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                    Scheduled Terms & Course Assignments
-                                </h4>
-                                <div className="divide-y divide-border border rounded-md overflow-hidden text-xs">
-                                    {(selectedPlan.courseAssignments || []).map((assignment, idx) => (
-                                        <div key={idx} className="p-3 flex items-center justify-between hover:bg-muted/20">
-                                            <div className="space-y-0.5">
-                                                <div className="font-semibold text-foreground">
-                                                    {assignment.courseId?.courseCode} — {assignment.courseId?.name}
+                            {/* 2. Scheduled Course Assignments Breakdown */}
+                            <div className="space-y-2 pt-1">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-muted-foreground">
+                                        Planned Course Schedule
+                                    </span>
+                                    <span className="text-[11px] text-slate-400">
+                                        1-Year Degree Completion Path
+                                    </span>
+                                </div>
+
+                                <div className="space-y-2.5">
+                                    {(() => {
+                                        const assignments = selectedPlan.courseAssignments || [];
+                                        if (assignments.length === 0) {
+                                            return (
+                                                <div className="p-4 text-center text-slate-400 border border-dashed rounded-xl">
+                                                    No course assignments recorded.
                                                 </div>
-                                                <div className="text-[11px] text-muted-foreground">
-                                                    {assignment.courseId?.creditHours} Credit Hours
-                                                </div>
-                                            </div>
+                                            );
+                                        }
 
-                                            <div>
-                                                {assignment.fulfillmentType === 'APPROVED_EXIT_EXAM' ? (
-                                                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-xs">
-                                                        Fulfill via Approved Exit Exam
-                                                    </Badge>
-                                                ) : assignment.targetAcademicTermId ? (
-                                                    <Badge variant="outline" className="text-xs font-mono">
-                                                        {assignment.targetAcademicTermId.academicYear} · {assignment.targetAcademicTermId.season}
-                                                    </Badge>
-                                                ) : (
-                                                    <Badge variant="destructive" className="text-xs">
-                                                        Unassigned
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
+                                        // Group by term or exit exam
+                                        const groups = {};
+                                        assignments.forEach((a) => {
+                                            let termLabel = "Unassigned Terms";
+                                            if (a.fulfillmentType === "APPROVED_EXIT_EXAM") {
+                                                termLabel = "Fulfill via Approved Exit Exam";
+                                            } else if (a.targetAcademicTermId) {
+                                                termLabel = `${a.targetAcademicTermId.season || ''} ${a.targetAcademicTermId.academicYear || ''}`.trim() || 'Scheduled Term';
+                                            }
+                                            if (!groups[termLabel]) groups[termLabel] = [];
+                                            groups[termLabel].push(a);
+                                        });
+
+                                        return Object.entries(groups).map(([term, items]) => {
+                                            const totalCr = items.reduce((sum, item) => sum + (item.courseId?.creditHours || 0), 0);
+                                            const isExit = term.includes("Exit Exam");
+                                            return (
+                                                <div key={term} className="rounded-xl border border-slate-200 dark:border-border overflow-hidden bg-white dark:bg-card">
+                                                    <div className="px-3.5 py-2 bg-slate-50 dark:bg-muted/40 border-b border-slate-200 dark:border-border flex items-center justify-between">
+                                                        <span className="font-bold text-xs text-slate-800 dark:text-foreground">
+                                                            {term}
+                                                        </span>
+                                                        <span className="text-[11px] font-semibold text-slate-500">
+                                                            {items.length} course{items.length === 1 ? '' : 's'} · {totalCr} Cr.
+                                                        </span>
+                                                    </div>
+                                                    <div className="divide-y divide-slate-100 dark:divide-border/60">
+                                                        {items.map((item, idx) => (
+                                                            <div key={idx} className="px-3.5 py-2.5 flex items-center justify-between hover:bg-slate-50/50">
+                                                                <div>
+                                                                    <span className="font-bold text-[#364B62] dark:text-blue-300 mr-2">
+                                                                        {item.courseId?.courseCode || 'Course'}
+                                                                    </span>
+                                                                    <span className="text-slate-700 dark:text-slate-300">
+                                                                        {item.courseId?.name || ''}
+                                                                    </span>
+                                                                </div>
+                                                                <Badge variant="outline" className="text-[10px] font-mono shrink-0">
+                                                                    {item.courseId?.creditHours || 0} Cr.
+                                                                </Badge>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            );
+                                        });
+                                    })()}
                                 </div>
                             </div>
 
-                            {/* Decision Form (for coordinators reviewing pending plans) */}
+                            {/* 3. Decision Selection (for coordinators) */}
                             {isCoordinator && selectedPlan.status === 'SUBMITTED' && (
-                                <div className="space-y-3 pt-3 border-t">
-                                    <label className="text-xs font-semibold text-foreground block">
+                                <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-border">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-muted-foreground block">
                                         Coordinator Review Decision
-                                    </label>
-                                    <div className="flex gap-2">
-                                        <Button
+                                    </span>
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <button
                                             type="button"
-                                            size="sm"
-                                            variant={decisionAction === 'ACCEPTED' ? 'default' : 'outline'}
                                             onClick={() => handleSelectDecision('ACCEPTED')}
-                                            className={decisionAction === 'ACCEPTED' ? 'bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5' : 'gap-1.5'}
+                                            className={`p-3 rounded-xl border-2 text-left transition-all flex items-start gap-2.5 ${
+                                                decisionAction === 'ACCEPTED'
+                                                    ? 'border-emerald-600 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 shadow-2xs'
+                                                    : 'border-slate-200 dark:border-border bg-white dark:bg-card text-slate-600 dark:text-muted-foreground hover:bg-slate-50'
+                                            }`}
                                         >
-                                            <CheckCircle2 className="size-4" />
-                                            Accept Plan (Confirm 1-Year Completion)
-                                        </Button>
-                                        <Button
+                                            <div
+                                                className={`size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                                                    decisionAction === 'ACCEPTED'
+                                                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                                                        : 'border-slate-300'
+                                                }`}
+                                            >
+                                                {decisionAction === 'ACCEPTED' && <div className="size-1.5 rounded-full bg-white" />}
+                                            </div>
+                                            <div>
+                                                <div className="font-bold text-xs text-slate-900 dark:text-foreground">
+                                                    Accept Plan
+                                                </div>
+                                                <div className="text-[10px] text-slate-500 dark:text-muted-foreground leading-tight mt-0.5">
+                                                    Confirm degree completion within 1 year
+                                                </div>
+                                            </div>
+                                        </button>
+
+                                        <button
                                             type="button"
-                                            size="sm"
-                                            variant={decisionAction === 'REJECTED' ? 'default' : 'outline'}
                                             onClick={() => handleSelectDecision('REJECTED')}
-                                            className={decisionAction === 'REJECTED' ? 'bg-red-600 hover:bg-red-700 text-white gap-1.5' : 'gap-1.5 text-red-600 hover:bg-red-50'}
+                                            className={`p-3 rounded-xl border-2 text-left transition-all flex items-start gap-2.5 ${
+                                                decisionAction === 'REJECTED'
+                                                    ? 'border-red-600 bg-red-50/80 dark:bg-red-950/40 text-red-950 dark:text-red-100 shadow-2xs'
+                                                    : 'border-slate-200 dark:border-border bg-white dark:bg-card text-slate-600 dark:text-muted-foreground hover:bg-slate-50'
+                                            }`}
                                         >
-                                            <XCircle className="size-4" />
-                                            Reject & Return as Private Draft
-                                        </Button>
+                                            <div
+                                                className={`size-4 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
+                                                    decisionAction === 'REJECTED'
+                                                        ? 'border-red-600 bg-red-600 text-white'
+                                                        : 'border-slate-300'
+                                                }`}
+                                            >
+                                                {decisionAction === 'REJECTED' && <div className="size-1.5 rounded-full bg-white" />}
+                                            </div>
+                                            <div>
+                                                <div className="font-bold text-xs text-slate-900 dark:text-foreground">
+                                                    Return for Correction
+                                                </div>
+                                                <div className="text-[10px] text-slate-500 dark:text-muted-foreground leading-tight mt-0.5">
+                                                    Revert to private draft with feedback
+                                                </div>
+                                            </div>
+                                        </button>
                                     </div>
 
                                     {decisionAction && (
-                                        <div className="space-y-2 pt-2">
-                                            <label className="text-xs font-semibold text-foreground flex items-center justify-between">
-                                                <span>Coordinator Response Note (Required)</span>
-                                                <span className="text-[11px] text-muted-foreground font-normal">
-                                                    {decisionAction === 'ACCEPTED' ? 'Records completion confirmation' : 'Explains needed corrections to Advisor'}
+                                        <div className="space-y-1.5 pt-1">
+                                            <div className="flex items-center justify-between">
+                                                <label className="text-xs font-bold text-slate-900 dark:text-foreground flex items-center gap-1">
+                                                    Coordinator Response Note
+                                                    <span className="text-red-500 font-bold">*</span>
+                                                </label>
+                                                <span className="text-[10px] text-slate-400">
+                                                    {decisionAction === 'ACCEPTED' ? 'Records completion audit confirmation' : 'Explains required changes to advisor'}
                                                 </span>
-                                            </label>
+                                            </div>
                                             <textarea
                                                 rows={3}
                                                 value={responseNote}
                                                 onChange={(e) => setResponseNote(e.target.value)}
-                                                placeholder="Enter response note explaining reason for acceptance or corrections needed..."
-                                                className="w-full rounded-md border border-input bg-background p-2.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                                placeholder={
+                                                    decisionAction === 'ACCEPTED'
+                                                        ? 'Enter confirmation note confirming 1-year graduation viability...'
+                                                        : 'Enter required corrections explaining needed changes to the advisor...'
+                                                }
+                                                className="w-full rounded-xl border border-slate-300 dark:border-input bg-white dark:bg-background px-3 py-2.5 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#364B62] focus:border-transparent transition-all shadow-2xs"
                                             />
                                         </div>
                                     )}
@@ -622,14 +719,15 @@ export function CoordinatorGraduationPlansPage() {
                             )}
                         </div>
 
-                        {/* Modal Footer */}
-                        <div className="flex items-center justify-end gap-2 pt-3 border-t">
+                        {/* ── FOOTER ACTIONS ── */}
+                        <div className="p-4 bg-slate-50/80 dark:bg-muted/30 border-t border-slate-100 dark:border-border flex items-center justify-end gap-2.5">
                             <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setSelectedPlan(null)}
                                 disabled={submitting}
+                                className="text-slate-700 hover:bg-slate-100"
                             >
                                 Close
                             </Button>
@@ -640,18 +738,18 @@ export function CoordinatorGraduationPlansPage() {
                                     size="sm"
                                     disabled={submitting || !responseNote.trim()}
                                     onClick={handleConfirmDecision}
-                                    className={
+                                    className={`font-semibold shadow-xs gap-1.5 ${
                                         decisionAction === 'ACCEPTED'
-                                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5'
-                                            : 'bg-red-600 hover:bg-red-700 text-white gap-1.5'
-                                    }
+                                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                            : 'bg-red-600 hover:bg-red-700 text-white'
+                                    }`}
                                 >
                                     {submitting && <RefreshCw className="size-3.5 animate-spin" />}
                                     {decisionAction === 'ACCEPTED' ? 'Confirm Acceptance' : 'Confirm Return to Draft'}
                                 </Button>
                             )}
                         </div>
-                    </Card>
+                    </div>
                 </div>
             )}
         </main>

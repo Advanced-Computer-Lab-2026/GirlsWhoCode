@@ -1,4 +1,4 @@
-import { CalendarDays, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 import { Card } from '../ui/card.jsx';
 
@@ -29,13 +29,10 @@ export function AcademicTermSummary({ term, loading, onEdit, disabled = false })
         <div>
           <p className="admin-terms-eyebrow">SELECTED TERM</p>
           <h2>
-            <CalendarDays aria-hidden="true" className="size-5" />
             {loading ? 'Loading academic terms...' : term ? `${term.season} ${term.academicYear}` : 'No term selected'}
           </h2>
         </div>
-        <Button type="button" onClick={onEdit} disabled={!term || loading || disabled}>
-          <Pencil aria-hidden="true" className="size-4" /> Edit this term
-        </Button>
+
       </div>
       {term ? (
         <dl className="admin-terms-summary-grid">
@@ -54,6 +51,11 @@ export function AcademicTermSummary({ term, loading, onEdit, disabled = false })
           {loading ? 'Retrieving dates and deadlines…' : 'No academic terms are available yet. Create the first term to get started.'}
         </p>
       )}
+      <div className="admin-terms-summary-footer">
+        <Button type="button" onClick={onEdit} disabled={!term || loading || disabled}>
+          <Pencil aria-hidden="true" className="size-4" /> Edit this term
+        </Button>
+      </div>
     </Card>
   );
 }

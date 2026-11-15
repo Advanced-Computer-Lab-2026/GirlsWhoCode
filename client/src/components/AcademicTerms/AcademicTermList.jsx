@@ -1,4 +1,5 @@
-import { AlertCircle, LoaderCircle } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -7,6 +8,8 @@ import {
   TableHeader,
   TableRow,
 } from '../ui/table.jsx';
+
+const TERMS_PER_PAGE = 7;
 
 function formatDate(value) {
   if (!value) return '—';
@@ -35,6 +38,20 @@ export function AcademicTermList({
   selectedTermId,
   onSelectTerm,
 }) {
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(terms.length / TERMS_PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * TERMS_PER_PAGE;
+  const visibleTerms = terms.slice(startIndex, startIndex + TERMS_PER_PAGE);
+
+  function goToPage(nextPage) {
+    if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
+    setPage(nextPage);
+    // The selected summary should always refer to a row visible on the new page.
+    const firstTerm = terms[(nextPage - 1) * TERMS_PER_PAGE];
+    if (firstTerm) onSelectTerm(firstTerm);
+  }
+
   if (loading) {
     return (
       <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
@@ -65,7 +82,7 @@ export function AcademicTermList({
     <div className="admin-terms-list">
       <div className="admin-terms-list-heading">
         <h2>All Academic Terms</h2>
-        <p>Select any row to view its dates and deadlines above.</p>
+        <p>Select a row to view its dates and deadlines in the card beside the table.</p>
       </div>
       <Table className="admin-terms-table">
         <TableHeader>
@@ -78,7 +95,7 @@ export function AcademicTermList({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {terms.map((term) => {
+          {visibleTerms.map((term) => {
             const selected = term._id === selectedTermId;
             return (
               <TableRow
@@ -111,6 +128,33 @@ export function AcademicTermList({
           })}
         </TableBody>
       </Table>
+      <div className="admin-terms-pagination" aria-label="Academic term pagination">
+        <p className="admin-terms-pagination-summary">
+          Showing {startIndex + 1}–{Math.min(startIndex + TERMS_PER_PAGE, terms.length)} of {terms.length} terms
+        </p>
+        {totalPages > 1 && (
+          <nav className="admin-terms-pagination-controls" aria-label="Academic term pages">
+            <button type="button" onClick={() => goToPage(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page">
+              <ChevronLeft aria-hidden="true" className="size-4" />
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                onClick={() => goToPage(pageNumber)}
+                aria-label={`Page ${pageNumber}`}
+                aria-current={currentPage === pageNumber ? 'page' : undefined}
+                className={currentPage === pageNumber ? 'admin-terms-pagination-active' : undefined}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            <button type="button" onClick={() => goToPage(currentPage + 1)} disabled={currentPage === totalPages} aria-label="Next page">
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </button>
+          </nav>
+        )}
+      </div>
     </div>
   );
 }

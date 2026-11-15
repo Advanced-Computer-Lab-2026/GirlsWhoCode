@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { Button } from "../components/ui/button.jsx";
 import DetailActionLinks from "../components/shared/DetailActionLinks.jsx";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -84,6 +84,7 @@ function FinancialRecordDetails({ recordId, backTo }) {
   const actionLabel = isRefund ? "Refund to wallet" : "Cancel deferred charge";
   const canReverse = record?.reversalAction && !needsVerification && !loading && !error;
   const trimmedReason = reason.trim();
+  const recordAmount = formatMoney(record?.amount);
 
   async function confirmReversal(event) {
     event.preventDefault();
@@ -141,6 +142,11 @@ function FinancialRecordDetails({ recordId, backTo }) {
 
   return (
     <main className="advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-detail">
+      <nav className="student-breadcrumbs" aria-label="Breadcrumb">
+        <Link to={backTo}>Extra-Hours Financial Records</Link>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Record Details</span>
+      </nav>
       <AdvisorPageHeader eyebrow="" title="Financial Record Details" description="Extra-hours settlement" />
 
       {feedback && <p className="eh-financial-detail-panel" role="status">{feedback}</p>}
@@ -171,7 +177,10 @@ function FinancialRecordDetails({ recordId, backTo }) {
               <section className="eh-financial-detail-panel eh-financial-detail-reversal space-y-2" aria-label="Reversal history">
                 <h2>Reversal history</h2>
                 {record.isReversed && (
-                  <p>{formatLabel(record.reversalType)} recorded {formatDate(record.reversedAt)} (Cairo).</p>
+                  <FinancialFields rows={[
+                    ["Reversal type", formatLabel(record.reversalType)],
+                    ["Reversed at (Cairo)", formatDate(record.reversedAt)],
+                  ]} />
                 )}
                 {record.reversalReason && <p>Reason: {record.reversalReason}</p>}
                 <DetailActionLinks actions={historyActions} />
@@ -191,12 +200,13 @@ function FinancialRecordDetails({ recordId, backTo }) {
                     if (!reversing) setConfirmationOpen(open);
                   }}>
                     <AlertDialogTrigger render={<Button variant="destructive" />}>
-                      {isRefund ? "Review wallet refund" : "Review deferred charge cancellation"}
+                      {actionLabel}
                     </AlertDialogTrigger>
                     <AlertDialogContent>
                       <AlertDialogHeader>
-                        <AlertDialogTitle>{actionLabel} · {formatMoney(record.amount)}</AlertDialogTitle>
+                        <AlertDialogTitle>Confirm {actionLabel.toLowerCase()}</AlertDialogTitle>
                         <AlertDialogDescription>
+                          {recordAmount && `Amount: ${recordAmount}. `}
                           {isRefund
                             ? "The amount will be credited to the student's wallet."
                             : "The outstanding charge will be removed from the installment without crediting the wallet."}
@@ -210,7 +220,7 @@ function FinancialRecordDetails({ recordId, backTo }) {
                             rows={3} value={reason} onChange={(event) => setReason(event.target.value)} disabled={reversing} />
                         </label>
                         <AlertDialogFooter>
-                          <AlertDialogCancel disabled={reversing}>Go back</AlertDialogCancel>
+                          <AlertDialogCancel disabled={reversing}>Keep record</AlertDialogCancel>
                           <Button type="submit" variant="destructive" disabled={reversing || trimmedReason.length < 3}>
                             {reversing ? "Submitting…" : actionLabel}
                           </Button>
@@ -229,7 +239,7 @@ function FinancialRecordDetails({ recordId, backTo }) {
                 <h2 id="financial-summary-heading">Payment details</h2>
                 <div className="eh-financial-detail-amount">
                   <span>Amount</span>
-                  <strong>{formatMoney(record.amount) ?? "Unavailable"}</strong>
+                  <strong>{recordAmount ?? "Unavailable"}</strong>
                 </div>
               </div>
               <FinancialFields rows={paymentRows} className="eh-financial-detail-payment" />

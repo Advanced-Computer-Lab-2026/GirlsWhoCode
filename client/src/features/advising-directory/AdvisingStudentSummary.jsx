@@ -71,7 +71,11 @@ function AdvisingStudentDetails({ student, role }) {
     }
 
     if (role === 'coordinator' || role === 'admin') {
-        actions.push({ label: 'View Schedule History', to: `${path}/schedule-activity-history` });
+        actions.push({
+            label: 'View Schedule History',
+            to: `${path}/schedule-activity-history`,
+            state: { studentName: student.fullName, studentNumber: student.studentNumber },
+        });
     }
 
     return (

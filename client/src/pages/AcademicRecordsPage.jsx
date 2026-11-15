@@ -19,6 +19,7 @@ import { useDirectoryResource } from '../features/advising-directory/useDirector
 import { StudentBreadcrumbs } from '../features/advising-directory/StudentBreadcrumbs.jsx';
 import { Button } from '@/components/ui/button';
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
+import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Badge } from '@/components/ui/badge';
 import { AcademicRecordsError, AcademicRecordsLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
 import { groupRemainingCourses } from '../features/advising-directory/courseGrouping.js';
@@ -184,7 +185,7 @@ export function AcademicRecordsPage() {
                     studentPath={backPath}
                 />
             )}
-            <h1 className="text-2xl font-bold tracking-tight">Academic Records</h1>
+            <AdvisorPageHeader eyebrow="" title="Academic Records" description="" />
 
             {accessDenied ? (
                 <div

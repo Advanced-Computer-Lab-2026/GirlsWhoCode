@@ -16,6 +16,7 @@ import {
     SlidersHorizontal,
 } from 'lucide-react';
 import api from '../lib/api.js';
+import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -201,7 +202,7 @@ export function StaffStudentSchedulingPage() {
     }
 
     return (
-        <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
+        <main className="staff-schedule-review mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
             <div>
                 <Button
                     type="button"
@@ -215,10 +216,11 @@ export function StaffStudentSchedulingPage() {
                 </Button>
             </div>
 
-            <header className="space-y-1">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Student Schedule Review</h1>
-                <p className="text-sm text-muted-foreground">Review drafted or generated course schedules, student scheduling preferences, and mandatory retake candidates.</p>
-            </header>
+            <AdvisorPageHeader
+                eyebrow=""
+                title="Student Schedule Review"
+                description="Review drafted or generated course schedules, student scheduling preferences, and mandatory retake candidates."
+            />
 
             <Card className="p-4 sm:p-5">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

@@ -1,5 +1,7 @@
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { AcademicRecordsError, AcademicRecordsLoading, AcademicRecordsSection } from './AcademicRecordsSection.jsx';
 import { displayValue } from './presentation.js';
@@ -37,6 +39,7 @@ export function RegisteredCoursesSection({
     error = false,
     onRetry,
     showCount = true,
+    scheduleReviewPath = null,
 }) {
     if (loading) return <AcademicRecordsLoading />;
     if (error) {
@@ -70,6 +73,17 @@ export function RegisteredCoursesSection({
                     <p className="text-xs text-muted-foreground">
                         {history.currentCoursesNote}
                     </p>
+                    {scheduleReviewPath && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            nativeButton={false}
+                            render={<Link to={scheduleReviewPath} />}
+                            className="mt-2"
+                        >
+                            Review advising schedule
+                        </Button>
+                    )}
                 </div>
             ) : history.currentCoursesNote ? (
                 <div className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground flex items-center gap-2">

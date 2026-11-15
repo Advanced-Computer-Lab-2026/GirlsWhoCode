@@ -5205,6 +5205,31 @@ html, body, button, input, select, textarea {
 
 /* Student details */
 
+.student-breadcrumbs {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  color: var(--acl-ink-muted, #526a81);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.student-breadcrumbs :is(a, button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acl-ink, #233951);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.student-breadcrumbs button { cursor: pointer; }
+.student-breadcrumbs :is(a, button):focus-visible {
+  outline: 2px solid var(--acl-orange, #f4771b);
+  outline-offset: 3px;
+}
+
 /* Shared Student Details: the same component and surfaces for every role. */
 .student-details {
   --student-details-border: var(--acl-line, #dfe7ef);
@@ -5327,6 +5352,9 @@ html, body, button, input, select, textarea {
   width: 100%;
   margin-top: auto;
 }
+.student-details-profile > .student-details-actions {
+  margin-top: 0;
+}
 .student-details-actions > a {
   display: inline-flex;
   align-items: center;
@@ -5372,8 +5400,8 @@ html, body, button, input, select, textarea {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 60px;
-  padding: 8px;
+  min-height: 52px;
+  padding: 6px 8px;
 }
 .student-details-grid > .student-details-field:nth-child(odd) { padding-right: 24px; }
 .student-details-grid > .student-details-field:nth-last-child(n + 3) { border-bottom: 1px solid var(--student-details-border); }

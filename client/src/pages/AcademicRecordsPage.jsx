@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
-    ArrowLeft,
     BookOpen,
     Calendar,
     CheckCircle2,
@@ -17,6 +16,7 @@ import {
 } from '../api/advisingStudents.js';
 
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
+import { StudentBreadcrumbs } from '../features/advising-directory/StudentBreadcrumbs.jsx';
 import { Button } from '@/components/ui/button';
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import { Badge } from '@/components/ui/badge';
@@ -157,7 +157,7 @@ export function AcademicRecordsPage() {
     const views = [
         { id: 'registration', label: 'Current Registration', icon: Calendar, count: registeredCount, countTone: 'primary' },
         { id: 'completed', label: 'Completed Courses', icon: CheckCircle2, count: completedCount, countTone: 'success' },
-        { id: 'audit', label: 'Degree Audit (Core)', icon: BookOpen, count: nonElectivesCount },
+        { id: 'audit', label: 'Remaining Core Courses', icon: BookOpen, count: nonElectivesCount },
         { id: 'electives', label: 'Elective Choices', icon: ListFilter, count: electivesCount },
         { id: 'transcript', label: 'Official Transcript', icon: FileText, count: yearsCount ? `${yearsCount} yrs` : null },
     ];
@@ -165,26 +165,26 @@ export function AcademicRecordsPage() {
         ? courseSections[activeTab]
         : null;
 
-    const encodedStudentId = encodeURIComponent(studentId);
-    const backPath = pathname.startsWith('/coordinator/')
-        ? `/coordinator/students?studentId=${encodedStudentId}`
-        : studentId !== 'me' ? `/advisor/students/${encodedStudentId}` : null;
-    const backLink = backPath && (
-        <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<Link to={backPath} />}
-            className="h-[29px] gap-1.5 rounded-md border-[#c8d2dc] bg-white px-2 text-[#2c435c] hover:bg-[#f3f6f9] hover:text-[#2c435c] focus-visible:border-ring dark:border-[#526980] dark:bg-[#24374c] dark:text-[#e8f0fa] dark:hover:bg-[#31465b] dark:hover:text-[#e8f0fa]"
-        >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Back to student details
-        </Button>
-    );
+    const staffPortal = pathname.startsWith('/coordinator/')
+        ? 'coordinator'
+        : pathname.startsWith('/advisor/') ? 'advisor' : null;
+    const backPath = staffPortal && studentId !== 'me'
+        ? `/${staffPortal}/students/${encodeURIComponent(studentId)}`
+        : null;
+    const scheduleReviewPath = backPath && student?.selectedTermId
+        ? `${backPath}/scheduling-review?termId=${encodeURIComponent(student.selectedTermId)}`
+        : null;
 
     return (
         <div className="academic-records-page mx-auto max-w-7xl space-y-3 px-4 pb-4 text-foreground sm:px-8">
-            {backLink && <div className="flex pb-1">{backLink}</div>}
+            {backPath && (
+                <StudentBreadcrumbs
+                    directoryPath={`/${staffPortal}/students`}
+                    studentName={student?.fullName}
+                    studentPath={backPath}
+                />
+            )}
+            <h1 className="text-2xl font-bold tracking-tight">Academic Records</h1>
 
             {accessDenied ? (
                 <div
@@ -224,6 +224,7 @@ export function AcademicRecordsPage() {
                                 error={history.status === 'error'}
                                 onRetry={refresh}
                                 showCount={false}
+                                scheduleReviewPath={activeTab === 'registration' ? scheduleReviewPath : null}
                             />
                         )}
                         {activeTab === 'transcript' && history.status === 'loading' && <AcademicRecordsLoading />}
@@ -275,9 +276,9 @@ function AcademicRecordSummary({ student }) {
                 </div>
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="text-xl font-bold tracking-tight">
+                        <h2 className="text-xl font-bold tracking-tight">
                             {displayValue(student.fullName)}
-                        </h1>
+                        </h2>
                         {student.studentNumber && (
                             <Badge variant="outline" className="academic-records-student-id">
                                 <span className="sr-only">Student ID: </span>

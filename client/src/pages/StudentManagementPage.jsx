@@ -179,7 +179,7 @@ export default function StudentManagementPage() {
 
       if (isCoordinatorView && selectedStudent.studentType === "ADVISING") {
         actions.push({
-          label: "Academic Records",
+          label: "View Academic Records",
           to: `/coordinator/students/${encodeURIComponent(studentId)}/academic-records`,
         });
         actions.push({

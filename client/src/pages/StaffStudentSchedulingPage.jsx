@@ -1,7 +1,7 @@
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
 import {
     ArrowLeft,
@@ -88,6 +88,8 @@ export function StaffStudentSchedulingPage() {
     }[profileState.profile?.role] ?? null;
 
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
+    const [searchParams] = useSearchParams();
+    const linkedTermId = searchParams.get('termId');
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('schedule');
@@ -112,7 +114,8 @@ export function StaffStudentSchedulingPage() {
     const activeTerm = terms.find(
         (t) => t.termStartDate && t.termEndDate && new Date(t.termStartDate) <= now && now <= new Date(t.termEndDate)
     );
-    const selectedTermId = termId || (activeTerm ? String(activeTerm._id) : String(terms[0]?._id ?? ''));
+    const linkedTerm = terms.find((term) => String(term._id) === linkedTermId);
+    const selectedTermId = termId || String(linkedTerm?._id ?? activeTerm?._id ?? terms[0]?._id ?? '');
     const requestKey = `${studentId ?? ''}:${selectedTermId}:${profileState.profile?.userId ?? ''}:${retry}`;
 
     useEffect(() => {

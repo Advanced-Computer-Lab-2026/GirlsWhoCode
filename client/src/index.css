@@ -8553,6 +8553,247 @@ table:has(.table-empty-state) td {
   width: min(100%, 18rem);
 }
 
+/* Administrator/Coordinator student directory: requirement 6 fields are all retained.
+   Scoped to the student-management table, so Advisor tables are unaffected. */
+.student-management-directory .acl-admin-directory-result-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  color: #365772;
+}
+.student-management-directory .acl-admin-directory-result-heading__count {
+  font-size: 14px;
+  font-weight: 700;
+}
+.student-management-directory .acl-admin-directory-result-heading__context {
+  font-size: 12px;
+  color: #657f96;
+}
+.student-management-directory .acl-admin-student-directory-table__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px 8px 18px;
+  background: #f6fafc;
+  border-top: 1px solid #e2edf4;
+  border-bottom: 1px solid #e2edf4;
+}
+.student-management-directory .acl-admin-student-directory-table__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #5d768d;
+}
+.student-management-directory .acl-admin-student-directory-table__scroll-buttons {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.student-management-directory .acl-admin-student-directory-table__scroll-buttons button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #ccdeeb;
+  border-radius: 8px;
+  background: #fff;
+  color: #2d4d67;
+}
+.student-management-directory .acl-admin-student-directory-table__scroll-buttons button:hover:not(:disabled) {
+  background: #e0eef7;
+}
+.student-management-directory .acl-admin-student-directory-table__scroll-buttons button:focus-visible {
+  outline: 2px solid #f47735;
+  outline-offset: 2px;
+}
+.student-management-directory .acl-admin-student-directory-table__scroll-buttons button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+.student-management-directory .acl-admin-student-table {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+}
+.student-management-directory .acl-admin-student-table .guc-reference-table-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: #9bb8cd #eef5fa;
+}
+.student-management-directory .acl-admin-student-table .guc-reference-table-scroll::-webkit-scrollbar { height: 10px; }
+.student-management-directory .acl-admin-student-table .guc-reference-table-scroll::-webkit-scrollbar-thumb {
+  background: #9bb8cd;
+  border-radius: 10px;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 1660px !important;
+  width: max-content;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table th,
+.student-management-directory .acl-admin-student-table .guc-student-table td {
+  padding: 12px 14px;
+  white-space: nowrap;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="studentNumber"] {
+  position: sticky;
+  left: 0;
+  min-width: 105px;
+  width: 105px !important;
+  max-width: 105px;
+  z-index: 2;
+  box-shadow: 1px 0 0 #dce8f1;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="fullName"] {
+  position: sticky;
+  left: 105px;
+  min-width: 255px;
+  width: 255px !important;
+  max-width: 255px;
+  z-index: 2;
+  box-shadow: 2px 0 0 #cbdfea;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table thead [data-column="studentNumber"],
+.student-management-directory .acl-admin-student-table .guc-student-table thead [data-column="fullName"] {
+  z-index: 3;
+  background: #e0eef7;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:nth-child(odd) > [data-column="studentNumber"],
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:nth-child(odd) > [data-column="fullName"] { background: #f8fbfd; }
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:nth-child(even) > [data-column="studentNumber"],
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:nth-child(even) > [data-column="fullName"] { background: #fff; }
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:hover > [data-column="studentNumber"],
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:hover > [data-column="fullName"] { background: #e7f3fb; }
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:focus-visible > [data-column="studentNumber"],
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:focus-visible > [data-column="fullName"] { background: #fff3e7; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="blockingStep"] { min-width: 185px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="workflowLastUpdatedAt"] { min-width: 158px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="accountStatus"] { min-width: 125px; }
+.student-management-directory .acl-admin-account-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #eaf1f7;
+  color: #365772;
+  font-weight: 650;
+  font-size: 12px;
+}
+.student-management-directory .acl-admin-account-status--active { background: #ddf5ea; color: #17634b; }
+.student-management-directory .acl-admin-account-status--inactive,
+.student-management-directory .acl-admin-account-status--deactivated { background: #fce8e7; color: #913f38; }
+@media (max-width: 800px) {
+  .student-management-directory .acl-admin-directory-result-heading,
+  .student-management-directory .acl-admin-student-directory-table__toolbar { flex-wrap: wrap; }
+  .student-management-directory .acl-admin-directory-result-heading__context { display: none; }
+  .student-management-directory .acl-admin-student-table .guc-student-table [data-column="fullName"] {
+    min-width: 205px;
+    width: 205px !important;
+    max-width: 205px;
+    left: 92px;
+  }
+  .student-management-directory .acl-admin-student-table .guc-student-table [data-column="studentNumber"] { min-width: 92px; width: 92px !important; max-width: 92px; }
+}
+
+
+/* Administrator students: match Advisor directory density while retaining all
+   ten requirement-6 fields. Scoped; other stakeholder directories stay unchanged. */
+.student-management-directory .guc-directory-results.acl-directory-sheet {
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #d5e4ed;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(28, 65, 93, .035);
+}
+.student-management-directory .acl-admin-student-directory-table__toolbar {
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px 14px;
+  background: #fff;
+  border-bottom: 1px solid #e3edf4;
+  border-top: 0;
+}
+.student-management-directory .acl-admin-student-directory-table__hint {
+  font-size: 11px;
+  color: #688096;
+  font-weight: 600;
+}
+.student-management-directory .acl-admin-student-directory-table__scroll-buttons button {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table {
+  min-width: 1480px !important;
+  border-spacing: 0;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table th,
+.student-management-directory .acl-admin-student-table .guc-student-table td {
+  padding: 13px 11px;
+  text-align: left;
+  text-indent: 0 !important;
+  vertical-align: middle;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table th {
+  height: 49px;
+  font-weight: 700;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="studentNumber"] {
+  min-width: 100px; width: 100px !important; max-width: 100px; left: 0;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="fullName"] {
+  min-width: 245px; width: 245px !important; max-width: 245px; left: 100px;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="studentType"] { min-width: 100px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="major"] { min-width: 70px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="currentSemester"] { min-width: 78px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="assignedAdvisor"] { min-width: 170px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="workflowStatus"] { min-width: 160px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="blockingStep"] { min-width: 174px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="workflowLastUpdatedAt"] { min-width: 148px; }
+.student-management-directory .acl-admin-student-table .guc-student-table [data-column="accountStatus"] { min-width: 122px; }
+.student-management-directory .acl-admin-student-table .guc-directory-student-identity small {
+  display: block;
+  margin-top: 4px;
+  color: #6b88a1;
+  font-size: 11px;
+}
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr { height: 65px; }
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:hover { background: #f0f8fd; }
+.student-management-directory .acl-admin-student-table .guc-student-table tbody tr:focus-visible { outline: 2px solid #f47735; outline-offset: -2px; }
+.student-management-directory .guc-advisor-pagination {
+  border-top: 1px solid #e1ebf2;
+  background: #f9fbfd;
+}
+@media (max-width: 800px) {
+  .student-management-directory .acl-admin-student-table .guc-student-table [data-column="studentNumber"] {
+    min-width: 90px; width: 90px !important; max-width: 90px;
+  }
+  .student-management-directory .acl-admin-student-table .guc-student-table [data-column="fullName"] {
+    min-width: 195px; width: 195px !important; max-width: 195px; left: 90px;
+  }
+}
+/* Administrator directory: indicate pinned identity columns only when the
+   user has actually scrolled horizontally. Advisor tables stay untouched. */
+.student-management-directory .acl-admin-student-directory-table:not(.acl-admin-student-directory-table--scrolled)
+  .acl-admin-student-table .guc-student-table [data-column="studentNumber"],
+.student-management-directory .acl-admin-student-directory-table:not(.acl-admin-student-directory-table--scrolled)
+  .acl-admin-student-table .guc-student-table [data-column="fullName"] {
+  box-shadow: none;
+}
+.student-management-directory .acl-admin-student-directory-table.acl-admin-student-directory-table--scrolled
+  .acl-admin-student-table .guc-student-table [data-column="studentNumber"] {
+  box-shadow: none;
+}
+.student-management-directory .acl-admin-student-directory-table.acl-admin-student-directory-table--scrolled
+  .acl-admin-student-table .guc-student-table [data-column="fullName"] {
+  box-shadow: 2px 0 0 #cbdfea;
 /* The shared popup uses individual translate; reset it as well as transform. */
 .eh-guided-panel[data-slot="dialog-content"] {
   --primary: var(--acl-navy, #2C435C);

@@ -6,6 +6,7 @@ import {
 
 const defaultCriteria = {
     search: '',
+    sort: 'student-number',
     studentType: '',
     advisorId: '',
     major: '',
@@ -20,6 +21,8 @@ const defaultCriteria = {
 
 export function useStudentDirectory({ active, locationKey, workflowRevision }) {
     const [criteria, setCriteria] = useState(defaultCriteria);
+    const [listRetry, setListRetry] = useState(0);
+    const [optionsRetry, setOptionsRetry] = useState(0);
     const [students, setStudents] = useState([]);
     const [meta, setMeta] = useState({
         page: 1,
@@ -81,7 +84,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
         return () => {
             controller.abort();
         };
-    }, [active, locationKey, workflowRevision]);
+    }, [active, locationKey, workflowRevision, optionsRetry]);
 
     useEffect(() => {
         if (!active) return;
@@ -121,7 +124,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
         return () => {
             controller.abort();
         };
-    }, [active, criteria, locationKey, workflowRevision]);
+    }, [active, criteria, locationKey, workflowRevision, listRetry]);
 
     function updateCriterion(name, value) {
         setCriteria((current) => ({
@@ -148,5 +151,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
 
         updateCriterion,
         resetFilters,
+        retryStudents: () => setListRetry((value) => value + 1),
+        retryOptions: () => setOptionsRetry((value) => value + 1),
     };
 }

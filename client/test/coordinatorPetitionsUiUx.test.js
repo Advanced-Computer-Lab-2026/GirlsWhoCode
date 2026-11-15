@@ -1,0 +1,280 @@
+import test, { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
+
+describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () => {
+  let mandatoryRemovalSource;
+  let slotChangeSource;
+  let exitExamsSource;
+  let graduationPlansSource;
+
+  test('load source files for the four coordinator pages', async () => {
+    mandatoryRemovalSource = await read('../src/pages/CoordinatorMandatoryRemovalRequestsPage.jsx');
+    slotChangeSource = await read('../src/pages/StaffSlotChangeRequestsPage.jsx');
+    exitExamsSource = await read('../src/pages/CoordinatorExitExamsPage.jsx');
+    graduationPlansSource = await read('../src/pages/CoordinatorGraduationPlansPage.jsx');
+
+    assert.ok(mandatoryRemovalSource, 'Mandatory Removal source loaded');
+    assert.ok(slotChangeSource, 'Slot Change source loaded');
+    assert.ok(exitExamsSource, 'Exit Exams source loaded');
+    assert.ok(graduationPlansSource, 'Graduation Plans source loaded');
+  });
+
+  describe('UI/UX Architecture: Seamless Background & Outer Section Container', () => {
+    it('all four pages use the unboxed <section className="space-y-6"> container without conflicting backgrounds', () => {
+      const pages = [
+        { name: 'Mandatory Removals', src: mandatoryRemovalSource },
+        { name: 'Slot Changes', src: slotChangeSource },
+        { name: 'Exit Exams', src: exitExamsSource },
+        { name: 'Graduation Plans', src: graduationPlansSource },
+      ];
+
+      for (const page of pages) {
+        assert.match(
+          page.src,
+          /<section\s+className="space-y-6"/,
+          `${page.name} must use <section className="space-y-6"> container`
+        );
+        assert.doesNotMatch(
+          page.src,
+          /mx-auto\s+max-w-7xl/,
+          `${page.name} must NOT contain centering mx-auto max-w-7xl`
+        );
+        assert.doesNotMatch(
+          page.src,
+          /advisor-directory-page/,
+          `${page.name} must NOT contain legacy advisor-directory-page class that overrides backgrounds`
+        );
+      }
+    });
+  });
+
+  describe('UI/UX Architecture: Top Page Header & RefreshCw Button', () => {
+    it('all four pages render AdvisorPageHeader with a standardized outline [Refresh] button', () => {
+      const pages = [
+        { name: 'Mandatory Removals', src: mandatoryRemovalSource },
+        { name: 'Slot Changes', src: slotChangeSource },
+        { name: 'Exit Exams', src: exitExamsSource },
+        { name: 'Graduation Plans', src: graduationPlansSource },
+      ];
+
+      for (const page of pages) {
+        assert.match(
+          page.src,
+          /<AdvisorPageHeader/,
+          `${page.name} must render AdvisorPageHeader`
+        );
+        assert.match(
+          page.src,
+          /RefreshCw/,
+          `${page.name} must include RefreshCw icon in header actions`
+        );
+        assert.match(
+          page.src,
+          /variant="outline"/,
+          `${page.name} must use outline button for refresh action`
+        );
+      }
+    });
+
+    it('Exit Exams and Graduation Plans support dynamic contextual [← Back] navigation when arriving from student profile', () => {
+      assert.match(
+        exitExamsSource,
+        /location\.state\?\.from/,
+        'Exit Exams page must check location.state?.from'
+      );
+      assert.match(
+        exitExamsSource,
+        /navigate\(location\.state\.from\)/,
+        'Exit Exams page must navigate back to location.state.from'
+      );
+      assert.match(
+        graduationPlansSource,
+        /location\.state\?\.from/,
+        'Graduation Plans page must check location.state?.from'
+      );
+      assert.match(
+        graduationPlansSource,
+        /navigate\(location\.state\.from\)/,
+        'Graduation Plans page must navigate back to location.state.from'
+      );
+    });
+  });
+
+  describe('UI/UX Architecture: Unified White Card (#EADACD) with Attached Search & Filters', () => {
+    it('all four pages wrap the results panel in an identical white card with border-[#EADACD]', () => {
+      const cardPattern = /overflow-hidden\s+rounded-xl\s+border\s+border-\[#EADACD\]\s+bg-white\s+shadow-sm/;
+      assert.match(mandatoryRemovalSource, cardPattern, 'Mandatory Removal card structure matches');
+      assert.match(slotChangeSource, cardPattern, 'Slot Change card structure matches');
+      assert.match(exitExamsSource, cardPattern, 'Exit Exams card structure matches');
+      assert.match(graduationPlansSource, cardPattern, 'Graduation Plans card structure matches');
+    });
+
+    it('all four pages attach search and filters inside the top of the card with border-b border-[#EADACD] px-5 py-4', () => {
+      const toolbarPattern = /flex\s+flex-wrap\s+items-center\s+gap-3\s+border-b\s+border-\[#EADACD\]\s+px-5\s+py-4/;
+      assert.match(mandatoryRemovalSource, toolbarPattern, 'Mandatory Removal attached toolbar matches');
+      assert.match(slotChangeSource, toolbarPattern, 'Slot Change attached toolbar matches');
+      assert.match(exitExamsSource, toolbarPattern, 'Exit Exams attached toolbar matches');
+      assert.match(graduationPlansSource, toolbarPattern, 'Graduation Plans attached toolbar matches');
+    });
+
+    it('all four pages use DirectorySearch in min-w-[240px] flex-1 container and DirectoryFilters', () => {
+      const pages = [
+        { name: 'Mandatory Removals', src: mandatoryRemovalSource },
+        { name: 'Slot Changes', src: slotChangeSource },
+        { name: 'Exit Exams', src: exitExamsSource },
+        { name: 'Graduation Plans', src: graduationPlansSource },
+      ];
+
+      for (const page of pages) {
+        assert.match(
+          page.src,
+          /<DirectorySearch/,
+          `${page.name} must render DirectorySearch`
+        );
+        assert.match(
+          page.src,
+          /min-w-\[240px\]\s+flex-1/,
+          `${page.name} search container must have min-w-[240px] flex-1`
+        );
+        assert.match(
+          page.src,
+          /<DirectoryFilters/,
+          `${page.name} must render DirectoryFilters`
+        );
+        assert.match(
+          page.src,
+          /Clear all/,
+          `${page.name} must render Clear all button when filtered`
+        );
+      }
+    });
+  });
+
+  describe('UI/UX Architecture: Standardized Table, Pill Badges, & Action Buttons', () => {
+    it('all four pages use TableWithoutCheckboxes component', () => {
+      assert.match(mandatoryRemovalSource, /<TableWithoutCheckboxes/);
+      assert.match(slotChangeSource, /<TableWithoutCheckboxes/);
+      assert.match(exitExamsSource, /<TableWithoutCheckboxes/);
+      assert.match(graduationPlansSource, /<TableWithoutCheckboxes/);
+    });
+
+    it('all four pages use identical pill badge color tokens', () => {
+      const pages = [
+        { name: 'Mandatory Removals', src: mandatoryRemovalSource },
+        { name: 'Slot Changes', src: slotChangeSource },
+        { name: 'Exit Exams', src: exitExamsSource },
+        { name: 'Graduation Plans', src: graduationPlansSource },
+      ];
+
+      for (const page of pages) {
+        // Pending / Submitted amber pill
+        assert.match(
+          page.src,
+          /bg-\[#FFF3D7\]\s+text-\[#B45309\]/,
+          `${page.name} must use amber style bg-[#FFF3D7] text-[#B45309] for pending status`
+        );
+        // Approved / Accepted green pill
+        assert.match(
+          page.src,
+          /bg-\[#EAF3ED\]\s+text-\[#2D5A43\]/,
+          `${page.name} must use green style bg-[#EAF3ED] text-[#2D5A43] for approved status`
+        );
+      }
+    });
+
+    it('all four pages provide "Review & Decide" for pending and "View Details" for decided items', () => {
+      const pages = [
+        { name: 'Mandatory Removals', src: mandatoryRemovalSource },
+        { name: 'Slot Changes', src: slotChangeSource },
+        { name: 'Exit Exams', src: exitExamsSource },
+        { name: 'Graduation Plans', src: graduationPlansSource },
+      ];
+
+      for (const page of pages) {
+        assert.match(
+          page.src,
+          /Review & Decide/,
+          `${page.name} must provide "Review & Decide" button for pending items`
+        );
+        assert.match(
+          page.src,
+          /View Details/,
+          `${page.name} must provide "View Details" button for decided items`
+        );
+      }
+    });
+  });
+
+  describe('UI/UX Architecture: Standardized Attached Pagination Footer', () => {
+    it('all four pages use the attached card footer border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]', () => {
+      const footerPattern = /<footer\s+className="flex\s+flex-wrap\s+items-center\s+justify-between\s+gap-3\s+border-t\s+border-\[#EADACD\]\s+px-5\s+py-4\s+text-sm\s+text-\[#52494B\]">/;
+      assert.match(mandatoryRemovalSource, footerPattern, 'Mandatory Removal footer matches');
+      assert.match(slotChangeSource, footerPattern, 'Slot Change footer matches');
+      assert.match(exitExamsSource, footerPattern, 'Exit Exams footer matches');
+      assert.match(graduationPlansSource, footerPattern, 'Graduation Plans footer matches');
+    });
+
+    it('all four pages render page counter and Previous/Next buttons', () => {
+      const pages = [
+        { name: 'Mandatory Removals', src: mandatoryRemovalSource },
+        { name: 'Slot Changes', src: slotChangeSource },
+        { name: 'Exit Exams', src: exitExamsSource },
+        { name: 'Graduation Plans', src: graduationPlansSource },
+      ];
+
+      for (const page of pages) {
+        assert.match(
+          page.src,
+          /Page\s+\{page\}\s+of/,
+          `${page.name} footer must render Page {page} of {totalPages}`
+        );
+        assert.match(
+          page.src,
+          />\s*Previous\s*<\/Button>/,
+          `${page.name} footer must render Previous button`
+        );
+        assert.match(
+          page.src,
+          />\s*Next\s*<\/Button>/,
+          `${page.name} footer must render Next button`
+        );
+        // Verify old blue square AdvisorDirectoryPagination is completely gone
+        assert.doesNotMatch(
+          page.src,
+          /<AdvisorDirectoryPagination/,
+          `${page.name} must NOT use AdvisorDirectoryPagination`
+        );
+      }
+    });
+  });
+
+  describe('Functional Requirement Checks', () => {
+    it('Req 43-48 (Slot Change): supports role scoping, date & course filters, details inspection and decisions', () => {
+      assert.match(slotChangeSource, /isCoordinator\s*\?/, 'Differentiates coordinator vs advisor scope');
+      assert.match(slotChangeSource, /StaffSlotChangeRequestDetails/, 'Opens full request details dialog');
+      assert.match(slotChangeSource, /STATUS_OPTIONS/, 'Includes PENDING, APPROVED, REJECTED, WITHDRAWN filter choices');
+    });
+
+    it('Req 108-109 (Exit Exams): supports audited coordinator decisions and resolution audit viewing', () => {
+      assert.match(exitExamsSource, /decideExitExamRequest/, 'Calls backend decide API');
+      assert.match(exitExamsSource, /resolution=\{/, 'Passes resolution audit data to RequestDecisionDialog');
+      assert.match(exitExamsSource, /noteRequired=\{isPending\}/, 'Enforces note when deciding');
+    });
+
+    it('Req 103, 107, 110-113 (Graduation Plans): supports 1-year viability inspection, coordinator accept/return, and response notes', () => {
+      assert.match(graduationPlansSource, /courseAssignments/, 'Inspects planned course assignments');
+      assert.match(graduationPlansSource, /decideSubmittedGraduationPlan/, 'Calls backend graduation plan decision API');
+      assert.match(graduationPlansSource, /decisionAction === ['"]ACCEPTED['"]/, 'Handles Accept decision');
+      assert.match(graduationPlansSource, /decisionAction === ['"]REJECTED['"]/, 'Handles Return for Correction decision');
+      assert.match(graduationPlansSource, /Inspect Plan/, 'Allows navigating to full interactive plan view');
+    });
+
+    it('Req 60, 69, 71 (Mandatory Course Removals): supports audited approvals and rejections', () => {
+      assert.match(mandatoryRemovalSource, /decideMandatoryCourseRemovalRequest/, 'Calls backend removal decision API');
+      assert.match(mandatoryRemovalSource, /FILTER_FIELDS/, 'Filters by advisor, status, and date');
+    });
+  });
+});

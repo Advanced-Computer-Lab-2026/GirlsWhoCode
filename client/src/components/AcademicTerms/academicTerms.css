@@ -206,3 +206,50 @@
   .admin-terms-editor-workspace .admin-terms-form-actions { width: 100%; }
   .admin-terms-editor-workspace .admin-terms-form-actions button { flex: 1; }
 }
+
+/* Academic Terms season dropdown: reuse the shared shadcn Select, styled like
+   the Student Directory filter/sort popovers. No global dropdown overrides. */
+.admin-terms-editor-workspace .admin-terms-season-trigger {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--color-sidebar-main);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.admin-terms-editor-workspace .admin-terms-season-trigger:hover {
+  background: var(--color-filter);
+}
+.admin-terms-editor-workspace .admin-terms-season-trigger:focus-visible {
+  border-color: var(--color-advising);
+  outline: 2px solid var(--color-advising);
+  outline-offset: 2px;
+}
+.admin-terms-season-menu[data-slot="select-content"] {
+  z-index: 60;
+  background: var(--card);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgb(51 72 95 / 14%);
+  padding: 5px;
+  color: var(--color-sidebar-main);
+}
+.admin-terms-season-menu [data-slot="select-item"] {
+  min-height: 34px;
+  padding: 7px 30px 7px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-terms-season-menu [data-slot="select-item"]:focus,
+.admin-terms-season-menu [data-slot="select-item"][data-highlighted] {
+  background: var(--color-filter);
+  color: var(--color-sidebar-main);
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CalendarDays, LoaderCircle, Save } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.jsx';
 
 const INITIAL_FORM = {
   academicYear: '', season: 'WINTER',
@@ -50,6 +51,12 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
   const isCreating = submitLabel === 'Create Term';
   const fieldPrefix = isCreating ? 'create-term' : 'edit-term';
 
+  function handleSeasonChange(value) {
+    setFormData((previous) => ({ ...previous, season: value }));
+    setError('');
+    setSuccess('');
+  }
+
   function handleChange(event) {
     const { name, value } = event.target;
     setFormData((previous) => ({ ...previous, [name]: value }));
@@ -92,12 +99,16 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
             </div>
             <div className="admin-terms-form-field">
               <label htmlFor={`${fieldPrefix}-season`}>Season <span aria-hidden="true">*</span></label>
-              <select id={`${fieldPrefix}-season`} name="season" value={formData.season}
-                onChange={handleChange} required aria-required="true">
-                <option value="WINTER">Winter</option>
-                <option value="SPRING">Spring</option>
-                <option value="SUMMER">Summer</option>
-              </select>
+              <Select value={formData.season} onValueChange={handleSeasonChange} disabled={loading}>
+                <SelectTrigger id={`${fieldPrefix}-season`} aria-label="Season" className="admin-terms-season-trigger">
+                  <SelectValue placeholder="Select a season" />
+                </SelectTrigger>
+                <SelectContent align="start" className="admin-terms-season-menu">
+                  <SelectItem value="WINTER">Winter</SelectItem>
+                  <SelectItem value="SPRING">Spring</SelectItem>
+                  <SelectItem value="SUMMER">Summer</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </fieldset>

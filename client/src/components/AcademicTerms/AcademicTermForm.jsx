@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LoaderCircle, Save } from 'lucide-react';
+import { CalendarDays, LoaderCircle, Save } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 
 const INITIAL_FORM = {
@@ -79,15 +79,9 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
 
   return (
     <section className="admin-terms-form" aria-label={title}>
-      <header className="admin-terms-form-header">
-        <p className="admin-terms-eyebrow">ACADEMIC TERM MANAGEMENT</p>
-        <h2>{title}</h2>
-        <p>Provide the term information and key academic dates. All fields are required.</p>
-      </header>
       <form onSubmit={handleSubmit} aria-busy={loading} className="admin-terms-form-body">
         <fieldset disabled={loading} className="admin-terms-form-section">
-          <legend>Term identity</legend>
-          <p className="admin-terms-form-description">Identify the academic year and season.</p>
+          <legend><CalendarDays aria-hidden="true" size={17} /> Term identity</legend>
           <div className="admin-terms-form-grid">
             <div className="admin-terms-form-field">
               <label htmlFor={`${fieldPrefix}-academicYear`}>Academic Year <span aria-hidden="true">*</span></label>
@@ -107,10 +101,9 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
             </div>
           </div>
         </fieldset>
-        {SECTIONS.map(({ title: sectionTitle, description, fields }) => (
+        {SECTIONS.map(({ title: sectionTitle, fields }) => (
           <fieldset key={sectionTitle} disabled={loading} className="admin-terms-form-section">
-            <legend>{sectionTitle}</legend>
-            <p className="admin-terms-form-description">{description}</p>
+            <legend><CalendarDays aria-hidden="true" size={17} /> {sectionTitle}</legend>
             <div className="admin-terms-form-grid">
               {fields.map(([label, name]) => (
                 <DateField key={name} label={label} name={name} value={formData[name]}
@@ -122,7 +115,7 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
         {error && <p role="alert" className="admin-terms-form-error">{error}</p>}
         {success && <p role="status" className="admin-terms-form-success">{success}</p>}
         <footer className="admin-terms-form-footer">
-          <p>Dates affect registration, teaching and student scheduling deadlines.</p>
+          {!isCreating && <p>Changing deadlines may affect student scheduling actions.</p>}
           <div className="admin-terms-form-actions">
             {onCancel && <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>Cancel</Button>}
             <Button type="submit" disabled={loading}>

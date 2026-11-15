@@ -121,12 +121,14 @@ export function AdminAcademicTermsPage() {
 
   return (
     <main className="advisor-directory-page guc-redesigned-directory guc-attention-page admin-terms-page">
-      <AdvisorPageHeader
-        eyebrow="ADMINISTRATOR PORTAL"
-        title="Academic Terms"
-        description="Create, update, and review academic terms and deadlines."
-        action={mode === 'list' ? createButton : undefined}
-      />
+      {mode === 'list' && (
+        <AdvisorPageHeader
+          eyebrow="ADMINISTRATOR PORTAL"
+          title="Academic Terms"
+          description="Create, update, and review academic terms and deadlines."
+          action={createButton}
+        />
+      )}
 
       {feedback && mode === 'list' && (
         <div role="status" className="admin-terms-feedback">{feedback}</div>
@@ -157,9 +159,22 @@ export function AdminAcademicTermsPage() {
 
       {mode !== 'list' && (
         <section className="admin-terms-editor-workspace">
-          <Button type="button" variant="outline" size="sm" onClick={handleCancel} className="admin-terms-back">
-            <ArrowLeft aria-hidden="true" className="size-4" /> Back to Academic Terms
-          </Button>
+          <header className="admin-terms-editor-heading">
+            <button type="button" className="admin-terms-editor-breadcrumb" onClick={handleCancel}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> Academic Terms
+              <span aria-hidden="true">/</span>
+              <span>{mode === 'create' ? 'Create' : 'Edit'}</span>
+            </button>
+            <div className="admin-terms-editor-heading-main">
+              <h1>{mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term'}</h1>
+              <p>{mode === 'create' ? 'Add a new academic term with its key dates and deadlines.' : 'Update the selected academic term’s dates and deadlines.'}</p>
+              {mode === 'edit' && selectedTerm && (
+                <span className="admin-terms-editor-identity">
+                  {selectedTerm.season?.charAt(0)}{selectedTerm.season?.slice(1).toLowerCase()} {selectedTerm.academicYear}
+                </span>
+              )}
+            </div>
+          </header>
           <AcademicTermForm
             key={mode === 'edit' ? selectedTerm?._id : 'create'}
             title={mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term'}

@@ -36,8 +36,17 @@
 .admin-terms-table-row { cursor: pointer; }
 .admin-terms-table-row:hover td { background: #edf5fb !important; }
 .admin-terms-table-row[aria-selected="true"] td { background: #fff2e7 !important; border-top: 1px solid var(--color-advising); border-bottom: 1px solid var(--color-advising); }
-.admin-terms-table-row[aria-selected="true"] td:first-child { border-left: 2px solid var(--color-advising); }
-.admin-terms-table-row[aria-selected="true"] td:last-child { border-right: 2px solid var(--color-advising); }
+/* Rounded selection outline across the entire row (without changing row behavior). */
+.admin-terms-table-row[aria-selected="true"] td:first-child {
+  border-left: 2px solid var(--color-advising);
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
+}
+.admin-terms-table-row[aria-selected="true"] td:last-child {
+  border-right: 2px solid var(--color-advising);
+  border-top-right-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
 .admin-terms-row-select { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 750; cursor: pointer; text-align: left; }
 .admin-terms-row-select:focus-visible { outline: 2px solid var(--color-advising); outline-offset: 4px; border-radius: 3px; }
 .admin-terms-season { font-weight: 700; text-transform: capitalize; }

@@ -1,123 +1,54 @@
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
-
-import {
-  AcademicTermForm,
-} from '../components/AcademicTerms/AcademicTermForm.jsx';
-
-import {
-  AcademicTermList,
-} from '../components/AcademicTerms/AcademicTermList.jsx';
-
-import {
-  Button,
-} from '../components/ui/button.jsx';
-
+import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import { AcademicTermSummary } from '../components/AcademicTerms/AcademicTermSummary.jsx';
+import { AcademicTermList } from '../components/AcademicTerms/AcademicTermList.jsx';
+import { AcademicTermForm } from '../components/AcademicTerms/AcademicTermForm.jsx';
+import { Button } from '../components/ui/button.jsx';
 import {
   createAcademicTerm,
   getAcademicTermById,
   getAcademicTerms,
   updateAcademicTerm,
 } from '../services/academicTermService.js';
-
-function toDateInputValue(value) {
-  if (!value) {
-    return '';
-  }
-
-  return value.slice(0, 10);
-}
+import '../components/AcademicTerms/academicTerms.css';
 
 function termToFormValues(term) {
+  const date = (value) => (value ? String(value).slice(0, 10) : '');
   return {
-    academicYear:
-      term.academicYear ?? '',
-
-    season:
-      term.season ?? 'WINTER',
-
-    registrationStartDate:
-      toDateInputValue(
-        term.registrationStartDate,
-      ),
-
-    registrationEndDate:
-      toDateInputValue(
-        term.registrationEndDate,
-      ),
-
-    termStartDate:
-      toDateInputValue(
-        term.termStartDate,
-      ),
-
-    termEndDate:
-      toDateInputValue(
-        term.termEndDate,
-      ),
-
-    teachingStartDate:
-      toDateInputValue(
-        term.teachingStartDate,
-      ),
-
-    teachingEndDate:
-      toDateInputValue(
-        term.teachingEndDate,
-      ),
-
-    advisingDeadline:
-      toDateInputValue(
-        term.advisingDeadline,
-      ),
-
-    wholeScheduleSwapDeadline:
-      toDateInputValue(
-        term.wholeScheduleSwapDeadline,
-      ),
+    academicYear: term.academicYear ?? '',
+    season: term.season ?? 'WINTER',
+    registrationStartDate: date(term.registrationStartDate),
+    registrationEndDate: date(term.registrationEndDate),
+    termStartDate: date(term.termStartDate),
+    termEndDate: date(term.termEndDate),
+    teachingStartDate: date(term.teachingStartDate),
+    teachingEndDate: date(term.teachingEndDate),
+    advisingDeadline: date(term.advisingDeadline),
+    wholeScheduleSwapDeadline: date(term.wholeScheduleSwapDeadline),
   };
 }
 
 export function AdminAcademicTermsPage() {
-  const [mode, setMode] =
-    useState('list');
-
+  const [mode, setMode] = useState('list');
+  const [terms, setTerms] = useState([]);
+  const [selectedTerm, setSelectedTerm] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
-
-  const [terms, setTerms] =
-    useState([]);
-
-  const [
-    selectedTerm,
-    setSelectedTerm,
-  ] = useState(null);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [
-    detailsLoading,
-    setDetailsLoading,
-  ] = useState(false);
-
-  const [error, setError] =
-    useState('');
 
   const loadTerms = useCallback(async () => {
     setLoading(true);
     setError('');
-
     try {
-      const result =
-        await getAcademicTerms();
-
+      const result = await getAcademicTerms();
       setTerms(result);
-    } catch (error) {
-      setError(error.message);
+      setSelectedTerm((current) =>
+        result.find((term) => term._id === current?._id) ?? result[0] ?? null,
+      );
+    } catch (loadError) {
+      setError(loadError.message || 'Unable to load academic terms.');
     } finally {
       setLoading(false);
     }
@@ -131,198 +62,130 @@ export function AdminAcademicTermsPage() {
     return () => { cancelled = true; };
   }, [loadTerms]);
 
+  function handleSelectTerm(term) {
+    setSelectedTerm(term);
+    setFeedback('');
+  }
+
   function handleAddTerm() {
-    setFeedback('');
-    setSelectedTerm(null);
-    setError('');
     setMode('create');
-  }
-
-  async function handleCreate(
-    termData,
-  ) {
-    const createdTerm =
-      await createAcademicTerm(
-        termData,
-      );
-
-    await loadTerms();
-
-    setMode('list');
-
-    setFeedback('Academic term created successfully.');
-    return createdTerm;
-  }
-
-  async function handleSelectTerm(
-    term,
-  ) {
     setFeedback('');
-    setDetailsLoading(true);
     setError('');
+  }
 
+  async function handleCreate(data) {
+    const created = await createAcademicTerm(data);
+    await loadTerms();
+    setSelectedTerm(created);
+    setMode('list');
+    setFeedback('Academic term created successfully.');
+    return created;
+  }
+
+  async function handleEditTerm() {
+    if (!selectedTerm) return;
+    setFeedback('');
+    setError('');
+    setDetailsLoading(true);
     try {
-      const fullTerm =
-        await getAcademicTermById(
-          term._id,
-        );
-
+      const fullTerm = await getAcademicTermById(selectedTerm._id);
       setSelectedTerm(fullTerm);
-
       setMode('edit');
-    } catch (error) {
-      setError(error.message);
+    } catch (detailsError) {
+      setError(detailsError.message || 'Unable to load the selected term.');
     } finally {
       setDetailsLoading(false);
     }
   }
 
-  async function handleUpdate(
-    termData,
-  ) {
-    if (!selectedTerm) {
-      throw new Error(
-        'No academic term selected.',
-      );
-    }
-
-    const updatedTerm =
-      await updateAcademicTerm(
-        selectedTerm._id,
-        termData,
-      );
-
-    setSelectedTerm(
-      updatedTerm,
-    );
-
+  async function handleUpdate(data) {
+    if (!selectedTerm) throw new Error('No academic term selected.');
+    const updated = await updateAcademicTerm(selectedTerm._id, data);
+    setSelectedTerm(updated);
     await loadTerms();
-
-    return updatedTerm;
+    setMode('list');
+    setFeedback('Academic term updated successfully.');
+    return updated;
   }
 
-  function handleBackToTerms() {
-    setSelectedTerm(null);
+  function handleCancel() {
     setError('');
     setMode('list');
   }
 
+  const createButton = (
+    <Button type="button" className="admin-terms-add-button" onClick={handleAddTerm}>
+      <Plus aria-hidden="true" className="size-4" /> Add Academic Term
+    </Button>
+  );
+
   return (
-    <main className="bg-background p-4 text-foreground sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Academic Terms
-        </h1>
+    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page admin-terms-page">
+      {mode === 'list' && (
+        <AdvisorPageHeader
+          eyebrow="ADMINISTRATOR PORTAL"
+          title="Academic Terms"
+          description="Create, update, and review academic terms and deadlines."
+          action={createButton}
+        />
+      )}
 
-        <p className="mt-2 text-sm text-muted-foreground">Manage registration, teaching dates and student deadlines.</p>
+      {feedback && mode === 'list' && (
+        <div role="status" className="admin-terms-feedback">{feedback}</div>
+      )}
 
-        {feedback && <p role="status" className="mt-4 rounded-md border border-border bg-muted/30 p-3 text-sm">{feedback}</p>}
-
-        <section className="mt-6">
-          {mode === 'list' && (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-semibold tracking-tight">
-                    Available terms
-                  </h2>
-
-                  <p className="mt-2 text-muted-foreground">
-                    View, create, and
-                    update academic terms.
-                  </p>
-                </div>
-
-                <Button
-                  type="button"
-                  onClick={
-                    handleAddTerm
-                  }
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                  Add Academic Term
-                </Button>
-              </div>
-
-              <section className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-6">
-                <AcademicTermList
-                  terms={terms}
-                  loading={
-                    loading ||
-                    detailsLoading
-                  }
-                  error={error}
-                  onSelectTerm={
-                    handleSelectTerm
-                  }
-                />
-              </section>
-            </>
-          )}
-
-          {mode === 'create' && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={
-                  handleBackToTerms
-                }
-              >
-                <ArrowLeft aria-hidden="true" className="size-4" /> Back to Academic Terms
-              </Button>
-
-              <div className="mt-6">
-                <AcademicTermForm
-                  title="Create Academic Term"
-                  submitLabel="Create Term"
-                  onSubmit={
-                    handleCreate
-                  }
-                />
-              </div>
-            </>
-          )}
-
-          {mode === 'edit' &&
-            selectedTerm && (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={
-                    handleBackToTerms
-                  }
-                >
-                  <ArrowLeft aria-hidden="true" className="size-4" /> Back to Academic Terms
-                </Button>
-
-                <div className="mt-6">
-                  <AcademicTermForm
-                    key={
-                      selectedTerm._id
-                    }
-                    title={`Edit ${selectedTerm.academicYear} — ${selectedTerm.season}`}
-                    submitLabel="Update Term"
-                    onSubmit={
-                      handleUpdate
-                    }
-                    initialValues={termToFormValues(
-                      selectedTerm,
-                    )}
-                  />
-                </div>
-              </>
+      {mode === 'list' && (
+        <div className="admin-terms-overview">
+          <AcademicTermSummary
+            term={selectedTerm}
+            loading={loading}
+            disabled={detailsLoading}
+            onEdit={handleEditTerm}
+          />
+          <section className="admin-terms-directory" aria-label="All academic terms">
+            <AcademicTermList
+              terms={terms}
+              loading={loading || detailsLoading}
+              error={error}
+              selectedTermId={selectedTerm?._id}
+              onSelectTerm={handleSelectTerm}
+            />
+            {error && (
+              <Button type="button" variant="outline" onClick={loadTerms} className="admin-terms-retry">Retry loading terms</Button>
             )}
+          </section>
+        </div>
+      )}
 
-          {error &&
-            mode !== 'list' && (
-              <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">
-                {error}
-              </p>
-            )}
+      {mode !== 'list' && (
+        <section className="admin-terms-editor-workspace">
+          <header className="admin-terms-editor-heading">
+            <button type="button" className="admin-terms-editor-breadcrumb" onClick={handleCancel}>
+              <ArrowLeft aria-hidden="true" className="size-4" /> Academic Terms
+              <span aria-hidden="true">/</span>
+              <span>{mode === 'create' ? 'Create' : 'Edit'}</span>
+            </button>
+            <div className="admin-terms-editor-heading-main">
+              <h1>{mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term'}</h1>
+              <p>{mode === 'create' ? 'Add a new academic term with its key dates and deadlines.' : 'Update the selected academic term’s dates and deadlines.'}</p>
+              {mode === 'edit' && selectedTerm && (
+                <span className="admin-terms-editor-identity">
+                  {selectedTerm.season?.charAt(0)}{selectedTerm.season?.slice(1).toLowerCase()} {selectedTerm.academicYear}
+                </span>
+              )}
+            </div>
+          </header>
+          <AcademicTermForm
+            key={mode === 'edit' ? selectedTerm?._id : 'create'}
+            title={mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term'}
+            submitLabel={mode === 'create' ? 'Create Term' : 'Save Changes'}
+            initialValues={mode === 'edit' ? termToFormValues(selectedTerm) : undefined}
+            onSubmit={mode === 'create' ? handleCreate : handleUpdate}
+            onCancel={handleCancel}
+          />
+          {error && <p role="alert" className="admin-terms-form-error">{error}</p>}
         </section>
-      </div>
+      )}
     </main>
   );
 }

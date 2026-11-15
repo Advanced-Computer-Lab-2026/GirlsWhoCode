@@ -268,23 +268,12 @@ export function AdminAcademicTermsPage() {
 
           {mode === 'create' && (
             <>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={
-                  handleBackToTerms
-                }
-              >
-                <ArrowLeft aria-hidden="true" className="size-4" /> Back to Academic Terms
-              </Button>
-
               <div className="mt-6">
                 <AcademicTermForm
                   title="Create Academic Term"
                   submitLabel="Create Term"
-                  onSubmit={
-                    handleCreate
-                  }
+                  onSubmit={handleCreate}
+                  onCancel={handleBackToTerms}
                 />
               </div>
             </>

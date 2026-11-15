@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -53,11 +53,35 @@ export function AcademicTermList({
   }
 
   if (loading) {
+    const headings = ['Academic Year', 'Season', 'Term Dates', 'Registration Dates', 'Teaching Dates'];
     return (
-      <p role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-        Loading academic terms...
-      </p>
+      <div className="admin-terms-list admin-terms-list-skeleton" role="status" aria-busy="true" aria-label="Loading academic terms">
+        <span className="sr-only">Loading academic terms</span>
+        <div className="admin-terms-list-heading" aria-hidden="true">
+          <span className="admin-terms-skeleton-line" style={{ width: '210px', height: '22px' }} />
+          <span className="admin-terms-skeleton-line" style={{ width: '65%', height: '11px' }} />
+        </div>
+        <div aria-hidden="true">
+          <Table className="admin-terms-table">
+            <TableHeader><TableRow>{headings.map((heading) => <TableHead key={heading}>{heading}</TableHead>)}</TableRow></TableHeader>
+            <TableBody>{Array.from({ length: TERMS_PER_PAGE }, (_, row) => (
+              <TableRow key={row}>
+                {headings.map((heading, col) => (
+                  <TableCell key={heading}>
+                    <span className="admin-terms-skeleton-line" style={{ width: col === 1 ? '64px' : col === 0 ? '86px' : row % 2 ? '85%' : '95%', height: '12px' }} />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}</TableBody>
+          </Table>
+          <div className="admin-terms-pagination">
+            <span className="admin-terms-skeleton-line" style={{ width: '138px', height: '12px' }} />
+            <div className="admin-terms-skeleton-page-controls">
+              {[0, 1, 2].map((i) => <span key={i} className="admin-terms-skeleton-line" style={{ width: '36px', height: '36px', borderRadius: '8px' }} />)}
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
 

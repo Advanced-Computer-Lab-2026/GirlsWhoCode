@@ -23,6 +23,30 @@ function DateRow({ label, start, end }) {
 }
 
 export function AcademicTermSummary({ term, loading, onEdit, disabled = false }) {
+  if (loading) {
+    return (
+      <Card className="admin-terms-summary" role="status" aria-busy="true" aria-label="Loading selected academic term">
+        <span className="sr-only">Loading selected academic term</span>
+        <div aria-hidden="true" className="admin-terms-summary-skeleton">
+          <div className="admin-terms-summary-heading">
+            <span className="admin-terms-skeleton-line" style={{ width: '110px', height: '10px' }} />
+            <span className="admin-terms-skeleton-line" style={{ width: '68%', height: '28px', marginTop: '17px' }} />
+          </div>
+          <div className="admin-terms-summary-grid">
+            {Array.from({ length: 5 }, (_, index) => (
+              <div className="admin-terms-summary-row" key={index}>
+                <span className="admin-terms-skeleton-line" style={{ width: index === 4 ? '75%' : '48%', height: '11px' }} />
+                <span className="admin-terms-skeleton-line" style={{ width: index < 3 ? '85%' : '55%', height: '12px' }} />
+              </div>
+            ))}
+          </div>
+          <div className="admin-terms-summary-footer">
+            <span className="admin-terms-skeleton-line" style={{ width: '142px', height: '40px', borderRadius: '10px' }} />
+          </div>
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card className="admin-terms-summary" aria-label="Selected academic term">
       <div className="admin-terms-summary-heading">

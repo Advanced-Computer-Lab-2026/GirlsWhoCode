@@ -253,3 +253,28 @@
   background: var(--color-filter);
   color: var(--color-sidebar-main);
 }
+/* Academic Terms loading skeleton — mirrors the Advisor/Students directory shimmer.
+   Scoped to this feature; real content replaces placeholders as soon as data loads. */
+.admin-terms-skeleton-line {
+  display: block;
+  flex-shrink: 0;
+  max-width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(105deg, #dce9f3 0%, #e7f1f8 38%, #f8fbfe 50%, #e7f1f8 62%, #dce9f3 100%);
+  background-size: 250% 100%;
+  animation: admin-terms-skeleton-shimmer 1.4s linear infinite;
+}
+.admin-terms-summary-skeleton { display: flex; flex: 1; flex-direction: column; }
+.admin-terms-summary-skeleton .admin-terms-summary-heading { display: flex; flex-direction: column; align-items: flex-start; }
+.admin-terms-summary-skeleton .admin-terms-summary-row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
+.admin-terms-summary-skeleton .admin-terms-summary-footer { margin-top: auto; }
+.admin-terms-list-skeleton .admin-terms-list-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.admin-terms-list-skeleton .admin-terms-table tbody td { height: 49px; vertical-align: middle; }
+.admin-terms-skeleton-page-controls { display: flex; gap: 8px; align-items: center; }
+@keyframes admin-terms-skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-terms-skeleton-line { animation: none; background: #dce9f3; }
+}

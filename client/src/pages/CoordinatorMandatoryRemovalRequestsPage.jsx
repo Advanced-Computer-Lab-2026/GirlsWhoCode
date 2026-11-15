@@ -388,40 +388,6 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
       {/* REQUESTS PANEL */}
 
       <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
-        {/* PANEL HEADING */}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EADACD] px-5 py-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-[#F8F4EE] p-2 text-[#7A1C19]">
-              <ClipboardList size={19} />
-            </div>
-
-            <div>
-              <h2 className="font-semibold text-[#2D1E20]">
-                All Requests
-              </h2>
-
-              <p className="text-xs text-[#52494B]">
-                {meta.total} request
-                {meta.total === 1 ? "" : "s"} found
-              </p>
-            </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading}
-            onClick={() => {
-              setSuccess("");
-              setReload((value) => value + 1);
-            }}
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
-        </div>
-
         {/* SEARCH AND FILTERS */}
 
         <div className="flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4">
@@ -562,66 +528,94 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
       </div>
 
       {/* DECISION DIALOG */}
-      {selectedRequest && (
-        <RequestDecisionDialog
-          key={selectedRequest.id}
-          open={Boolean(selectedRequest)}
-          decision={selectedDecision}
-          onDecisionChange={(dec) => setSelectedDecision(dec)}
-          title={`${selectedDecision === "APPROVED" ? "Approve" : "Reject"} Mandatory Course Removal`}
-          description="Record an audited Coordinator decision for this course removal request."
-          details={[
-            {
-              label: "Student",
-              value: (
-                <div>
-                  <div className="font-semibold text-slate-900 dark:text-foreground">{selectedRequest.studentName ?? "Student"}</div>
-                  <div className="text-xs text-slate-500 font-mono">{selectedRequest.studentNumber ?? "—"} · {selectedRequest.studentEmail}</div>
-                </div>
-              ),
-            },
-            {
-              label: "Course",
-              value: (
-                <div>
-                  <span className="font-bold text-[#364B62]">{selectedRequest.courseCode ?? "—"}</span>
-                  {selectedRequest.courseName && (
-                    <span className="text-slate-500 text-xs ml-1.5">{selectedRequest.courseName}</span>
-                  )}
-                </div>
-              ),
-            },
-            { label: "Requested By", value: `${selectedRequest.requestedBy ?? "Advisor"}${selectedRequest.requestedByEmail ? ` (${selectedRequest.requestedByEmail})` : ""}` },
-            { label: "Submitted (Cairo)", value: dateInCairo(selectedRequest.submittedAt) },
-            { label: "Advisor Reason", value: selectedRequest.reason || "No reason recorded." },
-          ]}
-          noteLabel="Coordinator Decision Note"
-          notePlaceholder="Enter audited reason or explanation for this decision..."
-          noteRequired={true}
-          loading={decisionLoading}
-          error={decisionError}
-          onClose={closeDecision}
-          onSubmit={async (note) => {
-            try {
-              setDecisionLoading(true);
-              setDecisionError("");
-              await decideMandatoryCourseRemovalRequest(selectedRequest.id, {
-                decision: selectedDecision,
-                responseNote: note,
-              });
-              handleDecisionSuccess();
-            } catch (err) {
-              setDecisionError(
-                err.response?.data?.error?.message ??
-                  err.message ??
-                  "Failed to process the request."
-              );
-            } finally {
-              setDecisionLoading(false);
+      {selectedRequest && (() => {
+        const isPending = selectedRequest.status === "PENDING";
+        return (
+          <RequestDecisionDialog
+            key={selectedRequest.id}
+            open={Boolean(selectedRequest)}
+            readOnly={!isPending}
+            decision={isPending ? selectedDecision : selectedRequest.status}
+            onDecisionChange={isPending ? (dec) => setSelectedDecision(dec) : undefined}
+            title={
+              isPending
+                ? `${selectedDecision === "APPROVED" ? "Approve" : "Reject"} Mandatory Course Removal`
+                : `Mandatory Course Removal Details`
             }
-          }}
-        />
-      )}
+            description={
+              isPending
+                ? "Record an audited Coordinator decision for this course removal request."
+                : "Audited historical record for this processed course removal request."
+            }
+            responseNote={selectedRequest.responseNote || ""}
+            details={[
+              {
+                label: "Student",
+                value: (
+                  <div className="space-y-0.5">
+                    <div className="text-base font-bold text-slate-900 dark:text-foreground">
+                      {selectedRequest.studentName ?? "Student"}
+                    </div>
+                    <div className="text-xs text-slate-500 font-mono">
+                      ID: <strong className="text-slate-700 dark:text-slate-300">{selectedRequest.studentNumber ?? "—"}</strong>
+                      {selectedRequest.studentEmail && (
+                        <span className="ml-2 font-sans text-slate-400">· {selectedRequest.studentEmail}</span>
+                      )}
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                label: "Course",
+                value: (
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-[#364B62] dark:text-blue-300 bg-slate-100 dark:bg-muted px-2 py-0.5 rounded font-mono">
+                        {selectedRequest.courseCode ?? "—"}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        {selectedRequest.courseName ?? ""}
+                      </span>
+                    </div>
+                  </div>
+                ),
+              },
+              { label: "Requested By", value: `${selectedRequest.requestedBy ?? "Advisor"}${selectedRequest.requestedByEmail ? ` (${selectedRequest.requestedByEmail})` : ""}` },
+              { label: "Submitted", value: dateInCairo(selectedRequest.submittedAt) },
+              { label: "Advisor Reason", value: selectedRequest.reason || "No reason recorded." },
+            ]}
+            noteLabel="Coordinator Decision Note"
+            notePlaceholder="Enter audited reason or explanation for this decision..."
+            noteRequired={isPending}
+            loading={decisionLoading}
+            error={decisionError}
+            onClose={closeDecision}
+            onSubmit={
+              isPending
+                ? async (note) => {
+                    try {
+                      setDecisionLoading(true);
+                      setDecisionError("");
+                      await decideMandatoryCourseRemovalRequest(selectedRequest.id, {
+                        decision: selectedDecision,
+                        responseNote: note,
+                      });
+                      handleDecisionSuccess();
+                    } catch (err) {
+                      setDecisionError(
+                        err.response?.data?.error?.message ??
+                          err.message ??
+                          "Failed to process the request."
+                      );
+                    } finally {
+                      setDecisionLoading(false);
+                    }
+                  }
+                : undefined
+            }
+          />
+        );
+      })()}
     </section>
   );
 }

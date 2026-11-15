@@ -290,30 +290,6 @@ export default function StaffSlotChangeRequestsPage({ role }) {
         aria-busy={loading}
         className="space-y-4"
       >
-        {/* SECTION TITLE */}
-        <div>
-          <h2
-            className="text-lg font-semibold"
-            style={{ color: "var(--color-sidebar-main)" }}
-          >
-            Submitted Requests
-          </h2>
-
-          {status === "success" && (
-            <p
-              role="status"
-              className="text-sm text-muted-foreground"
-            >
-              {totalRequests} request
-              {totalRequests === 1 ? "" : "s"}
-              {" · "}Newest first
-
-              {search && (
-                <> · Search: "{search}"</>
-              )}
-            </p>
-          )}
-        </div>
 
         {/* LOADING SKELETON */}
         {loading && !filterError && (

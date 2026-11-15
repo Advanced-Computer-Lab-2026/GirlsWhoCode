@@ -1,6 +1,6 @@
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/button.jsx';
 import { Badge } from '../../components/ui/badge.jsx';
-import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRightLeft,
   MessageSquareQuote,
@@ -8,7 +8,10 @@ import {
   User,
   BookOpen,
   X,
+  CheckCircle2,
+  XCircle,
   AlertCircle,
+  Calendar,
 } from 'lucide-react';
 import {
   useStaffSlotChangeRequest,
@@ -46,67 +49,10 @@ const dateFormatter = new Intl.DateTimeFormat('en-GB', {
 
 function formatDate(value) {
   if (!value) return 'Not recorded';
-
   const date = new Date(value);
-
   return Number.isNaN(date.getTime())
     ? 'Unavailable'
     : dateFormatter.format(date);
-}
-
-function DetailField({ label, children }) {
-  return (
-    <div className="space-y-0.5">
-      <dt className="text-[11px] font-medium text-slate-500 dark:text-muted-foreground">
-        {label}
-      </dt>
-      <dd className="whitespace-pre-wrap break-words text-xs font-semibold text-slate-900 dark:text-foreground">
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-function SlotSummary({ title, slot }) {
-  return (
-    <section className="space-y-2.5 rounded-xl border border-slate-200 dark:border-border bg-slate-50/50 dark:bg-muted/20 p-3.5">
-      <h3 className="font-bold text-xs text-slate-800 dark:text-foreground">
-        {title}
-      </h3>
-
-      {!slot ? (
-        <p className="text-xs text-slate-400">
-          No slot recorded.
-        </p>
-      ) : !slot.available ? (
-        <p className="text-xs text-slate-400">
-          Slot information is no longer available.
-        </p>
-      ) : (
-        <dl className="grid gap-2.5 grid-cols-2 sm:grid-cols-5 text-xs">
-          <DetailField label="Component">
-            {labels[slot.type] ?? slot.type ?? '—'}
-          </DetailField>
-
-          <DetailField label="Group">
-            Group {slot.groupNumber ?? '—'}
-          </DetailField>
-
-          <DetailField label="Day">
-            {days[slot.day] || '—'}
-          </DetailField>
-
-          <DetailField label="Time">
-            {slot.startTime ?? '?'} – {slot.endTime ?? '?'}
-          </DetailField>
-
-          <DetailField label="Room">
-            {slot.room ?? '—'}
-          </DetailField>
-        </dl>
-      )}
-    </section>
-  );
 }
 
 export function StaffSlotChangeRequestDetails({
@@ -117,6 +63,7 @@ export function StaffSlotChangeRequestDetails({
   const dialogRef = useRef(null);
   const [decisionPending, setDecisionPending] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+
   const {
     status,
     data,
@@ -126,14 +73,13 @@ export function StaffSlotChangeRequestDetails({
 
   function handleDecided(result) {
     setSuccessMessage(
-      `Request ${result.status === 'APPROVED' ? 'approved' : 'rejected'}. The schedule remains Ready for Student Review.`
+      `Request successfully ${result.status === 'APPROVED' ? 'approved' : 'rejected'}. The schedule remains Ready for Student Review.`
     );
-
     retry();
     onChanged?.();
   }
 
-  // Open a native modal and restore focus when it closes.
+  // Open native dialog modal
   useEffect(() => {
     const dialog = dialogRef.current;
     const previousFocus = document.activeElement;
@@ -142,7 +88,6 @@ export function StaffSlotChangeRequestDetails({
 
     return () => {
       dialog?.close?.();
-
       if (
         previousFocus instanceof HTMLElement &&
         previousFocus.isConnected
@@ -152,19 +97,19 @@ export function StaffSlotChangeRequestDetails({
     };
   }, []);
 
+  const isPending = data?.status === 'PENDING';
+  const isApproved = data?.status === 'APPROVED';
+  const isRejected = data?.status === 'REJECTED';
+
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="slot-change-details-title"
-      aria-describedby="slot-change-details-description"
       onCancel={(event) => {
         event.preventDefault();
-
-        if (!decisionPending) {
-          onClose();
-        }
+        if (!decisionPending) onClose();
       }}
-      className="m-auto max-h-[88vh] w-[92vw] max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card p-0 text-foreground shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs"
+      className="m-auto max-h-[90vh] w-[94vw] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card p-0 text-foreground shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs"
     >
       {/* ── TOP HEADER ── */}
       <div className="flex items-start justify-between gap-4 p-5 border-b border-slate-100 dark:border-border bg-slate-50/70 dark:bg-muted/30">
@@ -180,7 +125,7 @@ export function StaffSlotChangeRequestDetails({
               id="slot-change-details-title"
               className="text-base font-bold text-slate-900 dark:text-foreground tracking-tight"
             >
-              Slot-Change Request Details
+              {isPending ? 'Slot-Change Petition & Placement' : 'Slot-Change Request Details'}
             </h2>
           </div>
         </div>
@@ -190,24 +135,24 @@ export function StaffSlotChangeRequestDetails({
           onClick={onClose}
           disabled={decisionPending}
           aria-label="Close dialog"
-          className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 dark:hover:bg-muted transition-colors"
+          className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 dark:hover:bg-muted transition-colors cursor-pointer"
         >
           <X className="size-4" />
         </button>
       </div>
 
       {successMessage && (
-        <div className="mx-5 mt-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 text-xs text-emerald-800 dark:text-emerald-300">
+        <div className="mx-6 mt-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300">
           {successMessage}
         </div>
       )}
 
       <div
-        className="space-y-4 p-5 text-xs"
+        className="space-y-6 px-6 py-5 text-xs"
         aria-busy={status === 'loading'}
       >
         {status === 'loading' && (
-          <p role="status" className="text-xs text-slate-500">
+          <p role="status" className="text-xs text-slate-500 py-4">
             Loading request details…
           </p>
         )}
@@ -228,41 +173,64 @@ export function StaffSlotChangeRequestDetails({
 
         {status === 'success' && data && (
           <>
-            {/* 1. Student Identity & Course Hero Strip */}
-            <div className="rounded-xl border border-slate-200 dark:border-border bg-slate-50/60 dark:bg-muted/20 p-3.5 space-y-2.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <User className="size-3 text-slate-500" />
-                Student & Course Profile
-              </div>
-
-              <dl className="grid gap-3 sm:grid-cols-3">
-                <DetailField label="Student">
-                  <span>{data.studentName ?? 'Unavailable'}</span>
-                  <span className="font-mono text-slate-400 font-normal ml-1">
+            {/* ── 1. CLEAR UNBOXED 2-COLUMN METADATA GRID (NO NESTED CARDS) ── */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pb-5 border-b border-slate-100 dark:border-border/60">
+              {/* Student Column */}
+              <div className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  <User className="size-3 text-slate-400" />
+                  Student
+                </span>
+                <div>
+                  <span className="text-sm font-bold text-slate-900 dark:text-foreground">
+                    {data.studentName ?? 'Name unavailable'}
+                  </span>
+                  <span className="ml-1.5 font-mono text-xs text-slate-500">
                     ({data.studentNumber})
                   </span>
-                </DetailField>
+                </div>
+              </div>
 
-                <DetailField label="Course">
-                  <span className="font-bold text-[#364B62] dark:text-blue-300">
+              {/* Course Column */}
+              <div className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                  <BookOpen className="size-3 text-slate-400" />
+                  Course & Component
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-[#364B62] dark:text-blue-300">
                     {data.courseCode ?? '—'}
                   </span>
-                  <span className="text-slate-500 font-normal block text-[11px]">
-                    {data.courseName ?? ''}
-                  </span>
-                </DetailField>
-
-                <DetailField label="Assigned Advisor">
-                  {data.advisorName ?? 'Unassigned'}
-                </DetailField>
-
-                <DetailField label="Requested Component">
-                  <Badge variant="outline" className="text-[11px] font-medium">
+                  <Badge variant="outline" className="text-[10px] font-medium">
                     {labels[data.componentType] ?? data.componentType}
                   </Badge>
-                </DetailField>
+                </div>
+                {data.courseName && (
+                  <p className="text-slate-500 text-[11px] truncate">
+                    {data.courseName}
+                  </p>
+                )}
+              </div>
 
-                <DetailField label="Current Status">
+              {/* Assigned Advisor */}
+              <div className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Assigned Advisor
+                </span>
+                <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                  {data.advisorName ?? 'Unassigned'}
+                </span>
+              </div>
+
+              {/* Submission Date & Status */}
+              <div className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Submitted (Cairo Time)
+                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+                    {formatDate(data.submittedAt)}
+                  </span>
                   <Badge
                     className={
                       data.status === 'PENDING'
@@ -274,63 +242,80 @@ export function StaffSlotChangeRequestDetails({
                   >
                     {labels[data.status] ?? data.status}
                   </Badge>
-                </DetailField>
-
-                <DetailField label="Submitted (Cairo)">
-                  {formatDate(data.submittedAt)}
-                </DetailField>
-              </dl>
+                </div>
+              </div>
             </div>
 
-            {/* 2. Student Preference Note Callout */}
-            <div className="rounded-xl border border-amber-200/80 dark:border-amber-900/40 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 space-y-1.5 shadow-2xs">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 flex items-center gap-1.5">
+            {/* ── 2. DISTINCT STUDENT PREFERENCE NOTE (AMBER ACCENT BAR) ── */}
+            <div className="space-y-1.5 pb-5 border-b border-slate-100 dark:border-border/60">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 flex items-center gap-1.5">
                 <MessageSquareQuote className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                 Student Stated Conflict & Preference Note
-              </div>
-              <p className="text-xs text-slate-800 dark:text-slate-200 italic leading-relaxed whitespace-pre-wrap pl-1 border-l-2 border-amber-400 dark:border-amber-600">
+              </span>
+              <p className="text-xs text-slate-800 dark:text-slate-200 italic leading-relaxed pl-3 border-l-3 border-amber-400 dark:border-amber-500 whitespace-pre-wrap">
                 {data.preferenceNote || 'No student preference note recorded.'}
               </p>
             </div>
 
-            {/* 3. Slot Summary */}
-            <SlotSummary
-              title="Current Scheduled Slot"
-              slot={data.currentSlot}
-            />
+            {/* ── 3. READ-ONLY MODE (FOR ALREADY PROCESSED REQUESTS) ── */}
+            {!isPending ? (
+              <div className="space-y-4 pt-1">
+                {/* Resolution Summary Banner */}
+                <div
+                  className={`p-4 rounded-xl border flex items-start gap-3 ${
+                    isApproved
+                      ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                      : 'bg-red-50/70 border-red-200 text-red-900'
+                  }`}
+                >
+                  {isApproved ? (
+                    <CheckCircle2 className="size-5 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <XCircle className="size-5 text-red-600 shrink-0 mt-0.5" />
+                  )}
+                  <div className="space-y-1 text-xs">
+                    <span className="font-bold text-sm block">
+                      Petition {isApproved ? 'Approved' : 'Rejected'}
+                    </span>
+                    <p className="text-slate-600 dark:text-slate-400">
+                      Processed by <strong>{data.responderName ?? 'Staff'}</strong> on {formatDate(data.respondedAt)}.
+                    </p>
+                    {data.responseNote && (
+                      <p className="italic pt-1 text-slate-800 dark:text-slate-200">
+                        "{data.responseNote}"
+                      </p>
+                    )}
+                  </div>
+                </div>
 
-            {/* 4. Comparison Table & Action Decision Form */}
-            <StaffSlotChangeComparison
-              requestId={requestId}
-              request={data}
-              onDecided={handleDecided}
-              onPendingChange={setDecisionPending}
-              onReloadRequest={retry}
-              decisionPending={decisionPending}
-            />
-
-            {data.replacementSlot && (
-              <SlotSummary
-                title="Approved Replacement Slot"
-                slot={data.replacementSlot}
+                {/* Slot Summary for Approved Requests */}
+                {isApproved && data.replacementSlot && (
+                  <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                      Approved Placement Meeting
+                    </span>
+                    <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-800">
+                      <span>Group {data.replacementSlot.groupNumber ?? '—'}</span>
+                      <span>·</span>
+                      <span>{days[data.replacementSlot.day] || '—'}</span>
+                      <span>·</span>
+                      <span>{data.replacementSlot.startTime ?? '?'}–{data.replacementSlot.endTime ?? '?'}</span>
+                      <span>·</span>
+                      <span>Room {data.replacementSlot.room ?? '—'}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* ── 4. PENDING MODE: COMPARISON & DECISION TOGGLE ── */
+              <StaffSlotChangeComparison
+                requestId={requestId}
+                request={data}
+                onDecided={handleDecided}
+                onPendingChange={setDecisionPending}
+                onReloadRequest={retry}
+                decisionPending={decisionPending}
               />
-            )}
-
-            {/* 5. Recorded Response Note if Decided */}
-            {data.responseNote && (
-              <section className="space-y-2 rounded-xl border border-slate-200 dark:border-border bg-slate-50/50 dark:bg-muted/20 p-3.5">
-                <h3 className="font-bold text-xs text-slate-800 dark:text-foreground">
-                  Recorded Staff Response
-                </h3>
-                <dl className="grid gap-3 sm:grid-cols-2">
-                  <DetailField label="Responded by">
-                    {data.responderName ?? 'Staff'} on {formatDate(data.respondedAt)}
-                  </DetailField>
-                  <DetailField label="Audit Note">
-                    <span className="italic">"{data.responseNote}"</span>
-                  </DetailField>
-                </dl>
-              </section>
             )}
           </>
         )}

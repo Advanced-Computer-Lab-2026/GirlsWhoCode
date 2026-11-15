@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { getAdvisingCreditHours } from '../../api/studentFeatures.js';
 import { StudentDetails, StudentDetailsSkeleton } from '../student-management/StudentDetails.jsx';
 import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
 import { displayStatus } from './presentation.js';
+import { StudentBreadcrumbs } from './StudentBreadcrumbs.jsx';
 
 function AdvisingStudentDetails({ student, role }) {
     const { status: termsStatus, terms } = useAcademicTerms();
@@ -57,7 +57,7 @@ function AdvisingStudentDetails({ student, role }) {
     const actions = role === 'admin'
         ? [{ label: 'View Schedule', to: `${path}/schedule`, primary: true }]
         : [
-            { label: 'View Academic Records', to: `${path}/academic-records`, primary: true },
+            { label: 'View Academic Records', to: `${path}/academic-records` },
             { label: 'Open Schedule & Preferences', to: `${path}/scheduling-review` },
         ];
 
@@ -71,13 +71,17 @@ function AdvisingStudentDetails({ student, role }) {
     }
 
     if (role === 'coordinator' || role === 'admin') {
-        actions.push({ label: 'View Schedule History', to: `${path}/schedule-activity-history` });
+        actions.push({
+            label: 'View Schedule History',
+            to: `${path}/schedule-activity-history`,
+            state: { studentName: student.fullName, studentNumber: student.studentNumber },
+        });
     }
 
     return (
         <StudentDetails
             student={{ ...student, studentType: 'ADVISING' }}
-            actions={actions}
+            actions={actions.map((action) => ({ ...action, primary: true }))}
             advisingFields={advisingFields}
         />
     );
@@ -93,12 +97,9 @@ export function AdvisingStudentSummary({
 }) {
     return (
         <section className="space-y-6" aria-label="Advising-student details">
-            <div>
-                <Button type="button" variant="outline" size="sm" onClick={onBack} disabled={!onBack} className="h-8 gap-1.5 text-xs font-medium">
-                    <ArrowLeft className="size-3.5" />
-                    Back to student directory
-                </Button>
-            </div>
+            {onBack && (
+                <StudentBreadcrumbs onDirectoryClick={onBack} studentName={student?.fullName} />
+            )}
 
             {loading ? (
                 <StudentDetailsSkeleton />

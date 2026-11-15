@@ -1,7 +1,7 @@
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
 import {
     ArrowLeft,
@@ -16,6 +16,7 @@ import {
     SlidersHorizontal,
 } from 'lucide-react';
 import api from '../lib/api.js';
+import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -88,6 +89,8 @@ export function StaffStudentSchedulingPage() {
     }[profileState.profile?.role] ?? null;
 
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
+    const [searchParams] = useSearchParams();
+    const linkedTermId = searchParams.get('termId');
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('schedule');
@@ -112,7 +115,8 @@ export function StaffStudentSchedulingPage() {
     const activeTerm = terms.find(
         (t) => t.termStartDate && t.termEndDate && new Date(t.termStartDate) <= now && now <= new Date(t.termEndDate)
     );
-    const selectedTermId = termId || (activeTerm ? String(activeTerm._id) : String(terms[0]?._id ?? ''));
+    const linkedTerm = terms.find((term) => String(term._id) === linkedTermId);
+    const selectedTermId = termId || String(linkedTerm?._id ?? activeTerm?._id ?? terms[0]?._id ?? '');
     const requestKey = `${studentId ?? ''}:${selectedTermId}:${profileState.profile?.userId ?? ''}:${retry}`;
 
     useEffect(() => {
@@ -198,7 +202,7 @@ export function StaffStudentSchedulingPage() {
     }
 
     return (
-        <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
+        <main className="staff-schedule-review mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
             <div>
                 <Button
                     type="button"
@@ -212,10 +216,11 @@ export function StaffStudentSchedulingPage() {
                 </Button>
             </div>
 
-            <header className="space-y-1">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Student Schedule Review</h1>
-                <p className="text-sm text-muted-foreground">Review drafted or generated course schedules, student scheduling preferences, and mandatory retake candidates.</p>
-            </header>
+            <AdvisorPageHeader
+                eyebrow=""
+                title="Student Schedule Review"
+                description="Review drafted or generated course schedules, student scheduling preferences, and mandatory retake candidates."
+            />
 
             <Card className="p-4 sm:p-5">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

@@ -1,3 +1,4 @@
+import AdvisorPageHeader from "../../components/advising/AdvisorPageHeader.jsx";
 import ScheduleStatusBadge from "../../components/advising/ScheduleStatusBadge.jsx";
 import DetailActionLinks from "../../components/shared/DetailActionLinks.jsx";
 import AccountStatusAction from "./AccountStatusAction";
@@ -57,7 +58,7 @@ export function StudentDetails({
 
   return (
     <section className="student-details" aria-label="Student details">
-      <h1 className="student-details-title">Student details</h1>
+      <AdvisorPageHeader eyebrow="" title="Student details" description="" />
 
       <div className="student-details-layout">
         <section className="student-details-profile" aria-label="Student identity">
@@ -111,7 +112,9 @@ export function StudentDetailsSkeleton() {
   return (
     <section className="student-details" role="status" aria-busy="true">
       <span className="sr-only">Loading student details...</span>
-      <h1 className="student-details-title" aria-hidden="true">Student details</h1>
+      <div aria-hidden="true">
+        <AdvisorPageHeader eyebrow="" title="Student details" description="" />
+      </div>
       <div className="student-details-layout" aria-hidden="true">
         <div className="student-details-profile">
           <div className="student-details-skeleton student-details-avatar" />

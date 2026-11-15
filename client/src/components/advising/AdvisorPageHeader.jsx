@@ -5,21 +5,26 @@ export default function AdvisorPageHeader({
   description = "Manage your assigned students, track their progress, view academic details, and take advising actions.",
   totalStudents,
   action,
+  headingRef,
 }) {
   return (
     <header className="guc-reference-advisor-header">
       <div className="guc-reference-advisor-copy">
-        <p className="guc-reference-advisor-eyebrow guc-header-animate-eyebrow">
-          {eyebrow}
-        </p>
+        {eyebrow && (
+          <p className="guc-reference-advisor-eyebrow guc-header-animate-eyebrow">
+            {eyebrow}
+          </p>
+        )}
 
-        <h1 className="guc-header-animate-title">
+        <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="guc-header-animate-title">
           {title}
         </h1>
 
-        <p className="guc-reference-advisor-description guc-header-animate-description">
-          {description}
-        </p>
+        {description && (
+          <p className="guc-reference-advisor-description guc-header-animate-description">
+            {description}
+          </p>
+        )}
       </div>
 
       {Number.isFinite(Number(totalStudents)) &&

@@ -192,6 +192,11 @@ export default function ExtraHoursFinancialRecordsPage() {
         eyebrow=""
         title="Extra-Hours Financial Records"
         description="Search by student ID, request ID, or settlement reference. Dates use Cairo time."
+        action={
+          <Button type="button" size="lg" onClick={handleExport} disabled={exporting || loading || Boolean(error)}>
+            {exporting ? "Exporting…" : "Export filtered CSV"}
+          </Button>
+        }
       />
 
       <section className="guc-directory-controls guc-directory-filter-panel" aria-label="Search and filter financial records">
@@ -211,9 +216,6 @@ export default function ExtraHoursFinancialRecordsPage() {
             options={filterOptions}
             restrictDateRange={false}
           />
-          <Button variant="outline" type="button" onClick={handleExport} disabled={exporting || loading || Boolean(error)}>
-            {exporting ? "Exporting…" : "Export CSV"}
-          </Button>
         </div>
       </section>
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, CalendarDays } from "lucide-react";
+import { BookOpen, CalendarDays, Plus } from "lucide-react";
 
 import {
   createStandardScheduleTemplate,
@@ -9,21 +9,14 @@ import {
 } from "@/api/standardScheduleTemplates";
 
 import { getCourseOfferings } from "@/api/courseOfferings";
+import { weekdayLabel } from "@/lib/weekdays";
 
 import StandardScheduleTemplatesTable from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
+import SelectedTemplateCourses from "@/features/standard-schedule-templates/SelectedTemplateCourses";
 import { useAcademicTerms } from "@/features/student-scheduling/useAcademicTerms.js";
 
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
 import FilterResetEmptyState from "@/components/shared/FilterResetEmptyState";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DirectoryResultsSkeleton } from "@/features/advising-directory/DirectorySkeletons";
@@ -179,10 +172,10 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
     if (editorOpen) {
       editorTitle.current?.focus();
     } else if (returnFocus.current) {
-      if (!success) createButton.current?.focus();
+      createButton.current?.focus();
       returnFocus.current = false;
     }
-  }, [editorOpen, success]);
+  }, [editorOpen]);
 
   function handleTermChange(value) {
     if (value === selectedTermId) return;
@@ -491,18 +484,24 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   const termLabel = selectedTerm && `${selectedTerm.academicYear} · ${selectedTerm.season}`;
   const changingPublication = updatingPublicationId !== null;
   const loadingList = termsStatus === "loading" || Boolean(selectedTermId && loading);
-  const editorLabel = editingTemplate ? "Edit template" : "Create template";
+  const editorLabel = editingTemplate ? "Edit Template" : "Create Template";
 
   return (
     <div className="schedule-templates-page">
       {editorOpen ? (
-        <header className="schedule-templates-editor-header">
-          <Button type="button" variant="outline" size="sm" onClick={closeEditor} disabled={saving}>
-            Back to templates
-          </Button>
-          <h1 ref={editorTitle} tabIndex={-1}>{editorLabel}</h1>
-          <p>{termLabel}</p>
-        </header>
+        <div className="schedule-templates-editor-header">
+          <nav className="schedule-templates-breadcrumb" aria-label="Breadcrumb">
+            <button type="button" onClick={closeEditor} disabled={saving}>Standard Schedule Templates</button>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{editorLabel}</span>
+          </nav>
+          <AdvisorPageHeader
+            eyebrow=""
+            title={editorLabel}
+            description={termLabel ?? ""}
+            headingRef={editorTitle}
+          />
+        </div>
       ) : (
         <>
           <AdvisorPageHeader
@@ -512,10 +511,13 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
             action={
               <Button
                 ref={createButton}
-                className="schedule-templates-primary"
+                type="button"
+                size="lg"
+                className="schedule-templates-primary schedule-templates-create"
                 onClick={openEditor}
                 disabled={!selectedTermId || loadingList || changingPublication}
               >
+                <Plus className="size-5" aria-hidden="true" />
                 Create Template
               </Button>
             }
@@ -544,24 +546,14 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
         </>
       )}
 
-      {(error || termsError) && (
+      {!editorOpen && (error || termsError) && (
         <p role="alert" className="schedule-templates-message text-destructive">
           {termsError || error}
         </p>
       )}
-      <AlertDialog open={Boolean(success)} onOpenChange={(open) => {
-        if (!open) setSuccess("");
-      }}>
-        <AlertDialogContent finalFocus={createButton}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Success</AlertDialogTitle>
-            <AlertDialogDescription>{success}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="default">Done</AlertDialogCancel>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {!editorOpen && success && (
+        <p role="status" className="schedule-templates-message">{success}</p>
+      )}
 
       {editorOpen ? (
         <form onSubmit={handleSubmit} className="schedule-templates-editor">
@@ -629,97 +621,101 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
           </div>
 
 
-          {/* Course offerings */}
-          <section className="schedule-templates-offerings">
-            <div>
-              <h2 className="flex items-center gap-2 font-medium">
-                <BookOpen className="size-4" aria-hidden="true" />
-                Course Offerings and Slots
-              </h2>
+          <div className="schedule-templates-workspace">
+            <section className="schedule-templates-offerings">
+              <div>
+                <h2 className="flex items-center gap-2 font-medium">
+                  <BookOpen className="size-4" aria-hidden="true" />
+                  Course Offerings and Slots
+                </h2>
 
-              <p className="mt-1 text-sm text-muted-foreground">
-                Select the courses and exact
-                lecture, tutorial, and lab
-                slots that belong to this
-                standard schedule.
-              </p>
-            </div>
-
-
-            {offerings.length === 0 ? (
-              <p className="schedule-templates-message text-muted-foreground">
-                No course offerings were found for this term. You can save the template and add courses later.
-              </p>
-            ) : (
-              <div className="schedule-templates-offering-list">
-                {offerings.map((offering) => {
-                  const assignment = form.courseAssignments.find(
-                    (item) => item.courseOfferingId === offering._id,
-                  );
-
-                  return (
-                    <div key={offering._id} className="schedule-templates-offering">
-                      <label className="flex cursor-pointer items-start gap-3">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(assignment)}
-                          onChange={() => handleOfferingToggle(offering)}
-                          className="mt-1 size-4 accent-foreground"
-                        />
-                        <div>
-                          <p className="font-medium">
-                            {offering.courseId?.courseCode ?? "—"} · {offering.courseId?.name ?? "Unknown course"}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {offering.isPublished ? "Published offering" : "Unpublished offering"}
-                          </p>
-                        </div>
-                      </label>
-
-                      {assignment && (
-                        <div className="schedule-templates-slots">
-                          {offering.slots?.length ? (
-                            offering.slots.map((slot) => (
-                              <label
-                                key={slot._id}
-                                className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-muted"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={assignment.assignedSlotIds.includes(slot._id)}
-                                  onChange={() => handleSlotToggle(offering._id, slot._id)}
-                                  className="mt-1 size-4 accent-foreground"
-                                />
-                                <div className="text-sm">
-                                  <p className="font-medium">{slot.type} · Group {slot.groupNumber}</p>
-                                  <p className="text-muted-foreground">
-                                    Day {slot.day} · {slot.startTime} – {slot.endTime} · {slot.room}
-                                  </p>
-                                </div>
-                              </label>
-                            ))
-                          ) : (
-                            <p className="p-2 text-sm text-muted-foreground">
-                              No slots are available for this offering.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Select the courses and exact
+                  lecture, tutorial, and lab
+                  slots that belong to this
+                  standard schedule.
+                </p>
               </div>
-            )}
-          </section>
 
+
+              {offerings.length === 0 ? (
+                <p className="schedule-templates-message text-muted-foreground">
+                  No course offerings were found for this term. You can save the template and add courses later.
+                </p>
+              ) : (
+                <div className="schedule-templates-offering-list">
+                  {offerings.map((offering) => {
+                    const assignment = form.courseAssignments.find(
+                      (item) => item.courseOfferingId === offering._id,
+                    );
+
+                    return (
+                      <div key={offering._id} className="schedule-templates-offering">
+                        <label className="flex cursor-pointer items-start gap-3">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(assignment)}
+                            onChange={() => handleOfferingToggle(offering)}
+                            className="mt-1 size-4 accent-foreground"
+                          />
+                          <div>
+                            <p className="font-medium">
+                              {offering.courseId?.courseCode ?? "—"} · {offering.courseId?.name ?? "Unknown course"}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {offering.isPublished ? "Published offering" : "Unpublished offering"}
+                            </p>
+                          </div>
+                        </label>
+
+                        {assignment && (
+                          <div className="schedule-templates-slots">
+                            {offering.slots?.length ? (
+                              offering.slots.map((slot) => (
+                                <label
+                                  key={slot._id}
+                                  className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-muted"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={assignment.assignedSlotIds.includes(slot._id)}
+                                    onChange={() => handleSlotToggle(offering._id, slot._id)}
+                                    className="mt-1 size-4 accent-foreground"
+                                  />
+                                  <div className="text-sm">
+                                    <p className="font-medium">{slot.type} · Group {slot.groupNumber}</p>
+                                    <p className="text-muted-foreground">
+                                      {weekdayLabel(slot.day)} · {slot.startTime} – {slot.endTime} · {slot.room}
+                                    </p>
+                                  </div>
+                                </label>
+                              ))
+                            ) : (
+                              <p className="p-2 text-sm text-muted-foreground">
+                                No slots are available for this offering.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+            <SelectedTemplateCourses assignments={form.courseAssignments} offerings={offerings} />
+          </div>
 
           <div className="schedule-templates-footer">
-            <Button type="button" variant="outline" onClick={closeEditor} disabled={saving}>
-              Cancel
-            </Button>
-            <Button type="submit" className="schedule-templates-primary" disabled={saving}>
-              {saving ? "Saving…" : editingTemplate ? "Update Template" : "Create Template"}
-            </Button>
+            {error && <p role="alert" className="schedule-templates-save-error text-sm text-destructive">{error}</p>}
+            <div className="schedule-templates-footer-actions">
+              <Button type="button" variant="outline" onClick={closeEditor} disabled={saving}>
+                Cancel
+              </Button>
+              <Button type="submit" className="schedule-templates-primary" disabled={saving}>
+                {saving ? "Saving…" : "Save Template"}
+              </Button>
+            </div>
           </div>
         </form>
       ) : loadingList ? (
@@ -730,12 +726,14 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
           showPagination={false}
         />
       ) : templates.length > 0 ? (
-        <StandardScheduleTemplatesTable
-          templates={templates}
-          onEdit={handleEdit}
-          onTogglePublication={handleTogglePublication}
-          updatingPublicationId={updatingPublicationId}
-        />
+        <section className="guc-directory-results acl-directory-sheet schedule-templates-results" aria-label="Standard schedule template results">
+          <StandardScheduleTemplatesTable
+            templates={templates}
+            onEdit={handleEdit}
+            onTogglePublication={handleTogglePublication}
+            updatingPublicationId={updatingPublicationId}
+          />
+        </section>
       ) : !error && !termsError ? (
         <FilterResetEmptyState
           className="schedule-templates-empty"

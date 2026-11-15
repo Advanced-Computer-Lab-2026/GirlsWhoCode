@@ -116,3 +116,20 @@
 .admin-courses-prerequisites > .admin-courses-field-error {
   margin: 7px 0 0;
 }
+/* Match the shared selectable table's rounded corners during loading.
+   The loading skeleton is a plain HTML table, not SelectableDataTable. */
+.admin-courses-table[aria-label="Loading course catalogue"] thead th:first-child {
+  border-top-left-radius: 12px;
+}
+
+.admin-courses-table[aria-label="Loading course catalogue"] thead th:last-child {
+  border-top-right-radius: 12px;
+}
+
+.admin-courses-table[aria-label="Loading course catalogue"] tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 12px;
+}
+
+.admin-courses-table[aria-label="Loading course catalogue"] tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 12px;
+}

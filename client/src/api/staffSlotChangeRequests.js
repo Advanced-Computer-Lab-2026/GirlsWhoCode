@@ -1,4 +1,5 @@
 import api from './http.js';
+import { notifyStudentWorkflowUpdated } from './studentWorkflowUpdates.js';
 
 export async function getStaffSlotChangeRequests(
   { page = 1, pageSize = 20, ...criteria },
@@ -43,5 +44,6 @@ export async function decideStaffSlotChangeRequest(requestId, input) {
     input,
   );
 
+  notifyStudentWorkflowUpdated();
   return response.data;
 }

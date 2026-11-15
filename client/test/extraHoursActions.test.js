@@ -16,7 +16,7 @@ async function setup(t, kind) {
     calls: [], saved: 0, navigations: [], search: new URLSearchParams(),
     useState(initial) { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], value => { states[i] = value; }]; },
     useRef(initial) { const i = cursor++; return refs[i] ??= { current: initial }; },
-    useForm() { return { register: name => ({ name }), control: {}, formState: { errors: runtime.formErrors ?? {}, isSubmitting: runtime.isSubmitting ?? false }, handleSubmit: callback => event => {
+    useForm() { return { register: name => ({ name }), control: {}, formState: { errors: runtime.formErrors ?? {}, isValid: runtime.isValid ?? true, isSubmitting: runtime.isSubmitting ?? false }, handleSubmit: callback => event => {
       event.preventDefault();
       const result = (kind === 'decision' ? decisionFormSchema : extraHoursFormSchema).safeParse(runtime.values);
       if (result.success) return callback(result.data);
@@ -37,7 +37,7 @@ async function setup(t, kind) {
         .replace("from 'react';", "from 'virtual:eh-hooks';")
         .replace("from 'react-hook-form';", "from 'virtual:eh-form';")
         .replace("from 'react-router-dom';", "from 'virtual:eh-router';")
-        + (id.endsWith('/ExtraHoursDetails.jsx') ? '\nexport { DecisionForm };' : '\nexport { RequestForm };');
+        + (id.endsWith('/ExtraHoursDetails.jsx') ? '\nexport { DecisionForm };' : '');
       if (id.endsWith('/useExtraHoursResource.js')) return `export const useExtraHoursResource=()=>globalThis.__extraHoursActions.resource;`;
       if (id.endsWith('/api/extraHours.js')) return `export const decideExtraHours=(...a)=>globalThis.__extraHoursActions.request(...a); export const createExtraHours=decideExtraHours; export const getExtraHours=()=>{}; export const getExtraHoursContext=()=>{}; export const getExtraHoursTerms=()=>{};`;
     },
@@ -127,6 +127,20 @@ test('87 details are actionable only for Coordinator pending submitted unsettled
     assert.equal((page.match(/Back to (?:My )?Extra-Hours Requests/g) ?? []).length, 1);
     assert.match(page, /focus-visible:ring-3/);
   }
+  const actionable = html({});
+  const charges = actionable.indexOf('Itemized course charges');
+  const summary = actionable.indexOf('id="eligibility-snapshot-heading"');
+  const note = actionable.indexOf('<textarea');
+  const history = actionable.indexOf('Status and decision history');
+  assert.ok(charges < summary && summary < note && note < history);
+  assert.equal((actionable.match(/<form/g) ?? []).length, 1);
+  assert.equal((actionable.match(/<textarea/g) ?? []).length, 1);
+  assert.match(actionable, /maxLength="2000" required=""/);
+  assert.match(actionable, /Review the eligibility checks and itemized costs above before approving or rejecting this request\./);
+  assert.match(actionable, /eh-coordinator-decision/);
+  assert.doesNotMatch(actionable, /<details|View full eligibility evidence|Eligibility review/);
+  assert.doesNotMatch(html({}, 'advisor'), /Eligibility review|View full eligibility evidence/);
+  assert.doesNotMatch(html({ coordinatorDecision: 'approved' }), /Eligibility review|View full eligibility evidence/);
   for (const changes of [{ coordinatorDecision: 'approved' }, { coordinatorDecision: 'rejected' }, { requestStatus: 'cancelled' }, { requestStatus: 'withdrawn' }, { settlementStatus: 'paid' }, { settlementStatus: 'refunded' }]) assert.doesNotMatch(html(changes), /<form|Approve request|Reject request/);
   for (const role of ['advisor', 'student']) assert.doesNotMatch(html({}, role), /<form|Approve request|Reject request/);
   const finalized = html({ coordinatorDecision: 'approved', requestStatus: 'cancelled', settlementStatus: 'refunded', responseNote: 'Recorded Coordinator decision.' });
@@ -169,4 +183,41 @@ test('request creation uses the shared back button and labelled term field witho
   assert.equal(context.props.studentId, 'student-1');
   find(app.renderPage(), node => node.type === 'select').props.onChange({ target: { value: '' } });
   assert.equal(app.runtime.search.has('termId'), false);
+});
+
+
+test('guided request details validate before review; review reuses amounts and submits only after confirmation', async t => {
+  const app = await setup(t, 'create');
+  const context = { studentId: 'student-1', studentName: 'Test Student', studentNumber: '83-00001', termId: 'term-1', termLabel: 'Winter 2026', eligibility: { eligible: true, checks: { probation: false } }, courses: [
+    { courseId: 'a', courseCode: 'NEW101', name: 'New course', creditHours: 2, courseCategory: 'new', pricePerHourPiasters: 80000 },
+    { courseId: 'b', courseCode: 'REP101', name: 'Repeated course', creditHours: 1, courseCategory: 'repeated', pricePerHourPiasters: 100000 },
+  ] };
+  let step = 2;
+  let cancelled = false;
+  const props = () => ({ context, guided: true, step, onStep: value => { step = value; }, onCancel: () => { cancelled = true; } });
+  app.runtime.values.courses = {};
+  await app.render(props()).props.onSubmit(event());
+  assert.equal(step, 2);
+  assert.equal(app.runtime.calls.length, 0);
+  app.runtime.values.courses = { a: { selected: true, hours: 1.5 }, b: { selected: false } };
+  await app.render(props()).props.onSubmit(event());
+  assert.equal(step, 3);
+  assert.equal(app.runtime.calls.length, 0);
+  const review = app.html(app.render(props()));
+  for (const text of ['Test Student', '83-00001', 'Winter 2026', '1.5', '1,200.00', 'Submit Request']) assert.ok(review.includes(text));
+  function find(node, label) { if (!node || typeof node !== 'object') return; if (node.props?.children === label) return node; for (const child of [node.props?.children].flat(Infinity)) { const result = find(child, label); if (result) return result; } }
+  find(app.render(props()), 'Back').props.onClick();
+  assert.equal(step, 2);
+  assert.equal(app.runtime.values.courses.a.hours, 1.5);
+  find(app.render(props()), 'Cancel').props.onClick();
+  assert.equal(cancelled, true);
+  assert.equal(app.runtime.calls.length, 0);
+  await app.render(props()).props.onSubmit(event());
+  const pending = app.render(props()).props.onSubmit(event());
+  await app.render(props()).props.onSubmit(event());
+  assert.equal(app.runtime.calls.length, 1);
+  assert.deepEqual(app.runtime.calls[0].args[0], { studentId: 'student-1', termId: 'term-1', requestedCourses: [{ courseId: 'a', requestedHours: 1.5 }] });
+  app.runtime.calls[0].resolve({ data: { id: 'mock-request' } });
+  await pending;
+  assert.deepEqual(app.runtime.navigations, [['/advisor/extra-hours/mock-request', { replace: true }]]);
 });

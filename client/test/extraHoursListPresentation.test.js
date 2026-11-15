@@ -67,7 +67,7 @@ test('list actions share stable styling and role navigation; historical statuses
     const header = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
     assert.ok(header);
     if (role === 'advisor') {
-      assert.match(header, /href="\/advisor\/students"[^>]*>.*New request<\/a>/);
+      assert.match(header, /<button[^>]*[\s\S]*New request<\/button>/);
     } else {
       assert.doesNotMatch(header, /New request/);
     }

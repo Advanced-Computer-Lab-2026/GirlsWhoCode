@@ -134,6 +134,7 @@ export async function completeSwapRequest(requestId) {
     {},
   );
 
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 export async function submitSwapRequest(
@@ -148,6 +149,7 @@ export async function submitSwapRequest(
     },
   );
 
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 export async function getMySwapRequests(
@@ -167,6 +169,7 @@ export async function getMySwapRequests(
 
 export async function withdrawSwapRequest(requestId) {
   const response = await api.post(`/swap-requests/${encodeURIComponent(requestId)}/withdraw`);
+  notifyStudentWorkflowUpdated();
   return response.data.data;
 }
 

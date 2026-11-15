@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../../components/advising/AdvisorPageHeader.jsx';
-import { RequestEmpty, NewRequestLink } from './ExtraHoursUI.jsx';
+import { ExtraHoursGuidedCreate } from './ExtraHoursGuidedCreate.jsx';
+import { RequestEmpty } from './ExtraHoursUI.jsx';
 import { listExtraHours, getExtraHoursOptions } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
@@ -87,7 +88,7 @@ export function ExtraHoursList({ role }) {
         eyebrow={`${role.toUpperCase()} PORTAL`}
         title={title}
         description={description}
-        action={role === 'advisor' ? <NewRequestLink /> : null}
+        action={role === 'advisor' ? <ExtraHoursGuidedCreate /> : null}
       />
       {role === 'coordinator' && (
         <ExtraHoursListControls
@@ -115,7 +116,7 @@ export function ExtraHoursList({ role }) {
               <p className="text-sm text-muted-foreground">
                 {active ? 'Try a different student ID or clear the filters to see all requests.'
                   : role === 'student' ? 'Only requests approved by the Coordinator for your student account appear here, including cancelled or refunded history. Pending and rejected requests are not shown.'
-                    : role === 'advisor' ? 'Open an assigned student and choose Request extra hours to get started.'
+                    : role === 'advisor' ? 'Choose New request to select an assigned advising student and get started.'
                       : 'Advisor submissions will appear here for review.'}
               </p>
               {active && <Button variant="outline" onClick={() => setSearch({})}>Clear Filters</Button>}

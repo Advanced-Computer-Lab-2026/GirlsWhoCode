@@ -4,6 +4,7 @@ import { CourseOffering } from '../models/CourseOffering.js';
 import { Schedule } from '../models/Schedule.js';
 import { SlotChangeRequest } from '../models/SlotChangeRequest.js';
 import { isAdvisingDeadlineOpen } from './studentFeaturePolicy.js';
+import { syncSlotChangeWorkflow } from './syncSlotChangeWorkflow.js';
 
 function fail(status, code, message) {
   throw Object.assign(new Error(message), { status, code });
@@ -48,6 +49,7 @@ export async function submitSlotChangeRequest(studentId, input) {
       preferenceNote: preferenceNote || null,
     }], { session });
 
+    await syncSlotChangeWorkflow(studentId, session);
     await notifyAssignedAdvisor({ studentId, requestId: request._id, action: 'SUBMITTED', session });
     return { id: String(request._id), status: request.status };
   });
@@ -107,6 +109,7 @@ export async function withdrawSlotChangeRequest(studentId, requestId) {
       }
       fail(409, 'REQUEST_NOT_PENDING', 'Only pending slot-change requests can be withdrawn.');
     }
+    await syncSlotChangeWorkflow(studentId, session);
     await notifyAssignedAdvisor({ studentId, requestId, action: 'WITHDRAWN', session });
     return { id: requestId, status: 'WITHDRAWN' };
   });

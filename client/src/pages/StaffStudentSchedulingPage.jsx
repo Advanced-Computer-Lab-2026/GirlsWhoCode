@@ -1,7 +1,8 @@
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
 import {
     ArrowLeft,
     BookOpen,
@@ -20,6 +21,7 @@ import SchedulingWorkspaceNavigation, {
 
 import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
 import api from '../lib/api.js';
+import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';

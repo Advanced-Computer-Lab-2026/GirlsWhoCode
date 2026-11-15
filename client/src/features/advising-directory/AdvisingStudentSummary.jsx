@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
@@ -10,6 +9,7 @@ import {
 } from '../student-management/StudentDetails.jsx';
 
 import { displayStatus } from './presentation.js';
+import { StudentBreadcrumbs } from './StudentBreadcrumbs.jsx';
 
 import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
 

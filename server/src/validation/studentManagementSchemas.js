@@ -78,6 +78,8 @@ export const studentDirectoryQuery = z
             .enum(accountStatuses)
             .optional(),
 
+        sort: z.enum(['student-number', 'name-asc', 'name-desc']).optional(),
+
         page: integer(1000000, 1),
 
         pageSize: integer(100, 20),

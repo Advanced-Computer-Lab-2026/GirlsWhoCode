@@ -29,9 +29,9 @@ function DecisionForm({ request, onSaved }) {
     catch (failure) { if (!operation.signal.aborted) setError(errorMessage(failure)); }
     finally { if (controller.current === operation) controller.current = null; }
   };
-  return <form onSubmit={event => { const decision = event.nativeEvent.submitter?.value; if (!['approved', 'rejected'].includes(decision)) { event.preventDefault(); setError('Choose Approve request or Reject request.'); return; } return handleSubmit(values => submit({ ...values, decision }))(event); }} className="eh-decision" aria-busy={isSubmitting}>
+  return <form onSubmit={event => { const decision = event.nativeEvent.submitter?.value; if (!['approved', 'rejected'].includes(decision)) { event.preventDefault(); setError('Choose Approve request or Reject request.'); return; } return handleSubmit(values => submit({ ...values, decision }))(event); }} className="eh-decision eh-coordinator-decision" aria-label="Coordinator decision" aria-busy={isSubmitting}>
     <div className="eh-decision-heading"><h2 className="eh-section-title">Coordinator decision</h2>
-      <p>Review the request and leave a note for the Advisor and student. Approval rechecks eligibility and cost; hours remain inactive until settlement.</p></div>
+      <p>Review the eligibility checks and itemized costs above before approving or rejecting this request. Approval rechecks eligibility and cost; hours remain inactive until settlement.</p></div>
     <div className="eh-response-field"><label htmlFor="coordinator-response-note">Response note <span className="eh-required">(required)</span></label>
       <textarea id="coordinator-response-note" placeholder="Explain your decision to the Advisor and student..." aria-describedby={`response-help${errors.responseNote ? ' response-error' : ''}`} className={fieldClass} rows={4} maxLength={2000} required {...register('responseNote')} aria-invalid={Boolean(errors.responseNote)} disabled={isSubmitting} />
       <div id="response-help" className="eh-field-help"><span>Visible to the Advisor and student.</span><span>Maximum 2,000 characters</span></div>
@@ -48,8 +48,9 @@ export function ExtraHoursDetails({ role }) {
   const resource = useExtraHoursResource(loader);
   const [saved, setSaved] = useState(null);
   const request = resource.data?.data;
+  const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
-  return <section className="extra-hours space-y-4">
+  return <section className="extra-hours eh-request-details space-y-4">
     <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={`/${role}/extra-hours`} action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>{resource.loading ? 'Loading…' : 'Refresh request'}</Button>} />
     {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
     {resource.loading ? <p role="status">Loading request…</p> : resource.error ? <p role="alert" className="text-destructive">{resource.error}</p> : <>
@@ -62,11 +63,11 @@ export function ExtraHoursDetails({ role }) {
       </dl>
       <h2 className="eh-section-title">Course charges</h2><ExtraHoursItems courses={request.requestedCourses} total={request.totalAmountPiasters} />
       {role !== 'student' && <EligibilitySnapshot eligibility={request.eligibility} pending={request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted'} />}
+      {canDecide && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
       {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={request} />}
       <PaymentStatus request={request} />
       <ExtraHoursHistory request={request} />
       {role === 'advisor' && <ExtraHoursWithdrawal key={request.updatedAt} request={request} onSaved={resource.retry} />}
-      {role === 'coordinator' && request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted' && request.settlementStatus === 'not_started' && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
     </>}
   </section>;
 }

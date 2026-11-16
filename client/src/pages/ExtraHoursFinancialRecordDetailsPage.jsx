@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import "../features/financial-records/admin-financial-records.css";
+import { Badge } from "../components/ui/badge.jsx";
 import { Button } from "../components/ui/button.jsx";
 import DetailActionLinks from "../components/shared/DetailActionLinks.jsx";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -41,10 +43,10 @@ export default function ExtraHoursFinancialRecordDetailsPage() {
   const portal = pathname.startsWith("/admin/") ? "admin" : "coordinator";
   const backTo = { pathname: `/${portal}/extra-hours-financial-records`, search };
 
-  return <FinancialRecordDetails key={recordId} recordId={recordId} backTo={backTo} />;
+  return <FinancialRecordDetails key={recordId} recordId={recordId} backTo={backTo} isAdministrator={portal === "admin"} />;
 }
 
-function FinancialRecordDetails({ recordId, backTo }) {
+function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -116,7 +118,9 @@ function FinancialRecordDetails({ recordId, backTo }) {
   ] : [];
   const paymentRows = record ? [
     ["Request status", formatLabel(record.requestStatus)],
-    ["Financial status", formatLabel(record.status)],
+    ["Financial status", isAdministrator
+      ? <Badge variant="outline" data-financial-status={record.status}>{formatLabel(record.status)}</Badge>
+      : formatLabel(record.status)],
     ["Settlement", formatLabel(record.settlementOption)],
     ["Record type", formatLabel(record.recordType)],
     ["Date and time (Cairo)", formatDate(record.occurredAt)],
@@ -141,13 +145,13 @@ function FinancialRecordDetails({ recordId, backTo }) {
   }));
 
   return (
-    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-detail">
+    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-detail${isAdministrator ? " admin-financial-record-detail" : ""}`}>
       <nav className="student-breadcrumbs" aria-label="Breadcrumb">
         <Link to={backTo}>Extra-Hours Financial Records</Link>
         <span aria-hidden="true">/</span>
         <span aria-current="page">Record Details</span>
       </nav>
-      <AdvisorPageHeader eyebrow="" title="Financial Record Details" description="Extra-hours settlement" />
+      <AdvisorPageHeader eyebrow={isAdministrator ? "ADMINISTRATOR PORTAL" : ""} title="Financial Record Details" description="Extra-hours settlement" />
 
       {feedback && <p className="eh-financial-detail-panel" role="status">{feedback}</p>}
       {loading && (

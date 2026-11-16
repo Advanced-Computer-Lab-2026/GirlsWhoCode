@@ -64,6 +64,8 @@ function AdvisingStudentDetails({
         creditHourAllowance,
     } = student;
 
+    const [accountStatus, setAccountStatus] = useState(student.accountStatus);
+
     const [creditHours, setCreditHours] = useState({
         status: 'idle',
         remainingHours: null,
@@ -211,10 +213,17 @@ function AdvisingStudentDetails({
         <StudentDetails
             student={{
                 ...student,
+                accountStatus,
                 studentType: 'ADVISING',
             }}
             actions={actions}
             advisingFields={advisingFields}
+            canManageAccount={role === 'admin'}
+            onAccountStatusUpdated={(updatedUser) => {
+                if (updatedUser?.accountStatus) {
+                    setAccountStatus(updatedUser.accountStatus);
+                }
+            }}
         />
     );
 }

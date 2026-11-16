@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 import {
@@ -216,7 +215,7 @@ function AdvisingStudentDetails({
                 accountStatus,
                 studentType: 'ADVISING',
             }}
-            actions={actions}
+            actions={actions.map((action) => ({ ...action, primary: true }))}
             advisingFields={advisingFields}
             canManageAccount={role === 'admin'}
             onAccountStatusUpdated={(updatedUser) => {
@@ -289,19 +288,12 @@ export function AdvisingStudentSummary({
             className="space-y-6"
             aria-label="Advising-student details"
         >
-            <div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onBack}
-                    disabled={!onBack}
-                    className="h-8 gap-1.5 text-xs font-medium"
-                >
-                    <ArrowLeft className="size-3.5" />
-                    Back to student directory
-                </Button>
-            </div>
+            {onBack && (
+                <StudentBreadcrumbs
+                    onDirectoryClick={onBack}
+                    studentName={student?.fullName}
+                />
+            )}
 
             {loading ? (
                 <StudentDetailsSkeleton />

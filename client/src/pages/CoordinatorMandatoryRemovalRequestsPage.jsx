@@ -313,7 +313,6 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
    * APPROVE / REJECT
    */
   function openDecision(request, decision) {
-    setViewingRequest(null);
     setSelectedRequest(request);
     setSelectedDecision(decision);
     setDecisionError("");

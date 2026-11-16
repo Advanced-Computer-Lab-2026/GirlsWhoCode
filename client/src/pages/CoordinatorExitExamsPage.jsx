@@ -56,66 +56,6 @@ function Status({ value }) {
   );
 }
 
-const requestColumns = [
-  {
-    key: "studentNumber",
-    label: "Student ID",
-    render: (item) => (
-      <strong className="guc-reference-student-number">
-        {item.student?.studentNumber ?? "—"}
-      </strong>
-    ),
-  },
-  {
-    key: "studentName",
-    label: "Student",
-    render: (item) => (
-      <span className="guc-directory-student-identity">
-        <span className="guc-directory-student-link">
-          {item.student?.fullName ?? "—"}
-        </span>
-        {item.student?.studentEmail && (
-          <small>{item.student.studentEmail}</small>
-        )}
-      </span>
-    ),
-  },
-  {
-    key: "courseCode",
-    label: "Course",
-    render: (item) => (
-      <span className="guc-directory-student-identity">
-        <strong>{item.course?.courseCode ?? "—"}</strong>
-        <small>
-          {item.course?.name ?? ""} ({item.course?.creditHours ?? 0} Cr.)
-        </small>
-      </span>
-    ),
-  },
-  {
-    key: "requestedBy",
-    label: "Requested By",
-    render: (item) => (
-      <span className="guc-directory-student-identity">
-        <span>{item.requestedByAdvisor?.fullName ?? "—"}</span>
-        {item.requestedByAdvisor?.gucEmail && (
-          <small>{item.requestedByAdvisor.gucEmail}</small>
-        )}
-      </span>
-    ),
-  },
-  {
-    key: "submittedAt",
-    label: "Submitted (Cairo)",
-    render: (item) => dateInCairo(item.submittedAt),
-  },
-  {
-    key: "status",
-    label: "Status",
-    render: (item) => <Status value={item.status} />,
-  },
-];
-
 export function CoordinatorExitExamsPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -136,6 +76,82 @@ export function CoordinatorExitExamsPage() {
   // Decision dialog state
   const [activeDecision, setActiveDecision] = useState(null);
   const [decisionError, setDecisionError] = useState("");
+
+  const handleOpenDecision = (request, decision) => {
+    setActiveDecision({ request, decision });
+    setDecisionError("");
+    setFeedback("");
+  };
+
+  const requestColumns = [
+    {
+      key: "studentNumber",
+      label: "Student ID",
+      render: (item) => (
+        <strong className="guc-reference-student-number">
+          {item.student?.studentNumber ?? "—"}
+        </strong>
+      ),
+    },
+    {
+      key: "studentName",
+      label: "Student",
+      render: (item) => (
+        <span className="guc-directory-student-identity">
+          <button
+            type="button"
+            className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
+            onClick={(event) => {
+              event.stopPropagation();
+              handleOpenDecision(
+                item,
+                item.status === "PENDING" ? "APPROVED" : item.status
+              );
+            }}
+          >
+            {item.student?.fullName ?? "—"}
+          </button>
+          {item.student?.studentEmail && (
+            <small>{item.student.studentEmail}</small>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "courseCode",
+      label: "Course",
+      render: (item) => (
+        <span className="guc-directory-student-identity">
+          <strong>{item.course?.courseCode ?? "—"}</strong>
+          <small>
+            {item.course?.name ?? ""} ({item.course?.creditHours ?? 0} Cr.)
+          </small>
+        </span>
+      ),
+    },
+    {
+      key: "requestedBy",
+      label: "Requested By",
+      render: (item) => (
+        <span className="guc-directory-student-identity">
+          <span>{item.requestedByAdvisor?.fullName ?? "—"}</span>
+          {item.requestedByAdvisor?.gucEmail && (
+            <small>{item.requestedByAdvisor.gucEmail}</small>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "submittedAt",
+      label: "Submitted (Cairo)",
+      render: (item) => dateInCairo(item.submittedAt),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (item) => <Status value={item.status} />,
+    },
+  ];
 
   const fetchRequests = () => {
     setLoading(true);
@@ -236,12 +252,6 @@ export function CoordinatorExitExamsPage() {
     const start = (page - 1) * PAGE_SIZE;
     return filteredRequests.slice(start, start + PAGE_SIZE);
   }, [filteredRequests, page]);
-
-  const handleOpenDecision = (request, decision) => {
-    setActiveDecision({ request, decision });
-    setDecisionError("");
-    setFeedback("");
-  };
 
   return (
     <section
@@ -371,24 +381,6 @@ export function CoordinatorExitExamsPage() {
                 item.status === "PENDING" ? "APPROVED" : item.status
               )
             }
-            renderActions={(item) => (
-              <Button
-                type="button"
-                size="sm"
-                variant={item.status === "PENDING" ? "default" : "outline"}
-                className="gap-1.5"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  handleOpenDecision(
-                    item,
-                    item.status === "PENDING" ? "APPROVED" : item.status
-                  );
-                }}
-              >
-                <Eye className="size-3.5" />
-                {item.status === "PENDING" ? "Review & Decide" : "View Details"}
-              </Button>
-            )}
           />
         )}
 

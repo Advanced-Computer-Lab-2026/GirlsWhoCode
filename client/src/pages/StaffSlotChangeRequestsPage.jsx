@@ -76,81 +76,95 @@ function RequestStatus({ value }) {
   );
 }
 
-const REQUEST_COLUMNS = [
-  {
-    key: "studentNumber",
-    label: "Student ID",
-    render: (request) => (
-      <strong className="guc-reference-student-number">
-        {request.studentNumber ?? "—"}
-      </strong>
-    ),
-  },
-  {
-    key: "studentName",
-    label: "Student",
-    render: (request) => (
-      <span className="guc-directory-student-identity">
-        <span className="guc-directory-student-link">
-          {request.studentName ?? "Name unavailable"}
-        </span>
-      </span>
-    ),
-  },
-  {
-    key: "advisorName",
-    label: "Advisor",
-    render: (request) => (
-      <span>
-        {request.advisorName ?? "Unassigned"}
-      </span>
-    ),
-  },
-  {
-    key: "courseCode",
-    label: "Course",
-    render: (request) => (
-      <span className="guc-directory-student-identity">
-        <strong>
-          {request.courseCode ?? "Code unavailable"}
-        </strong>
-        <small>
-          {request.courseName ?? "Name unavailable"}
-        </small>
-      </span>
-    ),
-  },
-  {
-    key: "componentType",
-    label: "Component",
-    render: (request) => (
-      <span>
-        {COMPONENT_LABELS[request.componentType] ??
-          request.componentType ??
-          "—"}
-      </span>
-    ),
-  },
-  {
-    key: "submittedAt",
-    label: "Submitted (Cairo)",
-    render: (request) =>
-      formatDate(request.submittedAt),
-  },
-  {
-    key: "status",
-    label: "Status",
-    render: (request) => (
-      <RequestStatus value={request.status} />
-    ),
-  },
-];
-
 export default function StaffSlotChangeRequestsPage({
   role,
 }) {
   const isCoordinator =
     String(role).toLowerCase() === "coordinator";
+
+  const [selectedRequestId, setSelectedRequestId] =
+    useState(null);
+
+  function openDetails(request) {
+    setSelectedRequestId(request.id);
+  }
+
+  const requestColumns = [
+    {
+      key: "studentNumber",
+      label: "Student ID",
+      render: (request) => (
+        <strong className="guc-reference-student-number">
+          {request.studentNumber ?? "—"}
+        </strong>
+      ),
+    },
+    {
+      key: "studentName",
+      label: "Student",
+      render: (request) => (
+        <span className="guc-directory-student-identity">
+          <button
+            type="button"
+            className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
+            onClick={(event) => {
+              event.stopPropagation();
+              openDetails(request);
+            }}
+          >
+            {request.studentName ?? "Name unavailable"}
+          </button>
+        </span>
+      ),
+    },
+    {
+      key: "advisorName",
+      label: "Advisor",
+      render: (request) => (
+        <span>
+          {request.advisorName ?? "Unassigned"}
+        </span>
+      ),
+    },
+    {
+      key: "courseCode",
+      label: "Course",
+      render: (request) => (
+        <span className="guc-directory-student-identity">
+          <strong>
+            {request.courseCode ?? "Code unavailable"}
+          </strong>
+          <small>
+            {request.courseName ?? "Name unavailable"}
+          </small>
+        </span>
+      ),
+    },
+    {
+      key: "componentType",
+      label: "Component",
+      render: (request) => (
+        <span>
+          {COMPONENT_LABELS[request.componentType] ??
+            request.componentType ??
+            "—"}
+        </span>
+      ),
+    },
+    {
+      key: "submittedAt",
+      label: "Submitted (Cairo)",
+      render: (request) =>
+        formatDate(request.submittedAt),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (request) => (
+        <RequestStatus value={request.status} />
+      ),
+    },
+  ];
 
   const filterFields = isCoordinator
     ? [
@@ -162,9 +176,6 @@ export default function StaffSlotChangeRequestsPage({
 
   const [searchInput, setSearchInput] =
     useState("");
-
-  const [selectedRequestId, setSelectedRequestId] =
-    useState(null);
 
   const {
     status,
@@ -223,10 +234,6 @@ export default function StaffSlotChangeRequestsPage({
       default:
         break;
     }
-  }
-
-  function openDetails(request) {
-    setSelectedRequestId(request.id);
   }
 
   function handleClearSearchAndFilters() {
@@ -349,7 +356,7 @@ export default function StaffSlotChangeRequestsPage({
           <DirectoryResultsSkeleton rows={6} />
         ) : (
           <TableWithoutCheckboxes
-            columns={REQUEST_COLUMNS}
+            columns={requestColumns}
             rows={data}
             getRowId={(request) => request.id}
             emptyMessage={
@@ -366,21 +373,6 @@ export default function StaffSlotChangeRequestsPage({
               )
             }
             onRowClick={openDetails}
-            renderActions={(request) => (
-              <Button
-                type="button"
-                size="sm"
-                variant={request.status === "PENDING" ? "default" : "outline"}
-                className="gap-1.5"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  openDetails(request);
-                }}
-              >
-                <Eye className="size-3.5" />
-                {request.status === "PENDING" ? "Review & Decide" : "View Details"}
-              </Button>
-            )}
           />
         )}
 

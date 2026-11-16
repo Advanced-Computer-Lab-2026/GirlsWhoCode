@@ -70,81 +70,6 @@ function PlanStatus({ value }) {
   );
 }
 
-const planColumns = [
-  {
-    key: "studentNumber",
-    label: "Student ID",
-    render: (plan) => (
-      <strong className="guc-reference-student-number">
-        {plan.student?.studentNumber ?? "—"}
-      </strong>
-    ),
-  },
-  {
-    key: "studentName",
-    label: "Student",
-    render: (plan) => (
-      <span className="guc-directory-student-identity">
-        <span className="guc-directory-student-link">
-          {plan.student?.fullName ?? "—"}
-        </span>
-        {plan.student?.studentEmail && (
-          <small>{plan.student.studentEmail}</small>
-        )}
-      </span>
-    ),
-  },
-  {
-    key: "majorGpa",
-    label: "Major & GPA",
-    render: (plan) => (
-      <span className="guc-directory-student-identity">
-        <span>
-          {plan.student?.major || "—"} · Sem{" "}
-          {plan.student?.currentSemester || "—"}
-        </span>
-        <small>
-          GPA:{" "}
-          {typeof plan.student?.gpa === "number"
-            ? plan.student.gpa.toFixed(2)
-            : "—"}{" "}
-          · {plan.student?.academicStanding || "Good"}
-        </small>
-      </span>
-    ),
-  },
-  {
-    key: "planScope",
-    label: "Plan Scope",
-    render: (plan) => (
-      <span className="guc-directory-student-identity">
-        <strong>{plan.courseCount} courses</strong>
-        <small>{plan.totalCreditHours} Credit Hours</small>
-      </span>
-    ),
-  },
-  {
-    key: "advisor",
-    label: "Submitted By",
-    render: (plan) => (
-      <span className="guc-directory-student-identity">
-        <span>{plan.advisor?.fullName || "Advisor"}</span>
-        {plan.advisor?.gucEmail && <small>{plan.advisor.gucEmail}</small>}
-      </span>
-    ),
-  },
-  {
-    key: "submittedAt",
-    label: "Submitted (Cairo)",
-    render: (plan) => dateInCairo(plan.submittedAt),
-  },
-  {
-    key: "status",
-    label: "Status",
-    render: (plan) => <PlanStatus value={plan.status} />,
-  },
-];
-
 export function CoordinatorGraduationPlansPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -170,6 +95,95 @@ export function CoordinatorGraduationPlansPage() {
   const [decisionAction, setDecisionAction] = useState(null);
   const [responseNote, setResponseNote] = useState("");
   const [decisionError, setDecisionError] = useState(null);
+
+  const handleOpenReview = (plan) => {
+    setSelectedPlan(plan);
+    setDecisionAction(null);
+    setResponseNote("");
+    setDecisionError(null);
+  };
+
+  const planColumns = [
+    {
+      key: "studentNumber",
+      label: "Student ID",
+      render: (plan) => (
+        <strong className="guc-reference-student-number">
+          {plan.student?.studentNumber ?? "—"}
+        </strong>
+      ),
+    },
+    {
+      key: "studentName",
+      label: "Student",
+      render: (plan) => (
+        <span className="guc-directory-student-identity">
+          <button
+            type="button"
+            className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
+            onClick={(event) => {
+              event.stopPropagation();
+              handleOpenReview(plan);
+            }}
+          >
+            {plan.student?.fullName ?? "—"}
+          </button>
+          {plan.student?.studentEmail && (
+            <small>{plan.student.studentEmail}</small>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "majorGpa",
+      label: "Major & GPA",
+      render: (plan) => (
+        <span className="guc-directory-student-identity">
+          <span>
+            {plan.student?.major || "—"} · Sem{" "}
+            {plan.student?.currentSemester || "—"}
+          </span>
+          <small>
+            GPA:{" "}
+            {typeof plan.student?.gpa === "number"
+              ? plan.student.gpa.toFixed(2)
+              : "—"}{" "}
+            · {plan.student?.academicStanding || "Good"}
+          </small>
+        </span>
+      ),
+    },
+    {
+      key: "planScope",
+      label: "Plan Scope",
+      render: (plan) => (
+        <span className="guc-directory-student-identity">
+          <strong>{plan.courseCount} courses</strong>
+          <small>{plan.totalCreditHours} Credit Hours</small>
+        </span>
+      ),
+    },
+    {
+      key: "advisor",
+      label: "Submitted By",
+      render: (plan) => (
+        <span className="guc-directory-student-identity">
+          <span>{plan.advisor?.fullName || "Advisor"}</span>
+          {plan.advisor?.gucEmail && <small>{plan.advisor.gucEmail}</small>}
+        </span>
+      ),
+    },
+    {
+      key: "submittedAt",
+      label: "Submitted (Cairo)",
+      render: (plan) => dateInCairo(plan.submittedAt),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (plan) => <PlanStatus value={plan.status} />,
+    },
+  ];
 
   const fetchPlans = () => {
     setLoading(true);
@@ -306,13 +320,6 @@ export function CoordinatorGraduationPlansPage() {
     const start = (page - 1) * PAGE_SIZE;
     return filteredPlans.slice(start, start + PAGE_SIZE);
   }, [filteredPlans, page]);
-
-  const handleOpenReview = (plan) => {
-    setSelectedPlan(plan);
-    setDecisionAction(null);
-    setResponseNote("");
-    setDecisionError(null);
-  };
 
   const handleSelectDecision = (action) => {
     setDecisionAction(action);
@@ -512,7 +519,7 @@ export function CoordinatorGraduationPlansPage() {
             }
             onRowClick={(plan) => handleOpenReview(plan)}
             renderActions={(plan) => (
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex items-center justify-end">
                 <Button
                   type="button"
                   variant="outline"
@@ -539,21 +546,6 @@ export function CoordinatorGraduationPlansPage() {
                   className="h-8 text-xs gap-1"
                 >
                   Inspect Plan
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={plan.status === "SUBMITTED" ? "default" : "outline"}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    handleOpenReview(plan);
-                  }}
-                  className="h-8 text-xs gap-1.5"
-                >
-                  <Eye className="size-3.5" />
-                  {isCoordinator && plan.status === "SUBMITTED"
-                    ? "Review & Decide"
-                    : "View Details"}
                 </Button>
               </div>
             )}

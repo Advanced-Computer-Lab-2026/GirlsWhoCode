@@ -185,7 +185,43 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
       }
     });
 
-    it('all four pages provide "Review & Decide" for pending and "View Details" for decided items', () => {
+    it('actions column is removed from Slot Changes, Exit Exams, and Mandatory Removals', () => {
+      assert.doesNotMatch(
+        slotChangeSource,
+        /<TableWithoutCheckboxes[^>]*renderActions=/,
+        'Slot Changes must NOT have an Actions column'
+      );
+      assert.doesNotMatch(
+        exitExamsSource,
+        /<TableWithoutCheckboxes[^>]*renderActions=/,
+        'Exit Exams must NOT have an Actions column'
+      );
+      assert.doesNotMatch(
+        mandatoryRemovalSource,
+        /<TableWithoutCheckboxes[^>]*renderActions=/,
+        'Mandatory Removals must NOT have an Actions column'
+      );
+    });
+
+    it('Graduation Plans retains only the [Inspect Plan] button in the table and removes [View Details]', () => {
+      assert.match(
+        graduationPlansSource,
+        /Inspect Plan/,
+        'Graduation Plans must provide [Inspect Plan] action button'
+      );
+      assert.doesNotMatch(
+        graduationPlansSource,
+        /renderActions=[\s\S]*View Details/,
+        'Graduation Plans table must NOT have [View Details] button'
+      );
+      assert.doesNotMatch(
+        graduationPlansSource,
+        /renderActions=[\s\S]*Review & Decide/,
+        'Graduation Plans table must NOT have [Review & Decide] button'
+      );
+    });
+
+    it('all four pages have clickable rows (onRowClick) and clickable student name links opening details popup', () => {
       const pages = [
         { name: 'Mandatory Removals', src: mandatoryRemovalSource },
         { name: 'Slot Changes', src: slotChangeSource },
@@ -196,13 +232,13 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
       for (const page of pages) {
         assert.match(
           page.src,
-          /Review & Decide/,
-          `${page.name} must provide "Review & Decide" button for pending items`
+          /onRowClick=\{/,
+          `${page.name} must have onRowClick handler on the table`
         );
         assert.match(
           page.src,
-          /View Details/,
-          `${page.name} must provide "View Details" button for decided items`
+          /<button[^>]*className="guc-directory-student-link/,
+          `${page.name} student name must be an interactive button link`
         );
       }
     });

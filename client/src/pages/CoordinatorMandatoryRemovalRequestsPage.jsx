@@ -65,73 +65,6 @@ function Status({ value }) {
   );
 }
 
-/*
- * TABLE COLUMNS
- *
- * Student and Advisor emails are deliberately not
- * displayed in the table.
- *
- * They remain available in the request-details dialog
- * and in the existing backend search.
- */
-const requestColumns = [
-  {
-    key: "studentNumber",
-    label: "Student ID",
-    render: (item) => (
-      <strong className="guc-reference-student-number">
-        {item.studentNumber ?? "—"}
-      </strong>
-    ),
-  },
-  
-{
-  key: "studentName",
-  label: "Student",
-  render: (item) => (
-    <span className="guc-directory-student-identity">
-      <span className="guc-directory-student-link">
-        {item.studentName ?? "—"}
-      </span>
-
-      {item.studentEmail && (
-        <small>{item.studentEmail}</small>
-      )}
-    </span>
-  ),
-},
-
-  {
-    key: "courseCode",
-    label: "Course",
-    render: (item) => (
-      <span className="guc-directory-student-identity">
-        <strong>{item.courseCode ?? "—"}</strong>
-        <small>{item.courseName ?? ""}</small>
-      </span>
-    ),
-  },
-  {
-    key: "requestedBy",
-    label: "Requested By",
-    render: (item) => (
-      <span>{item.requestedBy ?? "—"}</span>
-    ),
-  },
-  {
-    key: "submittedAt",
-    label: "Submitted (Cairo)",
-    render: (item) => dateInCairo(item.submittedAt),
-  },
-  {
-    key: "status",
-    label: "Status",
-    render: (item) => <Status value={item.status} />,
-  },
-];
-
-
-
 export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
@@ -160,11 +93,74 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const [viewingRequest, setViewingRequest] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [selectedDecision, setSelectedDecision] = useState(null);
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [decisionError, setDecisionError] = useState("");
+
+  /*
+   * TABLE COLUMNS
+   */
+  const requestColumns = [
+    {
+      key: "studentNumber",
+      label: "Student ID",
+      render: (item) => (
+        <strong className="guc-reference-student-number">
+          {item.studentNumber ?? "—"}
+        </strong>
+      ),
+    },
+    {
+      key: "studentName",
+      label: "Student",
+      render: (item) => (
+        <span className="guc-directory-student-identity">
+          <button
+            type="button"
+            className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
+            onClick={(event) => {
+              event.stopPropagation();
+              openDecision(item, item.status === "PENDING" ? "APPROVED" : item.status);
+            }}
+          >
+            {item.studentName ?? "—"}
+          </button>
+
+          {item.studentEmail && (
+            <small>{item.studentEmail}</small>
+          )}
+        </span>
+      ),
+    },
+    {
+      key: "courseCode",
+      label: "Course",
+      render: (item) => (
+        <span className="guc-directory-student-identity">
+          <strong>{item.courseCode ?? "—"}</strong>
+          <small>{item.courseName ?? ""}</small>
+        </span>
+      ),
+    },
+    {
+      key: "requestedBy",
+      label: "Requested By",
+      render: (item) => (
+        <span>{item.requestedBy ?? "—"}</span>
+      ),
+    },
+    {
+      key: "submittedAt",
+      label: "Submitted (Cairo)",
+      render: (item) => dateInCairo(item.submittedAt),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (item) => <Status value={item.status} />,
+    },
+  ];
 
   /*
    * SEARCH AND FILTER ACTIONS
@@ -464,22 +460,12 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
                 "No mandatory-course removal requests found."
               )
             }
-            onRowClick={(item) => setViewingRequest(item)}
-            renderActions={(item) => (
-              <Button
-                type="button"
-                size="sm"
-                variant={item.status === "PENDING" ? "default" : "outline"}
-                className="gap-1.5"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  openDecision(item, "APPROVED");
-                }}
-              >
-                <Eye className="size-3.5" />
-                {item.status === "PENDING" ? "Review & Decide" : "View Details"}
-              </Button>
-            )}
+            onRowClick={(item) =>
+              openDecision(
+                item,
+                item.status === "PENDING" ? "APPROVED" : item.status
+              )
+            }
           />
         )}
 

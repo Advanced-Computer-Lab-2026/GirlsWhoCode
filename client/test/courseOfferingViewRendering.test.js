@@ -24,7 +24,8 @@ async function setup(t,{search='',created=false}={}) {
     useRef(initial){const i=cursor++;return refs[i]??={current:initial};},
     useEffect(fn,deps){const i=cursor++;if(!slots[i]||deps.some((value,j)=>value!==slots[i].deps[j])){
       slots[i]?.cleanup?.();slots[i]={deps};pending.push(()=>{slots[i].cleanup=fn();});}},
-    list(criteria){runtime.calls.push(['list',criteria]);return Promise.resolve({data:[offering],meta:{page:1,pageSize:20,total:1,totalPages:1}});},
+    response:{data:[offering],meta:{page:1,pageSize:20,total:1,totalPages:1}},
+    list(criteria){runtime.calls.push(['list',criteria]);return Promise.resolve(runtime.response);},
     detail(id,term){runtime.calls.push(['detail',id,term]);return Promise.resolve({data:offering});},
   };
   runtime.request={pending:false,error:null,cancel(){},run(operation,accept,reject){
@@ -58,7 +59,14 @@ test('direct/dashboard View route renders with real loaded term controls and can
   app.find(app.tree(),node=>node.type==='form').props.onSubmit({preventDefault(){}});
   await app.flush();
   assert.deepEqual(app.runtime.calls[0],['list',{termId,page:1}]);
-  assert.match(app.html(),/TEST101/);assert.match(app.html(),/View full details/);
+  assert.match(app.html(),/TEST101/);assert.match(app.html(),/View Details/);
+  const html = app.html();
+  assert.match(html, /aria-label="Course offerings table"/);
+  assert.match(html, /Test instructor/);
+  assert.match(html, /TEST .* Semester 1/);
+  assert.match(html, /Teaching groups/);
+  assert.match(html, /Unpublished/);
+  assert.match(html, /1 offerings/);
 });
 
 for(const created of [false,true])test(`View query parameters load exact offering and term; created=${created}`,async t=>{
@@ -69,4 +77,27 @@ for(const created of [false,true])test(`View query parameters load exact offerin
   assert.match(html,/Created test course/);assert.match(html,/Selected course offering/);
   assert.match(html,/Update offering/);assert.match(html,/Delete offering/i);
   if(created){assert.match(html,/Course offering created successfully/);assert.match(html,/Newly created offering/);assert.match(html,/aria-label="Offering list"/);}
+});
+
+test('course summary uses server total, distinguishes zero, and hides unloaded, pending and failed totals', async t => {
+  const app = await setup(t);
+  assert.doesNotMatch(app.html(), /Courses offered/);
+  app.runtime.response = {data:[offering],meta:{page:1,pageSize:20,total:47,totalPages:3}};
+  app.find(app.tree(), node => node.type === 'form').props.onSubmit({preventDefault(){}});
+  await app.flush();
+  assert.equal(app.find(app.tree(), node => node.props?.className === 'co-course-total').props.children[0].props.children, 47);
+  app.runtime.request.pending = true;
+  assert.doesNotMatch(app.html(), /Courses offered/);
+  app.runtime.request.pending = false;
+  app.runtime.request.error = {message:'Cannot reach the server.'};
+  assert.doesNotMatch(app.html(), /Courses offered/);
+  app.runtime.request.error = null;
+  app.find(app.tree(), node => typeof node.props?.onValueChange === 'function').props.onValueChange('another-term');
+  assert.doesNotMatch(app.html(), /Courses offered/);
+  app.find(app.tree(), node => typeof node.props?.onValueChange === 'function').props.onValueChange(termId);
+  app.runtime.response = {data:[],meta:{page:1,pageSize:20,total:0,totalPages:0}};
+  app.find(app.tree(), node => node.type === 'form').props.onSubmit({preventDefault(){}});
+  await app.flush();
+  assert.equal(app.find(app.tree(), node => node.props?.className === 'co-course-total').props.children[0].props.children, 0);
+  assert.match(app.html(), /No offerings for the selected term/);
 });

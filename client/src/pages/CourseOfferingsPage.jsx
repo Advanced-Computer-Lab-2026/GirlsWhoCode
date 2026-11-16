@@ -1,3 +1,4 @@
+import '@/features/course-offerings/course-offerings.css';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -369,18 +370,18 @@ export function CourseOfferingsPage() {
 
   const term =
     detail?.academicTerm ??
-    result?.data[0]?.academicTerm;
+    (result ? terms.find((value) => String(value._id) === termId) : null);
 
 
   return (
     <main
-      className="mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8"
+      className="course-offerings-workspace space-y-6"
       aria-busy={
         loading || mutating
       }
     >
       {/* Heading */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="co-page-header flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
             <GraduationCap className="size-5" />
@@ -403,24 +404,25 @@ export function CourseOfferingsPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="co-header-actions flex flex-wrap gap-2">
         <Button
           render={
             <Link to="/admin/course-offerings" />
           }
           nativeButton={false}
+          className="co-primary-action"
         >
           <Plus className="size-4" />
 
           Create Course Offering
         </Button>
-        <Button variant="outline" render={<Link to="/admin/course-offerings/duplicate" />} nativeButton={false}>Duplicate Course Offerings</Button>
+        <Button className="co-duplicate-action" variant="outline" render={<Link to="/admin/course-offerings/duplicate" />} nativeButton={false}>Duplicate Course Offerings</Button>
         </div>
       </header>
 
 
       {/* Academic term selection */}
-      <Card>
+      <Card className="co-term-panel">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <CalendarDays className="size-5" />
@@ -430,6 +432,7 @@ export function CourseOfferingsPage() {
         </CardHeader>
 
         <CardContent>
+          <div className="co-term-controls">
           {termsStatus ===
           "loading" ? (
             <p
@@ -511,6 +514,7 @@ export function CourseOfferingsPage() {
 
               <Button
                 type="submit"
+                className="co-primary-action"
                 disabled={
                   loading ||
                   mutating ||
@@ -523,6 +527,15 @@ export function CourseOfferingsPage() {
               </Button>
             </form>
           )}
+        {term && !loading && (!detail || location.state?.courseOfferingCreated) &&
+          !error && !mutationError && result &&
+          Number.isInteger(result.meta?.total) && result.meta.total >= 0 && (
+          <p className="co-course-total" role="status">
+            <strong>{result.meta.total}</strong>
+            <span>Courses offered</span>
+          </p>
+        )}
+          </div>
         </CardContent>
       </Card>
 
@@ -562,24 +575,16 @@ export function CourseOfferingsPage() {
       )}
 
 
-      {/* Selected term summary */}
-      {term &&
-        !detail &&
-        !loading && (
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-sm text-muted-foreground">
-                Currently viewing
-              </p>
+      {/* Loaded term context also remains available for empty results. */}
+      {term && !loading && (
+        <div className="co-term-summary">
+        <div className="co-loaded-term" aria-label="Loaded academic term">
+          <span>Currently viewing</span>
+          <strong>{term.academicYear} &middot; {term.season}</strong>
+        </div>
 
-              <p className="font-medium">
-                {term.academicYear} ·{" "}
-                {term.season}
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
+        </div>
+      )}
 
       {/* Offering list */}
       {(!detail || location.state?.courseOfferingCreated) &&
@@ -606,10 +611,10 @@ export function CourseOfferingsPage() {
       {/* Offering details */}
       {detail && (
         <section
-          className="space-y-4"
+          className="co-selected-detail space-y-4"
           aria-label="Selected course offering"
         >
-          <div className="flex flex-wrap gap-3">
+          <div className="co-detail-toolbar flex flex-wrap gap-3">
             <Button
               type="button"
               variant="outline"
@@ -645,6 +650,9 @@ export function CourseOfferingsPage() {
 
 
           {!loading && (
+            <details className="co-management">
+              <summary>Update offering and publication settings</summary>
+              <p className="co-management-help">Save eligibility and publication settings separately from changes to an existing teaching slot.</p>
             <OfferingUpdateForm
               key={`${detail._id}:${detail.updatedAt}:${detail.slots.length}`}
               busy={mutating}
@@ -700,6 +708,7 @@ export function CourseOfferingsPage() {
                 );
               }}
             />
+            </details>
           )}
 
 

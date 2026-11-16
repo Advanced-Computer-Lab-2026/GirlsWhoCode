@@ -5,6 +5,8 @@ import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryP
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import { Button } from "../components/ui/button.jsx";
+import { Badge } from "../components/ui/badge.jsx";
+import "../features/financial-records/admin-financial-records.css";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { exportExtraHoursFinancialRecords, getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
@@ -55,6 +57,7 @@ const filterOptions = {
 
 export default function ExtraHoursFinancialRecordsPage() {
   const location = useLocation();
+  const isAdministratorListing = /^\/admin\/extra-hours-financial-records\/?$/.test(location.pathname);
   const navigate = useNavigate();
   const [records, setRecords] = useState([]);
   const [pagination, setPagination] = useState(null);
@@ -172,7 +175,9 @@ export default function ExtraHoursFinancialRecordsPage() {
     { key: "occurredAt", label: "Date (Cairo)", render: (record) => formatDate(record.occurredAt) },
     { key: "amount", label: "Amount", render: (record) => formatMoney(record.amount) },
     { key: "recordType", label: "Type", render: (record) => formatEnum(record.recordType) },
-    { key: "status", label: "Status", render: (record) => formatEnum(record.status) },
+    { key: "status", label: "Status", render: (record) => isAdministratorListing
+      ? <Badge variant="outline" data-financial-status={record.status}>{formatEnum(record.status)}</Badge>
+      : formatEnum(record.status) },
     { key: "settlementOption", label: "Settlement", render: (record) => formatEnum(record.settlementOption) },
     { key: "extraHoursRequestId", label: "Request ID" },
     { key: "reference", label: "Settlement reference", render: (record) => {
@@ -186,10 +191,23 @@ export default function ExtraHoursFinancialRecordsPage() {
     } },
   ];
 
+  const table = (
+          <TableWithoutCheckboxes
+            columns={columns}
+            rows={records}
+            emptyMessage="No extra-hours financial records found."
+            getRowLabel={(record) => `Open ${formatEnum(record.recordType).toLowerCase().replace("—", "record")} details for ${record.student?.name ?? record.student?.studentNumber ?? "this student"}, ${formatDate(record.occurredAt)}`}
+            onRowClick={(record) => navigate({
+              pathname: `${detailsPrefix}/${encodeURIComponent(record.id)}`,
+              search: location.search,
+            })}
+          />
+  );
+
   return (
-    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-records">
+    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-records${isAdministratorListing ? " admin-financial-records" : ""}`}>
       <AdvisorPageHeader
-        eyebrow=""
+        eyebrow={isAdministratorListing ? "ADMINISTRATOR PORTAL" : ""}
         title="Extra-Hours Financial Records"
         description="Search by student ID, request ID, or settlement reference. Dates use Cairo time."
         action={
@@ -234,16 +252,11 @@ export default function ExtraHoursFinancialRecordsPage() {
 
       {!loading && !error && (
         <section className="guc-directory-results acl-directory-sheet" aria-label="Financial records">
-          <TableWithoutCheckboxes
-            columns={columns}
-            rows={records}
-            emptyMessage="No extra-hours financial records found."
-            getRowLabel={(record) => `Open ${formatEnum(record.recordType).toLowerCase().replace("—", "record")} details for ${record.student?.name ?? record.student?.studentNumber ?? "this student"}, ${formatDate(record.occurredAt)}`}
-            onRowClick={(record) => navigate({
-              pathname: `${detailsPrefix}/${encodeURIComponent(record.id)}`,
-              search: location.search,
-            })}
-          />
+          {isAdministratorListing ? (
+            <div className="admin-financial-records-scroll" role="region" aria-label="Financial records table" tabIndex={0}>
+              {table}
+            </div>
+          ) : table}
 
           {pagination?.totalPages > 1 && (
             <AdvisorDirectoryPagination

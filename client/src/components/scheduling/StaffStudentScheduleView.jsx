@@ -5,6 +5,7 @@ import { Button } from '../ui/button.jsx';
 import { WeeklyTimetable } from './WeeklyTimetable.jsx';
 import { ScheduleHeader } from './ScheduleHeader.jsx';
 import { ScheduleStatusIndicator } from './ScheduleStatusIndicator.jsx';
+import { ScheduleWaitingState } from './ScheduleWaitingState.jsx';
 
 /** Read-only staff view: no student swap, slot-change, or calendar-account actions. */
 export function StaffStudentScheduleView({
@@ -93,18 +94,19 @@ export function StaffStudentScheduleView({
           <span className="sr-only">Loading schedule</span>
         </div>
       )}
-      {selectedTermId && scheduleState.status === 'error' && (
-        <div role={scheduleState.failureKind === 'error' ? 'alert' : 'status'} className="space-y-3 rounded-2xl border border-[#d9e3ee] bg-white p-6">
-          <p className="text-sm text-[#3c5872]">{scheduleState.error}</p>
+      {selectedTermId && scheduleState.status === 'error' && scheduleState.failureKind !== 'error' && (
+        <ScheduleWaitingState />
+      )}
+      {selectedTermId && scheduleState.status === 'error' && scheduleState.failureKind === 'error' && (
+        <div role="alert" className="space-y-3 rounded-2xl border border-red-200 bg-white p-6">
+          <p className="text-sm text-red-700">{scheduleState.error}</p>
           <Button type="button" variant="outline" onClick={onRetrySchedule}>
             <RefreshCw className="size-4" /> Try again
           </Button>
         </div>
       )}
       {selectedTermId && scheduleState.status === 'success' && !schedule && (
-        <div className="rounded-2xl border border-[#d9e3ee] bg-white p-6 text-sm text-[#536a80]">
-          No schedule is available for this academic term.
-        </div>
+        <ScheduleWaitingState />
       )}
       {schedule && (
         <WeeklyTimetable

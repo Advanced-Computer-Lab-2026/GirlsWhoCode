@@ -16,10 +16,6 @@
   border-radius: 12px;
   min-width: 0;
 }
-.course-offerings-workspace h1 { color: #233951; font-size: 32px; line-height: 1.2; letter-spacing: -.025em; font-weight: 700; }
-.course-offerings-workspace .co-page-header { display: flex; align-items: center; padding: 8px 0 26px; border-bottom: 1px solid #dce5ee; gap: 20px 28px; }
-.course-offerings-workspace .co-page-header > div:first-child > div:first-child { width: 48px; height: 48px; background: #ffead8; color: #914000; border: 1px solid #ffd3b0; }
-.course-offerings-workspace .co-page-header p { margin-top: 7px; max-width: 450px; line-height: 1.6; }
 .course-offerings-workspace .co-header-actions { gap: 10px; align-items: center; }
 .course-offerings-workspace [data-slot="button"].co-primary-action { background: #fd7400; color: #233951; border: 1px solid #e76800; font-weight: 700; padding-inline: 16px; box-shadow: 0 3px 8px #cf600021; }
 .course-offerings-workspace [data-slot="button"].co-primary-action:hover:not(:disabled) { background: #ff8b26; border-color: #c95800; box-shadow: 0 4px 12px #cf600030; }
@@ -156,10 +152,9 @@
 .course-offerings-workspace.co-create-page { max-width: 1200px; margin-inline: auto; }
 .co-create-page nav { font-size: 13px; }
 .co-create-page nav a { color: #344f68; }
-.co-create-page .co-create-header { padding-bottom: 22px; border-bottom: 1px solid #dce5ee; }
-.co-create-page .co-create-header h1 { align-items: center; }
-.co-create-page .co-create-header h1 svg { color: #a94700; background: #ffead8; padding: 5px; width: 36px; height: 36px; border-radius: 8px; }
-.co-create-page .co-create-header p { margin-top: 10px; max-width: 760px; font-size: 14px; line-height: 1.7; }
+.co-create-page .co-create-header, .co-duplicate-page .co-duplicate-header { border-left: 4px solid var(--color-advising, #fd7400); padding-left: 16px; margin-bottom: 17px; }
+.co-create-page .co-create-header h1, .co-duplicate-page .co-duplicate-header h1 { margin: 0; color: var(--color-sidebar-main, #364b62); font-size: clamp(25px, 2.4vw, 32px); font-weight: 800; line-height: 1.2; }
+.co-create-page .co-create-header p, .co-duplicate-page .co-duplicate-header p { margin-top: 7px; color: var(--color-muted-text, #526a81); max-width: 760px; font-size: 13px; line-height: 1.5; }
 .co-create-page :is([aria-label="Course and term"], [aria-label="Eligible major and semester groups"], .co-create-slot) { min-width: 0; background: #fff; padding: 22px; border: 1px solid #d4e1ee; border-radius: 10px; box-shadow: 0 2px 5px #23395106, 0 8px 24px #23395108; }
 .co-create-page :is(h2, h3) { color: #2c435c; font-size: 18px; font-weight: 700; }
 .co-create-page [aria-label="Course and term"] h2 { padding-bottom: 12px; border-bottom: 1px solid #e5edf5; }
@@ -193,9 +188,6 @@
 .course-offerings-workspace.co-duplicate-page { max-width: 1200px; margin-inline: auto; }
 .co-duplicate-page .co-duplicate-back { padding-left: 0; color: #344f68; font-size: 13px; }
 .co-duplicate-page .co-duplicate-back:hover { color: #914000; background: #fff1e2; }
-.co-duplicate-page .co-duplicate-header { padding-bottom: 22px; border-bottom: 1px solid #dce5ee; }
-.co-duplicate-page .co-duplicate-header h1 svg { width: 40px; height: 40px; padding: 8px; color: #a94700; background: #ffead8; border-radius: 9px; flex-shrink: 0; }
-.co-duplicate-page .co-duplicate-header p { max-width: 760px; line-height: 1.7; }
 .co-duplicate-page > fieldset { min-width: 0; padding: 24px; background: #fff; border: 1px solid #d4e1ee; border-radius: 12px; box-shadow: 0 2px 5px #23395106, 0 8px 24px #23395108; }
 .co-duplicate-page > fieldset > legend { padding-inline: 10px; color: #2c435c; font-size: 16px; font-weight: 700; }
 .co-duplicate-page .co-duplicate-terms { padding: 16px; background: #f4f8fc; border: 1px solid #deE8f2; border-radius: 8px; gap: 20px; }
@@ -229,15 +221,11 @@
   .co-duplicate-page > fieldset, .co-duplicate-page [aria-label="Duplication results"] { padding: 16px; }
   .co-duplicate-page .co-duplicate-terms { padding: 12px; }
   .co-duplicate-page [data-slot="button"] { white-space: normal; height: auto; padding-block: 8px; }
-  .co-duplicate-page .co-duplicate-header h1 { font-size: 23px; }
 }
 @media (min-width: 1200px) {
   .course-offerings-workspace .co-header-actions { margin-left: auto; }
 }
 @media (max-width: 640px) {
   .course-offerings-workspace { padding: 16px; border-radius: 8px; }
-  .course-offerings-workspace h1 { font-size: 24px; }
-  .course-offerings-workspace > header > div:last-child { width: 100%; }
-  .course-offerings-workspace > header > div:last-child > * { flex: 1 1 200px; }
   .course-offerings-workspace .co-term-panel { padding: 16px; }
 }

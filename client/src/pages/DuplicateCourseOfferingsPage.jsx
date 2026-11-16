@@ -1,7 +1,7 @@
 import '@/features/course-offerings/course-offerings.css';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Copy, LoaderCircle, ScanSearch } from 'lucide-react';
+import { ArrowLeft, LoaderCircle, ScanSearch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms';
 import { OfferingError } from '@/features/course-offerings/CourseOfferingFields';
@@ -80,7 +80,7 @@ export function DuplicateCourseOfferingsPage() {
   const label = term => term ? `${term.academicYear} · ${term.season}` : 'Select a term';
   return <main className="course-offerings-workspace co-duplicate-page space-y-6" aria-busy={pending}>
     <Button className="co-duplicate-back" variant="ghost" render={<Link to="/admin/course-offerings/view" />} nativeButton={false}><ArrowLeft aria-hidden="true" />Back to Course Offerings</Button>
-    <header className="co-duplicate-header space-y-2"><h1 className="flex items-center gap-2 text-3xl font-semibold"><Copy aria-hidden="true" />Duplicate Course Offerings</h1>
+    <header className="co-duplicate-header"><h1>Duplicate Course Offerings</h1>
       <p className="text-sm text-muted-foreground">Select terms and courses, preview conflicts, then confirm unpublished copies.</p></header>
     <OfferingFeedback>Source must precede target. Existing target courses are skipped. Copies have no student assignments; conflicting drafts require review before publication.</OfferingFeedback>
     {status === 'loading' && <p role="status">Loading academic terms…</p>}

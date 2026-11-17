@@ -1,6 +1,7 @@
+import '@/features/course-offerings/course-offerings.css';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Copy, LoaderCircle, ScanSearch } from 'lucide-react';
+import { ArrowLeft, LoaderCircle, ScanSearch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms';
 import { OfferingError } from '@/features/course-offerings/CourseOfferingFields';
@@ -77,9 +78,9 @@ export function DuplicateCourseOfferingsPage() {
     finally { request.current = null; if (!controller.signal.aborted) setPending(false); }
   }
   const label = term => term ? `${term.academicYear} · ${term.season}` : 'Select a term';
-  return <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
-    <Button variant="ghost" render={<Link to="/admin/course-offerings/view" />} nativeButton={false}><ArrowLeft aria-hidden="true" />Back to Course Offerings</Button>
-    <header className="space-y-2"><h1 className="flex items-center gap-2 text-3xl font-semibold"><Copy aria-hidden="true" />Duplicate Course Offerings</h1>
+  return <main className="course-offerings-workspace co-duplicate-page space-y-6" aria-busy={pending}>
+    <Button className="co-duplicate-back" variant="ghost" render={<Link to="/admin/course-offerings/view" />} nativeButton={false}><ArrowLeft aria-hidden="true" />Back to Course Offerings</Button>
+    <header className="co-duplicate-header"><h1>Duplicate Course Offerings</h1>
       <p className="text-sm text-muted-foreground">Select terms and courses, preview conflicts, then confirm unpublished copies.</p></header>
     <OfferingFeedback>Source must precede target. Existing target courses are skipped. Copies have no student assignments; conflicting drafts require review before publication.</OfferingFeedback>
     {status === 'loading' && <p role="status">Loading academic terms…</p>}
@@ -87,11 +88,11 @@ export function DuplicateCourseOfferingsPage() {
     {status === 'success' && !terms.length && <p role="status">No academic terms are available.</p>}
     <fieldset disabled={pending || status !== 'success'} className="space-y-4 rounded-lg border border-border p-4 sm:p-5">
       <legend className="px-2 font-semibold">1–2. Choose source and target terms</legend>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="co-duplicate-terms grid gap-4 sm:grid-cols-2">
         <label className="space-y-1">Source academic year and season<select className={FIELD_CLASS} value={sourceTermId} onChange={event => changeTerm(setSource, event.target.value)}><option value="">Select source term</option>{terms.map(term => <option key={term._id} value={term._id}>{label(term)}</option>)}</select></label>
         <label className="space-y-1">Target academic term<select className={FIELD_CLASS} value={targetTermId} onChange={event => changeTerm(setTarget, event.target.value)}><option value="">Select target term</option>{terms.filter(term => term._id !== sourceTermId).map(term => <option key={term._id} value={term._id}>{label(term)}</option>)}</select></label>
       </div>
-      <section aria-label="Source offerings" className="space-y-3"><h2 className="font-semibold">3. Select source offerings <span className="text-sm font-normal text-muted-foreground">({selected.length} selected)</span></h2>
+      <section aria-label="Source offerings" className="space-y-3"><h2 className="font-semibold">3. Select source offerings <span className="co-selection-count text-sm font-normal text-muted-foreground" role="status">({selected.length} selected)</span></h2>
         {sourceTermId && !loaded && source.termId !== sourceTermId && <p role="status">Loading source offerings…</p>}
         {source.termId === sourceTermId && <OfferingError error={source.error} />}
         {loaded && !source.values.length && <p role="status">No offerings exist in the source term.</p>}
@@ -108,9 +109,9 @@ export function DuplicateCourseOfferingsPage() {
           <ul className="space-y-2">{currentPreview.conflicts.map((warning, index) => <li key={index}><strong>{warning.sourceCourseCode} — {warning.sourceCourseName}</strong><p>{warning.message}</p>{warning.targetCourseName && <p>Other course: {warning.targetCourseCode} — {warning.targetCourseName}</p>}</li>)}</ul>
         </OfferingFeedback>
         {currentPreview.skipped.length > 0 && <OfferingFeedback><ul>{currentPreview.skipped.map(skip => <li key={skip.sourceOfferingId}>{skip.courseCode} — {skip.name}: already exists in target; will be skipped.</li>)}</ul></OfferingFeedback>}
-        <Button type="button" onClick={() => setConfirm(true)}>Review duplication</Button></>}
+        <Button className="co-primary-action" type="button" onClick={() => setConfirm(true)}>Review duplication</Button></>}
       </section>
-      {confirm && currentPreview && <section aria-label="Confirm duplication" className="space-y-3 rounded-lg bg-muted p-4"><h2 className="font-semibold">5. Confirm unpublished copies</h2><p>Duplicate {selected.length} offering(s) from {label(terms.find(term => term._id === sourceTermId))} into {label(terms.find(term => term._id === targetTermId))}? Copies will be unpublished. Existing target courses will not be overwritten.</p><div className="flex flex-wrap gap-2"><Button type="button" onClick={duplicate}>{pending && <LoaderCircle aria-hidden="true" className="animate-spin" />}{pending ? 'Duplicating…' : 'Confirm duplication'}</Button><Button type="button" variant="outline" onClick={() => setConfirm(false)}>Cancel</Button></div></section>}
+      {confirm && currentPreview && <section aria-label="Confirm duplication" className="space-y-3 rounded-lg bg-muted p-4"><h2 className="font-semibold">5. Confirm unpublished copies</h2><p>Duplicate {selected.length} offering(s) from {label(terms.find(term => term._id === sourceTermId))} into {label(terms.find(term => term._id === targetTermId))}? Copies will be unpublished. Existing target courses will not be overwritten.</p><div className="flex flex-wrap gap-2"><Button className="co-primary-action" type="button" onClick={duplicate}>{pending && <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}{pending ? 'Duplicating…' : 'Confirm duplication'}</Button><Button type="button" variant="outline" onClick={() => setConfirm(false)}>Cancel</Button></div></section>}
     </fieldset>
     <OfferingError error={error} />
     {result && <section className="space-y-3" aria-label="Duplication results"><h2 className="text-lg font-semibold">6. Duplication summary</h2>

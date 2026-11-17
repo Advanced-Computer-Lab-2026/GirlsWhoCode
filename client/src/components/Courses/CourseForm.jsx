@@ -1,451 +1,116 @@
 import { useState } from 'react';
-import { LoaderCircle, Save, Plus } from 'lucide-react';
-
+import { CalendarDays, Layers, Link2, LoaderCircle, Plus, Save, Trash2, BookOpen } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.jsx';
 
-const INITIAL_FORM = {
-  courseCode: '',
-  name: '',
-  creditHours: '',
-  courseType: 'CORE',
-  curriculumPlacements: [
-    {
-      faculty: '',
-      major: '',
-      recommendedSemester: '',
-    },
-  ],
-  offeringSeasons: [],
-  prerequisites: '',
-};
+const EMPTY_PLACEMENT = { faculty: '', major: '', recommendedSemester: '' };
+const INITIAL = { courseCode: '', name: '', creditHours: '', courseType: 'CORE', curriculumPlacements: [{ ...EMPTY_PLACEMENT }], offeringSeasons: [], prerequisites: '' };
+const labelOf = (value) => value.charAt(0) + value.slice(1).toLowerCase();
 
-export function CourseForm({
-  title,
-  submitLabel,
-  onSubmit,
-  initialValues = INITIAL_FORM,
-}) {
-  const [formData, setFormData] =
-    useState(initialValues);
+function SectionTitle({ icon: Icon, children }) { return <h2 className="admin-courses-section-heading"><Icon size={18} aria-hidden="true"/>{children}</h2>; }
+function Field({ id, label, required, error, children }) {
+  return <div className="admin-courses-field"><label htmlFor={id}>{label}{required && <span aria-hidden="true"> *</span>}</label>{children}{error && <p id={`${id}-error`} role="alert" className="admin-courses-field-error">{error}</p>}</div>;
+}
 
+export function CourseForm({ onSubmit, submitLabel, initialValues = INITIAL, onCancel, onDelete }) {
+  const [formData, setFormData] = useState(initialValues);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [prerequisiteEntry, setPrerequisiteEntry] = useState('');
+  const prerequisites = formData.prerequisites.split(',').map((s) => s.trim()).filter(Boolean);
 
-  function handleChange(event) {
-    const { name, value } = event.target;
-
-    setFormData((current) => ({
-      ...current,
-      [name]: value,
-    }));
-
-    clearMessages();
+  function changeField(field, value) { setFormData((current) => ({ ...current, [field]: value })); setError(''); setErrors((current) => ({ ...current, [field]: undefined })); }
+  function changePlacement(index, field, value) {
+    setFormData((current) => ({ ...current, curriculumPlacements: current.curriculumPlacements.map((p, i) => i === index ? { ...p, [field]: value } : p) }));
+    setError(''); setErrors({});
   }
-
-  function handlePlacementChange(
-    index,
-    field,
-    value,
-  ) {
-    setFormData((current) => {
-      const placements = [
-        ...current.curriculumPlacements,
-      ];
-
-      placements[index] = {
-        ...placements[index],
-        [field]: value,
-      };
-
-      return {
-        ...current,
-        curriculumPlacements: placements,
-      };
+  function addPlacement() { setFormData((current) => ({ ...current, curriculumPlacements: [...current.curriculumPlacements, { ...EMPTY_PLACEMENT }] })); }
+  function removePlacement(index) { setFormData((current) => ({ ...current, curriculumPlacements: current.curriculumPlacements.filter((_, i) => i !== index) })); }
+  function toggleSeason(season) { changeField('offeringSeasons', formData.offeringSeasons.includes(season) ? formData.offeringSeasons.filter((s) => s !== season) : [...formData.offeringSeasons, season]); }
+  function setPrerequisites(values) { changeField('prerequisites', values.join(', ')); }
+  function addPrerequisite() {
+    const codes = prerequisiteEntry.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+    setPrerequisites([...new Set([...prerequisites, ...codes])].filter((code) => code !== formData.courseCode.trim().toUpperCase()));
+    setPrerequisiteEntry('');
+  }
+  function validate() {
+    const next = {};
+    if (!formData.courseCode.trim()) next.courseCode = 'Course Code is required.';
+    if (!formData.name.trim()) next.name = 'Course Name is required.';
+    if (formData.creditHours === '' || !Number.isFinite(Number(formData.creditHours)) || Number(formData.creditHours) < 0) next.creditHours = 'Enter valid non-negative credit hours.';
+    if (!formData.offeringSeasons.length) next.offeringSeasons = 'Select at least one offering season.';
+    if (!formData.curriculumPlacements.length) next.placements = 'Add at least one curriculum placement.';
+    formData.curriculumPlacements.forEach((p, i) => {
+      if (!p.faculty.trim()) next[`faculty-${i}`] = 'Faculty is required.';
+      if (!p.major.trim()) next[`major-${i}`] = 'Major is required.';
+      if (String(p.recommendedSemester).trim() && (!Number.isInteger(Number(p.recommendedSemester)) || Number(p.recommendedSemester) < 1)) next[`semester-${i}`] = 'Semester must be a positive whole number.';
     });
-
-    clearMessages();
+    setErrors(next);
+    return Object.keys(next).length === 0;
   }
-
-  function addPlacement() {
-    setFormData((current) => ({
-      ...current,
-      curriculumPlacements: [
-        ...current.curriculumPlacements,
-        {
-          faculty: '',
-      major: '',
-          recommendedSemester: '',
-        },
-      ],
-    }));
-  }
-
-  function removePlacement(index) {
-    setFormData((current) => ({
-      ...current,
-      curriculumPlacements:
-        current.curriculumPlacements.filter(
-          (_, placementIndex) =>
-            placementIndex !== index,
-        ),
-    }));
-  }
-
-  function handleSeasonChange(season) {
-    setFormData((current) => {
-      const alreadySelected =
-        current.offeringSeasons.includes(season);
-
-      return {
-        ...current,
-        offeringSeasons: alreadySelected
-          ? current.offeringSeasons.filter(
-              (item) => item !== season,
-            )
-          : [...current.offeringSeasons, season],
-      };
-    });
-
-    clearMessages();
-  }
-
-  function clearMessages() {
-    setError('');
-    setSuccess('');
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    clearMessages();
-
-    if (formData.offeringSeasons.length === 0) {
-      setError(
-        'Please select at least one offering season.',
-      );
-      return;
-    }
-
-    if (
-      formData.curriculumPlacements.length === 0
-    ) {
-      setError(
-        'Please provide at least one curriculum placement.',
-      );
-      return;
-    }
-
-    const courseData = {
-      courseCode: formData.courseCode,
-      name: formData.name,
-
-      creditHours: Number(
-        formData.creditHours,
-      ),
-
-      courseType: formData.courseType,
-
-      curriculumPlacements:
-        formData.curriculumPlacements.map(
-          (placement) => ({
-            faculty: placement.faculty.trim(),
-            major: placement.major.trim(),
-            ...(String(placement.recommendedSemester).trim()
-              ? { recommendedSemester: Number(placement.recommendedSemester) }
-              : {}),
-          }),
-        ),
-
-      offeringSeasons:
-        formData.offeringSeasons,
-
-      prerequisites: formData.prerequisites
-        .split(',')
-        .map((courseCode) =>
-          courseCode.trim(),
-        )
-        .filter(Boolean),
+  async function submit(event) {
+    event.preventDefault(); setError('');
+    if (!validate()) return;
+    const data = {
+      courseCode: formData.courseCode.trim(), name: formData.name.trim(), creditHours: Number(formData.creditHours), courseType: formData.courseType,
+      curriculumPlacements: formData.curriculumPlacements.map((p) => ({ faculty: p.faculty.trim(), major: p.major.trim(), ...(String(p.recommendedSemester).trim() ? { recommendedSemester: Number(p.recommendedSemester) } : {}) })),
+      offeringSeasons: formData.offeringSeasons, prerequisites: [...new Set([...prerequisites, ...prerequisiteEntry.split(',').map((v) => v.trim().toUpperCase()).filter(Boolean)])],
     };
-
     setLoading(true);
-
-    try {
-      await onSubmit(courseData);
-
-      setSuccess(
-        'Course saved successfully.',
-      );
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
+    try { await onSubmit(data); } catch (submitError) {
+      const message = submitError?.message || 'Unable to save course.';
+      if (/^Prerequisite course\(s\) not found:/i.test(message)) {
+        setErrors((current) => ({ ...current, prerequisites: message }));
+        setError('');
+      } else {
+        setError(message);
+      }
     }
+    finally { setLoading(false); }
   }
-
+  const inputClass = 'admin-courses-input';
   return (
-    <section className="rounded-lg border border-border bg-card p-4 sm:p-6">
-      <h2 className="text-xl font-semibold">
-        {title}
-      </h2>
-
-      <form
-        onSubmit={handleSubmit}
-        aria-busy={loading}
-        className="mt-6 space-y-5"
-      >
-        <fieldset disabled={loading} className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <legend className="mb-3 text-sm font-semibold">Course information</legend>
-          <div className="space-y-2">
-            <label
-              htmlFor={`${title}-courseCode`}
-              className="text-sm font-medium"
-            >
-              Course Code
-            </label>
-
-            <input
-              id={`${title}-courseCode`}
-              name="courseCode"
-              type="text"
-              value={formData.courseCode}
-              onChange={handleChange}
-              placeholder="CSEN401"
-              required
-              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
+    <form noValidate className="admin-courses-form" aria-busy={loading} onSubmit={submit}>
+      <fieldset disabled={loading}>
+        <section className="admin-courses-form-section"><SectionTitle icon={Layers}>Course identity</SectionTitle>
+          <div className="admin-courses-identity-grid">
+            <Field id="course-code" label="Course Code" required error={errors.courseCode}><input id="course-code" className={inputClass} value={formData.courseCode} onChange={(e) => changeField('courseCode', e.target.value)} aria-invalid={!!errors.courseCode} placeholder="e.g., CSEN401"/></Field>
+            <Field id="course-name" label="Course Name" required error={errors.name}><input id="course-name" className={inputClass} value={formData.name} onChange={(e) => changeField('name', e.target.value)} aria-invalid={!!errors.name} placeholder="e.g., Algorithms and Data Structures"/></Field>
+            <Field id="course-type" label="Course Type" required><Select value={formData.courseType} onValueChange={(v) => changeField('courseType', v)}><SelectTrigger id="course-type" className="admin-courses-select"><SelectValue/></SelectTrigger><SelectContent>{['CORE','ELECTIVE','HUMA'].map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}</SelectContent></Select></Field>
+            <Field id="course-credits" label="Credit Hours" required error={errors.creditHours}><input id="course-credits" className={inputClass} type="number" min="0" step="any" value={formData.creditHours} onChange={(e) => changeField('creditHours', e.target.value)} aria-invalid={!!errors.creditHours} placeholder="e.g., 3"/></Field>
           </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor={`${title}-name`}
-              className="text-sm font-medium"
-            >
-              Course Name
-            </label>
-
-            <input
-              id={`${title}-name`}
-              name="name"
-              type="text"
-              value={formData.name}
-              onChange={handleChange}
-              required
-              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
+        </section>
+        <section className="admin-courses-form-section"><SectionTitle icon={CalendarDays}>Offering seasons</SectionTitle>
+          <div className="admin-courses-season-options">{['WINTER','SPRING','SUMMER'].map((season) => <label key={season} className="admin-courses-season-label"><input type="checkbox" checked={formData.offeringSeasons.includes(season)} onChange={() => toggleSeason(season)}/>{labelOf(season)}</label>)}</div>
+          {errors.offeringSeasons && <p role="alert" className="admin-courses-field-error">{errors.offeringSeasons}</p>}
+        </section>
+        <section className="admin-courses-form-section"><SectionTitle icon={Link2}>Prerequisites</SectionTitle>
+          <div className="admin-courses-prerequisites">
+            <div className="admin-courses-prerequisite-chips">{prerequisites.map((code, index) => <span key={`${code}-${index}`} className="admin-courses-chip">{code}<button type="button" aria-label={`Remove ${code}`} onClick={() => setPrerequisites(prerequisites.filter((_, i) => i !== index))}>×</button></span>)}</div>
+            <div className="admin-courses-prerequisite-add"><input className={inputClass} type="text" value={prerequisiteEntry} placeholder="Add prerequisite code (e.g., CSEN301)" aria-label="Prerequisite course code" aria-invalid={Boolean(errors.prerequisites)} aria-describedby={errors.prerequisites ? 'course-prerequisites-error' : 'course-prerequisites-hint'} onChange={(e) => { setPrerequisiteEntry(e.target.value); setErrors((current) => ({ ...current, prerequisites: undefined })); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addPrerequisite(); } }}/><Button type="button" variant="outline" onClick={addPrerequisite} disabled={!prerequisiteEntry.trim()}><Plus size={16}/> Add</Button></div>
+            {errors.prerequisites && <p id="course-prerequisites-error" role="alert" className="admin-courses-field-error">{errors.prerequisites}</p>}
+            <p id="course-prerequisites-hint" className="admin-courses-hint">Optional. Enter an existing course code, then select Add. Multiple codes can be comma-separated.</p>
           </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor={`${title}-creditHours`}
-              className="text-sm font-medium"
-            >
-              Credit Hours
-            </label>
-
-            <input
-              id={`${title}-creditHours`}
-              name="creditHours"
-              type="number"
-              min="0"
-              value={formData.creditHours}
-              onChange={handleChange}
-              required
-              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
+        </section>
+        <section className="admin-courses-form-section"><SectionTitle icon={BookOpen}>Curriculum placements</SectionTitle>
+          <div className="admin-courses-placements">
+            {formData.curriculumPlacements.map((p, index) => <div className="admin-courses-placement-row" key={index}>
+              <Field id={`faculty-${index}`} label="Faculty" required error={errors[`faculty-${index}`]}><input id={`faculty-${index}`} className={inputClass} value={p.faculty} onChange={(e) => changePlacement(index,'faculty',e.target.value)} placeholder="e.g., Engineering" aria-invalid={!!errors[`faculty-${index}`]}/></Field>
+              <Field id={`major-${index}`} label="Major" required error={errors[`major-${index}`]}><input id={`major-${index}`} className={inputClass} value={p.major} onChange={(e) => changePlacement(index,'major',e.target.value)} placeholder="e.g., CS" aria-invalid={!!errors[`major-${index}`]}/></Field>
+              <Field id={`semester-${index}`} label="Recommended Semester (optional)" error={errors[`semester-${index}`]}><input id={`semester-${index}`} className={inputClass} type="number" min="1" step="1" value={p.recommendedSemester} onChange={(e) => changePlacement(index,'recommendedSemester',e.target.value)} placeholder="e.g., 4" aria-invalid={!!errors[`semester-${index}`]}/></Field>
+              <button className="admin-courses-remove-placement" type="button" aria-label={`Remove placement ${index + 1}`} disabled={formData.curriculumPlacements.length === 1} onClick={() => removePlacement(index)}><Trash2 size={17}/></button>
+            </div>)}
           </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor={`${title}-courseType`}
-              className="text-sm font-medium"
-            >
-              Course Type
-            </label>
-
-            <select
-              id={`${title}-courseType`}
-              name="courseType"
-              value={formData.courseType}
-              onChange={handleChange}
-              required
-              className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="CORE">
-                Core
-              </option>
-
-              <option value="ELECTIVE">
-                Elective
-              </option>
-
-              <option value="HUMA">
-                HUMA
-              </option>
-            </select>
-          </div>
-
-        </fieldset>
-
-        <fieldset disabled={loading} className="min-w-0 space-y-4 border-t border-border pt-5">
-          <legend className="font-medium">Curriculum Placements</legend>
-          <p className="text-sm text-muted-foreground">
-            Add each faculty and major combination in which this course appears. Leave the semester blank if no exact semester is assigned.
-          </p>
-
-          {formData.curriculumPlacements.map(
-            (placement, index) => (
-              <div
-                key={index}
-                className="rounded-md border border-border p-4"
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {['faculty', 'major'].map((field) => (
-                    <div key={field} className="space-y-2">
-                      <label htmlFor={`${title}-${field}-${index}`} className="text-sm font-medium">
-                        {field === 'faculty' ? 'Faculty' : 'Major'}
-                      </label>
-                      <input
-                        id={`${title}-${field}-${index}`}
-                        type="text"
-                        value={placement[field]}
-                        onChange={(event) => handlePlacementChange(index, field, event.target.value)}
-                        required
-                        className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      />
-                    </div>
-                  ))}
-                  <div className="space-y-2">
-                    <label
-                      htmlFor={`${title}-semester-${index}`}
-                      className="text-sm font-medium"
-                    >
-                      Recommended Semester (optional)
-                    </label>
-
-                    <input
-                      id={`${title}-semester-${index}`}
-                      type="number"
-                      min="1"
-                      value={
-                        placement.recommendedSemester
-                      }
-                      onChange={(event) =>
-                        handlePlacementChange(
-                          index,
-                          'recommendedSemester',
-                          event.target.value,
-                        )
-                      }
-                      className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                  </div>
-
-                  {formData
-                    .curriculumPlacements
-                    .length > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        removePlacement(index)
-                      }
-                    >
-                      Remove Placement
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ),
-          )}
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={addPlacement}
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            Add Placement
-          </Button>
-        </fieldset>
-
-        <fieldset disabled={loading} className="flex min-w-0 flex-wrap gap-4 border-t border-border pt-5">
-          <legend className="font-medium">Offering Seasons (choose at least one)</legend>
-
-          {[
-            'WINTER',
-            'SPRING',
-            'SUMMER',
-          ].map((season) => (
-            <label
-              key={season}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="checkbox"
-                checked={formData.offeringSeasons.includes(
-                  season,
-                )}
-                onChange={() =>
-                  handleSeasonChange(season)
-                }
-              />
-
-              <span className="text-sm">
-                {season}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
-        <div className="space-y-2">
-          <label
-            htmlFor={`${title}-prerequisites`}
-            className="text-sm font-medium"
-          >
-            Prerequisites
-          </label>
-
-          <input
-            id={`${title}-prerequisites`}
-            name="prerequisites"
-            type="text"
-            value={formData.prerequisites}
-            onChange={handleChange}
-            placeholder="CSEN401, MATH301"
-            className="w-full rounded-md border border-border bg-background px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-
-          <p className="text-sm text-muted-foreground">
-            Enter course codes separated by
-            commas. Leave empty if there are
-            no prerequisites.
-          </p>
-        </div>
-
-        <p className="text-sm text-muted-foreground">Course information and curriculum placement are required. Prerequisites are optional.</p>
-        <Button
-          type="submit"
-          disabled={loading}
-        >
-          {loading ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Save aria-hidden="true" className="size-4" />}
-          {loading
-            ? 'Saving...'
-            : submitLabel}
-        </Button>
-      </form>
-
-      {error && (
-        <p role="alert" className="mt-4 rounded-md border border-destructive p-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-
-      {success && (
-        <p role="status" className="mt-4 rounded-md border border-border p-3 text-sm text-foreground">
-          {success}
-        </p>
-      )}
-    </section>
+          {errors.placements && <p role="alert" className="admin-courses-field-error">{errors.placements}</p>}
+          <Button type="button" variant="outline" className="admin-courses-add-placement" onClick={addPlacement}><Plus size={16}/> Add placement</Button>
+        </section>
+      </fieldset>
+      {error && <p role="alert" className="admin-courses-inline-error">{error}</p>}
+      <div className="admin-courses-form-footer">
+        {onDelete && <Button type="button" variant="outline" className="admin-courses-delete-button" onClick={onDelete}><Trash2 size={16}/> Delete Course</Button>}
+        <div className="admin-courses-form-footer-actions"><Button type="button" variant="outline" onClick={onCancel} disabled={loading}>Cancel</Button><Button type="submit" className={submitLabel === 'Create Course' ? 'admin-courses-orange-button' : 'admin-courses-save-button'} disabled={loading}>{loading ? <LoaderCircle size={16} className="animate-spin"/> : <Save size={16}/>} {loading ? 'Saving…' : submitLabel}</Button></div>
+      </div>
+    </form>
   );
 }

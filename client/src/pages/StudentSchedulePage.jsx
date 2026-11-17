@@ -8,6 +8,7 @@ import { ArrowLeft, CalendarDays, LoaderCircle, Printer, RefreshCw } from 'lucid
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
+import { StaffStudentScheduleView } from '../components/scheduling/StaffStudentScheduleView.jsx';
 import { CalendarSyncPanel } from '../features/student-scheduling/CalendarSyncPanel.jsx';
 import { AdvisingScheduleWorkspace } from '../features/student-scheduling/AdvisingScheduleWorkspace.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
@@ -488,6 +489,25 @@ export default function StudentSchedulePage() {
             retryTerms={retryTerms} onRetry={() => setRetry(value => value + 1)}
             callbackResult={new URLSearchParams(location.search).get('calendar')}
         />;
+    }
+
+    // Staff views reuse the same read-only timetable as the Student portal.
+    // Keep the existing schedule fetching, role checks and term selection intact.
+    if (routeStudentId && (actor === 'administrator' || actor === 'coordinator')) {
+        return (
+            <StaffStudentScheduleView
+                actor={actor}
+                studentId={routeStudentId}
+                terms={terms}
+                termsStatus={termsStatus}
+                termsError={termsError}
+                onRetryTerms={retryTerms}
+                selectedTermId={selectedTermId}
+                onTermChange={setTermId}
+                scheduleState={visibleSchedule}
+                onRetrySchedule={() => setRetry(value => value + 1)}
+            />
+        );
     }
 
     return (

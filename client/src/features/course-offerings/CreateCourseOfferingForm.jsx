@@ -61,12 +61,12 @@ export function CreateCourseOfferingForm() {
           </div>
         </section>
 
-        <label className="flex items-center gap-2"><input name="isPublished" type="checkbox" checked={isPublished} onChange={(event) => setIsPublished(event.target.checked)} /> Published on creation</label>
+        <div className="co-create-publication"><label><input name="isPublished" type="checkbox" aria-describedby="co-create-publication-help" checked={isPublished} onChange={(event) => setIsPublished(event.target.checked)} /> Published on creation</label><p id="co-create-publication-help">Leave unchecked to create an unpublished offering for review. Check to publish on creation, subject to existing server validation.</p></div>
         <EligibleGroupsFields groups={groups} setGroups={setGroups} error={error} />
         <section aria-label="Teaching slots" className="space-y-3">
           <h2 className="text-xl font-semibold">Teaching slots</h2>
-          {slots.map((slot, index) => <fieldset key={slot.key} className="space-y-4 rounded-lg border border-border bg-card p-4">
-            <legend className="px-2 text-sm font-semibold">Slot {index + 1}</legend>
+          {slots.map((slot, index) => <fieldset key={slot.key} className="co-create-slot space-y-4 rounded-lg border border-border bg-card p-4">
+            <legend className="px-2 text-sm font-semibold">Slot {index + 1}</legend><div className="co-create-slot-header"><span>Teaching slot {index + 1}</span><span className={`co-slot-type co-group-${slot.type.toLowerCase()}`}>{slot.type}</span></div>
             <SlotFields slot={slot} prefix={`body.slots.${index}`} error={error} onChange={(field, value) =>
               setSlots((items) => items.map((item) => item.key === slot.key ? { ...item, [field]: value } : item))}
               instructorControl={<OfferingLookupSelect {...lookupProps('instructors')} label="Instructors" field={`body.slots.${index}.instructorIds`} multiple value={slot.instructorIds}
@@ -77,7 +77,7 @@ export function CreateCourseOfferingForm() {
           </fieldset>)}
           <Button type="button" variant="outline" onClick={() => setSlots((items) => [...items, newSlot()])}><Plus className="size-4" aria-hidden="true" />Add lecture/tutorial/lab slot</Button>
         </section>
-        <Button type="submit" disabled={!selectionReady}>{pending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{pending ? 'Creating…' : 'Create offering'}</Button>
+        <Button className="co-primary-action co-create-submit" type="submit" disabled={!selectionReady}>{pending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{pending ? 'Creating…' : 'Create offering'}</Button>
       </fieldset>
     </form>
     {pending && <p role="status">Creating course offering…</p>}

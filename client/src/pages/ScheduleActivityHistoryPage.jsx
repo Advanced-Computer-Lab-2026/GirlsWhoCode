@@ -15,6 +15,7 @@ import {
 
 import { exportScheduleActivityHistory } from "../features/schedule-activity-history/exportScheduleActivityHistory.js";
 import ScheduleActivityHistoryTable from "../components/ScheduleActivityHistoryTable.jsx";
+import "../features/schedule-activity-history/admin-schedule-history.css";
 
 const HISTORY_FILTER_FIELDS = [
   ["dateFrom", "From date (Cairo)"],
@@ -34,7 +35,8 @@ const SEARCH_DELAY_MS = 220;
 export default function ScheduleActivityHistoryPage() {
   const { studentId } = useParams();
   const isStudentHistory = Boolean(studentId);
-  const { state } = useLocation();
+  const { state, pathname } = useLocation();
+  const isAdminHistory = /^\/admin\/(?:students\/[^/]+\/)?schedule-activity-history\/?$/.test(pathname);
   const studentLabel = [state?.studentName, state?.studentNumber].filter(Boolean).join(" · ");
   const studentDescription = studentLabel ? `Processing and reopening history for ${studentLabel}.`
     : "Processing and reopening history for this advising student.";
@@ -132,7 +134,7 @@ export default function ScheduleActivityHistoryPage() {
   }
 
   return (
-    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history">
+    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history${isAdminHistory ? " admin-schedule-history" : ""}`}>
       {isStudentHistory && (
         <nav className="student-breadcrumbs" aria-label="Breadcrumb">
           <Link to=".." relative="path">{state?.studentName || "Student Details"}</Link>
@@ -202,7 +204,11 @@ export default function ScheduleActivityHistoryPage() {
 
       {currentStatus === "success" && (
         <section className="guc-directory-results acl-directory-sheet" aria-label="Schedule activity records">
-          <ScheduleActivityHistoryTable entries={entries} />
+          {isAdminHistory ? (
+            <div className="admin-schedule-history-table-region" role="region" aria-label="Schedule activity history table" tabIndex={0}>
+              <ScheduleActivityHistoryTable entries={entries} />
+            </div>
+          ) : <ScheduleActivityHistoryTable entries={entries} />}
 
           <div className="schedule-history-footer">
             <label className="flex items-center gap-2">

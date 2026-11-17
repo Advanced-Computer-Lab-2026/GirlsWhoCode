@@ -1,88 +1,228 @@
-import { useEffect, useState } from 'react';
 
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { getAdvisingCreditHours } from '../../api/studentFeatures.js';
-import { StudentDetails, StudentDetailsSkeleton } from '../student-management/StudentDetails.jsx';
-import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
+
+import {
+    StudentDetails,
+    StudentDetailsSkeleton,
+} from '../student-management/StudentDetails.jsx';
+
 import { displayStatus } from './presentation.js';
 import { StudentBreadcrumbs } from './StudentBreadcrumbs.jsx';
 
-function AdvisingStudentDetails({ student, role }) {
-    const { status: termsStatus, terms } = useAcademicTerms();
-    const [creditHours, setCreditHours] = useState(null);
-    const { id, bachelorProjectEligibility, creditHourAllowance } = student;
-    const canReadCreditHours = role === 'advisor' || role === 'coordinator';
+import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
 
+import { getAdvisingCreditHours } from '../../api/studentFeatures.js';
+
+// Format credit hours for display.
+function formatHours(value) {
+    if (
+        value === null ||
+        value === undefined ||
+        value === ''
+    ) {
+        return 'Unavailable';
+    }
+
+    const number = Number(value);
+
+    return Number.isFinite(number)
+        ? `${number} hours`
+        : 'Unavailable';
+}
+
+// Use the same default academic-term selection
+// logic as StaffStudentSchedulingPage.jsx.
+function useSelectedAcademicTerm() {
+    const { terms } = useAcademicTerms();
+
+    const now = new Date();
+
+    const activeTerm = (terms ?? []).find(
+        (term) =>
+            term.termStartDate &&
+            term.termEndDate &&
+            new Date(term.termStartDate) <= now &&
+            now <= new Date(term.termEndDate)
+    );
+
+    return activeTerm
+        ? String(activeTerm._id)
+        : String(terms?.[0]?._id ?? '');
+}
+
+function AdvisingStudentDetails({
+    student,
+    role,
+    selectedTermId,
+    refreshKey,
+}) {
+    const {
+        id,
+        bachelorProjectEligibility,
+        creditHourAllowance,
+    } = student;
+
+    const [accountStatus, setAccountStatus] = useState(student.accountStatus);
+
+    const [creditHours, setCreditHours] = useState({
+        status: 'idle',
+        remainingHours: null,
+    });
+
+    // Fetch remaining credit hours from the same API
+    // used by SchedulingHeaderCreditHours.jsx.
     useEffect(() => {
-        if (!canReadCreditHours || !id || !terms.length) return;
+        if (!id || !selectedTermId) {
+            setCreditHours({
+                status: 'unavailable',
+                remainingHours: null,
+            });
+
+            return undefined;
+        }
 
         const controller = new AbortController();
 
-        Promise.allSettled(
-            terms.map((term) => getAdvisingCreditHours(id, term._id, { signal: controller.signal }))
-        ).then((results) => {
-            if (controller.signal.aborted) return;
-
-            // Remaining hours are only shown when exactly one draft identifies the term.
-            const drafts = results.flatMap((result) =>
-                result.status === 'fulfilled' && result.value?.scheduleState === 'DRAFT'
-                    ? [result.value]
-                    : []
-            );
-            setCreditHours({ terms, summary: drafts.length === 1 ? drafts[0] : null });
+        setCreditHours({
+            status: 'loading',
+            remainingHours: null,
         });
 
-        return () => controller.abort();
-    }, [canReadCreditHours, id, terms]);
+        getAdvisingCreditHours(id, selectedTermId, {
+            signal: controller.signal,
+        })
+            .then((data) => {
+                if (controller.signal.aborted) return;
 
-    const loadingHours = termsStatus === 'loading' ||
-        (terms.length > 0 && creditHours?.terms !== terms);
-    const remainingHours = creditHours?.summary?.remainingHours;
+                const rawRemaining = data?.remainingHours;
+
+                const remainingHours =
+                    rawRemaining !== null &&
+                    rawRemaining !== undefined &&
+                    rawRemaining !== '' &&
+                    Number.isFinite(Number(rawRemaining))
+                        ? Number(rawRemaining)
+                        : null;
+
+                setCreditHours({
+                    status: 'success',
+                    remainingHours,
+                });
+            })
+            .catch((error) => {
+                if (controller.signal.aborted) return;
+
+                console.error(
+                    'Failed to fetch remaining credit hours:',
+                    error
+                );
+
+                setCreditHours({
+                    status: 'error',
+                    remainingHours: null,
+                });
+            });
+
+        return () => controller.abort();
+    }, [id, selectedTermId, refreshKey]);
+
+    const isProbation =
+        creditHourAllowance?.probation === true;
+
+    const remainingHoursValue =
+        creditHours.status === 'loading' ||
+        creditHours.status === 'idle'
+            ? 'Loading...'
+            : formatHours(creditHours.remainingHours);
+
     const advisingFields = [
-        ...(canReadCreditHours ? [{
-            label: 'Available credit hours',
-            value: loadingHours ? 'Loading…' : remainingHours == null ? 'Unavailable' : `${remainingHours} hours`,
-            note: creditHourAllowance?.probation ? '25% probation reduction · No increase allowed' : null,
-        }] : []),
+        {
+            label: 'Remaining credit hours',
+            value: remainingHoursValue,
+            note: isProbation
+                ? '25% probation reduction · No increase allowed'
+                : null,
+        },
         {
             label: 'Bachelor-project eligibility',
             value: bachelorProjectEligibility?.eligible == null
                 ? 'Cannot determine'
-                : bachelorProjectEligibility.eligible ? 'Eligible' : 'Not eligible',
+                : bachelorProjectEligibility.eligible
+                    ? 'Eligible'
+                    : 'Not eligible',
             note: bachelorProjectEligibility?.reason,
         },
-        { label: 'Advising reason', value: displayStatus(student.advisingReason) },
+        {
+            label: 'Advising reason',
+            value: displayStatus(student.advisingReason),
+        },
     ];
-    const path = `/${role}/students/${encodeURIComponent(id)}`;
+
+    const path =
+        `/${role}/students/${encodeURIComponent(id)}`;
+
     const actions = role === 'admin'
-        ? [{ label: 'View Schedule', to: `${path}/schedule`, primary: true }]
+        ? [
+            {
+                label: 'View Schedule',
+                to: `${path}/schedule`,
+                primary: true,
+            },
+        ]
         : [
-            { label: 'View Academic Records', to: `${path}/academic-records` },
-            { label: 'Open Schedule & Preferences', to: `${path}/scheduling-review` },
+            {
+                label: 'View Academic Records',
+                to: `${path}/academic-records`,
+                primary: true,
+            },
+            {
+                label: 'Open Schedule & Preferences',
+                to: `${path}/scheduling-review`,
+            },
         ];
 
     if (role === 'advisor') {
         actions.push(
-            { label: 'Request Extra Hours', to: `${path}/extra-hours/new` },
-            { label: 'Manage Graduation Plan', to: `${path}/graduation-plan`, state: { from: path } },
+            {
+                label: 'Request Extra Hours',
+                to: `${path}/extra-hours/new`,
+            },
+            {
+                label: 'Manage Graduation Plan',
+                to: `${path}/graduation-plan`,
+                state: { from: path },
+            }
         );
     } else if (role === 'coordinator') {
-        actions.push({ label: 'View mandatory courses', to: `${path}/mandatory-courses` });
+        actions.push({
+            label: 'View mandatory courses',
+            to: `${path}/mandatory-courses`,
+        });
     }
 
     if (role === 'coordinator' || role === 'admin') {
         actions.push({
             label: 'View Schedule History',
             to: `${path}/schedule-activity-history`,
-            state: { studentName: student.fullName, studentNumber: student.studentNumber },
         });
     }
 
     return (
         <StudentDetails
-            student={{ ...student, studentType: 'ADVISING' }}
+            student={{
+                ...student,
+                accountStatus,
+                studentType: 'ADVISING',
+            }}
             actions={actions.map((action) => ({ ...action, primary: true }))}
             advisingFields={advisingFields}
+            canManageAccount={role === 'admin'}
+            onAccountStatusUpdated={(updatedUser) => {
+                if (updatedUser?.accountStatus) {
+                    setAccountStatus(updatedUser.accountStatus);
+                }
+            }}
         />
     );
 }
@@ -95,25 +235,99 @@ export function AdvisingStudentSummary({
     error = false,
     onRetry,
 }) {
+    // Automatically retrieve the academic term.
+    // No changes to parent components are required.
+    const selectedTermId = useSelectedAcademicTerm();
+
+    const [refreshKey, setRefreshKey] = useState(0);
+
+    useEffect(() => {
+        const refresh = () => {
+            setRefreshKey((previous) => previous + 1);
+
+            if (typeof onRetry === 'function') {
+                onRetry();
+            }
+        };
+
+        const handleVisibility = () => {
+            if (document.visibilityState === 'visible') {
+                refresh();
+            }
+        };
+
+        window.addEventListener('focus', refresh);
+
+        document.addEventListener(
+            'visibilitychange',
+            handleVisibility
+        );
+
+        window.addEventListener(
+            'advising-credit-hours-updated',
+            refresh
+        );
+
+        return () => {
+            window.removeEventListener('focus', refresh);
+
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibility
+            );
+
+            window.removeEventListener(
+                'advising-credit-hours-updated',
+                refresh
+            );
+        };
+    }, [onRetry]);
+
     return (
-        <section className="space-y-6" aria-label="Advising-student details">
+        <section
+            className="space-y-6"
+            aria-label="Advising-student details"
+        >
             {onBack && (
-                <StudentBreadcrumbs onDirectoryClick={onBack} studentName={student?.fullName} />
+                <StudentBreadcrumbs
+                    onDirectoryClick={onBack}
+                    studentName={student?.fullName}
+                />
             )}
 
             {loading ? (
                 <StudentDetailsSkeleton />
             ) : error ? (
-                <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
-                    <p className="text-sm font-medium text-destructive">Unable to load student advising details.</p>
-                    {onRetry && <Button type="button" size="sm" onClick={onRetry}>Try again</Button>}
+                <div
+                    role="alert"
+                    className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3"
+                >
+                    <p className="text-sm font-medium text-destructive">
+                        Unable to load student advising details.
+                    </p>
+
+                    {onRetry && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={onRetry}
+                        >
+                            Try again
+                        </Button>
+                    )}
                 </div>
             ) : !student ? (
                 <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
                     Student details are not available.
                 </div>
             ) : (
-                <AdvisingStudentDetails key={student.id} student={student} role={role} />
+                <AdvisingStudentDetails
+                    key={`${student.id}:${selectedTermId}`}
+                    student={student}
+                    role={role}
+                    selectedTermId={selectedTermId}
+                    refreshKey={refreshKey}
+                />
             )}
         </section>
     );

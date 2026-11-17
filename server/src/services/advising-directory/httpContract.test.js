@@ -31,6 +31,7 @@ test('strict directory validation rejects malformed, unsupported and duplicate f
 test('response exposes only approved fields and preserves unavailable joins', () => {
     const output = directoryStudent({ _id: 'abc', studentNumber: '01-01234', studentUser: { fullName: 'Test', gucEmail: 'test@example.org', accountStatus: 'INACTIVE', passwordHash: 'secret' }, advisingReason: 'PROBATION', workflowStatus: 'draft', workflowLastUpdatedAt: new Date('2026-10-05T10:00:00Z'), privateNotes: 'secret' });
     assert.equal(output.studentNumber, '01-01234');
+    assert.equal(output.userId, null);
     assert.equal(output.accountStatus, 'inactive');
     assert.equal(output.advisingReason, 'probation');
     assert.equal(output.workflowUpdatedAt, '2026-10-05T10:00:00.000Z');
@@ -38,4 +39,5 @@ test('response exposes only approved fields and preserves unavailable joins', ()
     assert.equal(output.assignedAdvisorId, null);
     assert.equal(directoryStudent({ _id: 'abc', assignedAdvisorId: 'def' }).assignedAdvisorId, 'def');
     assert.equal(directoryStudent({ _id: 'abc' }).fullName, null);
+    assert.equal(directoryStudent({ _id: 'student1', studentUser: { _id: 'user1', accountStatus: 'ACTIVE' } }).userId, 'user1');
 });

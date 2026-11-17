@@ -1,13 +1,14 @@
+import '@/features/course-offerings/course-offerings.css';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
-  GraduationCap,
   Plus,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 
 import {
   Card,
@@ -52,8 +53,12 @@ import { useOfferingRequest } from "@/features/course-offerings/useOfferingReque
 export function CourseOfferingsPage() {
   const heading = useRef(null);
   const location = useLocation();
+  const navigate = useNavigate();
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const cachedList = useRef(null);
+  const historyPage = Number.isInteger(location.state?.courseOfferingsPage) && location.state.courseOfferingsPage > 0
+    ? location.state.courseOfferingsPage : 1;
 
   const initialTerm =
     searchParams.get("termId") ?? "";
@@ -114,6 +119,7 @@ export function CourseOfferingsPage() {
 
 
   function clearProtectedData() {
+    cachedList.current = null;
     setResult(null);
     setDetail(null);
     setSuccess("");
@@ -128,63 +134,76 @@ export function CourseOfferingsPage() {
   }
 
 
+  // Keep authoritative local updates available when history restores this list.
   useEffect(() => {
+    if (result) cachedList.current = { termId, result };
+  }, [result, termId]);
+
+  useEffect(() => {
+    cancel();
+    setDetail(null);
+    setMutationError(null);
+    setTermInput(initialTerm);
     if (!initialTerm) {
-      return undefined;
+      setResult(null);
+      setTermId("");
+      return cancel;
     }
 
-    run(
-      async (signal) => {
-        const [list, offering] =
-          await Promise.all([
-            listOfferings(
-              {
-                termId: initialTerm,
-              },
-              { signal },
-            ),
+    const cached = cachedList.current;
+    const listResult = cached?.termId === initialTerm && cached.result.meta.page === historyPage
+      ? cached.result : null;
+    setResult(listResult);
+    setTermId(initialTerm);
+    if (!initialOffering && listResult) return cancel;
 
-            initialOffering
-              ? getOffering(
-                  initialOffering,
-                  initialTerm,
-                  { signal },
-                )
-              : null,
-          ]);
-
-        return {
-          list,
-          offering,
-        };
-      },
-
-      ({ list, offering }) => {
-        setTermId(initialTerm);
-        setResult(list);
-
-        setDetail(
-          offering?.data ?? null,
-        );
-      },
-
-      (failure) => {
-        if (failure.status === 401) {
-          setResult(null);
-          setDetail(null);
-          setSuccess("");
-          setCsrfToken("");
-        }
-      },
-    );
-
+    run(async (signal) => {
+      const [list, offering] = await Promise.all([
+        listResult ?? listOfferings({ termId: initialTerm, ...(historyPage > 1 ? { page: historyPage } : {}) }, { signal }),
+        initialOffering ? getOffering(initialOffering, initialTerm, { signal }) : null,
+      ]);
+      return { list, offering };
+    }, ({ list, offering }) => {
+      cachedList.current = { termId: initialTerm, result: list };
+      setResult(list);
+      setDetail(offering?.data ?? null);
+    }, rejected);
     return cancel;
-  }, [
-    initialTerm,
-    initialOffering,
-    run,
-    cancel,
-  ]);
+  }, [initialTerm, initialOffering, historyPage, run, cancel]);
+
+  function listUrl(selectedTerm, page, { offeringId, replace = true } = {}) {
+    const params = new URLSearchParams(searchParams);
+    params.set("termId", selectedTerm);
+    if (offeringId) params.set("offeringId", offeringId);
+    else params.delete("offeringId");
+    setSearchParams(params, { replace, state: {
+      ...location.state,
+      ...(location.state?.courseOfferingCreated && initialOffering && !location.state.courseOfferingCreatedId
+        ? { courseOfferingCreatedId: initialOffering } : {}),
+      courseOfferingsPage: page,
+      // Only a push from an actual list proves which entry immediately precedes details.
+      courseOfferingsListEntry: offeringId && !replace && !initialOffering && initialTerm === selectedTerm
+        ? { key: location.key, pathname: location.pathname, search: searchParams.toString(), termId: selectedTerm, page }
+        : null,
+    } });
+  }
+
+  function returnToList() {
+    cancel();
+    setDetail(null);
+    setSuccess("");
+    const fromList = location.state?.courseOfferingsListEntry;
+    const listParams = new URLSearchParams(searchParams);
+    listParams.delete("offeringId");
+    if (initialOffering && fromList?.key && fromList.pathname === location.pathname &&
+      fromList.termId === initialTerm && fromList.page === historyPage && fromList.search === listParams.toString()) {
+      navigate(-1);
+    } else {
+      // Deep links have no proven predecessor: replace this entry with its term list.
+      listUrl(termId || initialTerm, result?.meta.page ?? historyPage);
+    }
+    heading.current?.focus();
+  }
 
 
   function list(
@@ -205,9 +224,11 @@ export function CourseOfferingsPage() {
         ),
 
       (value) => {
+        cachedList.current = { termId: selectedTerm, result: value };
         setTermId(selectedTerm);
         setResult(value);
         setDetail(null);
+        listUrl(selectedTerm, value.meta.page);
       },
 
       rejected,
@@ -249,20 +270,15 @@ export function CourseOfferingsPage() {
   function select(offeringId) {
     setSuccess("");
     setMutationError(null);
-
-    run(
-      (signal) =>
-        getOffering(
-          offeringId,
-          termId,
-          { signal },
-        ),
-
-      (value) =>
-        setDetail(value.data),
-
-      rejected,
-    );
+    if (offeringId !== initialOffering || termId !== initialTerm) {
+      cancel();
+      setDetail(null);
+      listUrl(termId, result?.meta.page ?? 1, { offeringId, replace: false });
+      return;
+    }
+    // Reload the current URL without adding another history entry.
+    run((signal) => getOffering(offeringId, termId, { signal }),
+      (value) => setDetail(value.data), rejected);
   }
 
 
@@ -359,7 +375,11 @@ export function CourseOfferingsPage() {
             { signal },
           ),
 
-        setResult,
+        (value) => {
+          cachedList.current = { termId, result: value };
+          setResult(value);
+          listUrl(termId, value.meta.page);
+        },
 
         rejected,
       );
@@ -369,58 +389,43 @@ export function CourseOfferingsPage() {
 
   const term =
     detail?.academicTerm ??
-    result?.data[0]?.academicTerm;
+    (result ? terms.find((value) => String(value._id) === termId) : null);
 
 
   return (
     <main
-      className="mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8"
+      className="course-offerings-workspace space-y-6"
       aria-busy={
         loading || mutating
       }
     >
       {/* Heading */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <GraduationCap className="size-5" />
-          </div>
-
-          <div>
-            <h1
-              ref={heading}
-              tabIndex={-1}
-              className="text-3xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              Course Offerings
-            </h1>
-
-            <p className="text-sm text-muted-foreground">
-              View and manage course
-              offerings for each academic
-              term.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
+      <AdvisorPageHeader
+        eyebrow="ADMINISTRATOR PORTAL"
+        title="Course Offerings"
+        description="View and manage course offerings for each academic term."
+        headingRef={heading}
+        action={
+        <div className="co-header-actions flex flex-wrap gap-2">
         <Button
           render={
             <Link to="/admin/course-offerings" />
           }
           nativeButton={false}
+          className="co-primary-action"
         >
           <Plus className="size-4" />
 
           Create Course Offering
         </Button>
-        <Button variant="outline" render={<Link to="/admin/course-offerings/duplicate" />} nativeButton={false}>Duplicate Course Offerings</Button>
+        <Button className="co-duplicate-action" variant="outline" render={<Link to="/admin/course-offerings/duplicate" />} nativeButton={false}>Duplicate Course Offerings</Button>
         </div>
-      </header>
+        }
+      />
 
 
       {/* Academic term selection */}
-      <Card>
+      <Card className="co-term-panel">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <CalendarDays className="size-5" />
@@ -430,6 +435,7 @@ export function CourseOfferingsPage() {
         </CardHeader>
 
         <CardContent>
+          <div className="co-term-controls">
           {termsStatus ===
           "loading" ? (
             <p
@@ -511,6 +517,7 @@ export function CourseOfferingsPage() {
 
               <Button
                 type="submit"
+                className="co-primary-action"
                 disabled={
                   loading ||
                   mutating ||
@@ -523,6 +530,15 @@ export function CourseOfferingsPage() {
               </Button>
             </form>
           )}
+        {term && !loading && (!detail || location.state?.courseOfferingCreated) &&
+          !error && !mutationError && result &&
+          Number.isInteger(result.meta?.total) && result.meta.total >= 0 && (
+          <p className="co-course-total" role="status">
+            <strong>{result.meta.total}</strong>
+            <span>Courses offered</span>
+          </p>
+        )}
+          </div>
         </CardContent>
       </Card>
 
@@ -562,24 +578,16 @@ export function CourseOfferingsPage() {
       )}
 
 
-      {/* Selected term summary */}
-      {term &&
-        !detail &&
-        !loading && (
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-sm text-muted-foreground">
-                Currently viewing
-              </p>
+      {/* Loaded term context also remains available for empty results. */}
+      {term && !loading && (
+        <div className="co-term-summary">
+        <div className="co-loaded-term" aria-label="Loaded academic term">
+          <span>Currently viewing</span>
+          <strong>{term.academicYear} &middot; {term.season}</strong>
+        </div>
 
-              <p className="font-medium">
-                {term.academicYear} ·{" "}
-                {term.season}
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
+        </div>
+      )}
 
       {/* Offering list */}
       {(!detail || location.state?.courseOfferingCreated) &&
@@ -587,7 +595,7 @@ export function CourseOfferingsPage() {
         !loading && (
           <CourseOfferingsList
             result={result}
-            highlightedId={location.state?.courseOfferingCreated ? initialOffering : null}
+            highlightedId={location.state?.courseOfferingCreated ? location.state.courseOfferingCreatedId ?? initialOffering : null}
             busy={
               loading ||
               mutating
@@ -606,19 +614,15 @@ export function CourseOfferingsPage() {
       {/* Offering details */}
       {detail && (
         <section
-          className="space-y-4"
+          className="co-selected-detail space-y-4"
           aria-label="Selected course offering"
         >
-          <div className="flex flex-wrap gap-3">
+          <div className="co-detail-toolbar flex flex-wrap gap-3">
             <Button
               type="button"
               variant="outline"
               disabled={mutating}
-              onClick={() => {
-                cancel();
-                setDetail(null);
-                setSuccess("");
-              }}
+              onClick={returnToList}
             >
               Return to Offering List
             </Button>
@@ -645,6 +649,9 @@ export function CourseOfferingsPage() {
 
 
           {!loading && (
+            <details className="co-management">
+              <summary>Update offering and publication settings</summary>
+              <p className="co-management-help">Save eligibility and publication settings separately from changes to an existing teaching slot.</p>
             <OfferingUpdateForm
               key={`${detail._id}:${detail.updatedAt}:${detail.slots.length}`}
               busy={mutating}
@@ -700,6 +707,7 @@ export function CourseOfferingsPage() {
                 );
               }}
             />
+            </details>
           )}
 
 

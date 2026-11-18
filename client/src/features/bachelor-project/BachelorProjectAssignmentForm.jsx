@@ -1,39 +1,56 @@
+
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import {
   getBachelorProjectOptions,
   assignBachelorProject,
 } from "../../api/bachelorProjects.js";
+
 import { BachelorProjectTermSelector } from
   "./BachelorProjectTermSelector.jsx";
 
+const offeringId = (offering) =>
+  String(offering._id ?? offering.id ?? "");
+
 export function BachelorProjectAssignmentForm({ studentId }) {
+  const navigate = useNavigate();
+
   const [data, setData] = useState(null);
   const [termId, setTermId] = useState("");
-  const [projectOfferingId, setProjectOfferingId] = useState("");
   const [selectedCourses, setSelectedCourses] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
+    if (!studentId) {
+      setData(null);
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
 
     setLoading(true);
-    setError("");
     setData(null);
+    setError("");
 
     getBachelorProjectOptions(
       studentId,
       termId || undefined,
       { signal: controller.signal },
     )
-      .then(setData)
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
       .catch((err) => {
-        if (err.code !== "ERR_CANCELED") {
+        if (!controller.signal.aborted) {
           setError(
             err.response?.data?.error?.message ??
-              "Unable to load bachelor-project options.",
+              "Unable to load Bachelor Project options.",
           );
         }
       })
@@ -44,48 +61,136 @@ export function BachelorProjectAssignmentForm({ studentId }) {
     return () => controller.abort();
   }, [studentId, termId]);
 
-  function toggleCourse(id) {
-    setSelectedCourses((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
-    );
-  }
+  const additionalOfferings = data?.additionalOfferings ?? [];
 
-  const selectedOfferings = (data?.additionalOfferings ?? [])
-    .filter((offering) => selectedCourses.includes(offering._id));
+  const selectedOfferings = additionalOfferings.filter(
+    (offering) => selectedCourses.includes(offeringId(offering)),
+  );
 
   const coreCount = selectedOfferings.filter(
     (offering) => offering.courseType === "CORE",
   ).length;
 
   const humanitiesCount = selectedOfferings.filter(
-    (offering) => offering.courseType === "HUMA",
+    (offering) =>
+      ["HUMA", "HUMANITIES"].includes(offering.courseType),
   ).length;
 
   const validCounts =
     selectedCourses.length <= 4 &&
+    selectedCourses.length === selectedOfferings.length &&
     coreCount <= 2 &&
-    humanitiesCount <= 2;
+    humanitiesCount <= 2 &&
+    coreCount + humanitiesCount === selectedCourses.length;
+
+  const totalExtraHours = selectedOfferings.reduce(
+    (total, offering) =>
+      total + Number(offering.creditHours ?? 0),
+    0,
+  );
+
+  // Resolve the existing project offering internally,
+  // without displaying an offering dropdown.
+  const projectOfferings = data?.projectOfferings ?? [];
+
+  const projectOfferingId =
+    projectOfferings.length === 1
+      ? offeringId(projectOfferings[0])
+      : "";
+
+  function toggleCourse(offering) {
+    const id = offeringId(offering);
+
+    setError("");
+
+    setSelectedCourses((current) => {
+      if (current.includes(id)) {
+        return current.filter((value) => value !== id);
+      }
+
+      const next = [...current, id];
+
+      const selected = additionalOfferings.filter((item) =>
+        next.includes(offeringId(item)),
+      );
+
+      const cores = selected.filter(
+        (item) => item.courseType === "CORE",
+      ).length;
+
+      const humanities = selected.filter(
+        (item) =>
+          ["HUMA", "HUMANITIES"].includes(item.courseType),
+      ).length;
+
+      if (
+        next.length > 4 ||
+        cores > 2 ||
+        humanities > 2 ||
+        cores + humanities !== next.length
+      ) {
+        return current;
+      }
+
+      return next;
+    });
+  }
+
+  function openExtraHoursRequest() {
+    setError("");
+
+    if (!studentId || !termId || !data?.eligible) {
+      setError("Select an eligible student and term.");
+      return;
+    }
+
+    if (!validCounts || selectedOfferings.length === 0) {
+      setError("Select valid additional courses first.");
+      return;
+    }
+
+    const courseIds = selectedOfferings.map(
+      (offering) => offering.courseId,
+    );
+
+    if (courseIds.some((id) => !id)) {
+      setError(
+        "Course information is missing. Please refresh the page.",
+      );
+      return;
+    }
+
+    const params = new URLSearchParams({
+      termId,
+      bachelorProject: "true",
+      courseIds: courseIds.map(String).join(","),
+    });
+
+    navigate(
+      `/advisor/students/${encodeURIComponent(studentId)}` +
+        `/extra-hours/new?${params.toString()}`,
+    );
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
+
     setError("");
     setSuccess("");
 
-    if (!data?.eligible || !termId || !projectOfferingId) {
-      setError("Select a term and project for an eligible student.");
+    if (!data?.eligible) {
+      setError("Student is not eligible for Bachelor Project.");
+      return;
+    }
+
+    if (!termId) {
+      setError("Please select Winter or Spring.");
       return;
     }
 
     if (!validCounts) {
-      setError("Maximum two core and two humanities courses.");
-      return;
-    }
-
-    if (selectedCourses.length > 0) {
       setError(
-        "Additional courses cannot be submitted until the extra-hours approval and payment workflow is connected.",
+        "Maximum 2 Core and 2 Humanities courses are allowed.",
       );
       return;
     }
@@ -93,58 +198,80 @@ export function BachelorProjectAssignmentForm({ studentId }) {
     setSaving(true);
 
     try {
-      const result = await assignBachelorProject(studentId, {
+      // Additional courses are NOT submitted here.
+      // They are requested through the separate Extra Hours page.
+      const payload = {
         termId,
-        projectOfferingId,
         assignedSlotIds: [],
         additionalCourseOfferingIds: [],
-      });
+      };
 
-      setSuccess(result.message);
+      if (projectOfferingId) {
+        payload.projectOfferingId = projectOfferingId;
+      }
+
+      const result = await assignBachelorProject(
+        studentId,
+        payload,
+      );
+
+      setSuccess(
+        result.message ??
+          "Bachelor Project assigned successfully.",
+      );
     } catch (err) {
       setError(
         err.response?.data?.error?.message ??
-          "Unable to assign bachelor project.",
+          "Unable to assign Bachelor Project.",
       );
     } finally {
       setSaving(false);
     }
   }
 
+  if (!studentId) {
+    return <p>Please select a student first.</p>;
+  }
+
   if (loading && !data) {
-    return <p>Loading bachelor-project information...</p>;
+    return <p>Loading Bachelor Project information...</p>;
   }
 
   if (!data) {
-    return <p role="alert">{error || "No data available."}</p>;
+    return (
+      <p role="alert" className="text-red-600">
+        {error || "No data available."}
+      </p>
+    );
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <section>
+      <section className="space-y-2">
         <h2 className="text-xl font-semibold">
           Bachelor Project Assignment
         </h2>
 
-        <p className="mt-2">
+        <p>
           Eligibility:{" "}
           <strong>
-            {data.eligible ? "Eligible" : "Not eligible"}
+            {data.eligible ? "Eligible" : "Not Eligible"}
           </strong>
         </p>
 
-        
-        <p>{data.eligibilityReason}</p>
+        {data.eligibilityReason && (
+          <p>{data.eligibilityReason}</p>
+        )}
 
         {data.missingEnglishCourses?.length > 0 && (
-          <p className="mt-2 text-red-600">
+          <p className="text-red-600">
             <strong>Missing English/RPW courses:</strong>{" "}
             {data.missingEnglishCourses.join(", ")}
           </p>
         )}
 
         {data.missingOtherCourses?.length > 0 && (
-          <p className="mt-2 text-red-600">
+          <p className="text-red-600">
             <strong>Missing required courses:</strong>{" "}
             {data.missingOtherCourses.join(", ")}
           </p>
@@ -152,86 +279,140 @@ export function BachelorProjectAssignmentForm({ studentId }) {
       </section>
 
       <BachelorProjectTermSelector
-        terms={data.terms}
+        terms={data.terms ?? []}
         termId={termId}
         onChange={(value) => {
           setTermId(value);
-          setProjectOfferingId("");
           setSelectedCourses([]);
           setSuccess("");
+          setError("");
         }}
       />
 
       {data.eligible && termId && (
-        <label className="block">
-          <span className="block mb-2 font-medium">
-            Bachelor Project
-          </span>
-
-          <select
-            className="w-full rounded border p-2"
-            value={projectOfferingId}
-            onChange={(event) =>
-              setProjectOfferingId(event.target.value)
-            }
-            disabled={!data.eligible || saving}
-            required
-          >
-            <option value="">Select project offering</option>
-
-            {data.projectOfferings.map((offering) => (
-              <option key={offering._id} value={offering._id}>
-                {offering.courseCode} — {offering.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {data.eligible && termId && (
-        <section className="space-y-3">
-          <h3 className="font-semibold">
+        <section className="space-y-4">
+          <h3 className="text-lg font-semibold">
             Additional Courses
           </h3>
 
-          <p>
-            Selected: {selectedCourses.length}/4 | Core:{" "}
-            {coreCount}/2 | Humanities: {humanitiesCount}/2
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-lg border p-3 text-center">
+              <p className="text-2xl font-bold">
+                {selectedCourses.length}/4
+              </p>
+              <p className="text-sm">Total</p>
+            </div>
+
+            <div className="rounded-lg border p-3 text-center">
+              <p className="text-2xl font-bold">
+                {coreCount}/2
+              </p>
+              <p className="text-sm">Core</p>
+            </div>
+
+            <div className="rounded-lg border p-3 text-center">
+              <p className="text-2xl font-bold">
+                {humanitiesCount}/2
+              </p>
+              <p className="text-sm">Humanities</p>
+            </div>
+          </div>
+
+          <p className="text-sm text-slate-600">
+            Select up to 2 Core and 2 Humanities courses.
+            Additional courses require a separate Extra Hours
+            Request, coordinator approval and payment.
           </p>
 
-          <p>
-            Additional courses require separate extra-hours
-            approval and payment. Selection is shown for planning;
-            submission is not yet enabled.
-          </p>
+          <div className="space-y-2">
+            {additionalOfferings.map((offering) => {
+              const id = offeringId(offering);
+              const checked = selectedCourses.includes(id);
 
-          {data.additionalOfferings.map((offering) => (
-            <label
-              key={offering._id}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="checkbox"
-                checked={selectedCourses.includes(offering._id)}
-                onChange={() => toggleCourse(offering._id)}
-                disabled={saving}
-              />
+              return (
+                <label
+                  key={id}
+                  className="flex items-center gap-3 rounded border p-3"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleCourse(offering)}
+                    disabled={saving}
+                  />
 
-              <span>
-                {offering.courseCode} — {offering.name}
-                {" ("}
-                {offering.courseType}
-                {")"}
-              </span>
-            </label>
-          ))}
+                  <span>
+                    <strong>{offering.courseCode}</strong>
+                    {" — "}
+                    {offering.name}
+                    {" ("}
+                    {offering.courseType === "CORE"
+                      ? "Core"
+                      : "Humanities"}
+                    {", "}
+                    {offering.creditHours} credit hours
+                    {")"}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
 
-          {!validCounts && (
-            <p role="alert">
-              Course limits exceeded. Select at most two core
-              and two humanities courses.
+          {additionalOfferings.length === 0 && (
+            <p className="text-sm text-slate-600">
+              No additional courses are available.
             </p>
           )}
+
+          {!validCounts && (
+            <p role="alert" className="text-red-600">
+              Maximum 2 Core and 2 Humanities courses.
+            </p>
+          )}
+
+          {/* Clickable Extra Hours summary */}
+          <button
+            type="button"
+            onClick={openExtraHoursRequest}
+            disabled={
+              saving ||
+              loading ||
+              !validCounts ||
+              selectedCourses.length === 0
+            }
+            className="
+              w-full max-w-sm rounded-xl border
+              border-blue-200 bg-blue-50 p-4
+              text-left transition
+              hover:border-blue-400 hover:bg-blue-100
+              disabled:cursor-not-allowed
+              disabled:opacity-50
+            "
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold text-blue-900">
+                Extra Hours Request
+              </span>
+              <span className="text-blue-700">→</span>
+            </div>
+
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="text-3xl font-bold text-blue-900">
+                {totalExtraHours}
+              </span>
+              <span className="text-sm text-blue-700">
+                credit hours
+              </span>
+            </div>
+
+            <p className="mt-2 text-xs text-blue-700">
+              {selectedCourses.length} courses selected
+            </p>
+
+            <p className="mt-3 text-sm font-medium text-blue-800">
+              Open pre-filled Extra Hours Request →
+            </p>
+          </button>
         </section>
       )}
 
@@ -254,9 +435,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
           loading ||
           !data.eligible ||
           !termId ||
-          !projectOfferingId ||
           !validCounts ||
-          selectedCourses.length > 0 ||
           Boolean(success)
         }
         className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"

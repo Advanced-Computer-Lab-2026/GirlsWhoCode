@@ -26,6 +26,7 @@ export function StudentDirectoryControls({
   updateCriterion,
   resetFilters,
   retryOptions,
+  updateCriteria,
 }) {
   const id = useId();
 
@@ -44,6 +45,11 @@ export function StudentDirectoryControls({
     }
 
     if (action.type === "filtersApplied") {
+      // URL setters do not queue several functional updates like useState does.
+      if (updateCriteria) {
+        updateCriteria(action.filters);
+        return;
+      }
       // updateCriterion uses functional state updates, batched by React.
       for (const [name, value] of Object.entries(action.filters)) {
         if (fields.some(([fieldName]) => fieldName === name)) {

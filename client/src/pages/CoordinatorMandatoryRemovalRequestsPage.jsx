@@ -1,6 +1,7 @@
+import PendingWorkBackLink from '../features/student-management/PendingWorkBackLink.jsx';
 
 import { useEffect, useState } from "react";
-import { ClipboardList, Eye, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import {
   getMandatoryCourseRemovalRequests,
@@ -229,6 +230,8 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
   useEffect(() => {
     const controller = new AbortController();
 
+    // Preserve the existing option-loading lifecycle when adding return navigation.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilterLoading(true);
     setFilterError(false);
 
@@ -348,6 +351,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
       className="space-y-6"
       aria-labelledby="removal-heading"
     >
+      <PendingWorkBackLink />
       {/* PAGE HEADER */}
       <AdvisorPageHeader
         eyebrow="COORDINATOR PORTAL"

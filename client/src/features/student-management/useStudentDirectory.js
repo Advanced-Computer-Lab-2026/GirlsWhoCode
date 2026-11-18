@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     getStudentDirectoryOptions,
     listStudents,
@@ -19,8 +19,12 @@ const defaultCriteria = {
     pageSize: 20,
 };
 
-export function useStudentDirectory({ active, locationKey, workflowRevision }) {
-    const [criteria, setCriteria] = useState(defaultCriteria);
+export function useStudentDirectory({ active, locationKey, workflowRevision, criteria: urlCriteria }) {
+    const [localCriteria, setCriteria] = useState(defaultCriteria);
+    const criteria = urlCriteria ?? localCriteria;
+    const previousSearch = useRef(criteria.search);
+    const previousCriteria = useRef(null);
+    const [resolvedCriteria, setResolvedCriteria] = useState(null);
     const [listRetry, setListRetry] = useState(0);
     const [optionsRetry, setOptionsRetry] = useState(0);
     const [students, setStudents] = useState([]);
@@ -71,7 +75,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
                 }
 
                 setOptionsError(
-                    requestError?.message ??
+                    requestError?.response?.data?.error?.message ?? requestError?.message ??
                         'Unable to load student filter options.'
                 );
 
@@ -90,9 +94,12 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
         if (!active) return;
 
         const controller = new AbortController();
+        const criteriaChanged = previousCriteria.current !== criteria;
+        previousCriteria.current = criteria;
 
         async function loadStudents() {
-            setStatus('loading');
+            // A background workflow refresh must not remove the focused row.
+            setStatus(current => urlCriteria && !criteriaChanged && current === 'success' ? current : 'loading');
             setError('');
 
             try {
@@ -104,6 +111,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
 
                 setStudents(result.data);
                 setMeta(result.meta);
+                setResolvedCriteria(criteria);
                 setStatus('success');
             } catch (requestError) {
                 if (controller.signal.aborted || requestError?.code === 'ERR_CANCELED') {
@@ -111,20 +119,24 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
                 }
 
                 setStudents([]);
+                setResolvedCriteria(criteria);
                 setError(
-                    requestError?.message ??
+                    requestError?.response?.data?.error?.message ?? requestError?.message ??
                         'Unable to load students.'
                 );
                 setStatus('error');
             }
         }
 
-        loadStudents();
-
+        const searchChanged = previousSearch.current !== criteria.search;
+        previousSearch.current = criteria.search;
+        // Abort the old request immediately, then debounce only edited searches.
+        const timer = setTimeout(loadStudents, urlCriteria && searchChanged ? 250 : 0);
         return () => {
+            clearTimeout(timer);
             controller.abort();
         };
-    }, [active, criteria, locationKey, workflowRevision, listRetry]);
+    }, [active, criteria, locationKey, workflowRevision, listRetry, urlCriteria]);
 
     function updateCriterion(name, value) {
         setCriteria((current) => ({
@@ -142,7 +154,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision }) {
         criteria,
         students,
         meta,
-        status,
+        status: urlCriteria && resolvedCriteria !== criteria ? 'loading' : status,
         error,
 
         options,

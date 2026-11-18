@@ -111,70 +111,23 @@ export const navigationByRole = {
     ],
 
     COORDINATOR: [
-        { to: '/coordinator/extra-hours', label: 'Extra Hours', icon: ClipboardList },
-        {
-            to: '/coordinator/students',
-            label: 'Students',
-            icon: Users,
-        },
-        {
-        to: '/coordinator/pending-work',
-        label: 'Pending Work',
-        icon: ClipboardList,
-        },
-        {
-            to: "/coordinator/schedule-activity-history",
-            label: "Schedule History",
-            icon: ClipboardList,
-            },
-        {
-            to: '/coordinator/advisors/add',
-            matchPrefix: '/coordinator/advisors',
-            label: 'Advisor Management',
-            icon: UserRoundCog,
-        },
-        {
-            to: '/coordinator/student-group-assignment',
-            label: 'Student Group Assignment',
-            icon: LayoutList,
-        },
-        {
-            to: '/coordinator/standard-schedule-templates',
-            label: 'Standard Schedule Templates',
-            icon: CalendarDays,
-        },
-        {
-            to: '/coordinator/exit-exams',
-            label: 'Exit Exams',
-            icon: FileCheck2,
-        },
-        {
-            to: '/coordinator/graduation-plans',
-            label: 'Graduation Plans',
-            icon: GraduationCap,
-        },
-        {
-            to: '/coordinator/bachelor-project',
-            label: 'Bachelor Project',
-            icon: BookOpen,
-        },
-        {
-            to: '/coordinator/slot-change-requests',
-            label: 'Slot-Change Requests',
-            icon: ArrowRightLeft,
-        },
+        { to: '/coordinator/pending-work', label: 'Pending Work', icon: ClipboardList, group: 'Student Affairs' },
+        { to: '/coordinator/students', label: 'Students', icon: Users, group: 'Student Affairs' },
 
-{
-  to: "/coordinator/mandatory-course-removals",
-  label: "Course Removal Requests",
-  icon: BookOpen,
-},
-{
-  to: "/coordinator/extra-hours-financial-records",
-  label: "Financial Records",
-  icon: WalletCards,
-},
+        { to: '/coordinator/slot-change-requests', label: 'Slot Change', icon: ArrowRightLeft, group: 'Requests' },
+        { to: '/coordinator/mandatory-course-removals', label: 'Course Removal', icon: BookOpen, group: 'Requests' },
+        { to: '/coordinator/extra-hours', label: 'Extra Hours', icon: ClipboardList, group: 'Requests' },
 
+        { to: '/coordinator/student-group-assignment', label: 'Group Assignment', icon: LayoutList, group: 'Scheduling' },
+        { to: '/coordinator/standard-schedule-templates', label: 'Schedule Templates', icon: CalendarDays, group: 'Scheduling' },
+        { to: '/coordinator/schedule-activity-history', label: 'Schedule History', icon: ClipboardList, group: 'Scheduling' },
+
+        { to: '/coordinator/exit-exams', label: 'Exit Exams', icon: FileCheck2, group: 'Graduation' },
+        { to: '/coordinator/graduation-plans', label: 'Graduation Plans', icon: GraduationCap, group: 'Graduation' },
+        { to: '/coordinator/bachelor-project', label: 'Bachelor Project', icon: BookOpen, group: 'Graduation' },
+
+        { to: '/coordinator/advisors/add', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog, group: 'Other' },
+        { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards, group: 'Other' },
     ],
 
     ADMINISTRATOR: [

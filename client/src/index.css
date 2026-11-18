@@ -10672,3 +10672,22 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 @media (max-width: 640px) {
   .eh-request-details .eh-coordinator-decision { padding-left: 12px; }
 }
+
+/* Sidebar navigation group headers: divider when collapsed, label when expanded. */
+.guc-app-layout .guc-shell-nav-group { margin: 8px 6px 2px; border-top: 1px solid var(--border, #EADACD); padding-top: 8px; }
+.guc-app-layout .guc-shell-nav-group:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+.guc-app-layout .guc-shell-nav-group-label { display: none; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a7f82; white-space: nowrap; padding: 0 8px; }
+.guc-app-layout .guc-shell-sidebar:is(.guc-shell-sidebar--expanded, .guc-shell-sidebar--open) .guc-shell-nav-group-label { display: block; }
+
+/* Sidebar dropdown groups (supersedes the divider-only styling above). */
+.guc-app-layout .guc-shell-nav-group { margin: 0; border-top: 0; padding-top: 0; display: flex; flex-direction: column; gap: 5px; }
+.guc-app-layout .guc-shell-nav-group-toggle { width: 100%; background: transparent; border: 0; cursor: pointer; text-align: left; font: inherit; }
+.guc-app-layout .guc-shell-nav-group-items { display: flex; flex-direction: column; gap: 4px; padding-left: 14px; }
+.guc-app-layout .guc-shell-nav-chevron { margin-left: auto; transition: transform 150ms ease; }
+.guc-app-layout .guc-shell-nav-chevron--open { transform: rotate(180deg); }
+
+/* Sidebar dropdowns: pin chevrons to one column and keep long labels inside the rail. */
+.guc-app-layout .guc-shell-nav-link .guc-shell-nav-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guc-app-layout .guc-shell-nav-link .guc-shell-nav-chevron { flex: 0 0 16px; width: 16px; height: 16px; margin-left: 0; }
+.guc-app-layout .guc-shell-nav-group-items { padding-left: 8px; }
+.guc-app-layout .guc-shell-nav-group-items .guc-shell-nav-link { padding-right: 12px; }

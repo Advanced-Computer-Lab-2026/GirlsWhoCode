@@ -9,6 +9,7 @@ import { academicHistorySchema, transcriptSchema } from '../../validation/advisi
 import { attendedYears, registeredCourses } from './academicRecords.js';
 import { transcriptPdf } from './transcriptPdf.js';
 import { readAcademicHistory } from './readAcademicHistory.js';
+import { advisingStudentRouter } from '../../routes/advisingStudentRoutes.js';
 import { Course } from '../../models/Course.js';
 import { AcademicTerm } from '../../models/AcademicTerm.js';
 import { Schedule } from '../../models/Schedule.js';
@@ -196,4 +197,70 @@ test('readAcademicHistory reads current courses from a processed schedule fixtur
     const historyNoTerm = await readAcademicHistory(studentId, null);
     assert.equal(historyNoTerm.currentCourses.length, 0);
     assert.equal(historyNoTerm.currentCoursesNote, 'Select a term to view registered courses.');
+});
+
+
+test('only a Coordinator can read a Normal Student’s academic history, transcript and PDF', async (t) => {
+    const studentId = '111111111111111111111111';
+    const termId = '444444444444444444444444';
+    const academicYear = '2025/2026';
+    const user = { _id: '222222222222222222222222', role: 'COORDINATOR', accountStatus: 'ACTIVE' };
+    const course = { _id: '555555555555555555555555', courseCode: 'CSEN102', name: 'Intro CS', creditHours: 4 };
+    const term = { _id: termId, academicYear, season: 'WINTER' };
+    const student = {
+        _id: studentId,
+        studentType: 'NORMAL',
+        studentNumber: '64-12345',
+        userId: { fullName: 'Normal Student' },
+        courseRecords: [{ courseId: course, academicTermId: term, attemptType: 'REGULAR', status: 'completed', grade: 'A' }],
+    };
+    const chain = (result) => ({
+        select() { return this; }, populate() { return this; }, sort() { return this; },
+        lean: async () => result,
+    });
+    t.mock.method(User, 'findById', () => chain(user));
+    t.mock.method(Student, 'findOne', (filter) => chain(
+        filter.userId === user._id || (filter._id === studentId && filter.studentType?.$in?.includes('NORMAL'))
+            ? student : null
+    ));
+    t.mock.method(AcademicTerm, 'find', () => chain([term]));
+    t.mock.method(Schedule, 'findOne', (filter) => {
+        assert.deepEqual(filter, { studentId, academicTermId: termId, scheduleType: 'STANDARD' });
+        return chain({
+            state: 'PROCESSED',
+            courseAssignments: [{ courseOfferingId: { academicTermId: termId, courseId: course } }],
+        });
+    });
+    const app = express();
+    app.use((req, _res, next) => { req.session = { userId: user._id }; next(); });
+    app.use(advisingStudentRouter);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    const read = (path) => fetch(`http://127.0.0.1:${server.address().port}/${studentId}/${path}`);
+    const historyPath = `academic-history?termId=${termId}`;
+    const transcriptPath = `transcript?academicYear=${encodeURIComponent(academicYear)}`;
+    const pdfPath = transcriptPath.replace('?', '/pdf?');
+
+    const history = (await (await read(historyPath)).json()).data;
+    assert.equal(history.studentType, 'NORMAL');
+    assert.equal(history.selectedTermId, termId);
+    assert.equal(history.currentCourses[0].courseCode, course.courseCode);
+    assert.equal(history.completedCourses[0].grade, 'A');
+
+    const transcript = (await (await read(transcriptPath)).json()).data;
+    assert.equal(transcript.results.WINTER[0].grade, 'A');
+
+    const pdf = await read(pdfPath);
+    assert.equal(pdf.status, 200);
+    assert.match(pdf.headers.get('content-type'), /^application\/pdf/);
+    assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+
+    for (const [role, expectedStatus] of [['ADVISOR', 404], ['ADMINISTRATOR', 403], ['STUDENT', 403]]) {
+        user.role = role;
+        user.advisorMembership = { isActive: true };
+        for (const path of [historyPath, transcriptPath, pdfPath]) {
+            assert.equal((await read(path)).status, expectedStatus, `${role} requesting ${path}`);
+        }
+    }
 });

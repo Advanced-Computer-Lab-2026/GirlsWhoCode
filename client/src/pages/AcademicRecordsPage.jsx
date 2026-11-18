@@ -67,10 +67,11 @@ const courseSections = {
 };
 
 const loadHistory = (key, signal) => {
-    const { studentId } = JSON.parse(key);
+    const { studentId, termId } = JSON.parse(key);
 
     return getAcademicHistory(studentId, {
         signal,
+        termId,
     });
 };
 
@@ -90,6 +91,7 @@ export function AcademicRecordsPage() {
     const [retry, setRetry] = useState(0);
 
     const year = params.get('year') || '';
+    const termId = params.get('termId') || '';
 
     const activeTab =
         params.get('tab') ||
@@ -102,6 +104,20 @@ export function AcademicRecordsPage() {
         }),
         retry
     );
+
+    const student = history.value?.data;
+    const isCoordinator = pathname.startsWith('/coordinator/');
+    const canSelectRegistrationTerm = isCoordinator && student?.studentType === 'NORMAL';
+    const selectedTermRegistration = useDirectoryResource(
+        loadHistory,
+        canSelectRegistrationTerm && activeTab === 'registration' && termId && termId !== student.selectedTermId
+            ? JSON.stringify({ studentId, termId })
+            : null,
+        retry
+    );
+    const courseHistory = selectedTermRegistration.status === 'success'
+        ? selectedTermRegistration.value.data
+        : student;
 
     const transcript = useDirectoryResource(
         loadTranscript,
@@ -143,13 +159,12 @@ export function AcademicRecordsPage() {
         error?.response?.status
     );
 
-    const student = history.value?.data;
-
     const remainingGroups = student?.remainingCourses
         ? groupRemainingCourses(student.remainingCourses)
         : { nonElectives: [], electives: [] };
 
-    const registeredCount = student?.currentCourses?.length ?? 0;
+    const registeredCount = selectedTermRegistration.status === 'idle' || selectedTermRegistration.status === 'success'
+        ? courseHistory?.currentCourses?.length ?? 0 : null;
     const completedCount = student?.completedCourses?.length ?? 0;
     const nonElectivesCount = remainingGroups.nonElectives.length;
     const electivesCount = remainingGroups.electives.length;
@@ -172,13 +187,13 @@ export function AcademicRecordsPage() {
     const backPath = staffPortal && studentId !== 'me'
         ? `/${staffPortal}/students/${encodeURIComponent(studentId)}`
         : null;
-    const scheduleReviewPath = backPath && student?.selectedTermId
+    const scheduleReviewPath = backPath && student?.studentType === 'ADVISING' && student.selectedTermId
         ? `${backPath}/scheduling-review?termId=${encodeURIComponent(student.selectedTermId)}`
         : null;
 
     return (
         <div className="academic-records-page mx-auto max-w-7xl space-y-3 px-4 pb-4 text-foreground sm:px-8">
-            {backPath && (
+            {backPath && !isCoordinator && (
                 <StudentBreadcrumbs
                     directoryPath={`/${staffPortal}/students`}
                     studentName={student?.fullName}
@@ -209,45 +224,67 @@ export function AcademicRecordsPage() {
                 <>
                     {student && <AcademicRecordSummary student={student} />}
 
-                    <DirectoryTabs
-                        views={views}
-                        selectedId={activeTab}
-                        onSelect={switchTab}
-                        label="Academic records sections"
-                        variant="academic"
-                    />
+                    <div className="academic-records-layout">
+                        <DirectoryTabs
+                            views={views}
+                            selectedId={activeTab}
+                            onSelect={switchTab}
+                            label="Academic records sections"
+                            variant="academic"
+                        />
+                        <div className="min-w-0 space-y-3">
+                            {activeTab === 'registration' && canSelectRegistrationTerm && student.availableTerms?.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-2 text-sm">
+                                    <label htmlFor="academic-records-term" className="font-medium">Academic term</label>
+                                    <select
+                                        id="academic-records-term"
+                                        className="rounded-md border border-input bg-background px-3 py-2"
+                                        value={termId || student.selectedTermId || ''}
+                                        onChange={(event) => select('termId', event.target.value)}
+                                    >
+                                        <option value="">Current term</option>
+                                        {student.availableTerms.map((term) => (
+                                            <option key={term.id} value={term.id}>
+                                                {term.academicYear} · {displayStatus(term.season)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
 
-                    <Suspense fallback={<AcademicRecordsLoading />}>
-                        {CourseSection && (
-                            <CourseSection
-                                history={student}
-                                loading={history.status === 'loading'}
-                                error={history.status === 'error'}
-                                onRetry={refresh}
-                                showCount={false}
-                                scheduleReviewPath={activeTab === 'registration' ? scheduleReviewPath : null}
-                            />
-                        )}
-                        {activeTab === 'transcript' && history.status === 'loading' && <AcademicRecordsLoading />}
-                        {activeTab === 'transcript' && history.status === 'error' && (
-                            <AcademicRecordsError onRetry={refresh}>
-                                Unable to load academic records.
-                            </AcademicRecordsError>
-                        )}
-                        {activeTab === 'transcript' && history.status === 'success' && (
-                            <Transcript
-                                key={`${studentId}-${year}`}
-                                studentId={studentId}
-                                availableYears={student?.availableYears ?? []}
-                                selectedYear={year}
-                                onSelectYear={(value) => select('year', value)}
-                                transcript={transcript.value?.data}
-                                loading={transcript.status === 'loading'}
-                                error={transcript.status === 'error'}
-                                onRetry={refresh}
-                            />
-                        )}
-                    </Suspense>
+                            <Suspense fallback={<AcademicRecordsLoading />}>
+                                {CourseSection && (
+                                    <CourseSection
+                                        history={courseHistory}
+                                        loading={history.status === 'loading' || selectedTermRegistration.status === 'loading'}
+                                        error={history.status === 'error' || selectedTermRegistration.status === 'error'}
+                                        onRetry={refresh}
+                                        showCount={false}
+                                        scheduleReviewPath={activeTab === 'registration' ? scheduleReviewPath : null}
+                                    />
+                                )}
+                                {activeTab === 'transcript' && history.status === 'loading' && <AcademicRecordsLoading />}
+                                {activeTab === 'transcript' && history.status === 'error' && (
+                                    <AcademicRecordsError onRetry={refresh}>
+                                        Unable to load academic records.
+                                    </AcademicRecordsError>
+                                )}
+                                {activeTab === 'transcript' && history.status === 'success' && (
+                                    <Transcript
+                                        key={`${studentId}-${year}`}
+                                        studentId={studentId}
+                                        availableYears={student?.availableYears ?? []}
+                                        selectedYear={year}
+                                        onSelectYear={(value) => select('year', value)}
+                                        transcript={transcript.value?.data}
+                                        loading={transcript.status === 'loading'}
+                                        error={transcript.status === 'error'}
+                                        onRetry={refresh}
+                                    />
+                                )}
+                            </Suspense>
+                        </div>
+                    </div>
                 </>
             )}
         </div>
@@ -264,7 +301,9 @@ function AcademicRecordSummary({ student }) {
         ['Current Semester', student.currentSemester == null
             ? displayValue(student.currentSemester) : `Sem ${student.currentSemester}`],
         ['Academic Standing', displayStatus(student.academicStanding)],
-        ['Academic Advisor', student.advisor?.fullName || 'Unassigned'],
+        ...(student.studentType === 'NORMAL' ? [] : [
+            ['Academic Advisor', student.advisor?.fullName || 'Unassigned'],
+        ]),
         ['Faculty', displayValue(student.faculty)],
         ['Major', displayValue(student.major)],
     ];

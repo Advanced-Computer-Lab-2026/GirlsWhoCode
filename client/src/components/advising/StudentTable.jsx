@@ -154,6 +154,7 @@ export default function StudentTable({
                 return (
                   <tr
                     key={id}
+                    data-row-id={id}
                     data-clickable={Boolean(onRowClick)}
                     tabIndex={onRowClick ? 0 : undefined}
                     aria-label={

@@ -8,7 +8,7 @@ import { createServer } from 'vite';
 
 const record = { id:'record-1', student:{name:'Test Student',studentNumber:'TEST42'},
   occurredAt:'2026-01-02T10:00:00Z', amount:800, recordType:'PAYMENT', status:'SUCCEEDED',
-  settlementOption:'WALLET', extraHoursRequestId:'request-123456789', transactionReference:'transaction-complete-reference' };
+  settlementOption:'WALLET', extraHoursRequestId:'request-123456789', requestNumber:7, settlementCode:'WALLET-012', transactionReference:'transaction-complete-reference' };
 
 async function setup(t, path='/admin/extra-hours-financial-records', search='', details=false) {
   let cursor=0, nextTimer=0;
@@ -59,24 +59,32 @@ test('Administrator listing retains nine columns, exact data, badges and query-p
   assert.match(html,/ADMINISTRATOR PORTAL/);
   assert.match(html,/aria-label="Financial records table" tabindex="0"/);
   assert.equal((html.match(/scope="col"/g)??[]).length,9);
-  for(const text of ['TEST42','800 EGP','request-123456789','transaction-complete-reference'])assert.ok(html.includes(text),text);
-  assert.match(html,/data-financial-status="SUCCEEDED"/);
+  for(const text of ['TEST42','800 EGP','Request No.','transaction-complete-reference'])assert.ok(html.includes(text),text);
+  assert.match(html,/data-column="requestNumber">7<\/td>/);
+  assert.match(html,/WALLET-012/);
+  assert.match(html,/<summary[^>]+aria-label="WALLET-012 · Original settlement reference"/);
+  assert.doesNotMatch(html,/Show original/);
+  assert.match(html,/Copy transaction reference/);
+  assert.doesNotMatch(html,/request-123456789/);
+  assert.match(html,/bg-\[#EAF3ED\][^>]*>Succeeded<\//);
   assert.equal(app.runtime.calls[0].filters.page,2);
   assert.equal(app.runtime.calls[0].filters.search,'TEST42');
   app.find(app.tree(),n=>Array.isArray(n.props?.rows)).props.onRowClick(record);
   assert.deepEqual(app.runtime.navigations,[{pathname:'/admin/extra-hours-financial-records/record-1',search:query}]);
   const table=app.find(app.tree(),n=>Array.isArray(n.props?.rows));
   const status=table.props.columns.find(c=>c.key==='status');
-  for(const value of ['PENDING','SUCCEEDED','FAILED','CANCELLED'])assert.equal(status.render({...record,status:value}).props['data-financial-status'],value);
+  for(const [value,color] of [['PENDING','#FFF3D7'],['SUCCEEDED','#EAF3ED'],['FAILED','#FDE8E8'],['CANCELLED','#FDE8E8']]){
+    assert.ok(renderToStaticMarkup(status.render({...record,status:value})).includes(`bg-[${color}]`));
+  }
 });
 
-test('Coordinator listing keeps original header, plain statuses and table structure',async t=>{
+test('Coordinator listing shares the financial status badges',async t=>{
   const app=await setup(t,'/coordinator/extra-hours-financial-records');await app.flush();
   const html=app.html();
   assert.doesNotMatch(html,/admin-financial-records|ADMINISTRATOR PORTAL|data-financial-status/);
   assert.equal((html.match(/scope="col"/g)??[]).length,9);
   const table=app.find(app.tree(),n=>Array.isArray(n.props?.rows));
-  assert.equal(table.props.columns.find(c=>c.key==='status').render(record),'Succeeded');
+  assert.match(html,/bg-\[#EAF3ED\][^>]*>Succeeded<\//);
   table.props.onRowClick(record);
   assert.equal(app.runtime.navigations[0].pathname,'/coordinator/extra-hours-financial-records/record-1');
 });
@@ -133,6 +141,8 @@ test('Administrator details preserve header, breadcrumb query, fields and exact 
 test('Coordinator details retain original header and plain financial status',async t=>{
   const app=await details(t,'coordinator');await app.flush();const html=app.html();
   assert.doesNotMatch(html,/admin-financial-record-detail|ADMINISTRATOR PORTAL|data-financial-status/);
+  assert.match(html,/Extra-hours request number/);
+  assert.doesNotMatch(html,/request-123456789/);
   assert.match(html,/Succeeded/);assert.match(html,/\/coordinator\/extra-hours-financial-records\?page=2/);
 });
 test('details preserve server reversal eligibility and dialog validation/pending guards without mutations',async t=>{

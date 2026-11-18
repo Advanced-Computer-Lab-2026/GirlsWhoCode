@@ -4,10 +4,11 @@ import api from '../lib/api.js';
 export async function listNotifications({
     page = 1,
     pageSize = 20,
+    isRead,
     signal,
 } = {}) {
     const response = await api.get('/notifications', {
-        params: { page, pageSize },
+        params: { page, pageSize, ...(typeof isRead === 'boolean' && { isRead }) },
         signal,
     });
 

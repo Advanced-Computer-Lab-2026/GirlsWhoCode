@@ -1,6 +1,8 @@
+import { Types } from "mongoose";
 import { ExtraHoursFinancialRecord } from "../models/ExtraHoursFinancialRecord.js";
 import { readFinancialReversalEligibility } from "./extraHoursFinancialReversalService.js";
 import { Student } from "../models/Student.js";
+import { findFinancialRecordBySettlementCode, readFinancialSettlementCodes } from "./financialSettlementCodes.js";
 
 function financialError(status, code, message) {
   const error = new Error(message);
@@ -147,6 +149,26 @@ export async function listMyExtraHoursFinancialHistory({
   };
 }
 
+// Financial history can outlive the original request. Rank unique request IDs
+// from the ledger before applying filters or pagination.
+function findNumberedFinancialRequests(match) {
+  return ExtraHoursFinancialRecord.aggregate([
+    { $group: { _id: "$extraHoursRequestId" } },
+    { $setWindowFields: { sortBy: { _id: 1 }, output: { requestNumber: { $documentNumber: {} } } } },
+    { $match: match },
+  ]);
+}
+
+async function readRequestNumbers(records) {
+  const requestIds = [...new Set(records.map((record) => String(record.extraHoursRequestId)))];
+  if (!requestIds.length) return new Map();
+
+  const requests = await findNumberedFinancialRequests({
+    _id: { $in: requestIds.map((id) => new Types.ObjectId(id)) },
+  });
+  return new Map(requests.map((request) => [String(request._id), request.requestNumber]));
+}
+
 async function buildStaffFinancialRecordFilter({ search, fromDate, toDate, settlementOption, status }) {
   const normalizedSearch = search.trim();
   const filter = {};
@@ -165,8 +187,16 @@ async function buildStaffFinancialRecordFilter({ search, fromDate, toDate, settl
     if (matchingStudents.length) {
       filter.$or.push({ studentId: { $in: matchingStudents.map((student) => student._id) } });
     }
+    const numberedSettlement = await findFinancialRecordBySettlementCode(normalizedSearch);
+    if (numberedSettlement) filter.$or.push({ _id: numberedSettlement._id });
     if (/^[a-f\d]{24}$/i.test(normalizedSearch)) {
       filter.$or.push({ extraHoursRequestId: normalizedSearch });
+    } else if (/^#?[1-9]\d*$/.test(normalizedSearch)) {
+      const requestNumber = Number(normalizedSearch.replace(/^#/, ""));
+      if (Number.isSafeInteger(requestNumber)) {
+        const [request] = await findNumberedFinancialRequests({ requestNumber });
+        if (request) filter.$or.push({ extraHoursRequestId: request._id });
+      }
     }
   }
 
@@ -291,6 +321,11 @@ export async function listAllExtraHoursFinancialRecords({
       ),
     ]);
 
+  const [requestNumbers, settlementCodes] = await Promise.all([
+    readRequestNumbers(records),
+    readFinancialSettlementCodes(records),
+  ]);
+
   return {
     records: records.map(
       (record) => ({
@@ -331,6 +366,9 @@ export async function listAllExtraHoursFinancialRecords({
           String(
             record.extraHoursRequestId,
           ),
+
+        requestNumber: requestNumbers.get(String(record.extraHoursRequestId)) ?? null,
+        settlementCode: settlementCodes.get(String(record._id)) ?? null,
 
         recordType:
           record.recordType,
@@ -486,7 +524,11 @@ export async function getExtraHoursFinancialRecordDetails({
       )
       .lean();
 
-  const eligibility = await readFinancialReversalEligibility(record, reversalRecord);
+  const [eligibility, requestNumbers, settlementCodes] = await Promise.all([
+    readFinancialReversalEligibility(record, reversalRecord),
+    readRequestNumbers([record]),
+    readFinancialSettlementCodes([record]),
+  ]);
 
   return {
     id:
@@ -523,6 +565,9 @@ export async function getExtraHoursFinancialRecordDetails({
       String(
         record.extraHoursRequestId,
       ),
+
+    requestNumber: requestNumbers.get(String(record.extraHoursRequestId)) ?? null,
+    settlementCode: settlementCodes.get(String(record._id)) ?? null,
 
     recordType:
       record.recordType,
@@ -670,6 +715,11 @@ export async function exportExtraHoursFinancialRecords({
       )
       .lean();
 
+  const [requestNumbers, settlementCodes] = await Promise.all([
+    readRequestNumbers(records),
+    readFinancialSettlementCodes(records),
+  ]);
+
   /*
    * Escape values safely for CSV.
    */
@@ -709,6 +759,7 @@ export async function exportExtraHoursFinancialRecords({
     "Student Email",
     "Student Number",
     "Extra-Hours Request ID",
+    "Extra-Hours Request Number",
     "Record Type",
     "Status",
     "Settlement Option",
@@ -719,6 +770,7 @@ export async function exportExtraHoursFinancialRecords({
     "Installment Due Date",
     "Balance After (EGP)",
     "Reverses Record ID",
+    "Settlement Code",
   ];
 
   const rows =
@@ -739,6 +791,7 @@ export async function exportExtraHoursFinancialRecords({
         ?.studentNumber ?? "",
 
       record.extraHoursRequestId,
+      requestNumbers.get(String(record.extraHoursRequestId)),
 
       record.recordType,
 
@@ -765,6 +818,8 @@ export async function exportExtraHoursFinancialRecords({
 
       record.reversesRecordId ??
         "",
+
+      settlementCodes.get(String(record._id)),
     ]);
 
   return [

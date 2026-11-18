@@ -48,15 +48,18 @@ export function RegisteredCoursesSection({
 
     if (!history) return null;
 
-    const isScheduleInRevision = history.scheduleState && history.scheduleState !== 'PROCESSED';
-    const activeTerm = history.activeTerm || history.availableTerms?.find((t) => t.id === history.selectedTermId);
+    const isNormalStudent = history.studentType === 'NORMAL';
+    const isScheduleInRevision = !isNormalStudent && history.scheduleState && history.scheduleState !== 'PROCESSED';
+    const selectedTerm = history.availableTerms?.find((term) => term.id === history.selectedTermId) ?? history.activeTerm;
 
     return (
         <AcademicRecordsSection
-            title={activeTerm
-                ? `Currently Registered Courses — ${activeTerm.academicYear} (${statusLabel(activeTerm.season)})`
+            title={selectedTerm
+                ? `Registered Courses — ${selectedTerm.academicYear} (${statusLabel(selectedTerm.season)})`
                 : 'Currently Registered Courses'}
-            description="Active enrolled courses from the student's processed advising schedule."
+            description={isNormalStudent
+                ? "Enrolled courses from the student's processed standard schedule."
+                : "Active enrolled courses from the student's processed advising schedule."}
             count={showCount && history.currentCourses?.length > 0 ? `${history.currentCourses.length} Registered` : null}
         >
             {isScheduleInRevision ? (
@@ -92,7 +95,7 @@ export function RegisteredCoursesSection({
                 </div>
             ) : !history.currentCourses?.length ? (
                 <div className="rounded-lg bg-muted/30 p-4 text-center text-sm text-muted-foreground">
-                    No active registered courses found for the current term.
+                    No registered courses found for the selected term.
                 </div>
             ) : (
                 <TableWithoutCheckboxes

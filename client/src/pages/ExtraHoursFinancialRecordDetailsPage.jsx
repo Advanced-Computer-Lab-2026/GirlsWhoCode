@@ -128,7 +128,8 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
   ] : [];
   const referenceRows = record ? [
     ["Financial record ID", record.id],
-    ["Extra-hours request ID", record.extraHoursRequestId],
+    ["Extra-hours request number", record.requestNumber],
+    ["Settlement code", record.settlementCode],
     ["Transaction reference", record.transactionReference],
     ["Deferred charge reference", record.deferredChargeReference],
     ["Installment reference", record.installmentReference],

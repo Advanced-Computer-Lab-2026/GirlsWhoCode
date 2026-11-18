@@ -58,9 +58,11 @@ export default function CoordinatorStudentProfilePage() {
   const advising = student?.studentType === 'ADVISING';
   const path = `/coordinator/students/${encodeURIComponent(studentId)}`;
   const query = `?${new URLSearchParams({ returnTo })}`;
-  const actions = [{ label: 'View Schedule', to: `${path}/schedule${query}`, primary: true, state: returnState }];
-  if (advising) actions.push(
+  const actions = [
+    { label: 'View Schedule', to: `${path}/schedule${query}`, primary: true, state: returnState },
     { label: 'Academic Records', to: `${path}/academic-records${query}`, state: returnState },
+  ];
+  if (advising) actions.push(
     { label: 'Scheduling Review', to: `${path}/scheduling-review${query}`, state: returnState },
     { label: 'Mandatory Courses', to: `${path}/mandatory-courses${query}`, state: returnState },
     { label: 'Schedule History', to: `${path}/schedule-activity-history${query}`, state: returnState },

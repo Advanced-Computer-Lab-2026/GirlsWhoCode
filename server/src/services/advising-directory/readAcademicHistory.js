@@ -16,14 +16,14 @@ import { AcademicTerm } from '../../models/AcademicTerm.js';
 //   currentCourses    â€“ courses currently registered (from the active schedule)
 //                       Only processed schedules in the explicitly selected term count.
 //   remainingCourses  â€“ catalogue courses not yet completed for the student's major
-export async function readAcademicHistory(studentId, termId) {
+export async function readAcademicHistory(studentId, termId, { includeNormal = false } = {}) {
     // Fetch student with populated courseRecords
     const student = await Student.findOne({
         _id: studentId,
-        studentType: 'ADVISING',
+        studentType: includeNormal ? { $in: ['ADVISING', 'NORMAL'] } : 'ADVISING',
     })
         .select(
-            '_id studentNumber userId assignedAdvisorId major faculty ' +
+            '_id studentNumber studentType userId assignedAdvisorId major faculty ' +
             'currentSemester gpa completedHours academicStanding courseRecords'
         )
         .populate({ path: 'userId', select: '_id fullName gucEmail' })
@@ -58,8 +58,10 @@ export async function readAcademicHistory(studentId, termId) {
     );
     const effectiveTermId = termId || (activeTerm ? String(activeTerm._id) : null);
 
+    const normalStudent = student.studentType === 'NORMAL';
+    const scheduleType = normalStudent ? 'STANDARD' : 'ADVISING';
     const schedule = effectiveTermId
-        ? await Schedule.findOne({ studentId, academicTermId: effectiveTermId, scheduleType: 'ADVISING' })
+        ? await Schedule.findOne({ studentId, academicTermId: effectiveTermId, scheduleType })
               .populate({
                   path: 'courseAssignments.courseOfferingId',
                   select: 'courseId academicTermId',
@@ -75,12 +77,16 @@ export async function readAcademicHistory(studentId, termId) {
     if (!effectiveTermId) {
         currentCoursesNote = 'Select a term to view registered courses.';
     } else if (!schedule) {
-        currentCoursesNote = 'No advising schedule found for the selected term.';
+        currentCoursesNote = normalStudent
+            ? 'No standard schedule found for the selected term.'
+            : 'No advising schedule found for the selected term.';
     } else {
         scheduleState = schedule.state;
         if (schedule.state === 'PROCESSED') {
             currentCourses = registeredCourses(schedule, effectiveTermId);
             currentCoursesNote = null;
+        } else if (normalStudent) {
+            currentCoursesNote = 'Registered courses will appear once the standard schedule is processed.';
         } else if (schedule.state === 'DRAFT') {
             currentCourses = [];
             currentCoursesNote = 'Advising schedule for this term is currently under revision. Registered courses will appear once processed.';
@@ -159,6 +165,7 @@ export async function readAcademicHistory(studentId, termId) {
         gucEmail: student.userId?.gucEmail ?? null,
         major: student.major,
         faculty: student.faculty,
+        studentType: student.studentType,
         isMajorUndeclared,
         currentSemester: student.currentSemester,
         gpa: student.gpa,
@@ -172,7 +179,6 @@ export async function readAcademicHistory(studentId, termId) {
               }
             : null,
         completedCourses,
-        // No implicit current term: the caller must select one for registrations.
         availableYears: attendedYears(student.courseRecords),
         availableTerms: availableTerms.map((term) => ({ id: String(term._id), academicYear: term.academicYear, season: term.season })),
         selectedTermId: effectiveTermId ?? null,
@@ -190,10 +196,10 @@ export async function readAcademicHistory(studentId, termId) {
 // Groups all course records for the requested academicYear into
 // WINTER / SPRING / SUMMER / FIRST_MAKEUP / SECOND_MAKEUP buckets.
 // academicYear format: "2025/2026"
-export async function readTranscript(studentId, academicYear) {
+export async function readTranscript(studentId, academicYear, { includeNormal = false } = {}) {
     const student = await Student.findOne({
         _id: studentId,
-        studentType: 'ADVISING',
+        studentType: includeNormal ? { $in: ['ADVISING', 'NORMAL'] } : 'ADVISING',
     })
         .select('_id studentNumber userId major gpa completedHours currentSemester academicStanding courseRecords')
         .populate({ path: 'userId', select: '_id fullName gucEmail' })

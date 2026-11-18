@@ -25,6 +25,7 @@ export async function requireAcademicReader(req, res, next) {
         if (denial) return res.status(denial[0]).json({ error: { code: denial[1], message: denial[2] } });
         if (!targetId) return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'An advising student account is required.' } });
         req.validated.params.studentId = targetId;
+        req.academicReaderCanViewNormal = user.role === 'COORDINATOR';
         next();
     } catch (error) { next(error); }
 }

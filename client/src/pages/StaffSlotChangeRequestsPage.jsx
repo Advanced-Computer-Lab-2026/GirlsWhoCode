@@ -8,6 +8,7 @@ import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
+import RequestStatusBadge from "../components/shared/RequestStatusBadge.jsx";
 import { Button } from "../components/ui/button.jsx";
 
 import {
@@ -52,27 +53,6 @@ function formatDate(value) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
-}
-
-function RequestStatus({ value }) {
-  const styles = {
-    PENDING: "bg-[#FFF3D7] text-[#B45309]",
-    APPROVED: "bg-[#EAF3ED] text-[#2D5A43]",
-    REJECTED: "bg-[#FDE8E8] text-[#9B2226]",
-    WITHDRAWN: "bg-[#EADACD] text-[#52494B]",
-  };
-
-  return (
-    <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-        styles[value] ?? "bg-[#EADACD] text-[#52494B]"
-      }`}
-    >
-      {value
-        ? value.charAt(0) + value.slice(1).toLowerCase()
-        : "Unknown"}
-    </span>
-  );
 }
 
 export default function StaffSlotChangeRequestsPage({
@@ -160,7 +140,7 @@ export default function StaffSlotChangeRequestsPage({
       key: "status",
       label: "Status",
       render: (request) => (
-        <RequestStatus value={request.status} />
+        <RequestStatusBadge value={request.status} />
       ),
     },
   ];

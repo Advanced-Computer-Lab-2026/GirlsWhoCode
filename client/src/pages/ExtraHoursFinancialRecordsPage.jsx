@@ -1,3 +1,4 @@
+import SettlementReference from "../features/financial-records/SettlementReference.jsx";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -5,7 +6,7 @@ import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryP
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import { Button } from "../components/ui/button.jsx";
-import { Badge } from "../components/ui/badge.jsx";
+import RequestStatusBadge from "../components/shared/RequestStatusBadge.jsx";
 import "../features/financial-records/admin-financial-records.css";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
@@ -175,20 +176,12 @@ export default function ExtraHoursFinancialRecordsPage() {
     { key: "occurredAt", label: "Date (Cairo)", render: (record) => formatDate(record.occurredAt) },
     { key: "amount", label: "Amount", render: (record) => formatMoney(record.amount) },
     { key: "recordType", label: "Type", render: (record) => formatEnum(record.recordType) },
-    { key: "status", label: "Status", render: (record) => isAdministratorListing
-      ? <Badge variant="outline" data-financial-status={record.status}>{formatEnum(record.status)}</Badge>
-      : formatEnum(record.status) },
+    { key: "status", label: "Status", render: ({ status }) => (
+      <RequestStatusBadge value={status} />
+    ) },
     { key: "settlementOption", label: "Settlement", render: (record) => formatEnum(record.settlementOption) },
-    { key: "extraHoursRequestId", label: "Request ID" },
-    { key: "reference", label: "Settlement reference", render: (record) => {
-      const { transactionReference, deferredChargeReference } = record;
-      return transactionReference && deferredChargeReference ? (
-        <div className="grid gap-1">
-          <span>Transaction {transactionReference}</span>
-          <span>Deferred {deferredChargeReference}</span>
-        </div>
-      ) : transactionReference ?? deferredChargeReference ?? "—";
-    } },
+    { key: "requestNumber", label: "Request No." },
+    { key: "reference", label: "Settlement reference", render: (record) => <SettlementReference record={record} /> },
   ];
 
   const table = (
@@ -209,7 +202,7 @@ export default function ExtraHoursFinancialRecordsPage() {
       <AdvisorPageHeader
         eyebrow={isAdministratorListing ? "ADMINISTRATOR PORTAL" : ""}
         title="Extra-Hours Financial Records"
-        description="Search by student ID, request ID, or settlement reference. Dates use Cairo time."
+        description="Search by student ID, request number, settlement code, or original reference. Dates use Cairo time."
         action={
           <Button type="button" size="lg" onClick={handleExport} disabled={exporting || loading || Boolean(error)}>
             {exporting ? "Exporting…" : "Export filtered CSV"}
@@ -223,7 +216,7 @@ export default function ExtraHoursFinancialRecordsPage() {
             id="financial-records"
             state={{ searchInput }}
             dispatch={updateCriteria}
-            placeholder="Search by student ID, request ID, or reference"
+            placeholder="Search by student ID, request number, code, or reference"
             ariaLabel="Search financial records"
           />
           <DirectoryFilters

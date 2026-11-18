@@ -11229,3 +11229,40 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .ga-page .ga-mode .guc-directory-tab::after { display: none; }
 .ga-review .ga-table-help, .ga-results .ga-table-help { padding-top: 14px; }
 .ga-review .ga-table-help + .ga-review-list, .ga-results .ga-table-help + .ga-review-list { margin-top: 4px; }
+
+/* ==========================================================================
+   COORDINATOR GROUP ASSIGNMENT STEPPER
+   ========================================================================== */
+.ga-page .scheduling-stepper {
+  margin-bottom: 24px;
+}
+.ga-step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ga-step-panel.is-hidden {
+  display: none !important;
+}
+.ga-step-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--ui-border);
+}
+.ga-step-footer__info {
+  font-size: 13px;
+  color: var(--color-muted-text);
+  font-weight: 500;
+}
+.ga-group-picker-box {
+  background: white;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  padding: 20px;
+}
+

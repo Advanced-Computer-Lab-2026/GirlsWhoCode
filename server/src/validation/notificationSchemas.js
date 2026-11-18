@@ -19,7 +19,7 @@ const pageSize = z.string()
 
 export const notificationListSchema = z.object({
     params: empty,
-    query: z.object({ page, pageSize }).strict(),
+    query: z.object({ page, pageSize, isRead: z.enum(['true', 'false']).transform(value => value === 'true').optional() }).strict(),
     body: empty,
 }).strict();
 

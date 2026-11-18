@@ -1,688 +1,443 @@
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
+import { ChevronDown, ChevronRight, Inbox, RefreshCw, X } from 'lucide-react';
 
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  Bell,
-  Inbox,
-  LayoutGrid,
-  RefreshCw,
-} from "lucide-react";
+import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import DirectoryTabs from '../components/advising/DirectoryTabs.jsx';
+import { Badge } from '../components/ui/badge.jsx';
+import { Button } from '../components/ui/button.jsx';
+import { useAuth } from '../context/useAuth.js';
+import { getUnreadNotificationCount, listNotifications, markNotificationRead } from '../api/notifications.js';
+import { advisingReminder, describeNotification, notificationRowTime, notificationSections, notificationTime } from '../features/notifications/presentation.js';
+import './NotificationsPage.css';
 
-import { Button } from "../components/ui/button.jsx";
-import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
-import { useAuth } from "../context/useAuth";
-import {
-  listNotifications,
-  markNotificationRead,
-} from "../api/notifications.js";
+const loading = { status: 'loading', data: [], meta: null, error: '' };
+const narrowDrawer = '(max-width: 52rem)';
+const drawerDuration = 320;
 
-/* ==========================================
-   HELPERS
-   ========================================== */
-
-function formatType(value) {
-  return String(value || "Update")
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+function NotificationIcon({ presentation }) {
+  const { person, icon: Icon, tone } = presentation;
+  return <span className="notice-inbox-icon" data-tone={tone} aria-hidden="true">
+    {person ? <>
+      {person.initials}
+      {person.photo && <img key={person.photo} src={person.photo} alt="" referrerPolicy="no-referrer"
+        onError={event => { event.currentTarget.hidden = true; }} />}
+    </> : <Icon size={19} strokeWidth={1.8} />}
+  </span>;
 }
 
-function formatDate(value) {
-  if (!value || Number.isNaN(new Date(value).getTime())) {
-    return "Unknown date";
-  }
-
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Cairo",
-    day: "numeric",
-    month: "short",
-  }).format(new Date(value));
+function NotificationSkeleton() {
+  return <div className="notice-inbox-skeleton" role="status" aria-label="Loading notifications" aria-busy="true">
+    {[1, 2, 3, 4].map(row => <div key={row} aria-hidden="true">
+      <span className="acl-skeleton-line" /><span className="acl-skeleton-line" /><span className="acl-skeleton-line" />
+    </div>)}
+  </div>;
 }
-
-function getCairoDateKey(value) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Cairo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(value);
-
-  const get = (type) =>
-    parts.find((part) => part.type === type)?.value;
-
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-function getDateGroup(value) {
-  if (!value || Number.isNaN(new Date(value).getTime())) {
-    return "EARLIER";
-  }
-
-  const now = new Date();
-  const today = getCairoDateKey(now);
-
-  const yesterdayDate = new Date(now);
-  yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
-
-  const yesterday = getCairoDateKey(yesterdayDate);
-  const key = getCairoDateKey(new Date(value));
-
-  if (key === today) return "TODAY";
-  if (key === yesterday) return "YESTERDAY";
-
-  return "EARLIER";
-}
-
-/* ==========================================
-   SKELETON COMPONENTS
-   ========================================== */
-
-function Skeleton({ className = "" }) {
-  return (
-    <div
-      className={`guc-notifications-skeleton-placeholder ${className}`}
-      aria-hidden="true"
-    />
-  );
-}
-
-function NotificationsSkeleton() {
-  return (
-    <div
-      className="guc-notifications-skeleton-list"
-      role="status"
-      aria-label="Loading notifications"
-    >
-      <div className="guc-notifications-date-divider">
-        <Skeleton className="guc-notifications-skeleton-divider-label" />
-
-        <span
-          className="guc-notifications-divider-line"
-          aria-hidden="true"
-        />
-      </div>
-
-      {[1, 2, 3, 4].map((item) => (
-        <div
-          key={item}
-          className="guc-notifications-skeleton-card"
-        >
-          <Skeleton className="guc-notifications-skeleton-icon" />
-
-          <div className="guc-notifications-skeleton-content">
-            <Skeleton className="guc-notifications-skeleton-title" />
-            <Skeleton className="guc-notifications-skeleton-description" />
-          </div>
-
-          <Skeleton className="guc-notifications-skeleton-date" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/* ==========================================
-   NOTIFICATIONS PAGE
-   ========================================== */
 
 export default function NotificationsPage() {
-  const {
-    user,
-    loading: authLoading,
-    isAuthenticated,
-  } = useAuth();
-
+  const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
-  const [activeTab, setActiveTab] = useState("all");
+  const [refresh, setRefresh] = useState(0);
+  const [filter, setFilter] = useState('all');
+  const [resource, setResource] = useState(loading);
+  const [count, setCount] = useState(null);
+  const [selection, setSelection] = useState(null);
+  const [expandedGroups, setExpandedGroups] = useState(null);
   const [pendingIds, setPendingIds] = useState(() => new Set());
+  const [mobile, setMobile] = useState(false);
+  const pending = useRef(new Set());
+  const currentList = useRef(null);
+  const drawer = useRef(null);
+  const previousDrawerHeight = useRef(0);
+  const detailsTitle = useRef(null);
+  const inbox = useRef(null);
+  const listViewport = useRef(null);
+  const trigger = useRef(null);
+  const restoreFocus = useRef(false);
 
-  const userKey = user?.id ?? user?._id ?? "";
-  const queryKey = `${userKey}:${page}:${retry}`;
+  const account = user?.id ?? user?._id ?? user?.gucEmail ?? '';
+  const scope = JSON.stringify([account, filter]);
+  const queryKey = JSON.stringify([scope, page, retry]);
+  const result = resource.queryKey === queryKey ? resource : loading;
+  const active = !authLoading && isAuthenticated;
+  const selected = active && selection?.scope === scope
+    ? result.data.find(item => item.id === selection.item.id) ?? selection.item
+    : null;
+  const drawerOpen = Boolean(selected && !selection.closing);
+  const selectedId = drawerOpen ? selected.id : undefined;
+  const selectedGroupId = selection?.groupId;
+  const unreadOnPage = result.data.filter(item => !item.isRead).length;
+  const totalUnread = count?.account === account ? count.value : null;
+  const visible = result.data.filter(item => filter === 'all' || item.isRead === (filter === 'read'));
 
-  const [resource, setResource] = useState({
-    queryKey,
-    status: "loading",
-    data: [],
-    meta: null,
-    error: "",
-  });
-
-  const result =
-    resource.queryKey === queryKey
-      ? resource
-      : {
-          status: "loading",
-          data: [],
-          meta: null,
-          error: "",
-        };
-
-  /* ==========================================
-     LOAD NOTIFICATIONS
-     ========================================== */
+  const now = new Date();
+  const sections = notificationSections(result.data, visible, now);
+  const listTotal = result.meta?.total ?? result.data.length;
 
   useEffect(() => {
-    if (authLoading || !isAuthenticated) return undefined;
+    if (listViewport.current) listViewport.current.scrollTop = 0;
+  }, [queryKey, filter]);
 
+  useEffect(() => {
+    if (!active) return;
+    currentList.current = { account, filter };
     const controller = new AbortController();
-
-    listNotifications({
-      page,
-      signal: controller.signal,
-    })
-      .then((response) => {
+    listNotifications({ page, isRead: filter === 'all' ? undefined : filter === 'read', signal: controller.signal })
+      .then(response => {
         if (controller.signal.aborted) return;
-
-        setResource({
-          queryKey: `${userKey}:${page}:${retry}`,
-          status: "success",
-          data: Array.isArray(response.data)
-            ? response.data
-            : [],
-          meta: response.meta,
-          error: "",
-        });
-      })
-      .catch((error) => {
-        if (
-          controller.signal.aborted ||
-          error.code === "ERR_CANCELED"
-        ) {
+        const lastPage = Math.max(1, response.meta?.totalPages ?? 1);
+        if (page > lastPage) {
+          setPage(lastPage);
           return;
         }
-
         setResource({
-          queryKey: `${userKey}:${page}:${retry}`,
-          status: "error",
-          data: [],
-          meta: null,
-          error:
-            error.response?.data?.error?.message ||
-            "Notifications could not be loaded.",
+          queryKey, status: 'success', data: Array.isArray(response.data) ? response.data : [],
+          meta: response.meta, error: '',
+        });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted && error.code !== 'ERR_CANCELED') setResource({
+          ...loading, queryKey, status: 'error',
+          error: error.response?.data?.error?.message || 'Notifications could not be loaded.',
         });
       });
-
     return () => controller.abort();
-  }, [
-    authLoading,
-    isAuthenticated,
-    userKey,
-    page,
-    retry,
-  ]);
+  }, [account, active, filter, page, queryKey, refresh]);
 
-  /* ==========================================
-     MARK NOTIFICATION AS READ ON CLICK
-     ========================================== */
-
-  async function handleMarkRead(notificationId) {
-    const id = String(notificationId);
-
-    if (pendingIds.has(id)) return;
-
-    const originalNotification = resource.data.find(
-      (notification) =>
-        String(notification.id) === id
-    );
-
-    if (
-      !originalNotification ||
-      originalNotification.isRead
-    ) {
-      return;
+  useEffect(() => {
+    if (!active) return;
+    let request;
+    function refreshCount() {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      getUnreadNotificationCount({ signal: controller.signal }).then(value => {
+        if (!controller.signal.aborted && Number.isInteger(value) && value >= 0) setCount({ account, value });
+      }).catch(() => {
+        if (!controller.signal.aborted) setCount({ account, value: null });
+      });
     }
+    refreshCount();
+    window.addEventListener('notifications:updated', refreshCount);
+    return () => {
+      request?.abort();
+      window.removeEventListener('notifications:updated', refreshCount);
+    };
+  }, [active, account]);
 
-    // Prevent duplicate requests.
-    setPendingIds((current) => {
-      const next = new Set(current);
-      next.add(id);
-      return next;
-    });
+  useEffect(() => {
+    const media = window.matchMedia(narrowDrawer);
+    function update() { setMobile(media.matches); }
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
-    // Update the notification immediately.
-    setResource((current) => {
-      if (current.queryKey !== queryKey) {
-        return current;
+  useEffect(() => {
+    let resize;
+    if (selectedId) {
+      if (drawer.current) {
+        drawer.current.scrollTop = 0;
+        const panel = drawer.current.closest('aside');
+        const from = previousDrawerHeight.current;
+        const to = panel.offsetHeight;
+        previousDrawerHeight.current = 0;
+        if (!mobile && from && from !== to && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          resize = panel.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+            duration: drawerDuration,
+            easing: 'cubic-bezier(.22, .72, .26, 1)',
+          });
+        }
       }
+      detailsTitle.current?.focus({ preventScroll: true });
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false;
+      const target = trigger.current?.isConnected ? trigger.current
+        : selectedGroupId && document.getElementById(`notice-group-${selectedGroupId}`);
+      (target || inbox.current?.querySelector('[aria-pressed="true"]'))?.focus();
+    }
+    return () => resize?.cancel();
+  }, [selectedId, selectedGroupId, mobile]);
 
-      return {
+  useEffect(() => {
+    if (!selection?.closing) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => setSelection(current => current === selection ? null : current), reduced ? 0 : drawerDuration);
+    return () => clearTimeout(timer);
+  }, [selection]);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    function onKeyDown(event) {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        restoreFocus.current = true;
+        setSelection(current => current && { ...current, closing: true });
+      }
+      if (event.key !== 'Tab' || !mobile || !drawer.current) return;
+      const controls = [...drawer.current.closest('aside').querySelectorAll('button:not(:disabled), a[href]')];
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (!controls.includes(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedId, mobile]);
+
+  async function markRead(notification) {
+    const writeKey = JSON.stringify([account, notification.id]);
+    if (notification.isRead || pending.current.has(writeKey)) return;
+    pending.current.add(writeKey);
+    setPendingIds(new Set(pending.current));
+
+    function updateRow(update, error) {
+      setSelection(current => current?.scope === scope && current.item.id === notification.id
+        ? { ...current, item: update(current.item) } : current);
+      setResource(current => current.queryKey === queryKey ? {
         ...current,
-        error: "",
-        data: current.data.map((notification) =>
-          String(notification.id) === id
-            ? {
-                ...notification,
-                isRead: true,
-                readAt: new Date().toISOString(),
-              }
-            : notification
-        ),
-      };
-    });
+        ...(error || current.errorId === notification.id ? { error, errorId: error ? notification.id : null } : {}),
+        data: current.data.map(item => item.id === notification.id ? update(item) : item),
+      } : current);
+    }
 
+    updateRow(item => ({ ...item, isRead: true, readAt: new Date().toISOString() }), '');
     try {
-      const response = await markNotificationRead(
-        notificationId
-      );
-
-      // Synchronize with the server.
-      setResource((current) => {
-        if (current.queryKey !== queryKey) {
-          return current;
-        }
-
-        return {
-          ...current,
-          data: current.data.map((notification) =>
-            String(notification.id) === id
-              ? {
-                  ...notification,
-                  isRead: response.data?.isRead ?? true,
-                  readAt:
-                    response.data?.readAt ??
-                    notification.readAt,
-                }
-              : notification
-          ),
-        };
-      });
-
-      // Update other components, including the top-bar bell.
-      window.dispatchEvent(
-        new Event("notifications:updated")
-      );
+      const response = await markNotificationRead(notification.id);
+      updateRow(item => ({ ...item, isRead: response.data?.isRead ?? true, readAt: response.data?.readAt ?? item.readAt }), '');
+      const current = currentList.current;
+      if (current?.account === account && (current.filter !== 'all' || current.filter !== filter)) {
+        setRefresh(value => value + 1);
+      }
+      window.dispatchEvent(new Event('notifications:updated'));
     } catch (error) {
-      // Restore unread state if the request fails.
-      setResource((current) => {
-        if (current.queryKey !== queryKey) {
-          return current;
-        }
-
-        return {
-          ...current,
-          data: current.data.map((notification) =>
-            String(notification.id) === id
-              ? originalNotification
-              : notification
-          ),
-          error:
-            error.response?.data?.error?.message ||
-            "The notification could not be updated.",
-        };
-      });
+      updateRow(() => notification, error.response?.data?.error?.message || 'The notification could not be updated.');
     } finally {
-      setPendingIds((current) => {
-        const next = new Set(current);
-        next.delete(id);
-        return next;
-      });
+      pending.current.delete(writeKey);
+      setPendingIds(new Set(pending.current));
     }
   }
 
-  /* ==========================================
-     AUTHENTICATION LOADING
-     ========================================== */
+  function openNotification(event, notification, groupId) {
+    if (drawerOpen && selectedId !== notification.id) {
+      previousDrawerHeight.current = drawer.current?.closest('aside').getBoundingClientRect().height ?? 0;
+    }
+    trigger.current = event.currentTarget;
+    setSelection({ scope, item: notification, groupId });
+    // The existing inbox marks unread notifications on activation.
+    return markRead(notification);
+  }
 
-  if (authLoading) {
-    return (
-      <main className="guc-notifications-page">
-        <div className="guc-notifications-container">
-          <AdvisorPageHeader
-            eyebrow="ACTIVITY CENTER"
-            title="Notifications"
-            description="Review updates related to your account and academic workflow."
-          />
+  function closeNotification() {
+    restoreFocus.current = true;
+    setSelection(current => current && { ...current, closing: true });
+  }
 
-          <NotificationsSkeleton />
+  if (!authLoading && !isAuthenticated) {
+    return <section role="alert">Please sign in to view your notifications. <Link to="/login">Go to sign in</Link></section>;
+  }
+
+  const presentation = selected && describeNotification(selected);
+  const selectedReminder = selected && advisingReminder(selected);
+  const fullTime = selected && notificationTime(selected.createdAt, true);
+  const saving = selected && pendingIds.has(JSON.stringify([account, selected.id]));
+  const pageCount = totalUnread === null;
+  const shownUnread = totalUnread ?? (result.status === 'success' ? unreadOnPage : null);
+  const filters = [
+    { id: 'all', label: 'All' },
+    { id: 'unread', label: <>Unread{shownUnread !== null && (
+      <span className="notice-inbox-filter-count" data-page-count={pageCount}
+        title={pageCount ? 'Unread on this page' : 'Unread in your inbox'}>
+        {shownUnread}{pageCount && <span className="sr-only"> on this page</span>}
+      </span>
+    )}</> },
+    { id: 'read', label: 'Read' },
+  ];
+  const emptyTitle = filter === 'unread' ? 'You’re all caught up'
+    : filter === 'read' ? 'No read notifications' : 'No notifications yet';
+
+  function selectFilter(next) {
+    if (next === filter) return;
+    setSelection(null);
+    setPage(1);
+    setFilter(next);
+  }
+
+  function changePage(next) {
+    setSelection(null);
+    setPage(next);
+  }
+
+  function toggleGroup(id) {
+    setExpandedGroups(current => {
+      const ids = new Set(current?.queryKey === queryKey ? current.ids : []);
+      if (ids.has(id)) ids.delete(id);
+      else ids.add(id);
+      return { queryKey, ids };
+    });
+  }
+
+  function renderRow(notification, groupId) {
+    const item = describeNotification(notification);
+    const reminder = groupId && advisingReminder(notification);
+    const expanded = selectedId === notification.id;
+    return <li key={notification.id}>
+      <button type="button" className="notice-inbox-row notice-inbox-item" data-unread={!notification.isRead}
+        aria-expanded={expanded} aria-controls={expanded ? 'notification-details' : undefined}
+        onClick={event => openNotification(event, notification, groupId)}>
+        <NotificationIcon presentation={item} />
+        <span className="notice-inbox-summary">
+          <span className="notice-inbox-title">{reminder ? `Student ${reminder.studentNumber}` : item.title}</span>
+          <span className="notice-inbox-preview">
+            {item.person && <strong>{item.person.name}{item.person.role && ` · ${item.person.role}`} · </strong>}
+            {notification.message}
+          </span>
+        </span>
+        <span className="notice-inbox-meta">
+          <time dateTime={notification.createdAt} title={notificationTime(notification.createdAt, true)}>{notificationRowTime(notification.createdAt, now)}</time>
+          <span className="sr-only">{notification.isRead ? 'Read' : 'Unread'}</span>
+        </span>
+        <ChevronRight className="notice-inbox-chevron" size={15} aria-hidden="true" />
+      </button>
+    </li>;
+  }
+
+  function renderEntry(entry) {
+    if (!entry.items) return renderRow(entry.item);
+    const expanded = expandedGroups?.queryKey === queryKey && expandedGroups.ids.has(entry.id);
+    const unread = entry.items.filter(item => !item.isRead).length;
+    return <li key={entry.id} className="notice-inbox-bundle">
+      <button type="button" id={`notice-group-${entry.id}`} className="notice-inbox-row notice-inbox-group-toggle"
+        aria-expanded={Boolean(expanded)} aria-controls={`notice-items-${entry.id}`}
+        data-selected={Boolean(selectedId && entry.items.some(item => item.id === selectedId))}
+        data-unread={unread > 0} onClick={() => toggleGroup(entry.id)}>
+        <NotificationIcon presentation={describeNotification(entry.items[0])} />
+        <span className="notice-inbox-summary">
+          <span className="notice-inbox-title">{entry.items.length} advising deadline {entry.items.length === 1 ? 'reminder' : 'reminders'}</span>
+          <span className="notice-inbox-preview">Deadline: {notificationTime(entry.deadline)} · {entry.items.length} {entry.items.length === 1 ? 'notification' : 'notifications'} in this view</span>
+        </span>
+        <span className="notice-inbox-group-controls">
+          {unread > 0 && <span className="notice-inbox-unread-count">{unread} unread</span>}
+          <span className="notice-inbox-disclosure">
+            <span>{expanded ? 'Hide reminders' : `Show ${entry.items.length} ${entry.items.length === 1 ? 'reminder' : 'reminders'}`}</span>
+            <ChevronDown className="notice-inbox-chevron" size={16} aria-hidden="true" />
+          </span>
+        </span>
+      </button>
+      <ul id={`notice-items-${entry.id}`} className="notice-inbox-bundle-items" hidden={!expanded}>
+        {expanded && entry.items.map(item => renderRow(item, entry.id))}
+      </ul>
+    </li>;
+  }
+
+  const details = selected && (
+    <aside id="notification-details" className="notice-inbox-drawer" data-open={drawerOpen}
+      role={mobile ? 'dialog' : undefined} aria-modal={mobile && drawerOpen || undefined}
+      inert={!drawerOpen} aria-hidden={!drawerOpen || undefined} aria-labelledby="notification-details-title">
+      <div className="notice-inbox-drawer-bar">
+        <span>Notification details</span>
+        <Button variant="ghost" size="icon-sm" aria-label="Close notification details" onClick={closeNotification}><X aria-hidden="true" /></Button>
+      </div>
+      <div className="notice-inbox-drawer-body" ref={drawer}>
+        <div className="notice-inbox-detail-hero" key={selected.id}>
+          <div className="notice-inbox-origin">
+            <NotificationIcon presentation={presentation} />
+            <div><strong>{presentation.label}</strong><span>{presentation.origin}{presentation.person?.role && ` · ${presentation.person.role}`}</span></div>
+          </div>
+          <h2 tabIndex={-1} ref={detailsTitle} id="notification-details-title">{presentation.title}</h2>
         </div>
-      </main>
-    );
-  }
-
-  if (!isAuthenticated) {
-    return (
-      <section role="alert">
-        Please sign in to view your notifications.{" "}
-        <Link to="/login">Go to sign in</Link>
-      </section>
-    );
-  }
-
-  /* ==========================================
-     FILTER NOTIFICATIONS
-     ========================================== */
-
-  const notifications = result.data;
-
-  const unreadCount = notifications.filter(
-    (notification) => !notification.isRead
-  ).length;
-
-  const visibleNotifications =
-    activeTab === "unread"
-      ? notifications.filter(
-          (notification) => !notification.isRead
-        )
-      : notifications;
-
-  /* ==========================================
-     GROUP NOTIFICATIONS BY DATE
-     ========================================== */
-
-  const groups = [];
-
-  for (const notification of visibleNotifications) {
-    const title = getDateGroup(notification.createdAt);
-
-    let group = groups.find(
-      (item) => item.title === title
-    );
-
-    if (!group) {
-      group = {
-        title,
-        notifications: [],
-      };
-
-      groups.push(group);
-    }
-
-    group.notifications.push(notification);
-  }
-
-  /* ==========================================
-     RENDER
-     ========================================== */
+        <div className="notice-inbox-detail-content">
+          <p className="notice-inbox-message">{selected.message}</p>
+          <dl className="notice-inbox-detail-facts">
+            <div><dt>Received</dt><dd><time dateTime={selected.createdAt}>{fullTime}{fullTime !== 'Time unavailable' && ' (Cairo)'}</time></dd></div>
+            <div><dt>Status</dt><dd><Badge variant="secondary">{saving ? 'Saving…' : selected.isRead ? 'Read' : 'Unread'}</Badge></dd></div>
+            {selected.isRead && !saving && selected.readAt && <div><dt>Read at</dt><dd><time dateTime={selected.readAt}>{notificationTime(selected.readAt, true)}</time></dd></div>}
+            {selectedReminder && <div><dt>Advising deadline</dt><dd>{notificationTime(selectedReminder.deadline)} (Cairo date)</dd></div>}
+          </dl>
+          {result.error && result.errorId === selected.id && <p className="notice-inbox-drawer-error" role="alert">{result.error}</p>}
+        </div>
+      </div>
+      {!selected.isRead && <footer className="notice-inbox-actions">
+        <Button size="sm" onClick={() => {
+          detailsTitle.current?.focus({ preventScroll: true });
+          return markRead(selected);
+        }}>Mark as read</Button>
+      </footer>}
+    </aside>
+  );
 
   return (
-    <main className="guc-notifications-page">
-      <div className="guc-notifications-container">
-        {/* SHARED PAGE HEADER */}
-
+    <section className="notice-inbox" aria-label="Notifications"
+      data-compact={active && result.status === 'success' && visible.length <= 3}>
+      <div ref={inbox} className="notice-inbox-main" inert={mobile && drawerOpen}>
         <AdvisorPageHeader
-          eyebrow="ACTIVITY CENTER"
+          eyebrow=""
           title="Notifications"
-          description={
-            result.status === "success"
-              ? unreadCount > 0
-                ? `You have ${unreadCount} unread notifications on this page.`
-                : "You're all caught up."
-              : "Review updates related to your account and academic workflow."
-          }
+          description="Stay updated on requests, assignments, and important system events."
         />
 
-        {/* FILTER TABS */}
-
-        <nav
-          className="guc-notifications-tabs"
-          aria-label="Notification filters"
-        >
-          <button
-            type="button"
-            className={`guc-notifications-tab ${
-              activeTab === "all"
-                ? "guc-notifications-tab--active"
-                : ""
-            }`}
-            onClick={() => setActiveTab("all")}
-          >
-            <LayoutGrid size={16} />
-
-            <span>All</span>
-
-            {result.status === "success" && (
-              <span className="guc-notifications-tab-count">
-                {result.meta?.total ?? notifications.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className={`guc-notifications-tab ${
-              activeTab === "unread"
-                ? "guc-notifications-tab--active"
-                : ""
-            }`}
-            onClick={() => setActiveTab("unread")}
-          >
-            <Bell size={16} />
-
-            <span>Unread</span>
-
-            {result.status === "success" &&
-              unreadCount > 0 && (
-                <span className="guc-notifications-tab-count">
-                  {unreadCount}
-                </span>
-              )}
-          </button>
-        </nav>
-
-        {/* LOADING */}
-
-        {result.status === "loading" && (
-          <NotificationsSkeleton />
-        )}
-
-        {/* ERROR */}
-
-        {result.status === "error" && (
-          <section
-            className="guc-notifications-feedback"
-            role="alert"
-          >
-            <p>{result.error}</p>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setRetry((value) => value + 1)
-              }
-            >
-              <RefreshCw size={16} />
-              Try Again
-            </Button>
-          </section>
-        )}
-
-        {result.status === "success" &&
-          result.error && (
-            <p
-              className="guc-notifications-error"
-              role="alert"
-            >
-              {result.error}
-            </p>
-          )}
-
-        {/* EMPTY STATE */}
-
-        {result.status === "success" &&
-          visibleNotifications.length === 0 && (
-            <section
-              className="guc-notifications-empty"
-              role="status"
-            >
-              <div className="guc-notifications-empty-icon">
-                <Inbox size={28} strokeWidth={1.7} />
-              </div>
-
-              <div className="guc-notifications-empty-copy">
-                <h2>
-                  {activeTab === "unread"
-                    ? "You're all caught up!"
-                    : "No notifications yet"}
-                </h2>
-
-                <p>
-                  {activeTab === "unread"
-                    ? "You've read all your notifications. New updates will appear here."
-                    : "You're up to date. We'll let you know when there's something new."}
-                </p>
-              </div>
-
-              {activeTab === "unread" && (
-                <button
-                  type="button"
-                  className="guc-notifications-empty-action"
-                  onClick={() => setActiveTab("all")}
-                >
-                  View all notifications
-                </button>
-              )}
-            </section>
-          )}
-
-        {/* NOTIFICATION GROUPS */}
-
-        {result.status === "success" &&
-          groups.map((group) => (
-            <section
-              key={group.title}
-              className="guc-notifications-group"
-            >
-              {/* DATE DIVIDER */}
-
-              <div className="guc-notifications-date-divider">
-                <span>{group.title}</span>
-
-                <span
-                  className="guc-notifications-divider-line"
-                  aria-hidden="true"
-                />
-              </div>
-
-              {/* NOTIFICATION CARDS */}
-
-              <div className="guc-notifications-group-items">
-                {group.notifications.map(
-                  (notification) => (
-                    <article
-                      key={notification.id}
-                      className={`guc-notification-card ${
-                        notification.isRead
-                          ? "guc-notification-card--read"
-                          : "guc-notification-card--unread"
-                      }`}
-                      role={
-                        !notification.isRead
-                          ? "button"
-                          : undefined
-                      }
-                      tabIndex={
-                        !notification.isRead ? 0 : undefined
-                      }
-                      aria-label={
-                        !notification.isRead
-                          ? `Mark ${formatType(
-                              notification.type
-                            )} as read`
-                          : undefined
-                      }
-                      aria-disabled={
-                        !notification.isRead &&
-                        pendingIds.has(
-                          String(notification.id)
-                        )
-                          ? true
-                          : undefined
-                      }
-                      onClick={() => {
-                        if (!notification.isRead) {
-                          handleMarkRead(notification.id);
-                        }
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          !notification.isRead &&
-                          (event.key === "Enter" ||
-                            event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          handleMarkRead(notification.id);
-                        }
-                      }}
-                    >
-                      {/* ICON */}
-
-                      <div className="guc-notification-icon">
-                        <Bell size={20} />
-                      </div>
-
-                      {/* CONTENT */}
-
-                      <div className="guc-notification-content">
-                        <h2 className="guc-notification-title">
-                          {formatType(notification.type)}
-                        </h2>
-
-                        <p className="guc-notification-message">
-                          {notification.message}
-                        </p>
-                      </div>
-
-                      {/* DATE */}
-
-                      <div className="guc-notification-right">
-                        <time
-                          dateTime={notification.createdAt}
-                          className="guc-notification-date"
-                        >
-                          {formatDate(
-                            notification.createdAt
-                          )}
-                        </time>
-                      </div>
-                    </article>
-                  )
-                )}
-              </div>
-            </section>
-          ))}
-
-        {/* PAGINATION */}
-
-        {result.status === "success" &&
-          result.meta?.totalPages > 1 && (
-            <div className="guc-notifications-pagination">
-              <span>
-                Page {result.meta.page} of{" "}
-                {result.meta.totalPages}
-              </span>
-
-              <div className="guc-notifications-pagination-buttons">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() =>
-                    setPage((value) => value - 1)
-                  }
-                >
-                  Previous
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={
-                    page >= result.meta.totalPages
-                  }
-                  onClick={() =>
-                    setPage((value) => value + 1)
-                  }
-                >
-                  Next
-                </Button>
-              </div>
+        <div className="notice-inbox-workspace" data-open={!mobile && drawerOpen}>
+          <div className="notice-inbox-surface">
+            <header className="notice-inbox-list-header">
+              <h2>Inbox</h2>
+              {active && result.status === 'success' && <span className="notice-inbox-total">
+                {listTotal} {filter === 'all' ? (listTotal === 1 ? 'notification' : 'notifications') : filter}
+              </span>}
+            </header>
+            <div className="notice-inbox-toolbar">
+              <DirectoryTabs views={filters} selectedId={filter} onSelect={selectFilter} label="Notification filters" />
             </div>
-          )}
+
+            <div className="notice-inbox-scroll" ref={listViewport}>
+              {(authLoading || result.status === 'loading' || (active && result.status === 'success' && visible.length === 0 && listTotal > 0)) && <NotificationSkeleton />}
+              {active && result.error && (!selected || result.errorId !== selected.id) && (
+                <div className="notice-inbox-feedback" role="alert">
+                  <p>{result.error}</p>
+                  {result.status === 'error' && <Button variant="outline" size="sm" onClick={() => setRetry(value => value + 1)}>
+                    <RefreshCw aria-hidden="true" />Try again
+                  </Button>}
+                </div>
+              )}
+
+              {active && result.status === 'success' && listTotal === 0 && (
+                <div className="notice-inbox-empty" role="status">
+                  <span className="notice-inbox-icon" data-tone="blue"><Inbox size={22} aria-hidden="true" /></span>
+                  <div>
+                    <h2>{emptyTitle}</h2>
+                    <p>{filter === 'unread' ? 'You have no unread notifications.' : filter === 'read'
+                      ? 'Notifications you’ve read will appear here.' : 'Updates about academic activity will appear here.'}</p>
+                    {filter !== 'all' && <Button variant="outline" size="sm" onClick={() => selectFilter('all')}>View all notifications</Button>}
+                  </div>
+                </div>
+              )}
+
+              {active && sections.map(([title, entries]) => (
+                <section key={title} className="notice-inbox-group" aria-label={title}>
+                  <h2>{title}</h2>
+                  <ul>{entries.map(renderEntry)}</ul>
+                </section>
+              ))}
+            </div>
+
+            {active && result.status === 'success' && result.meta?.totalPages > 1 && (
+              <footer className="notice-inbox-pagination">
+                <span>Page {result.meta.page} of {result.meta.totalPages}</span>
+                <div>
+                  <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</Button>
+                  <Button variant="outline" size="sm" disabled={page >= result.meta.totalPages} onClick={() => changePage(page + 1)}>Next</Button>
+                </div>
+              </footer>
+            )}
+          </div>
+          <div className="notice-inbox-drawer-slot">{!mobile && details}</div>
+        </div>
       </div>
-    </main>
+
+      {mobile && details && createPortal(details, document.body)}
+    </section>
   );
 }

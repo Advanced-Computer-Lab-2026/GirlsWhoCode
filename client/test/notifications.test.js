@@ -397,3 +397,20 @@ test('reading the last notification on an unread page refills and corrects the p
     assert.doesNotMatch(app.html(), /Page 2 of|caught up/);
     app.unmount();
 });
+
+test('tab badges show account-wide All, Unread and Read totals from the API', async () => {
+    const items = Array.from({ length: 31 }, (_, index) => notice('UPDATE', {
+        id: (index + 1).toString(16).padStart(24, '0'),
+        isRead: index >= 8,
+    }));
+    const app = setup({ get: async query => inboxPage(items, query), unread: async () => 8 });
+    await app.flush();
+    assert.match(app.html(), /All<span class="notice-inbox-tab-count">31<\/span>/);
+    assert.match(app.html(), /Unread<span class="notice-inbox-filter-count"[^>]*>8<\/span>/);
+    assert.match(app.html(), /Read<span class="notice-inbox-tab-count">23<\/span>/);
+    app.filter('read');
+    await app.flush();
+    assert.match(app.html(), /Read<span class="notice-inbox-tab-count">23<\/span>/);
+    assert.deepEqual(app.calls.at(-1).params, { page: 1, pageSize: 20, isRead: true });
+    app.unmount();
+});

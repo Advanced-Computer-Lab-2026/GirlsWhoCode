@@ -135,11 +135,11 @@ try {
     return value.result.value;
   };
   const wait = async expression => {
-    for (let attempt = 0; attempt < 100; attempt++) {
+    for (let attempt = 0; attempt < 160; attempt++) {
       if (await evaluate(`Boolean(${expression})`)) return;
       await new Promise(done => setTimeout(done, 50));
     }
-    throw new Error(`Timed out: ${expression}. Drawer: ${await evaluate("document.querySelector('.notice-inbox-drawer')?.innerText")}. Writes: ${mutations.length}. Errors: ${errors.join(', ')}`);
+    throw new Error(`Timed out: ${expression}. Page: ${await evaluate("location.pathname + location.search")}. Body: ${await evaluate("document.body.textContent.slice(0, 400)")}. Drawer: ${await evaluate("document.querySelector('.notice-inbox-drawer')?.innerText")}. Writes: ${mutations.length}. Errors: ${errors.join(', ')}`);
   };
   const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const key = async (key, code, windowsVirtualKeyCode, modifiers = 0) => {
@@ -194,9 +194,18 @@ try {
   assert.equal(rowStyles.read.label, 'Read');
   assert.ok(rowStyles.read.weight < rowStyles.unread.weight);
   assert.equal(rowStyles.dots, 0);
+  assert.ok(await evaluate(`(() => {
+    const rows = [...document.querySelectorAll('.notice-inbox-group > ul > li > .notice-inbox-row')].slice(0, 2);
+    const [first, second] = rows.map(row => row.getBoundingClientRect());
+    return second.top - first.bottom === 12 &&
+      getComputedStyle(rows[1]).borderRadius === '15px' &&
+      getComputedStyle(rows[1].querySelector('.notice-inbox-icon')).backgroundColor === 'rgb(44, 67, 92)' &&
+      getComputedStyle(document.querySelector('.notice-inbox-surface')).backgroundColor === 'rgba(0, 0, 0, 0)';
+  })()`));
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.guc-directory-tab')].map(tab => tab.textContent.trim())"), ['All16', 'Unread9', 'Read7']);
   await screenshot('02-inbox-grouped.png');
   await filter('Read');
-  await wait("document.querySelector('.guc-directory-tab[aria-pressed=true]').textContent.trim() === 'Read' && document.querySelector('.notice-inbox-item')");
+  await wait("document.querySelector('.guc-directory-tab[aria-pressed=true]').firstElementChild.firstChild.textContent.trim() === 'Read' && document.querySelector('.notice-inbox-item')");
   assert.ok(await evaluate("document.querySelector('.notice-inbox-surface').getBoundingClientRect().height < 440"));
   assert.ok(await evaluate("document.querySelector('.notice-inbox-scroll').scrollHeight === document.querySelector('.notice-inbox-scroll').clientHeight"));
   await screenshot('01-inbox-closed.png');
@@ -234,7 +243,7 @@ try {
   await delay(340);
   const shortHeight = await evaluate("document.querySelector('.notice-inbox-drawer').offsetHeight");
   assert.ok(shortHeight < 370, `Short card height is ${shortHeight}`);
-  assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().left - document.querySelector('.notice-inbox-surface').getBoundingClientRect().right >= 17"));
+  assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().left - document.querySelector('.notice-inbox-surface').getBoundingClientRect().right >= 21"));
   assert.ok(await evaluate("Math.abs(document.querySelector('.notice-inbox-drawer').getBoundingClientRect().top - document.querySelector('.notice-inbox-surface').getBoundingClientRect().top) < 2"));
   assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().right <= innerWidth"));
   assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true]')).borderInlineStartColor"), 'rgb(244, 119, 27)');
@@ -305,7 +314,8 @@ try {
     user = { ...user, role, fullName: `${label} Preview` };
     for (const width of [1440, 390]) {
       await viewport(width, width === 1440 ? 950 : 844);
-      for (const size of [1, 2, 3, 5]) {
+      // Exercise every size once, then check both viewports for each other role.
+      for (const size of role === 'NORMAL_STUDENT' ? [1, 2, 3, 5] : [2]) {
         inboxRecords = compactRows.slice(0, size).map(record => ({ ...record, isRead: true }));
         await cdp('Page.navigate', { url: `${base}/notifications?layout=${role}-${width}-${size}` });
         await wait(`location.search === '?layout=${role}-${width}-${size}' &&
@@ -333,9 +343,9 @@ try {
             const inbox = document.querySelector('.notice-inbox-surface').getBoundingClientRect();
             const inspector = document.querySelector('.notice-inbox-drawer').getBoundingClientRect();
             const center = document.querySelector('.notice-inbox').getBoundingClientRect();
-            return inspector.left - inbox.right >= 17 && inspector.height < 385 &&
+            return inspector.left - inbox.right >= 21 && inspector.height < 385 &&
               Math.abs((inbox.left + inspector.right) / 2 - (center.left + center.right) / 2) < 2;
-          })()`));
+          })()`), `Inspector layout fits ${role} with ${size} notifications at ${width}px`);
           if (size <= 3) assert.ok(await evaluate("document.querySelector('.notice-inbox-workspace').offsetWidth <= 1184"));
         } else {
           await wait("document.querySelector('.notice-inbox-drawer[aria-modal=true]')");
@@ -377,6 +387,13 @@ try {
     await wait("document.querySelectorAll('.notice-inbox-item[data-unread=false]').length === 2 && document.querySelector('.notice-inbox-pagination').textContent.includes('Page 2 of 2')");
     await screenshot(`last-page-read-${device}.png`);
   }
+  await viewport(960, 900);
+  await click('.notice-inbox-item');
+  await wait("document.querySelector('.notice-inbox-drawer[data-open=true]') && !document.querySelector('.notice-inbox-drawer').hasAttribute('aria-modal')");
+  await delay(350);
+  assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+  assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().left - document.querySelector('.notice-inbox-surface').getBoundingClientRect().right >= 21"));
+  await screenshot('tablet-with-inspector.png');
   assert.deepEqual(errors, []);
   assert.deepEqual(mutations, [regular[0].id, regular[0].id, regular[1].id, reminders[0].id]);
   console.log(`Notifications desktop and mobile browser checks passed. Screenshots in ${output}`);

@@ -43,6 +43,7 @@ export default function NotificationsPage() {
   const [filter, setFilter] = useState('all');
   const [resource, setResource] = useState(loading);
   const [count, setCount] = useState(null);
+  const [inboxCount, setInboxCount] = useState(null);
   const [selection, setSelection] = useState(null);
   const [expandedGroups, setExpandedGroups] = useState(null);
   const [pendingIds, setPendingIds] = useState(() => new Set());
@@ -69,7 +70,9 @@ export default function NotificationsPage() {
   const selectedId = drawerOpen ? selected.id : undefined;
   const selectedGroupId = selection?.groupId;
   const unreadOnPage = result.data.filter(item => !item.isRead).length;
-  const totalUnread = count?.account === account ? count.value : null;
+  const totalUnread = (count?.account === account ? count.value : null)
+    ?? (filter === 'unread' && Number.isInteger(result.meta?.total) ? result.meta.total : null);
+  const totalAll = inboxCount?.account === account ? inboxCount.value : null;
   const visible = result.data.filter(item => filter === 'all' || item.isRead === (filter === 'read'));
 
   const now = new Date();
@@ -87,6 +90,9 @@ export default function NotificationsPage() {
     listNotifications({ page, isRead: filter === 'all' ? undefined : filter === 'read', signal: controller.signal })
       .then(response => {
         if (controller.signal.aborted) return;
+        if (filter === 'all' && Number.isInteger(response.meta?.total) && response.meta.total >= 0) {
+          setInboxCount({ account, value: response.meta.total });
+        }
         const lastPage = Math.max(1, response.meta?.totalPages ?? 1);
         if (page > lastPage) {
           setPage(lastPage);
@@ -247,15 +253,18 @@ export default function NotificationsPage() {
   const saving = selected && pendingIds.has(JSON.stringify([account, selected.id]));
   const pageCount = totalUnread === null;
   const shownUnread = totalUnread ?? (result.status === 'success' ? unreadOnPage : null);
+  const totalRead = filter === 'read' && Number.isInteger(result.meta?.total)
+    ? result.meta.total
+    : totalAll !== null && totalUnread !== null && totalUnread <= totalAll ? totalAll - totalUnread : null;
   const filters = [
-    { id: 'all', label: 'All' },
+    { id: 'all', label: <>All{totalAll !== null && <span className="notice-inbox-tab-count">{totalAll}</span>}</> },
     { id: 'unread', label: <>Unread{shownUnread !== null && (
       <span className="notice-inbox-filter-count" data-page-count={pageCount}
         title={pageCount ? 'Unread on this page' : 'Unread in your inbox'}>
         {shownUnread}{pageCount && <span className="sr-only"> on this page</span>}
       </span>
     )}</> },
-    { id: 'read', label: 'Read' },
+    { id: 'read', label: <>Read{totalRead !== null && <span className="notice-inbox-tab-count">{totalRead}</span>}</> },
   ];
   const emptyTitle = filter === 'unread' ? 'You’re all caught up'
     : filter === 'read' ? 'No read notifications' : 'No notifications yet';
@@ -339,7 +348,7 @@ export default function NotificationsPage() {
       role={mobile ? 'dialog' : undefined} aria-modal={mobile && drawerOpen || undefined}
       inert={!drawerOpen} aria-hidden={!drawerOpen || undefined} aria-labelledby="notification-details-title">
       <div className="notice-inbox-drawer-bar">
-        <span>Notification details</span>
+        <span>Notification Details</span>
         <Button variant="ghost" size="icon-sm" aria-label="Close notification details" onClick={closeNotification}><X aria-hidden="true" /></Button>
       </div>
       <div className="notice-inbox-drawer-body" ref={drawer}>
@@ -382,12 +391,6 @@ export default function NotificationsPage() {
 
         <div className="notice-inbox-workspace" data-open={!mobile && drawerOpen}>
           <div className="notice-inbox-surface">
-            <header className="notice-inbox-list-header">
-              <h2>Inbox</h2>
-              {active && result.status === 'success' && <span className="notice-inbox-total">
-                {listTotal} {filter === 'all' ? (listTotal === 1 ? 'notification' : 'notifications') : filter}
-              </span>}
-            </header>
             <div className="notice-inbox-toolbar">
               <DirectoryTabs views={filters} selectedId={filter} onSelect={selectFilter} label="Notification filters" />
             </div>

@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/);
@@ -8,7 +9,9 @@ const params = z.object({
 
 export const bachelorProjectOptionsSchema = z.object({
   params,
-  query: z.object({ termId: objectId.optional() }).strict(),
+  query: z.object({
+    termId: objectId.optional(),
+  }).strict(),
   body: z.object({}).strict(),
 }).strict();
 
@@ -17,8 +20,16 @@ export const assignBachelorProjectSchema = z.object({
   query: z.object({}).strict(),
   body: z.object({
     termId: objectId,
-    projectOfferingId: objectId,
+
+    // Optional for compatibility with older frontend versions.
+    // The backend resolves the Bachelor Project automatically.
+    projectOfferingId: objectId.optional(),
+
     assignedSlotIds: z.array(objectId).default([]),
-    additionalCourseOfferingIds: z.array(objectId).max(4).default([]),
+
+    additionalCourseOfferingIds: z
+      .array(objectId)
+      .max(4)
+      .default([]),
   }).strict(),
 }).strict();

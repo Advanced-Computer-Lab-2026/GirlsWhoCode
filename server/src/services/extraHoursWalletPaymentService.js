@@ -8,7 +8,9 @@ import { ExtraHoursPaymentEvidence } from '../models/ExtraHoursPaymentEvidence.j
 import { ExtraHoursGatewayAttempt } from '../models/ExtraHoursGatewayAttempt.js';
 import { amountPiasters } from './extraHoursPolicy.js';
 import { walletPaymentIdSchema } from '../validation/extraHoursWalletPaymentSchema.js';
-
+import {
+  activateBachelorProjectAdditionalCourses,
+} from "./bachelorProjectScheduleActivationService.js";
 const fail = (status, code, message) => { throw Object.assign(new Error(message), { status, code }); };
 const validDate = value => value instanceof Date && Number.isFinite(value.getTime());
 
@@ -42,20 +44,50 @@ export function walletPaymentStore(session, {
     // gateway checkout cannot still accept payment. Never switch it to wallet.
     gatewayAttempt: requestId => gatewayAttempts.findOne({ requestId }).session(session).lean(),
     wallet: studentId => wallets.findOne({ studentId }).session(session).lean(),
-    async settle(request, studentId, userId, paidAt) {
-      const result = await requests.updateOne({
-        _id: request._id, studentId, updatedAt: request.updatedAt,
-        requestStatus: 'SUBMITTED', coordinatorDecision: 'APPROVED',
-        paymentChoice: 'PAY_NOW', paymentChoiceConfirmedAt: request.paymentChoiceConfirmedAt,
-        approvedTotalCost: request.approvedTotalCost,
-        settlementStatus: 'PAYMENT_PENDING', settlementOption: null,
-      }, {
-        $set: { settlementStatus: 'PAID', settlementOption: 'WALLET' },
-        $push: { statusHistory: { eventType: 'SETTLEMENT_STATUS', value: 'PAID',
-          changedByUserId: userId, changedAt: paidAt, note: 'Approved cost paid from the student wallet.' } },
-      }, { session, runValidators: true });
-      return result.modifiedCount === 1;
+   
+async settle(request, studentId, userId, paidAt) {
+  // Prepare schedule activation inside the same transaction.
+  // If anything fails, the wallet debit will not happen.
+  await activateBachelorProjectAdditionalCourses({
+    request,
+    session,
+  });
+
+  const result = await requests.updateOne(
+    {
+      _id: request._id,
+      studentId,
+      updatedAt: request.updatedAt,
+      requestStatus: "SUBMITTED",
+      coordinatorDecision: "APPROVED",
+      paymentChoice: "PAY_NOW",
+      paymentChoiceConfirmedAt:
+        request.paymentChoiceConfirmedAt,
+      approvedTotalCost: request.approvedTotalCost,
+      settlementStatus: "PAYMENT_PENDING",
+      settlementOption: null,
     },
+    {
+      $set: {
+        settlementStatus: "PAID",
+        settlementOption: "WALLET",
+      },
+      $push: {
+        statusHistory: {
+          eventType: "SETTLEMENT_STATUS",
+          value: "PAID",
+          changedByUserId: userId,
+          changedAt: paidAt,
+          note: "Approved cost paid from the student wallet.",
+        },
+      },
+    },
+    { session, runValidators: true },
+  );
+
+  return result.modifiedCount === 1;
+},
+
     async debit(wallet, studentId, balanceAfter, paidAt) {
       const result = await wallets.updateOne({
         _id: wallet._id, studentId, balance: wallet.balance,

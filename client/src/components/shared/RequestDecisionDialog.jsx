@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   XCircle,
   MessageSquareQuote,
-  Clock,
   User,
   BookOpen,
 } from "lucide-react";
@@ -25,6 +24,9 @@ export default function RequestDecisionDialog({
   open = true,
   title,
   description,
+  courseLabel = "Course to Remove",
+  approveLabel = "Approve Removal",
+  rejectLabel = "Reject Removal",
   decision = "APPROVED",
   onDecisionChange,
   details = [],
@@ -115,6 +117,7 @@ export default function RequestDecisionDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="decision-dialog-title"
+        aria-describedby={description ? "decision-dialog-description" : undefined}
         className="w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card shadow-2xl overflow-hidden my-6 transition-all duration-200"
       >
         {/* ── TOP HEADER ── */}
@@ -143,6 +146,11 @@ export default function RequestDecisionDialog({
               >
                 {title || (readOnly ? "Request Details" : isApproval ? "Approve Petition" : "Reject Petition")}
               </h2>
+              {description && (
+                <p id="decision-dialog-description" className="text-xs text-slate-600 dark:text-muted-foreground">
+                  {description}
+                </p>
+              )}
             </div>
           </div>
 
@@ -180,7 +188,7 @@ export default function RequestDecisionDialog({
             <div className="space-y-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                 <BookOpen className="size-3 text-slate-400" />
-                Course to Remove
+                {courseLabel}
               </span>
               <div>
                 {courseDetail ? (
@@ -305,7 +313,7 @@ export default function RequestDecisionDialog({
                       </div>
                       <div>
                         <div className="font-bold text-sm text-slate-900 dark:text-foreground">
-                          Approve Removal
+                          {approveLabel}
                         </div>
                         <div className="text-xs text-slate-500 dark:text-muted-foreground leading-snug mt-0.5">
                           Grant course exception & confirm audit record
@@ -333,7 +341,7 @@ export default function RequestDecisionDialog({
                       </div>
                       <div>
                         <div className="font-bold text-sm text-slate-900 dark:text-foreground">
-                          Reject Removal
+                          {rejectLabel}
                         </div>
                         <div className="text-xs text-slate-500 dark:text-muted-foreground leading-snug mt-0.5">
                           Decline exception & return explanation to advisor

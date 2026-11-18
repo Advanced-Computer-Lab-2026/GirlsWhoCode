@@ -30,9 +30,10 @@ async function setup(t, kind) {
     load(id) {
       if (id === '\0virtual:eh-hooks') return `const r=globalThis.__extraHoursActions; export const useState=(...a)=>r.useState(...a); export const useRef=(...a)=>r.useRef(...a); export const useEffect=()=>{}; export const useCallback=f=>f;`;
       if (id === '\0virtual:eh-form') return `const r=globalThis.__extraHoursActions; export const useForm=()=>r.useForm(); export const useWatch=()=>r.values.courses;`;
-      if (id === '\0virtual:eh-router') return `export {Link} from 'react-router-dom'; export const useNavigate=()=> (...a)=>globalThis.__extraHoursActions.navigations.push(a); export const useParams=()=>({studentId:'student-1'}); export const useSearchParams=()=>[globalThis.__extraHoursActions.search,value=>{globalThis.__extraHoursActions.search=new URLSearchParams(value);}];`;
+      if (id === '\0virtual:eh-router') return `export {Link} from 'react-router-dom'; export const useNavigate=()=> (...a)=>globalThis.__extraHoursActions.navigations.push(a); export const useParams=()=>({studentId:'student-1'}); export const useLocation=()=>({search:'?'+globalThis.__extraHoursActions.search}); export const useSearchParams=()=>[globalThis.__extraHoursActions.search,value=>{globalThis.__extraHoursActions.search=new URLSearchParams(value);}];`;
     },
     transform(code, id) {
+      if (id.endsWith('/usePendingWorkReturn.js')) return code.replace("from 'react-router-dom';", "from 'virtual:eh-router';");
       if (id.endsWith('/ExtraHoursDetails.jsx') || id.endsWith('/ExtraHoursCreate.jsx')) return code
         .replace("from 'react';", "from 'virtual:eh-hooks';")
         .replace("from 'react-hook-form';", "from 'virtual:eh-form';")
@@ -127,6 +128,13 @@ test('87 details are actionable only for Coordinator pending submitted unsettled
     assert.equal((page.match(/Back to (?:My )?Extra-Hours Requests/g) ?? []).length, 1);
     assert.match(page, /focus-visible:ring-3/);
   }
+  app.runtime.search.set('pendingWorkReturnTo', '/coordinator/pending-work?view=summary&requestType=extra_hours');
+  assert.match(html({}), /Back to Pending Work/);
+  assert.doesNotMatch(html({}), /Back to Extra-Hours Requests/);
+  assert.doesNotMatch(html({}, 'advisor'), /Back to Pending Work/);
+  app.runtime.search.set('pendingWorkReturnTo', 'https://evil.example');
+  assert.doesNotMatch(html({}), /Back to Pending Work/);
+  app.runtime.search = new URLSearchParams();
   const actionable = html({});
   const charges = actionable.indexOf('Itemized course charges');
   const summary = actionable.indexOf('id="eligibility-snapshot-heading"');

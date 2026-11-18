@@ -1,3 +1,4 @@
+import { usePendingWorkReturn } from '../student-management/usePendingWorkReturn.js';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
 import { ExtraHoursWithdrawal } from './ExtraHoursWithdrawal.jsx';
 import { StudentExtraHoursDetails } from './StudentExtraHoursDetails.jsx';
@@ -44,6 +45,8 @@ function DecisionForm({ request, onSaved }) {
 
 export function ExtraHoursDetails({ role }) {
   const { requestId } = useParams();
+  const pendingOrigin = usePendingWorkReturn();
+  const pendingReturn = role === 'coordinator' ? pendingOrigin : null;
   const loader = useCallback(signal => getExtraHours(requestId, { signal }), [requestId]);
   const resource = useExtraHoursResource(loader);
   const [saved, setSaved] = useState(null);
@@ -51,7 +54,7 @@ export function ExtraHoursDetails({ role }) {
   const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
   return <section className="extra-hours eh-request-details space-y-4">
-    <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={`/${role}/extra-hours`} action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>{resource.loading ? 'Loading…' : 'Refresh request'}</Button>} />
+    <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>{resource.loading ? 'Loading…' : 'Refresh request'}</Button>} />
     {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
     {resource.loading ? <p role="status">Loading request…</p> : resource.error ? <p role="alert" className="text-destructive">{resource.error}</p> : <>
       <dl className="eh-metadata">

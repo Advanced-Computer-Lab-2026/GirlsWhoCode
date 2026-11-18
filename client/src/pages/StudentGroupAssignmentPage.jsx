@@ -1,987 +1,310 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  AlertCircle,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
-  GraduationCap,
-  RefreshCw,
-  Search,
-  UserCheck,
-  UserRound,
-  UsersRound,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { UsersRound, ArrowLeft, CheckCircle2, AlertCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import DirectoryTabs from '../components/advising/DirectoryTabs.jsx';
+import DirectorySearch from '../components/advising/DirectorySearch.jsx';
+import StudentTable from '../components/advising/StudentTable.jsx';
+import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
+import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
+import { DirectoryResultsSkeleton } from '../features/advising-directory/DirectorySkeletons.jsx';
+import { Button } from '../components/ui/button.jsx';
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '../components/ui/alert-dialog.jsx';
+import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
+import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
+import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
+import { useAuth } from '../context/useAuth.js';
+import { MAX_SELECTION, assignmentError, compatibilityIssues, contextKey, freezeOperation, readAssignmentCriteria, recoverReceipt, runAssignmentBatch, templateFingerprint } from '../features/student-group-assignment/assignmentWorkflow.js';
+import { loadAssignmentOptions, loadAssignmentStudents, loadAssignmentTemplates, preflightAssignment, sendAssignment } from '../features/student-group-assignment/assignmentApi.js';
 
-import { selectActiveAcademicTerm } from "../features/student-scheduling/selectActiveAcademicTerm.js";
-import { useAcademicTerms } from "../features/student-scheduling/useAcademicTerms.js";
-import { listStudents } from "../api/students.js";
-import { getStandardScheduleTemplates } from "../api/standardScheduleTemplates.js";
-import { getCourseOfferings } from "../api/courseOfferings.js";
-import { getStudentSchedule } from "../api/studentFeatures.js";
-import { assignStandardSchedule } from "../api/studentGroupAssignments.js";
-import { weekdayLabel } from "../lib/weekdays.js";
+import { getCourseOfferings } from '../api/courseOfferings.js';
+import { weekdayLabel } from '../lib/weekdays.js';
 
-import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
-import { Button } from "../components/ui/button.jsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../components/ui/select.jsx";
+const modes = [{ id: 'assign', label: 'Assign Schedule' }, { id: 'reassign', label: 'Reassign Schedule' }];
+const resultLabels = { success: 'Successful assignment', failed: 'Confirmed failure', uncertain: 'Outcome needs verification', not_attempted: 'Not attempted', pending: 'Waiting', sending: 'Processing' };
+const emptyStudents = [];
 
-function getErrorMessage(error, fallback) {
+function readReceipt(key) {
+  try { return recoverReceipt(JSON.parse(sessionStorage.getItem(key))); } catch { return null; }
+}
+function useDebouncedSearch(value) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => { const timer = setTimeout(() => setSettled(value), 250); return () => clearTimeout(timer); }, [value]);
+  return settled;
+}
+function Feedback({ title, children, onRetry }) {
+  return <div className="ga-feedback" role="alert"><strong>{title}</strong><p>{children}</p>{onRetry && <Button variant="outline" size="sm" onClick={onRetry}>Try again</Button>}</div>;
+}
+
+async function loadTermOfferings(termId, signal) {
+  const offerings = new Map();
+  let page = 1;
+  let totalPages;
+  do {
+    const response = await getCourseOfferings(termId, page, 100, { signal });
+    for (const offering of response.data) offerings.set(String(offering._id), offering);
+    totalPages = response.meta?.totalPages ?? 1;
+    page += 1;
+  } while (page <= totalPages && !signal.aborted);
+  return offerings;
+}
+
+function CurriculumPreview({ template, offerings, onRetry }) {
+  const assignments = template.courseAssignments ?? [];
   return (
-    error?.response?.data?.error?.message ??
-    error?.message ??
-    fallback
+    <section className="rounded-xl border border-border bg-muted p-4" aria-label="Curriculum and slots preview">
+      <h3 className="font-semibold">Curriculum &amp; Slots Preview · Group {template.studyGroupNumber}</h3>
+      {assignments.length === 0 ? <p className="ga-muted">This template has no course assignments.</p>
+        : offerings.status === 'loading' ? <p role="status">Loading course and slot details…</p>
+        : offerings.status === 'error' ? <Feedback title="Course and slot details could not be loaded" onRetry={onRetry}>{assignmentError(offerings.error)}</Feedback>
+        : offerings.status === 'success' && <>
+          <p className="ga-muted">{assignments.length} courses · Slot occupancy reflects the latest loaded data.</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {assignments.map(assignment => {
+              const offering = offerings.value.get(String(assignment.courseOfferingId));
+              const course = offering?.courseId;
+              const slots = new Map((offering?.slots ?? []).map(slot => [String(slot._id), slot]));
+              return (
+                <li key={assignment.courseOfferingId} className="min-w-0 rounded-lg border border-border bg-white p-3 text-sm">
+                  <strong>{course?.courseCode ?? 'Code unavailable'}</strong>
+                  <p>{course?.name ?? 'Course details unavailable'}{course?.creditHours != null && ` · ${course.creditHours} credits`}</p>
+                  <ul className="mt-2 space-y-1">
+                    {(assignment.assignedSlotIds ?? []).map(slotId => {
+                      const slot = slots.get(String(slotId));
+                      if (!slot) return <li key={slotId} className="ga-muted">Slot details unavailable</li>;
+                      const capacity = slot.maximumCapacity ?? slot.capacity;
+                      const count = slot.assignedStudentCount;
+                      return <li key={slotId} className="flex flex-wrap justify-between gap-x-2 border-t border-border pt-1">
+                        <span>{slot.type} (G{slot.groupNumber}) · {weekdayLabel(slot.day)} {slot.startTime}–{slot.endTime}</span>
+                        {capacity != null && count != null && <span className={count >= capacity ? 'text-amber-700' : 'text-emerald-700'}>{count}/{capacity} occupied</span>}
+                      </li>;
+                    })}
+                  </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </>}
+    </section>
   );
 }
 
 export default function StudentGroupAssignmentPage() {
-  const [students, setStudents] = useState([]);
-  const [studentsStatus, setStudentsStatus] = useState("loading");
-  const [studentsError, setStudentsError] = useState("");
-  const [studentSearch, setStudentSearch] = useState("");
+  const { user } = useAuth();
+  const receiptKey = `guc-standard-assignment:${user?.gucEmail ?? ''}`;
+  const [params, setParams] = useSearchParams();
+  const criteria = useMemo(() => readAssignmentCriteria(params), [params]);
+  const terms = useAcademicTerms();
+  const termId = criteria.termId || String(selectActiveAcademicTerm(terms.terms)?._id ?? terms.terms[0]?._id ?? '');
+  const context = { ...criteria, termId };
+  const key = contextKey(context);
+  const term = terms.terms.find(item => String(item._id) === termId);
+  const [receipt, setReceipt] = useState(() => readReceipt(receiptKey));
+  const [stage, setStage] = useState(() => readReceipt(receiptKey) ? 'results' : 'edit');
+  const [selection, setSelection] = useState({ key: '', students: [] });
+  const selected = selection.key === key ? selection.students : emptyStudents;
+  const [snapshot, setSnapshot] = useState(null);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [verifiedUncertain, setVerifiedUncertain] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [progressText, setProgressText] = useState('');
+  const busy = useRef(false);
+  const mounted = useRef(true);
+  const heading = useRef(null);
+  const reviewButton = useRef(null);
+  const locked = stage === 'checking' || stage === 'processing';
+  const ready = Boolean(term && criteria.major && criteria.semester);
+  const search = useDebouncedSearch(criteria.search);
+  const options = useDirectoryResource(loadAssignmentOptions, 'normal-students', attempt);
+  const templates = useDirectoryResource(loadAssignmentTemplates, termId || null, attempt);
+  const studentKey = ready ? JSON.stringify({ search, major: criteria.major, currentSemester: criteria.semester, page: criteria.page }) : null;
+  const directory = useDirectoryResource(loadAssignmentStudents, studentKey, attempt);
+  const students = directory.status === 'success' ? directory.value.data : emptyStudents;
+  const meta = directory.status === 'success' ? directory.value.meta : null;
+  const loadingStudents = ready && (directory.status === 'loading' || search !== criteria.search);
+  const groups = templates.status === 'success' ? templates.value.filter(item => item.publicationStatus === 'PUBLISHED' && String(item.academicTermId?._id ?? item.academicTermId) === termId && item.major === criteria.major && Number(item.semester) === Number(criteria.semester)) : [];
+  const template = groups.find(item => String(item._id ?? item.id) === criteria.groupId);
+  const offerings = useDirectoryResource(loadTermOfferings, template?.courseAssignments?.length ? termId : null, attempt);
+  const refresh = () => setAttempt(value => value + 1);
+  const incompatible = selected.filter(student => compatibilityIssues(student, template, context).length);
+  const visibleIds = new Set(students.map(student => student.id));
+  const hiddenCount = selected.filter(student => !visibleIds.has(student.id)).length;
+  const isReassign = criteria.mode === 'reassign';
+  const reviewDisabled = !ready || !selected.length || !template || incompatible.length > 0 || templates.status !== 'success' || locked;
+  const disabledReason = !ready ? 'Choose a term, major and semester first.' : !selected.length ? 'Select at least one Normal Student.' : !template ? 'Choose a compatible published group.' : incompatible.length ? 'Resolve the incompatible selected students before reviewing.' : 'Ready to review. No schedules change until confirmation.';
 
-  const {
-    status: termsStatus,
-    terms,
-    error: termsError,
-  } = useAcademicTerms();
-
-  const [termId, setTermId] = useState("");
-  const [selectedStudentId, setSelectedStudentId] = useState("");
-
-  const [currentSchedule, setCurrentSchedule] = useState(null);
-  const [currentScheduleLoading, setCurrentScheduleLoading] = useState(false);
-
-  const [templates, setTemplates] = useState([]);
-  const [templatesStatus, setTemplatesStatus] = useState("idle");
-  const [templatesError, setTemplatesError] = useState("");
-
-  const [offerings, setOfferings] = useState([]);
-  const [selectedTemplateId, setSelectedTemplateId] = useState("");
-
-  const [saving, setSaving] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [result, setResult] = useState(null);
-  const [reloadTrigger, setReloadTrigger] = useState(0);
-
-  // Active term determination
-  const activeTerm = selectActiveAcademicTerm(terms);
-  const selectedTermId = termId || String(activeTerm?._id ?? terms[0]?._id ?? "");
-
-  const selectedTerm = useMemo(
-    () => terms.find((term) => String(term._id) === selectedTermId),
-    [terms, selectedTermId],
-  );
-
-  // Load Normal Students
   useEffect(() => {
-    const controller = new AbortController();
+    mounted.current = true;
+    const protect = event => { if (busy.current) { event.preventDefault(); event.returnValue = ''; } };
+    window.addEventListener('beforeunload', protect);
+    return () => { mounted.current = false; window.removeEventListener('beforeunload', protect); };
+  }, []);
+  useEffect(() => { if (stage === 'review' || stage === 'results') heading.current?.focus(); }, [stage]);
 
-    async function loadAllNormalStudents() {
-      setStudentsStatus("loading");
-      setStudentsError("");
-
-      try {
-        const allStudents = [];
-        let page = 1;
-        let totalPages = 1;
-
-        do {
-          const response = await listStudents(
-            {
-              search: "",
-              studentType: "NORMAL",
-              page,
-              pageSize: 50,
-            },
-            { signal: controller.signal },
-          );
-
-          if (controller.signal.aborted) return;
-
-          allStudents.push(...(response.data ?? []));
-          totalPages = response.meta?.totalPages ?? 1;
-          page += 1;
-        } while (page <= totalPages);
-
-        if (controller.signal.aborted) return;
-
-        setStudents(allStudents);
-        setStudentsStatus("success");
-      } catch (requestError) {
-        if (
-          controller.signal.aborted ||
-          requestError?.code === "ERR_CANCELED"
-        ) {
-          return;
-        }
-
-        setStudents([]);
-        setStudentsStatus("error");
-        setStudentsError(
-          requestError?.response?.data?.error?.message ??
-            requestError?.message ??
-            "Unable to load Normal Students.",
-        );
-      }
-    }
-
-    loadAllNormalStudents();
-
-    return () => controller.abort();
-  }, [reloadTrigger]);
-
-  const normalStudents = useMemo(
-    () => students.filter((student) => student.studentType === "NORMAL"),
-    [students],
-  );
-
-  // Filter normal students for picker search
-  const filteredStudents = useMemo(() => {
-    const q = studentSearch.trim().toLowerCase();
-    if (!q) return normalStudents;
-    return normalStudents.filter((student) => {
-      const name = (student.fullName ?? "").toLowerCase();
-      const number = (student.studentNumber ?? "").toLowerCase();
-      const email = (student.gucEmail ?? "").toLowerCase();
-      const major = (student.major ?? "").toLowerCase();
-      return (
-        name.includes(q) ||
-        number.includes(q) ||
-        email.includes(q) ||
-        major.includes(q)
-      );
-    });
-  }, [normalStudents, studentSearch]);
-
-  const selectedStudent = useMemo(
-    () =>
-      normalStudents.find(
-        (student) =>
-          String(student.id ?? student._id) === selectedStudentId,
-      ),
-    [normalStudents, selectedStudentId],
-  );
-
-  // Load Templates & Offerings for selected term
-  useEffect(() => {
-    if (!selectedTermId) return undefined;
-
-    const controller = new AbortController();
-
-    async function loadTermData() {
-      try {
-        setTemplatesStatus("loading");
-        setTemplatesError("");
-
-        const [templatesResult, offeringsResult] = await Promise.allSettled([
-          (async () => {
-            const allTemplates = [];
-            let page = 1;
-            let totalPages = 1;
-
-            do {
-              const response = await getStandardScheduleTemplates(
-                selectedTermId,
-                page,
-                50,
-                { signal: controller.signal },
-              );
-
-              if (controller.signal.aborted) return [];
-
-              allTemplates.push(...(response.data ?? []));
-              totalPages = response.meta?.totalPages ?? 1;
-              page += 1;
-            } while (page <= totalPages);
-
-            return allTemplates;
-          })(),
-          getCourseOfferings(selectedTermId, 1, 100, {
-            signal: controller.signal,
-          }),
-        ]);
-
-        if (controller.signal.aborted) return;
-
-        if (templatesResult.status === "fulfilled") {
-          setTemplates(templatesResult.value);
-          setTemplatesStatus("success");
-        } else {
-          setTemplates([]);
-          setTemplatesStatus("error");
-          setTemplatesError(
-            getErrorMessage(
-              templatesResult.reason,
-              "Unable to load standard schedule templates.",
-            ),
-          );
-        }
-
-        if (offeringsResult.status === "fulfilled") {
-          setOfferings(offeringsResult.value?.data ?? []);
-        } else {
-          setOfferings([]);
-        }
-      } catch (requestError) {
-        if (
-          controller.signal.aborted ||
-          requestError?.name === "CanceledError"
-        ) {
-          return;
-        }
-
-        setTemplates([]);
-        setTemplatesStatus("error");
-        setTemplatesError(
-          getErrorMessage(
-            requestError,
-            "Unable to load standard schedule templates.",
-          ),
-        );
-      }
-    }
-
-    loadTermData();
-
-    return () => controller.abort();
-  }, [selectedTermId, reloadTrigger]);
-
-  // Load current student schedule for selected term
-  useEffect(() => {
-    if (!selectedStudentId || !selectedTermId) {
-      setCurrentSchedule(null);
-      return undefined;
-    }
-
-    const controller = new AbortController();
-
-    async function loadStudentSchedule() {
-      try {
-        setCurrentScheduleLoading(true);
-        const data = await getStudentSchedule(
-          selectedStudentId,
-          selectedTermId,
-          { signal: controller.signal },
-        );
-        if (controller.signal.aborted) return;
-        setCurrentSchedule(data?.schedule ?? data ?? null);
-      } catch {
-        if (controller.signal.aborted) return;
-        setCurrentSchedule(null);
-      } finally {
-        if (!controller.signal.aborted) {
-          setCurrentScheduleLoading(false);
-        }
-      }
-    }
-
-    loadStudentSchedule();
-
-    return () => controller.abort();
-  }, [selectedStudentId, selectedTermId, reloadTrigger]);
-
-  // Filter templates matching student major and current semester
-  const eligibleTemplates = useMemo(() => {
-    const published = templates.filter(
-      (template) => template.publicationStatus === "PUBLISHED",
-    );
-
-    if (!selectedStudent) {
-      return published;
-    }
-
-    return published.filter(
-      (template) =>
-        template.major === selectedStudent.major &&
-        Number(template.semester) === Number(selectedStudent.currentSemester),
-    );
-  }, [templates, selectedStudent]);
-
-  const selectedTemplate = useMemo(
-    () =>
-      eligibleTemplates.find(
-        (template) =>
-          String(template._id ?? template.id) === selectedTemplateId,
-      ),
-    [eligibleTemplates, selectedTemplateId],
-  );
-
-  // Map offerings for curriculum breakdown
-  const offeringsMap = useMemo(() => {
-    const map = new Map();
-    for (const offering of offerings) {
-      map.set(String(offering._id), offering);
-    }
-    return map;
-  }, [offerings]);
-
-  // Template curriculum details
-  const templateCurriculum = useMemo(() => {
-    if (!selectedTemplate || !selectedTemplate.courseAssignments) return [];
-
-    return selectedTemplate.courseAssignments.map((assignment) => {
-      const offering = offeringsMap.get(String(assignment.courseOfferingId));
-      const course = offering?.courseId;
-      const slotsById = new Map(
-        (offering?.slots ?? []).map((slot) => [String(slot._id), slot]),
-      );
-
-      const slots = (assignment.assignedSlotIds ?? [])
-        .map((slotId) => slotsById.get(String(slotId)))
-        .filter(Boolean);
-
-      return {
-        courseOfferingId: assignment.courseOfferingId,
-        courseCode: course?.courseCode ?? "Code unavailable",
-        courseName: course?.name ?? "Course details unavailable",
-        creditHours: course?.creditHours,
-        slots,
-      };
-    });
-  }, [selectedTemplate, offeringsMap]);
-
-  function resetAssignmentResult() {
-    setSelectedTemplateId("");
-    setSuccess("");
-    setError("");
-    setResult(null);
+  function update(field, value) {
+    if (busy.current) return;
+    setError('');
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      next.set('termId', termId);
+      if (value === '') next.delete(field); else next.set(field, String(value));
+      if (field !== 'page') next.delete('page');
+      if (['termId', 'major', 'semester', 'mode'].includes(field)) next.delete('groupId');
+      return next;
+    }, { replace: field === 'search' });
   }
-
-  function handleStudentChange(value) {
-    setSelectedStudentId(value);
-    resetAssignmentResult();
+  function resetFilters() {
+    if (busy.current) return;
+    setParams({ mode: criteria.mode, ...(termId ? { termId } : {}) });
+    setSelection({ key: '', students: [] }); setError('');
   }
-
-  function handleTermChange(value) {
-    setTermId(value);
-    resetAssignmentResult();
+  function selectStudents(ids) {
+    if (busy.current) return;
+    if (ids.length > MAX_SELECTION) { setError('Select up to 100 students per operation. Your existing selection was kept.'); return; }
+    const known = new Map([...selected, ...students].map(student => [student.id, student]));
+    setSelection({ key, students: ids.map(id => known.get(id)).filter(Boolean) }); setError('');
   }
-
-  async function handleRefresh() {
-    setRefreshing(true);
-    setError("");
-    setSuccess("");
-    setReloadTrigger((v) => v + 1);
-    setTimeout(() => setRefreshing(false), 600);
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    if (!selectedStudentId) {
-      setError("Please select a Normal Student.");
-      return;
-    }
-
-    if (!selectedTermId) {
-      setError("Please select an academic term.");
-      return;
-    }
-
-    if (!selectedTemplateId) {
-      setError("Please select a published study group.");
-      return;
-    }
-
+  async function review() {
+    if (busy.current || reviewDisabled) return;
+    busy.current = true; setStage('checking'); setError('');
     try {
-      setSaving(true);
-      setError("");
-      setSuccess("");
-      setResult(null);
-
-      const response = await assignStandardSchedule(
-        selectedStudentId,
-        selectedTermId,
-        selectedTemplateId,
-      );
-
-      setResult(response.data);
-      setSuccess(
-        `Standard schedule successfully assigned to Study Group ${
-          selectedTemplate?.studyGroupNumber ?? response.data?.studyGroupNumber ?? ""
-        }.`,
-      );
-
-      // Refresh current schedule
-      try {
-        const scheduleData = await getStudentSchedule(
-          selectedStudentId,
-          selectedTermId,
-        );
-        setCurrentSchedule(scheduleData?.schedule ?? scheduleData ?? null);
-      } catch {
-        // Ignore schedule refresh error
-      }
-    } catch (requestError) {
-      setError(
-        getErrorMessage(
-          requestError,
-          "Unable to assign the standard schedule.",
-        ),
-      );
-    } finally {
-      setSaving(false);
-    }
+      const operation = freezeOperation(context, term, template, selected);
+      await preflightAssignment(operation, AbortSignal.timeout(30000));
+      if (!mounted.current) return;
+      setSnapshot(operation); setAcknowledged(false); setStage('review');
+    } catch (failure) { if (mounted.current) { setError(assignmentError(failure)); setStage('edit'); setAttempt(value => value + 1); } }
+    finally { busy.current = false; }
   }
+  async function confirm() {
+    if (busy.current || !snapshot || !acknowledged || stage !== 'review') return;
+    busy.current = true; setConfirmOpen(false); setStage('processing'); setError(''); setProgressText('Rechecking students and the published group…');
+    let started = false;
+    const initial = { snapshot, inProgress: true, results: snapshot.students.map(student => ({ student, status: 'pending', message: 'Waiting to be processed.' })) };
+    try {
+      // An interrupted operation must remain reviewable; don't send without a receipt.
+      sessionStorage.setItem(receiptKey, JSON.stringify(initial));
+      setReceipt(initial);
+      await preflightAssignment(snapshot, AbortSignal.timeout(30000));
+      if (!mounted.current) return;
+      started = true;
+      const publish = results => {
+        const current = JSON.parse(sessionStorage.getItem(receiptKey));
+        if (current?.snapshot?.operationId !== snapshot.operationId) throw new Error('The operation receipt changed. Processing stopped.');
+        const next = { snapshot, results, inProgress: true };
+        sessionStorage.setItem(receiptKey, JSON.stringify(next));
+        if (mounted.current) { setReceipt(next); setProgressText(`${results.filter(result => !['pending', 'sending'].includes(result.status)).length} of ${results.length} students processed. Do not repeat this operation.`); }
+      };
+      const completed = await runAssignmentBatch(snapshot, { assign: sendAssignment, publish, shouldContinue: () => mounted.current });
+      const finalReceipt = { snapshot, ...completed, inProgress: false };
+      const current = JSON.parse(sessionStorage.getItem(receiptKey));
+      if (current?.snapshot?.operationId === snapshot.operationId) sessionStorage.setItem(receiptKey, JSON.stringify(finalReceipt));
+      if (mounted.current) { setReceipt(finalReceipt); setStage('results'); setVerifiedUncertain(false); }
+    } catch (failure) {
+      if (!started) {
+        try { if (JSON.parse(sessionStorage.getItem(receiptKey))?.snapshot?.operationId === snapshot.operationId) sessionStorage.removeItem(receiptKey); } catch { /* Display the read/storage error below. */ }
+        if (mounted.current) { setReceipt(null); setStage('edit'); setError(`No assignment was sent. ${assignmentError(failure)} If receipt storage is unavailable, enable session storage before continuing.`); setAttempt(value => value + 1); }
+      } else if (mounted.current) { setReceipt(readReceipt(receiptKey)); setStage('results'); setError('The operation was interrupted. Verify any uncertain outcomes before attempting another assignment.'); }
+    } finally { busy.current = false; }
+  }
+  function startAnother() {
+    if (busy.current) return;
+    try { sessionStorage.removeItem(receiptKey); }
+    catch { setError('The operation receipt could not be cleared. Enable session storage before starting another operation.'); return; }
+    setReceipt(null); setSnapshot(null); setSelection({ key, students: [] }); setAcknowledged(false); setVerifiedUncertain(false); setStage('edit'); setAttempt(value => value + 1); setError('');
+    update('groupId', '');
+  }
+  const columns = [
+    { key: 'studentNumber', label: 'Student ID', render: student => <strong>{student.studentNumber}</strong> },
+    { key: 'fullName', label: 'Normal Student', render: student => <span className="ga-student-name"><strong>{student.fullName}</strong><small>{student.gucEmail}</small></span> },
+    { key: 'major', label: 'Major' }, { key: 'currentSemester', label: 'Semester' },
+    { key: 'academicStanding', label: 'Academic standing', render: student => student.academicStanding?.replaceAll('_', ' ') || '—' },
+    { key: 'termStatus', label: 'Term assignment', render: () => <span className="ga-validation-note">Requires verification<small>Current group unavailable</small></span> },
+    { key: 'compatibility', label: 'Group compatibility', render: student => {
+      if (!template) return <span className="ga-muted">Choose a group to compare</span>;
+      const issues = compatibilityIssues(student, template, context);
+      return issues.length ? <span className="ga-incompatible">{issues.join(' ')}</span> : <span className="ga-match">Major & semester match<small>Capacity and schedule checks remain</small></span>;
+    } },
+  ];
+  const results = receipt?.results ?? [];
+  const uncertainCount = results.filter(result => ['uncertain', 'sending'].includes(result.status)).length;
+  const operation = receipt?.snapshot ?? snapshot;
 
-  const isReassignment = Boolean(currentSchedule?.standardTemplateId);
-
-  return (
-    <section
-      className="space-y-6"
-      aria-labelledby="group-assignment-heading"
-    >
-      {/* PAGE HEADER */}
-      <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
-        title="Student Group Assignment"
-        description="Assign or reassign Normal Students to published standard schedule groups for an academic term."
-        action={
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={refreshing || studentsStatus === "loading"}
-            onClick={handleRefresh}
-            className="border-[#EADACD] text-[#364B62] hover:bg-[#F4EBE1]/40"
-          >
-            <RefreshCw
-              className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-            />
-            Refresh
-          </Button>
-        }
-      />
-
-      {/* FEEDBACK BANNERS */}
-      {success && (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-xl border border-[#2D5A43]/20 bg-[#EAF3ED] p-4 text-sm text-[#2D5A43] shadow-sm"
-        >
-          <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#2D5A43]" />
-          <div>
-            <strong className="font-semibold">Assignment Successful</strong>
-            <p className="mt-0.5 text-xs text-[#2D5A43]/90">{success}</p>
+  return <main className="ga-page">
+    <AdvisorPageHeader eyebrow="COORDINATOR · SCHEDULE OPERATIONS" title="Student Group Assignment" description="Select Normal Students, choose a published group, and review every schedule change before confirming."
+      action={stage === 'edit' && <Button variant="outline" size="sm" onClick={() => { terms.retry(); refresh(); }} disabled={loadingStudents || terms.status === 'loading' || options.status === 'loading' || templates.status === 'loading'}>
+        <RefreshCw size={15} aria-hidden="true" />Refresh
+      </Button>}
+    />
+    <nav className="ga-workspace-links" aria-label="Coordinator workspace"><Link to="/coordinator/pending-work">← Coordinator workspace</Link><Link to="/coordinator/students">Student Directory</Link></nav>
+    {error && <Feedback title="Please review this operation">{error}</Feedback>}
+    {(stage === 'edit' || stage === 'checking') && <>
+      <fieldset disabled={locked} className="ga-editor">
+        <section className="ga-mode" aria-label="Assignment mode"><div><span className="ga-kicker">01 · Choose the operation</span><h2>Assign or move a study group</h2></div>
+          <DirectoryTabs views={modes} selectedId={criteria.mode} onSelect={value => update('mode', value)} label="Assignment mode" />
+          <p>{isReassign ? 'Reassign Schedule replaces an existing standard schedule for the selected term with a different published group.' : 'Assign Schedule is for students who do not already have a standard schedule for the selected term.'}</p>
+        </section>
+        <section className="ga-context" aria-label="Academic context"><header><span className="ga-kicker">02 · Academic context</span><p>Changing mode, term, major or semester clears incompatible selection context.</p></header>
+          <div className="ga-context-fields">
+            <div><label htmlFor="ga-term">Academic term</label><select id="ga-term" value={termId} disabled={terms.status !== 'success'} onChange={event => update('termId', event.target.value)}><option value="">{terms.status === 'loading' ? 'Loading terms…' : 'Select a term'}</option>{terms.terms.map(item => <option value={item._id} key={item._id}>{item.academicYear} · {item.season}</option>)}</select></div>
+            <div><label htmlFor="ga-faculty">Faculty</label><select id="ga-faculty" disabled aria-describedby="ga-faculty-note"><option>Not available</option></select><small id="ga-faculty-note">Faculty filtering is unavailable.</small></div>
+            <div><label htmlFor="ga-major">Major</label><select id="ga-major" value={criteria.major} disabled={options.status !== 'success'} onChange={event => update('major', event.target.value)}><option value="">Select a major</option>{(options.value?.data.majors ?? []).map(item => <option value={item.value} key={item.value}>{item.label}</option>)}</select></div>
+            <div><label htmlFor="ga-semester">Semester</label><select id="ga-semester" value={criteria.semester} disabled={options.status !== 'success'} onChange={event => update('semester', event.target.value)}><option value="">Select a semester</option>{(options.value?.data.semesters ?? []).map(item => <option value={item.value} key={item.value}>{item.label}</option>)}</select></div>
           </div>
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-xl border border-[#9B2226]/20 bg-[#FDF2F2] p-4 text-sm text-[#9B2226] shadow-sm"
-        >
-          <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#9B2226]" />
-          <div>
-            <strong className="font-semibold">Assignment Error</strong>
-            <p className="mt-0.5 text-xs text-[#9B2226]/90">{error}</p>
+          {terms.status === 'error' && <Feedback title="Academic terms could not be loaded" onRetry={terms.retry}>{terms.error}</Feedback>}
+          {options.status === 'error' && <Feedback title="Major and semester choices could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(options.error)}</Feedback>}
+        </section>
+        <div className="ga-policy-note"><ShieldCheck size={19} aria-hidden="true" /><div><strong>Verify the term assignment before confirming.</strong><p>Current groups and assigned/unassigned status are not available to Coordinators here. No student is labelled eligible on that basis. Capacity and schedule rules are checked when each assignment is processed.</p></div></div>
+        {selection.key !== key && selection.students.length > 0 && <p className="ga-selection-notice" role="status">Academic context changed. The previous selection was cleared.</p>}
+        <section className="ga-students" aria-label="Find and select students"><header><div><span className="ga-kicker">03 · Find students</span><h2>Normal Students</h2></div><span>{meta ? `${meta.total} matching students` : 'Choose academic context'}{selected.length > 0 && <> · <a href="#ga-selection-area">{selected.length} selected ↓</a></>}</span></header>
+          <div className="ga-search-row"><DirectorySearch id="ga-directory" state={{ searchInput: criteria.search }} dispatch={action => { if (action.type === 'searchEdited') update('search', action.value); }} /><Button variant="ghost" size="sm" onClick={resetFilters}>Reset Filters</Button></div>
+          <p className="ga-active-filters">{term ? `${term.academicYear} · ${term.season}` : 'No term selected'} · {criteria.major || 'Choose major'} · {criteria.semester ? `Semester ${criteria.semester}` : 'Choose semester'}</p>
+          {!ready ? <div className="ga-start-state"><UsersRound size={28} aria-hidden="true" /><h3>Choose the academic context to find students</h3><p>Select a term, major and semester above. Assignment status still requires your verification.</p></div> : loadingStudents ? <DirectoryResultsSkeleton columns={columns.map(column => column.label)} loadingLabel="Loading Normal Students" /> : directory.status === 'error' ? <Feedback title="Students could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(directory.error)}</Feedback> : !students.length ? <FilterResetEmptyState title="No matching Normal Students" description="Try another name, ID or email, or reset your filters." onReset={resetFilters} /> : <>
+            <p className="ga-table-help">Select All applies to this page only. Scroll horizontally to see every column.</p>
+            <StudentTable columns={columns} rows={students} selectable selectedIds={selected.map(student => student.id)} onSelectionChange={selectStudents} scrollLabel="Normal Student selection table. Scroll horizontally for all information." />
+            <AdvisorDirectoryPagination page={meta?.page ?? criteria.page} pageSize={20} total={meta?.total ?? 0} onPageChange={value => update('page', value)} />
+          </>}
+        </section>
+        <section id="ga-selection-area" className="ga-action-area" aria-label="Selected students and published group"><div className="ga-selection-summary"><div><strong aria-live="polite">{selected.length} students selected</strong><p>{hiddenCount ? `${hiddenCount} selected outside this page or search.` : 'Selections stay with you across pages and searches.'}</p></div><Button variant="ghost" size="sm" disabled={!selected.length} onClick={() => setSelection({ key, students: [] })}>Clear Selection</Button></div>
+          {selected.length > 0 && <details className="ga-selected-list"><summary>Review selected identities · {selected.length} students</summary><ul>{selected.map(student => <li key={student.id}><span>{student.fullName} <small>{student.studentNumber}</small></span><button type="button" aria-label={`Remove ${student.fullName} from selection`} onClick={() => selectStudents(selected.filter(item => item.id !== student.id).map(item => item.id))}>Remove</button></li>)}</ul></details>}
+          <div className="ga-group-action"><div><label htmlFor="ga-group">04 · Published study group</label><select id="ga-group" value={criteria.groupId} onChange={event => update('groupId', event.target.value)} disabled={!ready || templates.status !== 'success'}><option value="">{templates.status === 'loading' ? 'Loading published groups…' : 'Choose a published group'}</option>{groups.map(item => <option value={item._id ?? item.id} key={item._id ?? item.id}>Group {item.studyGroupNumber} · {item.major} · Semester {item.semester} · Published</option>)}</select><small>{term ? `${term.academicYear} · ${term.season}` : 'Choose an academic term first.'}</small></div>
+            <div className="ga-review-cta"><Button ref={reviewButton} disabled={Boolean(reviewDisabled)} onClick={review} aria-describedby="ga-review-guidance">{stage === 'checking' ? 'Checking selection…' : isReassign ? 'Review Reassignment' : 'Review Assignment'}</Button><p id="ga-review-guidance">{disabledReason}</p></div>
           </div>
-        </div>
-      )}
-
-      {/* RESULT CARD */}
-      {result && (
-        <div className="overflow-hidden rounded-xl border border-[#2D5A43]/30 bg-[#F4F9F6] p-5 shadow-sm">
-          <div className="flex items-center gap-2 font-semibold text-[#2D5A43]">
-            <GraduationCap className="h-5 w-5" />
-            <span>Assignment Result Confirmation</span>
-          </div>
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-4">
-            <div className="rounded-lg bg-white p-3 border border-[#2D5A43]/15">
-              <p className="text-xs text-[#52494B]">Assigned Study Group</p>
-              <p className="text-lg font-bold text-[#364B62]">
-                Group {result.studyGroupNumber ?? selectedTemplate?.studyGroupNumber ?? "—"}
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-white p-3 border border-[#2D5A43]/15">
-              <p className="text-xs text-[#52494B]">Schedule State</p>
-              <span className="inline-flex mt-1 items-center rounded-full bg-[#EAF3ED] px-2.5 py-0.5 text-xs font-semibold text-[#2D5A43]">
-                {result.state ?? "PROCESSED"}
-              </span>
-            </div>
-
-            <div className="rounded-lg bg-white p-3 border border-[#2D5A43]/15">
-              <p className="text-xs text-[#52494B]">Schedule Version</p>
-              <p className="text-lg font-bold text-[#364B62]">
-                v{result.version ?? "1"}
-              </p>
-            </div>
-
-            <div className="rounded-lg bg-white p-3 border border-[#2D5A43]/15">
-              <p className="text-xs text-[#52494B]">Student Profile Status</p>
-              <span className="inline-flex mt-1 items-center rounded-full bg-[#E1EEFB] px-2.5 py-0.5 text-xs font-semibold text-[#364B62]">
-                schedule_assigned
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MAIN ASSIGNMENT CARD */}
-      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
-        {/* CARD HEADER */}
-        <div className="border-b border-[#EADACD] bg-[#FDFBF7] px-6 py-4">
-          <h2
-            id="group-assignment-heading"
-            className="flex items-center gap-2 text-base font-semibold text-[#364B62]"
-          >
-            <UsersRound className="h-5 w-5 text-[#364B62]" aria-hidden="true" />
-            Standard Schedule Group Assignment
-          </h2>
-          <p className="mt-1 text-xs text-[#52494B]">
-            Assign or reassign a Normal Student to an officially published study group matching their major and semester.
-          </p>
-        </div>
-
-        {/* CARD FORM */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {/* TOP SELECTORS: TERM & STUDENT */}
-          <div className="grid gap-6 sm:grid-cols-2">
-            {/* Academic Term */}
-            <div className="space-y-2">
-              <label
-                htmlFor="group-term"
-                className="text-sm font-medium text-[#1E293B]"
-              >
-                Academic Term <span className="text-[#9B2226]">*</span>
-              </label>
-
-              {termsStatus === "loading" ? (
-                <p role="status" className="text-xs text-[#52494B] py-2">
-                  Loading academic terms...
-                </p>
-              ) : termsStatus === "error" ? (
-                <p role="alert" className="text-xs text-[#9B2226] py-2">
-                  {termsError}
-                </p>
-              ) : terms.length === 0 ? (
-                <p className="text-xs text-[#52494B] py-2">
-                  No academic terms available.
-                </p>
-              ) : (
-                <Select
-                  value={selectedTermId}
-                  onValueChange={handleTermChange}
-                >
-                  <SelectTrigger
-                    id="group-term"
-                    className="w-full border-[#EADACD] bg-white hover:border-[#364B62] focus:ring-1 focus:ring-[#364B62]"
-                  >
-                    <SelectValue>
-                      {selectedTerm
-                        ? `${selectedTerm.academicYear} · ${selectedTerm.season}${
-                            selectedTerm.isCurrent ? " (Current)" : ""
-                          }`
-                        : "Select an academic term"}
-                    </SelectValue>
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {terms.map((term) => (
-                      <SelectItem
-                        key={term._id}
-                        value={String(term._id)}
-                      >
-                        {term.academicYear} · {term.season}
-                        {term.isCurrent ? " (Current)" : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-
-            {/* Normal Student Picker */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="studentId"
-                  className="text-sm font-medium text-[#1E293B]"
-                >
-                  Normal Student <span className="text-[#9B2226]">*</span>
-                </label>
-                {normalStudents.length > 0 && (
-                  <span className="text-xs text-[#52494B]">
-                    {normalStudents.length} Normal Students
-                  </span>
-                )}
-              </div>
-
-              {studentsStatus === "loading" ? (
-                <p role="status" className="text-xs text-[#52494B] py-2">
-                  Loading Normal Students...
-                </p>
-              ) : studentsStatus === "error" ? (
-                <p role="alert" className="text-xs text-[#9B2226] py-2">
-                  {studentsError}
-                </p>
-              ) : normalStudents.length === 0 ? (
-                <p className="text-xs text-[#52494B] py-2">
-                  No Normal Students found.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {/* Search box to filter students */}
-                  <div className="relative">
-                    <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#52494B]" />
-                    <input
-                      type="text"
-                      className="w-full rounded-md border border-[#EADACD] bg-[#FDFBF7] py-1.5 pl-8 pr-3 text-xs text-[#1E293B] placeholder-[#52494B]/70 focus:border-[#364B62] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#364B62]"
-                      placeholder="Filter student list by name or ID..."
-                      value={studentSearch}
-                      onChange={(e) => setStudentSearch(e.target.value)}
-                    />
-                  </div>
-
-                  <Select
-                    value={selectedStudentId}
-                    onValueChange={handleStudentChange}
-                  >
-                    <SelectTrigger
-                      id="studentId"
-                      className="w-full border-[#EADACD] bg-white hover:border-[#364B62] focus:ring-1 focus:ring-[#364B62]"
-                    >
-                      <SelectValue>
-                        {selectedStudent
-                          ? `${selectedStudent.fullName ?? "Student"} (${
-                              selectedStudent.studentNumber ?? "—"
-                            }) · ${selectedStudent.major ?? "—"} Sem ${
-                              selectedStudent.currentSemester ?? "—"
-                            }`
-                          : "Select a Normal Student"}
-                      </SelectValue>
-                    </SelectTrigger>
-
-                    <SelectContent className="max-h-64">
-                      {filteredStudents.length === 0 ? (
-                        <div className="p-3 text-xs text-[#52494B] text-center">
-                          No matching Normal Students found for "{studentSearch}".
-                        </div>
-                      ) : (
-                        filteredStudents.map((student) => {
-                          const id = String(student.id ?? student._id);
-                          return (
-                            <SelectItem key={id} value={id}>
-                              <span className="font-medium">
-                                {student.fullName ?? "Student"}
-                              </span>{" "}
-                              <span className="text-[#52494B]">
-                                ({student.studentNumber ?? "—"})
-                              </span>{" "}
-                              <span className="text-xs text-[#364B62] font-semibold">
-                                · {student.major} S{student.currentSemester}
-                              </span>
-                            </SelectItem>
-                          );
-                        })
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* STUDENT SUMMARY BADGE */}
-          {selectedStudent && (
-            <div className="rounded-xl border border-[#EADACD] bg-[#FDFBF7] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EADACD]/60 pb-3">
-                <div className="flex items-center gap-2">
-                  <UserCheck className="h-5 w-5 text-[#364B62]" />
-                  <div>
-                    <h3 className="text-sm font-bold text-[#364B62]">
-                      {selectedStudent.fullName ?? "Normal Student"}
-                    </h3>
-                    <p className="text-xs text-[#52494B]">
-                      ID: <span className="font-mono font-semibold">{selectedStudent.studentNumber ?? "—"}</span> · {selectedStudent.gucEmail ?? "No email"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-full bg-[#EAF3ED] px-2.5 py-0.5 text-xs font-semibold text-[#2D5A43]">
-                    NORMAL STUDENT
-                  </span>
-                  {selectedStudent.academicStanding && (
-                    <span className="inline-flex items-center rounded-full bg-[#E1EEFB] px-2.5 py-0.5 text-xs font-semibold text-[#364B62]">
-                      Standing: {selectedStudent.academicStanding}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-3 grid gap-3 sm:grid-cols-4 text-xs">
-                <div>
-                  <span className="text-[#52494B]">Major:</span>
-                  <p className="font-semibold text-[#1E293B] mt-0.5">
-                    {selectedStudent.major ?? "—"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-[#52494B]">Current Semester:</span>
-                  <p className="font-semibold text-[#1E293B] mt-0.5">
-                    Semester {selectedStudent.currentSemester ?? "—"}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-[#52494B]">Current Schedule:</span>
-                  <div className="mt-0.5">
-                    {currentScheduleLoading ? (
-                      <span className="text-[#52494B]">Checking...</span>
-                    ) : currentSchedule?.standardTemplateId ? (
-                      <span className="inline-flex items-center rounded-full bg-[#FFF3D7] px-2 py-0.5 text-xs font-semibold text-[#B45309]">
-                        Group {currentSchedule.studyGroupNumber ?? "Assigned"} ({currentSchedule.state})
-                      </span>
-                    ) : (
-                      <span className="text-[#52494B] italic">No group assigned yet</span>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-[#52494B]">Target Criteria:</span>
-                  <p className="font-semibold text-[#364B62] mt-0.5">
-                    {selectedStudent.major} · Semester {selectedStudent.currentSemester}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* PUBLISHED STUDY GROUP SELECTOR */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="templateId"
-                className="text-sm font-medium text-[#1E293B]"
-              >
-                Published Study Group <span className="text-[#9B2226]">*</span>
-              </label>
-
-              {selectedStudent && (
-                <span className="text-xs text-[#52494B]">
-                  {eligibleTemplates.length} matching published{" "}
-                  {eligibleTemplates.length === 1 ? "group" : "groups"}
-                </span>
-              )}
-            </div>
-
-            {templatesStatus === "loading" ? (
-              <p role="status" className="text-xs text-[#52494B] py-2">
-                Loading published study groups...
-              </p>
-            ) : (
-              <Select
-                value={selectedTemplateId}
-                onValueChange={setSelectedTemplateId}
-                disabled={
-                  !selectedStudent ||
-                  templatesStatus !== "success" ||
-                  eligibleTemplates.length === 0
-                }
-              >
-                <SelectTrigger
-                  id="templateId"
-                  className="w-full border-[#EADACD] bg-white hover:border-[#364B62] focus:ring-1 focus:ring-[#364B62] disabled:bg-[#FDFBF7] disabled:opacity-60"
-                >
-                  <SelectValue>
-                    {selectedTemplateId
-                      ? (() => {
-                          const template = eligibleTemplates.find(
-                            (item) =>
-                              String(item._id ?? item.id) === selectedTemplateId,
-                          );
-                          return template
-                            ? `Study Group ${template.studyGroupNumber} · ${template.major} · Semester ${template.semester} (${template.courseAssignments?.length ?? 0} courses)`
-                            : "Select a published study group";
-                        })()
-                      : !selectedStudent
-                      ? "Select a Normal Student above first"
-                      : eligibleTemplates.length === 0
-                      ? "No published matching groups available"
-                      : "Select a published study group"}
-                  </SelectValue>
-                </SelectTrigger>
-
-                <SelectContent>
-                  {eligibleTemplates.map((template) => {
-                    const id = String(template._id ?? template.id);
-                    return (
-                      <SelectItem key={id} value={id}>
-                        <span className="font-semibold">
-                          Study Group {template.studyGroupNumber}
-                        </span>{" "}
-                        · {template.major} · Semester {template.semester} (
-                        {template.courseAssignments?.length ?? 0} courses)
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            )}
-
-            {templatesStatus === "success" &&
-              selectedStudent &&
-              eligibleTemplates.length === 0 && (
-                <div className="flex items-center gap-2 rounded-lg border border-[#B45309]/30 bg-[#FFF3D7]/60 p-3 text-xs text-[#B45309]">
-                  <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                  <span>
-                    No published standard schedule templates found for{" "}
-                    <strong>{selectedStudent.major}</strong> Semester{" "}
-                    <strong>{selectedStudent.currentSemester}</strong> in the selected term.
-                  </span>
-                </div>
-              )}
-          </div>
-
-          {/* GROUP CURRICULUM BREAKDOWN PREVIEW */}
-          {selectedTemplate && (
-            <div className="rounded-xl border border-[#EADACD] bg-[#FDFBF7] p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EADACD]/60 pb-3">
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5 text-[#364B62]" />
-                  <h3 className="text-sm font-bold text-[#364B62]">
-                    Curriculum & Slots Preview: Study Group {selectedTemplate.studyGroupNumber}
-                  </h3>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center rounded-full bg-[#E1EEFB] px-2.5 py-0.5 text-xs font-semibold text-[#364B62]">
-                    {templateCurriculum.length} Courses
-                  </span>
-                  <span className="inline-flex items-center rounded-full bg-[#EAF3ED] px-2.5 py-0.5 text-xs font-semibold text-[#2D5A43]">
-                    PUBLISHED TEMPLATE
-                  </span>
-                </div>
-              </div>
-
-              {templateCurriculum.length === 0 ? (
-                <p className="text-xs text-[#52494B] italic">
-                  This template does not contain course assignments.
-                </p>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {templateCurriculum.map((course, idx) => (
-                    <div
-                      key={course.courseOfferingId ?? idx}
-                      className="rounded-lg border border-[#EADACD] bg-white p-3 space-y-2 shadow-xs"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <strong className="text-xs font-bold text-[#364B62]">
-                            {course.courseCode}
-                          </strong>
-                          <p className="text-xs text-[#1E293B]">
-                            {course.courseName}
-                          </p>
-                        </div>
-                        {course.creditHours && (
-                          <span className="text-[11px] font-medium text-[#52494B]">
-                            {course.creditHours} Cr
-                          </span>
-                        )}
-                      </div>
-
-                      {course.slots.length === 0 ? (
-                        <p className="text-[11px] text-[#52494B] italic">
-                          No slot details available
-                        </p>
-                      ) : (
-                        <ul className="space-y-1 border-t border-[#EADACD]/40 pt-2 text-[11px]">
-                          {course.slots.map((slot) => {
-                            const isNearCapacity =
-                              slot.capacity &&
-                              slot.assignedStudentCount >= slot.capacity;
-
-                            return (
-                              <li
-                                key={slot._id}
-                                className="flex items-center justify-between text-[#52494B]"
-                              >
-                                <span className="flex items-center gap-1.5 font-medium text-[#1E293B]">
-                                  <Clock className="h-3 w-3 text-[#364B62]" />
-                                  {slot.type} (G{slot.groupNumber}): {weekdayLabel(slot.day)}{" "}
-                                  {slot.startTime}–{slot.endTime}
-                                </span>
-
-                                {slot.capacity !== undefined && (
-                                  <span
-                                    className={`font-mono text-[10px] px-1.5 py-0.2 rounded ${
-                                      isNearCapacity
-                                        ? "bg-[#FFF3D7] text-[#B45309] font-bold"
-                                        : "bg-[#EAF3ED] text-[#2D5A43]"
-                                    }`}
-                                  >
-                                    {slot.assignedStudentCount ?? 0}/{slot.capacity}
-                                  </span>
-                                )}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ACTION BUTTON & SUBMIT BAR */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#EADACD] pt-5">
-            <div className="text-xs text-[#52494B]">
-              {!selectedStudentId ? (
-                <span>Step 1: Choose a Normal Student to proceed.</span>
-              ) : !selectedTemplateId ? (
-                <span>Step 2: Choose an eligible study group for assignment.</span>
-              ) : isReassignment ? (
-                <span className="text-[#B45309] font-medium">
-                  Warning: Reassigning will replace the student's current schedule and transfer slot reservations atomically.
-                </span>
-              ) : (
-                <span className="text-[#2D5A43] font-medium">
-                  Ready to assign student to Study Group {selectedTemplate?.studyGroupNumber}.
-                </span>
-              )}
-            </div>
-
-            <Button
-              type="submit"
-              disabled={
-                saving ||
-                !selectedStudentId ||
-                !selectedTermId ||
-                !selectedTemplateId
-              }
-              className="group-assignment-submit bg-[#364B62] text-white hover:bg-[#27384A] px-6 py-2.5 rounded-lg font-medium shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {saving ? (
-                <>
-                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                  Processing Assignment...
-                </>
-              ) : isReassignment ? (
-                "Reassign Student Group"
-              ) : (
-                "Assign Student Group"
-              )}
-            </Button>
-          </div>
-        </form>
+          {templates.status === 'error' && <Feedback title="Groups could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(templates.error)}</Feedback>}
+          {ready && templates.status === 'success' && !groups.length && <p className="ga-selection-notice">No published groups match this term, major and semester. Choose another academic context or ask the template owner to publish a compatible group.</p>}
+          {template && <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />}
+          {criteria.groupId && !template && templates.status === 'success' && <p role="alert">The chosen group is unavailable in this context. Choose another published group.</p>}
+          {template && incompatible.length > 0 && <p role="alert" className="ga-incompatible">{incompatible.length} selected students do not match this group. Remove them or choose the correct group.</p>}
+        </section>
+      </fieldset>
+      {stage === 'checking' && <p role="status" className="ga-progress">Checking the latest published group and student compatibility. No schedules are being changed.</p>}
+    </>}
+    {stage === 'review' && snapshot && <section className="ga-review" aria-label="Review assignment">
+      <Button variant="ghost" size="sm" onClick={() => { setStage('edit'); setAcknowledged(false); requestAnimationFrame(() => reviewButton.current?.focus()); }}><ArrowLeft size={15} aria-hidden="true" />Back to selection</Button>
+      <header><span className="ga-kicker">05 · Review before making changes</span><h2 tabIndex={-1} ref={heading}>{snapshot.mode === 'reassign' ? 'Review Reassignment' : 'Review Assignment'}</h2><p>{snapshot.mode === 'reassign' ? 'Existing standard schedule assignments will be replaced by the selected group’s published template.' : 'Processed schedules will be created from the selected group’s published template. An existing assignment could be replaced if a selected student is already assigned.'}</p></header>
+      <dl className="ga-operation-summary"><div><dt>Academic term</dt><dd>{snapshot.termLabel}</dd></div><div><dt>Published group</dt><dd>Group {snapshot.groupNumber}</dd></div><div><dt>Academic group</dt><dd>{snapshot.major} · Semester {snapshot.semester}</dd></div><div><dt>Selected students</dt><dd>{snapshot.students.length}</dd></div></dl>
+      {template && templateFingerprint(template) === snapshot.fingerprint && <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />}
+      <p className="ga-policy-note">Major, semester, Normal Student type and published template were checked. Current assignment status, current group, capacity and final eligibility are not confirmed by this review.</p>
+      <p className="ga-table-help">Scroll horizontally to review every student detail on smaller screens.</p>
+      <div className="ga-review-list" role="region" tabIndex={0} aria-label="All selected student identities"><table><thead><tr><th>Student ID</th><th>Student</th><th>Current group</th><th>Check status</th></tr></thead><tbody>{snapshot.students.map(student => <tr key={student.id}><td>{student.studentNumber}</td><td>{student.fullName}<small>{student.gucEmail}</small></td><td>Unavailable</td><td>Requires server validation</td></tr>)}</tbody></table></div>
+      <label className="ga-acknowledgement"><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /><span>{snapshot.mode === 'reassign' ? `I have verified the current assignments for these students in ${snapshot.termLabel} and intend to replace them with Group ${snapshot.groupNumber}.` : `I have verified that these students do not already have a standard schedule for ${snapshot.termLabel}. I understand an existing assignment could otherwise be replaced.`}</span></label>
+      <div className="ga-confirm-row"><p>Students are processed individually. This operation is not all-or-nothing.</p>
+        <AlertDialog open={confirmOpen} onOpenChange={open => { if (!busy.current) setConfirmOpen(open); }}>
+          <AlertDialogTrigger disabled={!acknowledged} render={<Button />}>{snapshot.mode === 'reassign' ? 'Confirm Reassignment' : 'Confirm Assignment'}</AlertDialogTrigger>
+          <AlertDialogContent className="ga-confirm-dialog"><AlertDialogHeader><AlertDialogTitle>{snapshot.mode === 'reassign' ? 'Replace these schedule assignments?' : 'Assign these schedules?'}</AlertDialogTitle><AlertDialogDescription>{snapshot.students.length} Normal Students · {snapshot.termLabel} · Group {snapshot.groupNumber}. Each successful request creates a processed schedule. {snapshot.mode === 'reassign' ? 'Existing assignments will be replaced.' : 'Any existing standard assignment would also be replaced.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep reviewing</AlertDialogCancel><AlertDialogAction onClick={confirm}>{snapshot.mode === 'reassign' ? 'Reassign schedules' : 'Assign schedules'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        </AlertDialog>
       </div>
-    </section>
-  );
+    </section>}
+    {(stage === 'results' || stage === 'processing') && operation && <section className="ga-results" aria-label="Assignment results">
+      <header><span className="ga-kicker">Operation receipt · {operation.mode === 'reassign' ? 'Reassignment' : 'Assignment'}</span><h2 tabIndex={-1} ref={heading}>{stage === 'processing' ? 'Processing schedules' : 'Assignment results'}</h2><p>{operation.termLabel} · {operation.major} · Semester {operation.semester} · Group {operation.groupNumber}</p></header>
+      {stage === 'processing' && <p className="ga-progress" role="status" aria-live="polite">{progressText} Controls are locked. Leaving this page stops remaining requests; a request already sent may still complete.</p>}
+      {receipt?.interrupted && <p role="alert" className="ga-selection-notice">An earlier operation was interrupted. Sending outcomes have been marked for verification; no requests were retried.</p>}
+      {receipt?.receiptProblem && <p role="alert" className="ga-selection-notice">The receipt could not be updated. Processing stopped; verify any uncertain outcome before continuing.</p>}
+      <dl className="ga-result-totals" aria-label="Operation outcome counts">{[['success', 'Successful'], ['failed', 'Confirmed failures'], ['uncertain', 'Need verification'], ['not_attempted', 'Not attempted']].map(([status, label]) => <div key={status}><dt>{label}</dt><dd>{results.filter(result => result.status === status || status === 'uncertain' && result.status === 'sending' && stage !== 'processing').length}</dd></div>)}</dl>
+      <p className="ga-table-help">Scroll horizontally to read every outcome and next step on smaller screens.</p>
+      <div className="ga-review-list" role="region" tabIndex={0} aria-label="Individual student outcomes"><table><thead><tr><th>Student</th><th>Outcome</th><th>Details</th><th>Next step</th></tr></thead><tbody>{results.map(result => <tr key={result.student.id}><td><strong>{result.student.fullName}</strong><small>{result.student.studentNumber}</small></td><td><span className={`ga-result-status ga-result-status--${result.status}`}>{result.status === 'success' ? <CheckCircle2 size={15} aria-hidden="true" /> : ['uncertain', 'failed'].includes(result.status) ? <AlertCircle size={15} aria-hidden="true" /> : null}{resultLabels[result.status]}</span></td><td>{result.message}{result.status === 'success' && <small>Group {result.groupNumber ?? operation.groupNumber} · Processed schedule{result.version != null && ` · Version ${result.version}`}</small>}{result.status === 'uncertain' && <small>Ask an authorized schedule viewer to verify the current term schedule before attempting another assignment. Never retry solely because a response was interrupted.</small>}</td><td><Link to={`/coordinator/students/${encodeURIComponent(result.student.id)}`} target="_blank" rel="noopener noreferrer">View Profile ↗</Link><small>Opens in a new tab; this receipt stays open.</small></td></tr>)}</tbody></table></div>
+      {stage === 'results' && <div className="ga-next-actions">{uncertainCount > 0 && <label className="ga-acknowledgement"><input type="checkbox" checked={verifiedUncertain} onChange={event => setVerifiedUncertain(event.target.checked)} /><span>I understand that uncertain outcomes must be verified before any student is assigned again. Starting another operation does not retry them.</span></label>}<Button disabled={uncertainCount > 0 && !verifiedUncertain} onClick={startAnother}>Assign another group</Button><Link to="/coordinator/pending-work">Return to Coordinator workspace →</Link></div>}
+    </section>}
+  </main>;
 }

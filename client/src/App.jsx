@@ -1,3 +1,4 @@
+import CoordinatorStudentJourney from './features/student-management/CoordinatorStudentJourney.jsx';
 import { lazy, Suspense } from 'react';
 
 import {
@@ -23,6 +24,8 @@ import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPa
 import ExtraHoursFinancialRecordsPage from "./pages/ExtraHoursFinancialRecordsPage.jsx";
 import ExtraHoursFinancialRecordDetailsPage from "./pages/ExtraHoursFinancialRecordDetailsPage.jsx";
 // Public pages
+const CoordinatorStudentDirectoryPage = lazy(() => import('./pages/CoordinatorStudentDirectoryPage.jsx'));
+const CoordinatorStudentProfilePage = lazy(() => import('./pages/CoordinatorStudentProfilePage.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
 
 const ForgotPassword = lazy(() =>
@@ -532,7 +535,7 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/students"
-                                    element={<StudentManagementPage />}
+                                    element={<CoordinatorStudentDirectoryPage />}
                                 />
 
                                 <Route
@@ -566,36 +569,32 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/students/:studentId/schedule-activity-history"
-                                    element={<ScheduleActivityHistoryPage />}
+                                    element={<CoordinatorStudentJourney><ScheduleActivityHistoryPage /></CoordinatorStudentJourney>}
                                 />
 
                                 <Route
                                     path="/coordinator/students/:studentId"
-                                    element={
-                                        <StaffAdvisingStudentDetailsPage />
-                                    }
+                                    element={<CoordinatorStudentProfilePage />}
                                 />
 
                                 <Route
                                     path="/coordinator/students/:studentId/academic-records"
-                                    element={<AcademicRecordsPage />}
+                                    element={<CoordinatorStudentJourney><AcademicRecordsPage /></CoordinatorStudentJourney>}
                                 />
 
                                 <Route
                                     path="/coordinator/students/:studentId/schedule"
-                                    element={<StudentSchedulePage />}
+                                    element={<CoordinatorStudentJourney><StudentSchedulePage /></CoordinatorStudentJourney>}
                                 />
 
                                 <Route
                                     path="/coordinator/students/:studentId/scheduling-review"
-                                    element={<StaffStudentSchedulingPage />}
+                                    element={<CoordinatorStudentJourney><StaffStudentSchedulingPage /></CoordinatorStudentJourney>}
                                 />
 
                                 <Route
                                     path="/coordinator/students/:studentId/mandatory-courses"
-                                    element={
-                                        <MandatoryCourseCandidatesPage />
-                                    }
+                                    element={<CoordinatorStudentJourney><MandatoryCourseCandidatesPage /></CoordinatorStudentJourney>}
                                 />
 
                                 <Route

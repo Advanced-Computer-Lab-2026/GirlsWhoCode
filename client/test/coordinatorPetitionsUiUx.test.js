@@ -1,6 +1,11 @@
 import test, { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { createServer } from 'vite';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -9,6 +14,23 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
   let slotChangeSource;
   let exitExamsSource;
   let graduationPlansSource;
+  let vite, ExitExamsPage, DecisionDialog;
+  const exitRoute = '/coordinator/exit-exams';
+
+  test.before(async () => {
+    const root = fileURLToPath(new URL('../', import.meta.url));
+    vite = await createServer({ root, configFile: `${root}vite.config.js`, logLevel: 'error',
+      server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
+    ({ CoordinatorExitExamsPage: ExitExamsPage } = await vite.ssrLoadModule('/src/pages/CoordinatorExitExamsPage.jsx'));
+    ({ default: DecisionDialog } = await vite.ssrLoadModule('/src/components/shared/RequestDecisionDialog.jsx'));
+  });
+  test.after(async () => { await vite?.close(); });
+
+  function renderExitPage(search = '', state) {
+    return renderToStaticMarkup(h(MemoryRouter, {
+      initialEntries: [{ pathname: exitRoute, search, state }],
+    }, h(ExitExamsPage)));
+  }
 
   test('load source files for the four coordinator pages', async () => {
     mandatoryRemovalSource = await read('../src/pages/CoordinatorMandatoryRemovalRequestsPage.jsx');
@@ -34,7 +56,7 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
       for (const page of pages) {
         assert.match(
           page.src,
-          /<section\s+className="space-y-6"/,
+          /<section\s+className="(?:[^"]* )?space-y-6(?: [^"]*)?"/,
           `${page.name} must use <section className="space-y-6"> container`
         );
         assert.doesNotMatch(
@@ -80,16 +102,15 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
     });
 
     it('Exit Exams and Graduation Plans support dynamic contextual [← Back] navigation when arriving from student profile', () => {
-      assert.match(
-        exitExamsSource,
-        /location\.state\?\.from/,
-        'Exit Exams page must check location.state?.from'
-      );
-      assert.match(
-        exitExamsSource,
-        /navigate\(location\.state\.from\)/,
-        'Exit Exams page must navigate back to location.state.from'
-      );
+      const from = '/coordinator/students/student-1?returnTo=%2Fcoordinator%2Fstudents#requests';
+      const pending = '/coordinator/pending-work?view=summary&page=2';
+      const searchFor = to => `?${new URLSearchParams({ pendingWorkReturnTo: to })}`;
+      assert.match(renderExitPage('', { from }), /href="\/coordinator\/students\/student-1\?returnTo=%2Fcoordinator%2Fstudents#requests"[^>]*>[^]*?<\/svg>Back<\/a>/);
+      assert.match(renderExitPage(searchFor(pending), { from }), /href="\/coordinator\/pending-work\?view=summary&amp;page=2"[^>]*>[^]*?Back to Pending Work<\/a>/);
+      for (const html of [renderExitPage(), renderExitPage(searchFor('https://evil.example'), { from: '//evil.example' })]) {
+        assert.match(html, /href="\/coordinator\/students"[^>]*>[^]*?Back to Students<\/a>/);
+        assert.doesNotMatch(html, /Back to Pending Work|href="[^"]*evil\.example/);
+      }
       assert.match(
         graduationPlansSource,
         /location\.state\?\.from/,
@@ -161,7 +182,7 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
       assert.match(graduationPlansSource, /<TableWithoutCheckboxes/);
     });
 
-    it('all four pages use identical pill badge color tokens', () => {
+    it('request pills distinguish pending, approved and rejected states with semantic colors', () => {
       const pages = [
         { name: 'Mandatory Removals', src: mandatoryRemovalSource },
         { name: 'Slot Changes', src: slotChangeSource },
@@ -173,7 +194,7 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
         // Pending / Submitted amber pill
         assert.match(
           page.src,
-          /bg-\[#FFF3D7\]\s+text-\[#B45309\]/,
+          page.name === 'Exit Exams' ? /PENDING: "bg-\[#FFF3D7\] text-amber-700"/ : /bg-\[#FFF3D7\]\s+text-\[#B45309\]/,
           `${page.name} must use amber style bg-[#FFF3D7] text-[#B45309] for pending status`
         );
         // Approved / Accepted green pill
@@ -183,6 +204,7 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
           `${page.name} must use green style bg-[#EAF3ED] text-[#2D5A43] for approved status`
         );
       }
+      assert.match(exitExamsSource, /REJECTED: "bg-\[#FDE8E8\] text-\[#9B2226\]"/);
     });
 
     it('actions column is removed from Slot Changes, Exit Exams, and Mandatory Removals', () => {
@@ -296,7 +318,27 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
 
     it('Req 108-109 (Exit Exams): supports audited coordinator decisions and resolution audit viewing', () => {
       assert.match(exitExamsSource, /decideExitExamRequest/, 'Calls backend decide API');
-      assert.match(exitExamsSource, /resolution=\{/, 'Passes resolution audit data to RequestDecisionDialog');
+      assert.match(exitExamsSource, /responseNote=\{resolution\?\.responseNote\}/, 'Passes the recorded note using the dialog contract');
+      assert.match(exitExamsSource, /respondedByUser\?\.fullName/, 'Reads the responder from the list payload');
+      assert.match(exitExamsSource, /Decision recorded by[\s\S]*Decision time \(Cairo\)/);
+      const props = {
+        title: 'Exit-Exam Request Details', courseLabel: 'Course to Replace',
+        details: [{ label: 'Course', value: 'CSEN 501' }, { label: 'Decision recorded by', value: 'Dr. Nour' }],
+        responseNote: 'Verified student eligibility.',
+      };
+      const history = renderToStaticMarkup(h(DecisionDialog, { ...props, readOnly: true, decision: 'REJECTED' }));
+      assert.match(history, /Rejected by Coordinator/);
+      assert.match(history, /Verified student eligibility/);
+      assert.match(history, /Dr\. Nour/);
+      assert.doesNotMatch(history, /<textarea|Confirm Rejection/);
+      const pending = renderToStaticMarkup(h(DecisionDialog, {
+        ...props, title: 'Approve Exit-Exam Request', approveLabel: 'Approve Exit Exam',
+        rejectLabel: 'Reject Exit Exam', onDecisionChange() {},
+      }));
+      assert.match(pending, /Course to Replace/);
+      assert.match(pending, /Approve Exit Exam/);
+      assert.match(pending, /Reject Exit Exam/);
+      assert.match(pending, /<button(?=[^>]*disabled)(?=[^>]*form="decision-dialog-form")[^>]*>/);
       assert.match(exitExamsSource, /noteRequired=\{isPending\}/, 'Enforces note when deciding');
     });
 

@@ -1,8 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, Eye, RefreshCw } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button.jsx";
+import { buttonVariants } from "@/components/ui/button-variants.js";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
@@ -11,6 +12,8 @@ import { DirectoryResultsSkeleton } from "../features/advising-directory/Directo
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { getExitExamRequests, decideExitExamRequest } from "../api/exitExam.js";
+
+import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 
 const PAGE_SIZE = 20;
 
@@ -38,7 +41,7 @@ function dateInCairo(value) {
 
 function Status({ value }) {
   const styles = {
-    PENDING: "bg-[#FFF3D7] text-[#B45309]",
+    PENDING: "bg-[#FFF3D7] text-amber-700",
     APPROVED: "bg-[#EAF3ED] text-[#2D5A43]",
     REJECTED: "bg-[#FDE8E8] text-[#9B2226]",
   };
@@ -57,8 +60,10 @@ function Status({ value }) {
 }
 
 export function CoordinatorExitExamsPage() {
-  const navigate = useNavigate();
   const location = useLocation();
+  const from = location.state?.from;
+  const previousPage = typeof from === "string" && /^\/coordinator(?:\/|[?#]|$)/.test(from)
+    && !/[\\\s]/.test(from) ? from : null;
 
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -149,7 +154,24 @@ export function CoordinatorExitExamsPage() {
     {
       key: "status",
       label: "Status",
-      render: (item) => <Status value={item.status} />,
+      render: (item) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <Status value={item.status} />
+          {item.status === "PENDING" && (
+            <Button
+              type="button"
+              size="sm"
+              className="coordinator-exit-approve"
+              onClick={(event) => {
+                event.stopPropagation();
+                handleOpenDecision(item, "APPROVED");
+              }}
+            >
+              Review Request
+            </Button>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -171,6 +193,7 @@ export function CoordinatorExitExamsPage() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchRequests();
   }, []);
 
@@ -255,8 +278,8 @@ export function CoordinatorExitExamsPage() {
 
   return (
     <section
-      className="space-y-6"
-      aria-labelledby="exit-exams-heading"
+      className="coordinator-exit-exams space-y-6 [&_.guc-reference-advisor-copy_h1]:text-primary!"
+      aria-label="Exit-Exam Requests"
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
@@ -265,18 +288,15 @@ export function CoordinatorExitExamsPage() {
         description="Review requests submitted by academic advisors and approve or reject pending requests."
         action={
           <div className="flex items-center gap-2">
-            {location.state?.from && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(location.state.from)}
-                className="gap-1.5"
+            <PendingWorkBackLink fallback={(
+              <Link
+                to={previousPage || "/coordinator/students"}
+                className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5" })}
               >
-                <ArrowLeft className="h-4 w-4" />
-                Back
-              </Button>
-            )}
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                {previousPage ? "Back" : "Back to Students"}
+              </Link>
+            )} />
             <Button
               type="button"
               variant="outline"
@@ -424,142 +444,152 @@ export function CoordinatorExitExamsPage() {
       {/* REUSABLE DECISION DIALOG MODAL */}
       {activeDecision && (() => {
         const isPending = activeDecision.request.status === "PENDING";
+        const resolution = isPending ? null : {
+          decidedBy: activeDecision.request.respondedByUser?.fullName || "Coordinator",
+          decidedAt: activeDecision.request.respondedAt,
+          responseNote: activeDecision.request.responseNote,
+        };
         return (
-          <RequestDecisionDialog
-            open={Boolean(activeDecision)}
-            readOnly={!isPending}
-            decision={isPending ? activeDecision.decision : activeDecision.request.status}
-            onDecisionChange={
-              isPending
-                ? (newDec) =>
-                    setActiveDecision((prev) => ({ ...prev, decision: newDec }))
-                : undefined
-            }
-            title={
-              isPending
-                ? `${activeDecision.decision === "APPROVED" ? "Approve" : "Reject"} Exit-Exam Request`
-                : "Exit-Exam Request Details"
-            }
-            description={
-              isPending
-                ? "Record an audited Coordinator decision for this exit-exam petition."
-                : "Audited historical record for this processed exit-exam petition."
-            }
-            resolution={
-              !isPending
-                ? {
-                    status: activeDecision.request.status,
-                    decidedBy:
-                      activeDecision.request.respondedBy?.fullName || "Coordinator",
-                    decidedAt: activeDecision.request.respondedAt,
-                    responseNote: activeDecision.request.responseNote,
-                  }
-                : null
-            }
-            details={[
-              {
-                label: "Student",
-                value: (
-                  <div>
-                    <div className="font-bold text-slate-900 dark:text-foreground">
-                      {activeDecision.request.student?.fullName || "Student"}
+          <div className={isPending && activeDecision.decision === "APPROVED"
+            ? "[&_button[form=decision-dialog-form]]:bg-primary [&_button[form=decision-dialog-form]:hover]:bg-primary/90"
+            : undefined}>
+            <RequestDecisionDialog
+              open={Boolean(activeDecision)}
+              readOnly={!isPending}
+              decision={isPending ? activeDecision.decision : activeDecision.request.status}
+              onDecisionChange={
+                isPending
+                  ? (newDec) =>
+                      setActiveDecision((prev) => ({ ...prev, decision: newDec }))
+                  : undefined
+              }
+              title={
+                isPending
+                  ? `${activeDecision.decision === "APPROVED" ? "Approve" : "Reject"} Exit-Exam Request`
+                  : "Exit-Exam Request Details"
+              }
+              courseLabel="Course to Replace"
+              approveLabel="Approve Exit Exam"
+              rejectLabel="Reject Exit Exam"
+              description={
+                isPending
+                  ? "Record an audited Coordinator decision for this exit-exam petition."
+                  : "Audited historical record for this processed exit-exam petition."
+              }
+              responseNote={resolution?.responseNote}
+              details={[
+                {
+                  label: "Student",
+                  value: (
+                    <div>
+                      <div className="font-bold text-slate-900 dark:text-foreground">
+                        {activeDecision.request.student?.fullName || "Student"}
+                      </div>
+                      <div className="text-xs text-muted-foreground font-mono">
+                        ID:{" "}
+                        <strong className="text-slate-700 dark:text-slate-300">
+                          {activeDecision.request.student?.studentNumber || "—"}
+                        </strong>
+                        {" · "}
+                        {activeDecision.request.student?.major} Sem{" "}
+                        {activeDecision.request.student?.currentSemester}
+                        {activeDecision.request.student?.studentEmail && (
+                          <span className="ml-2 font-sans text-slate-400">
+                            · {activeDecision.request.student.studentEmail}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground font-mono">
-                      ID:{" "}
-                      <strong className="text-slate-700 dark:text-slate-300">
-                        {activeDecision.request.student?.studentNumber || "—"}
-                      </strong>
-                      {" · "}
-                      {activeDecision.request.student?.major} Sem{" "}
-                      {activeDecision.request.student?.currentSemester}
-                      {activeDecision.request.student?.studentEmail && (
-                        <span className="ml-2 font-sans text-slate-400">
-                          · {activeDecision.request.student.studentEmail}
+                  ),
+                },
+                {
+                  label: "Course to Replace",
+                  value: (
+                    <div>
+                      <span className="font-bold text-[#364B62] dark:text-blue-300">
+                        {activeDecision.request.course?.courseCode}
+                      </span>
+                      {activeDecision.request.course?.name && (
+                        <span className="text-muted-foreground text-xs ml-1.5">
+                          {activeDecision.request.course?.name}
                         </span>
                       )}
-                    </div>
-                  </div>
-                ),
-              },
-              {
-                label: "Course to Replace",
-                value: (
-                  <div>
-                    <span className="font-bold text-[#364B62] dark:text-blue-300">
-                      {activeDecision.request.course?.courseCode}
-                    </span>
-                    {activeDecision.request.course?.name && (
-                      <span className="text-muted-foreground text-xs ml-1.5">
-                        {activeDecision.request.course?.name}
+                      <span className="text-xs text-muted-foreground block">
+                        {activeDecision.request.course?.creditHours} Credit Hours
                       </span>
-                    )}
-                    <span className="text-xs text-muted-foreground block">
-                      {activeDecision.request.course?.creditHours} Credit Hours
-                    </span>
-                  </div>
-                ),
-              },
-              {
-                label: "Requested By",
-                value: `${activeDecision.request.requestedByAdvisor?.fullName || "Advisor"}${
-                  activeDecision.request.requestedByAdvisor?.gucEmail
-                    ? ` (${activeDecision.request.requestedByAdvisor.gucEmail})`
-                    : ""
-                }`,
-              },
-              {
-                label: "Submitted (Cairo Time)",
-                value: dateInCairo(activeDecision.request.submittedAt),
-              },
-              {
-                label: "Advisor Justification",
-                value: `"${activeDecision.request.reason}"`,
-              },
-            ]}
-            noteLabel="Coordinator Decision Note"
-            notePlaceholder="Enter audited reason or explanation for this decision..."
-            noteRequired={isPending}
-            loading={submitting}
-            error={decisionError}
-            onClose={() => setActiveDecision(null)}
-            onSubmit={
-              isPending
-                ? async (note) => {
-                    try {
-                      setSubmitting(true);
-                      setDecisionError("");
-                      const res = await decideExitExamRequest(
-                        activeDecision.request._id,
-                        {
-                          decision: activeDecision.decision,
-                          responseNote: note,
-                        }
-                      );
+                    </div>
+                  ),
+                },
+                {
+                  label: "Requested By",
+                  value: `${activeDecision.request.requestedByAdvisor?.fullName || "Advisor"}${
+                    activeDecision.request.requestedByAdvisor?.gucEmail
+                      ? ` (${activeDecision.request.requestedByAdvisor.gucEmail})`
+                      : ""
+                  }`,
+                },
+                {
+                  label: "Submitted (Cairo Time)",
+                  value: dateInCairo(activeDecision.request.submittedAt),
+                },
+                {
+                  label: "Advisor Justification",
+                  value: `"${activeDecision.request.reason}"`,
+                },
+                ...(resolution ? [
+                  { label: "Decision recorded by", value: resolution.decidedBy },
+                  { label: "Decision time (Cairo)", value: dateInCairo(resolution.decidedAt) },
+                ] : []),
+              ]}
+              noteLabel="Coordinator Decision Note"
+              notePlaceholder="Enter audited reason or explanation for this decision..."
+              noteRequired={isPending}
+              loading={submitting}
+              error={decisionError}
+              onClose={() => setActiveDecision(null)}
+              onSubmit={
+                isPending
+                  ? async (note) => {
+                      try {
+                        setSubmitting(true);
+                        setDecisionError("");
+                        const res = await decideExitExamRequest(
+                          activeDecision.request._id,
+                          {
+                            decision: activeDecision.decision,
+                            responseNote: note,
+                          }
+                        );
 
-                      setRequests((prev) =>
-                        prev.map((r) =>
-                          r._id === activeDecision.request._id ? res.data : r
-                        )
-                      );
+                        const { status, responseNote, respondedAt, respondedByUserId } = res.data;
+                        // The decision endpoint returns a populated document, while the list uses a projected row.
+                        setRequests((prev) =>
+                          prev.map((request) =>
+                            request._id === activeDecision.request._id
+                              ? { ...request, status, responseNote, respondedAt, respondedByUser: respondedByUserId }
+                              : request
+                          )
+                        );
 
-                      setFeedback(
-                        `Exit-exam request for ${
-                          activeDecision.request.course?.courseCode || "course"
-                        } has been ${activeDecision.decision.toLowerCase()}.`
-                      );
-                      setActiveDecision(null);
-                    } catch (err) {
-                      setDecisionError(
-                        err.response?.data?.error?.message ||
-                          "Failed to submit decision."
-                      );
-                    } finally {
-                      setSubmitting(false);
+                        setFeedback(
+                          `Exit-exam request for ${
+                            activeDecision.request.course?.courseCode || "course"
+                          } has been ${activeDecision.decision.toLowerCase()}.`
+                        );
+                        setActiveDecision(null);
+                      } catch (err) {
+                        setDecisionError(
+                          err.response?.data?.error?.message ||
+                            "Failed to submit decision."
+                        );
+                      } finally {
+                        setSubmitting(false);
+                      }
                     }
-                  }
-                : undefined
-            }
-          />
+                  : undefined
+              }
+            />
+          </div>
         );
       })()}
     </section>

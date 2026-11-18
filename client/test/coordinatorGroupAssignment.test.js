@@ -1,107 +1,166 @@
-import { describe, it } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { createServer } from 'vite';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const sourcePath = path.resolve(__dirname, '../src/pages/StudentGroupAssignmentPage.jsx');
-const source = fs.readFileSync(sourcePath, 'utf8');
+const root = fileURLToPath(new URL('../', import.meta.url));
+const termId = 'b'.repeat(24);
+const templateId = 'c'.repeat(24);
+const student = {
+  id: '1'.repeat(24), studentNumber: '64-12345', fullName: 'Nour Hassan',
+  gucEmail: 'nour@guc.edu.eg', studentType: 'NORMAL', major: 'CS',
+  currentSemester: 5, academicStanding: 'GOOD_STANDING',
+};
+const template = {
+  _id: templateId, academicTermId: termId, publicationStatus: 'PUBLISHED',
+  major: 'CS', semester: 5, studyGroupNumber: 2,
+  courseAssignments: [{ courseOfferingId: 'offering', assignedSlotIds: ['slot'] }],
+};
+const term = { _id: termId, academicYear: '2026/2027', season: 'Winter' };
+const resources = {
+  options: { data: { majors: [{ value: 'CS', label: 'CS' }], semesters: [{ value: '5', label: '5' }] } },
+  templates: [template,
+    { ...template, _id: 'd'.repeat(24), studyGroupNumber: 3, publicationStatus: 'DRAFT' },
+    { ...template, _id: 'e'.repeat(24), studyGroupNumber: 4, major: 'DMET' },
+    { ...template, _id: 'f'.repeat(24), studyGroupNumber: 5, semester: 7 },
+    { ...template, _id: 'a'.repeat(24), studyGroupNumber: 6, academicTermId: '0'.repeat(24) }],
+  students: { data: [student], meta: { page: 1, total: 1 } },
+  offerings: { _id: 'offering', courseId: { courseCode: 'CSEN 501', name: 'Database I', creditHours: 6 },
+    slots: [{ _id: 'slot', type: 'LECTURE', groupNumber: 2, day: 1,
+      startTime: '09:00', endTime: '10:30', maximumCapacity: 20, assignedStudentCount: 20 }] },
+};
 
-describe('Coordinator Hub - Student Group Assignment (Req 30) UI/UX & Functional Tests', () => {
-  it('loads source file for StudentGroupAssignmentPage.jsx', () => {
-    assert.ok(source.length > 0, 'Source file should not be empty');
+let vite, Page;
+test.before(async () => {
+  vite = await createServer({
+    root, configFile: `${root}vite.config.js`, logLevel: 'error',
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    plugins: [{
+      name: 'assignment-rendering-fixtures',
+      enforce: 'pre',
+      transform(_code, id) {
+        if (id.endsWith('/context/useAuth.js')) return 'export const useAuth = () => ({user:{gucEmail:"coordinator@guc.edu.eg"}});';
+        if (id.endsWith('/useAcademicTerms.js')) return `export const useAcademicTerms = () => ({status:'success',terms:${JSON.stringify([term])},retry(){}});`;
+        if (id.endsWith('/useDirectoryResource.js')) return `
+          const fixtures = ${JSON.stringify(resources)};
+          export function useDirectoryResource(load, key) {
+            if (key === null) return { status: 'idle' };
+            const value = {
+              loadAssignmentOptions: fixtures.options,
+              loadAssignmentTemplates: fixtures.templates,
+              loadAssignmentStudents: fixtures.students,
+              loadTermOfferings: new Map([['offering', fixtures.offerings]]),
+            }[load.name];
+            if (!value) throw new Error('Unexpected assignment resource: ' + load.name);
+            return { status: 'success', value };
+          }
+        `;
+      },
+    }],
   });
+  ({ default: Page } = await vite.ssrLoadModule('/src/pages/StudentGroupAssignmentPage.jsx'));
+});
+test.after(async () => { await vite?.close(); });
 
-  describe('UI/UX Architecture: Design System Standards', () => {
-    it('uses the unboxed <section className="space-y-6" aria-labelledby="group-assignment-heading"> container', () => {
-      assert.match(
-        source,
-        /<section\s+className=["']space-y-6["']\s+aria-labelledby=["']group-assignment-heading["']/,
-        'Should use space-y-6 container matching coordinator hub design system',
-      );
-    });
+function render(query = {}) {
+  const params = new URLSearchParams({ termId, major: 'CS', semester: '5', groupId: templateId, ...query });
+  return renderToStaticMarkup(h(MemoryRouter, {
+    initialEntries: [`/coordinator/student-group-assignment?${params}`],
+  }, h(Page)));
+}
 
-    it('renders AdvisorPageHeader with standardized title, eyebrow, and Refresh button', () => {
-      assert.match(source, /<AdvisorPageHeader/, 'Must render AdvisorPageHeader');
-      assert.match(source, /eyebrow=["']COORDINATOR PORTAL["']/, 'Must have COORDINATOR PORTAL eyebrow');
-      assert.match(source, /title=["']Student Group Assignment["']/, 'Must have Student Group Assignment title');
-      assert.match(source, /<RefreshCw/, 'Must have RefreshCw icon in header action');
-      assert.match(source, /Refresh/, 'Must have Refresh button text');
-    });
+test('assignment workspace renders a main landmark, coordinator header, refresh and workflow sections', () => {
+  const html = render();
+  assert.match(html, /<main class="ga-page">/);
+  assert.match(html, /COORDINATOR · SCHEDULE OPERATIONS/);
+  assert.match(html, /<h1[^>]*>Student Group Assignment<\/h1>/);
+  assert.match(html, /<button[^>]*>[^]*?<\/svg>Refresh<\/button>/);
+  assert.match(html, /<fieldset[^>]*class="ga-editor"/);
+  for (const label of ['Assignment mode', 'Academic context', 'Find and select students', 'Selected students and published group']) {
+    assert.ok(html.includes(`aria-label="${label}"`), label);
+  }
+});
 
-    it('wraps the form in a unified white card with border-[#EADACD] and header banner', () => {
-      assert.match(source, /border\s*border-\[#EADACD\]\s+bg-white\s+shadow-sm/, 'Card must have border-[#EADACD] and bg-white');
-      assert.match(source, /border-b\s*border-\[#EADACD\]\s+bg-\[#FDFBF7\]/, 'Card header banner must have border-b border-[#EADACD]');
-      assert.match(source, /id=["']group-assignment-heading["']/, 'Must have group-assignment-heading id');
-    });
+test('workspace styles define navy and light-blue surfaces and distinct outcome colors', async () => {
+  const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ga-page, \.ga-confirm-dialog \{[^}]*--ga-navy:#2c435c[^}]*--ga-tint:#f2f7fc/);
+  assert.match(css, /\.ga-editor \{[^}]*background:white/);
+  assert.match(css, /\.ga-mode \{[^}]*background:var\(--ga-tint\)/);
+  for (const [status, color] of [['success', '#226650'], ['failed', '#9b3535'], ['uncertain', '#83591f']]) {
+    assert.ok(css.includes(`.ga-result-status--${status} { color:${color}; }`));
+  }
+});
 
-    it('uses standardized color tokens across the page', () => {
-      assert.match(source, /#364B62/, 'Must use Navy #364B62');
-      assert.match(source, /#EADACD/, 'Must use Sand/Border #EADACD');
-      assert.match(source, /#2D5A43/, 'Must use Forest Green #2D5A43 for success/active');
-      assert.match(source, /#9B2226/, 'Must use Crimson #9B2226 for errors/warnings');
-      assert.match(source, /#B45309/, 'Must use Amber #B45309 for reassignment notes');
-    });
+test('filters have associated labels and search restores the URL criterion', () => {
+  const html = render({ search: 'nour@guc.edu.eg' });
+  for (const id of ['ga-term', 'ga-major', 'ga-semester', 'ga-group']) {
+    assert.ok(html.includes(`<label for="${id}"`), id);
+    assert.ok(html.includes(`<select id="${id}"`), id);
+  }
+  assert.match(html, /type="search"[^>]*aria-label="Search students"[^>]*value="nour@guc.edu.eg"/);
+  assert.match(html, /Search by student ID, full name, or GUC email/);
+});
+
+test('Normal Student rows show an individual checkbox, identity, academic fields and honest term status', () => {
+  const html = render();
+  assert.match(html, new RegExp(`<input(?=[^>]*type="checkbox")(?=[^>]*aria-label="Select student ${student.id}")[^>]*>`));
+  assert.match(html, /aria-label="Select all students on this page"/);
+  for (const value of ['64-12345', 'Nour Hassan', 'nour@guc.edu.eg', 'GOOD STANDING', 'Requires verification', 'Current group unavailable']) {
+    assert.ok(html.includes(value), value);
+  }
+  assert.match(html, /data-column="major"[^>]*>CS<\/td>/);
+  assert.match(html, /data-column="currentSemester"[^>]*>5<\/td>/);
+});
+
+test('only published groups in the selected term, major and semester are offered', () => {
+  const groupOptions = render().match(/<select id="ga-group"[^>]*>(.*?)<\/select>/)[1];
+  assert.match(groupOptions, /Group 2 · CS · Semester 5 · Published/);
+  assert.equal((groupOptions.match(/<option /g) ?? []).length, 2);
+});
+
+test('curriculum preview shows course, credits, slot timing and full occupancy', () => {
+  const html = render();
+  for (const value of ['Curriculum &amp; Slots Preview · Group 2', 'CSEN 501', 'Database I · 6 credits',
+    'LECTURE (G2) · Monday 09:00–10:30', '20/20 occupied']) {
+    assert.ok(html.replaceAll('<!-- -->', '').includes(value), value);
+  }
+  assert.match(html, /class="text-amber-700">20\/20 occupied/);
+});
+
+test('assign and reassign have distinct review actions disabled until students are selected', () => {
+  for (const [mode, action, explanation] of [
+    ['assign', 'Review Assignment', 'do not already have a standard schedule'],
+    ['reassign', 'Review Reassignment', 'replaces an existing standard schedule'],
+  ]) {
+    const html = render({ mode });
+    assert.match(html, new RegExp(`<button[^>]*disabled[^>]*>${action}</button>`));
+    assert.ok(html.includes(explanation));
+    assert.doesNotMatch(html, /Confirm Assignment|Confirm Reassignment/);
+  }
+});
+
+test('recovered receipt shows each outcome and successful schedule group, state and version', t => {
+  const students = [student, ...['2', '3', '4'].map(id => ({ ...student, id: id.repeat(24), fullName: `Student ${id}` }))];
+  const snapshot = { operationId: 'receipt', termId, templateId, mode: 'assign', termLabel: 'Winter', major: 'CS', semester: '5', groupNumber: 2, students };
+  const results = ['success', 'failed', 'uncertain', 'not_attempted'].map((status, index) => ({
+    student: students[index], status, message: `Outcome ${index}`, ...(index === 0 && { version: 4, groupNumber: 2 }),
+  }));
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: key => key === 'guc-standard-assignment:coordinator@guc.edu.eg' ? JSON.stringify({ snapshot, results }) : null,
+  } });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
   });
-
-  describe('Form Elements & Interactive Controls', () => {
-    it('maintains expected input IDs for academic term, student, and study group template', () => {
-      assert.match(source, /id=["']group-term["']/, 'Must provide id="group-term" for academic term select');
-      assert.match(source, /id=["']studentId["']/, 'Must provide id="studentId" for student select');
-      assert.match(source, /id=["']templateId["']/, 'Must provide id="templateId" for template select');
-    });
-
-    it('provides quick filter/search input for finding Normal students', () => {
-      assert.match(source, /studentSearch/, 'Must track studentSearch state');
-      assert.match(source, /Filter student list by name or ID\.\.\./, 'Must provide student filter placeholder');
-    });
-
-    it('renders a student summary card upon selection with major, semester, standing, and current schedule status', () => {
-      assert.match(source, /selectedStudent\.fullName/, 'Must display selected student name');
-      assert.match(source, /selectedStudent\.studentNumber/, 'Must display selected student number');
-      assert.match(source, /selectedStudent\.major/, 'Must display selected student major');
-      assert.match(source, /selectedStudent\.currentSemester/, 'Must display selected student semester');
-      assert.match(source, /currentSchedule/, 'Must track and display current schedule status');
-    });
-
-    it('renders curriculum and slot breakdown preview for selected study group', () => {
-      assert.match(source, /Curriculum & Slots Preview/, 'Must provide curriculum and slots preview header');
-      assert.match(source, /templateCurriculum/, 'Must calculate and render template curriculum breakdown');
-      assert.match(source, /weekdayLabel/, 'Must format slot days using weekdayLabel');
-      assert.match(source, /capacity/, 'Must verify and display slot capacity / occupancy');
-    });
-  });
-
-  describe('Functional Requirement 30 Compliance', () => {
-    it('filters students strictly to NORMAL student type', () => {
-      assert.match(source, /studentType:\s*["']NORMAL["']/, 'API query must specify studentType NORMAL');
-      assert.match(source, /student\.studentType === ["']NORMAL["']/, 'Client memo must filter studentType NORMAL');
-    });
-
-    it('filters study group templates to PUBLISHED status and matching student major and semester', () => {
-      assert.match(source, /publicationStatus === ["']PUBLISHED["']/, 'Must filter to PUBLISHED templates');
-      assert.match(source, /template\.major === selectedStudent\.major/, 'Must match student major');
-      assert.match(source, /Number\(template\.semester\) === Number\(selectedStudent\.currentSemester\)/, 'Must match student semester');
-    });
-
-    it('executes atomic assignment via assignStandardSchedule', () => {
-      assert.match(source, /assignStandardSchedule\(/, 'Must invoke assignStandardSchedule');
-      assert.match(source, /selectedStudentId,\s*selectedTermId,\s*selectedTemplateId/, 'Must pass studentId, termId, templateId to assignStandardSchedule');
-    });
-
-    it('distinguishes between assignment and atomic reassignment', () => {
-      assert.match(source, /isReassignment/, 'Must track isReassignment');
-      assert.match(source, /Reassign Student Group/, 'Must support Reassign button label');
-      assert.match(source, /Assign Student Group/, 'Must support Assign button label');
-    });
-
-    it('displays assignment result confirmation card', () => {
-      assert.match(source, /Assignment Result Confirmation/, 'Must display confirmation banner on success');
-      assert.match(source, /result\.studyGroupNumber/, 'Must display assigned study group number in result');
-      assert.match(source, /result\.state/, 'Must display schedule state in result');
-      assert.match(source, /result\.version/, 'Must display version in result');
-    });
-  });
+  const html = render().replaceAll('<!-- -->', '');
+  assert.match(html, /aria-label="Individual student outcomes"/);
+  for (const value of ['Successful assignment', 'Confirmed failure', 'Outcome needs verification', 'Not attempted', 'Group 2 · Processed schedule · Version 4']) {
+    assert.ok(html.includes(value), value);
+  }
+  assert.doesNotMatch(html, /Review Assignment/);
 });

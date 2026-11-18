@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from 'react-router-dom';
 import { displayBlockingStep, displayUpdatedAt } from "../advising-directory/presentation.js";
 
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes.jsx";
@@ -96,11 +97,15 @@ const columns = (onViewStudent) => [
   },
 ];
 
+// Existing shared column metadata is also used by the loading skeleton.
+// eslint-disable-next-line react-refresh/only-export-components
 export const studentDirectoryColumnLabels = columns().map(({ label }) => label);
 
 export function StudentDirectoryTable({
   students = [],
   onViewStudent,
+  profileHref,
+  profileState,
 }) {
   const [hasScrolledRight, setHasScrolledRight] = useState(false);
 
@@ -118,9 +123,21 @@ export function StudentDirectoryTable({
         className="acl-admin-student-table"
         columns={columns(onViewStudent)}
         rows={students}
+        scrollLabel={profileHref ? 'Student directory table. Scroll horizontally for all academic and workflow columns.' : undefined}
         getRowId={(student) => student.id}
         emptyMessage="No students match your search and filters."
         onRowClick={onViewStudent ? (student) => onViewStudent(student.id) : undefined}
+        renderActions={profileHref ? (student) => (
+          <Link className="coordinator-profile-link" data-profile-id={student.id}
+            aria-label={`View profile for ${student.fullName || student.studentNumber}`}
+            to={profileHref(student.id)} state={profileState?.(student.id)}
+            onClick={event => {
+              if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && onViewStudent) {
+                event.preventDefault();
+                onViewStudent(student.id);
+              }
+            }}>View Profile <span aria-hidden="true">→</span></Link>
+        ) : undefined}
       />
     </div>
   );

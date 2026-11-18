@@ -31,14 +31,43 @@ function DetailField({ label, value, note }) {
   );
 }
 
+function CoordinatorProfileDetails({ student, sections, actions }) {
+  return <section className="student-details coordinator-student-details" aria-label="Student details">
+    <header className="coordinator-identity-header">
+      <div className="coordinator-identity-title">
+        <p className="coordinator-section-kicker">Student Profile</p>
+        <h1>{student.fullName || 'Student profile'}</h1>
+        <dl className="coordinator-identity-meta">
+          <div><dt>Student ID</dt><dd>{student.studentNumber || '—'}</dd></div>
+          <div><dt>Student type</dt><dd>{displayStatus(student.studentType)}</dd></div>
+          <div><dt>GUC email</dt><dd>{student.gucEmail || '—'}</dd></div>
+        </dl>
+      </div>
+      <div className="coordinator-identity-status"><span>Scheduling status</span>{student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : <strong>Not available</strong>}</div>
+    </header>
+    <nav className="coordinator-quick-actions" aria-label="Student academic actions"><span>Academic actions</span><DetailActionLinks actions={actions} /></nav>
+    <div className="coordinator-profile-sections">
+      {sections.map(({ title, description, fields, content, kind = 'academic' }) => <section key={title} className={`coordinator-profile-section coordinator-profile-section--${kind}`} aria-label={title}>
+        <header><h2>{title}</h2>{description && <p className="coordinator-section-description">{description}</p>}</header>
+        <div className="coordinator-profile-section-body">
+          {fields && <dl>{fields.map(field => <DetailField key={field.label} {...field} />)}</dl>}
+          {content}
+        </div>
+      </section>)}
+    </div>
+  </section>;
+}
+
 export function StudentDetails({
   student,
   actions = [],
   advisingFields = [],
   onAccountStatusUpdated,
   canManageAccount = false,
+  sections,
 }) {
   if (!student) return null;
+  if (sections) return <CoordinatorProfileDetails student={student} sections={sections} actions={actions} />;
 
   const fields = [
     { label: "Faculty", value: student.faculty },
@@ -108,7 +137,13 @@ export function StudentDetails({
   );
 }
 
-export function StudentDetailsSkeleton() {
+export function StudentDetailsSkeleton({ compact = false }) {
+  if (compact) return <section className="coordinator-profile-skeleton" role="status" aria-busy="true">
+    <span className="sr-only">Loading student details...</span>
+    <div className="coordinator-profile-skeleton-header" aria-hidden="true"><span className="acl-skeleton-line" /><span className="acl-skeleton-line" /></div>
+    <div className="coordinator-profile-skeleton-actions" aria-hidden="true">{[0, 1, 2].map(item => <span className="acl-skeleton-line" key={item} />)}</div>
+    {[0, 1, 2].map(section => <div className="coordinator-profile-skeleton-section" key={section} aria-hidden="true">{[0, 1, 2, 3].map(field => <div key={field}><span className="acl-skeleton-line" /><span className="acl-skeleton-line" /></div>)}</div>)}
+  </section>;
   return (
     <section className="student-details" role="status" aria-busy="true">
       <span className="sr-only">Loading student details...</span>

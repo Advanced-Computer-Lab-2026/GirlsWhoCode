@@ -1,23 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { createServer } from 'vite';
 
+async function createNavigationServer(t, plugins = []) {
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const cacheDir = await mkdtemp(join(tmpdir(), 'gwc-course-offerings-vite-'));
+  let vite;
+  t.after(async () => {
+    try { await vite?.close(); }
+    finally { await rm(cacheDir, { recursive: true, force: true, maxRetries: 3 }); }
+  });
+  vite = await createServer({
+    root, cacheDir, configFile: `${root}vite.config.js`, plugins, logLevel: 'error',
+    optimizeDeps: { noDiscovery: true, include: [] },
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+  });
+  return vite;
+}
+
 const target = '/admin/course-offerings/view';
 for (const role of ['ADMINISTRATOR', 'ADVISOR', 'COORDINATOR', 'NORMAL_STUDENT', 'ADVISING_STUDENT', null]) {
   test(`Course Offerings navigation and route access for ${role ?? 'unauthenticated'}`, async (t) => {
-    const root = fileURLToPath(new URL('../', import.meta.url));
     const auth = { user: role ? { role } : null, loading: false, isAuthenticated: !!role };
-    const vite = await createServer({ root, configFile: `${root}vite.config.js`,
-      plugins: [{ name: 'isolated-auth-state', enforce: 'pre', transform(_code, id) {
+    const vite = await createNavigationServer(t, [{
+      name: 'isolated-auth-state', enforce: 'pre', transform(_code, id) {
         if (id.endsWith('/context/useAuth.js')) return `export function useAuth() { return { ...${JSON.stringify(auth)}, logout() {} }; }`;
-      } }],
-      server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error' });
-    t.after(() => vite.close());
+      },
+    }]);
     const { default: Layout } = await vite.ssrLoadModule('/src/layouts/AppLayout.jsx');
     const { default: Guard } = await vite.ssrLoadModule('/src/components/AdminRoute.jsx');
     const render = (child) => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [target] }, child));
@@ -35,9 +51,7 @@ for (const role of ['ADMINISTRATOR', 'ADVISOR', 'COORDINATOR', 'NORMAL_STUDENT',
   });
 }
 test('registered management screen provides the existing create navigation control', async (t) => {
-  const root = fileURLToPath(new URL('../', import.meta.url));
-  const vite = await createServer({ root, configFile: `${root}vite.config.js`, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error' });
-  t.after(() => vite.close());
+  const vite = await createNavigationServer(t);
   const { CourseOfferingsPage } = await vite.ssrLoadModule('/src/pages/CourseOfferingsPage.jsx');
   const html = renderToStaticMarkup(h(MemoryRouter, null, h(CourseOfferingsPage)));
   assert.match(html, /Course Offerings/);

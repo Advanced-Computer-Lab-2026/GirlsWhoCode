@@ -1,7 +1,6 @@
-
-
+import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 import { useState } from "react";
-import { Eye, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
@@ -183,7 +182,6 @@ export default function StaffSlotChangeRequestsPage({
     meta,
     error,
     page,
-    search,
     filters,
     filterError,
     options,
@@ -249,8 +247,9 @@ export default function StaffSlotChangeRequestsPage({
   return (
     <section
       className="space-y-6"
-      aria-labelledby="slot-change-heading"
+      aria-label="Slot-Change Requests"
     >
+      {isCoordinator && <PendingWorkBackLink />}
       {/* PAGE HEADER */}
       <AdvisorPageHeader
         eyebrow={

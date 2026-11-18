@@ -10,6 +10,7 @@ export default function StudentTable({
   emptyMessage = "No records found.",
   onRowClick,
   getRowLabel,
+  scrollLabel,
 }) {
   const selectedSet = new Set(selectedIds);
 
@@ -77,7 +78,7 @@ export default function StudentTable({
 
   return (
     <div className="guc-reference-students-table">
-      <div className="guc-reference-table-scroll">
+      <div className="guc-reference-table-scroll" tabIndex={scrollLabel ? 0 : undefined} role={scrollLabel ? 'region' : undefined} aria-label={scrollLabel}>
         <table className="guc-student-table">
           {/* =========================
               TABLE HEADER

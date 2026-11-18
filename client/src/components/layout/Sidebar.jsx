@@ -90,13 +90,20 @@ function SidebarGroup({ entry, showItems, onNavigate }) {
           }`}
         />
       </button>
-      {isOpen && showItems && (
-        <div id={panelId} className="guc-shell-nav-group-items">
-          {entry.items.map((item) => (
-            <SidebarLink key={item.to} item={item} onNavigate={onNavigate} />
-          ))}
+      <div
+        className={`guc-shell-nav-group-collapsible ${
+          isOpen && showItems ? "guc-shell-nav-group-collapsible--open" : ""
+        }`}
+        aria-hidden={!isOpen || !showItems}
+      >
+        <div className="guc-shell-nav-group-collapsible-inner">
+          <div id={panelId} className="guc-shell-nav-group-items">
+            {entry.items.map((item) => (
+              <SidebarLink key={item.to} item={item} onNavigate={onNavigate} />
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

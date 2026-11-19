@@ -1,6 +1,6 @@
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -9,7 +9,8 @@ import {
     RefreshCw,
     SlidersHorizontal,
 } from 'lucide-react';
-
+import { StudentBreadcrumbs } from
+    '../features/advising-directory/StudentBreadcrumbs.jsx';
 import SchedulingHeaderCreditHours from '../features/student-scheduling/SchedulingHeaderCreditHours.jsx';
 
 import SchedulingWorkspaceNavigation, {
@@ -18,6 +19,8 @@ import SchedulingWorkspaceNavigation, {
 } from '../features/student-scheduling/SchedulingWorkspaceNavigation.jsx';
 
 import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
+import { BachelorProjectAssignmentForm } from '../features/bachelor-project/BachelorProjectAssignmentForm.jsx';
+import SchedulingWorkspaceSkeleton, { SchedulingStepSkeleton, SchedulingInlineSkeleton } from '../features/student-scheduling/SchedulingWorkspaceSkeleton.jsx';
 import api from '../lib/api.js';
 import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Button } from '@/components/ui/button';
@@ -147,6 +150,17 @@ export function StaffStudentSchedulingPage() {
     const [termId, setTermId] = useState('');
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('preferences');
+    const stepperAnchorRef = useRef(null);
+    const previousTabRef = useRef(activeTab);
+
+    useEffect(() => {
+        if (previousTabRef.current === activeTab) return;
+        previousTabRef.current = activeTab;
+        const frame = requestAnimationFrame(() => {
+            stepperAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [activeTab]);
 
     const [assignmentNotice, setAssignmentNotice] = useState(null);
     const [readyNotice, setReadyNotice] = useState(null);
@@ -376,6 +390,9 @@ export function StaffStudentSchedulingPage() {
         schedule: visibleSchedule.data,
         scheduleStatus: visibleSchedule.status,
         refreshKey: retry,
+        unavailableMandatoryCourseCodes: (visibleMandatory.data?.courses ?? visibleMandatory.data?.candidates ?? [])
+            .filter((course) => !course.selected && (course.offerings ?? []).length === 0)
+            .map((course) => course.courseCode),
     });
 
     if (
@@ -383,11 +400,8 @@ export function StaffStudentSchedulingPage() {
         (isAuthenticated && profileState.status === 'loading')
     ) {
         return (
-            <main
-                className="mx-auto max-w-7xl p-6"
-                role="status"
-            >
-                Checking your session…
+            <main className="mx-auto max-w-7xl p-6">
+                <SchedulingWorkspaceSkeleton activeTab={activeTab} />
             </main>
         );
     }
@@ -427,12 +441,26 @@ export function StaffStudentSchedulingPage() {
     }
 
     return (
-        <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
+    <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
 
-           
+        <StudentBreadcrumbs
+            directoryPath={
+                actor === 'advisor'
+                    ? '/advisor/students'
+                    : '/coordinator/students'
+            }
+            studentName={studentDisplayName}
+            studentPath={
+                actor === 'advisor'
+                    ? `/advisor/students/${encodeURIComponent(studentId)}`
+                    : undefined
+            }
+            currentPage="Student Schedule Review"
+        />
 
-            {/* ADVISOR HEADER */}
-            <AdvisorPageHeader
+        {/* ADVISOR HEADER */}
+        <AdvisorPageHeader
+            
                 eyebrow="STUDENT SCHEDULING"
                 title="Student Schedule Review"
                 description={`${studentDisplayName} · Review and manage the academic schedule.`}
@@ -620,14 +648,17 @@ export function StaffStudentSchedulingPage() {
             )}
 
             {/* TOP STEPPER */}
+            <div ref={stepperAnchorRef} className="scroll-mt-5">
             <SchedulingWorkspaceNavigation
                 activeTab={activeTab}
                 navigation={stepNavigation}
             />
+            </div>
 
             {/* STEP 1 — OVERVIEW */}
             {activeTab === 'preferences' &&
                 ['advisor', 'coordinator'].includes(actor) && (
+                (visibleSchedule.status === 'loading' || visiblePreferences.status === 'loading' || studentDetails.status === 'loading') ? <SchedulingStepSkeleton step="preferences" /> : (
                 <section
                     className="scheduling-overview"
                     aria-labelledby="scheduling-overview-title"
@@ -635,7 +666,7 @@ export function StaffStudentSchedulingPage() {
                     <div className="scheduling-overview__heading">
                         <div>
                             <p className="scheduling-overview__eyebrow">
-                                Step 1 of 5
+                                Step 1 of 6
                             </p>
 
                             <h2 id="scheduling-overview-title">
@@ -677,7 +708,7 @@ export function StaffStudentSchedulingPage() {
                                 <div>
                                     <dt>Student ID</dt>
                                     <dd>
-                                        {studentId ?? 'Not available'}
+                                        {studentDetails.data?.studentNumber ?? 'Not available'}
                                     </dd>
                                 </div>
 
@@ -987,7 +1018,7 @@ export function StaffStudentSchedulingPage() {
                         )}
                     </div>
                 </section>
-            )}
+            ))}
 
             {/* STEP 2 — MANDATORY */}
             {activeTab === 'mandatory' &&
@@ -1004,8 +1035,23 @@ export function StaffStudentSchedulingPage() {
                 />
             )}
 
-            {/* STEP 3 — COURSES */}
-            {activeTab === 'eligible' && (
+            {/* STEP 3 — BACHELOR PROJECT */}
+            {activeTab === 'bachelor' &&
+                ['advisor', 'coordinator'].includes(actor) && (
+                <section className="mx-auto max-w-5xl space-y-4">
+                    
+                    <BachelorProjectAssignmentForm
+                        key={`${studentId}:${selectedTermId}`}
+                        studentId={studentId}
+                        embedded
+                        initialTermId={selectedTermId}
+                        onChanged={() => setRetry((value) => value + 1)}
+                    />
+                </section>
+            )}
+
+            {/* STEP 4 — COURSES */}
+            {activeTab === 'eligible' && (visibleSchedule.status === 'loading' ? <SchedulingStepSkeleton step="eligible" /> : (
                 <section
                     className="scheduling-courses"
                     aria-labelledby="scheduling-courses-title"
@@ -1013,7 +1059,7 @@ export function StaffStudentSchedulingPage() {
                     <header className="scheduling-courses__header">
                         <div>
                             <p className="scheduling-courses__eyebrow">
-                                Step 3 of 5
+                                Step 4 of 6
                             </p>
 
                             <h2 id="scheduling-courses-title">
@@ -1107,7 +1153,7 @@ export function StaffStudentSchedulingPage() {
                         )}
                     </section>
                 </section>
-            )}
+            ))}
 
             {activeTab === 'credit-hours' && actor && (
                 <AdvisingCreditHoursPanel
@@ -1120,7 +1166,7 @@ export function StaffStudentSchedulingPage() {
             )}
 
             {/* STEP 4 — SLOTS */}
-            {activeTab === 'slots' && (
+            {activeTab === 'slots' && (visibleSchedule.status === 'loading' ? <SchedulingStepSkeleton step="slots" /> : (
                 <section
                     className="scheduling-slots"
                     aria-labelledby="scheduling-slots-title"
@@ -1128,7 +1174,7 @@ export function StaffStudentSchedulingPage() {
                     <header className="scheduling-slots__header">
                         <div>
                             <p className="scheduling-slots__eyebrow">
-                                Step 4 of 5
+                                Step 5 of 6
                             </p>
 
                             <h2 id="scheduling-slots-title">
@@ -1235,7 +1281,7 @@ export function StaffStudentSchedulingPage() {
                         )}
                     </section>
                 </section>
-            )}
+            ))}
 
             {activeTab === 'assign-slots' && actor && (
                 <AdvisingSlotAssignmentPanel
@@ -1255,7 +1301,7 @@ export function StaffStudentSchedulingPage() {
             )}
 
             {/* STEP 5 — REVIEW */}
-            {activeTab === 'schedule' && (
+            {activeTab === 'schedule' && (visibleSchedule.status === 'loading' ? <SchedulingStepSkeleton step="schedule" /> : (
                 <section className="space-y-4">
                     {visibleSchedule.status === 'loading' && (
                         <Card
@@ -1364,7 +1410,7 @@ export function StaffStudentSchedulingPage() {
                         </>
                     )}
                 </section>
-            )}
+            ))}
 
             {/* RELOAD */}
             {[

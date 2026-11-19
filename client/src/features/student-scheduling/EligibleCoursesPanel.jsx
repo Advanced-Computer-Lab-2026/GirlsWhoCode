@@ -1,3 +1,4 @@
+import { SkeletonLine, SkeletonRows } from './SchedulingContentSkeleton.jsx';
 import { useEffect, useState } from 'react';
 import { BookOpenCheck, RefreshCw, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -79,7 +80,7 @@ export function EligibleCoursesPanel({ studentId, termId, schedule, onRefresh, o
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">Courses not yet completed, with satisfied prerequisites and a published offering for this term. Mandatory candidates are shown separately.</p>
-      {mandatoryState.status === 'loading' && <p className="text-xs text-muted-foreground">Checking mandatory-course selections…</p>}
+      {mandatoryState.status === 'loading' && state.status !== 'loading' && <SkeletonLine width="min(260px, 70%)" height={13} />}
       {mandatoryState.status === 'error' && <p role="alert" className="text-xs text-destructive">Unable to verify mandatory courses. Other course selection is temporarily disabled. {mandatoryState.error}</p>}
       {mandatoryState.status === 'success' && unselectedMandatoryCourses.length > 0 && (
         <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -87,7 +88,7 @@ export function EligibleCoursesPanel({ studentId, termId, schedule, onRefresh, o
         </p>
       )}
       {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
-      {state.status === 'loading'  && <p role="status" className="text-sm text-muted-foreground">Loading eligible courses…</p>}
+      {state.status === 'loading' && <SkeletonRows count={3} />}
       {state.status === 'error' && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       {state.status === 'success' && !state.courses.length && <p className="rounded-lg border border-dashed border-border p-5 text-sm text-muted-foreground">No other eligible courses were found for this student and term.</p>}
       {state.status === 'success' && state.courses.length > 0 && (

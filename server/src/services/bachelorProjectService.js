@@ -1,3 +1,4 @@
+
 import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
 import mongoose from "mongoose";
 import { Student } from "../models/Student.js";
@@ -11,12 +12,10 @@ import {
   validateBachelorProjectSelection,
 } from "./bachelorProjectPolicy.js";
 
-
 import {
   prepareBachelorProjectExtraHours,
   createBachelorProjectExtraHoursRequest,
 } from "./bachelorProjectExtraHoursService.js";
-
 
 function fail(status, code, message) {
   const error = new Error(message);
@@ -29,7 +28,6 @@ function isProjectCourse(course) {
   // This identification rule must match your approved course catalogue.
   return /bachelor[\s-]*project/i.test(course.name ?? "");
 }
-
 
 async function findBachelorProjectCourse() {
   const courses = await Course.find().lean();
@@ -64,7 +62,6 @@ async function findBachelorProjectCourse() {
 
   return course;
 }
-
 
 async function loadStudentEligibility(studentId) {
   const student = await Student.findById(studentId).lean();
@@ -130,22 +127,21 @@ export async function getBachelorProjectOptions({
         return result.valid && !isProjectCourse(offering.courseId);
       })
       .map((offering) => ({
-  _id: offering._id,
-  courseId: offering.courseId._id,
-  courseCode: offering.courseId.courseCode,
-  name: offering.courseId.name,
-  courseType: offering.courseId.courseType,
-  creditHours: offering.courseId.creditHours,
-}));
+        _id: offering._id,
+        courseId: offering.courseId._id,
+        courseCode: offering.courseId.courseCode,
+        name: offering.courseId.name,
+        courseType: offering.courseId.courseType,
+        creditHours: offering.courseId.creditHours,
+      }));
   }
 
   return {
     studentId: student._id,
-    
-eligible: eligibility.eligible === true,
-eligibilityReason: eligibility.reason,
-missingEnglishCourses: eligibility.missingEnglishCourses ?? [],
-missingOtherCourses: eligibility.missingOtherCourses ?? [],
+    eligible: eligibility.eligible === true,
+    eligibilityReason: eligibility.reason,
+    missingEnglishCourses: eligibility.missingEnglishCourses ?? [],
+    missingOtherCourses: eligibility.missingOtherCourses ?? [],
 
     terms: terms.map((term) => ({
       _id: term._id,
@@ -157,7 +153,6 @@ missingOtherCourses: eligibility.missingOtherCourses ?? [],
   };
 }
 
-
 export async function assignBachelorProject({
   studentId,
   termId,
@@ -167,14 +162,15 @@ export async function assignBachelorProject({
   requestedByUserId,
   getCostPerHour,
 }) {
-
-
-
   const { student, eligibility } =
-  await loadStudentEligibility(studentId);
+    await loadStudentEligibility(studentId);
 
   if (eligibility.eligible !== true) {
-    fail(409, "NOT_ELIGIBLE", "Student is not bachelor-project eligible.");
+    fail(
+      409,
+      "NOT_ELIGIBLE",
+      "Student is not bachelor-project eligible.",
+    );
   }
 
   const term = await AcademicTerm.findById(termId).lean();
@@ -183,24 +179,19 @@ export async function assignBachelorProject({
     fail(400, "INVALID_TERM", "Choose a Winter or Spring term.");
   }
 
-  
-// The Advisor selects only the Bachelor Project term.
-// The backend resolves the course and its offering.
+  // The Advisor selects only the Bachelor Project term.
+  // The backend resolves the course and its offering.
+  const projectCourse = await findBachelorProjectCourse();
 
-const projectCourse = await findBachelorProjectCourse();
-
-// Bachelor Project is assigned without choosing slots
-// in this requirement.
-if (assignedSlotIds.length > 0) {
-  fail(
-    409,
-    "SLOT_ASSIGNMENT_NOT_CONFIGURED",
-    "Bachelor Project slot assignment is not configured.",
-  );
-}
-
-
-  
+  // Bachelor Project is initially added without an assigned slot.
+  // The Advisor assigns its slot later through Assign Draft Course Slots.
+  if (assignedSlotIds.length > 0) {
+    fail(
+      409,
+      "SLOT_ASSIGNMENT_NOT_CONFIGURED",
+      "Bachelor Project slot assignment is not configured.",
+    );
+  }
 
   const schedule = await Schedule.findOne({
     studentId,
@@ -216,7 +207,11 @@ if (assignedSlotIds.length > 0) {
   }
 
   if (schedule.state === "PROCESSED") {
-    fail(409, "SCHEDULE_PROCESSED", "Cannot edit a processed schedule.");
+    fail(
+      409,
+      "SCHEDULE_PROCESSED",
+      "Cannot edit a processed schedule.",
+    );
   }
 
   const alreadyAssigned = await Schedule.exists({
@@ -232,24 +227,36 @@ if (assignedSlotIds.length > 0) {
     );
   }
 
-const preparedExtraHours = await prepareBachelorProjectExtraHours({
-  student,
-  term,
-  additionalCourseOfferingIds,
-  getCostPerHour,
-});
+  const preparedExtraHours = await prepareBachelorProjectExtraHours({
+    student,
+    term,
+    additionalCourseOfferingIds,
+    getCostPerHour,
+  });
 
-if (preparedExtraHours && !requestedByUserId) {
-  fail(
-    400,
-    "REQUESTER_REQUIRED",
-    "The authenticated staff user ID is required for an extra-hours request.",
-  );
-}
+  if (preparedExtraHours && !requestedByUserId) {
+    fail(
+      400,
+      "REQUESTER_REQUIRED",
+      "The authenticated staff user ID is required for an extra-hours request.",
+    );
+  }
 
+  // One shared Saturday Bachelor Project slot for this academic term.
+  // Capacity: 80 students.
+  // Room: B2.301.
+  const bachelorSlot = {
+    type: "LECTURE",
+    groupNumber: 1,
+    instructorIds: [],
+    day: 6,
+    startTime: "08:00",
+    endTime: "10:00",
+    room: "B2.301",
+    maximumCapacity: 80,
+    assignedStudentCount: 0,
+  };
 
-  // Atomic update prevents duplicate project assignments in this schedule.
- 
   // Keep the Bachelor Project assignment and the extra-hours
   // request together in one database transaction.
   const session = await mongoose.startSession();
@@ -257,41 +264,47 @@ if (preparedExtraHours && !requestedByUserId) {
   try {
     let result;
 
-    
-await session.withTransaction(async () => {
-  // Find or create the Bachelor Project offering
-  // for the selected Winter/Spring term.
-  const offering = await CourseOffering.findOneAndUpdate(
-    {
-      courseId: projectCourse._id,
-      academicTermId: term._id,
-    },
-    {
-      $setOnInsert: {
-        courseId: projectCourse._id,
-        academicTermId: term._id,
-        eligibleGroups: [],
-        slots: [],
-      },
-      $set: {
-        isPublished: true,
-      },
-    },
-    {
-      upsert: true,
-      new: true,
-      runValidators: true,
-      session,
-    },
-  );
+    await session.withTransaction(async () => {
+      // Find or create the Bachelor Project offering
+      // for the selected Winter/Spring term.
+      const offering = await CourseOffering.findOneAndUpdate(
+        {
+          courseId: projectCourse._id,
+          academicTermId: term._id,
+        },
+        {
+          $setOnInsert: {
+            courseId: projectCourse._id,
+            academicTermId: term._id,
+            eligibleGroups: [],
+            slots: [bachelorSlot],
+          },
+          $set: {
+            isPublished: true,
+          },
+        },
+        {
+          upsert: true,
+          new: true,
+          runValidators: true,
+          session,
+        },
+      );
 
-  await assertSchedulableOffering(offering, session);
+      // Upgrade older Bachelor Project offerings that were
+      // created before the Saturday slot existed.
+      // Do not overwrite offerings that already have slots.
+      if (offering.slots.length === 0) {
+        offering.slots.push(bachelorSlot);
+        await offering.save({ session });
+      }
 
-  const resolvedProjectOfferingId = offering._id;
+      // Preserve existing timetable validation.
+      await assertSchedulableOffering(offering, session);
 
-  const updated = await Schedule.findOneAndUpdate(
-    // Keep the rest of your existing query unchanged.
+      const resolvedProjectOfferingId = offering._id;
 
+      const updated = await Schedule.findOneAndUpdate(
         {
           _id: schedule._id,
           version: schedule.version,

@@ -1,5 +1,5 @@
-import { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../../components/advising/AdvisorPageHeader.jsx';
 import { ExtraHoursGuidedCreate } from './ExtraHoursGuidedCreate.jsx';
 import { RequestEmpty } from './ExtraHoursUI.jsx';
@@ -14,6 +14,25 @@ const filterKeys = ['advisorId', 'decision', 'settlementOption', 'settlementStat
 
 export function ExtraHoursList({ role }) {
   const [search, setSearch] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const incomingPrefill = role === 'advisor' ? location.state?.extraHoursPrefill : null;
+  const [guidedOpen, setGuidedOpen] = useState(Boolean(incomingPrefill));
+  const [guidedPrefill, setGuidedPrefill] = useState(incomingPrefill);
+
+  useEffect(() => {
+    if (!incomingPrefill) return;
+    setGuidedPrefill(incomingPrefill);
+    setGuidedOpen(true);
+    // Consume the one-time navigation state so refresh/back won't reopen the dialog.
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [incomingPrefill, navigate, location.pathname, location.search]);
+
+  function handleGuidedOpenChange(open) {
+    setGuidedOpen(open);
+    if (!open) setGuidedPrefill(null);
+  }
+
   const query = search.toString();
   const loader = useCallback(signal => listExtraHours(Object.fromEntries(new URLSearchParams(query)), { signal }), [query]);
   const resource = useExtraHoursResource(loader);
@@ -88,7 +107,16 @@ export function ExtraHoursList({ role }) {
         eyebrow={`${role.toUpperCase()} PORTAL`}
         title={title}
         description={description}
-        action={role === 'advisor' ? <ExtraHoursGuidedCreate /> : null}
+        action={role === 'advisor' ? (
+          <ExtraHoursGuidedCreate
+            open={guidedOpen}
+            onOpenChange={handleGuidedOpenChange}
+            initialStudentId={guidedPrefill?.studentId ?? ''}
+            initialTermId={guidedPrefill?.termId ?? ''}
+            preselectedCourseIds={guidedPrefill?.courseIds ?? []}
+            showTrigger
+          />
+        ) : null}
       />
       {role === 'coordinator' && (
         <ExtraHoursListControls

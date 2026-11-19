@@ -5,6 +5,7 @@ export function StudentBreadcrumbs({
     onDirectoryClick,
     studentName,
     studentPath,
+    currentPage = 'Academic Records',
 }) {
     const label = studentName || 'Student Details';
 
@@ -13,14 +14,18 @@ export function StudentBreadcrumbs({
             {directoryPath ? (
                 <Link to={directoryPath}>Students</Link>
             ) : (
-                <button type="button" onClick={onDirectoryClick}>Students</button>
+                <button type="button" onClick={onDirectoryClick}>
+                    Students
+                </button>
             )}
+
             <span aria-hidden="true">/</span>
+
             {studentPath ? (
                 <>
                     <Link to={studentPath}>{label}</Link>
                     <span aria-hidden="true">/</span>
-                    <span aria-current="page">Academic Records</span>
+                    <span aria-current="page">{currentPage}</span>
                 </>
             ) : (
                 <span aria-current="page">{label}</span>

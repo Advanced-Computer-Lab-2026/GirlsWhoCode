@@ -5,37 +5,71 @@ const headerLabels = [
   'Student',
   'Assigned advisor',
   'Major',
-  'Progress',
-  'Next step · Blocker',
+  'Workflow Status',
   'Updated',
-  'Actions',
 ];
 
 function Line({ width = '100%', className = '' }) {
-  return <span className={`acl-skeleton-line ${className}`} style={{ width }} aria-hidden="true" />;
+  return (
+    <span
+      className={`acl-skeleton-line ${className}`}
+      style={{ width }}
+      aria-hidden="true"
+    />
+  );
 }
 
 function CellContent({ index, row }) {
   switch (index) {
     case 0:
-      return <Line width="70px" />;
+      // Student ID
+      return <Line width="85px" />;
+
     case 1:
-      return <div className="acl-skeleton-stack"><Line width={['168px', '196px', '154px'][row % 3]} /><Line width="124px" className="acl-skeleton-line--secondary" /></div>;
+      // Student name + email
+      return (
+        <div className="acl-skeleton-stack">
+          <Line
+            width={['220px', '250px', '205px'][row % 3]}
+          />
+          <Line
+            width={['270px', '290px', '240px'][row % 3]}
+            className="acl-skeleton-line--secondary"
+          />
+        </div>
+      );
+
     case 2:
-      return <Line width="112px" />;
+      // Assigned advisor
+      return <Line width="160px" />;
+
     case 3:
-      return <Line width="42px" />;
+      // Major
+      return <Line width="35px" />;
+
     case 4:
-      return <Line width={row % 2 ? '118px' : '146px'} className="acl-skeleton-pill" />;
+      // Combined Workflow Status badge
+      return (
+        <div className="acl-skeleton-workflow-badge">
+          <Line
+            width="90px"
+            className="acl-skeleton-line--secondary"
+          />
+          <Line
+            width="105px"
+            className="acl-skeleton-line--secondary"
+          />
+        </div>
+      );
+
     case 5:
-      return <div className="acl-skeleton-stack"><Line width="116px" /><Line width="76px" className="acl-skeleton-line--secondary" /></div>;
-    case 6:
-      return <Line width="94px" />;
+      // Updated date
+      return <Line width="145px" />;
+
     default:
-      return <Line width="69px" className="acl-skeleton-button" />;
+      return <Line width="70%" />;
   }
 }
-
 export function DirectoryResultsSkeleton({
   rows = 6,
   columns = headerLabels,

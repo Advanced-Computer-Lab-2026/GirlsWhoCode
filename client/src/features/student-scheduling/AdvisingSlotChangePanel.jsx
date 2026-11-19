@@ -1,3 +1,4 @@
+import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -52,7 +53,7 @@ export function AdvisingSlotChangePanel({ studentId, termId, onChanged }) {
   return <Card className="space-y-4 p-4 sm:p-5">
     <div><h2 className="text-lg font-semibold">Change assigned group</h2>
       <p className="text-sm text-muted-foreground">Replace one existing lecture, tutorial, or lab group. All other assignments are preserved.</p></div>
-    {loading && <p role="status">Loading assigned groups…</p>}
+    {loading && <SchedulingInlineSkeleton count={2} />}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {success && <p role="status" className="text-sm text-green-700">{success}</p>}
     {!loading && !data && <Button type="button" variant="outline" onClick={() => { setLoading(true); setRevision(v => v + 1); }}>Retry</Button>}

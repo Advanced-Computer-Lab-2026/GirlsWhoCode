@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { UsersRound, ArrowLeft, CheckCircle2, AlertCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  UsersRound,
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  ShieldCheck,
+  Check,
+} from 'lucide-react';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import DirectoryTabs from '../components/advising/DirectoryTabs.jsx';
 import DirectorySearch from '../components/advising/DirectorySearch.jsx';
@@ -9,31 +17,115 @@ import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryP
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
 import { DirectoryResultsSkeleton } from '../features/advising-directory/DirectorySkeletons.jsx';
 import { Button } from '../components/ui/button.jsx';
-import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '../components/ui/alert-dialog.jsx';
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from '../components/ui/alert-dialog.jsx';
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAuth } from '../context/useAuth.js';
-import { MAX_SELECTION, assignmentError, compatibilityIssues, contextKey, freezeOperation, readAssignmentCriteria, recoverReceipt, runAssignmentBatch, templateFingerprint } from '../features/student-group-assignment/assignmentWorkflow.js';
-import { loadAssignmentOptions, loadAssignmentStudents, loadAssignmentTemplates, preflightAssignment, sendAssignment } from '../features/student-group-assignment/assignmentApi.js';
+import {
+  MAX_SELECTION,
+  assignmentError,
+  compatibilityIssues,
+  contextKey,
+  freezeOperation,
+  readAssignmentCriteria,
+  recoverReceipt,
+  runAssignmentBatch,
+  templateFingerprint,
+} from '../features/student-group-assignment/assignmentWorkflow.js';
+import {
+  loadAssignmentOptions,
+  loadAssignmentStudents,
+  loadAssignmentTemplates,
+  preflightAssignment,
+  sendAssignment,
+} from '../features/student-group-assignment/assignmentApi.js';
 
 import { getCourseOfferings } from '../api/courseOfferings.js';
 import { weekdayLabel } from '../lib/weekdays.js';
 
-const modes = [{ id: 'assign', label: 'Assign Schedule' }, { id: 'reassign', label: 'Reassign Schedule' }];
-const resultLabels = { success: 'Successful assignment', failed: 'Confirmed failure', uncertain: 'Outcome needs verification', not_attempted: 'Not attempted', pending: 'Waiting', sending: 'Processing' };
+const modes = [
+  { id: 'assign', label: 'Assign Schedule' },
+  { id: 'reassign', label: 'Reassign Schedule' },
+];
+
+const GROUP_STEPS = [
+  {
+    id: 'cohort',
+    label: 'Term & Cohort',
+    title: 'Select Operation & Academic Cohort',
+    description: 'Choose whether to assign or reassign, and pick the academic term, major, and semester.',
+  },
+  {
+    id: 'group',
+    label: 'Study Group',
+    title: 'Choose Target Published Group Template',
+    description: 'Select the study group and inspect its enrolled capacity, course slots, and timetable.',
+  },
+  {
+    id: 'students',
+    label: 'Select Students',
+    title: 'Find and Select Normal Students',
+    description: 'Search by student ID or name, and check off eligible students to place into this group.',
+  },
+  {
+    id: 'review',
+    label: 'Review & Assign',
+    title: 'Verify Compatibility and Confirm Assignment',
+    description: 'Review the selected cohort, run preflight validation, and execute standard schedule assignments.',
+  },
+];
+
+const resultLabels = {
+  success: 'Successful assignment',
+  failed: 'Confirmed failure',
+  uncertain: 'Outcome needs verification',
+  not_attempted: 'Not attempted',
+  pending: 'Waiting',
+  sending: 'Processing',
+};
+
 const emptyStudents = [];
 
 function readReceipt(key) {
-  try { return recoverReceipt(JSON.parse(sessionStorage.getItem(key))); } catch { return null; }
+  try {
+    return recoverReceipt(JSON.parse(sessionStorage.getItem(key)));
+  } catch {
+    return null;
+  }
 }
+
 function useDebouncedSearch(value) {
   const [settled, setSettled] = useState(value);
-  useEffect(() => { const timer = setTimeout(() => setSettled(value), 250); return () => clearTimeout(timer); }, [value]);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), 250);
+    return () => clearTimeout(timer);
+  }, [value]);
   return settled;
 }
+
 function Feedback({ title, children, onRetry }) {
-  return <div className="ga-feedback" role="alert"><strong>{title}</strong><p>{children}</p>{onRetry && <Button variant="outline" size="sm" onClick={onRetry}>Try again</Button>}</div>;
+  return (
+    <div className="ga-feedback" role="alert">
+      <strong>{title}</strong>
+      <p>{children}</p>
+      {onRetry && (
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
+  );
 }
 
 async function loadTermOfferings(termId, signal) {
@@ -54,10 +146,16 @@ function CurriculumPreview({ template, offerings, onRetry }) {
   return (
     <section className="rounded-xl border border-border bg-muted p-4" aria-label="Curriculum and slots preview">
       <h3 className="font-semibold">Curriculum &amp; Slots Preview · Group {template.studyGroupNumber}</h3>
-      {assignments.length === 0 ? <p className="ga-muted">This template has no course assignments.</p>
-        : offerings.status === 'loading' ? <p role="status">Loading course and slot details…</p>
-        : offerings.status === 'error' ? <Feedback title="Course and slot details could not be loaded" onRetry={onRetry}>{assignmentError(offerings.error)}</Feedback>
-        : offerings.status === 'success' && <>
+      {assignments.length === 0 ? (
+        <p className="ga-muted">This template has no course assignments.</p>
+      ) : offerings.status === 'loading' ? (
+        <p role="status">Loading course and slot details…</p>
+      ) : offerings.status === 'error' ? (
+        <Feedback title="Course and slot details could not be loaded" onRetry={onRetry}>
+          {assignmentError(offerings.error)}
+        </Feedback>
+      ) : offerings.status === 'success' && (
+        <>
           <p className="ga-muted">{assignments.length} courses · Slot occupancy reflects the latest loaded data.</p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {assignments.map(assignment => {
@@ -74,17 +172,24 @@ function CurriculumPreview({ template, offerings, onRetry }) {
                       if (!slot) return <li key={slotId} className="ga-muted">Slot details unavailable</li>;
                       const capacity = slot.maximumCapacity ?? slot.capacity;
                       const count = slot.assignedStudentCount;
-                      return <li key={slotId} className="flex flex-wrap justify-between gap-x-2 border-t border-border pt-1">
-                        <span>{slot.type} (G{slot.groupNumber}) · {weekdayLabel(slot.day)} {slot.startTime}–{slot.endTime}</span>
-                        {capacity != null && count != null && <span className={count >= capacity ? 'text-amber-700' : 'text-emerald-700'}>{count}/{capacity} occupied</span>}
-                      </li>;
+                      return (
+                        <li key={slotId} className="flex flex-wrap justify-between gap-x-2 border-t border-border pt-1">
+                          <span>{slot.type} (G{slot.groupNumber}) · {weekdayLabel(slot.day)} {slot.startTime}–{slot.endTime}</span>
+                          {capacity != null && count != null && (
+                            <span className={count >= capacity ? 'text-amber-700' : 'text-emerald-700'}>
+                              {count}/{capacity} occupied
+                            </span>
+                          )}
+                        </li>
+                      );
                     })}
                   </ul>
                 </li>
               );
             })}
           </ul>
-        </>}
+        </>
+      )}
     </section>
   );
 }
@@ -100,7 +205,8 @@ export default function StudentGroupAssignmentPage() {
   const key = contextKey(context);
   const term = terms.terms.find(item => String(item._id) === termId);
   const [receipt, setReceipt] = useState(() => readReceipt(receiptKey));
-  const [stage, setStage] = useState(() => readReceipt(receiptKey) ? 'results' : 'edit');
+  const [stage, setStage] = useState(() => (readReceipt(receiptKey) ? 'results' : 'edit'));
+  const [activeStep, setActiveStep] = useState(0);
   const [selection, setSelection] = useState({ key: '', students: [] });
   const selected = selection.key === key ? selection.students : emptyStudents;
   const [snapshot, setSnapshot] = useState(null);
@@ -133,57 +239,111 @@ export default function StudentGroupAssignmentPage() {
   const hiddenCount = selected.filter(student => !visibleIds.has(student.id)).length;
   const isReassign = criteria.mode === 'reassign';
   const reviewDisabled = !ready || !selected.length || !template || incompatible.length > 0 || templates.status !== 'success' || locked;
-  const disabledReason = !ready ? 'Choose a term, major and semester first.' : !selected.length ? 'Select at least one Normal Student.' : !template ? 'Choose a compatible published group.' : incompatible.length ? 'Resolve the incompatible selected students before reviewing.' : 'Ready to review. No schedules change until confirmation.';
+  const disabledReason = !ready
+    ? 'Choose a term, major and semester first.'
+    : !selected.length
+    ? 'Select at least one Normal Student.'
+    : !template
+    ? 'Choose a compatible published group.'
+    : incompatible.length
+    ? 'Resolve the incompatible selected students before reviewing.'
+    : 'Ready to review. No schedules change until confirmation.';
 
   useEffect(() => {
     mounted.current = true;
-    const protect = event => { if (busy.current) { event.preventDefault(); event.returnValue = ''; } };
+    const protect = event => {
+      if (busy.current) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
     window.addEventListener('beforeunload', protect);
-    return () => { mounted.current = false; window.removeEventListener('beforeunload', protect); };
+    return () => {
+      mounted.current = false;
+      window.removeEventListener('beforeunload', protect);
+    };
   }, []);
-  useEffect(() => { if (stage === 'review' || stage === 'results') heading.current?.focus(); }, [stage]);
+
+  useEffect(() => {
+    if (stage === 'review' || stage === 'results') heading.current?.focus();
+  }, [stage]);
 
   function update(field, value) {
     if (busy.current) return;
     setError('');
-    setParams(current => {
-      const next = new URLSearchParams(current);
-      next.set('termId', termId);
-      if (value === '') next.delete(field); else next.set(field, String(value));
-      if (field !== 'page') next.delete('page');
-      if (['termId', 'major', 'semester', 'mode'].includes(field)) next.delete('groupId');
-      return next;
-    }, { replace: field === 'search' });
+    setParams(
+      current => {
+        const next = new URLSearchParams(current);
+        next.set('termId', termId);
+        if (value === '') next.delete(field);
+        else next.set(field, String(value));
+        if (field !== 'page') next.delete('page');
+        if (['termId', 'major', 'semester', 'mode'].includes(field)) next.delete('groupId');
+        return next;
+      },
+      { replace: field === 'search' }
+    );
   }
+
   function resetFilters() {
     if (busy.current) return;
     setParams({ mode: criteria.mode, ...(termId ? { termId } : {}) });
-    setSelection({ key: '', students: [] }); setError('');
+    setSelection({ key: '', students: [] });
+    setError('');
   }
+
   function selectStudents(ids) {
     if (busy.current) return;
-    if (ids.length > MAX_SELECTION) { setError('Select up to 100 students per operation. Your existing selection was kept.'); return; }
+    if (ids.length > MAX_SELECTION) {
+      setError('Select up to 100 students per operation. Your existing selection was kept.');
+      return;
+    }
     const known = new Map([...selected, ...students].map(student => [student.id, student]));
-    setSelection({ key, students: ids.map(id => known.get(id)).filter(Boolean) }); setError('');
+    setSelection({ key, students: ids.map(id => known.get(id)).filter(Boolean) });
+    setError('');
   }
+
   async function review() {
     if (busy.current || reviewDisabled) return;
-    busy.current = true; setStage('checking'); setError('');
+    busy.current = true;
+    setStage('checking');
+    setError('');
     try {
       const operation = freezeOperation(context, term, template, selected);
       await preflightAssignment(operation, AbortSignal.timeout(30000));
       if (!mounted.current) return;
-      setSnapshot(operation); setAcknowledged(false); setStage('review');
-    } catch (failure) { if (mounted.current) { setError(assignmentError(failure)); setStage('edit'); setAttempt(value => value + 1); } }
-    finally { busy.current = false; }
+      setSnapshot(operation);
+      setAcknowledged(false);
+      setStage('review');
+    } catch (failure) {
+      if (mounted.current) {
+        setError(assignmentError(failure));
+        setStage('edit');
+        setAttempt(value => value + 1);
+      }
+    } finally {
+      busy.current = false;
+    }
   }
+
   async function confirm() {
     if (busy.current || !snapshot || !acknowledged || stage !== 'review') return;
-    busy.current = true; setConfirmOpen(false); setStage('processing'); setError(''); setProgressText('Rechecking students and the published group…');
+    busy.current = true;
+    setConfirmOpen(false);
+    setStage('processing');
+    setError('');
+    setProgressText('Rechecking students and the published group…');
     let started = false;
-    const initial = { snapshot, inProgress: true, results: snapshot.students.map(student => ({ student, status: 'pending', message: 'Waiting to be processed.' })) };
+    const initial = {
+      snapshot,
+      inProgress: true,
+      results: snapshot.students.map(student => ({
+        student,
+        status: 'pending',
+        message: 'Waiting to be processed.',
+      })),
+    };
     try {
-      // An interrupted operation must remain reviewable; don't send without a receipt.
       sessionStorage.setItem(receiptKey, JSON.stringify(initial));
       setReceipt(initial);
       await preflightAssignment(snapshot, AbortSignal.timeout(30000));
@@ -191,120 +351,808 @@ export default function StudentGroupAssignmentPage() {
       started = true;
       const publish = results => {
         const current = JSON.parse(sessionStorage.getItem(receiptKey));
-        if (current?.snapshot?.operationId !== snapshot.operationId) throw new Error('The operation receipt changed. Processing stopped.');
+        if (current?.snapshot?.operationId !== snapshot.operationId) {
+          throw new Error('The operation receipt changed. Processing stopped.');
+        }
         const next = { snapshot, results, inProgress: true };
         sessionStorage.setItem(receiptKey, JSON.stringify(next));
-        if (mounted.current) { setReceipt(next); setProgressText(`${results.filter(result => !['pending', 'sending'].includes(result.status)).length} of ${results.length} students processed. Do not repeat this operation.`); }
+        if (mounted.current) {
+          setReceipt(next);
+          setProgressText(
+            `${results.filter(result => !['pending', 'sending'].includes(result.status)).length} of ${results.length} students processed. Do not repeat this operation.`
+          );
+        }
       };
-      const completed = await runAssignmentBatch(snapshot, { assign: sendAssignment, publish, shouldContinue: () => mounted.current });
+      const completed = await runAssignmentBatch(snapshot, {
+        assign: sendAssignment,
+        publish,
+        shouldContinue: () => mounted.current,
+      });
       const finalReceipt = { snapshot, ...completed, inProgress: false };
       const current = JSON.parse(sessionStorage.getItem(receiptKey));
-      if (current?.snapshot?.operationId === snapshot.operationId) sessionStorage.setItem(receiptKey, JSON.stringify(finalReceipt));
-      if (mounted.current) { setReceipt(finalReceipt); setStage('results'); setVerifiedUncertain(false); }
+      if (current?.snapshot?.operationId === snapshot.operationId) {
+        sessionStorage.setItem(receiptKey, JSON.stringify(finalReceipt));
+      }
+      if (mounted.current) {
+        setReceipt(finalReceipt);
+        setStage('results');
+        setVerifiedUncertain(false);
+      }
     } catch (failure) {
       if (!started) {
-        try { if (JSON.parse(sessionStorage.getItem(receiptKey))?.snapshot?.operationId === snapshot.operationId) sessionStorage.removeItem(receiptKey); } catch { /* Display the read/storage error below. */ }
-        if (mounted.current) { setReceipt(null); setStage('edit'); setError(`No assignment was sent. ${assignmentError(failure)} If receipt storage is unavailable, enable session storage before continuing.`); setAttempt(value => value + 1); }
-      } else if (mounted.current) { setReceipt(readReceipt(receiptKey)); setStage('results'); setError('The operation was interrupted. Verify any uncertain outcomes before attempting another assignment.'); }
-    } finally { busy.current = false; }
+        try {
+          if (JSON.parse(sessionStorage.getItem(receiptKey))?.snapshot?.operationId === snapshot.operationId) {
+            sessionStorage.removeItem(receiptKey);
+          }
+        } catch {
+          /* Display the read/storage error below. */
+        }
+        if (mounted.current) {
+          setReceipt(null);
+          setStage('edit');
+          setError(
+            `No assignment was sent. ${assignmentError(failure)} If receipt storage is unavailable, enable session storage before continuing.`
+          );
+          setAttempt(value => value + 1);
+        }
+      } else if (mounted.current) {
+        setReceipt(readReceipt(receiptKey));
+        setStage('results');
+        setError('The operation was interrupted. Verify any uncertain outcomes before attempting another assignment.');
+      }
+    } finally {
+      busy.current = false;
+    }
   }
+
   function startAnother() {
     if (busy.current) return;
-    try { sessionStorage.removeItem(receiptKey); }
-    catch { setError('The operation receipt could not be cleared. Enable session storage before starting another operation.'); return; }
-    setReceipt(null); setSnapshot(null); setSelection({ key, students: [] }); setAcknowledged(false); setVerifiedUncertain(false); setStage('edit'); setAttempt(value => value + 1); setError('');
+    try {
+      sessionStorage.removeItem(receiptKey);
+    } catch {
+      setError('The operation receipt could not be cleared. Enable session storage before starting another operation.');
+      return;
+    }
+    setReceipt(null);
+    setSnapshot(null);
+    setSelection({ key, students: [] });
+    setAcknowledged(false);
+    setVerifiedUncertain(false);
+    setStage('edit');
+    setActiveStep(0);
+    setAttempt(value => value + 1);
+    setError('');
     update('groupId', '');
   }
+
   const columns = [
     { key: 'studentNumber', label: 'Student ID', render: student => <strong>{student.studentNumber}</strong> },
-    { key: 'fullName', label: 'Normal Student', render: student => <span className="ga-student-name"><strong>{student.fullName}</strong><small>{student.gucEmail}</small></span> },
-    { key: 'major', label: 'Major' }, { key: 'currentSemester', label: 'Semester' },
-    { key: 'academicStanding', label: 'Academic standing', render: student => student.academicStanding?.replaceAll('_', ' ') || '—' },
-    { key: 'termStatus', label: 'Term assignment', render: () => <span className="ga-validation-note">Requires verification<small>Current group unavailable</small></span> },
-    { key: 'compatibility', label: 'Group compatibility', render: student => {
-      if (!template) return <span className="ga-muted">Choose a group to compare</span>;
-      const issues = compatibilityIssues(student, template, context);
-      return issues.length ? <span className="ga-incompatible">{issues.join(' ')}</span> : <span className="ga-match">Major & semester match<small>Capacity and schedule checks remain</small></span>;
-    } },
+    {
+      key: 'fullName',
+      label: 'Normal Student',
+      render: student => (
+        <span className="ga-student-name">
+          <strong>{student.fullName}</strong>
+          <small>{student.gucEmail}</small>
+        </span>
+      ),
+    },
+    { key: 'major', label: 'Major' },
+    { key: 'currentSemester', label: 'Semester' },
+    {
+      key: 'academicStanding',
+      label: 'Academic standing',
+      render: student => student.academicStanding?.replaceAll('_', ' ') || '—',
+    },
+    {
+      key: 'termStatus',
+      label: 'Term assignment',
+      render: () => (
+        <span className="ga-validation-note">
+          Requires verification<small>Current group unavailable</small>
+        </span>
+      ),
+    },
+    {
+      key: 'compatibility',
+      label: 'Group compatibility',
+      render: student => {
+        if (!template) return <span className="ga-muted">Choose a group to compare</span>;
+        const issues = compatibilityIssues(student, template, context);
+        return issues.length ? (
+          <span className="ga-incompatible">{issues.join(' ')}</span>
+        ) : (
+          <span className="ga-match">
+            Major & semester match<small>Capacity and schedule checks remain</small>
+          </span>
+        );
+      },
+    },
   ];
+
   const results = receipt?.results ?? [];
   const uncertainCount = results.filter(result => ['uncertain', 'sending'].includes(result.status)).length;
   const operation = receipt?.snapshot ?? snapshot;
 
-  return <main className="ga-page">
-    <AdvisorPageHeader eyebrow="COORDINATOR · SCHEDULE OPERATIONS" title="Student Group Assignment" description="Select Normal Students, choose a published group, and review every schedule change before confirming."
-      action={stage === 'edit' && <Button variant="outline" size="sm" onClick={() => { terms.retry(); refresh(); }} disabled={loadingStudents || terms.status === 'loading' || options.status === 'loading' || templates.status === 'loading'}>
-        <RefreshCw size={15} aria-hidden="true" />Refresh
-      </Button>}
-    />
-    <nav className="ga-workspace-links" aria-label="Coordinator workspace"><Link to="/coordinator/pending-work">← Coordinator workspace</Link><Link to="/coordinator/students">Student Directory</Link></nav>
-    {error && <Feedback title="Please review this operation">{error}</Feedback>}
-    {(stage === 'edit' || stage === 'checking') && <>
-      <fieldset disabled={locked} className="ga-editor">
-        <section className="ga-mode" aria-label="Assignment mode"><div><span className="ga-kicker">01 · Choose the operation</span><h2>Assign or move a study group</h2></div>
-          <DirectoryTabs views={modes} selectedId={criteria.mode} onSelect={value => update('mode', value)} label="Assignment mode" />
-          <p>{isReassign ? 'Reassign Schedule replaces an existing standard schedule for the selected term with a different published group.' : 'Assign Schedule is for students who do not already have a standard schedule for the selected term.'}</p>
-        </section>
-        <section className="ga-context" aria-label="Academic context"><header><span className="ga-kicker">02 · Academic context</span><p>Changing mode, term, major or semester clears incompatible selection context.</p></header>
-          <div className="ga-context-fields">
-            <div><label htmlFor="ga-term">Academic term</label><select id="ga-term" value={termId} disabled={terms.status !== 'success'} onChange={event => update('termId', event.target.value)}><option value="">{terms.status === 'loading' ? 'Loading terms…' : 'Select a term'}</option>{terms.terms.map(item => <option value={item._id} key={item._id}>{item.academicYear} · {item.season}</option>)}</select></div>
-            <div><label htmlFor="ga-faculty">Faculty</label><select id="ga-faculty" disabled aria-describedby="ga-faculty-note"><option>Not available</option></select><small id="ga-faculty-note">Faculty filtering is unavailable.</small></div>
-            <div><label htmlFor="ga-major">Major</label><select id="ga-major" value={criteria.major} disabled={options.status !== 'success'} onChange={event => update('major', event.target.value)}><option value="">Select a major</option>{(options.value?.data.majors ?? []).map(item => <option value={item.value} key={item.value}>{item.label}</option>)}</select></div>
-            <div><label htmlFor="ga-semester">Semester</label><select id="ga-semester" value={criteria.semester} disabled={options.status !== 'success'} onChange={event => update('semester', event.target.value)}><option value="">Select a semester</option>{(options.value?.data.semesters ?? []).map(item => <option value={item.value} key={item.value}>{item.label}</option>)}</select></div>
+  const currentStepTitle =
+    stage === 'results'
+      ? 'Assignment Results & Operation Receipt'
+      : stage === 'review'
+      ? 'Review & Confirm Assignment'
+      : GROUP_STEPS[activeStep].title;
+
+  const currentStepDesc =
+    stage === 'results'
+      ? 'Review individual assignment outcomes and verify any uncertain schedules.'
+      : stage === 'review'
+      ? 'Inspect preflight compatibility checks and confirm schedule changes.'
+      : GROUP_STEPS[activeStep].description;
+
+  const currentStepEyebrow =
+    stage === 'results'
+      ? 'Workflow Complete'
+      : stage === 'review'
+      ? 'Step 4 of 4'
+      : `Step ${activeStep + 1} of ${GROUP_STEPS.length}`;
+
+  return (
+    <main className="ga-page">
+      <AdvisorPageHeader
+        eyebrow="COORDINATOR · SCHEDULE OPERATIONS"
+        title="Student Group Assignment"
+        description="Select Normal Students, choose a published group, and review every schedule change before confirming."
+        action={
+          stage === 'edit' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                terms.retry();
+                refresh();
+              }}
+              disabled={loadingStudents || terms.status === 'loading' || options.status === 'loading' || templates.status === 'loading'}
+            >
+              <RefreshCw size={15} aria-hidden="true" />
+              Refresh
+            </Button>
+          )
+        }
+      />
+
+      <nav className="ga-workspace-links" aria-label="Coordinator workspace">
+        <Link to="/coordinator/pending-work">← Coordinator workspace</Link>
+        <Link to="/coordinator/students">Student Directory</Link>
+      </nav>
+
+      {/* TOP STEPPER WORKFLOW COMPONENT */}
+      <section className="scheduling-stepper" aria-label="Group assignment workflow">
+        <nav aria-label="Scheduling steps">
+          <ol className="scheduling-stepper__list">
+            {GROUP_STEPS.map((step, index) => {
+              const isActive = (stage === 'edit' && index === activeStep) || (stage === 'review' && index === 3);
+              const isCompleted =
+                stage === 'results' ||
+                stage === 'review' ||
+                index < activeStep ||
+                (index === 0 && ready) ||
+                (index === 1 && Boolean(template)) ||
+                (index === 2 && selected.length > 0);
+
+              return (
+                <li key={step.id} className="scheduling-stepper__item">
+                  <button
+                    type="button"
+                    disabled={locked}
+                    onClick={() => {
+                      if (stage === 'review') {
+                        setStage('edit');
+                        setAcknowledged(false);
+                      }
+                      setActiveStep(index);
+                    }}
+                    className={[
+                      'scheduling-stepper__button',
+                      isActive ? 'is-active' : '',
+                      isCompleted ? 'is-completed' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    aria-current={isActive ? 'step' : undefined}
+                  >
+                    <span className="scheduling-stepper__circle">
+                      {isCompleted && !isActive ? <Check size={17} strokeWidth={2.5} /> : index + 1}
+                    </span>
+                    <span className="scheduling-stepper__label">{step.label}</span>
+                  </button>
+
+                  {index < GROUP_STEPS.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={[
+                        'scheduling-stepper__connector',
+                        isCompleted ? 'is-completed' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <div className="scheduling-stepper__current">
+          <span className="scheduling-stepper__eyebrow">{currentStepEyebrow}</span>
+          <h2>{currentStepTitle}</h2>
+          <p>{currentStepDesc}</p>
+        </div>
+      </section>
+
+      {error && <Feedback title="Please review this operation">{error}</Feedback>}
+
+      {(stage === 'edit' || stage === 'checking') && (
+        <fieldset disabled={locked} className="ga-editor">
+          {/* STEP 1: TERM & COHORT */}
+          <div className={activeStep === 0 ? 'ga-step-panel' : 'ga-step-panel is-hidden'}>
+            <section className="ga-mode" aria-label="Assignment mode">
+              <div>
+                <span className="ga-kicker">01 · Choose the operation</span>
+                <h2>Assign or move a study group</h2>
+              </div>
+              <DirectoryTabs views={modes} selectedId={criteria.mode} onSelect={value => update('mode', value)} label="Assignment mode" />
+              <p>
+                {isReassign
+                  ? 'Reassign Schedule replaces an existing standard schedule for the selected term with a different published group.'
+                  : 'Assign Schedule is for students who do not already have a standard schedule for the selected term.'}
+              </p>
+            </section>
+
+            <section className="ga-context" aria-label="Academic context">
+              <header>
+                <span className="ga-kicker">02 · Academic context</span>
+                <p>Changing mode, term, major or semester clears incompatible selection context.</p>
+              </header>
+              <div className="ga-context-fields">
+                <div>
+                  <label htmlFor="ga-term">Academic term</label>
+                  <select id="ga-term" value={termId} disabled={terms.status !== 'success'} onChange={event => update('termId', event.target.value)}>
+                    <option value="">{terms.status === 'loading' ? 'Loading terms…' : 'Select a term'}</option>
+                    {terms.terms.map(item => (
+                      <option value={item._id} key={item._id}>
+                        {item.academicYear} · {item.season}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="ga-faculty">Faculty</label>
+                  <select id="ga-faculty" disabled aria-describedby="ga-faculty-note">
+                    <option>Not available</option>
+                  </select>
+                  <small id="ga-faculty-note">Faculty filtering is unavailable.</small>
+                </div>
+                <div>
+                  <label htmlFor="ga-major">Major</label>
+                  <select id="ga-major" value={criteria.major} disabled={options.status !== 'success'} onChange={event => update('major', event.target.value)}>
+                    <option value="">Select a major</option>
+                    {(options.value?.data.majors ?? []).map(item => (
+                      <option value={item.value} key={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="ga-semester">Semester</label>
+                  <select id="ga-semester" value={criteria.semester} disabled={options.status !== 'success'} onChange={event => update('semester', event.target.value)}>
+                    <option value="">Select a semester</option>
+                    {(options.value?.data.semesters ?? []).map(item => (
+                      <option value={item.value} key={item.value}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {terms.status === 'error' && <Feedback title="Academic terms could not be loaded" onRetry={terms.retry}>{terms.error}</Feedback>}
+              {options.status === 'error' && <Feedback title="Major and semester choices could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(options.error)}</Feedback>}
+            </section>
+
+            <div className="ga-step-footer">
+              <span className="ga-step-footer__info">
+                {ready ? `✓ Cohort selected: ${criteria.major} · Semester ${criteria.semester}` : 'Select an academic term, major, and semester to continue.'}
+              </span>
+              <Button type="button" disabled={!ready} onClick={() => setActiveStep(1)}>
+                Continue to Study Group (Step 2) →
+              </Button>
+            </div>
           </div>
-          {terms.status === 'error' && <Feedback title="Academic terms could not be loaded" onRetry={terms.retry}>{terms.error}</Feedback>}
-          {options.status === 'error' && <Feedback title="Major and semester choices could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(options.error)}</Feedback>}
-        </section>
-        <div className="ga-policy-note"><ShieldCheck size={19} aria-hidden="true" /><div><strong>Verify the term assignment before confirming.</strong><p>Current groups and assigned/unassigned status are not available to Coordinators here. No student is labelled eligible on that basis. Capacity and schedule rules are checked when each assignment is processed.</p></div></div>
-        {selection.key !== key && selection.students.length > 0 && <p className="ga-selection-notice" role="status">Academic context changed. The previous selection was cleared.</p>}
-        <section className="ga-students" aria-label="Find and select students"><header><div><span className="ga-kicker">03 · Find students</span><h2>Normal Students</h2></div><span>{meta ? `${meta.total} matching students` : 'Choose academic context'}{selected.length > 0 && <> · <a href="#ga-selection-area">{selected.length} selected ↓</a></>}</span></header>
-          <div className="ga-search-row"><DirectorySearch id="ga-directory" state={{ searchInput: criteria.search }} dispatch={action => { if (action.type === 'searchEdited') update('search', action.value); }} /><Button variant="ghost" size="sm" onClick={resetFilters}>Reset Filters</Button></div>
-          <p className="ga-active-filters">{term ? `${term.academicYear} · ${term.season}` : 'No term selected'} · {criteria.major || 'Choose major'} · {criteria.semester ? `Semester ${criteria.semester}` : 'Choose semester'}</p>
-          {!ready ? <div className="ga-start-state"><UsersRound size={28} aria-hidden="true" /><h3>Choose the academic context to find students</h3><p>Select a term, major and semester above. Assignment status still requires your verification.</p></div> : loadingStudents ? <DirectoryResultsSkeleton columns={columns.map(column => column.label)} loadingLabel="Loading Normal Students" /> : directory.status === 'error' ? <Feedback title="Students could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(directory.error)}</Feedback> : !students.length ? <FilterResetEmptyState title="No matching Normal Students" description="Try another name, ID or email, or reset your filters." onReset={resetFilters} /> : <>
-            <p className="ga-table-help">Select All applies to this page only. Scroll horizontally to see every column.</p>
-            <StudentTable columns={columns} rows={students} selectable selectedIds={selected.map(student => student.id)} onSelectionChange={selectStudents} scrollLabel="Normal Student selection table. Scroll horizontally for all information." />
-            <AdvisorDirectoryPagination page={meta?.page ?? criteria.page} pageSize={20} total={meta?.total ?? 0} onPageChange={value => update('page', value)} />
-          </>}
-        </section>
-        <section id="ga-selection-area" className="ga-action-area" aria-label="Selected students and published group"><div className="ga-selection-summary"><div><strong aria-live="polite">{selected.length} students selected</strong><p>{hiddenCount ? `${hiddenCount} selected outside this page or search.` : 'Selections stay with you across pages and searches.'}</p></div><Button variant="ghost" size="sm" disabled={!selected.length} onClick={() => setSelection({ key, students: [] })}>Clear Selection</Button></div>
-          {selected.length > 0 && <details className="ga-selected-list"><summary>Review selected identities · {selected.length} students</summary><ul>{selected.map(student => <li key={student.id}><span>{student.fullName} <small>{student.studentNumber}</small></span><button type="button" aria-label={`Remove ${student.fullName} from selection`} onClick={() => selectStudents(selected.filter(item => item.id !== student.id).map(item => item.id))}>Remove</button></li>)}</ul></details>}
-          <div className="ga-group-action"><div><label htmlFor="ga-group">04 · Published study group</label><select id="ga-group" value={criteria.groupId} onChange={event => update('groupId', event.target.value)} disabled={!ready || templates.status !== 'success'}><option value="">{templates.status === 'loading' ? 'Loading published groups…' : 'Choose a published group'}</option>{groups.map(item => <option value={item._id ?? item.id} key={item._id ?? item.id}>Group {item.studyGroupNumber} · {item.major} · Semester {item.semester} · Published</option>)}</select><small>{term ? `${term.academicYear} · ${term.season}` : 'Choose an academic term first.'}</small></div>
-            <div className="ga-review-cta"><Button ref={reviewButton} disabled={Boolean(reviewDisabled)} onClick={review} aria-describedby="ga-review-guidance">{stage === 'checking' ? 'Checking selection…' : isReassign ? 'Review Reassignment' : 'Review Assignment'}</Button><p id="ga-review-guidance">{disabledReason}</p></div>
+
+          {/* STEP 2: STUDY GROUP TEMPLATE */}
+          <div className={activeStep === 1 ? 'ga-step-panel' : 'ga-step-panel is-hidden'}>
+            <section className="ga-group-picker-box" aria-label="Published study group selection">
+              <div className="ga-group-action">
+                <div>
+                  <label htmlFor="ga-group">02 · Published study group</label>
+                  <select id="ga-group" value={criteria.groupId} onChange={event => update('groupId', event.target.value)} disabled={!ready || templates.status !== 'success'}>
+                    <option value="">{templates.status === 'loading' ? 'Loading published groups…' : 'Choose a published group'}</option>
+                    {groups.map(item => (
+                      <option value={item._id ?? item.id} key={item._id ?? item.id}>
+                        Group {item.studyGroupNumber} · {item.major} · Semester {item.semester} · Published
+                      </option>
+                    ))}
+                  </select>
+                  <small>{term ? `${term.academicYear} · ${term.season}` : 'Choose an academic term first.'}</small>
+                </div>
+              </div>
+              {templates.status === 'error' && <Feedback title="Groups could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(templates.error)}</Feedback>}
+              {ready && templates.status === 'success' && !groups.length && (
+                <p className="ga-selection-notice">
+                  No published groups match this term, major and semester. Choose another academic context or ask the template owner to publish a compatible group.
+                </p>
+              )}
+              {criteria.groupId && !template && templates.status === 'success' && (
+                <p role="alert">The chosen group is unavailable in this context. Choose another published group.</p>
+              )}
+              {template && <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />}
+            </section>
+
+            <div className="ga-step-footer">
+              <Button variant="outline" type="button" onClick={() => setActiveStep(0)}>
+                ← Back to Cohort
+              </Button>
+              <div className="flex items-center gap-3">
+                <span className="ga-step-footer__info">
+                  {template ? `✓ Selected: Group ${template.studyGroupNumber}` : 'Choose a published group template to continue.'}
+                </span>
+                <Button type="button" disabled={!template} onClick={() => setActiveStep(2)}>
+                  Continue to Select Students (Step 3) →
+                </Button>
+              </div>
+            </div>
           </div>
-          {templates.status === 'error' && <Feedback title="Groups could not be loaded" onRetry={() => setAttempt(value => value + 1)}>{assignmentError(templates.error)}</Feedback>}
-          {ready && templates.status === 'success' && !groups.length && <p className="ga-selection-notice">No published groups match this term, major and semester. Choose another academic context or ask the template owner to publish a compatible group.</p>}
-          {template && <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />}
-          {criteria.groupId && !template && templates.status === 'success' && <p role="alert">The chosen group is unavailable in this context. Choose another published group.</p>}
-          {template && incompatible.length > 0 && <p role="alert" className="ga-incompatible">{incompatible.length} selected students do not match this group. Remove them or choose the correct group.</p>}
+
+          {/* STEP 3: SELECT STUDENTS */}
+          <div className={activeStep === 2 ? 'ga-step-panel' : 'ga-step-panel is-hidden'}>
+            <div className="ga-policy-note">
+              <ShieldCheck size={19} aria-hidden="true" />
+              <div>
+                <strong>Verify the term assignment before confirming.</strong>
+                <p>Current groups and assigned/unassigned status are not available to Coordinators here. No student is labelled eligible on that basis. Capacity and schedule rules are checked when each assignment is processed.</p>
+              </div>
+            </div>
+
+            {selection.key !== key && selection.students.length > 0 && (
+              <p className="ga-selection-notice" role="status">
+                Academic context changed. The previous selection was cleared.
+              </p>
+            )}
+
+            <section className="ga-students" aria-label="Find and select students">
+              <header>
+                <div>
+                  <span className="ga-kicker">03 · Find students</span>
+                  <h2>Normal Students</h2>
+                </div>
+                <span>
+                  {meta ? `${meta.total} matching students` : 'Choose academic context'}
+                  {selected.length > 0 && <> · <a href="#ga-selection-area">{selected.length} selected</a></>}
+                </span>
+              </header>
+
+              <div className="ga-search-row">
+                <DirectorySearch
+                  id="ga-directory"
+                  state={{ searchInput: criteria.search }}
+                  dispatch={action => {
+                    if (action.type === 'searchEdited') update('search', action.value);
+                  }}
+                />
+                <Button variant="ghost" size="sm" onClick={resetFilters}>
+                  Reset Filters
+                </Button>
+              </div>
+
+              <p className="ga-active-filters">
+                {term ? `${term.academicYear} · ${term.season}` : 'No term selected'} · {criteria.major || 'Choose major'} · {criteria.semester ? `Semester ${criteria.semester}` : 'Choose semester'}
+              </p>
+
+              {!ready ? (
+                <div className="ga-start-state">
+                  <UsersRound size={28} aria-hidden="true" />
+                  <h3>Choose the academic context to find students</h3>
+                  <p>Select a term, major and semester above. Assignment status still requires your verification.</p>
+                </div>
+              ) : loadingStudents ? (
+                <DirectoryResultsSkeleton columns={columns.map(column => column.label)} loadingLabel="Loading Normal Students" />
+              ) : directory.status === 'error' ? (
+                <Feedback title="Students could not be loaded" onRetry={() => setAttempt(value => value + 1)}>
+                  {assignmentError(directory.error)}
+                </Feedback>
+              ) : !students.length ? (
+                <FilterResetEmptyState title="No matching Normal Students" description="Try another name, ID or email, or reset your filters." onReset={resetFilters} />
+              ) : (
+                <>
+                  <p className="ga-table-help">Select All applies to this page only. Scroll horizontally to see every column.</p>
+                  <StudentTable
+                    columns={columns}
+                    rows={students}
+                    selectable
+                    selectedIds={selected.map(student => student.id)}
+                    onSelectionChange={selectStudents}
+                    scrollLabel="Normal Student selection table. Scroll horizontally for all information."
+                  />
+                  <AdvisorDirectoryPagination
+                    page={meta?.page ?? criteria.page}
+                    pageSize={20}
+                    total={meta?.total ?? 0}
+                    onPageChange={value => update('page', value)}
+                  />
+                </>
+              )}
+            </section>
+
+            <div className="ga-step-footer">
+              <Button variant="outline" type="button" onClick={() => setActiveStep(1)}>
+                ← Back to Study Group
+              </Button>
+              <div className="flex items-center gap-3">
+                <span className="ga-step-footer__info">
+                  {selected.length > 0 ? `✓ ${selected.length} student${selected.length > 1 ? 's' : ''} selected` : 'Select at least one Normal Student to continue.'}
+                </span>
+                <Button type="button" disabled={!selected.length || incompatible.length > 0} onClick={() => setActiveStep(3)}>
+                  Continue to Review & Confirm (Step 4) →
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* STEP 4: REVIEW & CONFIRM */}
+          <div className={activeStep === 3 ? 'ga-step-panel' : 'ga-step-panel is-hidden'}>
+            <section id="ga-selection-area" className="ga-action-area" aria-label="Selected students and published group">
+              <div className="ga-selection-summary">
+                <div>
+                  <strong aria-live="polite">{selected.length} students selected</strong>
+                  <p>{hiddenCount ? `${hiddenCount} selected outside this page or search.` : 'Selections stay with you across pages and searches.'}</p>
+                </div>
+                <Button variant="ghost" size="sm" disabled={!selected.length} onClick={() => setSelection({ key, students: [] })}>
+                  Clear Selection
+                </Button>
+              </div>
+
+              {selected.length > 0 && (
+                <details className="ga-selected-list">
+                  <summary>Review selected identities · {selected.length} students</summary>
+                  <ul>
+                    {selected.map(student => (
+                      <li key={student.id}>
+                        <span>
+                          {student.fullName} <small>{student.studentNumber}</small>
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${student.fullName} from selection`}
+                          onClick={() => selectStudents(selected.filter(item => item.id !== student.id).map(item => item.id))}
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+
+              {template && incompatible.length > 0 && (
+                <p role="alert" className="ga-incompatible">
+                  {incompatible.length} selected students do not match this group. Remove them or choose the correct group.
+                </p>
+              )}
+
+              <dl className="ga-operation-summary mt-4">
+                <div>
+                  <dt>Academic term</dt>
+                  <dd>{term ? `${term.academicYear} · ${term.season}` : '—'}</dd>
+                </div>
+                <div>
+                  <dt>Published group</dt>
+                  <dd>{template ? `Group ${template.studyGroupNumber}` : '—'}</dd>
+                </div>
+                <div>
+                  <dt>Academic cohort</dt>
+                  <dd>{criteria.major || '—'} · Semester {criteria.semester || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Selected students</dt>
+                  <dd>{selected.length}</dd>
+                </div>
+              </dl>
+
+              <div className="ga-group-action mt-6">
+                <div className="ga-review-cta">
+                  <Button ref={reviewButton} disabled={Boolean(reviewDisabled)} onClick={review} aria-describedby="ga-review-guidance">
+                    {stage === 'checking' ? 'Checking selection…' : isReassign ? 'Review Reassignment' : 'Review Assignment'}
+                  </Button>
+                  <p id="ga-review-guidance">{disabledReason}</p>
+                </div>
+              </div>
+            </section>
+
+            <div className="ga-step-footer">
+              <Button variant="outline" type="button" onClick={() => setActiveStep(2)}>
+                ← Back to Select Students
+              </Button>
+            </div>
+          </div>
+        </fieldset>
+      )}
+
+      {stage === 'checking' && (
+        <p role="status" className="ga-progress">
+          Checking the latest published group and student compatibility. No schedules are being changed.
+        </p>
+      )}
+
+      {stage === 'review' && snapshot && (
+        <section className="ga-review" aria-label="Review assignment">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStage('edit');
+              setActiveStep(3);
+              setAcknowledged(false);
+              requestAnimationFrame(() => reviewButton.current?.focus());
+            }}
+          >
+            <ArrowLeft size={15} aria-hidden="true" />
+            Back to selection
+          </Button>
+
+          <header>
+            <span className="ga-kicker">05 · Review before making changes</span>
+            <h2 tabIndex={-1} ref={heading}>
+              {snapshot.mode === 'reassign' ? 'Review Reassignment' : 'Review Assignment'}
+            </h2>
+            <p>
+              {snapshot.mode === 'reassign'
+                ? 'Existing standard schedule assignments will be replaced by the selected group’s published template.'
+                : 'Processed schedules will be created from the selected group’s published template. An existing assignment could be replaced if a selected student is already assigned.'}
+            </p>
+          </header>
+
+          <dl className="ga-operation-summary">
+            <div>
+              <dt>Academic term</dt>
+              <dd>{snapshot.termLabel}</dd>
+            </div>
+            <div>
+              <dt>Published group</dt>
+              <dd>Group {snapshot.groupNumber}</dd>
+            </div>
+            <div>
+              <dt>Academic group</dt>
+              <dd>
+                {snapshot.major} · Semester {snapshot.semester}
+              </dd>
+            </div>
+            <div>
+              <dt>Selected students</dt>
+              <dd>{snapshot.students.length}</dd>
+            </div>
+          </dl>
+
+          {template && templateFingerprint(template) === snapshot.fingerprint && (
+            <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />
+          )}
+
+          <p className="ga-policy-note">
+            Major, semester, Normal Student type and published template were checked. Current assignment status, current group, capacity and final eligibility are not confirmed by this review.
+          </p>
+
+          <p className="ga-table-help">Scroll horizontally to review every student detail on smaller screens.</p>
+
+          <div className="ga-review-list" role="region" tabIndex={0} aria-label="All selected student identities">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student ID</th>
+                  <th>Student</th>
+                  <th>Current group</th>
+                  <th>Check status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {snapshot.students.map(student => (
+                  <tr key={student.id}>
+                    <td>{student.studentNumber}</td>
+                    <td>
+                      {student.fullName}
+                      <small>{student.gucEmail}</small>
+                    </td>
+                    <td>Unavailable</td>
+                    <td>Requires server validation</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <label className="ga-acknowledgement">
+            <input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
+            <span>
+              {snapshot.mode === 'reassign'
+                ? `I have verified the current assignments for these students in ${snapshot.termLabel} and intend to replace them with Group ${snapshot.groupNumber}.`
+                : `I have verified that these students do not already have a standard schedule for ${snapshot.termLabel}. I understand an existing assignment could otherwise be replaced.`}
+            </span>
+          </label>
+
+          <div className="ga-confirm-row">
+            <p>Students are processed individually. This operation is not all-or-nothing.</p>
+            <AlertDialog
+              open={confirmOpen}
+              onOpenChange={open => {
+                if (!busy.current) setConfirmOpen(open);
+              }}
+            >
+              <AlertDialogTrigger disabled={!acknowledged} render={<Button />}>
+                {snapshot.mode === 'reassign' ? 'Confirm Reassignment' : 'Confirm Assignment'}
+              </AlertDialogTrigger>
+              <AlertDialogContent className="ga-confirm-dialog">
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {snapshot.mode === 'reassign' ? 'Replace these schedule assignments?' : 'Assign these schedules?'}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {snapshot.students.length} Normal Students · {snapshot.termLabel} · Group {snapshot.groupNumber}. Each successful request creates a processed schedule.{' '}
+                    {snapshot.mode === 'reassign'
+                      ? 'Existing assignments will be replaced.'
+                      : 'Any existing standard assignment would also be replaced.'}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
+                  <AlertDialogAction onClick={confirm}>
+                    {snapshot.mode === 'reassign' ? 'Reassign schedules' : 'Assign schedules'}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </section>
-      </fieldset>
-      {stage === 'checking' && <p role="status" className="ga-progress">Checking the latest published group and student compatibility. No schedules are being changed.</p>}
-    </>}
-    {stage === 'review' && snapshot && <section className="ga-review" aria-label="Review assignment">
-      <Button variant="ghost" size="sm" onClick={() => { setStage('edit'); setAcknowledged(false); requestAnimationFrame(() => reviewButton.current?.focus()); }}><ArrowLeft size={15} aria-hidden="true" />Back to selection</Button>
-      <header><span className="ga-kicker">05 · Review before making changes</span><h2 tabIndex={-1} ref={heading}>{snapshot.mode === 'reassign' ? 'Review Reassignment' : 'Review Assignment'}</h2><p>{snapshot.mode === 'reassign' ? 'Existing standard schedule assignments will be replaced by the selected group’s published template.' : 'Processed schedules will be created from the selected group’s published template. An existing assignment could be replaced if a selected student is already assigned.'}</p></header>
-      <dl className="ga-operation-summary"><div><dt>Academic term</dt><dd>{snapshot.termLabel}</dd></div><div><dt>Published group</dt><dd>Group {snapshot.groupNumber}</dd></div><div><dt>Academic group</dt><dd>{snapshot.major} · Semester {snapshot.semester}</dd></div><div><dt>Selected students</dt><dd>{snapshot.students.length}</dd></div></dl>
-      {template && templateFingerprint(template) === snapshot.fingerprint && <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />}
-      <p className="ga-policy-note">Major, semester, Normal Student type and published template were checked. Current assignment status, current group, capacity and final eligibility are not confirmed by this review.</p>
-      <p className="ga-table-help">Scroll horizontally to review every student detail on smaller screens.</p>
-      <div className="ga-review-list" role="region" tabIndex={0} aria-label="All selected student identities"><table><thead><tr><th>Student ID</th><th>Student</th><th>Current group</th><th>Check status</th></tr></thead><tbody>{snapshot.students.map(student => <tr key={student.id}><td>{student.studentNumber}</td><td>{student.fullName}<small>{student.gucEmail}</small></td><td>Unavailable</td><td>Requires server validation</td></tr>)}</tbody></table></div>
-      <label className="ga-acknowledgement"><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} /><span>{snapshot.mode === 'reassign' ? `I have verified the current assignments for these students in ${snapshot.termLabel} and intend to replace them with Group ${snapshot.groupNumber}.` : `I have verified that these students do not already have a standard schedule for ${snapshot.termLabel}. I understand an existing assignment could otherwise be replaced.`}</span></label>
-      <div className="ga-confirm-row"><p>Students are processed individually. This operation is not all-or-nothing.</p>
-        <AlertDialog open={confirmOpen} onOpenChange={open => { if (!busy.current) setConfirmOpen(open); }}>
-          <AlertDialogTrigger disabled={!acknowledged} render={<Button />}>{snapshot.mode === 'reassign' ? 'Confirm Reassignment' : 'Confirm Assignment'}</AlertDialogTrigger>
-          <AlertDialogContent className="ga-confirm-dialog"><AlertDialogHeader><AlertDialogTitle>{snapshot.mode === 'reassign' ? 'Replace these schedule assignments?' : 'Assign these schedules?'}</AlertDialogTitle><AlertDialogDescription>{snapshot.students.length} Normal Students · {snapshot.termLabel} · Group {snapshot.groupNumber}. Each successful request creates a processed schedule. {snapshot.mode === 'reassign' ? 'Existing assignments will be replaced.' : 'Any existing standard assignment would also be replaced.'}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep reviewing</AlertDialogCancel><AlertDialogAction onClick={confirm}>{snapshot.mode === 'reassign' ? 'Reassign schedules' : 'Assign schedules'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </section>}
-    {(stage === 'results' || stage === 'processing') && operation && <section className="ga-results" aria-label="Assignment results">
-      <header><span className="ga-kicker">Operation receipt · {operation.mode === 'reassign' ? 'Reassignment' : 'Assignment'}</span><h2 tabIndex={-1} ref={heading}>{stage === 'processing' ? 'Processing schedules' : 'Assignment results'}</h2><p>{operation.termLabel} · {operation.major} · Semester {operation.semester} · Group {operation.groupNumber}</p></header>
-      {stage === 'processing' && <p className="ga-progress" role="status" aria-live="polite">{progressText} Controls are locked. Leaving this page stops remaining requests; a request already sent may still complete.</p>}
-      {receipt?.interrupted && <p role="alert" className="ga-selection-notice">An earlier operation was interrupted. Sending outcomes have been marked for verification; no requests were retried.</p>}
-      {receipt?.receiptProblem && <p role="alert" className="ga-selection-notice">The receipt could not be updated. Processing stopped; verify any uncertain outcome before continuing.</p>}
-      <dl className="ga-result-totals" aria-label="Operation outcome counts">{[['success', 'Successful'], ['failed', 'Confirmed failures'], ['uncertain', 'Need verification'], ['not_attempted', 'Not attempted']].map(([status, label]) => <div key={status}><dt>{label}</dt><dd>{results.filter(result => result.status === status || status === 'uncertain' && result.status === 'sending' && stage !== 'processing').length}</dd></div>)}</dl>
-      <p className="ga-table-help">Scroll horizontally to read every outcome and next step on smaller screens.</p>
-      <div className="ga-review-list" role="region" tabIndex={0} aria-label="Individual student outcomes"><table><thead><tr><th>Student</th><th>Outcome</th><th>Details</th><th>Next step</th></tr></thead><tbody>{results.map(result => <tr key={result.student.id}><td><strong>{result.student.fullName}</strong><small>{result.student.studentNumber}</small></td><td><span className={`ga-result-status ga-result-status--${result.status}`}>{result.status === 'success' ? <CheckCircle2 size={15} aria-hidden="true" /> : ['uncertain', 'failed'].includes(result.status) ? <AlertCircle size={15} aria-hidden="true" /> : null}{resultLabels[result.status]}</span></td><td>{result.message}{result.status === 'success' && <small>Group {result.groupNumber ?? operation.groupNumber} · Processed schedule{result.version != null && ` · Version ${result.version}`}</small>}{result.status === 'uncertain' && <small>Ask an authorized schedule viewer to verify the current term schedule before attempting another assignment. Never retry solely because a response was interrupted.</small>}</td><td><Link to={`/coordinator/students/${encodeURIComponent(result.student.id)}`} target="_blank" rel="noopener noreferrer">View Profile ↗</Link><small>Opens in a new tab; this receipt stays open.</small></td></tr>)}</tbody></table></div>
-      {stage === 'results' && <div className="ga-next-actions">{uncertainCount > 0 && <label className="ga-acknowledgement"><input type="checkbox" checked={verifiedUncertain} onChange={event => setVerifiedUncertain(event.target.checked)} /><span>I understand that uncertain outcomes must be verified before any student is assigned again. Starting another operation does not retry them.</span></label>}<Button disabled={uncertainCount > 0 && !verifiedUncertain} onClick={startAnother}>Assign another group</Button><Link to="/coordinator/pending-work">Return to Coordinator workspace →</Link></div>}
-    </section>}
-  </main>;
+      )}
+
+      {(stage === 'results' || stage === 'processing') && operation && (
+        <section className="ga-results" aria-label="Assignment results">
+          <header>
+            <span className="ga-kicker">
+              Operation receipt · {operation.mode === 'reassign' ? 'Reassignment' : 'Assignment'}
+            </span>
+            <h2 tabIndex={-1} ref={heading}>
+              {stage === 'processing' ? 'Processing schedules' : 'Assignment results'}
+            </h2>
+            <p>
+              {operation.termLabel} · {operation.major} · Semester {operation.semester} · Group {operation.groupNumber}
+            </p>
+          </header>
+
+          {stage === 'processing' && (
+            <p className="ga-progress" role="status" aria-live="polite">
+              {progressText} Controls are locked. Leaving this page stops remaining requests; a request already sent may still complete.
+            </p>
+          )}
+
+          {receipt?.interrupted && (
+            <p role="alert" className="ga-selection-notice">
+              An earlier operation was interrupted. Sending outcomes have been marked for verification; no requests were retried.
+            </p>
+          )}
+
+          {receipt?.receiptProblem && (
+            <p role="alert" className="ga-selection-notice">
+              The receipt could not be updated. Processing stopped; verify any uncertain outcome before continuing.
+            </p>
+          )}
+
+          <dl className="ga-result-totals" aria-label="Operation outcome counts">
+            {[
+              ['success', 'Successful'],
+              ['failed', 'Confirmed failures'],
+              ['uncertain', 'Need verification'],
+              ['not_attempted', 'Not attempted'],
+            ].map(([status, label]) => (
+              <div key={status}>
+                <dt>{label}</dt>
+                <dd>
+                  {
+                    results.filter(
+                      result =>
+                        result.status === status ||
+                        (status === 'uncertain' && result.status === 'sending' && stage !== 'processing')
+                    ).length
+                  }
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <p className="ga-table-help">Scroll horizontally to read every outcome and next step on smaller screens.</p>
+
+          <div className="ga-review-list" role="region" tabIndex={0} aria-label="Individual student outcomes">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Outcome</th>
+                  <th>Details</th>
+                  <th>Next step</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map(result => (
+                  <tr key={result.student.id}>
+                    <td>
+                      <strong>{result.student.fullName}</strong>
+                      <small>{result.student.studentNumber}</small>
+                    </td>
+                    <td>
+                      <span className={`ga-result-status ga-result-status--${result.status}`}>
+                        {result.status === 'success' ? (
+                          <CheckCircle2 size={15} aria-hidden="true" />
+                        ) : ['uncertain', 'failed'].includes(result.status) ? (
+                          <AlertCircle size={15} aria-hidden="true" />
+                        ) : null}
+                        {resultLabels[result.status]}
+                      </span>
+                    </td>
+                    <td>
+                      {result.message}
+                      {result.status === 'success' && (
+                        <small>
+                          Group {result.groupNumber ?? operation.groupNumber} · Processed schedule
+                          {result.version != null && ` · Version ${result.version}`}
+                        </small>
+                      )}
+                      {result.status === 'uncertain' && (
+                        <small>
+                          Ask an authorized schedule viewer to verify the current term schedule before attempting another assignment. Never retry solely because a response was interrupted.
+                        </small>
+                      )}
+                    </td>
+                    <td>
+                      <Link to={`/coordinator/students/${encodeURIComponent(result.student.id)}`} target="_blank" rel="noopener noreferrer">
+                        View Profile ↗
+                      </Link>
+                      <small>Opens in a new tab; this receipt stays open.</small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {stage === 'results' && (
+            <div className="ga-next-actions">
+              {uncertainCount > 0 && (
+                <label className="ga-acknowledgement">
+                  <input
+                    type="checkbox"
+                    checked={verifiedUncertain}
+                    onChange={event => setVerifiedUncertain(event.target.checked)}
+                  />
+                  <span>
+                    I understand that uncertain outcomes must be verified before any student is assigned again. Starting another operation does not retry them.
+                  </span>
+                </label>
+              )}
+              <Button disabled={uncertainCount > 0 && !verifiedUncertain} onClick={startAnother}>
+                Assign another group
+              </Button>
+              <Link to="/coordinator/pending-work">Return to Coordinator workspace →</Link>
+            </div>
+          )}
+        </section>
+      )}
+    </main>
+  );
 }

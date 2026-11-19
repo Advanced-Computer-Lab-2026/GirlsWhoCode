@@ -34,7 +34,7 @@ export async function readStudentDirectoryOptions() {
             },
         ],
     })
-        .select('_id fullName accountStatus advisorMembership')
+        .select('_id fullName gucEmail accountStatus advisorMembership')
         .sort({ fullName: 1, _id: 1 })
         .lean();
 
@@ -94,6 +94,7 @@ export async function readStudentDirectoryOptions() {
         advisors: advisors.map((advisor) => ({
             value: String(advisor._id),
             label: advisor.fullName,
+            gucEmail: advisor.gucEmail,
             accountStatus:
                 advisor.accountStatus?.toLowerCase() ?? null,
             advisorMembershipActive:

@@ -449,6 +449,8 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
           <DirectoryResultsSkeleton rows={6} />
         ) : (
           <TableWithoutCheckboxes
+            className="coordinator-removal-requests-table"
+            scrollLabel="Mandatory-course removal requests"
             columns={requestColumns}
             rows={data}
             getRowId={(item) => item.id}

@@ -9,7 +9,6 @@ import { pendingRequestPath, requestDestination, safePendingWorkReturn, studentP
 
 import { ClipboardList, Users } from "lucide-react";
 import DirectoryTabs from "@/components/advising/DirectoryTabs.jsx";
-import CoordinatorWorkspaceNav from '../features/student-management/CoordinatorWorkspaceNav.jsx';
 import { orderWorkloadGroups, canDrillIntoGroup, nextWorkflowAction } from '../features/student-management/pendingWorkPresentation.js';
 import { Button } from "@/components/ui/button";
 import { getPendingWork } from "../api/pendingWork.js";
@@ -282,7 +281,6 @@ export default function CoordinatorPendingWorkPage() {
 
   return <main className="coordinator-group-one coordinator-pending guc-redesigned-directory">
     <AdvisorPageHeader eyebrow="COORDINATOR WORKSPACE" title="Pending Work" description="Understand the workload. Find the blocker. Open the next step." />
-    <CoordinatorWorkspaceNav current="pending" directoryTo={params.get('directoryReturnTo')} />
     <section className="coordinator-work-summary" aria-label="Matching workflow totals" aria-busy={status === 'loading'}>
       <div className="coordinator-overview-title"><span className="coordinator-section-kicker">Workload overview</span><p>Across the current filters</p></div>
       <dl>

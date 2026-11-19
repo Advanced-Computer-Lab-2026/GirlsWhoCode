@@ -59,6 +59,7 @@ const server = createServer(async (req, res) => {
         studentId: { studentNumber: students[0].studentNumber }, courseId: { courseCode: 'CSEN 501' },
       } });
     }
+    if (req.method === 'POST' && route === '/auth/login') return send({ data: { role: 'COORDINATOR' } });
     if (req.method !== 'GET') { mutations.push(req.url); return send({ error: { message: 'Mutations forbidden in isolated UI verification' } }, 405); }
     if (route === '/auth/csrf-token') return send({ data: { csrfToken: 'mock-exit-decision' } });
     if (route === '/auth/me') return send({ data: { user: { fullName: 'Coordinator Test', gucEmail: 'coordinator@guc.edu.eg', role: 'COORDINATOR' } } });
@@ -142,36 +143,44 @@ const check = (condition, message) => { assert.ok(condition, message); checks++;
 try {
   await cdp('Page.enable'); await cdp('Runtime.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
-  await go('/coordinator/students');
-  await wait("document.querySelector('[data-profile-id]')", 'directory loaded');
+  await go('/login');
+  await wait("document.querySelector('#login-email')");
+  await changeInput('#login-email', 'coordinator@guc.edu.eg');
+  await changeInput('#login-password', 'local-fixture-password');
+  await click('button[type=submit]');
+  await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
+  check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Home][aria-current=page] svg.lucide-house'))"), 'Coordinator sign-in lands on Pending Work with the house-icon Home item selected');
+  await click('nav[aria-label="Primary navigation"] a[title="Students"]');
+  await wait("location.pathname === '/coordinator/students' && document.querySelector('[data-row-id]')", 'directory loaded');
+  check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Students][aria-current=page]'))"), 'Students opens the directory directly and is selected');
   check((await text()).includes('Student Directory'), 'directory title and results render');
-  check(await evaluate("document.querySelectorAll('[data-profile-id]').length === 20"), 'pagination renders twenty visible profile actions');
-  await wait("document.querySelector('.coordinator-workspace-count')");
-  check(await evaluate(`document.querySelector('.coordinator-workspace-count').getAttribute('aria-label') === '${students.reduce((sum, student) => sum + pendingCount(student), 0)} outstanding requests across all students'`), 'Pending Work badge announces accurate request totals independently of student totals');
+  check(await evaluate("document.querySelectorAll('[data-row-id]').length === 20"), 'pagination renders twenty navigable student rows');
+  check(await evaluate("!document.querySelector('[aria-label=\"Coordinator student workspaces\"], [title=\"Student Affairs\"]')"), 'directory workspace tabs and old Student Affairs menu are absent');
   await screenshot('directory-desktop');
   await evaluate("document.querySelector('tbody tr').focus()");
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await wait("document.querySelector('.coordinator-student-details')");
   check(true, 'keyboard Enter opens the focused student row');
-  await click('.coordinator-profile .coordinator-journey-nav a'); await wait("document.querySelector('[data-profile-id]')");
+  check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Students][aria-current=page]'))"), 'Students stays selected on student details');
+  await click('.coordinator-profile .coordinator-journey-nav a'); await wait("document.querySelector('[data-row-id]')");
 
   for (const search of ['64-12345', 'Nour Abdelrahman', 'nour.abdelrahman.mohamed.elsayed@student.guc.edu.eg']) {
     await changeInput('input[type=search]', search); await pause(350);
-    await wait("document.querySelectorAll('[data-profile-id]').length === 1");
+    await wait("document.querySelectorAll('[data-row-id]').length === 1");
     check((await text()).includes('Nour Abdelrahman'), `search by ${search.includes('@') ? 'email' : search.startsWith('64') ? 'ID' : 'name'}`);
   }
   await changeInput('input[type=search]', 'student'); await pause(300); await changeInput('input[type=search]', 'Nour'); await pause(1100);
-  check(await evaluate("document.querySelectorAll('[data-profile-id]').length === 1"), 'slow stale search cannot replace newer results');
+  check(await evaluate("document.querySelectorAll('[data-row-id]').length === 1"), 'slow stale search cannot replace newer results');
   const before = calls.filter(call => call.path === '/api/students').length;
   await changeInput('input[type=search]', 'N'); await pause(30); await changeInput('input[type=search]', 'No'); await pause(30); await changeInput('input[type=search]', 'Nour'); await pause(400);
   check(calls.filter(call => call.path === '/api/students').length - before === 1, 'rapid typing debounces to one request');
   const filterValues = { studentType: 'ADVISING', advisorId, major: 'DMET', currentSemester: '7', academicStanding: 'PROBATION', workflowStatus: 'draft', blockingStep: 'advisor_draft', accountStatus: 'active' };
   for (const [key, value] of Object.entries(filterValues)) {
-    await go(`/coordinator/students?${new URLSearchParams({ [key]: value })}`); await wait("document.querySelector('[data-profile-id]')");
+    await go(`/coordinator/students?${new URLSearchParams({ [key]: value })}`); await wait("document.querySelector('[data-row-id]')");
     check(calls.some(call => call.path === '/api/students' && call.query[key] === value), `URL restores and submits ${key} filter`);
   }
-  await go('/coordinator/students?page=2'); await wait("document.querySelector('[data-profile-id]')");
+  await go('/coordinator/students?page=2'); await wait("document.querySelector('[data-row-id]')");
   await click('.guc-directory-filters-button');
   for (const [field, label] of [['studentType', 'advising'], ['major', 'dmet']]) {
     await click(`button[id$="-${field}"]`);
@@ -179,28 +188,35 @@ try {
     await evaluate(`[...document.querySelectorAll('[role=option]')].find(el => el.textContent.trim().toLowerCase() === ${JSON.stringify(label)}).click()`);
   }
   await evaluate("[...document.querySelectorAll('.guc-directory-filters-popover button')].find(el=>el.textContent.includes('Apply')).click()");
-  await wait("document.querySelector('[data-profile-id]')");
+  await wait("document.querySelector('[data-row-id]')");
   check(await evaluate("new URLSearchParams(location.search).get('major') === 'DMET' && new URLSearchParams(location.search).get('studentType') === 'ADVISING' && !new URLSearchParams(location.search).has('page')"), 'filter popup applies combined criteria atomically and resets pagination');
-  await go('/coordinator/students'); await wait("document.querySelector('[data-profile-id]')");
-  await click('button[aria-label="Next page"]'); await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelector('[data-profile-id]')");
+  await go('/coordinator/students'); await wait("document.querySelector('[data-row-id]')");
+  await click('button[aria-label="Next page"]'); await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelector('[data-row-id]')");
   check(true, 'pagination control updates URL and results');
   await click('.guc-directory-sort-button'); await click('.guc-directory-sort-menu button:last-child');
-  await wait("new URLSearchParams(location.search).get('sort') === 'name-desc' && document.querySelector('[data-profile-id]')");
+  await wait("new URLSearchParams(location.search).get('sort') === 'name-desc' && document.querySelector('[data-row-id]')");
   check(await evaluate("!new URLSearchParams(location.search).has('page')"), 'sort control updates URL and resets pagination');
-  await go('/coordinator/students?major=CS&page=2'); await wait("document.querySelector('[data-profile-id]')");
-  check(await evaluate("document.querySelector('.coordinator-workspace-nav a:last-child').getBoundingClientRect().height >= 60"), 'Pending Work has a prominent descriptive workspace entry');
-  await click('.coordinator-workspace-nav a:last-child'); await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
-  await click('.coordinator-workspace-nav a:first-child'); await wait("document.querySelector('[data-profile-id]')");
-  check(await evaluate("new URLSearchParams(location.search).get('major') === 'CS' && new URLSearchParams(location.search).get('page') === '2'"), 'Directory to Pending Work and back preserves directory context');
+  await go('/coordinator/students?major=CS&page=2'); await wait("document.querySelector('[data-row-id]')");
+  await click('nav[aria-label="Primary navigation"] a[title="Home"]');
+  await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
+  check(await evaluate("!document.querySelector('[aria-label=\"Coordinator student workspaces\"]')"), 'Pending Work keeps its dashboard without the workspace tabs');
+  await evaluate('history.back()');
+  await wait("location.pathname === '/coordinator/students' && document.querySelector('[data-row-id]')");
+  check(await evaluate("location.search === '?major=CS&page=2'"), 'browser Back restores directory filters and page');
+  await evaluate('history.forward()');
+  await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
+  await cdp('Page.reload');
+  await wait("document.querySelector('.coordinator-workflow-table') && document.querySelector('a[title=Home][aria-current=page]')");
+  check(true, 'browser Forward and refresh preserve the Pending Work destination and Home highlight');
   const query = new URLSearchParams({ search: 'Student', major: 'CS', sort: 'name-desc', page: '2' });
-  await go(`/coordinator/students?${query}`); await wait("document.querySelector('[data-profile-id]')");
+  await go(`/coordinator/students?${query}`); await wait("document.querySelector('[data-row-id]')");
   check(calls.some(call => call.query.sort === 'name-desc' && call.query.page === '2'), 'sort and page restored from URL');
-  const selected = await evaluate("document.querySelector('[data-profile-id]').getAttribute('data-profile-id')");
-  await evaluate('window.scrollTo(0,150)'); await click('[data-profile-id]'); await wait("document.querySelector('.coordinator-student-details')");
+  const selected = await evaluate("document.querySelector('[data-row-id]').getAttribute('data-row-id')");
+  await evaluate('window.scrollTo(0,150)'); await click('[data-row-id]'); await wait("document.querySelector('.coordinator-student-details')");
   check((await evaluate('location.pathname')).endsWith(selected), 'stable type-aware profile navigation');
-  await click('.coordinator-profile .coordinator-journey-nav a'); await wait("document.querySelector('[data-profile-id]')");
+  await click('.coordinator-profile .coordinator-journey-nav a'); await wait("document.querySelector('[data-row-id]')");
   check((await evaluate('location.search')).includes('page=2') && (await evaluate('location.search')).includes('sort=name-desc'), 'explicit Back preserves search, filter, sort and page');
-  check(await evaluate(`document.activeElement.dataset.profileId === ${JSON.stringify(selected)}`), 'return restores originating row focus');
+  check(await evaluate(`document.activeElement.dataset.rowId === ${JSON.stringify(selected)}`), 'return restores originating row focus');
   for (const [index, label] of [[0, 'advising'], [1, 'normal']]) {
     await go(`/coordinator/students/${students[index].id}?returnTo=${encodeURIComponent('/coordinator/students?major=CS&page=2')}`);
     await wait("document.querySelector('.coordinator-student-details')");
@@ -236,7 +252,7 @@ try {
       await click('.student-details-actions a'); await wait("location.pathname.endsWith('/schedule') && !document.querySelector('.coordinator-student-details')"); await wait("document.querySelector('.coordinator-journey-nav a')");
       await click('.coordinator-journey-nav a'); await wait("document.querySelector('.coordinator-student-details')");
       check((await evaluate('location.search')).includes('returnTo='), 'academic destination wrapper returns to profile with directory context');
-    } else check(!(await text()).includes('Calculated credit-hour allowance') && !(await text()).includes('Academic Records'), 'Normal Student avoids advising-only information and actions');
+    } else check((await text()).includes('Academic Records') && !(await text()).includes('Calculated credit-hour allowance') && !(await text()).includes('Scheduling Review'), 'Normal Student keeps Academic Records and omits advising-only information and actions');
     await cdp('Page.reload'); await wait("document.querySelector('.coordinator-student-details')"); check(true, `${label} profile refresh works`);
   }
   await go(`/coordinator/students/${students[0].id}?returnTo=${encodeURIComponent('/coordinator/students?major=CS&page=2')}`); await wait("document.querySelector('.coordinator-student-details')");
@@ -245,13 +261,13 @@ try {
   directoryDelay = 1000;
   await go('/coordinator/students'); await wait("document.querySelector('[aria-label=\"Loading students\"]')");
   await screenshot('directory-loading'); check(true, 'directory exposes an accessible loading state');
-  await wait("document.querySelector('[data-profile-id]')"); directoryDelay = 35;
+  await wait("document.querySelector('[data-row-id]')"); directoryDelay = 35;
   failures.profile = true; await go(`/coordinator/students/${students[0].id}`); await wait("document.body.innerText.includes('Retry student profile')");
   failures.profile = false; await click('.coordinator-feedback button'); await wait("document.querySelector('.coordinator-student-details')"); check(true, 'profile error has working retry');
   await go('/coordinator/students?search=not-found'); await wait("document.body.innerText.includes('No matching students')");
-  await screenshot('directory-empty'); await click('.coordinator-results button'); await wait("document.querySelector('[data-profile-id]')"); check(await evaluate('location.search === ""'), 'empty-result Reset Filters clears URL and restores results');
+  await screenshot('directory-empty'); await click('.coordinator-results button'); await wait("document.querySelector('[data-row-id]')"); check(await evaluate('location.search === ""'), 'empty-result Reset Filters clears URL and restores results');
   failures.students = true; await go('/coordinator/students'); await wait("document.body.innerText.includes('Retry loading students')");
-  failures.students = false; await click('.coordinator-feedback button'); await wait("document.querySelector('[data-profile-id]')"); check(true, 'directory error retry restores results');
+  failures.students = false; await click('.coordinator-feedback button'); await wait("document.querySelector('[data-row-id]')"); check(true, 'directory error retry restores results');
   failures.options = true; await go('/coordinator/students'); await wait("document.body.innerText.includes('Filters could not be loaded')");
   failures.options = false; await click('.coordinator-feedback button'); await wait("!document.body.innerText.includes('Filters could not be loaded')"); check(true, 'filter options error retry works');
   await go('/coordinator/pending-work'); await wait("document.querySelector('.coordinator-workflow-table')");
@@ -284,20 +300,19 @@ try {
   await go('/coordinator/pending-work?studentType=NORMAL&requestType=extra_hours'); await wait("document.body.innerText.includes('No matching workflows')");
   await click('.coordinator-workflow-results button'); await wait("document.querySelector('.coordinator-workflow-table')"); check(true, 'dashboard empty filter results offer a working Reset Filters action');
   noOutstanding = true;
-  await go('/coordinator/students'); await wait("document.querySelector('.coordinator-workspace-count')");
-  check(await evaluate("document.querySelector('.coordinator-workspace-count').textContent === '0'"), 'zero outstanding requests is displayed accurately on the directory entry');
   await go('/coordinator/pending-work'); await wait("document.querySelector('.coordinator-workflow-table')");
   check(await evaluate("document.querySelector('.coordinator-work-summary dd').textContent === '0' && !document.querySelector('tr[data-needs-attention=true]')"), 'zero pending requests stays zero and closed rows are not flagged for attention');
   await screenshot('dashboard-no-outstanding');
   await go('/coordinator/pending-work?view=summary'); await wait("document.querySelector('.coordinator-summary-empty')"); check(true, 'empty request grouping has a helpful explanation');
   noOutstanding = false;
   failures.dashboard = true;
-  await go('/coordinator/students'); await wait("document.querySelector('[data-profile-id]')"); await pause(100);
-  check(await evaluate("!document.querySelector('.coordinator-workspace-count') && Boolean(document.querySelector('.coordinator-workspace-nav a:last-child'))"), 'optional workload-count failure keeps navigation available without a fabricated count');
+  const dashboardCalls = calls.filter(call => call.path === '/api/coordinator/pending-work').length;
+  await go('/coordinator/students'); await wait("document.querySelector('[data-row-id]')");
+  check(calls.filter(call => call.path === '/api/coordinator/pending-work').length === dashboardCalls, 'directory loads without fetching the removed tab’s dashboard badge');
   failures.dashboard = false;
   for (const [width, height, device] of [[1280, 800, 'laptop'], [768, 1024, 'tablet'], [390, 844, 'mobile'], [320, 700, 'narrow-mobile']]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-    for (const [route, screen, ready] of [['/coordinator/students', 'directory', "document.querySelector('[data-profile-id]')"], [`/coordinator/students/${students[0].id}`, 'profile', "document.querySelector('.coordinator-student-details')"], ['/coordinator/pending-work', 'dashboard', "document.querySelector('.coordinator-workflow-table')"]]) {
+    for (const [route, screen, ready] of [['/coordinator/students', 'directory', "document.querySelector('[data-row-id]')"], [`/coordinator/students/${students[0].id}`, 'profile', "document.querySelector('.coordinator-student-details')"], ['/coordinator/pending-work', 'dashboard', "document.querySelector('.coordinator-workflow-table')"]]) {
       await go(route); await wait(ready); await screenshot(`${screen}-${device}`);
       check(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), `${screen} has no page overflow at ${width}px`);
       check(await evaluate("document.querySelector('.coordinator-group-one').getBoundingClientRect().right <= innerWidth + 1"), `${screen} content fits the viewport at ${width}px`);
@@ -306,9 +321,9 @@ try {
         check(await evaluate("(() => {const el=document.querySelector('.guc-reference-table-scroll'); return el.scrollWidth > el.clientWidth})()"), `directory retains all columns in horizontal scroll at ${width}px`);
         await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
         await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-        await wait("document.querySelector('[data-profile-id]')");
-        await evaluate("document.querySelector('[data-profile-id]').focus()");
-        check(await evaluate("document.activeElement.matches('[data-profile-id]') && getComputedStyle(document.activeElement).outlineStyle !== 'none'"), `profile action has visible keyboard focus at ${width}px`);
+        await wait("document.querySelector('[data-row-id]')");
+        await evaluate("document.querySelector('[data-row-id]').focus()");
+        check(await evaluate("document.activeElement.matches('[data-row-id]') && getComputedStyle(document.activeElement).outlineStyle !== 'none'"), `student row has visible keyboard focus at ${width}px`);
       }
     }
   }

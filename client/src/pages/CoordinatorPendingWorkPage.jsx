@@ -7,7 +7,7 @@ import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.js
 import ScheduleStatusBadge from '../components/advising/ScheduleStatusBadge.jsx';
 import { pendingRequestPath, requestDestination, safePendingWorkReturn, studentProfilePath } from '../features/student-management/coordinatorNavigation.js';
 
-import { ClipboardList, Users, UserCog, UserPlus, UserMinus, ArrowRightLeft } from "lucide-react";
+import { ClipboardList, Users, UserCog } from "lucide-react";
 import DirectoryTabs from "@/components/advising/DirectoryTabs.jsx";
 import { orderWorkloadGroups, canDrillIntoGroup, nextWorkflowAction } from '../features/student-management/pendingWorkPresentation.js';
 import { Button } from "@/components/ui/button";
@@ -18,9 +18,9 @@ const AdvisorLookupForm = lazy(() => import('../components/Advisors/AdvisorLooku
 const RemoveAdvisorForm = lazy(() => import('../components/Advisors/RemoveAdvisorForm.jsx').then(module => ({ default: module.RemoveAdvisorForm })));
 const AdvisorAssignmentForm = lazy(() => import('../components/Advisors/AdvisorAssignmentForm.jsx').then(module => ({ default: module.AdvisorAssignmentForm })));
 const advisorTasks = [
-  { id: 'add', label: 'Add advisor', description: 'Register official staff', icon: UserPlus },
-  { id: 'remove', label: 'Remove advisor', description: 'Revoke membership', icon: UserMinus },
-  { id: 'assign', label: 'Assign / reassign', description: 'Assign or transfer student', icon: ArrowRightLeft },
+  { id: 'add', label: 'Add advisor' },
+  { id: 'remove', label: 'Remove advisor' },
+  { id: 'assign', label: 'Assign / reassign' },
 ];
 import { getPendingWork } from "../api/pendingWork.js";
 import { getStudentDirectoryOptions } from "../api/students.js";
@@ -428,60 +428,28 @@ export default function CoordinatorPendingWorkPage() {
           
           {/* LEFT COLUMN: ACTION WORKSPACE CARD (7 cols) */}
           <section className="lg:col-span-7 bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden advisor-management-v2 home-advisor-management flex flex-col justify-between">
-            <div>
-              <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 p-4 border-b border-[#EADACD] bg-slate-50/60">
-                <h2 className="text-base font-bold text-slate-900 m-0">Advisor management</h2>
-                <span className="text-xs text-slate-500 font-normal">Select an action on the side to manage committee members</span>
-              </div>
-
-              {/* 2-COLUMN SPLIT: BUTTONS ON THE SIDE + FORM */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 p-5">
-                {/* SIDE NAVIGATION (5 cols) */}
-                <div className="sm:col-span-5 flex flex-col gap-2.5 pr-0 sm:pr-4 border-b sm:border-b-0 sm:border-r border-slate-200" role="group" aria-label="Advisor management tasks">
-                  {advisorTasks.map(task => {
-                    const Icon = task.icon;
-                    const isActive = advisorTask === task.id;
-                    return (
-                      <button
-                        key={task.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setAdvisorTask(task.id)}
-                        className={`w-full text-left p-3.5 rounded-xl border transition-all ${
-                          isActive
-                            ? 'border-[#364B62] bg-[#364B62] text-white shadow-xs'
-                            : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 font-bold text-xs">
-                            <Icon size={16} className={isActive ? 'text-white' : 'text-slate-500'} aria-hidden="true" />
-                            <span>{task.label}</span>
-                          </div>
-                          <span className={`text-xs ${isActive ? 'text-white' : 'text-slate-400'}`}>→</span>
-                        </div>
-                        <span className={`text-[11px] block mt-1 pl-6 ${isActive ? 'text-slate-200' : 'text-slate-500'}`}>
-                          {task.description}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* FORM WORKSPACE (7 cols) */}
-                <div className="sm:col-span-7 flex flex-col justify-center">
-                  <Suspense fallback={<AdvisorManagementFormSkeleton assignment={advisorTask === 'assign'} />}>
-                    {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} />}
-                    {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
-                    {advisorTask === 'assign' && <AdvisorAssignmentForm key={advisorPrefillKey} />}
-                  </Suspense>
-                </div>
+            <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 p-4 border-b border-[#EADACD] bg-slate-50/60">
+              <h2 className="text-base font-bold text-slate-900 m-0">Advisor management</h2>
+              <div className="home-advisor-task-switch flex items-center gap-1.5" role="group" aria-label="Advisor management tasks">
+                {advisorTasks.map(task => (
+                  <button
+                    key={task.id}
+                    type="button"
+                    aria-pressed={advisorTask === task.id}
+                    onClick={() => setAdvisorTask(task.id)}
+                  >
+                    {task.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="p-3.5 border-t border-[#EADACD] bg-slate-50/70 text-xs text-slate-500 flex items-center justify-between">
-              <span>Select any advisor from the roster below to quickly pre-fill actions.</span>
-              <span className="text-[11px] font-semibold text-slate-600">GUC Staff Directory</span>
+            <div className="advisor-management-content p-6 flex-1 flex flex-col justify-center">
+              <Suspense fallback={<AdvisorManagementFormSkeleton assignment={advisorTask === 'assign'} />}>
+                {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} />}
+                {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
+                {advisorTask === 'assign' && <AdvisorAssignmentForm key={advisorPrefillKey} />}
+              </Suspense>
             </div>
           </section>
 

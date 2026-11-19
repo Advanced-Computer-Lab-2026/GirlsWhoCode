@@ -518,7 +518,7 @@ export function CoordinatorGraduationPlansPage() {
               )
             }
             onRowClick={(plan) => handleOpenReview(plan)}
-            renderActions={(plan) => (
+            renderActions={isCoordinator ? undefined : (plan) => (
               <div className="flex items-center justify-end">
                 <Button
                   type="button"
@@ -639,6 +639,23 @@ export function CoordinatorGraduationPlansPage() {
                 <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 p-3 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
                   <AlertCircle className="size-4 shrink-0 text-red-600" />
                   <span>{decisionError}</span>
+                </div>
+              )}
+
+              {isCoordinator && selectedPlan.student?._id && (
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={submitting}
+                    onClick={() => navigate(
+                      `/coordinator/students/${encodeURIComponent(selectedPlan.student._id)}/graduation-plan`,
+                      { state: { from: "/coordinator/graduation-plans" } }
+                    )}
+                  >
+                    View full plan
+                  </Button>
                 </div>
               )}
 

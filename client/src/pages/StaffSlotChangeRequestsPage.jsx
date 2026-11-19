@@ -139,9 +139,23 @@ export default function StaffSlotChangeRequestsPage({
     {
       key: "status",
       label: "Status",
-      render: (request) => (
-        <RequestStatusBadge value={request.status} />
-      ),
+      render: (request) => {
+        const isPending = request.status === "PENDING";
+        const isApproved = request.status === "APPROVED";
+        const isRejected = request.status === "REJECTED";
+        const pillClass = isPending
+          ? "bg-[#FFF3D7] text-[#B45309]"
+          : isApproved
+          ? "bg-[#EAF3ED] text-[#2D5A43]"
+          : isRejected
+          ? "bg-[#FDE8E8] text-[#9B2226]"
+          : "bg-[#EADACD] text-[#52494B]";
+        return (
+          <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${pillClass}`}>
+            {request.status ? request.status.charAt(0) + request.status.slice(1).toLowerCase() : "Unknown"}
+          </span>
+        );
+      },
     },
   ];
 
@@ -335,6 +349,8 @@ export default function StaffSlotChangeRequestsPage({
           <DirectoryResultsSkeleton rows={6} />
         ) : (
           <TableWithoutCheckboxes
+            className={isCoordinator ? "coordinator-slot-requests-table" : ""}
+            scrollLabel="Slot-change requests"
             columns={requestColumns}
             rows={data}
             getRowId={(request) => request.id}

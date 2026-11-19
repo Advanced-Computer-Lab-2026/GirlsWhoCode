@@ -154,24 +154,7 @@ export function CoordinatorExitExamsPage() {
     {
       key: "status",
       label: "Status",
-      render: (item) => (
-        <div className="flex flex-wrap items-center gap-2">
-          <Status value={item.status} />
-          {item.status === "PENDING" && (
-            <Button
-              type="button"
-              size="sm"
-              className="coordinator-exit-approve"
-              onClick={(event) => {
-                event.stopPropagation();
-                handleOpenDecision(item, "APPROVED");
-              }}
-            >
-              Review Request
-            </Button>
-          )}
-        </div>
-      ),
+      render: (item) => <Status value={item.status} />,
     },
   ];
 
@@ -381,6 +364,8 @@ export function CoordinatorExitExamsPage() {
           <DirectoryResultsSkeleton rows={6} />
         ) : (
           <TableWithoutCheckboxes
+            scrollLabel="Exit-exam requests"
+            getRowLabel={(item) => `Review exit-exam request for ${item.student?.fullName ?? "student"}, ${item.course?.courseCode ?? "course"}`}
             columns={requestColumns}
             rows={paginatedRequests}
             getRowId={(item) => item._id}

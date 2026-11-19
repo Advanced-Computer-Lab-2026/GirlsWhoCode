@@ -11372,10 +11372,11 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   padding: 18px 20px; border: 0; border-radius: 0; box-shadow: none; flex: 1;
 }
 .home-advisor-management .advisor-lookup-workspace { gap: 14px; }
-.home-advisor-management .advisor-lookup-toolbar { grid-template-columns: minmax(220px, 560px) auto; justify-content: start; gap: 6px 12px; }
+.home-advisor-management .advisor-lookup-toolbar { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.home-advisor-management .advisor-lookup-toolbar button { align-self: flex-start; }
 .home-advisor-management .advisor-lookup-input {
   min-height: 42px; border-radius: 8px; border: 1px solid var(--advisor-line, #eadacd);
-  background: #ffffff;
+  background: #ffffff; width: 100%;
 }
 .coordinator-pending .advisor-lookup-input input,
 .home-advisor-management .advisor-lookup-input input,

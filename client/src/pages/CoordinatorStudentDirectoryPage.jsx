@@ -1,7 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { getPendingWork } from '../api/pendingWork.js';
+import { useEffect, useMemo, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import CoordinatorWorkspaceNav from '../features/student-management/CoordinatorWorkspaceNav.jsx';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
@@ -19,19 +17,6 @@ export default function CoordinatorStudentDirectoryPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const workflowRevision = useStudentWorkflowRevision();
-  const [workloadCount, setWorkloadCount] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    // A one-row read keeps the payload small; grouped totals cover all matching
-    // students, independent of pagination. Never use the student total here.
-    getPendingWork({ requestType: 'any', pageSize: 1 }, { signal: controller.signal }).then(response => {
-      const groups = response.groups?.byStudentType;
-      if (!controller.signal.aborted && Array.isArray(groups) && groups.every(group => Number.isSafeInteger(group.pendingRequestCount) && group.pendingRequestCount >= 0)) {
-        setWorkloadCount({ revision: workflowRevision, total: groups.reduce((sum, group) => sum + group.pendingRequestCount, 0) });
-      }
-    }).catch(() => { /* Navigation remains available if its optional count fails. */ });
-    return () => controller.abort();
-  }, [workflowRevision]);
   const legacyReturn = useCoordinatorReturn(params.get('studentId'));
   const criteria = useMemo(() => readDirectoryCriteria(params), [params]);
   const resource = useStudentDirectory({ active: !params.has('studentId'), workflowRevision, criteria });
@@ -62,7 +47,6 @@ export default function CoordinatorStudentDirectoryPage() {
   return (
     <main className="coordinator-group-one coordinator-directory advisor-directory-page guc-redesigned-directory student-management-directory">
       <AdvisorPageHeader eyebrow="STUDENT RECORDS" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
-      <CoordinatorWorkspaceNav current="directory" directoryTo={returnTo} pendingCount={workloadCount?.revision === workflowRevision ? workloadCount.total : undefined} />
       <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
         updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), ...filters, page: 1 }))}
         resetFilters={resetFilters} retryOptions={retryOptions} />

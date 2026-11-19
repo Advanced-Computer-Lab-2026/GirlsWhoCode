@@ -424,42 +424,44 @@ export default function CoordinatorPendingWorkPage() {
     {view === 'advisors' && (
       <div className="space-y-6 pt-1" aria-label="Advisor management">
         {/* TOP SECTION: 2-COLUMN BALANCED WORKSPACE */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           
           {/* LEFT COLUMN: ACTION WORKSPACE CARD (7 cols) */}
-          <section className="lg:col-span-7 bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden advisor-management-v2 home-advisor-management">
-            <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 p-4 border-b border-[#EADACD] bg-slate-50/60">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COMMITTEE ACTION</span>
-                <h2 className="text-base font-bold text-slate-900 m-0">Manage Advisors</h2>
+          <section className="lg:col-span-7 bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden advisor-management-v2 home-advisor-management flex flex-col justify-between">
+            <div>
+              <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 p-4 border-b border-[#EADACD] bg-slate-50/60">
+                <h2 className="text-base font-bold text-slate-900 m-0">Advisor management</h2>
+                <div className="home-advisor-task-switch flex items-center gap-1.5" role="group" aria-label="Advisor management tasks">
+                  {advisorTasks.map(task => (
+                    <button
+                      key={task.id}
+                      type="button"
+                      aria-pressed={advisorTask === task.id}
+                      onClick={() => setAdvisorTask(task.id)}
+                    >
+                      {task.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="home-advisor-task-switch inline-flex p-1 bg-slate-200/70 rounded-xl gap-1 text-xs" role="group" aria-label="Advisor management tasks">
-                {advisorTasks.map(task => (
-                  <button
-                    key={task.id}
-                    type="button"
-                    aria-pressed={advisorTask === task.id}
-                    onClick={() => setAdvisorTask(task.id)}
-                    className={advisorTask === task.id ? "px-3 py-1 font-bold rounded-lg bg-[#364B62] text-white shadow-2xs" : "px-3 py-1 font-medium rounded-lg text-slate-700 hover:text-slate-900"}
-                  >
-                    {task.id === 'add' ? '+ ' : task.id === 'remove' ? '− ' : '⇄ '}
-                    {task.label}
-                  </button>
-                ))}
+
+              <div className="advisor-management-content p-5">
+                <Suspense fallback={<AdvisorManagementFormSkeleton assignment={advisorTask === 'assign'} />}>
+                  {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} />}
+                  {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
+                  {advisorTask === 'assign' && <AdvisorAssignmentForm key={advisorPrefillKey} />}
+                </Suspense>
               </div>
             </div>
 
-            <div className="advisor-management-content p-5">
-              <Suspense fallback={<AdvisorManagementFormSkeleton assignment={advisorTask === 'assign'} />}>
-                {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} />}
-                {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
-                {advisorTask === 'assign' && <AdvisorAssignmentForm key={advisorPrefillKey} />}
-              </Suspense>
+            <div className="p-3.5 border-t border-[#EADACD] bg-slate-50/70 text-xs text-slate-500 flex items-center justify-between">
+              <span>Select any advisor from the roster below to quickly pre-fill actions.</span>
+              <span className="text-[11px] font-semibold text-slate-600">GUC Staff Directory</span>
             </div>
           </section>
 
           {/* RIGHT COLUMN: COMMITTEE SNAPSHOT & GUIDELINES (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
             
             {/* Committee Quick Stats */}
             <div className="bg-white rounded-2xl border border-[#EADACD] p-5 shadow-xs space-y-3">

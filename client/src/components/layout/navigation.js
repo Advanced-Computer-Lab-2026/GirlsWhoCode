@@ -8,6 +8,7 @@ import {
     FileText,
     FileCheck2,
     GraduationCap,
+    House,
     LayoutList,
     UserRoundCog,
     Users,
@@ -111,8 +112,8 @@ export const navigationByRole = {
     ],
 
     COORDINATOR: [
-        { to: '/coordinator/pending-work', label: 'Pending Work', icon: ClipboardList, group: 'Student Affairs' },
-        { to: '/coordinator/students', label: 'Students', icon: Users, group: 'Student Affairs' },
+        { to: '/coordinator/pending-work', label: 'Home', icon: House },
+        { to: '/coordinator/students', label: 'Students', icon: Users },
 
         { to: '/coordinator/slot-change-requests', label: 'Slot Change', icon: ArrowRightLeft, group: 'Requests' },
         { to: '/coordinator/mandatory-course-removals', label: 'Course Removal', icon: BookOpen, group: 'Requests' },

@@ -1,7 +1,12 @@
+
 import {
   getBachelorProjectOptions,
   assignBachelorProject,
 } from "../services/bachelorProjectService.js";
+
+import {
+  priceRequestedCourses,
+} from "../services/extraHoursPolicy.js";
 
 function handleError(error, res, next) {
   if (error.status) {
@@ -13,7 +18,7 @@ function handleError(error, res, next) {
     });
   }
 
-  next(error);
+  return next(error);
 }
 
 export async function getBachelorProjectOptionsController(
@@ -27,9 +32,9 @@ export async function getBachelorProjectOptionsController(
       termId: req.validated.query.termId,
     });
 
-    res.status(200).json({ data });
+    return res.status(200).json({ data });
   } catch (error) {
-    handleError(error, res, next);
+    return handleError(error, res, next);
   }
 }
 
@@ -43,13 +48,30 @@ export async function assignBachelorProjectController(
       requestedByUserId: req.user._id,
       studentId: req.validated.params.studentId,
       ...req.validated.body,
+
+      getCostPerHour: async ({ student, course }) => {
+        const [pricedCourse] = priceRequestedCourses(
+          student,
+          [course],
+          [
+            {
+              courseId: course._id,
+              requestedHours: course.creditHours,
+            },
+          ],
+        );
+
+        return pricedCourse.costPerHour;
+      },
     });
 
-    res.status(200).json({
-      message: "Bachelor project added to the schedule.",
+    return res.status(200).json({
+      message: data.extraHoursRequestId
+        ? "Bachelor Project assigned and Extra Hours Request submitted."
+        : "Bachelor Project added to the schedule.",
       data,
     });
   } catch (error) {
-    handleError(error, res, next);
+    return handleError(error, res, next);
   }
 }

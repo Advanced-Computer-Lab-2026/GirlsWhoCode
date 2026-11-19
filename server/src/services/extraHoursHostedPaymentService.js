@@ -6,7 +6,9 @@ import { ExtraHoursGatewayAttempt } from '../models/ExtraHoursGatewayAttempt.js'
 import { ExtraHoursPaymentEvidence } from '../models/ExtraHoursPaymentEvidence.js';
 import { amountPiasters } from './extraHoursPolicy.js';
 import { walletPaymentIdSchema } from '../validation/extraHoursWalletPaymentSchema.js';
-
+import {
+  activateBachelorProjectAdditionalCourses,
+} from "./bachelorProjectScheduleActivationService.js";
 const fail = (status, code, message) => { throw Object.assign(new Error(message), { status, code }); };
 const same = (a, b) => String(a) === String(b);
 const id = value => walletPaymentIdSchema.safeParse(String(value)).success;
@@ -91,6 +93,10 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
       if (!ledger || conflicts) return review(session, attempt, 'EVIDENCE_MISMATCH', proof.transactionReference);
       const at = now();
       if (proof.status === 'SUCCEEDED') {
+        await activateBachelorProjectAdditionalCourses({
+  request,
+  session,
+});
         const claimed = await ExtraHoursRequest.updateOne({ _id: request._id, updatedAt: request.updatedAt, settlementStatus: 'PAYMENT_PENDING',
           settlementOption: 'PAYMENT_GATEWAY' }, { $set: { settlementStatus: 'PAID' }, $push: { statusHistory: {
           eventType: 'SETTLEMENT_STATUS', value: 'PAID', changedByUserId: attempt.initiatedBy, changedAt: at, note: 'Sandbox provider payment verified by server inquiry.' } } }, { session });

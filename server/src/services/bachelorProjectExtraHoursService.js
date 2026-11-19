@@ -80,7 +80,10 @@ export async function prepareBachelorProjectExtraHours({
     fail(
       400,
       "INVALID_BACHELOR_PROJECT_SELECTION",
-      selection.reason || "Invalid additional-course selection.",
+      
+selection.errors?.join(" ") ||
+  "Invalid additional-course selection."
+
     );
   }
 

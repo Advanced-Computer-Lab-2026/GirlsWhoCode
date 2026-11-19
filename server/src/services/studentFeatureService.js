@@ -502,8 +502,8 @@ export async function createInAppNotification({
 
 export const createStudentInAppNotification = createInAppNotification;
 
-export async function listInAppNotifications({ userId, page, pageSize }) {
-    const filter = { recipientUserId: userId, channel: 'IN_APP' };
+export async function listInAppNotifications({ userId, page, pageSize, isRead }) {
+    const filter = { recipientUserId: userId, channel: 'IN_APP', ...(typeof isRead === 'boolean' && { isRead }) };
     const [notifications, total] = await Promise.all([
         Notification.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
         Notification.countDocuments(filter),

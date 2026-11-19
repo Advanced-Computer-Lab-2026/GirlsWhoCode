@@ -23,6 +23,7 @@ export async function getMyNotifications(req, res, next) {
             userId: String(req.user._id),
             page: req.validated.query.page,
             pageSize: req.validated.query.pageSize,
+            isRead: req.validated.query.isRead,
         });
 
         return res.json(result);

@@ -252,3 +252,23 @@ test('mark-read only updates an unread in-app notification owned by that user', 
         readAt,
     });
 });
+
+test('notification filtering uses the same account-scoped query for pagination and totals', async t => {
+    let expected;
+    t.mock.method(Notification, 'find', filter => {
+        assert.deepEqual(filter, expected);
+        return { sort() { return this; }, skip(count) { assert.equal(count, 20); return this; },
+            limit(count) { assert.equal(count, 20); return this; }, async lean() { return []; } };
+    });
+    t.mock.method(Notification, 'countDocuments', async filter => {
+        assert.deepEqual(filter, expected);
+        return 23;
+    });
+    for (const value of ['true', 'false']) {
+        const { query } = notificationListSchema.parse({ params: {}, body: {}, query: { page: '2', isRead: value } });
+        expected = { recipientUserId: 'owner', channel: 'IN_APP', isRead: value === 'true' };
+        assert.deepEqual((await listInAppNotifications({ userId: 'owner', ...query })).meta,
+            { page: 2, pageSize: 20, total: 23, totalPages: 2 });
+    }
+    assert.equal(notificationListSchema.safeParse({ params: {}, body: {}, query: { isRead: 'yes' } }).success, false);
+});

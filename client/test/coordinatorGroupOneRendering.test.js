@@ -7,12 +7,12 @@ import { MemoryRouter } from 'react-router-dom';
 import { createServer } from 'vite';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-let vite, StudentDetails, StudentDetailsSkeleton, WorkspaceNav, PendingBackLink;
+let vite, StudentDetails, StudentDetailsSkeleton, Sidebar, PendingBackLink;
 test.before(async () => {
   vite = await createServer({ root, configFile: `${root}vite.config.js`, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
   ({ StudentDetails, StudentDetailsSkeleton } = await vite.ssrLoadModule('/src/features/student-management/StudentDetails.jsx'));
   ({ default: PendingBackLink } = await vite.ssrLoadModule('/src/features/student-management/PendingWorkBackLink.jsx'));
-  ({ default: WorkspaceNav } = await vite.ssrLoadModule('/src/features/student-management/CoordinatorWorkspaceNav.jsx'));
+  ({ default: Sidebar } = await vite.ssrLoadModule('/src/components/layout/Sidebar.jsx'));
 });
 test.after(async () => { await vite?.close(); });
 const markup = element => renderToStaticMarkup(h(MemoryRouter, null, element));
@@ -44,22 +44,28 @@ test('Coordinator loading state is an accessible compact academic document', () 
   assert.doesNotMatch(html, /student-details-layout|data-slot="card"/);
 });
 
-test('workspace entry exposes request counts with the correct accessible meaning, including zero', () => {
-  for (const count of [0, 35]) {
-    const html = markup(h(WorkspaceNav, { current: 'directory', pendingCount: count, directoryTo: '/coordinator/students?major=CS&page=2' }));
-    assert.match(html, new RegExp(`${count} outstanding requests across all students`));
-    assert.match(html, /Monitor requests, blockers &amp; next steps/);
-    assert.match(html, /directoryReturnTo=/);
-    assert.equal((html.match(/aria-current="page"/g) || []).length, 1);
+test('Coordinator Home and Students are standalone links with route-aware active states', () => {
+  for (const [path, active] of [
+    ['/coordinator/pending-work?view=summary', 'Home'],
+    ['/coordinator/students?major=CS', 'Students'],
+    ['/coordinator/students/student-id', 'Students'],
+    ['/coordinator/students/student-id/schedule', 'Students'],
+  ]) {
+    const html = renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] }, h(Sidebar, { role: 'COORDINATOR' })));
+    assert.match(html, /title="Home"[^>]*href="\/coordinator\/pending-work"[^>]*>.*?lucide-house/);
+    assert.match(html, /title="Students"[^>]*href="\/coordinator\/students"/);
+    assert.match(html, new RegExp(`title="${active}" aria-current="page"`));
+    assert.doesNotMatch(html, /Student Affairs|nav-group-student-affairs/);
+    for (const group of ['Requests', 'Scheduling', 'Graduation', 'Other']) {
+      assert.ok(html.includes(`title="${group}"`));
+    }
   }
-  assert.doesNotMatch(markup(h(WorkspaceNav, { current: 'directory' })), /coordinator-workspace-count/);
 });
 
-test('workspace return links reject external and mismatched destinations', () => {
-  for (const directoryTo of ['https://evil.example', '/coordinator/pending-work']) {
-    const html = markup(h(WorkspaceNav, { current: 'pending', directoryTo }));
-    assert.match(html, /href="\/coordinator\/students"/);
-    assert.doesNotMatch(html, /evil\.example|directoryReturnTo=/);
+test('non-Coordinator sidebars do not expose the new Coordinator links', () => {
+  for (const role of ['NORMAL_STUDENT', 'ADVISING_STUDENT', 'ADVISOR', 'ADMINISTRATOR']) {
+    const html = markup(h(Sidebar, { role }));
+    assert.doesNotMatch(html, /href="\/coordinator\/(pending-work|students)"|title="Home"/);
   }
 });
 

@@ -16,11 +16,15 @@ async function fixture(t, { role = 'STUDENT', active = true, anonymous = false, 
     } }));
     const query = value => ({ sort() { return this; }, skip() { return this; }, limit() { return this; }, lean: async () => value });
     t.mock.method(Notification, 'find', filter => {
-        assert.deepEqual(filter, { recipientUserId: userId, channel: 'IN_APP' });
-        calls.push('list'); return query(owned ? [notice()] : []);
+        const expected = { recipientUserId: userId, channel: 'IN_APP' };
+        if (typeof filter.isRead === 'boolean') expected.isRead = filter.isRead;
+        assert.deepEqual(filter, expected);
+        calls.push('list');
+        return query(owned && (filter.isRead === undefined || filter.isRead === isRead) ? [notice()] : []);
     });
     t.mock.method(Notification, 'countDocuments', async filter => {
-        assert.equal(filter.recipientUserId, userId); return owned ? 1 : 0;
+        assert.equal(filter.recipientUserId, userId);
+        return owned && (filter.isRead === undefined || filter.isRead === isRead) ? 1 : 0;
     });
     t.mock.method(Notification, 'findOneAndUpdate', (filter, update) => {
         assert.deepEqual(filter, { _id: notificationId, recipientUserId: userId, channel: 'IN_APP', isRead: false });
@@ -64,4 +68,22 @@ test('notification HTTP does not expose another recipient or allow recipient inj
     for (const query of [`?recipientUserId=${otherId}`, '?page=0', '?pageSize=101']) assert.equal((await f.request(query)).status, 400);
     assert.equal((await f.request('/invalid/read', { method: 'PATCH' })).status, 400);
     assert.equal((await f.request(`/${notificationId}/read`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recipientUserId: otherId }) })).status, 400);
+});
+
+test('notification HTTP filters records and totals by the requested read state', async t => {
+    const f = await fixture(t, { role: 'COORDINATOR' });
+    const state = async value => {
+        const result = await f.request(`?isRead=${value}&page=1&pageSize=1`);
+        assert.equal(result.status, 200);
+        const { data, meta } = await result.json();
+        assert.equal(meta.total, data.length);
+        assert.equal(meta.totalPages, data.length);
+        return data.map(item => item.id);
+    };
+    assert.deepEqual(await state(false), [notificationId]);
+    assert.deepEqual(await state(true), []);
+    assert.equal((await f.request(`/${notificationId}/read`, { method: 'PATCH' })).status, 200);
+    assert.deepEqual(await state(false), []);
+    assert.deepEqual(await state(true), [notificationId]);
+    assert.equal((await f.request('?isRead=invalid')).status, 400);
 });

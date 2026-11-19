@@ -10,6 +10,7 @@ import {
   submitMandatoryRemovalRequest,
 } from '../api/studentFeatures.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
+import { SkeletonLine, SkeletonRows } from '../features/student-scheduling/SchedulingContentSkeleton.jsx';
 
 function getErrorMessage(error) {
   return (
@@ -397,12 +398,13 @@ setRemovalExplanation('');
       {/* LOADING */}
 
       {visibleResult.status === 'loading' && (
-        <div
-          role="status"
-          className="rounded-lg border border-border p-5 text-sm text-muted-foreground"
-        >
-          Loading mandatory-course candidates…
-        </div>
+        <section className="space-y-4" aria-busy="true">
+          <div className="space-y-2">
+            <SkeletonLine width={210} height={24} />
+            <SkeletonLine width={110} height={14} />
+          </div>
+          <SkeletonRows count={4} variant="card" />
+        </section>
       )}
 
       {/* ERROR */}
@@ -498,33 +500,6 @@ setRemovalExplanation('');
                       </span>
                     </div>
 
-                    {/* PREVIOUS ATTEMPTS */}
-
-                    <div className="mt-4 border-t border-border pt-4">
-                      <p className="text-sm font-medium">
-                        Previous Attempts
-                      </p>
-
-                      <ul className="mt-2 space-y-2">
-                        {course.attempts.map((attempt, index) => (
-                          <li
-                            key={`${attempt.academicTermId}-${attempt.attemptType}-${index}`}
-                            className="rounded-md bg-muted/40 px-3 py-2 text-sm"
-                          >
-                            <span className="font-medium">
-                              {attempt.status}
-                            </span>
-
-                            {' · '}
-                            {attempt.attemptType.replaceAll('_', ' ')}
-
-                            {' · '}
-                            Term {attempt.academicTermId}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
                     {/* REQUIREMENT 63: OFFERING SELECTION */}
 
                     {!course.selected &&
@@ -571,6 +546,7 @@ setRemovalExplanation('');
 
                     {/* REQUIREMENTS 63 AND 64: ACTION BUTTONS */}
 
+                    {offerings.length > 0 && (
                     <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
                       {course.selected ? (
                         <span className="rounded-md bg-green-100 px-3 py-2 text-sm font-medium text-green-800">
@@ -615,14 +591,13 @@ setRemovalExplanation('');
   </p>
 )}
                     </div>
+                    )}
 
-                    {!course.selected &&
-                      offerings.length === 0 && (
-                        <p className="mt-3 text-sm text-muted-foreground">
-                          No published course offering is
-                          available for this term.
-                        </p>
-                      )}
+                    {offerings.length === 0 && (
+                      <span className="mt-3 inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                        No published course offering
+                      </span>
+                    )}
                   </article>
                 );
               })}

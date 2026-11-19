@@ -1,3 +1,4 @@
+import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { DAY_NAMES as dayNames } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
 import { CalendarClock, RefreshCw } from 'lucide-react';
@@ -58,7 +59,7 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">Select a course eligible for this student and term. Viewing slots does not reserve a seat.</p>
-      {list.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading eligible courses…</p>}
+      {list.status === 'loading' && <SchedulingInlineSkeleton count={3} />}
       {list.status === 'error' && <p role="alert" className="text-sm text-destructive">{list.error}</p>}
       {list.status === 'success' && list.courses.length === 0 && <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No other eligible courses are available for this student and term.</p>}
       {list.status === 'success' && list.courses.length > 0 && (
@@ -71,7 +72,7 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
         </div>
       )}
       {!chosen && list.status === 'success' && list.courses.length > 0 && <p className="text-sm text-muted-foreground">Choose a course to view its available lecture, tutorial and lab groups.</p>}
-      {chosen && result.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading slots…</p>}
+      {chosen && result.status === 'loading' && <SchedulingInlineSkeleton count={3} />}
       {chosen && result.status === 'error' && <p role="alert" className="text-sm text-destructive">{result.error}</p>}
       {chosen && result.status === 'success' && result.slots.length === 0 && <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No slots have been configured for this offering.</p>}
       {chosen && result.status === 'success' && result.slots.length > 0 && (

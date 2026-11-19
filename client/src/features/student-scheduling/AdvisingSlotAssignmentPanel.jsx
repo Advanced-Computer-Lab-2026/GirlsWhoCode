@@ -1,3 +1,4 @@
+import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, LoaderCircle, LockKeyhole, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -47,7 +48,7 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
   return <><Card className="space-y-4 p-4 sm:p-5">
     <header className="space-y-1"><h2 className="text-lg font-semibold">Assign draft course slots</h2>
       <p className="text-sm text-muted-foreground">Choose groups only for missing components in a saved draft course. Existing assignments stay unchanged.</p></header>
-    {visible.status === 'loading' && <p role="status" className="flex items-center gap-2 text-sm"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Loading draft courses and available slots…</p>}
+    {visible.status === 'loading' && <SchedulingInlineSkeleton count={3} />}
     <OfferingError error={visible.error} />
     {visible.status === 'error' && <Button type="button" variant="outline" onClick={() => { setOptions({ status: 'loading', data: null, error: null }); setSelected([]); setRevision(value => value + 1); }}>Reload draft options</Button>}
     {visible.data && <p className="rounded-lg bg-muted p-3 text-sm"><strong>Student:</strong> {visible.data.student.fullName ?? visible.data.student.studentNumber} · {visible.data.student.studentNumber}{visible.data.academicTerm && <> · {visible.data.academicTerm.academicYear} {visible.data.academicTerm.season}</>}</p>}

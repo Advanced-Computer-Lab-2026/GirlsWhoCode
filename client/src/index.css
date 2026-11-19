@@ -11276,6 +11276,195 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .ga-review .ga-table-help, .ga-results .ga-table-help { padding-top: 14px; }
 .ga-review .ga-table-help + .ga-review-list, .ga-results .ga-table-help + .ga-review-list { margin-top: 4px; }
 
+
+.acl-skeleton-workflow-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  width: 100px;
+  min-height: 20px;
+  padding: 9px 12px;
+
+  border-radius: 14px;
+  background: #e8eef9;
+}
+
+.acl-skeleton-workflow-badge .acl-skeleton-line {
+  max-width: 100%;
+}
+
+/* Advising Directory — seamless empty results */
+
+.guc-app-layout
+.guc-redesigned-directory
+.guc-directory-results.acl-directory-sheet:has(.table-empty-state) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.guc-app-layout
+.guc-redesigned-directory
+.acl-directory-table-scroll:has(.table-empty-state),
+.guc-app-layout
+.guc-redesigned-directory
+.guc-student-table-wrapper:has(.table-empty-state) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.guc-app-layout
+.guc-redesigned-directory
+.guc-student-table:has(.table-empty-state) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.guc-app-layout
+.guc-redesigned-directory
+.table-empty-state {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Match empty directory results to the page background */
+
+.guc-app-layout
+.guc-redesigned-directory
+.guc-directory-results.acl-directory-sheet:has(.table-empty-state),
+
+.guc-app-layout
+.guc-redesigned-directory
+.acl-directory-table-scroll:has(.table-empty-state),
+
+.guc-app-layout
+.guc-redesigned-directory
+.guc-student-table-wrapper:has(.table-empty-state),
+
+.guc-app-layout
+.guc-redesigned-directory
+.table-empty-state {
+  background: var(--color-page) !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Advising Directory — remove empty-state background */
+
+.guc-app-layout .guc-redesigned-directory .table-empty-state {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Remove the results container's background only when empty */
+
+.guc-app-layout
+.guc-redesigned-directory
+.guc-directory-results:has(.table-empty-state) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.guc-app-layout
+.guc-redesigned-directory
+.acl-directory-table-scroll:has(.table-empty-state) {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Directory page fills the available viewport */
+
+.guc-app-layout .guc-redesigned-directory {
+  min-height: calc(100vh - 96px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Empty results expand instead of looking like a short box */
+
+.guc-app-layout
+.guc-redesigned-directory
+.guc-directory-results:has(.table-empty-state) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Center the empty state in the available space */
+
+.guc-app-layout
+.guc-redesigned-directory
+.acl-directory-table-scroll:has(.table-empty-state) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: transparent !important;
+}
+
+.guc-app-layout
+.guc-redesigned-directory
+.table-empty-state {
+  flex: 1;
+  width: 100%;
+  min-height: 350px;
+  background: transparent !important;
+}
+/* Remove the card behind empty directory results */
+
+.guc-app-layout
+.guc-redesigned-directory
+.guc-directory-results:has(.table-empty-state),
+.guc-app-layout
+.guc-redesigned-directory
+.acl-directory-table-scroll:has(.table-empty-state),
+.guc-app-layout
+.guc-redesigned-directory
+.guc-student-table-wrapper:has(.table-empty-state),
+.guc-app-layout
+.guc-redesigned-directory
+.table-empty-state {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* Keep the empty-state content centered */
+.guc-app-layout
+.guc-redesigned-directory
+.table-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 320px;
+  padding: 32px 16px;
+}
 /* ==========================================================================
    COORDINATOR GROUP ASSIGNMENT STEPPER
    ========================================================================== */

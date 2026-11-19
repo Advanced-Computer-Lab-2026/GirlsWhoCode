@@ -24,6 +24,12 @@ export const WORKSPACE_STEPS = [
         tab: 'mandatory',
     },
     {
+        id: 'bachelor',
+        label: 'Bachelor Project',
+        description: 'Eligibility and extra hours',
+        tab: 'bachelor',
+    },
+    {
         id: 'courses',
         label: 'Courses',
         description: 'Build the draft',
@@ -46,11 +52,12 @@ export const WORKSPACE_STEPS = [
 const TAB_TO_STEP = {
     preferences: 0,
     mandatory: 1,
-    eligible: 2,
-    'credit-hours': 2,
-    slots: 3,
-    'assign-slots': 3,
-    schedule: 4,
+    bachelor: 2,
+    eligible: 3,
+    'credit-hours': 3,
+    slots: 4,
+    'assign-slots': 4,
+    schedule: 5,
 };
 
 // Slot-specific validation issues.
@@ -76,7 +83,7 @@ function getIssues(result) {
         : [];
 }
 
-function getStepError(index, result, schedule) {
+function getStepError(index, result, schedule, unavailableMandatoryCourseCodes = []) {
     if (index === 0) {
         return schedule?.state
             ? ''
@@ -86,7 +93,8 @@ function getStepError(index, result, schedule) {
     if (index === 1) {
         const missing = getIssues(result).filter(
             (item) =>
-                item.code === 'MISSING_MANDATORY_COURSE'
+                item.code === 'MISSING_MANDATORY_COURSE' &&
+                !unavailableMandatoryCourseCodes.includes(item.courseCode ?? item.course ?? item.codeValue)
         );
 
         return missing.length
@@ -95,6 +103,11 @@ function getStepError(index, result, schedule) {
     }
 
     if (index === 2) {
+        // Eligibility is informational; ineligible students can continue.
+        return '';
+    }
+
+    if (index === 3) {
         const issues = getIssues(result).filter(
             (item) => !SLOT_ISSUES.has(item.code)
         );
@@ -104,7 +117,7 @@ function getStepError(index, result, schedule) {
             : '';
     }
 
-    if (index === 3) {
+    if (index === 4) {
         return result?.valid === true
             ? ''
             : 'The schedule still has validation issues. Resolve them before continuing to Review.';
@@ -121,6 +134,7 @@ export function useSchedulingStepNavigation({
     schedule,
     scheduleStatus,
     refreshKey,
+    unavailableMandatoryCourseCodes = [],
 }) {
     const currentIndex = getStepIndex(activeTab);
 
@@ -230,7 +244,8 @@ export function useSchedulingStepNavigation({
             const error = getStepError(
                 currentIndex,
                 result,
-                schedule
+                schedule,
+                unavailableMandatoryCourseCodes
             );
 
             if (error) {

@@ -9,21 +9,24 @@ import {
 
 import { BachelorProjectTermSelector } from
   "./BachelorProjectTermSelector.jsx";
+import { SkeletonEligibility, SkeletonCourseCounters, SkeletonLine, SkeletonRows } from "../student-scheduling/SchedulingContentSkeleton.jsx";
 
 const offeringId = (offering) =>
   String(offering._id ?? offering.id ?? "");
 
-export function BachelorProjectAssignmentForm({ studentId }) {
+export function BachelorProjectAssignmentForm({ studentId, embedded = false, initialTermId = "", onChanged }) {
   const navigate = useNavigate();
 
   const [data, setData] = useState(null);
-  const [termId, setTermId] = useState("");
+  const [termId, setTermId] = useState(initialTermId);
   const [selectedCourses, setSelectedCourses] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const selectedTermId = embedded ? initialTermId : termId;
 
   useEffect(() => {
     if (!studentId) {
@@ -40,7 +43,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
 
     getBachelorProjectOptions(
       studentId,
-      termId || undefined,
+      selectedTermId || undefined,
       { signal: controller.signal },
     )
       .then((result) => {
@@ -59,7 +62,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
       });
 
     return () => controller.abort();
-  }, [studentId, termId]);
+  }, [studentId, selectedTermId]);
 
   const additionalOfferings = data?.additionalOfferings ?? [];
 
@@ -139,7 +142,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
   function openExtraHoursRequest() {
     setError("");
 
-    if (!studentId || !termId || !data?.eligible) {
+    if (!studentId || !selectedTermId || !data?.eligible) {
       setError("Select an eligible student and term.");
       return;
     }
@@ -160,16 +163,15 @@ export function BachelorProjectAssignmentForm({ studentId }) {
       return;
     }
 
-    const params = new URLSearchParams({
-      termId,
-      bachelorProject: "true",
-      courseIds: courseIds.map(String).join(","),
+    navigate("/advisor/extra-hours", {
+      state: {
+        extraHoursPrefill: {
+          studentId: String(studentId),
+          termId: String(selectedTermId),
+          courseIds: courseIds.map(String),
+        },
+      },
     });
-
-    navigate(
-      `/advisor/students/${encodeURIComponent(studentId)}` +
-        `/extra-hours/new?${params.toString()}`,
-    );
   }
 
   async function handleSubmit(event) {
@@ -183,7 +185,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
       return;
     }
 
-    if (!termId) {
+    if (!selectedTermId) {
       setError("Please select Winter or Spring.");
       return;
     }
@@ -201,7 +203,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
       // Additional courses are NOT submitted here.
       // They are requested through the separate Extra Hours page.
       const payload = {
-        termId,
+        termId: selectedTermId,
         assignedSlotIds: [],
         additionalCourseOfferingIds: [],
       };
@@ -215,6 +217,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
         payload,
       );
 
+      onChanged?.();
       setSuccess(
         result.message ??
           "Bachelor Project assigned successfully.",
@@ -234,7 +237,18 @@ export function BachelorProjectAssignmentForm({ studentId }) {
   }
 
   if (loading && !data) {
-    return <p>Loading Bachelor Project information...</p>;
+    return (
+      <div className="space-y-6" aria-busy="true">
+        <SkeletonEligibility />
+        <section className="space-y-4">
+          <SkeletonLine width={195} height={22} />
+          <SkeletonCourseCounters />
+          <SkeletonLine width="min(460px, 90%)" height={14} />
+          <SkeletonRows count={3} />
+          <SkeletonLine width={195} height={42} />
+        </section>
+      </div>
+    );
   }
 
   if (!data) {
@@ -278,7 +292,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
         )}
       </section>
 
-      <BachelorProjectTermSelector
+      {!embedded && (<BachelorProjectTermSelector
         terms={data.terms ?? []}
         termId={termId}
         onChange={(value) => {
@@ -287,9 +301,9 @@ export function BachelorProjectAssignmentForm({ studentId }) {
           setSuccess("");
           setError("");
         }}
-      />
+      />)}
 
-      {data.eligible && termId && (
+      {data.eligible && selectedTermId && (
         <section className="space-y-4">
           <h3 className="text-lg font-semibold">
             Additional Courses
@@ -434,7 +448,7 @@ export function BachelorProjectAssignmentForm({ studentId }) {
           saving ||
           loading ||
           !data.eligible ||
-          !termId ||
+          !selectedTermId ||
           !validCounts ||
           Boolean(success)
         }

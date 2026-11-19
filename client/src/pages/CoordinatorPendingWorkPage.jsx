@@ -427,8 +427,8 @@ export default function CoordinatorPendingWorkPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           
           {/* LEFT COLUMN: ACTION WORKSPACE CARD (7 cols) */}
-          <section className="lg:col-span-7 bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden advisor-management-v2 home-advisor-management flex flex-col justify-between">
-            <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 p-4 border-b border-[#EADACD] bg-slate-50/60">
+          <section className="lg:col-span-7 bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden home-advisor-management flex flex-col justify-between w-full">
+            <div className="home-advisor-toolbar w-full flex flex-wrap items-center justify-between gap-3 p-4 border-b border-[#EADACD] bg-slate-50/60">
               <h2 className="text-base font-bold text-slate-900 m-0">Advisor management</h2>
               <div className="home-advisor-task-switch flex items-center gap-1.5" role="group" aria-label="Advisor management tasks">
                 {advisorTasks.map(task => (
@@ -444,7 +444,7 @@ export default function CoordinatorPendingWorkPage() {
               </div>
             </div>
 
-            <div className="advisor-management-content p-6 flex-1 flex flex-col justify-center">
+            <div className="advisor-management-content w-full p-6 flex-1 flex flex-col justify-center">
               <Suspense fallback={<AdvisorManagementFormSkeleton assignment={advisorTask === 'assign'} />}>
                 {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} />}
                 {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}

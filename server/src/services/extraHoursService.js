@@ -9,6 +9,9 @@ import { Schedule } from '../models/Schedule.js';
 import { GraduationPlan } from '../models/graduationPlan.js';
 import { eligibleOtherCourses } from './advisingEligibilityPolicy.js';
 import { evaluateExtraHours, priceRequestedCourses, presentExtraHours, presentExtraHoursHistory, fail } from './extraHoursPolicy.js';
+import {
+  validateBachelorProjectSelection,
+} from "./bachelorProjectPolicy.js";
 
 const sid = value => String(value?._id ?? value);
 const populated = query => query
@@ -94,6 +97,170 @@ export function createExtraHoursService({ models = { ExtraHoursRequest, Student,
     return { requestedCourses: priced, requestedHours: priced.reduce((sum, item) => sum + item.requestedHours, 0),
       eligibilitySnapshot: { eligible: true, checks: eligibility.checks } };
   }
+
+
+async function prepareBachelorProjectApproval(
+  context,
+  request,
+  session,
+) {
+  const checks = request.eligibilitySnapshot?.checks;
+
+  if (checks?.source !== "BACHELOR_PROJECT") {
+    fail(
+      409,
+      "INVALID_REQUEST_SOURCE",
+      "This is not a Bachelor Project request.",
+    );
+  }
+
+  const offeringIds = checks.selectedOfferingIds ?? [];
+
+  if (
+    !Array.isArray(offeringIds) ||
+    offeringIds.length === 0 ||
+    offeringIds.length > 4 ||
+    new Set(offeringIds.map(String)).size !== offeringIds.length
+  ) {
+    fail(
+      409,
+      "INVALID_PROJECT_COURSES",
+      "Invalid Bachelor Project course selection.",
+    );
+  }
+
+  const offerings = await Offerings.find({
+  _id: { $in: offeringIds },
+  academicTermId: context.term._id,
+  isPublished: true,
+})
+  .populate("courseId")
+  .session(session)
+  .lean();
+
+  if (offerings.length !== offeringIds.length) {
+    fail(
+      409,
+      "PROJECT_OFFERINGS_CHANGED",
+      "One or more project course offerings are unavailable.",
+    );
+  }
+
+  const courses = offerings.map(
+    (offering) => offering.courseId
+  );
+
+  if (courses.some((course) => !course)) {
+    fail(
+      409,
+      "PROJECT_COURSE_MISSING",
+      "An additional course no longer exists.",
+    );
+  }
+
+  const validation = validateBachelorProjectSelection({
+    eligible: true,
+    season: context.term.season,
+    additionalCourses: courses,
+  });
+
+  if (!validation.valid) {
+    fail(
+      409,
+      "INVALID_PROJECT_SELECTION",
+      validation.errors.join(" "),
+    );
+  }
+
+  const requestedIds = new Set(
+    request.requestedCourses.map(
+      (item) => sid(item.courseId)
+    )
+  );
+
+  if (
+    requestedIds.size !== courses.length ||
+    courses.some(
+      (course) => !requestedIds.has(sid(course))
+    )
+  ) {
+    fail(
+      409,
+      "PROJECT_REQUEST_MISMATCH",
+      "Requested courses do not match the selected offerings.",
+    );
+  }
+
+  const otherRequests = context.activeRequests.filter(
+    (item) => sid(item) !== sid(request)
+  );
+
+  const reservedCourseIds = new Set(
+    otherRequests.flatMap((item) =>
+      item.requestedCourses.map(
+        (course) => sid(course.courseId)
+      )
+    )
+  );
+
+  if (
+    courses.some(
+      (course) => reservedCourseIds.has(sid(course))
+    )
+  ) {
+    fail(
+      409,
+      "COURSE_ALREADY_REQUESTED",
+      "An additional course belongs to another active request.",
+    );
+  }
+
+  const priced = priceRequestedCourses(
+    context.student,
+    courses,
+    request.requestedCourses.map((item) => ({
+      courseId: sid(item.courseId),
+      requestedHours: item.requestedHours,
+    })),
+  );
+
+  const requestedHours = priced.reduce(
+    (sum, item) => sum + item.requestedHours,
+    0
+  );
+
+  if (
+    priced.some((item, index) => {
+      const original = request.requestedCourses[index];
+
+      return (
+        sid(item.courseId) !== sid(original.courseId) ||
+        item.courseCategory !== original.courseCategory ||
+        item.costPerHour !== original.costPerHour ||
+        item.calculatedCost !== original.calculatedCost
+      );
+    }) ||
+    requestedHours !== request.requestedHours
+  ) {
+    fail(
+      409,
+      "REQUEST_PRICE_CHANGED",
+      "Course prices or categories changed. Submit a new request.",
+    );
+  }
+
+  return {
+    requestedCourses: priced,
+    requestedHours,
+    eligibilitySnapshot: {
+      eligible: true,
+      checks: {
+        ...checks,
+        additionalCourseCount: courses.length,
+      },
+    },
+  };
+}
 
   // All feature mutations acquire the same per-student write lock. This prevents
   // concurrent inserts from independently consuming the three-hour allowance.
@@ -247,7 +414,26 @@ export function createExtraHoursService({ models = { ExtraHoursRequest, Student,
         if (!student) fail(404, 'STUDENT_NOT_FOUND', 'Student not found.');
         if (input.decision === 'approved') {
           const context = await loadContext(sid(request.studentId), sid(request.academicTermId), session);
-          const prepared = prepare(context, request.requestedCourses.map(item => ({ courseId: sid(item.courseId), requestedHours: item.requestedHours })), sid(request));
+        
+const isBachelorProjectRequest =
+  request.eligibilitySnapshot?.checks?.source ===
+  "BACHELOR_PROJECT";
+
+const prepared = isBachelorProjectRequest
+  ? await prepareBachelorProjectApproval(
+      context,
+      request,
+      session,
+    )
+  : prepare(
+      context,
+      request.requestedCourses.map((item) => ({
+        courseId: sid(item.courseId),
+        requestedHours: item.requestedHours,
+      })),
+      sid(request),
+    );
+
           // Never silently approve a price different from the reviewed itemization.
           if (prepared.requestedCourses.some((item, index) => {
             const previous = request.requestedCourses[index];

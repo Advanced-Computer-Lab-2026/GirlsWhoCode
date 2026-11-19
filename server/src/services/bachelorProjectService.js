@@ -30,6 +30,42 @@ function isProjectCourse(course) {
   return /bachelor[\s-]*project/i.test(course.name ?? "");
 }
 
+
+async function findBachelorProjectCourse() {
+  const courses = await Course.find().lean();
+
+  const projectCourses = courses.filter(isProjectCourse);
+
+  if (projectCourses.length === 0) {
+    fail(
+      409,
+      "BACHELOR_PROJECT_COURSE_MISSING",
+      "Bachelor Project course is not configured in the course catalogue.",
+    );
+  }
+
+  if (projectCourses.length > 1) {
+    fail(
+      409,
+      "MULTIPLE_BACHELOR_PROJECT_COURSES",
+      "Multiple Bachelor Project courses were found. The catalogue must identify one project course.",
+    );
+  }
+
+  const course = projectCourses[0];
+
+  if (Number(course.creditHours) !== 2) {
+    fail(
+      409,
+      "INVALID_PROJECT_CREDIT_HOURS",
+      "Bachelor Project must have exactly 2 credit hours.",
+    );
+  }
+
+  return course;
+}
+
+
 async function loadStudentEligibility(studentId) {
   const student = await Student.findById(studentId).lean();
 
@@ -94,12 +130,13 @@ export async function getBachelorProjectOptions({
         return result.valid && !isProjectCourse(offering.courseId);
       })
       .map((offering) => ({
-        _id: offering._id,
-        courseCode: offering.courseId.courseCode,
-        name: offering.courseId.name,
-        courseType: offering.courseId.courseType,
-        creditHours: offering.courseId.creditHours,
-      }));
+  _id: offering._id,
+  courseId: offering.courseId._id,
+  courseCode: offering.courseId.courseCode,
+  name: offering.courseId.name,
+  courseType: offering.courseId.courseType,
+  creditHours: offering.courseId.creditHours,
+}));
   }
 
   return {
@@ -146,40 +183,24 @@ export async function assignBachelorProject({
     fail(400, "INVALID_TERM", "Choose a Winter or Spring term.");
   }
 
-  const offering = await CourseOffering.findOne({
-    _id: projectOfferingId,
-    academicTermId: termId,
-    isPublished: true,
-  }).populate("courseId").lean();
+  
+// The Advisor selects only the Bachelor Project term.
+// The backend resolves the course and its offering.
 
-  if (!offering || !offering.courseId || !isProjectCourse(offering.courseId)) {
-    fail(
-      400,
-      "INVALID_PROJECT_OFFERING",
-      "Choose a published bachelor-project offering for this term.",
-    );
-  }
+const projectCourse = await findBachelorProjectCourse();
 
-  await assertSchedulableOffering(offering);
-  const validSlotIds = new Set(
-    offering.slots.map((slot) => String(slot._id)),
+// Bachelor Project is assigned without choosing slots
+// in this requirement.
+if (assignedSlotIds.length > 0) {
+  fail(
+    409,
+    "SLOT_ASSIGNMENT_NOT_CONFIGURED",
+    "Bachelor Project slot assignment is not configured.",
   );
+}
 
-  if (
-    new Set(assignedSlotIds).size !== assignedSlotIds.length ||
-    assignedSlotIds.some((id) => !validSlotIds.has(id))
-  ) {
-    fail(400, "INVALID_SLOTS", "Invalid or duplicate project slots.");
-  }
 
-  // Do not assign slots without validating their capacity and timetable.
-  if (assignedSlotIds.length > 0) {
-    fail(
-      409,
-      "SLOT_ASSIGNMENT_NOT_CONFIGURED",
-      "Project slot assignment needs the existing capacity and conflict service.",
-    );
-  }
+  
 
   const schedule = await Schedule.findOne({
     studentId,
@@ -236,8 +257,41 @@ if (preparedExtraHours && !requestedByUserId) {
   try {
     let result;
 
-    await session.withTransaction(async () => {
-      const updated = await Schedule.findOneAndUpdate(
+    
+await session.withTransaction(async () => {
+  // Find or create the Bachelor Project offering
+  // for the selected Winter/Spring term.
+  const offering = await CourseOffering.findOneAndUpdate(
+    {
+      courseId: projectCourse._id,
+      academicTermId: term._id,
+    },
+    {
+      $setOnInsert: {
+        courseId: projectCourse._id,
+        academicTermId: term._id,
+        eligibleGroups: [],
+        slots: [],
+      },
+      $set: {
+        isPublished: true,
+      },
+    },
+    {
+      upsert: true,
+      new: true,
+      runValidators: true,
+      session,
+    },
+  );
+
+  await assertSchedulableOffering(offering, session);
+
+  const resolvedProjectOfferingId = offering._id;
+
+  const updated = await Schedule.findOneAndUpdate(
+    // Keep the rest of your existing query unchanged.
+
         {
           _id: schedule._id,
           version: schedule.version,
@@ -253,9 +307,7 @@ if (preparedExtraHours && !requestedByUserId) {
         {
           $push: {
             courseAssignments: {
-              courseOfferingId: new mongoose.Types.ObjectId(
-                projectOfferingId,
-              ),
+              courseOfferingId: resolvedProjectOfferingId,
               assignedSlotIds: [],
               selectionType: "BACHELOR_PROJECT",
               addedByExtraHoursRequestId: null,
@@ -292,7 +344,7 @@ if (preparedExtraHours && !requestedByUserId) {
       result = {
         scheduleId: updated._id,
         termId,
-        projectOfferingId,
+        projectOfferingId: resolvedProjectOfferingId,
         selectionType: "BACHELOR_PROJECT",
         extraHoursRequestId: extraHoursRequest?._id ?? null,
         additionalCoursesStatus: extraHoursRequest

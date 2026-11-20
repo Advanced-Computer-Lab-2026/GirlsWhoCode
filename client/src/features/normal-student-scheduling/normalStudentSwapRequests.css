@@ -1,0 +1,17 @@
+@media screen {
+  .normal-student-swap-requests {
+    isolation: isolate;
+  }
+
+  .normal-student-swap-requests::before {
+    /* This standalone route has no GUC shell to paint the workspace. */
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 640px 320px at 90% 5%, rgba(176, 204, 230, .18), transparent 72%),
+      linear-gradient(153deg, #F9FBFD 0%, #F2F5F9 56%, #EDF3F8 100%);
+  }
+}

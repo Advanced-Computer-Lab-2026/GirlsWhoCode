@@ -60,7 +60,7 @@ async function setup(t, role, studentType) {
     });
     t.after(async () => { slots.forEach(slot => slot?.cleanup?.()); await vite.close(); delete globalThis.__scheduleLoadingTest; });
     const { default: Page } = await vite.ssrLoadModule('/src/pages/StudentSchedulePage.jsx');
-    function tree() { cursor = 0; return Page(); }
+    function tree() { cursor = 0; return Page({}); }
     async function flush() { effects.splice(0).forEach(fn => fn()); await Promise.resolve(); await Promise.resolve(); }
     const markup = () => renderToStaticMarkup(h(MemoryRouter, null, tree()));
     function find(node, predicate) {

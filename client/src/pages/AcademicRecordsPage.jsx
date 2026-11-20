@@ -83,7 +83,7 @@ const loadTranscript = (key, signal) => {
     });
 };
 
-export function AcademicRecordsPage() {
+export function AcademicRecordsPage({ inStudentWorkspace = false }) {
     const { studentId = 'me' } = useParams();
     const { pathname } = useLocation();
 
@@ -193,7 +193,7 @@ export function AcademicRecordsPage() {
 
     return (
         <div className="academic-records-page mx-auto max-w-7xl space-y-3 px-4 pb-4 text-foreground sm:px-8">
-            {backPath && !isCoordinator && (
+            {backPath && !isCoordinator && !inStudentWorkspace && (
                 <StudentBreadcrumbs
                     directoryPath={`/${staffPortal}/students`}
                     studentName={student?.fullName}
@@ -222,7 +222,7 @@ export function AcademicRecordsPage() {
                 </div>
             ) : (
                 <>
-                    {student && <AcademicRecordSummary student={student} />}
+                    {student && !inStudentWorkspace && <AcademicRecordSummary student={student} />}
 
                     <div className="academic-records-layout">
                         <DirectoryTabs

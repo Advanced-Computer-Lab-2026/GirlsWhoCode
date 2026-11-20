@@ -2,7 +2,6 @@ import { useEffect, useState, useMemo } from 'react';
 import {
     GraduationCap,
     CheckCircle2,
-    RefreshCw,
     AlertCircle,
     BookOpen,
     Calendar,
@@ -158,16 +157,6 @@ export function StudentGraduationPlanPage() {
                     </p>
                 </div>
 
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={fetchPlan}
-                    disabled={loading}
-                >
-                    <RefreshCw className={`size-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
-                    Refresh
-                </Button>
             </div>
 
             {/* Body */}

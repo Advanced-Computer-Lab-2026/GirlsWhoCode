@@ -355,7 +355,6 @@ export default function CoordinatorPendingWorkPage() {
       <p className="coordinator-overview-note">Requests and students are counted separately. A student may have more than one request.{filters.requestType && filters.requestType !== 'any' && ' The request-type filter selects students; totals include all their outstanding requests.'}</p>
     </section>}
     <div className="coordinator-work-view-heading"><DirectoryTabs views={dashboardViews} selectedId={view} onSelect={setView} label="Home views" />
-      {view !== 'advisors' && <button type="button" className="coordinator-text-link" onClick={retryDashboard} disabled={status === 'loading'}>Refresh workload</button>}
     </div>
     {view === 'workflows' && summaryReturn && <Link className="coordinator-text-link" to={summaryReturn}>← Back to Grouped Summary</Link>}
     {view !== 'advisors' && <section className="coordinator-pending-filters" aria-label="Pending work filters">

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export function useDirectoryResource(load, key, retry) {
+export function useDirectoryResource(load, key, retry, { keepPreviousData = false } = {}) {
     const [result, setResult] = useState(null);
     useEffect(() => {
         if (key === null) return;
@@ -13,7 +13,9 @@ export function useDirectoryResource(load, key, retry) {
         return () => abort.abort();
     }, [load, key, retry]);
     if (key === null) return { status: 'idle' };
-    return result?.key === key && result.retry === retry ? result : { status: 'loading' };
+    const current = result?.key === key && result.retry === retry;
+    const previous = keepPreviousData && result?.key === key && result.status === 'success';
+    return current || previous ? result : { status: 'loading' };
 }
 
 // Page-scoped optimization. Keep the original hook unchanged for academic

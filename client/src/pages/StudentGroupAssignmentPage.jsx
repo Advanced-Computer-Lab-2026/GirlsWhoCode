@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   AlertCircle,
-  RefreshCw,
   ShieldCheck,
   Check,
 } from 'lucide-react';
@@ -501,22 +500,6 @@ export default function StudentGroupAssignmentPage() {
         eyebrow="COORDINATOR · SCHEDULE OPERATIONS"
         title="Student Group Assignment"
         description="Select Normal Students, choose a published group, and review every schedule change before confirming."
-        action={
-          stage === 'edit' && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                terms.retry();
-                refresh();
-              }}
-              disabled={loadingStudents || terms.status === 'loading' || options.status === 'loading' || templates.status === 'loading'}
-            >
-              <RefreshCw size={15} aria-hidden="true" />
-              Refresh
-            </Button>
-          )
-        }
       />
 
       <nav className="ga-workspace-links" aria-label="Coordinator workspace">

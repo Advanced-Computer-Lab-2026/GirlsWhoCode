@@ -10,6 +10,7 @@ import { ScheduleWaitingState } from './ScheduleWaitingState.jsx';
 /** Read-only staff view: no student swap, slot-change, or calendar-account actions. */
 export function StaffStudentScheduleView({
   actor,
+  inStudentWorkspace = false,
   studentId,
   terms,
   termsStatus,
@@ -26,7 +27,7 @@ export function StaffStudentScheduleView({
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-5 text-foreground">
-      <div className="print:hidden">
+      {!inStudentWorkspace && <div className="print:hidden">
         <Link
           to={`/${portal}/students?studentId=${encodeURIComponent(studentId)}`}
           className="inline-flex items-center gap-2 rounded-md px-1 py-2 text-sm font-medium text-[#344f6a] hover:text-[#ed792b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ed792b]"
@@ -34,7 +35,7 @@ export function StaffStudentScheduleView({
           <ArrowLeft className="size-4" aria-hidden="true" />
           Back to student details
         </Link>
-      </div>
+      </div>}
 
       <ScheduleHeader
         title="Student Schedule"

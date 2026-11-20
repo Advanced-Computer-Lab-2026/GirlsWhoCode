@@ -1,4 +1,3 @@
-import CoordinatorStudentJourney from './features/student-management/CoordinatorStudentJourney.jsx';
 import { lazy, Suspense } from 'react';
 
 import {
@@ -567,35 +566,14 @@ export default function App() {
                                     element={<ScheduleActivityHistoryPage />}
                                 />
 
-                                <Route
-                                    path="/coordinator/students/:studentId/schedule-activity-history"
-                                    element={<CoordinatorStudentJourney><ScheduleActivityHistoryPage /></CoordinatorStudentJourney>}
-                                />
-
-                                <Route
-                                    path="/coordinator/students/:studentId"
-                                    element={<CoordinatorStudentProfilePage />}
-                                />
-
-                                <Route
-                                    path="/coordinator/students/:studentId/academic-records"
-                                    element={<CoordinatorStudentJourney><AcademicRecordsPage /></CoordinatorStudentJourney>}
-                                />
-
-                                <Route
-                                    path="/coordinator/students/:studentId/schedule"
-                                    element={<CoordinatorStudentJourney><StudentSchedulePage /></CoordinatorStudentJourney>}
-                                />
-
-                                <Route
-                                    path="/coordinator/students/:studentId/scheduling-review"
-                                    element={<CoordinatorStudentJourney><StaffStudentSchedulingPage /></CoordinatorStudentJourney>}
-                                />
-
-                                <Route
-                                    path="/coordinator/students/:studentId/mandatory-courses"
-                                    element={<CoordinatorStudentJourney><MandatoryCourseCandidatesPage /></CoordinatorStudentJourney>}
-                                />
+                                <Route path="/coordinator/students/:studentId" element={<CoordinatorStudentProfilePage />}>
+                                    <Route index element={<AcademicRecordsPage inStudentWorkspace />} />
+                                    <Route path="academic-records" element={<AcademicRecordsPage inStudentWorkspace />} />
+                                    <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
+                                    <Route path="scheduling-review" element={<StaffStudentSchedulingPage inStudentWorkspace />} />
+                                    <Route path="mandatory-courses" element={<MandatoryCourseCandidatesPage inStudentWorkspace />} />
+                                    <Route path="schedule-activity-history" element={<ScheduleActivityHistoryPage inStudentWorkspace />} />
+                                </Route>
 
                                 <Route
                                     path="/coordinator/students/:studentId/graduation-plan"

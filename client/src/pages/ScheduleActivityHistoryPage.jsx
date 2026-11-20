@@ -32,7 +32,7 @@ const HISTORY_FILTER_OPTIONS = {
 
 const SEARCH_DELAY_MS = 220;
 
-export default function ScheduleActivityHistoryPage() {
+export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false }) {
   const { studentId } = useParams();
   const isStudentHistory = Boolean(studentId);
   const { state, pathname } = useLocation();
@@ -135,7 +135,7 @@ export default function ScheduleActivityHistoryPage() {
 
   return (
     <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history${isAdminHistory ? " admin-schedule-history" : ""}`}>
-      {isStudentHistory && (
+      {isStudentHistory && !inStudentWorkspace && (
         <nav className="student-breadcrumbs" aria-label="Breadcrumb">
           <Link to=".." relative="path">{state?.studentName || "Student Details"}</Link>
           <span aria-hidden="true">/</span>
@@ -147,7 +147,7 @@ export default function ScheduleActivityHistoryPage() {
         eyebrow=""
         title="Schedule Activity History"
         description={isStudentHistory
-          ? studentDescription
+          ? inStudentWorkspace ? "Processing and reopening history for this student." : studentDescription
           : "Processing and reopening history for all advising students."}
         action={
           <Button

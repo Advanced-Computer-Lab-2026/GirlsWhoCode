@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button.jsx";
 import { buttonVariants } from "@/components/ui/button-variants.js";
@@ -280,17 +280,6 @@ export function CoordinatorExitExamsPage() {
                 {previousPage ? "Back" : "Back to Students"}
               </Link>
             )} />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={fetchRequests}
-              disabled={loading}
-              className="gap-1.5"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Refresh
-            </Button>
           </div>
         }
       />

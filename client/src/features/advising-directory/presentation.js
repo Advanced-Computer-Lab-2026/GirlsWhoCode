@@ -18,6 +18,14 @@ export function toSentenceCase(value) {
     return formatted.replace(/\bcs\b/gi, 'CS').replace(/\bdmet\b/gi, 'DMET').replace(/\bgpa\b/gi, 'GPA');
 }
 
+export function isInactiveStudent(student) {
+    return String(student.accountStatus).toLowerCase() === 'inactive';
+}
+
+export function studentDirectoryRowClassName(student) {
+    return isInactiveStudent(student) ? 'guc-directory-student-row--inactive' : undefined;
+}
+
 export function displayStatus(value) {
     if (!value) return 'Not available';
     return toSentenceCase(value);

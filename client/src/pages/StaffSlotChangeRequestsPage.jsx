@@ -1,6 +1,5 @@
 import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
 
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
@@ -256,18 +255,6 @@ export default function StaffSlotChangeRequestsPage({
           isCoordinator
             ? "Review and manage slot-change requests from all advising students."
             : "Review and manage slot-change requests from your assigned advising students."
-        }
-        action={
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading}
-            onClick={refresh}
-            className="gap-1.5"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
         }
       />
 

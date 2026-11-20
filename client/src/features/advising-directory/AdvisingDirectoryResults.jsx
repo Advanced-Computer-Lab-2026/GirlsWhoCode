@@ -8,6 +8,8 @@ import {
   displayAdvisor,
   displayBlockingStep,
   displayUpdatedAt,
+  isInactiveStudent,
+  studentDirectoryRowClassName,
 } from './presentation.js';
 import {
   workflowNextStep,
@@ -78,6 +80,9 @@ const columns = (scope, onSelectStudent) => [
         </button>
 
         <small>{student.gucEmail || ''}</small>
+        {isInactiveStudent(student) && (
+          <span className="sr-only">Inactive account</span>
+        )}
       </span>
     ),
   },
@@ -161,6 +166,7 @@ export function AdvisingDirectoryResults({
           columns={columns(scope, onSelectStudent)}
           rows={students}
           getRowId={student => student.id}
+          getRowClassName={studentDirectoryRowClassName}
           emptyMessage="No students match these filters. Try another view or clear filters."
           onRowClick={
             onSelectStudent

@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { displayBlockingStep, displayUpdatedAt } from "../advising-directory/presentation.js";
+import {
+  displayBlockingStep,
+  displayUpdatedAt,
+  isInactiveStudent,
+  studentDirectoryRowClassName,
+} from "../advising-directory/presentation.js";
 
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes.jsx";
 import ScheduleStatusBadge from "@/components/advising/ScheduleStatusBadge.jsx";
@@ -43,6 +48,9 @@ const columns = (onViewStudent) => [
         </button>
 
         <small>{student.gucEmail || ""}</small>
+        {isInactiveStudent(student) && (
+          <span className="sr-only">Inactive account</span>
+        )}
       </span>
     ),
   },
@@ -85,15 +93,6 @@ const columns = (onViewStudent) => [
     render: (student) =>
       student.workflowLastUpdatedAt ? displayUpdatedAt(student.workflowLastUpdatedAt) : "—",
   },
-  {
-    key: "accountStatus",
-    label: "Account Status",
-    render: (student) => (
-      <span className={`acl-admin-account-status acl-admin-account-status--${String(student.accountStatus ?? "unknown").toLowerCase()}`}>
-        {label(student.accountStatus)}
-      </span>
-    ),
-  },
 ];
 
 // Existing shared column metadata is also used by the loading skeleton.
@@ -120,6 +119,7 @@ export function StudentDirectoryTable({
       <TableWithoutCheckboxes
         className="acl-admin-student-table"
         columns={columns(onViewStudent)}
+        getRowClassName={studentDirectoryRowClassName}
         rows={students}
         scrollLabel={scrollLabel}
         getRowId={(student) => student.id}

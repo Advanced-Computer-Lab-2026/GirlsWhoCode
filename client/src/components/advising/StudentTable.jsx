@@ -10,6 +10,7 @@ export default function StudentTable({
   emptyMessage = "No records found.",
   onRowClick,
   getRowLabel,
+  getRowClassName,
   scrollLabel,
 }) {
   const selectedSet = new Set(selectedIds);
@@ -154,6 +155,7 @@ export default function StudentTable({
                 return (
                   <tr
                     key={id}
+                    className={getRowClassName?.(row)}
                     data-row-id={id}
                     data-clickable={Boolean(onRowClick)}
                     tabIndex={onRowClick ? 0 : undefined}

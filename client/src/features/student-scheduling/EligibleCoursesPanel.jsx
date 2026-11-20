@@ -1,6 +1,6 @@
 import { SkeletonLine, SkeletonRows } from './SchedulingContentSkeleton.jsx';
 import { useEffect, useState } from 'react';
-import { BookOpenCheck, RefreshCw, Plus } from 'lucide-react';
+import { BookOpenCheck, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -75,9 +75,11 @@ export function EligibleCoursesPanel({ studentId, termId, schedule, onRefresh, o
           <h2 className="text-base font-semibold">Other Eligible Courses</h2>
           {state.status === 'success' && <Badge variant="outline">{state.courses.length} courses</Badge>}
         </div>
-        <Button type="button" size="sm" variant="outline" onClick={() => { setState({status:'loading',courses:[],error:''});setReload(value=>value+1); }}>
-          <RefreshCw className="mr-1 size-3.5" aria-hidden="true" /> Refresh
-        </Button>
+        {(state.status === 'error' || mandatoryState.status === 'error') && (
+            <Button type="button" size="sm" variant="outline" onClick={() => { setState({status:'loading',courses:[],error:''});setReload(value=>value+1); }}>
+              Try again
+            </Button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">Courses not yet completed, with satisfied prerequisites and a published offering for this term. Mandatory candidates are shown separately.</p>
       {mandatoryState.status === 'loading' && state.status !== 'loading' && <SkeletonLine width="min(260px, 70%)" height={13} />}

@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Suspense, useLayoutEffect, useState } from 'react';
+import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
 import { getStudent } from '../api/students.js';
 import { getAdvisingStudent, toDirectoryView } from '../api/advisingStudents.js';
 import { getAdvisingCreditHours } from '../api/studentFeatures.js';
 import { Button } from '../components/ui/button.jsx';
-import ScheduleStatusBadge from '../components/advising/ScheduleStatusBadge.jsx';
+import PageLoadingFallback from '../components/shared/PageLoadingFallback.jsx';
 import { StudentDetails, StudentDetailsSkeleton } from '../features/student-management/StudentDetails.jsx';
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
 import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
@@ -50,53 +50,82 @@ function DraftHours({ studentId }) {
 
 export default function CoordinatorStudentProfilePage() {
   const { studentId } = useParams();
+  const { pathname, search } = useLocation();
   const { returnTo, returnState } = useCoordinatorReturn(studentId);
   const revision = useStudentWorkflowRevision();
   const [attempt, setAttempt] = useState(0);
-  const detail = useDirectoryResource(loadStudent, studentId ?? null, `${revision}:${attempt}`);
+  const detail = useDirectoryResource(loadStudent, studentId ?? null, `${revision}:${attempt}`, { keepPreviousData: true });
   const student = detail.status === 'success' ? detail.value : null;
   const advising = student?.studentType === 'ADVISING';
   const path = `/coordinator/students/${encodeURIComponent(studentId)}`;
-  const query = `?${new URLSearchParams({ returnTo })}`;
-  const actions = [
-    { label: 'View Schedule', to: `${path}/schedule${query}`, primary: true, state: returnState },
-    { label: 'Academic Records', to: `${path}/academic-records${query}`, state: returnState },
+  const params = new URLSearchParams(search);
+  const tabQuery = new URLSearchParams({ returnTo });
+  const termId = params.get('termId');
+  if (termId) tabQuery.set('termId', termId);
+  const activeTab = pathname.slice(path.length).split('/').filter(Boolean)[0] || 'academic-records';
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [studentId, activeTab]);
+
+  const tabs = [
+    { id: 'academic-records', label: 'Academic Records' },
+    { id: 'schedule', label: 'Schedule' },
+    ...(advising ? [
+      { id: 'scheduling-review', label: 'Schedule & Preferences' },
+      { id: 'mandatory-courses', label: 'Mandatory Courses' },
+      { id: 'schedule-activity-history', label: 'Schedule History' },
+    ] : []),
   ];
-  if (advising) actions.push(
-    { label: 'Scheduling Review', to: `${path}/scheduling-review${query}`, state: returnState },
-    { label: 'Mandatory Courses', to: `${path}/mandatory-courses${query}`, state: returnState },
-    { label: 'Schedule History', to: `${path}/schedule-activity-history${query}`, state: returnState },
-  );
   const allowance = student?.creditHourAllowance;
   const eligibility = student?.bachelorProjectEligibility;
+  const summaryFields = student ? [
+    { label: 'Faculty / Major', value: [student.faculty, student.major].filter(Boolean).join(' / ') },
+    { label: 'Semester', value: student.currentSemester },
+    { label: 'GPA', value: student.gpa },
+    { label: 'Completed hours', value: student.completedHours == null ? null : `${student.completedHours} Cr` },
+    { label: 'Academic standing', value: displayStatus(student.academicStanding) },
+  ] : [];
   const sections = student ? [
-    { title: 'Academic overview', kind: 'academic', fields: [
-      { label: 'Faculty', value: student.faculty }, { label: 'Major', value: student.major },
-      { label: 'Current semester', value: student.currentSemester }, { label: 'GPA', value: student.gpa },
-      { label: 'Completed credit hours', value: student.completedHours },
-      { label: 'Academic standing', value: displayStatus(student.academicStanding) },
-      { label: 'Enrollment status', value: displayStatus(student.enrollmentStatus) },
-      ...(advising || student.assignedAdvisor ? [{ label: 'Assigned Advisor', value: student.assignedAdvisor?.fullName ?? 'Not assigned', note: student.assignedAdvisor?.gucEmail }] : []),
-    ] },
     ...(advising ? [{ title: 'Advising & eligibility', kind: 'advising', description: 'Academic rules and eligibility supplied by the system.', fields: [
       { label: 'Calculated credit-hour allowance', value: allowance?.allowedHours != null ? `${allowance.allowedHours} hours` : 'Not available', note: allowance?.probation ? '25% probation reduction applied. Credit-hour increases are not permitted.' : allowance?.increaseAllowed === false ? 'Credit-hour increases are not permitted.' : 'System-calculated allowance; separate from hours remaining in a draft.' },
       { label: 'Advising reason', value: displayStatus(student.advisingReason) },
       { label: 'Bachelor-project eligibility', value: eligibility?.eligible == null ? 'Cannot determine' : eligibility.eligible ? 'Eligible' : 'Not eligible', note: eligibility?.reason ?? 'Eligibility information is not available.' },
     ], content: <DraftHours studentId={studentId} /> }] : []),
     { title: 'Scheduling workflow', kind: 'workflow', description: 'Automatically updated as workflow actions are completed.', fields: [
-      { label: 'Workflow status', value: student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : 'Not available' },
+      { label: 'Enrollment status', value: displayStatus(student.enrollmentStatus) },
+      ...(advising || student.assignedAdvisor ? [{ label: 'Assigned Advisor', value: student.assignedAdvisor?.fullName ?? 'Not assigned', note: student.assignedAdvisor?.gucEmail }] : []),
       { label: 'Blocking step', value: displayBlockingStep(student.blockingStep) },
       { label: 'Last update · Cairo time', value: displayUpdatedAt(student.workflowLastUpdatedAt) },
       { label: 'Account status', value: displayStatus(student.accountStatus) },
     ] },
   ] : [];
-  return <main className="coordinator-group-one coordinator-profile">
+  return <div className="coordinator-group-one coordinator-profile-workspace">
     <nav className="coordinator-journey-nav" aria-label="Profile navigation">
       <Link to={returnTo} state={returnState}>← {returnTo.startsWith('/coordinator/pending-work') ? 'Back to Pending Work' : 'Back to Student Directory'}</Link>
       {returnTo.startsWith('/coordinator/pending-work') && <Link to="/coordinator/students">Student Directory</Link>}
     </nav>
     {detail.status === 'loading' && <StudentDetailsSkeleton compact />}
     {detail.status === 'error' && <div className="coordinator-feedback" role="alert"><h1>Student profile could not be loaded</h1><p>{detail.error?.response?.data?.error?.message ?? detail.error?.message ?? 'Please try again.'}</p><Button variant="outline" onClick={() => setAttempt(value => value + 1)}>Retry student profile</Button></div>}
-    {student && <StudentDetails student={student} actions={actions} sections={sections} />}
-  </main>;
+    {student && <>
+      <div className="coordinator-profile-pinned print:hidden">
+        <StudentDetails key={studentId} student={student} summaryFields={summaryFields} sections={sections} />
+        <nav className="coordinator-profile-actions" aria-labelledby="student-actions-title">
+          <h2 id="student-actions-title">Student actions</h2>
+          <div className="coordinator-profile-action-list">
+            {tabs.map(({ id, label }) => (
+              <Link key={id} to={`${path}/${id}?${tabQuery}`} state={returnState}
+                aria-current={activeTab === id ? 'page' : undefined}>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      </div>
+      <section className="coordinator-profile-content" aria-label={tabs.find(tab => tab.id === activeTab)?.label ?? 'Student records'}>
+        <Suspense fallback={<PageLoadingFallback />}>
+          <Outlet />
+        </Suspense>
+      </section>
+    </>}
+  </div>;
 }

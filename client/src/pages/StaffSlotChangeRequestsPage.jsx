@@ -7,16 +7,10 @@ import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
-import RequestStatusBadge from "../components/shared/RequestStatusBadge.jsx";
 import { Button } from "../components/ui/button.jsx";
 
-import {
-  useStaffSlotChangeRequests,
-} from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
-
-import {
-  StaffSlotChangeRequestDetails,
-} from "../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx";
+import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
+import { StaffSlotChangeRequestDetails } from "../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx";
 
 const COMMON_FILTER_FIELDS = [
   ["status", "Request Status", "All Statuses"],
@@ -54,14 +48,11 @@ function formatDate(value) {
   }).format(date);
 }
 
-export default function StaffSlotChangeRequestsPage({
-  role,
-}) {
+export default function StaffSlotChangeRequestsPage({ role }) {
   const isCoordinator =
     String(role).toLowerCase() === "coordinator";
 
-  const [selectedRequestId, setSelectedRequestId] =
-    useState(null);
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
 
   function openDetails(request) {
     setSelectedRequestId(request.id);
@@ -99,9 +90,7 @@ export default function StaffSlotChangeRequestsPage({
       key: "advisorName",
       label: "Advisor",
       render: (request) => (
-        <span>
-          {request.advisorName ?? "Unassigned"}
-        </span>
+        <span>{request.advisorName ?? "Unassigned"}</span>
       ),
     },
     {
@@ -109,12 +98,8 @@ export default function StaffSlotChangeRequestsPage({
       label: "Course",
       render: (request) => (
         <span className="guc-directory-student-identity">
-          <strong>
-            {request.courseCode ?? "Code unavailable"}
-          </strong>
-          <small>
-            {request.courseName ?? "Name unavailable"}
-          </small>
+          <strong>{request.courseCode ?? "Code unavailable"}</strong>
+          <small>{request.courseName ?? "Name unavailable"}</small>
         </span>
       ),
     },
@@ -132,8 +117,7 @@ export default function StaffSlotChangeRequestsPage({
     {
       key: "submittedAt",
       label: "Submitted (Cairo)",
-      render: (request) =>
-        formatDate(request.submittedAt),
+      render: (request) => formatDate(request.submittedAt),
     },
     {
       key: "status",
@@ -142,16 +126,22 @@ export default function StaffSlotChangeRequestsPage({
         const isPending = request.status === "PENDING";
         const isApproved = request.status === "APPROVED";
         const isRejected = request.status === "REJECTED";
-        const pillClass = isPending
-          ? "bg-[#FFF3D7] text-[#B45309]"
+
+                const pillClass = isPending
+          ? "slot-change-status--pending"
           : isApproved
-          ? "bg-[#EAF3ED] text-[#2D5A43]"
-          : isRejected
-          ? "bg-[#FDE8E8] text-[#9B2226]"
-          : "bg-[#EADACD] text-[#52494B]";
+            ? "slot-change-status--approved"
+            : isRejected
+              ? "slot-change-status--rejected"
+              : "slot-change-status--neutral";
         return (
-          <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${pillClass}`}>
-            {request.status ? request.status.charAt(0) + request.status.slice(1).toLowerCase() : "Unknown"}
+          <span
+            className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${pillClass}`}
+          >
+            {request.status
+              ? request.status.charAt(0) +
+                request.status.slice(1).toLowerCase()
+              : "Unknown"}
           </span>
         );
       },
@@ -166,8 +156,7 @@ export default function StaffSlotChangeRequestsPage({
       ]
     : COMMON_FILTER_FIELDS;
 
-  const [searchInput, setSearchInput] =
-    useState("");
+  const [searchInput, setSearchInput] = useState("");
 
   const {
     status,
@@ -182,15 +171,10 @@ export default function StaffSlotChangeRequestsPage({
     clearFilters,
     setPage,
     refresh,
-  } = useStaffSlotChangeRequests(
-    role,
-    searchInput
-  );
+  } = useStaffSlotChangeRequests(role, searchInput);
 
   const loading = status === "loading";
-
-  const hasFilters =
-    Object.values(filters).some(Boolean);
+  const hasFilters = Object.values(filters).some(Boolean);
 
   const directoryState = {
     searchInput,
@@ -199,9 +183,7 @@ export default function StaffSlotChangeRequestsPage({
 
   const directoryOptions = {
     status: STATUS_OPTIONS,
-    advisorId: isCoordinator
-      ? options.advisors ?? []
-      : [],
+    advisorId: isCoordinator ? options.advisors ?? [] : [],
     courseCode: options.courses ?? [],
   };
 
@@ -234,22 +216,14 @@ export default function StaffSlotChangeRequestsPage({
   }
 
   const totalRequests = meta?.total ?? 0;
-
   const hasCriteria = Boolean(searchInput.trim() || hasFilters);
 
   return (
-    <section
-      className="space-y-6"
-      aria-label="Slot-Change Requests"
-    >
+    <section className="space-y-6" aria-label="Slot-Change Requests">
       {isCoordinator && <PendingWorkBackLink />}
-      {/* PAGE HEADER */}
+
       <AdvisorPageHeader
-        eyebrow={
-          isCoordinator
-            ? "COORDINATOR PORTAL"
-            : "ADVISOR PORTAL"
-        }
+        eyebrow={isCoordinator ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
         title="Slot-Change Requests"
         description={
           isCoordinator
@@ -258,11 +232,9 @@ export default function StaffSlotChangeRequestsPage({
         }
       />
 
-      {/* REQUESTS PANEL */}
-      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
-        {/* SEARCH AND FILTERS */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4">
-          <div className="min-w-[240px] flex-1">
+      <div className="guc-advising-directory-listing grid min-w-0 gap-3">
+        <div className="guc-directory-filter-panel guc-directory-toolbar flex-wrap">
+          <div className="min-w-0 flex-1">
             <DirectorySearch
               id="slot-change"
               state={directoryState}
@@ -295,12 +267,10 @@ export default function StaffSlotChangeRequestsPage({
           )}
         </div>
 
-        {/* ERROR MESSAGES */}
         {filterError && (
           <div
             role="alert"
-            className="m-5 rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
-          >
+            className="slot-change-alert m-5 rounded-lg border p-4 text-sm">
             {filterError}
           </div>
         )}
@@ -308,7 +278,7 @@ export default function StaffSlotChangeRequestsPage({
         {options.error && (
           <div
             role="alert"
-            className="m-5 rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
+           className="slot-change-alert m-5 flex items-center justify-between rounded-lg border p-4 text-sm"
           >
             {options.error}
           </div>
@@ -331,71 +301,74 @@ export default function StaffSlotChangeRequestsPage({
           </div>
         )}
 
-        {/* TABLE CONTENT */}
-        {loading && !filterError ? (
-          <DirectoryResultsSkeleton rows={6} />
-        ) : (
-          <TableWithoutCheckboxes
-            className={isCoordinator ? "coordinator-slot-requests-table" : ""}
-            scrollLabel="Slot-change requests"
-            columns={requestColumns}
-            rows={data}
-            getRowId={(request) => request.id}
-            emptyMessage={
-              hasCriteria ? (
-                <FilterResetEmptyState
-                  title="No slot-change requests found"
-                  description="No slot-change requests matched your search query or filter criteria."
-                  onReset={handleClearSearchAndFilters}
-                />
-              ) : (
-                isCoordinator
-                  ? "No slot-change requests have been submitted."
-                  : "Your assigned advising students have no slot-change requests."
-              )
-            }
-            onRowClick={openDetails}
-          />
-        )}
+        <div className="guc-directory-results acl-directory-sheet guc-slot-change-requests-table min-w-0">
+          {loading && !filterError ? (
+            <DirectoryResultsSkeleton
+              rows={6}
+              columns={requestColumns.map(({ label }) => label)}
+              loadingLabel="Loading slot-change requests"
+              showPagination={false}
+            />
+          ) : (
+            <TableWithoutCheckboxes
+              scrollLabel="Slot-change requests"
+              columns={requestColumns}
+              rows={data}
+              getRowId={(request) => request.id}
+              emptyMessage={
+                hasCriteria ? (
+                  <FilterResetEmptyState
+                    title="No slot-change requests found"
+                    description="No slot-change requests matched your search query or filter criteria."
+                    onReset={handleClearSearchAndFilters}
+                  />
+                ) : isCoordinator ? (
+                  "No slot-change requests have been submitted."
+                ) : (
+                  "Your assigned advising students have no slot-change requests."
+                )
+              }
+              onRowClick={openDetails}
+            />
+          )}
 
-        {/* PAGINATION FOOTER */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
-          <span>
-            {totalRequests
-              ? `${(page - 1) * 20 + 1}–${Math.min(
-                  page * 20,
-                  totalRequests
-                )} of ${totalRequests}`
-              : "0 requests"}
-          </span>
-
-          <div className="flex items-center gap-3">
+          <footer className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-4 text-sm text-foreground">
             <span>
-              Page {page} of {Math.max(1, meta?.totalPages ?? 1)}
+              {totalRequests
+                ? `${(page - 1) * 20 + 1}–${Math.min(
+                    page * 20,
+                    totalRequests
+                  )} of ${totalRequests}`
+                : "0 requests"}
             </span>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loading || page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              Previous
-            </Button>
+            <div className="flex items-center gap-3">
+              <span>
+                Page {page} of {Math.max(1, meta?.totalPages ?? 1)}
+              </span>
 
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loading || page >= (meta?.totalPages ?? 1)}
-              onClick={() => setPage(page + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </footer>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={loading || page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Previous
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={loading || page >= (meta?.totalPages ?? 1)}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </footer>
+        </div>
       </div>
 
-      {/* DETAILS / DECISION MODAL */}
       {selectedRequestId && (
         <StaffSlotChangeRequestDetails
           key={selectedRequestId}

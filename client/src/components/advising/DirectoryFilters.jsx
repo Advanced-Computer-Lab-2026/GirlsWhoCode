@@ -1,12 +1,7 @@
-
-import { useEffect, useId, useRef, useState } from "react";
-import {
-  SlidersHorizontal,
-  ChevronDown,
-} from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { SlidersHorizontal, ChevronDown } from "lucide-react";
 
 import SearchableDropdown from "@/components/shared/SearchableDropdown";
-
 import { toSentenceCase } from "../../features/advising-directory/presentation.js";
 import {
   toAdvisorView,
@@ -31,9 +26,7 @@ function isValidDate(value, restrictDateRange) {
   }
 
   const [year, month, day] = value.split("-").map(Number);
-
   const minimumDate = "2020-01-01";
-
   const now = new Date();
 
   const today = [
@@ -57,10 +50,7 @@ function isValidDate(value, restrictDateRange) {
   );
 }
 
-function getFilterValues(
-  criteria = {},
-  filterFields = defaultFilterFields
-) {
+function getFilterValues(criteria = {}, filterFields = defaultFilterFields) {
   return Object.fromEntries(
     filterFields.map(([name]) => [
       name,
@@ -85,12 +75,12 @@ export default function DirectoryFilters({
   restrictDateRange = true,
 }) {
   const filterFields = fields;
-
   const generatedId = useId();
   const filterId = id ?? generatedId;
 
   const [open, setOpen] = useState(false);
   const filtersRef = useRef(null);
+  const fieldsRef = useRef(null);
   const dateInputRefs = useRef({});
 
   const [draftFilters, setDraftFilters] = useState(() =>
@@ -99,27 +89,72 @@ export default function DirectoryFilters({
 
   const [nativeDateErrors, setNativeDateErrors] = useState({});
 
+  useLayoutEffect(() => {
+    const fieldList = fieldsRef.current;
+    if (!open || !fieldList) return;
+
+    const preview = fieldList.parentElement;
+    const previewRow = fieldList.children[4];
+
+    function updateScrollCue() {
+      const remaining =
+        fieldList.scrollHeight - fieldList.clientHeight - fieldList.scrollTop;
+
+      preview.toggleAttribute("data-more-filters", remaining > 1);
+    }
+
+        function updatePreviewHeight() {
+  if (previewRow) {
+    const label = previewRow.querySelector("label");
+    const labelBounds = (label ?? previewRow).getBoundingClientRect();
+    const listTop = fieldList.getBoundingClientRect().top;
+
+    // Show only the top 70% of the next filter's label.
+    const previewBottom = labelBounds.top + labelBounds.height * 0.7;
+    const previewHeight = previewBottom - listTop + fieldList.scrollTop;
+
+    fieldList.style.setProperty(
+      "--filter-preview-height",
+      `${Math.ceil(previewHeight)}px`
+    );
+  }
+
+  updateScrollCue();
+}
+    updatePreviewHeight();
+
+    const observer = new ResizeObserver(updatePreviewHeight);
+    observer.observe(fieldList);
+
+    for (const row of fieldList.children) {
+      observer.observe(row);
+    }
+
+    fieldList.addEventListener("scroll", updateScrollCue, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      fieldList.removeEventListener("scroll", updateScrollCue);
+      fieldList.style.removeProperty("--filter-preview-height");
+      preview.removeAttribute("data-more-filters");
+    };
+  }, [open, filterFields.length]);
+
   useEffect(() => {
     if (!open) return;
 
-    
-function handleOutsideClick(event) {
-  const clickedInsideFilters =
-    filtersRef.current?.contains(event.target);
+    function handleOutsideClick(event) {
+      const clickedInsideFilters =
+        filtersRef.current?.contains(event.target);
 
-  const clickedInsideDropdown =
-    event.target instanceof Element &&
-    Boolean(
-      event.target.closest(
-        "[data-filter-dropdown-portal]"
-      )
-    );
+      const clickedInsideDropdown =
+        event.target instanceof Element &&
+        Boolean(event.target.closest("[data-filter-dropdown-portal]"));
 
-  if (!clickedInsideFilters && !clickedInsideDropdown) {
-    setOpen(false);
-  }
-}
-
+      if (!clickedInsideFilters && !clickedInsideDropdown) {
+        setOpen(false);
+      }
+    }
 
     function handleEscape(event) {
       if (event.key === "Escape") {
@@ -131,28 +166,16 @@ function handleOutsideClick(event) {
     document.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener(
-        "pointerdown",
-        handleOutsideClick
-      );
-
-      document.removeEventListener(
-        "keydown",
-        handleEscape
-      );
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [open]);
 
   const dateFrom = draftFilters.dateFrom ?? "";
   const dateTo = draftFilters.dateTo ?? "";
 
-  const hasDateFrom = filterFields.some(
-    ([name]) => name === "dateFrom"
-  );
-
-  const hasDateTo = filterFields.some(
-    ([name]) => name === "dateTo"
-  );
+  const hasDateFrom = filterFields.some(([name]) => name === "dateFrom");
+  const hasDateTo = filterFields.some(([name]) => name === "dateTo");
 
   const invalidDateFrom =
     hasDateFrom &&
@@ -172,19 +195,12 @@ function handleOutsideClick(event) {
     Boolean(dateFrom && dateTo) &&
     dateFrom > dateTo;
 
-  const hasDateError =
-    invalidDateFrom ||
-    invalidDateTo ||
-    invalidDateRange;
+  const hasDateError = invalidDateFrom || invalidDateTo || invalidDateRange;
 
   function handleToggle() {
     if (!open) {
       onOpen?.();
-
-      setDraftFilters(
-        getFilterValues(state.criteria, filterFields)
-      );
-
+      setDraftFilters(getFilterValues(state.criteria, filterFields));
       setNativeDateErrors({});
     }
 
@@ -250,9 +266,7 @@ function handleOutsideClick(event) {
 
     const { advisorView, ...otherFilters } = draftFilters;
 
-    const filters = filterFields.some(
-      ([name]) => name === "advisorView"
-    )
+    const filters = filterFields.some(([name]) => name === "advisorView")
       ? {
           ...otherFilters,
           ...fromAdvisorView(advisorView),
@@ -268,10 +282,7 @@ function handleOutsideClick(event) {
   }
 
   function handleClearFilters() {
-    setDraftFilters(
-      getFilterValues({}, filterFields)
-    );
-
+    setDraftFilters(getFilterValues({}, filterFields));
     setNativeDateErrors({});
 
     for (const name of DATE_FIELDS) {
@@ -293,7 +304,9 @@ function handleOutsideClick(event) {
     const value = draftFilters[name] ?? "";
 
     if (nativeDateErrors[name] || !isValidDate(value, restrictDateRange)) {
-      return restrictDateRange ? "Please enter a valid submission date." : "Please enter a valid date.";
+      return restrictDateRange
+        ? "Please enter a valid submission date."
+        : "Please enter a valid date.";
     }
 
     if (name === "dateFrom" && invalidDateRange) {
@@ -304,17 +317,11 @@ function handleOutsideClick(event) {
   }
 
   return (
-    <div
-      ref={filtersRef}
-      className="guc-directory-filters-container"
-    >
-      {/* FILTER BUTTON */}
+    <div ref={filtersRef} className="guc-directory-filters-container">
       <button
         type="button"
         className={`guc-directory-filters-button ${
-          open
-            ? "guc-directory-filters-button--open"
-            : ""
+          open ? "guc-directory-filters-button--open" : ""
         }`}
         aria-expanded={open}
         aria-controls={`${filterId}-filters`}
@@ -322,111 +329,74 @@ function handleOutsideClick(event) {
         onPointerEnter={onOpen}
         onFocus={onOpen}
       >
-        <SlidersHorizontal
-          size={19}
-          strokeWidth={2.2}
-          aria-hidden="true"
-        />
-
+        <SlidersHorizontal size={19} strokeWidth={2.2} aria-hidden="true" />
         <span>Filters</span>
-
         <ChevronDown
           size={18}
           strokeWidth={2.2}
-          className={
-            open
-              ? "guc-directory-filters-chevron--open"
-              : ""
-          }
+          className={open ? "guc-directory-filters-chevron--open" : ""}
           aria-hidden="true"
         />
       </button>
 
-      {/* FILTER POPOVER */}
       {open && (
         <div
           id={`${filterId}-filters`}
           className="guc-directory-filters-popover"
         >
-          <span
-            className="guc-directory-filters-pointer"
-            aria-hidden="true"
-          />
+          <span className="guc-directory-filters-pointer" aria-hidden="true" />
 
           {loading && (
-            <p
-              className="acl-filter-loading"
-              role="status"
-            >
+            <p className="acl-filter-loading" role="status">
               Loading filter choices…
             </p>
           )}
 
           {error && (
-            <p
-              className="acl-filter-error"
-              role="alert"
-            >
+            <p className="acl-filter-error" role="alert">
               Filter choices are unavailable.{" "}
-              <button
-                type="button"
-                onClick={onRetry}
-              >
+              <button type="button" onClick={onRetry}>
                 Retry
               </button>
             </p>
           )}
 
-          {/* FILTER FIELDS */}
-          <div className="guc-directory-filter-fields">
-            {filterFields.map(
-              ([name, label, defaultLabel]) => {
-                const isDateField =
-                  DATE_FIELDS.includes(name);
+          <div className="guc-directory-filter-preview">
+            <div ref={fieldsRef} className="guc-directory-filter-fields">
+              {filterFields.map(([name, label, defaultLabel]) => {
+                const isDateField = DATE_FIELDS.includes(name);
 
                 const rawChoices =
                   name === "advisorView"
-                    ? (options.advisorId ?? []).map(
-                        (choice) => ({
-                          value: `advisor:${choice.value}`,
-                          label: choice.label,
-                        })
-                      )
+                    ? (options.advisorId ?? []).map((choice) => ({
+                        value: `advisor:${choice.value}`,
+                        label: choice.label,
+                      }))
                     : options[name];
 
                 const choices =
                   name === "advisorView"
                     ? [
-                        {
-                          value: "mine",
-                          label: "My assigned students",
-                        },
+                        { value: "mine", label: "My assigned students" },
                         ...rawChoices.sort((a, b) =>
-                          a.label.localeCompare(
-                            b.label,
-                            undefined,
-                            { numeric: true }
-                          )
+                          a.label.localeCompare(b.label, undefined, {
+                            numeric: true,
+                          })
                         ),
                       ]
                     : rawChoices;
 
-                const selected =
-                  draftFilters[name] ?? "";
+                const selected = draftFilters[name] ?? "";
 
                 const missingSelection =
                   selected !== "" &&
                   selected !== undefined &&
                   !choices?.some(
-(choice) => String(choice.value) === String(selected)
+                    (choice) => String(choice.value) === String(selected)
                   );
 
-                const dateError = isDateField
-                  ? getDateError(name)
-                  : "";
-
-                const errorId =
-                  `${filterId}-${name}-error`;
+                const dateError = isDateField ? getDateError(name) : "";
+                const errorId = `${filterId}-${name}-error`;
 
                 const dropdownChoices = [
                   ...(missingSelection
@@ -437,14 +407,9 @@ function handleOutsideClick(event) {
                         },
                       ]
                     : []),
-
                   ...(choices ?? []).map((choice) => ({
                     value: choice.value,
-                    label: [
-                      "advisorView",
-                      "major",
-                      "courseCode",
-                    ].includes(name)
+                    label: ["advisorView", "major", "courseCode"].includes(name)
                       ? choice.label
                       : toSentenceCase(choice.label),
                   })),
@@ -454,58 +419,30 @@ function handleOutsideClick(event) {
                   <div
                     key={name}
                     className={`guc-directory-filter-row ${
-                      dateError
-                        ? "guc-directory-filter-row--invalid"
-                        : ""
+                      dateError ? "guc-directory-filter-row--invalid" : ""
                     }`}
                   >
-                    <label
-                      htmlFor={`${filterId}-${name}`}
-                    >
-                      {label}
-                    </label>
+                    <label htmlFor={`${filterId}-${name}`}>{label}</label>
 
                     {isDateField ? (
                       <div className="guc-directory-filter-control">
                         <input
                           ref={(element) => {
-                            dateInputRefs.current[name] =
-                              element;
+                            dateInputRefs.current[name] = element;
                           }}
                           id={`${filterId}-${name}`}
                           type="date"
                           value={selected}
                           disabled={disabled}
-                          aria-invalid={
-                            Boolean(dateError)
-                          }
-                          aria-describedby={
-                            dateError
-                              ? errorId
-                              : undefined
-                          }
+                          aria-invalid={Boolean(dateError)}
+                          aria-describedby={dateError ? errorId : undefined}
                           className={`guc-directory-filter-date ${
-                            dateError
-                              ? "guc-directory-filter-date--invalid"
-                              : ""
+                            dateError ? "guc-directory-filter-date--invalid" : ""
                           }`}
-                          onInput={(event) =>
-                            handleDateInput(
-                              name,
-                              event
-                            )
-                          }
-                          onChange={(event) =>
-                            handleDateInput(
-                              name,
-                              event
-                            )
-                          }
+                          onInput={(event) => handleDateInput(name, event)}
+                          onChange={(event) => handleDateInput(name, event)}
                           onBlur={(event) =>
-                            validateNativeDate(
-                              name,
-                              event.currentTarget
-                            )
+                            validateNativeDate(name, event.currentTarget)
                           }
                         />
 
@@ -524,14 +461,10 @@ function handleOutsideClick(event) {
                         id={`${filterId}-${name}`}
                         value={selected}
                         options={dropdownChoices}
-                        onChange={(value) =>
-                          handleFilterChange(name, value)
-                        }
+                        onChange={(value) => handleFilterChange(name, value)}
                         disabled={
                           disabled ||
-                          (name !== "advisorView" &&
-                            !choices &&
-                            !selected)
+                          (name !== "advisorView" && !choices && !selected)
                         }
                         placeholder={defaultLabel}
                         searchableThreshold={6}
@@ -539,11 +472,10 @@ function handleOutsideClick(event) {
                     )}
                   </div>
                 );
-              }
-            )}
+              })}
+            </div>
           </div>
 
-          {/* FILTER ACTIONS */}
           <div className="guc-directory-filters-footer">
             <button
               type="button"

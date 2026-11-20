@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import AdvisorPageHeader from "../../components/advising/AdvisorPageHeader.jsx";
 import ScheduleStatusBadge from "../../components/advising/ScheduleStatusBadge.jsx";
 import DetailActionLinks from "../../components/shared/DetailActionLinks.jsx";
@@ -31,29 +32,40 @@ function DetailField({ label, value, note }) {
   );
 }
 
-function CoordinatorProfileDetails({ student, sections, actions }) {
-  return <section className="student-details coordinator-student-details" aria-label="Student details">
-    <header className="coordinator-identity-header">
-      <div className="coordinator-identity-title">
-        <p className="coordinator-section-kicker">Student Profile</p>
+function CoordinatorProfileDetails({ student, sections, summaryFields }) {
+  const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
+  return <section className="coordinator-compact-profile" aria-label="Student details">
+    <header className="coordinator-compact-identity">
+      <div className="student-details-avatar" aria-hidden="true">{getInitials(student.fullName)}</div>
+      <div className="coordinator-compact-name">
         <h1>{student.fullName || 'Student profile'}</h1>
-        <dl className="coordinator-identity-meta">
-          <div><dt>Student ID</dt><dd>{student.studentNumber || '—'}</dd></div>
-          <div><dt>Student type</dt><dd>{displayStatus(student.studentType)}</dd></div>
-          <div><dt>GUC email</dt><dd>{student.gucEmail || '—'}</dd></div>
-        </dl>
+        <ul aria-label="Student identity">
+          <li>{student.studentNumber || '—'}</li>
+          <li>{displayStatus(student.studentType)}</li>
+          {student.gucEmail && <li>{student.gucEmail}</li>}
+        </ul>
       </div>
-      <div className="coordinator-identity-status"><span>Scheduling status</span>{student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : <strong>Not available</strong>}</div>
+      {student.workflowStatus && <ScheduleStatusBadge status={student.workflowStatus} />}
     </header>
-    <nav className="coordinator-quick-actions" aria-label="Student academic actions"><span>Academic actions</span><DetailActionLinks actions={actions} /></nav>
-    <div className="coordinator-profile-sections">
-      {sections.map(({ title, description, fields, content, kind = 'academic' }) => <section key={title} className={`coordinator-profile-section coordinator-profile-section--${kind}`} aria-label={title}>
-        <header><h2>{title}</h2>{description && <p className="coordinator-section-description">{description}</p>}</header>
-        <div className="coordinator-profile-section-body">
-          {fields && <dl>{fields.map(field => <DetailField key={field.label} {...field} />)}</dl>}
-          {content}
-        </div>
-      </section>)}
+    <div className="coordinator-profile-summary">
+      <dl>{summaryFields.map(field => <DetailField key={field.label} {...field} />)}</dl>
+      <button type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(value => !value)}>
+        {expanded ? 'Fewer details' : 'More details'}
+      </button>
+    </div>
+    <div id={detailsId} className="coordinator-profile-extra" hidden={!expanded}>
+      {expanded && <>
+        {sections.map(({ title, description, fields, content, kind }) => (
+          <section key={title} className={`coordinator-profile-section coordinator-profile-section--${kind}`} aria-label={title}>
+            <header><h2>{title}</h2>{description && <p className="coordinator-section-description">{description}</p>}</header>
+            <div className="coordinator-profile-section-body">
+              <dl>{fields.map(field => <DetailField key={field.label} {...field} />)}</dl>
+              {content}
+            </div>
+          </section>
+        ))}
+      </>}
     </div>
   </section>;
 }
@@ -65,9 +77,10 @@ export function StudentDetails({
   onAccountStatusUpdated,
   canManageAccount = false,
   sections,
+  summaryFields,
 }) {
   if (!student) return null;
-  if (sections) return <CoordinatorProfileDetails student={student} sections={sections} actions={actions} />;
+  if (sections) return <CoordinatorProfileDetails student={student} sections={sections} summaryFields={summaryFields} />;
 
   const fields = [
     { label: "Faculty", value: student.faculty },

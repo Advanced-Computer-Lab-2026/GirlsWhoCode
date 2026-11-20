@@ -40,6 +40,7 @@ const REMOVAL_REASONS = [
 
 export default function MandatoryCourseCandidatesPage({
   embedded = false,
+  inStudentWorkspace = false,
   studentId: providedStudentId,
   initialTermId = '',
   onChanged,
@@ -292,12 +293,12 @@ setRemovalExplanation('');
 
     {!embedded && (
       <header className="space-y-3">
-        <Link
+        {!inStudentWorkspace && <Link
           to={returnPath}
           className="inline-flex text-sm font-medium text-primary hover:underline"
         >
           ← Back to {studentId ? 'student details' : 'students'}
-        </Link>
+        </Link>}
 
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">

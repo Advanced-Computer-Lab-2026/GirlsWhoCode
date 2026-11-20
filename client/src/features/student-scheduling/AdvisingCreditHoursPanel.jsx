@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Calculator, RefreshCw } from 'lucide-react';
+import { AlertCircle, Calculator } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,9 +34,11 @@ export function AdvisingCreditHoursPanel({ studentId, termId, scheduleStatus, re
                     <Calculator className="size-4 text-primary" />
                     <h2 className="text-base font-semibold">Advising Credit Hours</h2>
                 </div>
-                <Button type="button" variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}>
-                    <RefreshCw className="mr-1.5 size-3.5" /> Refresh
-                </Button>
+                {result.status === 'error' && result.code !== 'ADVISING_DRAFT_REQUIRED' && (
+                    <Button type="button" variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}>
+                        Try again
+                    </Button>
+                )}
             </div>
             {result.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading credit-hour summary…</p>}
             {result.status === 'error' && (
@@ -65,7 +67,7 @@ export function AdvisingCreditHoursPanel({ studentId, termId, scheduleStatus, re
                     </div>
                     <p className="text-xs text-muted-foreground">
                         Extra hours are selected hours above the standard allowance; they are not automatically approved.
-                        The summary reflects the saved schedule. Refresh after any course changes.
+                        The summary reflects the saved schedule.
                     </p>
                 </>
             )}

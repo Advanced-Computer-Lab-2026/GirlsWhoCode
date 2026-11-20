@@ -399,33 +399,18 @@ export function CoordinatorGraduationPlansPage() {
             ? "Review finalized graduation plans submitted by advisors, verify degree completion within one year, and accept or return for correction."
             : "Track finalized graduation plans you submitted for your advising students, monitor coordinator decisions, and review feedback."
         }
-        action={
-          <div className="flex items-center gap-2">
-            {location.state?.from && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(location.state.from)}
-                className="gap-1.5"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={fetchPlans}
-              disabled={loading}
-              className="gap-1.5"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Refresh
-            </Button>
-          </div>
-        }
+        action={location.state?.from && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(location.state.from)}
+            className="gap-1.5"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+        )}
       />
 
       {/* FEEDBACK BANNER */}

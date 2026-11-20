@@ -38,7 +38,7 @@ function DecisionForm({ request, onSaved }) {
       <div id="response-help" className="eh-field-help"><span>Visible to the Advisor and student.</span><span>Maximum 2,000 characters</span></div>
       {errors.responseNote && <p id="response-error" role="alert" className="text-sm text-destructive">{errors.responseNote.message}</p>}
     </div>
-    {error && <p role="alert" className="text-sm text-destructive">{error} Reload the request before trying another decision.</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{error} Reload the page before trying another decision.</p>}
     <div className="eh-decision-actions"><Button disabled={isSubmitting} type="submit" name="decision" value="approved">{isSubmitting ? 'Saving decision…' : 'Approve request'}</Button><Button disabled={isSubmitting} variant="outline" className="eh-reject-button" type="submit" name="decision" value="rejected">Reject request</Button></div>
   </form>;
 }
@@ -54,9 +54,9 @@ export function ExtraHoursDetails({ role }) {
   const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
   return <section className="extra-hours eh-request-details space-y-4">
-    <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>{resource.loading ? 'Loading…' : 'Refresh request'}</Button>} />
+    <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} />
     {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
-    {resource.loading ? <p role="status">Loading request…</p> : resource.error ? <p role="alert" className="text-destructive">{resource.error}</p> : <>
+    {resource.loading ? <p role="status">Loading request…</p> : resource.error ? <div role="alert" className="text-destructive"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : <>
       <dl className="eh-metadata">
         {[
           ['Student', `${request.studentName ?? 'Student'} · ${request.studentNumber ?? 'Unavailable'}`], ['Requesting Advisor', request.requestingAdvisor.name ?? 'Unavailable'], ['Term', request.termLabel ?? 'Unavailable'],

@@ -627,19 +627,6 @@ export function CourseOfferingsPage() {
               Return to Offering List
             </Button>
 
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                mutating ||
-                loading
-              }
-              onClick={() =>
-                select(detail._id)
-              }
-            >
-              Reload Offering
-            </Button>
           </div>
 
 

@@ -23,7 +23,7 @@ export function StudentExtraHoursHistoryPage() {
   const loader = useCallback(signal => getExtraHoursHistory(requestId, { signal }), [requestId]);
   const resource = useExtraHoursResource(loader);
   return <section className="extra-hours space-y-4">
-    <RequestHeader title="Extra-hours request history" subtitle="Review the recorded decisions and payment status changes." backButton back="/student/extra-hours" action={<Button variant="outline" disabled={resource.loading} onClick={resource.retry}>Refresh history</Button>} />
-    {resource.loading ? <p role="status">Loading history…</p> : resource.error ? <p role="alert">{resource.error}</p> : <ExtraHoursHistory request={resource.data.data} />}
+    <RequestHeader title="Extra-hours request history" subtitle="Review the recorded decisions and payment status changes." backButton back="/student/extra-hours" />
+    {resource.loading ? <p role="status">Loading history…</p> : resource.error ? <div role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : <ExtraHoursHistory request={resource.data.data} />}
   </section>;
 }

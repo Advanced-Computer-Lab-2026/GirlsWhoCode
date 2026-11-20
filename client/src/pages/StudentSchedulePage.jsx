@@ -55,7 +55,7 @@ function messageFrom(error, fallback) {
     );
 }
 
-export default function StudentSchedulePage() {
+export default function StudentSchedulePage({ inStudentWorkspace = false }) {
     const { studentId: routeStudentId } =
         useParams();
 
@@ -496,6 +496,7 @@ export default function StudentSchedulePage() {
     if (routeStudentId && (actor === 'administrator' || actor === 'coordinator')) {
         return (
             <StaffStudentScheduleView
+                inStudentWorkspace={inStudentWorkspace}
                 actor={actor}
                 studentId={routeStudentId}
                 terms={terms}

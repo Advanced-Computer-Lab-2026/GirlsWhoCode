@@ -89,7 +89,7 @@ function formatTimeRanges(ranges = []) {
     );
 }
 
-export function StaffStudentSchedulingPage() {
+export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
     const navigate = useNavigate();
 
@@ -443,7 +443,7 @@ export function StaffStudentSchedulingPage() {
     return (
     <main className="mx-auto max-w-7xl space-y-6 p-4 text-foreground sm:p-8">
 
-        <StudentBreadcrumbs
+        {!inStudentWorkspace && <StudentBreadcrumbs
             directoryPath={
                 actor === 'advisor'
                     ? '/advisor/students'
@@ -456,14 +456,14 @@ export function StaffStudentSchedulingPage() {
                     : undefined
             }
             currentPage="Student Schedule Review"
-        />
+        />}
 
         {/* ADVISOR HEADER */}
         <AdvisorPageHeader
             
                 eyebrow="STUDENT SCHEDULING"
                 title="Student Schedule Review"
-                description={`${studentDisplayName} · Review and manage the academic schedule.`}
+                description={inStudentWorkspace ? "Review and manage the academic schedule." : `${studentDisplayName} · Review and manage the academic schedule.`}
                 action={
                     <div className="scheduling-header-actions">
 
@@ -695,23 +695,21 @@ export function StaffStudentSchedulingPage() {
                                 <BookOpen className="size-4 text-primary" />
 
                                 <h3 className="text-base font-semibold">
-                                    Student &amp; schedule details
+                                    {inStudentWorkspace ? "Schedule details" : "Student & schedule details"}
                                 </h3>
                             </div>
 
                             <dl className="scheduling-overview__facts">
-                                <div>
-                                    <dt>Student name</dt>
-                                    <dd>{studentDisplayName}</dd>
-                                </div>
-
-                                <div>
-                                    <dt>Student ID</dt>
-                                    <dd>
-                                        {studentDetails.data?.studentNumber ?? 'Not available'}
-                                    </dd>
-                                </div>
-
+                                {!inStudentWorkspace && <>
+                                    <div>
+                                        <dt>Student name</dt>
+                                        <dd>{studentDisplayName}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Student ID</dt>
+                                        <dd>{studentDetails.data?.studentNumber ?? 'Not available'}</dd>
+                                    </div>
+                                </>}
                                 <div>
                                     <dt>Academic term</dt>
                                     <dd>

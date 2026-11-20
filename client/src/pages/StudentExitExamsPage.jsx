@@ -5,7 +5,6 @@ import {
     CheckCircle2,
     XCircle,
     Search,
-    RefreshCw,
     AlertCircle,
     MessageSquare,
     Calendar,
@@ -124,16 +123,6 @@ export function StudentExitExamsPage() {
                     </p>
                 </div>
 
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={fetchRequests}
-                    disabled={loading}
-                >
-                    <RefreshCw className={`size-4 mr-1.5 ${loading ? 'animate-spin' : ''}`} />
-                    Refresh
-                </Button>
             </div>
 
             {/* Summary Stat Cards */}

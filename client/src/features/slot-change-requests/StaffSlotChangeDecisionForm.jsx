@@ -28,6 +28,7 @@ export function StaffSlotChangeDecisionForm({
 }) {
   const fieldId = useId();
   const decisionLock = useRef(false);
+  const confirmationContainer = useRef(null);
 
   // Decision toggle: 'APPROVED' or 'REJECTED'
   const [decision, setDecision] = useState('APPROVED');
@@ -148,8 +149,8 @@ export function StaffSlotChangeDecisionForm({
     try {
       const result = await submit(input);
 
+      setConfirmationOpen(false);
       if (result) {
-        setConfirmationOpen(false);
         onDecided?.(result);
       }
     } finally {
@@ -161,6 +162,7 @@ export function StaffSlotChangeDecisionForm({
   return (
     <>
       <section
+        ref={confirmationContainer}
         aria-label="Decide slot-change request"
         aria-busy={pending}
         className="space-y-4 pt-3"
@@ -403,7 +405,7 @@ export function StaffSlotChangeDecisionForm({
           }
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent portalContainer={confirmationContainer}>
           <AlertDialogHeader>
             <AlertDialogTitle>
               {decision === 'APPROVED'

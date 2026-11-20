@@ -9,7 +9,6 @@ import {
     Info,
     Layers3,
     PlusCircle,
-    RefreshCw,
     RotateCcw,
 } from 'lucide-react';
 
@@ -228,17 +227,6 @@ export default function SchedulingHeaderCreditHours({
 
                         <h3>Credit Hours Details</h3>
 
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setRetry((value) => value + 1)
-                            }
-                            className="scheduling-credit__refresh"
-                            title="Refresh credit hours"
-                            aria-label="Refresh credit hours"
-                        >
-                            <RefreshCw size={17} />
-                        </button>
                     </div>
 
                     {result.status === 'loading' && !showAllowanceOnly && (
@@ -251,13 +239,22 @@ export default function SchedulingHeaderCreditHours({
                     )}
 
                     {result.status === 'error' && !showAllowanceOnly && (
-                        <p
-                            role="alert"
-                            className="scheduling-credit__message"
-                        >
-                            <AlertCircle size={17} />
-                            {result.error}
-                        </p>
+                        <>
+                            <p
+                                role="alert"
+                                className="scheduling-credit__message"
+                            >
+                                <AlertCircle size={17} />
+                                {result.error}
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setRetry((value) => value + 1)}
+                                className="coordinator-text-link"
+                            >
+                                Try again
+                            </button>
+                        </>
                     )}
 
                     {showAllowanceOnly && (

@@ -1,7 +1,7 @@
 import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { DAY_NAMES as dayNames } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
-import { CalendarClock, RefreshCw } from 'lucide-react';
+import { CalendarClock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -54,9 +54,11 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
           <CalendarClock className="size-4 text-primary" aria-hidden="true" />
           <h2 className="text-base font-semibold">Available Lecture, Tutorial and Lab Slots</h2>
         </div>
-        <Button type="button" size="sm" variant="outline" onClick={() => { setList({ status: 'loading', courses: [], error: '' }); setResult({ status: 'loading', slots: [], error: '' }); setReload(n => n + 1); }}>
-          <RefreshCw className="mr-1 size-3.5" aria-hidden="true" /> Refresh
-        </Button>
+        {(list.status === 'error' || result.status === 'error') && (
+            <Button type="button" size="sm" variant="outline" onClick={() => { setList({ status: 'loading', courses: [], error: '' }); setResult({ status: 'loading', slots: [], error: '' }); setReload(n => n + 1); }}>
+              Try again
+            </Button>
+        )}
       </div>
       <p className="text-xs text-muted-foreground">Select a course eligible for this student and term. Viewing slots does not reserve a seat.</p>
       {list.status === 'loading' && <SchedulingInlineSkeleton count={3} />}

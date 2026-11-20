@@ -3190,6 +3190,14 @@ html, body, button, input, select, textarea {
   background-color: #eef6fb !important;
 }
 
+/* Inactive student rows keep the gray background across all directory cells. */
+:is(.guc-shared-table, .guc-directory-results) .guc-student-table tbody tr.guc-directory-student-row--inactive > td {
+  background-color: #edf0f2 !important;
+}
+:is(.guc-shared-table, .guc-directory-results) .guc-student-table tbody tr.guc-directory-student-row--inactive:hover > td {
+  background-color: #e1e6eb !important;
+}
+
 /* Orange indicator on hover */
 .guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
   box-shadow: inset 3px 0 0 #f47735;
@@ -10035,22 +10043,6 @@ table:has(.table-empty-state) td {
     font-weight: 700;
 }
 
-.scheduling-credit__refresh {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--color-muted-text);
-    cursor: pointer;
-}
-
-.scheduling-credit__refresh:hover {
-    background: var(--color-filter);
-}
-
 /* =========================================
    CREDIT HOURS SUMMARY
    ========================================= */
@@ -10443,20 +10435,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .student-management-directory .acl-admin-student-table .guc-student-table tbody tr:focus-visible > [data-column="fullName"] { background: #fff3e7; }
 .student-management-directory .acl-admin-student-table .guc-student-table [data-column="blockingStep"] { min-width: 185px; }
 .student-management-directory .acl-admin-student-table .guc-student-table [data-column="workflowLastUpdatedAt"] { min-width: 158px; }
-.student-management-directory .acl-admin-student-table .guc-student-table [data-column="accountStatus"] { min-width: 125px; }
-.student-management-directory .acl-admin-account-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 7px;
-  background: #eaf1f7;
-  color: #365772;
-  font-weight: 650;
-  font-size: 12px;
-}
-.student-management-directory .acl-admin-account-status--active { background: #ddf5ea; color: #17634b; }
-.student-management-directory .acl-admin-account-status--inactive,
-.student-management-directory .acl-admin-account-status--deactivated { background: #fce8e7; color: #913f38; }
 @media (max-width: 800px) {
   .student-management-directory .acl-admin-directory-result-heading,
   .student-management-directory .acl-admin-student-directory-table__toolbar { flex-wrap: wrap; }
@@ -10529,7 +10507,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .student-management-directory .acl-admin-student-table .guc-student-table [data-column="workflowStatus"] { min-width: 160px; }
 .student-management-directory .acl-admin-student-table .guc-student-table [data-column="blockingStep"] { min-width: 174px; }
 .student-management-directory .acl-admin-student-table .guc-student-table [data-column="workflowLastUpdatedAt"] { min-width: 148px; }
-.student-management-directory .acl-admin-student-table .guc-student-table [data-column="accountStatus"] { min-width: 122px; }
 .student-management-directory .acl-admin-student-table .guc-directory-student-identity small {
   display: block;
   margin-top: 4px;
@@ -10855,6 +10832,7 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-directory .guc-directory-filter-panel { padding: 12px; background: #fff; border: 1px solid var(--coordinator-line); border-radius: 7px; box-shadow: none; }
 .coordinator-directory .guc-directory-search-wrap { border-radius: 5px; box-shadow: none; min-height: 44px; }
 .coordinator-directory .guc-directory-search-wrap input { font-size: 14px; }
+.coordinator-directory .guc-directory-search-wrap input:focus-visible { outline: none; }
 .coordinator-directory :is(.guc-directory-filters-button, .guc-directory-sort-button) { border-radius: 5px; min-height: 44px; box-shadow: none; }
 .coordinator-results { min-width: 0; background: white; border: 1px solid var(--coordinator-line); border-radius: 7px; overflow: hidden; }
 .coordinator-scroll-hint { color: var(--coordinator-muted); font-size: 12px; line-height: 1.6; }
@@ -10869,26 +10847,98 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-feedback p { margin: 6px 0 12px; overflow-wrap: anywhere; }
 .coordinator-feedback :is(h1, h2) { font-size: 20px; font-weight: 650; }
 .coordinator-journey-nav { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 4px 0 14px; border-bottom: 1px solid var(--acl-line, #dfe7ef); margin-bottom: 16px; }
-/* Profiles are a single academic document: no boxed subsections or sidebar. */
-.coordinator-profile { background: white; padding: 24px 28px; gap: 0; }
-.coordinator-profile .coordinator-journey-nav { margin-bottom: 20px; }
-.coordinator-student-details { display: block; }
-.coordinator-identity-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 20px; }
-.coordinator-identity-title { min-width: 0; }
-.coordinator-identity-title h1 { font-size: clamp(22px, 2vw, 28px); font-weight: 700; letter-spacing: -.025em; line-height: 1.35; color: var(--coordinator-navy); margin: 5px 0 12px; overflow-wrap: anywhere; }
-.coordinator-identity-meta { display: flex; gap: 12px 24px; flex-wrap: wrap; }
-.coordinator-identity-meta div { min-width: 0; }
-.coordinator-identity-meta dt { font-size: 11px; color: var(--coordinator-muted); margin-bottom: 3px; }
-.coordinator-identity-meta dd { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
-.coordinator-identity-status { flex-shrink: 0; display: grid; gap: 8px; justify-items: end; padding-top: 8px; }
-.coordinator-identity-status > span { font-size: 11px; color: var(--coordinator-muted); }
-.coordinator-quick-actions { display: flex; align-items: center; gap: 20px; padding: 12px 0; border-block: 1px solid var(--coordinator-line); }
-.coordinator-quick-actions > span { font-size: 12px; font-weight: 600; color: var(--coordinator-muted); flex-shrink: 0; }
-.coordinator-student-details .coordinator-quick-actions .student-details-actions { display: flex; flex-flow: row wrap; width: auto; gap: 8px 12px; margin: 0; }
-.coordinator-student-details .coordinator-quick-actions .student-details-actions > a { width: auto; min-height: 36px; border: 0; border-radius: 4px; padding: 8px 12px; font-size: 13px; font-weight: 600; line-height: 1.4; }
-.coordinator-student-details .coordinator-quick-actions .student-details-primary { background: var(--coordinator-navy); color: white; }
-.coordinator-student-details .coordinator-quick-actions .student-details-secondary { background: transparent; color: var(--coordinator-navy); }
-.coordinator-student-details .coordinator-quick-actions .student-details-secondary:hover { background: #edf5fb; }
+/* Coordinator student workspace */
+.guc-app-layout main:has(> .guc-shell-page > .coordinator-profile-workspace) { overflow-x: clip; }
+.guc-app-layout .guc-shell-page:has(> .coordinator-profile-workspace) { padding-block-start: 14px; }
+.coordinator-profile-workspace { gap: 12px; }
+.coordinator-profile-workspace .coordinator-journey-nav { margin-bottom: 0; padding-block: 2px 8px; }
+.coordinator-profile-pinned { position: sticky; top: 0; z-index: 10; }
+.coordinator-compact-profile {
+  color: var(--coordinator-navy);
+  background: white;
+  border: 1px solid var(--coordinator-line);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+}
+.coordinator-compact-identity { display: flex; align-items: center; gap: 14px; padding: 14px 20px; }
+.coordinator-compact-identity .student-details-avatar {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  margin: 0;
+  border-radius: 11px;
+  background: #fbe9dd;
+  color: #8a3d13;
+  font-size: 15px;
+}
+.coordinator-compact-name { flex: 1; min-width: 0; }
+.coordinator-compact-name h1 { margin: 0 0 4px; font-size: clamp(21px, 2vw, 28px); font-weight: 700; letter-spacing: -.025em; line-height: 1.22; overflow-wrap: anywhere; }
+.coordinator-compact-name ul { display: flex; flex-wrap: wrap; gap: 3px 9px; color: var(--coordinator-muted); font-size: 13px; }
+.coordinator-compact-name li { overflow-wrap: anywhere; }
+.coordinator-compact-name li + li::before { content: "·"; padding-right: 9px; }
+.coordinator-profile-summary { display: flex; align-items: center; gap: 18px; border-top: 1px solid #e7eef4; background: #f7fafc; padding: 11px 20px; }
+.coordinator-profile-summary dl { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 10px 16px; }
+.coordinator-profile-summary dt { margin-bottom: 3px; color: var(--coordinator-muted); font-size: 12px; }
+.coordinator-profile-summary dd { margin: 0; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.coordinator-profile-summary > button {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid #d3e0ea;
+  border-radius: 7px;
+  background: white;
+  color: var(--coordinator-navy);
+  font-size: 12px;
+  font-weight: 650;
+}
+.coordinator-profile-summary > button:hover { background: #eef5fa; }
+.coordinator-profile-extra { max-height: min(42vh, 380px); padding: 0 20px 16px; border-top: 1px solid var(--coordinator-line); overflow: auto; }
+.coordinator-profile-actions {
+  padding: 10px 14px 12px;
+  border: 1px solid var(--coordinator-line);
+  border-radius: 0 0 14px 14px;
+  background: white;
+  box-shadow: 0 4px 12px #203a5210;
+}
+.coordinator-profile-actions h2 {
+  margin: 0 0 6px;
+  color: var(--coordinator-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.coordinator-profile-action-list { display: flex; gap: 8px; overflow-x: auto; }
+.coordinator-profile-action-list a {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 10px;
+  white-space: nowrap;
+  border: 1px solid #dae6ee;
+  border-radius: 7px;
+  background: #f7fafc;
+  color: var(--coordinator-navy);
+  font-size: 13px;
+  font-weight: 650;
+}
+.coordinator-profile-action-list a:hover { border-color: #b8cde0; background: #edf5fb; }
+.coordinator-profile-action-list a[aria-current="page"] { border-color: #edb08b; background: #fff3e9; box-shadow: inset 3px 0 #d86622; color: #a34813; }
+.coordinator-profile-action-list a:focus-visible { outline-offset: -3px; }
+.coordinator-profile-content { min-width: 0; }
+.coordinator-profile-content > :is(.academic-records-page, main) { max-width: none; margin-inline: 0; padding-inline: 0; }
+@media (max-width: 720px) {
+  .coordinator-compact-identity { flex-wrap: wrap; gap: 8px 12px; padding: 12px; }
+  .coordinator-compact-name { flex-basis: 70%; }
+  .coordinator-profile-summary { align-items: flex-start; gap: 8px; padding: 10px 12px; }
+  .coordinator-profile-summary dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 10px; }
+  .coordinator-profile-summary dt { font-size: 11px; }
+  .coordinator-profile-summary dd { font-size: 12px; }
+}
+@media (max-height: 600px) {
+  .coordinator-profile-pinned { position: static; }
+}
 .coordinator-profile-section { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; padding: 23px 0; border-bottom: 1px solid var(--coordinator-line); }
 .coordinator-profile-section:last-child { border-bottom: 0; padding-bottom: 0; }
 .coordinator-profile-section > header h2 { font-size: 15px; color: var(--coordinator-navy); font-weight: 650; line-height: 1.45; }
@@ -11004,9 +11054,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section > header { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; }
   .coordinator-profile-section > header p { margin-top: 0; }
   .coordinator-profile-section dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .coordinator-quick-actions { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .coordinator-identity-header { flex-direction: column; gap: 14px; }
-  .coordinator-identity-status { display: flex; justify-items: start; align-items: center; padding-top: 0; }
   .coordinator-work-summary { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-work-summary dl { gap: 16px; }
   .coordinator-work-summary dl > div { border-left: 0; padding-left: 0; }
@@ -11026,8 +11073,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section--advising dl { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-profile-section--advising dl > div { padding-left: 12px; border-left: 2px solid var(--coordinator-line); }
   .coordinator-profile-section--advising dl > div:first-child { border-left-color: var(--coordinator-navy); }
-  .coordinator-student-details .coordinator-quick-actions .student-details-actions { gap: 5px; }
-  .coordinator-student-details .coordinator-quick-actions .student-details-actions > a { padding-inline: 9px; font-size: 12px; }
   .coordinator-draft-hours { grid-template-columns: 1fr; gap: 8px; }
   .coordinator-draft-hours > p { grid-column: 1; grid-row: auto; }
   .coordinator-work-summary { padding: 18px 16px; }

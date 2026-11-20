@@ -1,7 +1,6 @@
 import PendingWorkBackLink from '../features/student-management/PendingWorkBackLink.jsx';
 
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
 
 import {
   getMandatoryCourseRemovalRequests,
@@ -357,20 +356,6 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         eyebrow="COORDINATOR PORTAL"
         title="Mandatory Course Removal Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
-        action={
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={loading}
-            onClick={() => {
-              setSuccess("");
-              setReload((value) => value + 1);
-            }}
-          >
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
-        }
       />
 
       {/* SUCCESS MESSAGE */}

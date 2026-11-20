@@ -10,6 +10,7 @@ export default function TableWithoutCheckboxes({
   emptyMessage = "No records found.",
   onRowClick,
   getRowLabel,
+  getRowClassName,
   scrollLabel,
 }) {
   return (
@@ -23,6 +24,7 @@ export default function TableWithoutCheckboxes({
         emptyMessage={emptyMessage}
         onRowClick={onRowClick}
         getRowLabel={getRowLabel}
+        getRowClassName={getRowClassName}
         scrollLabel={scrollLabel}
       />
     </div>

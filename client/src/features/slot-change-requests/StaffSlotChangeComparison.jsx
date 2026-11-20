@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Button } from '../../components/ui/button.jsx';
 import { Badge } from '../../components/ui/badge.jsx';
 import {
-  RefreshCw,
   Clock,
   MapPin,
   Users,
@@ -52,28 +51,13 @@ export function StaffSlotChangeComparison({
       aria-busy={loading}
       className="space-y-4 pt-1"
     >
-      {/* ── HEADER WITH REFRESH ── */}
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-border pb-2.5">
-        <div>
-          <h3 className="text-xs font-bold text-slate-900 dark:text-foreground">
-            Schedule & Group Alternatives Comparison
-          </h3>
-          <p className="text-[11px] text-slate-500 dark:text-muted-foreground">
-            Real-time seat counts and timetable conflict analysis for this offering.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={refresh}
-          disabled={loading || decisionPending}
-          className="h-8 gap-1.5 text-xs text-slate-600 dark:text-slate-300"
-        >
-          <RefreshCw className={`size-3 ${loading ? 'animate-spin' : ''}`} />
-          {loading ? 'Refreshing…' : 'Refresh'}
-        </Button>
+      <div className="border-b border-slate-100 dark:border-border pb-2.5">
+        <h3 className="text-xs font-bold text-slate-900 dark:text-foreground">
+          Schedule &amp; Group Alternatives Comparison
+        </h3>
+        <p className="text-[11px] text-slate-500 dark:text-muted-foreground">
+          Seat counts and timetable clash checks for this offering.
+        </p>
       </div>
 
       {loading && (

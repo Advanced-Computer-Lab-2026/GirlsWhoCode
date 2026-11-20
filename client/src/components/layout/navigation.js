@@ -3,7 +3,6 @@ import {
     Bell,
     BookOpen,
     CalendarDays,
-    CircleUserRound,
     ClipboardList,
     FileText,
     FileCheck2,
@@ -54,11 +53,6 @@ export const navigationByRole = {
             to: '/student/scheduling-preferences',
             label: 'Scheduling Preferences',
             icon: ClipboardList,
-        },
-        {
-            to: '/student/my-assigned-advisor',
-            label: 'My Advisor',
-            icon: CircleUserRound,
         },
         {
             to: '/student/graduation-plan',

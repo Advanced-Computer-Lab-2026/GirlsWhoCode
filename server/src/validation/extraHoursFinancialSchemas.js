@@ -57,6 +57,19 @@ export const myFinancialHistorySchema =
     query: z.strictObject({
       page: integerQuery(100000, 1),
       pageSize: integerQuery(100, 20),
+      search: z.string().trim().max(100).default(""),
+      recordType: z.enum([
+        "", "PAYMENT_ATTEMPT", "DEFERRED_CHARGE", "REFUND", "DEFERRED_CHARGE_CANCELLATION",
+      ]).default(""),
+      status: z.enum(["", "PENDING", "SUCCEEDED", "FAILED", "CANCELLED"]).default(""),
+      settlementOption: z.enum([
+        "", "WALLET", "PAYMENT_GATEWAY", "NEXT_UNIVERSITY_INSTALLMENT",
+      ]).default(""),
+      academicTermId: z.union([z.literal(""), z.string().regex(/^[0-9a-f]{24}$/i)]).default(""),
+      fromDate: z.string().trim().max(10).default(""),
+      toDate: z.string().trim().max(10).default(""),
+      sortBy: z.enum(["date", "amount"]).default("date"),
+      sortOrder: z.enum(["asc", "desc"]).default("desc"),
     }),
 
     body: empty,

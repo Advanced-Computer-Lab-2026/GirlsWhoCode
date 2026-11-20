@@ -12240,3 +12240,32 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .notice-inbox-workspace, .notice-inbox-drawer, .notice-inbox-row, .notice-inbox-chevron { transition: none; }
   .notice-inbox-detail-hero { animation: none; }
 }
+/* Wallet follows the existing Advisor Directory presentation components. */
+.wallet-directory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.wallet-directory-controls .guc-directory-search-form {
+  flex: 1 1 300px;
+}
+
+.wallet-ledger-results .guc-student-table tbody tr.wallet-ledger-alt td {
+  background: var(--color-filter);
+}
+
+.wallet-ledger-results .guc-student-table tbody tr:hover td {
+  background: var(--color-page);
+}
+
+.wallet-account-menu [data-slot="dropdown-menu-item"]:focus {
+  background: #eaf1f9;
+}
+
+@media (max-width: 640px) {
+  .wallet-directory-controls .guc-directory-search-form {
+    flex-basis: 100%;
+  }
+}

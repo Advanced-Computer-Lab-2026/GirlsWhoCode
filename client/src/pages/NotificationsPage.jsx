@@ -10,7 +10,6 @@ import { Button } from '../components/ui/button.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { getUnreadNotificationCount, listNotifications, markNotificationRead } from '../api/notifications.js';
 import { advisingReminder, describeNotification, notificationRowTime, notificationSections, notificationTime } from '../features/notifications/presentation.js';
-import './NotificationsPage.css';
 
 const loading = { status: 'loading', data: [], meta: null, error: '' };
 const narrowDrawer = '(max-width: 52rem)';
@@ -384,7 +383,7 @@ export default function NotificationsPage() {
       data-compact={active && result.status === 'success' && visible.length <= 3}>
       <div ref={inbox} className="notice-inbox-main" inert={mobile && drawerOpen}>
         <AdvisorPageHeader
-          eyebrow=""
+          eyebrow={user?.role === 'ADVISOR' ? 'ADVISOR PORTAL' : ''}
           title="Notifications"
           description="Stay updated on requests, assignments, and important system events."
         />

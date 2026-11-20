@@ -16,7 +16,8 @@ import { describeStudentError } from '../features/student-scheduling/studentSche
 import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 import '../features/student-scheduling/studentSchedulePrint.css';
-
+import { StudentBreadcrumbs } from '../features/advising-directory/StudentBreadcrumbs.jsx';
+import { SchedulingStepSkeleton } from '../features/student-scheduling/SchedulingWorkspaceSkeleton.jsx';
 import {
     getEligibleSwapGroups,
     getStudentSchedule,
@@ -424,16 +425,39 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
         }
     }
 
-    if (
-        profileStatus === 'loading'
-    ) {
+        if (profileStatus === 'loading') {
+        if (
+            routeStudentId &&
+            location.pathname.startsWith('/advisor/students/')
+        ) {
+            return (
+                <main className="mx-auto w-full max-w-7xl space-y-5 text-foreground">
+                    <div className="print:hidden">
+                        <StudentBreadcrumbs
+                            directoryPath="/advisor/students"
+                            studentPath={`/advisor/students/${encodeURIComponent(routeStudentId)}`}
+                            currentPage="Student Schedule"
+                        />
+                    </div>
+
+                    <SchedulingStepSkeleton step="schedule" />
+                </main>
+            );
+        }
+
         return (
             <main className="mx-auto max-w-7xl p-6" role="status" aria-live="polite">
                 <div className="flex items-center gap-3 rounded-xl border border-[#dce5ef] bg-white px-5 py-5 text-[#294663]">
                     <LoaderCircle className="size-5 shrink-0 animate-spin" aria-hidden="true" />
                     <div>
-                        <h1 className="text-base font-semibold">{new URLSearchParams(location.search).has('calendar') ? 'Returning from Google Calendar' : 'Opening your schedule'}</h1>
-                        <p className="mt-0.5 text-sm text-[#536a80]">Checking your university session before loading your timetable…</p>
+                        <h1 className="text-base font-semibold">
+                            {new URLSearchParams(location.search).has('calendar')
+                                ? 'Returning from Google Calendar'
+                                : 'Opening your schedule'}
+                        </h1>
+                        <p className="mt-0.5 text-sm text-[#536a80]">
+                            Checking your university session before loading your timetable…
+                        </p>
                     </div>
                 </div>
             </main>
@@ -503,7 +527,10 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
 
     // Staff views reuse the same read-only timetable as the Student portal.
     // Keep the existing schedule fetching, role checks and term selection intact.
-    if (routeStudentId && (actor === 'administrator' || actor === 'coordinator')) {
+   if (
+    routeStudentId &&
+    ['administrator', 'coordinator', 'advisor'].includes(actor)
+) {
         return (
             <StaffStudentScheduleView
                 inStudentWorkspace={inStudentWorkspace}

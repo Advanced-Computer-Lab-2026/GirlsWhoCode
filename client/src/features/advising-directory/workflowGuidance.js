@@ -4,17 +4,19 @@
  * Unknown codes stay visible instead of being silently marked as completed.
  */
 const statusCopy = Object.freeze({
-  not_started: ['Not started', 'neutral'],
+  not_started: ['Not started', 'not-started'],
   draft: ['Draft', 'draft'],
-  ready_for_student_review: ['Student review', 'waiting'],
-  change_request_pending: ['Changes pending', 'waiting'],
-  pending_approval: ['Awaiting approval', 'waiting'],
-  awaiting_payment_choice: ['Payment choice', 'waiting'],
-  deferred_to_next_installment: ['Payment deferred', 'neutral'],
+  ready_for_student_review: ['Student review', 'student-review'],
+  change_request_pending: ['Changes pending', 'changes-pending'],
+  pending_approval: ['Awaiting approval', 'awaiting-approval'],
+  awaiting_payment_choice: ['Payment choice', 'payment-choice'],
+  deferred_to_next_installment: ['Payment deferred', 'payment-deferred'],
   ready_to_process: ['Ready to process', 'progress'],
   processed: ['Processed', 'complete'],
-  reopened: ['Reopened', 'draft'],
+  reopened: ['Reopened', 'reopened'],
 });
+
+
 
 const stepCopy = Object.freeze({
   ADVISOR_DRAFT_REQUIRED: { text: 'Create draft', owner: 'Advisor', tone: 'action' },

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -11,8 +10,9 @@ import { displayStatus } from './presentation.js';
 import { StudentBreadcrumbs } from './StudentBreadcrumbs.jsx';
 
 import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
-
+import { listAdvisingStudents } from '../../api/advisingStudents.js';
 import { getAdvisingCreditHours } from '../../api/studentFeatures.js';
+import { useAuth } from '../../context/useAuth.js';
 
 // Format credit hours for display.
 function formatHours(value) {
@@ -62,6 +62,8 @@ function AdvisingStudentDetails({
         bachelorProjectEligibility,
         creditHourAllowance,
     } = student;
+       const isAssignedToCurrentAdvisor =
+        student.isAssignedToCurrentAdvisor === true;
 
     const [accountStatus, setAccountStatus] = useState(student.accountStatus);
 
@@ -176,17 +178,23 @@ function AdvisingStudentDetails({
                 to: `${path}/academic-records`,
                 primary: true,
             },
-            {
-                label: 'Open Schedule & Preferences',
-                to: `${path}/scheduling-review`,
-            },
         ];
 
-    if (role === 'advisor') {
+    if (
+        role !== 'admin' &&
+        (role !== 'advisor' || isAssignedToCurrentAdvisor)
+    ) {
+        actions.push({
+            label: 'Create A Schedule',
+            to: `${path}/scheduling-review`,
+        });
+    }
+
+        if (role === 'advisor') {
         actions.push(
             {
-                label: 'Request Extra Hours',
-                to: `${path}/extra-hours/new`,
+                label: 'View Schedule',
+                to: `${path}/schedule`,
             },
             {
                 label: 'Manage Graduation Plan',
@@ -194,7 +202,9 @@ function AdvisingStudentDetails({
                 state: { from: path },
             }
         );
-    } else if (role === 'coordinator') {
+    }
+        
+     else if (role === 'coordinator') {
         actions.push({
             label: 'View mandatory courses',
             to: `${path}/mandatory-courses`,

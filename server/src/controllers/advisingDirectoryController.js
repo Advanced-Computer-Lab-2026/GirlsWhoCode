@@ -34,9 +34,27 @@ export async function getAdvisorAttention(req, res, next) {
 export async function getAdvisingStudent(req, res, next) {
     try {
         const student = await readAdvisingStudent(req.validated.params.studentId);
-        if (!student) return res.status(404).json({ error: { code: 'STUDENT_NOT_FOUND', message: 'Advising student not found.' } });
-        res.json({ data: student });
-    } catch (error) { next(error); }
+
+        if (!student) {
+            return res.status(404).json({
+                error: {
+                    code: 'STUDENT_NOT_FOUND',
+                    message: 'Advising student not found.',
+                },
+            });
+        }
+
+        return res.json({
+            data: {
+                ...student,
+                isAssignedToCurrentAdvisor:
+                    req.user.actor === 'advisor' &&
+                    student.assignedAdvisorId === req.user.id,
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
 }
 
 export async function getDirectoryOptions(_req, res, next) {

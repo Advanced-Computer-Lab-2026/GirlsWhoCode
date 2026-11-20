@@ -9,7 +9,7 @@ import { ArrowLeft, CalendarDays, LoaderCircle, Printer, RefreshCw } from 'lucid
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
 import { StaffStudentScheduleView } from '../components/scheduling/StaffStudentScheduleView.jsx';
-import { CalendarSyncPanel } from '../features/student-scheduling/CalendarSyncPanel.jsx';
+import { NormalStudentScheduleContent } from '../features/normal-student-scheduling/NormalStudentScheduleContent.jsx';
 import { AdvisingScheduleWorkspace } from '../features/student-scheduling/AdvisingScheduleWorkspace.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { describeStudentError } from '../features/student-scheduling/studentScheduleErrors.js';
@@ -182,7 +182,11 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
         actor === 'normal_student' &&
         !routeStudentId;
 
+    const linkedTermId = canViewEligibleGroups
+        ? new URLSearchParams(location.search).get('termId')
+        : null;
     const defaultTerm =
+        (linkedTermId ? terms.find(term => String(term._id) === linkedTermId) : undefined) ??
         selectActiveAcademicTerm(terms) ??
         terms[0] ??
         null;
@@ -194,10 +198,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
     const requestKey =
         `${targetStudentId}:${selectedTermId}:${retry}`;
 
-    const selectedTemplateIds =
-        selectedGroupsByRequestKey[
-            requestKey
-        ] ?? [];
+    const selectionKey = `${targetStudentId}:${selectedTermId}`;
 
     useEffect(() => {
         if (
@@ -330,6 +331,10 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
                           : 'idle',
               };
 
+    const selectedTemplateIds = (selectedGroupsByRequestKey[selectionKey] ?? []).filter(
+        id => visibleGroups.status === 'success' && visibleGroups.value.groups.some(group => group.templateId === id),
+    );
+
     function handleGroupSelection(
         templateId,
         checked,
@@ -337,7 +342,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
         setSelectedGroupsByRequestKey(
             (current) => {
                 const currentSelection =
-                    current[requestKey] ??
+                    current[selectionKey] ??
                     [];
 
                 const nextSelection =
@@ -356,7 +361,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
 
                 return {
                     ...current,
-                    [requestKey]:
+                    [selectionKey]:
                         nextSelection,
                 };
             },
@@ -364,11 +369,13 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
     }
 
     async function handleSubmitSwapRequest() {
+        if (swapSubmissionState.status === 'submitting') return;
         if (
             selectedTemplateIds.length === 0
         ) {
             setSwapSubmissionState({
                 status: 'error',
+                selectionKey,
                 message: '',
                 error:
                     'Select at least one desired destination group.',
@@ -379,6 +386,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
 
         setSwapSubmissionState({
             status: 'submitting',
+            selectionKey,
             message: '',
             error: '',
         });
@@ -391,6 +399,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
 
             setSwapSubmissionState({
                 status: 'success',
+                selectionKey,
                 message:
                     'Whole-schedule swap request submitted successfully.',
                 error: '',
@@ -399,12 +408,13 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
             setSelectedGroupsByRequestKey(
                 (current) => ({
                     ...current,
-                    [requestKey]: [],
+                    [selectionKey]: [],
                 }),
             );
         } catch (error) {
             setSwapSubmissionState({
                 status: 'error',
+                selectionKey,
                 message: '',
                 error: messageFrom(
                     error,
@@ -507,6 +517,28 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
                 onTermChange={setTermId}
                 scheduleState={visibleSchedule}
                 onRetrySchedule={() => setRetry(value => value + 1)}
+            />
+        );
+    }
+
+    if (canViewEligibleGroups) {
+        return (
+            <NormalStudentScheduleContent
+                profile={profile}
+                terms={terms}
+                termsStatus={termsStatus}
+                termsError={termsError}
+                retryTerms={retryTerms}
+                selectedTermId={selectedTermId}
+                onTermChange={setTermId}
+                scheduleState={visibleSchedule}
+                groupsState={visibleGroups}
+                onRetry={() => setRetry(value => value + 1)}
+                selectedIds={selectedTemplateIds}
+                onGroupChange={handleGroupSelection}
+                submission={swapSubmissionState.selectionKey === selectionKey ? swapSubmissionState : { status: 'idle' }}
+                onSubmit={handleSubmitSwapRequest}
+                callbackResult={new URLSearchParams(location.search).get('calendar')}
             />
         );
     }
@@ -688,14 +720,6 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
                     </p>
                 )}
 
-            {actor === 'normal_student' && !routeStudentId && (
-                <CalendarSyncPanel
-                    termId={selectedTermId}
-                    schedule={visibleSchedule.status === 'success' ? visibleSchedule.value : null}
-                    callbackResult={new URLSearchParams(location.search).get('calendar')}
-                />
-            )}
-
             <section className="space-y-4">
                 <div className="print:hidden">
                     <h2 className="text-xl font-semibold">
@@ -781,210 +805,6 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
                     )}
             </section>
 
-            {canViewEligibleGroups && (
-                <section className="space-y-4 border-t border-border pt-6 print:hidden">
-                    <div>
-                        <h2 className="text-xl font-semibold">
-                            Eligible Destination
-                            Groups
-                        </h2>
-
-                        <p className="text-sm text-muted-foreground">
-                            Select one or more
-                            compatible groups
-                            for your
-                            whole-schedule swap
-                            request.
-                        </p>
-                    </div>
-
-                    {visibleGroups.status ===
-                        'success' && (
-                        <div className="rounded-lg bg-muted/40 p-3 text-sm">
-                            Current Group:{' '}
-                            <span className="font-medium">
-                                {
-                                    visibleGroups
-                                        .value
-                                        .currentGroupNumber
-                                }
-                            </span>
-                        </div>
-                    )}
-
-                    {visibleGroups.status ===
-                        'loading' && (
-                        <p
-                            role="status"
-                            className="text-sm text-muted-foreground"
-                        >
-                            Checking eligible
-                            groups…
-                        </p>
-                    )}
-
-                    {visibleGroups.status ===
-                        'error' && (
-                        <p
-                            role="alert"
-                            className="text-sm text-destructive"
-                        >
-                            {
-                                visibleGroups.error
-                            }
-                        </p>
-                    )}
-
-                    {visibleGroups.status ===
-                        'success' &&
-                        !visibleGroups.value
-                            .groups.length && (
-                            <p className="rounded-lg border border-border p-5 text-muted-foreground">
-                                No eligible
-                                destination
-                                groups are
-                                available for
-                                this term.
-                            </p>
-                        )}
-
-                    {visibleGroups.status ===
-                        'success' &&
-                        visibleGroups.value.groups.map(
-                            (group) => {
-                                const isSelected =
-                                    selectedTemplateIds.includes(
-                                        group.templateId,
-                                    );
-
-                                return (
-                                    <div
-                                        key={
-                                            group.templateId
-                                        }
-                                        className={[
-                                            'rounded-xl border bg-card',
-                                            isSelected
-                                                ? 'border-foreground'
-                                                : 'border-border',
-                                        ].join(
-                                            ' ',
-                                        )}
-                                    >
-                                        <div className="flex items-center gap-3 border-b border-border p-4">
-                                            <input
-                                                id={`swap-group-${group.templateId}`}
-                                                type="checkbox"
-                                                checked={
-                                                    isSelected
-                                                }
-                                                onChange={(
-                                                    event,
-                                                ) =>
-                                                    handleGroupSelection(
-                                                        group.templateId,
-                                                        event
-                                                            .target
-                                                            .checked,
-                                                    )
-                                                }
-                                                className="h-4 w-4"
-                                            />
-
-                                            <label
-                                                htmlFor={`swap-group-${group.templateId}`}
-                                                className="cursor-pointer font-semibold"
-                                            >
-                                                Select
-                                                Group{' '}
-                                                {
-                                                    group.studyGroupNumber
-                                                }
-                                            </label>
-                                        </div>
-
-                                        <details className="p-5">
-                                            <summary className="cursor-pointer font-semibold">
-                                                Group{' '}
-                                                {
-                                                    group.studyGroupNumber
-                                                }{' '}
-                                                ·{' '}
-                                                {
-                                                    group.major
-                                                }{' '}
-                                                ·
-                                                Semester{' '}
-                                                {
-                                                    group.semester
-                                                }
-                                            </summary>
-
-                                            <div className="mt-4">
-                                                <ScheduleCalendar
-                                                    schedule={{
-                                                        ...group,
-                                                        state:
-                                                            'eligible destination group',
-                                                    }}
-                                                />
-                                            </div>
-                                        </details>
-                                    </div>
-                                );
-                            },
-                        )}
-
-                    {swapSubmissionState.status ===
-                        'success' && (
-                        <p
-                            role="status"
-                            className="rounded-lg border border-border bg-muted/40 p-4 text-sm"
-                        >
-                            {
-                                swapSubmissionState.message
-                            }
-                        </p>
-                    )}
-
-                    {swapSubmissionState.status ===
-                        'error' && (
-                        <p
-                            role="alert"
-                            className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
-                        >
-                            {
-                                swapSubmissionState.error
-                            }
-                        </p>
-                    )}
-
-                    {visibleGroups.status ===
-                        'success' &&
-                        visibleGroups.value.groups
-                            .length > 0 && (
-                            <div className="flex justify-end">
-                                <Button
-                                    type="button"
-                                    onClick={
-                                        handleSubmitSwapRequest
-                                    }
-                                    disabled={
-                                        selectedTemplateIds.length ===
-                                            0 ||
-                                        swapSubmissionState.status ===
-                                            'submitting'
-                                    }
-                                >
-                                    {swapSubmissionState.status ===
-                                    'submitting'
-                                        ? 'Submitting Request...'
-                                        : 'Submit Swap Request'}
-                                </Button>
-                            </div>
-                        )}
-                </section>
-            )}
         </main>
     );
 }

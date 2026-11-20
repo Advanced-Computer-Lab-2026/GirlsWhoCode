@@ -1,9 +1,9 @@
 
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowDownUp, ChevronDown } from "lucide-react";
 
-const sortOptions = [
+const defaultSortOptions = [
   { value: "student-number", label: "Student number" },
   { value: "name-asc", label: "Student Name (A–Z)" },
   { value: "name-desc", label: "Student Name (Z–A)" },
@@ -12,8 +12,10 @@ const sortOptions = [
 export default function DirectorySort({
   value = "student-number",
   onChange,
+  options = defaultSortOptions,
 }) {
   const [open, setOpen] = useState(false);
+  const menuId = useId();
   const sortRef = useRef(null);
 
   useEffect(() => {
@@ -52,7 +54,7 @@ export default function DirectorySort({
         type="button"
         className="guc-directory-sort-button"
         aria-expanded={open}
-        aria-controls="guc-directory-sort-menu"
+        aria-controls={menuId}
         onClick={() => setOpen((current) => !current)}
       >
         <ArrowDownUp size={17} />
@@ -62,10 +64,10 @@ export default function DirectorySort({
 
       {open && (
         <div
-          id="guc-directory-sort-menu"
+          id={menuId}
           className="guc-directory-sort-menu"
         >
-          {sortOptions.map((option) => (
+          {options.map((option) => (
             <button
               key={option.value}
               type="button"

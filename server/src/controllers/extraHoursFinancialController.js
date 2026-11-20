@@ -24,6 +24,15 @@ export async function getMyExtraHoursFinancialHistory(
           req.validated.query.page,
         pageSize:
           req.validated.query.pageSize,
+        search: req.validated.query.search,
+        recordType: req.validated.query.recordType,
+        status: req.validated.query.status,
+        settlementOption: req.validated.query.settlementOption,
+        academicTermId: req.validated.query.academicTermId,
+        fromDate: req.validated.query.fromDate,
+        toDate: req.validated.query.toDate,
+        sortBy: req.validated.query.sortBy,
+        sortOrder: req.validated.query.sortOrder,
       });
 
     return res.status(200).json({

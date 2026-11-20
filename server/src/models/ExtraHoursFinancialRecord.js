@@ -143,6 +143,13 @@ const extraHoursFinancialRecordSchema = new mongoose.Schema(
   },
 );
 
+// The student ledger is most commonly read by owner in reverse chronological order.
+extraHoursFinancialRecordSchema.index({
+  studentId: 1,
+  occurredAt: -1,
+  _id: -1,
+});
+
 extraHoursFinancialRecordSchema.index(
   { reversesRecordId: 1 },
   {

@@ -96,6 +96,8 @@ test('student financial history applies OWN student ID before filtering, sorting
   assert.deepEqual(result.records[0].academicTerm, {
     id: termId, academicYear: '2026/2027', season: 'WINTER',
   });
+  assert.deepEqual(result.records[0].courses, []);
+  assert.equal(result.records[0].reversedPayment, null);
 });
 
 test('no other role may query a student history or trigger database reads', async () => {
@@ -130,4 +132,39 @@ test('a term with no owned requests returns zero records without relaxing identi
   assert.deepEqual(seen[1].extraHoursRequestId, { $in: [] });
   assert.equal(result.records.length, 0);
   assert.equal(result.pagination.totalPages, 0);
+});
+
+
+test('student ledger includes owned course labels and safely links refund to the reversed payment', async () => {
+  const paymentId = '6'.repeat(24);
+  const refundId = '7'.repeat(24);
+  const records = [{
+    _id: refundId, extraHoursRequestId: requestId,
+    recordType: 'REFUND', status: 'SUCCEEDED', settlementOption: 'WALLET',
+    amount: 900, reversesRecordId: paymentId, occurredAt,
+  }];
+  mock.method(ExtraHoursFinancialRecord, 'find', (filter) => {
+    if (filter.recordType === 'PAYMENT_ATTEMPT') {
+      assert.equal(filter.studentId, studentId);
+      assert.deepEqual(filter.extraHoursRequestId, { $in: [requestId] });
+      return query([{ _id: paymentId, extraHoursRequestId: requestId, occurredAt,
+        transactionReference: 'PAY-900', settlementOption: 'PAYMENT_GATEWAY' }], []);
+    }
+    assert.equal(filter.studentId, studentId);
+    return query(records, []);
+  });
+  mock.method(ExtraHoursFinancialRecord, 'countDocuments', async () => 1);
+  mock.method(ExtraHoursRequest, 'find', (filter) => {
+    assert.equal(filter.studentId, studentId);
+    return query([{
+      _id: requestId,
+      academicTermId: { _id: termId, academicYear: '2026/2027', season: 'WINTER' },
+      requestedCourses: [{ courseId: { courseCode: 'CSEN501', name: 'Software Engineering' } }],
+    }], []);
+  });
+  const result = await listMyExtraHoursFinancialHistory({ actor: 'advising_student', currentStudentId: studentId });
+  assert.deepEqual(result.records[0].courses, [{ code: 'CSEN501', name: 'Software Engineering' }]);
+  assert.deepEqual(result.records[0].reversedPayment, {
+    id: paymentId, occurredAt, transactionReference: 'PAY-900', settlementOption: 'PAYMENT_GATEWAY',
+  });
 });

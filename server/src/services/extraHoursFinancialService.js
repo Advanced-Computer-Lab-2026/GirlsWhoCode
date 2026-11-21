@@ -100,15 +100,36 @@ export async function listMyExtraHoursFinancialHistory({
   // Enrich only this page's owned records with human-readable academic terms.
   // Do not expose other students' requests through a financial-history lookup.
   const requestIds = [...new Set(records.map((record) => String(record.extraHoursRequestId)))];
-  const ownedRequests = requestIds.length
-    ? await ExtraHoursRequest.find({
+  const reversedIds = [...new Set(records
+    .filter((record) => record.recordType === "REFUND" && record.reversesRecordId)
+    .map((record) => String(record.reversesRecordId)))];
+  const [reversedRecords, ownedRequests] = await Promise.all([
+    reversedIds.length
+      ? ExtraHoursFinancialRecord.find({
+          _id: { $in: reversedIds }, studentId: currentStudentId,
+          extraHoursRequestId: { $in: requestIds },
+          recordType: "PAYMENT_ATTEMPT",
+        }).select("_id extraHoursRequestId occurredAt transactionReference settlementOption").lean()
+      : [],
+    requestIds.length
+      ? ExtraHoursRequest.find({
         _id: { $in: requestIds },
         studentId: currentStudentId,
       })
-        .select("_id academicTermId")
+        .select("_id academicTermId requestedCourses.courseId")
         .populate({ path: "academicTermId", select: "academicYear season" })
+        .populate({ path: "requestedCourses.courseId", select: "courseCode name" })
         .lean()
-    : [];
+    : [],
+  ]);
+  const reversedById = new Map(reversedRecords.map((record) => [String(record._id), record]));
+  const coursesByRequest = new Map(ownedRequests.map((request) => [
+    String(request._id),
+    (request.requestedCourses ?? []).map((item) => ({
+      code: typeof item.courseId === "object" ? item.courseId?.courseCode ?? null : null,
+      name: typeof item.courseId === "object" ? item.courseId?.name ?? null : null,
+    })).filter((course) => course.code || course.name),
+  ]));
   const academicTermsByRequest = new Map(ownedRequests.map((request) => {
     const term = request.academicTermId;
     return [String(request._id),
@@ -128,6 +149,19 @@ export async function listMyExtraHoursFinancialHistory({
           ),
 
         academicTerm: academicTermsByRequest.get(String(record.extraHoursRequestId)) ?? null,
+        courses: coursesByRequest.get(String(record.extraHoursRequestId)) ?? [],
+        reversedPayment: record.recordType === "REFUND" && record.reversesRecordId
+          && reversedById.has(String(record.reversesRecordId))
+          ? (() => {
+              const payment = reversedById.get(String(record.reversesRecordId));
+              return {
+                id: String(payment._id),
+                occurredAt: payment.occurredAt,
+                transactionReference: payment.transactionReference ?? null,
+                settlementOption: payment.settlementOption ?? null,
+              };
+            })()
+          : null,
 
         recordType:
           record.recordType,

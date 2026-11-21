@@ -184,3 +184,33 @@
 .admin-courses-import-result .admin-courses-result-hint {margin-top:10px;font-size:12px;}
 .admin-courses-import-result ul {margin-top:9px;padding-left:18px;list-style:disc;max-height:280px;overflow:auto;}
 .admin-courses-import-result li {margin:4px 0;overflow-wrap:anywhere;}
+/* Smooth transition when selecting a different course */
+.admin-courses-summary-transition {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  animation: admin-course-fade-in 240ms ease-out both;
+}
+
+.admin-courses-summary-transition > .admin-courses-summary {
+  flex: 1;
+}
+
+@keyframes admin-course-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .admin-courses-summary-transition {
+    animation: none;
+  }
+}

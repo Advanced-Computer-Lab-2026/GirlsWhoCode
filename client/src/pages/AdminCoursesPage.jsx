@@ -8,7 +8,7 @@ import { CourseSummary } from '../components/Courses/CourseSummary.jsx';
 import { DeleteCourseDialog } from '../components/Courses/DeleteCourseDialog.jsx';
 import { CourseCsvImport } from '../components/Courses/CourseCsvImport.jsx';
 import { Button } from '../components/ui/button.jsx';
-import { createCourse, deleteCourse, getCourse, getCourses, importCoursesCsv, updateCourse } from '../services/courseService.js';
+import { createCourse, deleteCourse, getCourses, importCoursesCsv, updateCourse } from '../services/courseService.js';
 import '../components/Courses/adminCourses.css';
 
 const PAGE_SIZE = 7;
@@ -35,8 +35,8 @@ export function AdminCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
-  const [selectedCourse, setSelectedCourse] = useState(null);
-  const [detailsLoading, setDetailsLoading] = useState(false);
+  // List results already include the fields needed by the summary and edit form.
+  const selectedCourse = courses.find((course) => course._id === selectedId) ?? null;
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -65,31 +65,14 @@ export function AdminCoursesPage() {
     return () => { cancelled = true; };
   }, [loadCourses, refreshKey]);
 
-  useEffect(() => {
-    if (!selectedId) return;
-    let cancelled = false;
-    Promise.resolve().then(async () => {
-      if (cancelled) return;
-      setDetailsLoading(true);
-      try {
-        const detail = await getCourse(selectedId);
-        if (!cancelled) setSelectedCourse(detail);
-      } catch (requestError) {
-        if (!cancelled) { setSelectedCourse(null); setError(requestError.message); }
-      } finally { if (!cancelled) setDetailsLoading(false); }
-    });
-    return () => { cancelled = true; };
-  }, [selectedId, refreshKey]);
-
   function goTo(modeName) { setError(''); setMode(modeName); window.scrollTo?.(0, 0); }
-  function chooseCourse(course) { setSelectedId(course._id); setSelectedCourse((current) => current?._id === course._id ? current : null); }
-  function changePage(next) { setSelectedCourse(null); setSelectedId(null); setPage(next); }
+  function chooseCourse(course) { setSelectedId(course._id); }
+  function changePage(next) { setSelectedId(null); setPage(next); }
 
   async function handleCreate(data) {
     const created = await createCourse(data);
     toast.success('Course created successfully.');
     setSelectedId(created._id);
-    setSelectedCourse(created);
     setMode('list');
     if (page !== 1) setPage(1);
     else setRefreshKey((n) => n + 1);
@@ -98,7 +81,6 @@ export function AdminCoursesPage() {
   async function handleUpdate(data) {
     if (!selectedCourse) throw new Error('No course selected.');
     const updated = await updateCourse(selectedCourse._id, data);
-    setSelectedCourse(updated);
     setSelectedId(updated._id);
     toast.success('Course updated successfully.');
     setMode('list');
@@ -112,7 +94,6 @@ export function AdminCoursesPage() {
     try {
       await deleteCourse(selectedCourse._id);
       setDeleteOpen(false);
-      setSelectedCourse(null);
       setSelectedId(null);
       toast.success('Course deleted successfully.');
       setMode('list');
@@ -137,7 +118,16 @@ export function AdminCoursesPage() {
           <AdvisorPageHeader eyebrow="ADMINISTRATOR PORTAL" title="Courses" description="Create, update, and review course catalogue information."
             action={<div className="admin-courses-header-actions"><Button variant="outline" onClick={() => goTo('import')}><Upload className="size-4"/> Import CSV</Button><Button className="admin-courses-orange-button" onClick={() => goTo('create')}><Plus className="size-4"/> Add Course</Button></div>} />
           <div className="admin-courses-overview">
-            <CourseSummary course={selectedCourse?._id === selectedId ? selectedCourse : null} loading={loading || detailsLoading} onEdit={() => goTo('edit')} />
+            <div
+  key={selectedId ?? 'no-course'}
+  className="admin-courses-summary-transition"
+>
+  <CourseSummary
+    course={selectedCourse}
+    loading={loading}
+    onEdit={() => goTo('edit')}
+  />
+</div>
             <CourseTable courses={courses} loading={loading} error={error} selectedId={selectedId} page={page} pageSize={PAGE_SIZE} totalPages={meta.totalPages} total={meta.total} onSelectCourse={chooseCourse} onPageChange={changePage} onRetry={() => setRefreshKey((n) => n + 1)}/>
           </div>
         </>

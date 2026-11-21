@@ -94,7 +94,10 @@ const columns = (scope, onSelectStudent) => [
   {
     key: 'major',
     label: 'Major',
-    render: student => student.major || '—',
+        render: student =>
+      student.major === 'DMET'
+        ? <span className="guc-directory-major-dmet">DMET</span>
+        : student.major || '—',
   },
   {
     key: 'workflowStatus',

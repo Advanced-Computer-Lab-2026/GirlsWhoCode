@@ -1,11 +1,32 @@
 
 import { useEffect, useState } from "react";
-import { Bell, ChevronDown, ChevronRight, LogOut, WalletCards, UserRound } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  LogOut,
+  WalletCards,
+  UserRound,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
 import { getUnreadNotificationCount } from "@/api/notifications";
 
 export default function TopBar({ user, onLogout }) {
@@ -13,6 +34,8 @@ export default function TopBar({ user, onLogout }) {
 
   const [hasUnread, setHasUnread] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -22,8 +45,6 @@ export default function TopBar({ user, onLogout }) {
         const count = await getUnreadNotificationCount({
           signal: controller.signal,
         });
-
-        console.log("Unread notification count:", count);
 
         if (!controller.signal.aborted) {
           setHasUnread(Number(count) > 0);
@@ -54,22 +75,18 @@ export default function TopBar({ user, onLogout }) {
       refreshUnread();
     }
 
-    // Check when the top bar first loads.
     refreshUnread();
 
-    // Check every 30 seconds for new notifications.
     const interval = window.setInterval(
       refreshUnread,
       30000
     );
 
-    // Check when the user returns to the browser tab.
     document.addEventListener(
       "visibilitychange",
       handleVisibilityChange
     );
 
-    // Check immediately after a notification is marked as read.
     window.addEventListener(
       "notifications:updated",
       handleNotificationsUpdated
@@ -101,6 +118,68 @@ export default function TopBar({ user, onLogout }) {
       )
       .join(" ") ?? "";
 
+  const initial = (
+    user?.fullName?.trim()?.[0] ?? "U"
+  ).toUpperCase();
+
+  function openLogoutDialog() {
+    setLogoutError("");
+    setLogoutOpen(true);
+  }
+
+  function handleLogoutDialogChange(open) {
+    if (loggingOut) return;
+
+    setLogoutOpen(open);
+
+    if (!open) {
+      setLogoutError("");
+    }
+  }
+
+  async function handleLogout() {
+    if (loggingOut) return;
+
+    if (typeof onLogout !== "function") {
+      setLogoutError(
+        "Logout is unavailable. The authentication handler is missing."
+      );
+      console.error(
+        "TopBar: onLogout was not provided."
+      );
+      return;
+    }
+
+    setLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      await onLogout();
+
+      // On success, AuthContext should clear the user
+      // and redirect to /login.
+      setLogoutOpen(false);
+    } catch (error) {
+      console.error("Logout failed:", {
+        status: error.response?.status,
+        response: error.response?.data,
+        message: error.message,
+      });
+
+      const serverMessage =
+        error.response?.data?.error?.message ??
+        error.response?.data?.message;
+
+      setLogoutError(
+        typeof serverMessage === "string"
+          ? serverMessage
+          : "Logout failed. Please try again."
+      );
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
   return (
     <header className="guc-shell-topbar print:hidden">
       <span className="guc-shell-topbar-title">
@@ -108,7 +187,7 @@ export default function TopBar({ user, onLogout }) {
       </span>
 
       <div className="guc-shell-topbar-actions">
-        {/* Notifications Bell */}
+        {/* Notifications */}
         <Button
           type="button"
           variant="ghost"
@@ -127,7 +206,6 @@ export default function TopBar({ user, onLogout }) {
         >
           <Bell size={19} strokeWidth={2.7} />
 
-          {/* Orange dot when unread notifications exist */}
           {hasUnread && (
             <span
               aria-hidden="true"
@@ -152,41 +230,153 @@ export default function TopBar({ user, onLogout }) {
           aria-hidden="true"
         />
 
-        {/* Shared accessible account menu. Only Advising Students get Wallet. */}
+        {/* Profile dropdown */}
         <DropdownMenu>
-          <DropdownMenuTrigger className="guc-shell-profile" aria-label="Account menu">
-            <span className="guc-shell-avatar">{(user?.fullName?.trim()?.[0] ?? 'U').toUpperCase()}</span>
-            <span className="guc-shell-profile-label"><strong>{user?.fullName ?? 'User'}</strong><small>{role}</small></span>
-            <ChevronDown size={15} aria-hidden="true" />
+          <DropdownMenuTrigger
+            className="guc-shell-profile"
+            aria-label="Account menu"
+          >
+            <span className="guc-shell-avatar">
+              {initial}
+            </span>
+
+            <span className="guc-shell-profile-label">
+              <strong>
+                {user?.fullName ?? "User"}
+              </strong>
+              <small>{role}</small>
+            </span>
+
+            <ChevronDown
+              size={15}
+              aria-hidden="true"
+            />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="wallet-account-menu w-[min(430px,calc(100vw-24px))] rounded-[20px] border border-slate-200 bg-white p-4 shadow-xl">
+
+          <DropdownMenuContent
+            align="end"
+            className="wallet-account-menu w-[min(430px,calc(100vw-24px))] rounded-[20px] border border-slate-200 bg-white p-4 shadow-xl"
+          >
+            {/* Account identity */}
             <div className="flex items-center gap-4 border-b border-slate-200 px-3 py-3 pb-5">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xl font-bold text-amber-700">{(user?.fullName?.trim()?.[0] ?? 'U').toUpperCase()}</span>
-              <div className="min-w-0"><p className="truncate font-bold text-slate-800">{user?.fullName ?? 'User'}</p><p className="text-sm text-slate-500">{role} · GUC</p></div>
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xl font-bold text-amber-700">
+                {initial}
+              </span>
+
+              <div className="min-w-0">
+                <p className="truncate font-bold text-slate-800">
+                  {user?.fullName ?? "User"}
+                </p>
+
+                <p className="text-sm text-slate-500">
+                  {role} · GUC
+                </p>
+              </div>
             </div>
-            <div className="px-2 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[.14em] text-slate-400">My account</div>
-            <DropdownMenuItem onClick={() => navigate('/profile')} className="flex cursor-pointer items-center gap-4 rounded-xl px-3 py-3 text-slate-700">
+
+            <div className="px-2 pb-2 pt-4 text-[11px] font-bold uppercase tracking-[.14em] text-slate-400">
+              My account
+            </div>
+
+            {/* Profile */}
+            <DropdownMenuItem
+              onClick={() => navigate("/profile")}
+              className="flex cursor-pointer items-center gap-4 rounded-xl px-3 py-3 text-slate-700"
+            >
               <UserRound className="size-5 shrink-0 text-slate-500" />
-              <span className="flex-1"><span className="block font-semibold">My profile</span><span className="block text-xs font-normal text-slate-500">Personal and academic details</span></span>
+
+              <span className="flex-1">
+                <span className="block font-semibold">
+                  My profile
+                </span>
+
+                <span className="block text-xs font-normal text-slate-500">
+                  Personal and academic details
+                </span>
+              </span>
+
               <ChevronRight className="size-4 text-slate-400" />
             </DropdownMenuItem>
-            {user?.role?.toLowerCase() === 'advising_student' && (
-              <DropdownMenuItem onClick={() => navigate('/student/wallet')} className="flex cursor-pointer items-center gap-4 rounded-xl px-3 py-3 text-slate-700">
+
+            {/* Wallet: Advising Students only */}
+            {user?.role?.toLowerCase() ===
+              "advising_student" && (
+              <DropdownMenuItem
+                onClick={() => navigate("/student/wallet")}
+                className="flex cursor-pointer items-center gap-4 rounded-xl px-3 py-3 text-slate-700"
+              >
                 <WalletCards className="size-5 shrink-0 text-slate-500" />
-                <span className="flex-1"><span className="block font-semibold">Wallet &amp; Payments</span><span className="block text-xs font-normal text-slate-500">Balance, activity &amp; documents</span></span>
+
+                <span className="flex-1">
+                  <span className="block font-semibold">
+                    Wallet &amp; Payments
+                  </span>
+
+                  <span className="block text-xs font-normal text-slate-500">
+                    Balance, activity &amp; documents
+                  </span>
+                </span>
+
                 <ChevronRight className="size-4 text-slate-400" />
               </DropdownMenuItem>
             )}
+
             <div className="my-3 border-t border-slate-200" />
-            <DropdownMenuItem onClick={() => setLogoutOpen(true)} className="flex cursor-pointer items-center gap-4 rounded-xl px-3 py-3 font-semibold text-amber-900">
-              <LogOut className="size-5" /><span>Sign out</span>
+
+            {/* Sign out */}
+            <DropdownMenuItem
+              onClick={openLogoutDialog}
+              className="flex cursor-pointer items-center gap-4 rounded-xl px-3 py-3 font-semibold text-amber-900"
+            >
+              <LogOut className="size-5" />
+              <span>Sign out</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+
+        {/* Logout confirmation dialog */}
+        <AlertDialog
+          open={logoutOpen}
+          onOpenChange={handleLogoutDialogChange}
+        >
           <AlertDialogContent>
-            <AlertDialogHeader><AlertDialogTitle>Log out?</AlertDialogTitle><AlertDialogDescription>Are you sure you want to log out of your account?</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={onLogout}>Logout</AlertDialogAction></AlertDialogFooter>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Log out?
+              </AlertDialogTitle>
+
+              <AlertDialogDescription>
+                Are you sure you want to log out of
+                your account?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            {logoutError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              >
+                {logoutError}
+              </p>
+            )}
+
+            <AlertDialogFooter>
+              <AlertDialogCancel
+                disabled={loggingOut}
+              >
+                Cancel
+              </AlertDialogCancel>
+
+              <AlertDialogAction
+                type="button"
+                disabled={loggingOut}
+                onClick={handleLogout}
+              >
+                {loggingOut
+                  ? "Logging out..."
+                  : "Logout"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </div>

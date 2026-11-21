@@ -146,7 +146,7 @@ export function AdminCoursesPage() {
           <button className="admin-courses-breadcrumb" type="button" onClick={() => goTo('list')}><ArrowLeft size={16}/> Courses <span>/ {mode === 'create' ? 'Create' : mode === 'edit' ? 'Edit' : 'Import CSV'}</span></button>
           <div className="admin-courses-editor-heading">
             <h1>{titles[mode]}</h1>
-            <p>{mode === 'create' ? 'Add a new course with its academic details, prerequisites, and curriculum placements.' : mode === 'edit' ? 'Update the selected course information, prerequisites, and curriculum placements.' : 'Upload a CSV file to create or update courses in bulk.'}</p>
+            <p>{mode === 'create' ? 'Add a new course with its academic details, prerequisites, and curriculum placements.' : mode === 'edit' ? 'Update the selected course information, prerequisites, and curriculum placements.' : 'Add or update multiple courses at once by uploading a CSV file.'}</p>
             {mode === 'edit' && selectedCourse && <span className="admin-courses-course-chip">{selectedCourse.courseCode} · {selectedCourse.name}</span>}
           </div>
           {mode === 'create' && <CourseForm key="create" onSubmit={handleCreate} submitLabel="Create Course" onCancel={() => goTo('list')}/>} 

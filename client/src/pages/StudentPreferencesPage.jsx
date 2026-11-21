@@ -1,10 +1,17 @@
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DAY_NAMES as DAYS } from '@/lib/weekdays';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { CalendarClock, Plus, RefreshCw } from 'lucide-react';
+import { BookOpen, Check, ChevronDown, Info, LoaderCircle, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import AnimatedStepper from '@/components/smoothui/animated-stepper';
+import { ReorderableList } from '@/components/arc/reorderable-list/reorderable-list';
+import './student-preferences-planner.css';
 import api from '../lib/api.js';
 import { Button } from '../components/ui/button.jsx';
+import FilterResetEmptyState from '@/components/shared/FilterResetEmptyState';
+import { SkeletonLine } from '../features/student-scheduling/SchedulingContentSkeleton.jsx';
 import { useAuth } from '../context/useAuth';
 import { getStudentPreferences, updateStudentPreferences } from '../api/studentFeatures.js';
 import { preferencesFormSchema } from '../features/student-scheduling/preferencesSchema.js';
@@ -82,19 +89,97 @@ function FieldError({ children }) {
     return children ? <p role="alert" className="text-sm text-destructive">{children}</p> : null;
 }
 
+function PreferencesPlannerSkeleton({ initial = false }) {
+    return (
+        <div className="sp-loading" role="status" aria-live="polite" aria-label="Loading scheduling preferences" aria-busy="true">
+            <span className="sr-only">Loading scheduling preferences…</span>
+            {initial && <div className="sp-loading-term" aria-hidden="true"><SkeletonLine width="min(270px, 48%)" height={27}/><SkeletonLine width="min(260px, 45%)" height={40}/></div>}
+            <div className="sp-loading-planner" aria-hidden="true">
+                <div className="sp-loading-nav">
+                    {Array.from({ length: 5 }, (_, index) => (
+                        <div className="sp-loading-nav-row" key={index}>
+                            <SkeletonLine width={37} height={37} style={{ borderRadius: '50%' }} />
+                            <div className="sp-loading-copy"><SkeletonLine width="90%" height={15}/></div>
+                        </div>
+                    ))}
+                </div>
+                <div className="sp-loading-workspace">
+                    <SkeletonLine width="min(310px, 70%)" height={29}/>
+                    <SkeletonLine width="min(425px, 85%)" height={13}/>
+                    <div className="sp-loading-grid">
+                        {Array.from({ length: 7 }, (_, index) => (
+                            <div className="sp-loading-grid-row" key={index}>
+                                <SkeletonLine width="70%" height={14}/>
+                                <SkeletonLine width="80%" height={29}/>
+                                <SkeletonLine width="80%" height={29}/>
+                                <SkeletonLine width="80%" height={29}/>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function ReviewNote({ note, error, registration, readOnly }) {
+    const [expanded, setExpanded] = useState(Boolean(note || error));
+    const open = expanded || Boolean(error);
+    return <div className="sp-review-note">
+        <Button type="button" variant="outline" className="sp-review-note-toggle" aria-expanded={open} aria-controls="sp-review-note-content" onClick={() => setExpanded(!open)} disabled={Boolean(error)}>{note ? 'Note for your advisor' : 'Add a note for your advisor (optional)'}<ChevronDown size={16} className={open ? 'sp-note-chevron-open' : ''} /></Button>
+        <div id="sp-review-note-content" hidden={!open}>
+            <label htmlFor="preference-note" className="sr-only">Optional note for your advisor</label>
+            <textarea id="preference-note" {...registration} rows={3} maxLength={2000} readOnly={readOnly} placeholder="Anything else your advisor should consider?" />
+            <FieldError>{error}</FieldError>
+            <p className="sp-note-help">{note.length} / 2,000 characters</p>
+        </div>
+        {!open && note && <p className="sp-review-note-preview">{note}</p>}
+    </div>;
+}
+
+function PreferencesSaved({ term, readOnly, onEdit, reducedMotion }) {
+    const headingRef = useRef(null);
+    useEffect(() => {
+        headingRef.current?.focus();
+    }, []);
+
+    return (
+        <section className="sp-saved-content flex flex-col items-center justify-center gap-5 px-6 py-12 text-center" aria-labelledby="preferences-saved-title">
+            <motion.div className="flex size-24 items-center justify-center rounded-full bg-[var(--guc-preference-success-halo)]" initial={reducedMotion ? false : { scale: .55, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 240, damping: 18 }} aria-hidden="true">
+                <div className="flex size-20 items-center justify-center rounded-full bg-[var(--guc-preference-success-ring)]">
+                    <div className="flex size-14 items-center justify-center rounded-full bg-[var(--guc-preference-success-solid)] text-[var(--guc-preference-on-solid)]">
+                        <svg viewBox="0 0 32 32" width="36" height="36" fill="none">
+                            <motion.path d="M7 16l6 6L25 10" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" initial={reducedMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reducedMotion ? 0 : .45, delay: reducedMotion ? 0 : .15 }} />
+                        </svg>
+                    </div>
+                </div>
+            </motion.div>
+            <div className="space-y-3">
+                <h2 ref={headingRef} tabIndex={-1} id="preferences-saved-title" className="text-3xl font-bold tracking-tight text-foreground">Preferences saved!</h2>
+                <p className="mx-auto max-w-md text-base leading-relaxed text-muted-foreground">Your advisor can now view your preferences for {term.academicYear} · {term.season}.</p>
+            </div>
+            <Button type="button" variant="outline" onClick={onEdit}>{readOnly ? 'View saved preferences' : 'Edit preferences'}</Button>
+        </section>
+    );
+}
+
 export function StudentPreferencesPage() {
     const { loading: authLoading, isAuthenticated } = useAuth();
     const [profileState, setProfileState] = useState({ status: 'loading', profile: null, error: '' });
     const { status: termsStatus, terms, error: termsError } = useAcademicTerms();
     const [termId, setTermId] = useState('');
+    const [pendingTermId, setPendingTermId] = useState(null);
     const [retry, setRetry] = useState(0);
     const [readState, setReadState] = useState({ status: 'idle', requestKey: '', result: null, error: '' });
     const [saveError, setSaveError] = useState('');
     const [success, setSuccess] = useState('');
+    const [activeStep, setActiveStep] = useState(0);
+    const saveLock = useRef(false);
+    const reducedMotion = useReducedMotion();
 
     const {
         control, getValues, handleSubmit, register, reset, setValue,
-        formState: { errors, isSubmitting },
+        formState: { errors, isSubmitting, isDirty },
     } = useForm({
         resolver: zodResolver(preferencesFormSchema),
         defaultValues: blankPreferences(),
@@ -107,6 +192,18 @@ export function StudentPreferencesPage() {
     const desiredDaysOff = useWatch({ control, name: 'desiredDaysOff' }) ?? [];
     const preferredGroups = useWatch({ control, name: 'preferredGroups' }) ?? [];
     const priorityOrder = useWatch({ control, name: 'priorityOrder' }) ?? [];
+    const note = useWatch({ control, name: 'note' }) ?? '';
+    const preferredTimes = useWatch({ control, name: 'preferredTimeRanges' }) ?? [];
+    const avoidedTimes = useWatch({ control, name: 'avoidedTimeRanges' }) ?? [];
+    const duplicateRanges = [preferredTimes, avoidedTimes].some((ranges) => {
+        const keys = ranges.filter((range) => range.startTime && range.endTime).map((range) => `${range.startTime}:${range.endTime}`);
+        return new Set(keys).size !== keys.length;
+    });
+    const overlappingTimes = preferredTimes.some((preferred) => avoidedTimes.some((avoided) =>
+        preferred.startTime && preferred.endTime && avoided.startTime && avoided.endTime &&
+        preferred.startTime < preferred.endTime && avoided.startTime < avoided.endTime &&
+        preferred.startTime < avoided.endTime && avoided.startTime < preferred.endTime
+    ));
 
     useEffect(() => {
         if (authLoading || !isAuthenticated) return undefined;
@@ -145,6 +242,7 @@ export function StudentPreferencesPage() {
                 if (controller.signal.aborted) return;
                 setReadState({ status: 'success', requestKey, result: response.data, error: '' });
                 reset(mapSavedPreferences(response.data.preferences));
+                setActiveStep(0);
                 setSaveError('');
                 setSuccess('');
             })
@@ -203,16 +301,50 @@ export function StudentPreferencesPage() {
         setValue('preferredGroups', next, { shouldDirty: true, shouldValidate: true });
     }
 
-    function movePriority(index, delta) {
-        const destination = index + delta;
-        const current = getValues('priorityOrder');
 
-        if (destination < 0 || destination >= current.length) return;
+    const steps = [
+        { title: 'Your week', detail: 'Days you prefer, avoid or want off' },
+        { title: 'Your hours', detail: 'Preferred and avoided time ranges' },
+        { title: 'Course groups', detail: 'Groups you would like to join' },
+        { title: 'What matters most', detail: 'Rank your priorities' },
+        { title: 'Review & submit', detail: 'Check and send your preferences' },
+    ];
 
-        const next = [...current];
-        [next[index], next[destination]] = [next[destination], next[index]];
+    function goToStep(nextStep) {
+        if (isSubmitting || saveLock.current || !Number.isInteger(nextStep) || nextStep < 0 || nextStep >= steps.length) return;
+        setActiveStep(nextStep);
+        setSuccess('');
+    }
 
-        setValue('priorityOrder', next, { shouldDirty: true, shouldValidate: true });
+    function handleInvalid(errorsByField) {
+        const firstInvalid = [
+            ['preferredDays', 'avoidedDays', 'desiredDaysOff'],
+            ['preferredTimeRanges', 'avoidedTimeRanges'],
+            ['preferredGroups'],
+            ['priorityOrder'],
+            ['note'],
+        ].findIndex((fields) => fields.some((field) => errorsByField[field]));
+        if (firstInvalid >= 0) setActiveStep(firstInvalid);
+        setSaveError('Please correct the highlighted fields before submitting.');
+    }
+
+    function changeTerm(nextTermId) {
+        if (isSubmitting || saveLock.current || nextTermId === selectedTermId) return;
+        if (isDirty) {
+            setPendingTermId(nextTermId);
+            return;
+        }
+        setTermId(nextTermId);
+    }
+
+    async function submitExplicitly() {
+        if (activeStep !== 4 || !deadlineOpen || isSubmitting || saveLock.current || success) return;
+        saveLock.current = true;
+        try {
+            await handleSubmit(savePreferences, handleInvalid)();
+        } finally {
+            saveLock.current = false;
+        }
     }
 
     async function savePreferences(formValues) {
@@ -247,17 +379,45 @@ export function StudentPreferencesPage() {
                     preferences: result.data.preferences,
                 },
             }));
+            reset(formValues);
             setSuccess('Your preferences have been saved.');
         } catch (error) {
-            setSaveError(
-                error.response?.data?.error?.message ||
-                'Your preferences could not be saved.'
-            );
+            const status = error.response?.status;
+            const failure = error.response?.data?.error;
+            const details = Array.isArray(failure?.details)
+                ? failure.details.map(({ field, message }) => {
+                    const label = String(field || '').replace(/^body\./, '');
+                    return `${label ? `${label}: ` : ''}${message || 'Invalid value'}`;
+                }).join('; ')
+                : '';
+            let message;
+            if (status === 401) {
+                message = 'Your session has expired. Keep this tab open and sign in again in another tab before retrying.';
+            } else if (failure?.code === 'CSRF_INVALID') {
+                message = 'Your session could not be verified. Keep your changes open, sign in again in another tab, and retry.';
+            } else if (status >= 500) {
+                message = `The server could not complete the save (HTTP ${status}). Check the server log before retrying.`;
+            } else if (failure?.message) {
+                message = failure.message;
+            } else if (status) {
+                message = `The save request returned HTTP ${status}. Check the request in the browser Network panel.`;
+            } else if (error.request) {
+                message = 'No response was received. Check your connection and whether the API server is running. Verify the saved record before retrying.';
+            } else {
+                message = 'The application could not confirm the save. Check the browser console and the saved record before retrying.';
+            }
+            setSaveError([message, details, 'Your edits are still on this page.'].filter(Boolean).join(' '));
+            console.error('Scheduling preferences save failed', {
+                status,
+                code: failure?.code || error.code,
+                message: error.message,
+                details: failure?.details,
+            });
         }
     }
 
     if (authLoading || (isAuthenticated && profileState.status === 'loading')) {
-        return <main className="mx-auto max-w-5xl p-6" role="status">Checking your session…</main>;
+        return <main className="sp-page"><PreferencesPlannerSkeleton initial /></main>;
     }
 
     if (!isAuthenticated) {
@@ -272,360 +432,250 @@ export function StudentPreferencesPage() {
         return <main className="mx-auto max-w-5xl p-6" role="alert">Scheduling preferences are available to Advising Students.</main>;
     }
 
-    return (
-        <main className="mx-auto max-w-5xl space-y-6 text-foreground">
-            <header className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                    <CalendarClock className="h-5 w-5" />
-                </div>
+    const readOnly = !deadlineOpen;
+    const summary = [
+        { field: 'preferredDays', label: 'Preferred days', days: preferredDays },
+        { field: 'avoidedDays', label: 'Days to avoid', days: avoidedDays },
+        { field: 'desiredDaysOff', label: 'Desired days off', days: desiredDaysOff },
+    ];
+    const timeFields = [
+        { field: 'preferredTimeRanges', title: 'Preferred time ranges', collection: preferredRanges, description: 'Times you would like your classes scheduled.' },
+        { field: 'avoidedTimeRanges', title: 'Times to avoid', collection: avoidedRanges, description: 'Times you would rather not attend.' },
+    ];
+    const groupLabels = preferredGroups.map((selected) => {
+        const match = visibleReadState.result?.availableGroups?.find((group) => String(group.courseOfferingId) === String(selected.courseOfferingId) && group.groupNumber === selected.groupNumber);
+        return match ? `${match.courseCode} · Group ${match.groupNumber}` : `Group ${selected.groupNumber} (course offering ${selected.courseOfferingId})`;
+    });
+    const reviewFields = {
+        PREFERRED_DAYS: { values: preferredDays.map(day => DAYS[day - 1] ?? String(day)), step: 0, tone: 'preferredDays' },
+        AVOIDED_DAYS: { values: avoidedDays.map(day => DAYS[day - 1] ?? String(day)), step: 0, tone: 'avoidedDays' },
+        DESIRED_DAYS_OFF: { values: desiredDaysOff.map(day => DAYS[day - 1] ?? String(day)), step: 0, tone: 'desiredDaysOff' },
+        PREFERRED_TIME_RANGES: { values: preferredTimes.map(range => `${range.startTime || 'Not set'} – ${range.endTime || 'Not set'}`), step: 1, tone: 'preferredDays' },
+        AVOIDED_TIME_RANGES: { values: avoidedTimes.map(range => `${range.startTime || 'Not set'} – ${range.endTime || 'Not set'}`), step: 1, tone: 'avoidedDays' },
+        PREFERRED_GROUPS: { values: groupLabels, step: 2, tone: 'groups' },
+    };
+    // Render every preference even if an older record omits a rank; do not alter the submitted order.
+    const reviewOrder = [...new Set([...priorityOrder, ...CATEGORIES.map(([category]) => category)])];
 
-                <div>
-                    <h1 className="text-3xl font-semibold tracking-tight">Scheduling Preferences</h1>
-                    <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-                        Tell your advisor which days, times, and course groups you prefer.
-                        Academic and scheduling requirements still take priority.
-                    </p>
+    return (
+        <main className="sp-page text-foreground">
+            <AlertDialog open={pendingTermId !== null} onOpenChange={(open) => { if (!open) setPendingTermId(null); }}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Discard unsaved preferences?</AlertDialogTitle>
+                        <AlertDialogDescription>Switching academic terms will discard your unsaved changes for this term. Your previously saved preferences will not change.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel type="button">Keep editing</AlertDialogCancel>
+                        <AlertDialogAction type="button" variant="destructive" disabled={isSubmitting} onClick={() => {
+                            if (pendingTermId === null || isSubmitting) return;
+                            setTermId(pendingTermId);
+                            setPendingTermId(null);
+                        }}>Discard changes</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            <header className="sp-toolbar">
+                <h1>Scheduling preferences</h1>
+                <div className="sp-term-bar" aria-label="Academic term and deadline">
+                <div className="sp-term-picker">
+                    <label htmlFor="preferences-term">Academic term</label>
+                    <select id="preferences-term" value={selectedTermId} onChange={(event) => changeTerm(event.target.value)} disabled={termsStatus !== 'success' || isSubmitting}>
+                        {terms.map((term) => <option key={term._id} value={term._id}>{term.academicYear} · {term.season}</option>)}
+                    </select>
+                </div>
+                <div className="sp-term-status">
+                    {selectedTerm && (
+                        <>
+                            <span className={`sp-status-pill ${deadlineOpen ? 'sp-status-open' : 'sp-status-closed'}`}>
+                                {deadlineOpen ? 'Accepting preferences' : 'View only · deadline passed'}
+                            </span>
+                            <span className="sp-date">Deadline: {selectedTerm.advisingDeadline ? String(selectedTerm.advisingDeadline).slice(0, 10) : 'Unavailable'} (Cairo)</span>
+                        </>
+                    )}
+                </div>
                 </div>
             </header>
 
-            <section className="rounded-xl border border-border bg-card p-5">
-                <div className="max-w-sm space-y-2">
-                    <label htmlFor="preferences-term" className="text-sm font-medium">
-                        Academic Term
-                    </label>
-
-                    <select
-                        id="preferences-term"
-                        value={selectedTermId}
-                        onChange={(event) => setTermId(event.target.value)}
-                        disabled={termsStatus !== 'success'}
-                        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                        {terms.map((term) => (
-                            <option key={term._id} value={term._id}>
-                                {term.academicYear} · {term.season}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            </section>
-
-            {termsStatus === 'loading' && (
-                <p role="status" className="text-sm text-muted-foreground">
-                    Loading academic terms…
-                </p>
-            )}
-
-            {termsStatus === 'error' && (
-                <p role="alert" className="text-sm text-destructive">
-                    {termsError}
-                </p>
-            )}
-
-            {termsStatus === 'success' && !terms.length && (
-                <p className="rounded-lg border border-border p-5 text-muted-foreground">
-                    No academic terms are available yet.
-                </p>
-            )}
-
-            {visibleReadState.status === 'loading' && (
-                <p role="status" className="text-sm text-muted-foreground">
-                    Loading your saved preferences…
-                </p>
-            )}
-
+            {termsStatus === 'loading' && <PreferencesPlannerSkeleton />}
+            {termsStatus === 'error' && <p role="alert" className="sp-error">{termsError}</p>}
+            {termsStatus === 'success' && !terms.length && <p className="sp-empty">No academic terms are available yet.</p>}
+            {termsStatus !== 'loading' && visibleReadState.status === 'loading' && <PreferencesPlannerSkeleton />}
             {visibleReadState.status === 'error' && (
-                <section role="alert" className="space-y-3 rounded-lg border border-destructive/30 p-5">
+                <section role="alert" className="sp-empty sp-error">
                     <p>{visibleReadState.error}</p>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="gap-2"
-                        onClick={() => setRetry((value) => value + 1)}
-                    >
-                        <RefreshCw className="h-4 w-4" />
-                        Try Again
-                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setRetry((value) => value + 1)}><RefreshCw size={16} /> Try again</Button>
                 </section>
             )}
 
             {visibleReadState.status === 'success' && selectedTerm && (
-                <form
-                    onSubmit={handleSubmit(savePreferences)}
-                    noValidate
-                    className="space-y-6"
-                >
-                    <section className="rounded-xl border border-border bg-card p-5">
-                        <p className="text-sm">
-                            Advising deadline:{' '}
-                            <strong>{selectedTerm.advisingDeadline}</strong>
-                        </p>
+                <div className="sp-planner">
+                    <nav className="sp-navigation sp-upstream-stepper" aria-label="Preference setup steps">
+                        <AnimatedStepper
+                            variant="vertical"
+                            allowClickNavigation={!isSubmitting && !success}
+                            currentStep={success ? steps.length : activeStep}
+                            onStepChange={goToStep}
+                            steps={steps.map((item) => ({ label: item.title, description: item.detail }))}
+                        />
+                        <div className="sp-navigation-note"><Info size={16}/><span>Preferences guide your advisor; they do not guarantee a particular schedule.</span></div>
+                    </nav>
 
-                        {!deadlineOpen && (
-                            <p className="mt-2 text-sm text-destructive">
-                                The deadline has passed. You can still view these preferences, but cannot change them.
-                            </p>
-                        )}
-
-                        {visibleReadState.result.preferences?.updatedAt && (
-                            <p className="mt-2 text-sm text-muted-foreground">
-                                Last updated{' '}
-                                {new Intl.DateTimeFormat('en-GB', {
-                                    timeZone: 'Africa/Cairo',
-                                    dateStyle: 'medium',
-                                    timeStyle: 'short',
-                                }).format(
-                                    new Date(
-                                        visibleReadState.result.preferences.updatedAt
-                                    )
-                                )}
-                            </p>
-                        )}
-                    </section>
-
-                    <fieldset
-                        disabled={!deadlineOpen || isSubmitting}
-                        className="space-y-6 disabled:opacity-70"
-                    >
-                        {[
-                            ['preferredDays', 'Preferred Days', preferredDays],
-                            ['avoidedDays', 'Days to Avoid', avoidedDays],
-                            ['desiredDaysOff', 'Desired Days Off', desiredDaysOff],
-                        ].map(([field, title, selectedDays]) => (
-                            <fieldset
-                                key={field}
-                                className="rounded-xl border border-border bg-card p-5"
-                            >
-                                <legend className="px-1 font-semibold">
-                                    {title}
-                                </legend>
-
-                                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                    {DAYS.map((day, index) => (
-                                        <label
-                                            key={day}
-                                            className="flex items-center gap-2 rounded-md border border-border p-3 text-sm"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedDays.includes(index + 1)}
-                                                onChange={() =>
-                                                    toggleDay(field, index + 1)
-                                                }
-                                            />
-                                            {day}
-                                        </label>
-                                    ))}
-                                </div>
-
-                                <FieldError>{errors[field]?.message}</FieldError>
-                            </fieldset>
-                        ))}
-
-                        {[
-                            ['preferredTimeRanges', 'Preferred Time Ranges', preferredRanges],
-                            ['avoidedTimeRanges', 'Time Ranges to Avoid', avoidedRanges],
-                        ].map(([field, title, rangeFields]) => (
-                            <fieldset
-                                key={field}
-                                className="space-y-3 rounded-xl border border-border bg-card p-5"
-                            >
-                                <legend className="px-1 font-semibold">
-                                    {title}
-                                </legend>
-
-                                {rangeFields.fields.map((range, index) => (
-                                    <div
-                                        key={range.id}
-                                        className="rounded-lg border border-border p-3"
-                                    >
-                                        <div className="flex flex-wrap items-end gap-3">
-                                            <label className="space-y-1 text-sm">
-                                                Start Time
-                                                <input
-                                                    type="time"
-                                                    {...register(`${field}.${index}.startTime`)}
-                                                    required
-                                                    className="block rounded-md border border-border bg-background px-3 py-2"
-                                                />
-                                            </label>
-
-                                            <label className="space-y-1 text-sm">
-                                                End Time
-                                                <input
-                                                    type="time"
-                                                    {...register(`${field}.${index}.endTime`)}
-                                                    required
-                                                    className="block rounded-md border border-border bg-background px-3 py-2"
-                                                />
-                                            </label>
-
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                onClick={() => rangeFields.remove(index)}
-                                            >
-                                                Remove
-                                            </Button>
-                                        </div>
-
-                                        <FieldError>
-                                            {errors[field]?.[index]?.startTime?.message}
-                                        </FieldError>
-
-                                        <FieldError>
-                                            {errors[field]?.[index]?.endTime?.message}
-                                        </FieldError>
+                    <form className={`sp-workspace ${success ? 'sp-workspace-saved' : ''}`} onSubmit={(event) => event.preventDefault()} noValidate>
+                        <AnimatePresence mode="wait" initial={false}>
+                        {success ? (
+                            <motion.div className="sp-stage-content sp-stage-saved" key={`${selectedTermId}:saved`} initial={reducedMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0 : .25 }}>
+                                <PreferencesSaved term={selectedTerm} readOnly={readOnly} reducedMotion={reducedMotion} onEdit={() => goToStep(0)} />
+                            </motion.div>
+                        ) : (
+                        <motion.div className="sp-stage-content" key={`${selectedTermId}:${activeStep}`} initial={reducedMotion ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }} transition={{ duration: reducedMotion ? 0 : .22 }}>
+                        <fieldset disabled={readOnly || isSubmitting} className="sp-edit-fields">
+                            {activeStep === 0 && (
+                                <section className="sp-section" aria-labelledby="sp-week-title">
+                                    <div className="sp-section-intro"><h3 id="sp-week-title">Which days work for you?</h3><p>You can select multiple preferences for each day.</p></div>
+                                    <div className="sp-week-table" role="group" aria-label="Weekly day preferences">
+                                        <div className="sp-week-row sp-week-row-head" aria-hidden="true"><span>Day</span><span>Prefer</span><span>Avoid</span><span>Day off</span></div>
+                                        {DAYS.map((day, dayIndex) => {
+                                            const dayNumber = dayIndex + 1;
+                                            return (
+                                                <div className="sp-week-row" key={day}>
+                                                    <strong>{day}</strong>
+                                                    {[
+                                                        ['preferredDays', preferredDays, 'sp-prefer'],
+                                                        ['avoidedDays', avoidedDays, 'sp-avoid'],
+                                                        ['desiredDaysOff', desiredDaysOff, 'sp-off'],
+                                                    ].map(([field, selected, kind]) => (
+                                                        <button key={field} type="button" className={`sp-week-choice ${kind} ${selected.includes(dayNumber) ? 'is-selected' : ''}`} aria-pressed={selected.includes(dayNumber)} aria-label={`${day}: ${field === 'preferredDays' ? 'preferred' : field === 'avoidedDays' ? 'avoid' : 'day off'}`} onClick={() => toggleDay(field, dayNumber)}>
+                                                            {selected.includes(dayNumber) ? <Check size={17} /> : <span className="sp-choice-ring" />}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            );
+                                        })}
                                     </div>
-                                ))}
-
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="gap-2"
-                                    onClick={() =>
-                                        rangeFields.append({
-                                            startTime: '08:00',
-                                            endTime: '10:00',
-                                        })
-                                    }
-                                >
-                                    <Plus className="h-4 w-4" />
-                                    Add Time Range
-                                </Button>
-                            </fieldset>
-                        ))}
-
-                        <fieldset className="space-y-3 rounded-xl border border-border bg-card p-5">
-                            <legend className="px-1 font-semibold">
-                                Preferred Course Groups
-                            </legend>
-
-                            {!visibleReadState.result.availableGroups.length && (
-                                <p className="text-sm text-muted-foreground">
-                                    No course groups are listed for this term. You can leave this preference empty.
-                                </p>
+                                    <div className="sp-week-recap"><span>{preferredDays.length} preferred</span><span>{avoidedDays.length} to avoid</span><span>{desiredDaysOff.length} days off</span></div>
+                                    {summary.map(({ field }) => <FieldError key={field}>{errors[field]?.message}</FieldError>)}
+                                </section>
                             )}
 
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                {visibleReadState.result.availableGroups.map((group) => {
-                                    const key = `${group.courseOfferingId}:${group.groupNumber}`;
+                            {activeStep === 1 && (
+                                <section className="sp-section" aria-label="Time preferences">
+                                    <div className="sp-section-intro"><h3>Choose your hours</h3><p>Time ranges apply to every day of the week.</p></div>
+                                    {duplicateRanges && <p className="sp-conflict" role="status"><Info size={16} /> A time range appears more than once. Review your hours if this was unintentional.</p>}
+                                    {overlappingTimes && <p className="sp-conflict" role="status"><Info size={16} /> Some preferred and avoided hours overlap. Check that this reflects what you want.</p>}
+                                    <div className="sp-time-columns">
+                                    {timeFields.map(({ field, title, collection }) => (
+                                        <div key={field} className="sp-range-group">
+                                            <div className="sp-range-heading"><div><h4>{title}</h4></div></div>
+                                            {collection.fields.length === 0 && <p className="sp-range-empty">No ranges selected.</p>}
+                                            {collection.fields.map((range, index) => (
+                                                <div key={range.id} className="sp-range-row">
+                                                    <label>From <input type="time" {...register(`${field}.${index}.startTime`)} required /></label>
+                                                    <label>To <input type="time" {...register(`${field}.${index}.endTime`)} required /></label>
+                                                    <Button type="button" size="icon" variant="outline" aria-label={`Remove ${title.toLowerCase()} range ${index + 1}`} onClick={() => collection.remove(index)}><Trash2 size={16} /></Button>
+                                                    <div className="sp-range-errors"><FieldError>{errors[field]?.[index]?.startTime?.message}</FieldError><FieldError>{errors[field]?.[index]?.endTime?.message}</FieldError></div>
+                                                </div>
+                                            ))}
+                                            <Button type="button" variant="outline" className="sp-add-range" onClick={() => collection.append({ startTime: '08:00', endTime: '10:00' })}><Plus size={16} /> Add time range</Button>
+                                            <FieldError>{errors[field]?.message}</FieldError>
+                                        </div>
+                                    ))}
+                                    </div>
+                                </section>
+                            )}
 
-                                    const selected = preferredGroups.some(
-                                        (item) =>
-                                            `${item.courseOfferingId}:${item.groupNumber}` === key
-                                    );
-
-                                    return (
-                                        <label
-                                            key={key}
-                                            className="flex items-center gap-2 rounded-md border border-border p-3 text-sm"
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={selected}
-                                                onChange={() => toggleGroup(group)}
+                            {activeStep === 2 && (
+                                <section className={`sp-section ${!visibleReadState.result.availableGroups.length ? "sp-section-empty" : ""}`} aria-labelledby="sp-groups-title">
+                                    <div className="sp-section-intro"><h3 id="sp-groups-title">Preferred course groups</h3></div>
+                                    {!visibleReadState.result.availableGroups.length ? (
+                                        <motion.div className="sp-group-empty-content" initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reducedMotion ? 0 : .24 }}>
+                                            <FilterResetEmptyState
+                                                icon={BookOpen}
+                                                title="No course groups available"
+                                                description="There are no selectable groups for this term. You can continue without choosing a group."
+                                                className="sp-group-empty-shared"
                                             />
+                                        </motion.div>
+                                    ) : (
+                                        <div className="sp-groups-list">{visibleReadState.result.availableGroups.map((group) => {
+                                            const key = `${group.courseOfferingId}:${group.groupNumber}`;
+                                            const selected = preferredGroups.some((item) => `${item.courseOfferingId}:${item.groupNumber}` === key);
+                                            return <label className={`sp-group-choice ${selected ? 'is-selected' : ''}`} key={key}><input type="checkbox" checked={selected} onChange={() => toggleGroup(group)} /><span><strong>{group.courseCode} · Group {group.groupNumber}</strong><small>{group.courseName || 'Course group'}</small></span>{selected && <Check size={17} />}</label>;
+                                        })}</div>
+                                    )}
+                                    <FieldError>{errors.preferredGroups?.message}</FieldError>
+                                </section>
+                            )}
 
-                                            <span>
-                                                {group.courseCode} · Group {group.groupNumber}
-                                            </span>
-                                        </label>
-                                    );
-                                })}
-                            </div>
+                            {activeStep === 3 && (
+                                <section className="sp-section">
+                                    <div className="sp-section-intro"><h3>Rank your preferences</h3><p>Drag to reorder, with the most important at the top.</p></div>
+                                    <div className={`sp-arc-list ${readOnly || isSubmitting ? 'sp-arc-readonly' : ''}`} aria-label="Preference priorities">
+                                        <ReorderableList
+                                            label="Scheduling priorities, most important first"
+                                            items={priorityOrder.map((category) => ({
+                                                id: category,
+                                                title: CATEGORIES.find(([value]) => value === category)?.[1] ?? category,
+                                            }))}
+                                            onReorder={(items) => {
+                                                if (readOnly || isSubmitting) return;
+                                                setValue('priorityOrder', items.map((item) => item.id), { shouldDirty: true, shouldValidate: true });
+                                            }}
+                                        />
+                                    </div>
+                                    <FieldError>{errors.priorityOrder?.message}</FieldError>
+                                </section>
+                            )}
+
+                            {activeStep === 4 && (
+                                <section className="sp-section">
+                                    <div className="sp-section-intro"><h3>Review your preferences</h3></div>
+                                    {duplicateRanges && <p className="sp-conflict" role="status"><Info size={16} /> A time range appears more than once. Review your hours if this was unintentional.</p>}
+                                    {overlappingTimes && <p className="sp-conflict"><Info size={16} /> Some preferred and avoided hours overlap. You can edit your hours before submitting.</p>}
+                                    <div className="sp-review-ranked-head">
+                                        <p>Preferences in priority order</p>
+                                        <Button variant="outline" size="sm" type="button" onClick={() => goToStep(3)}>Edit priorities</Button>
+                                    </div>
+                                    <ol className="sp-ranked-summary" aria-label="Preferences in priority order">
+                                        {reviewOrder.map(category => {
+                                            const field = reviewFields[category];
+                                            const title = CATEGORIES.find(([value]) => value === category)?.[1] ?? category;
+                                            const rank = priorityOrder.indexOf(category);
+                                            return <li key={category} className="sp-ranked-row">
+                                                <span className="sp-ranked-number" aria-label={rank < 0 ? 'Not ranked' : `Priority ${rank + 1}`}>{rank < 0 ? '–' : rank + 1}</span>
+                                                <h4>{title}</h4>
+                                                <div className="sp-ranked-values">
+                                                    {field?.values.length ? field.values.map((value, index) => <span className={`sp-ranked-value ${field.tone}`} key={index}>{value}</span>) : <span className="sp-ranked-empty">No preference selected</span>}
+                                                </div>
+                                                {field && <Button type="button" variant="outline" size="sm" aria-label={`Edit ${title.toLowerCase()}`} onClick={() => goToStep(field.step)}>Edit</Button>}
+                                            </li>;
+                                        })}
+                                    </ol>
+                                    <ReviewNote note={note} error={errors.note?.message} registration={register('note')} readOnly={readOnly} />
+                                </section>
+                            )}
                         </fieldset>
+                        </motion.div>
+                        )}
+                        </AnimatePresence>
 
-                        <fieldset className="space-y-3 rounded-xl border border-border bg-card p-5">
-                            <legend className="px-1 font-semibold">
-                                Priority Order
-                            </legend>
+                        {!deadlineOpen && <p role="status" className="sp-deadline-notice"><ShieldCheck size={18} /> This term's advising deadline has passed. Your saved preferences are available to view, but cannot be edited.</p>}
+                        {saveError && <p role="alert" className="sp-error">{saveError}</p>}
 
-                            <p className="text-sm text-muted-foreground">
-                                Move the most important preference to the top.
-                            </p>
 
-                            <ol className="space-y-2">
-                                {priorityOrder.map((category, index) => (
-                                    <li
-                                        key={category}
-                                        className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2"
-                                    >
-                                        <span className="text-sm">
-                                            {index + 1}.{' '}
-                                            {CATEGORIES.find(
-                                                ([value]) => value === category
-                                            )?.[1] ?? category}
-                                        </span>
-
-                                        <span className="flex gap-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                disabled={index === 0}
-                                                aria-label={`Move ${category} earlier`}
-                                                onClick={() => movePriority(index, -1)}
-                                            >
-                                                ↑
-                                            </Button>
-
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                disabled={index === priorityOrder.length - 1}
-                                                aria-label={`Move ${category} later`}
-                                                onClick={() => movePriority(index, 1)}
-                                            >
-                                                ↓
-                                            </Button>
-                                        </span>
-                                    </li>
-                                ))}
-                            </ol>
-
-                            <FieldError>{errors.priorityOrder?.message}</FieldError>
-                        </fieldset>
-
-                        <section className="space-y-2 rounded-xl border border-border bg-card p-5">
-                            <label
-                                htmlFor="preference-note"
-                                className="text-sm font-medium"
-                            >
-                                Optional Note
-                            </label>
-
-                            <textarea
-                                id="preference-note"
-                                {...register('note')}
-                                rows={4}
-                                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            />
-                        </section>
-                    </fieldset>
-
-                    {saveError && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {saveError}
-                        </p>
-                    )}
-
-                    {success && (
-                        <p role="status" className="text-sm">
-                            {success}
-                        </p>
-                    )}
-
-                    <Button
-                        type="submit"
-                        disabled={!deadlineOpen || isSubmitting}
-                    >
-                        {isSubmitting
-                            ? 'Saving Preferences…'
-                            : visibleReadState.result.preferences
-                                ? 'Update Preferences'
-                                : 'Submit Preferences'}
-                    </Button>
-                </form>
+                        {!success && <footer className="sp-workspace-footer">
+                            <Button type="button" variant="outline" disabled={activeStep === 0 || isSubmitting} onClick={() => goToStep(Math.max(0, activeStep - 1))}>Back</Button>
+                            <span className="sp-footer-status" role="status">{isDirty ? "Unsaved changes" : ""}</span>
+                            {activeStep < steps.length - 1 ? (
+                                <Button key="continue" type="button" disabled={isSubmitting} onClick={() => goToStep(activeStep + 1)}>{activeStep === 2 && !visibleReadState.result.availableGroups.length ? 'Skip this step' : activeStep === 3 ? 'Review preferences' : 'Continue'}</Button>
+                            ) : (
+                                <Button key="explicit-submit" type="button" onClick={submitExplicitly} disabled={readOnly || isSubmitting} aria-busy={isSubmitting}>
+                                    {isSubmitting ? <><motion.span className="inline-flex" animate={reducedMotion ? {} : { rotate: 360 }} transition={{ duration: .85, repeat: Infinity, ease: 'linear' }} aria-hidden="true"><LoaderCircle size={19} /></motion.span><span role="status">Saving preferences…</span></> : <>{visibleReadState.result.preferences ? 'Update preferences' : 'Submit preferences'}</>}
+                                </Button>
+                            )}
+                        </footer>}
+                    </form>
+                </div>
             )}
         </main>
     );

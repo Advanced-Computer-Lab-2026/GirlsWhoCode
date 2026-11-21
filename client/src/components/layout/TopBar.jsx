@@ -1,5 +1,7 @@
+import { logoutFeedback } from "../../lib/logoutFlow.js";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useWinterMotion } from "../winter/winterMotion";
 import {
   Bell,
   ChevronDown,
@@ -31,11 +33,13 @@ import { getUnreadNotificationCount } from "@/api/notifications";
 
 export default function TopBar({ user, onLogout }) {
   const navigate = useNavigate();
+  const [motionPaused, setMotionPaused] = useWinterMotion();
 
   const [hasUnread, setHasUnread] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+  const logoutPending = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,7 +132,7 @@ export default function TopBar({ user, onLogout }) {
   }
 
   function handleLogoutDialogChange(open) {
-    if (loggingOut) return;
+    if (logoutPending.current) return;
 
     setLogoutOpen(open);
 
@@ -138,7 +142,7 @@ export default function TopBar({ user, onLogout }) {
   }
 
   async function handleLogout() {
-    if (loggingOut) return;
+    if (logoutPending.current) return;
 
     if (typeof onLogout !== "function") {
       setLogoutError(
@@ -150,6 +154,7 @@ export default function TopBar({ user, onLogout }) {
       return;
     }
 
+    logoutPending.current = true;
     setLoggingOut(true);
     setLogoutError("");
 
@@ -160,22 +165,9 @@ export default function TopBar({ user, onLogout }) {
       // and redirect to /login.
       setLogoutOpen(false);
     } catch (error) {
-      console.error("Logout failed:", {
-        status: error.response?.status,
-        response: error.response?.data,
-        message: error.message,
-      });
-
-      const serverMessage =
-        error.response?.data?.error?.message ??
-        error.response?.data?.message;
-
-      setLogoutError(
-        typeof serverMessage === "string"
-          ? serverMessage
-          : "Logout failed. Please try again."
-      );
+      setLogoutError(logoutFeedback(error));
     } finally {
+      logoutPending.current = false;
       setLoggingOut(false);
     }
   }
@@ -323,6 +315,11 @@ export default function TopBar({ user, onLogout }) {
 
             <div className="my-3 border-t border-slate-200" />
 
+            {import.meta.env.VITE_WINTER_LOGIN === "true" && (
+              <DropdownMenuItem onClick={() => setMotionPaused(!motionPaused)}>
+                {motionPaused ? "Enable decorative motion" : "Reduce decorative motion"}
+              </DropdownMenuItem>
+            )}
             {/* Sign out */}
             <DropdownMenuItem
               onClick={openLogoutDialog}
@@ -354,7 +351,7 @@ export default function TopBar({ user, onLogout }) {
             {logoutError && (
               <p
                 role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+                className="text-sm text-destructive"
               >
                 {logoutError}
               </p>

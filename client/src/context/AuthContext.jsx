@@ -7,6 +7,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 import api from '../lib/api';
+import { endSession } from '../lib/logoutFlow.js';
 import { AuthContext } from './authContextValue';
 
 export function AuthProvider({ children }) {
@@ -16,6 +17,7 @@ export function AuthProvider({ children }) {
   // Prevent older authentication requests from
   // overwriting newer login/logout state.
   const version = useRef(0);
+  const logoutRequest = useRef(null);
   const navigate = useNavigate();
 
   const readSession = useCallback(async (current) => {
@@ -72,28 +74,22 @@ export function AuthProvider({ children }) {
     setLoading(false);
   };
 
-const logout = async () => {
-  const current = ++version.current;
-
-  // Don't set loading=true here: AppLayout would unmount
-  // the entire page and logout confirmation dialog.
-  try {
-    await api.post('/auth/logout');
-
-    if (current === version.current) {
-      setUser(null);
-      navigate('/login', { replace: true });
-    }
-  } catch (error) {
-    console.error('Logout request failed:', {
-      status: error.response?.status,
-      response: error.response?.data,
-      message: error.message,
+  const logout = () => {
+    if (logoutRequest.current) return logoutRequest.current;
+    const current = ++version.current;
+    window.dispatchEvent(new Event('winter:cancel-arrival'));
+    const task = endSession(api).then(() => {
+      if (current === version.current) {
+        setUser(null);
+        setLoading(false);
+        navigate('/login', { replace: true });
+      }
+    }).finally(() => {
+      logoutRequest.current = null;
     });
-
-    throw error;
-  }
-};
+    logoutRequest.current = task;
+    return task;
+  };
 
 
   return (

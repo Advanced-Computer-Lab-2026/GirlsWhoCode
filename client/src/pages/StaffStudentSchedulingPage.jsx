@@ -1,7 +1,7 @@
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams,useLocation } from 'react-router-dom';
 import {
     ArrowLeft,
     BookOpen,
@@ -17,7 +17,6 @@ import SchedulingWorkspaceNavigation, {
     SchedulingBottomNavigation,
     useSchedulingStepNavigation,
 } from '../features/student-scheduling/SchedulingWorkspaceNavigation.jsx';
-
 import MandatoryCourseCandidatesPage from './MandatoryCourseCandidatesPage.jsx';
 import { BachelorProjectAssignmentForm } from '../features/bachelor-project/BachelorProjectAssignmentForm.jsx';
 import SchedulingWorkspaceSkeleton, { SchedulingStepSkeleton, SchedulingInlineSkeleton } from '../features/student-scheduling/SchedulingWorkspaceSkeleton.jsx';
@@ -92,7 +91,18 @@ function formatTimeRanges(ranges = []) {
 export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
     const navigate = useNavigate();
+const { search } = useLocation();
+const [draftSave, setDraftSave] = useState({ status: 'idle' });
 
+useEffect(() => {
+    if (draftSave.status !== 'success') return;
+
+    const timer = window.setTimeout(() => {
+        navigate(draftSave.returnPath, { replace: true });
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
+}, [draftSave, navigate]);
     const {
         loading: authLoading,
         isAuthenticated,
@@ -218,10 +228,11 @@ export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
             .then((response) => {
                 if (!controller.signal.aborted) {
                     setStudentDetails({
-                        status: 'success',
-                        data: response.data,
-                        error: '',
-                    });
+    status: 'success',
+    studentId,
+    data: response.data,
+    error: '',
+});
                 }
             })
             .catch((error) => {
@@ -372,6 +383,50 @@ export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
             ? schedule
             : { ...schedule, status: 'loading' };
 
+            const isSavingDraft =
+    draftSave.status === 'pending' || draftSave.status === 'success';
+
+const canSaveDraft =
+    Boolean(studentId && selectedTermId) &&
+    visibleSchedule.status === 'success' &&
+    visibleSchedule.data?.scheduleType === 'ADVISING' &&
+    visibleSchedule.data?.state === 'DRAFT';
+
+async function handleSaveDraft() {
+    if (!canSaveDraft || isSavingDraft) return;
+
+    setDraftSave({ status: 'pending' });
+
+    try {
+        const { schedule: saved } = await getStudentSchedule(
+            studentId,
+            selectedTermId
+        );
+
+        if (saved?.scheduleType !== 'ADVISING' || saved.state !== 'DRAFT') {
+            setDraftSave({
+                status: 'error',
+                message: 'The editable draft could not be confirmed. Reload the schedule and try again.',
+            });
+            return;
+        }
+
+        const studentPath = `/${actor}/students/${encodeURIComponent(studentId)}`;
+
+        setDraftSave({
+            status: 'success',
+            message: 'Draft saved. Returning to Student Details…',
+            returnPath: `${studentPath}${search}`,
+        });
+    } catch (error) {
+        setDraftSave({
+            status: 'error',
+            message:
+                error?.response?.data?.error?.message ||
+                'Could not confirm the draft was saved. Please try again.',
+        });
+    }
+}
     const visiblePreferences =
         preferences.requestKey === requestKey
             ? preferences
@@ -382,26 +437,157 @@ export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
             ? mandatory
             : { ...mandatory, status: 'loading' };
 
+    const openingStepRef = useRef({ key: '', settled: false });
+    const openingStepKey = JSON.stringify([studentId, selectedTermId, actor]);
+    const [resolvedOpeningStepKey, setResolvedOpeningStepKey] = useState(null);
+    const openingSchedule =
+        visibleSchedule.status === 'success' ? visibleSchedule.data : null;
+
+    const defaultTermId = String(activeTerm?._id ?? terms[0]?._id ?? '');
+    const isDefaultTerm = selectedTermId === defaultTermId;
+
+    const hasCurrentStudentDetails =
+        studentDetails.status === 'success' &&
+        studentDetails.studentId === studentId;
+
+    const workflowStatus = hasCurrentStudentDetails
+        ? String(studentDetails.data?.workflowStatus ?? '').trim().toLowerCase()
+        : '';
+
+    useEffect(() => {
+        if (!studentId || !selectedTermId || !actor) {
+            return undefined;
+        }
+
+        if (openingStepRef.current.key !== openingStepKey) {
+            openingStepRef.current = { key: openingStepKey, settled: false };
+        }
+
+        const opening = openingStepRef.current;
+
+        if (opening.settled || visibleSchedule.status === 'loading') {
+            return undefined;
+        }
+
+        function openTab(tab) {
+            if (
+                openingStepRef.current !== opening ||
+                opening.settled
+            ) {
+                return;
+            }
+
+                        opening.settled = true;
+            setActiveTab(tab);
+            setResolvedOpeningStepKey(openingStepKey);
+        }
+
+        if (!openingSchedule) {
+            openTab('preferences');
+            return undefined;
+        }
+
+        if (
+            openingSchedule.state === 'PROCESSED' ||
+            openingSchedule.state === 'READY_FOR_STUDENT_REVIEW'
+        ) {
+            openTab('schedule');
+            return undefined;
+        }
+
+        if (openingSchedule.state === 'REOPENED') {
+            openTab('mandatory');
+            return undefined;
+        }
+
+        if (openingSchedule.state !== 'DRAFT') {
+            openTab('preferences');
+            return undefined;
+        }
+
+        if (
+            isDefaultTerm &&
+            !hasCurrentStudentDetails &&
+            studentDetails.status !== 'error'
+        ) {
+            return undefined;
+        }
+
+        if (
+            isDefaultTerm &&
+            [
+                'ready_for_student_review',
+                'change_request_pending',
+                'pending_approval',
+                'awaiting_payment_choice',
+                'deferred_to_next_installment',
+                'ready_to_process',
+            ].includes(workflowStatus)
+        ) {
+            openTab('schedule');
+            return undefined;
+        }
+
+        openTab('mandatory');
+        return undefined;
+    }, [
+        actor,
+        hasCurrentStudentDetails,
+        isDefaultTerm,
+        openingSchedule,
+        openingStepKey,
+        selectedTermId,
+        studentDetails.status,
+        studentId,
+        visibleSchedule.status,
+        workflowStatus,
+    ]);
+
+    function handleSchedulingTabChange(tab) {
+        openingStepRef.current = { key: openingStepKey, settled: true };
+        setActiveTab(tab);
+    }
+
     const stepNavigation = useSchedulingStepNavigation({
         activeTab,
-        onTabChange: setActiveTab,
+        onTabChange: handleSchedulingTabChange,
         studentId,
         termId: selectedTermId,
         schedule: visibleSchedule.data,
         scheduleStatus: visibleSchedule.status,
         refreshKey: retry,
-        unavailableMandatoryCourseCodes: (visibleMandatory.data?.courses ?? visibleMandatory.data?.candidates ?? [])
-            .filter((course) => !course.selected && (course.offerings ?? []).length === 0)
+        unavailableMandatoryCourseCodes: (
+            visibleMandatory.data?.courses ??
+            visibleMandatory.data?.candidates ??
+            []
+        )
+            .filter(
+                (course) => !course.selected && (course.offerings ?? []).length === 0
+            )
             .map((course) => course.courseCode),
     });
 
+        const isOpeningStepLoading =
+        isAuthenticated &&
+        profileState.status === 'success' &&
+        ['advisor', 'coordinator'].includes(actor) &&
+        Boolean(studentId) &&
+        (
+            termsStatus === 'loading' ||
+            (
+                Boolean(selectedTermId) &&
+                resolvedOpeningStepKey !== openingStepKey
+            )
+        );
+
     if (
         authLoading ||
-        (isAuthenticated && profileState.status === 'loading')
+        (isAuthenticated && profileState.status === 'loading') ||
+        isOpeningStepLoading
     ) {
         return (
             <main className="mx-auto max-w-7xl p-6">
-                <SchedulingWorkspaceSkeleton activeTab={activeTab} />
+                <SchedulingWorkspaceSkeleton />
             </main>
         );
     }
@@ -1234,7 +1420,7 @@ export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
 
                                         setRetry((value) => value + 1);
 
-                                        setActiveTab('schedule');
+                                        handleSchedulingTabChange('schedule');
                                     }}
                                 />
                             )}
@@ -1293,7 +1479,7 @@ export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
 
                         setRetry((value) => value + 1);
 
-                        setActiveTab('schedule');
+                        handleSchedulingTabChange('schedule');
                     }}
                 />
             )}
@@ -1431,10 +1617,16 @@ export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
             )}
 
             {/* BOTTOM BACK / NEXT NAVIGATION */}
-            <SchedulingBottomNavigation
-                navigation={stepNavigation}
-            />
+           <SchedulingBottomNavigation
+    navigation={stepNavigation}
+    onSaveDraft={canSaveDraft ? handleSaveDraft : undefined}
+    savingDraft={isSavingDraft}
+    draftSaveFeedback={draftSave}
+/>
 
         </main>
     );
 }
+
+
+

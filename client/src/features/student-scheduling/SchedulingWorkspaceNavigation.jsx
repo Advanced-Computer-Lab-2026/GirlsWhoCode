@@ -126,6 +126,26 @@ function getStepError(index, result, schedule, unavailableMandatoryCourseCodes =
     return '';
 }
 
+export function getDraftOpeningTab(
+    validation,
+    schedule,
+    unavailableMandatoryCourseCodes
+) {
+    if (getStepError(1, validation, schedule, unavailableMandatoryCourseCodes)) {
+        return 'mandatory';
+    }
+
+    if (getStepError(3, validation, schedule)) {
+        return 'eligible';
+    }
+
+    if (getStepError(4, validation, schedule)) {
+        return 'slots';
+    }
+
+    return 'schedule';
+}
+
 export function useSchedulingStepNavigation({
     activeTab,
     onTabChange,
@@ -391,6 +411,9 @@ export default function SchedulingWorkspaceNavigation({
 
 export function SchedulingBottomNavigation({
     navigation,
+    onSaveDraft,
+    savingDraft = false,
+    draftSaveFeedback,
 }) {
     const {
         currentIndex,
@@ -416,6 +439,19 @@ export function SchedulingBottomNavigation({
                 </div>
             )}
 
+            {draftSaveFeedback?.message && (
+    <p
+        role={draftSaveFeedback.status === 'error' ? 'alert' : 'status'}
+        className={
+            draftSaveFeedback.status === 'error'
+                ? 'mb-3 text-sm text-destructive'
+                : 'mb-3 text-sm font-medium text-foreground'
+        }
+    >
+        {draftSaveFeedback.message}
+    </p>
+)}
+
             <div className="scheduling-bottom-navigation__actions">
                 <Button
                     type="button"
@@ -435,25 +471,42 @@ export function SchedulingBottomNavigation({
                     {WORKSPACE_STEPS.length}
                 </span>
 
-                {!isLastStep && (
-                    <Button
-                        type="button"
-                        onClick={navigation.goNext}
-                        disabled={checking}
-                    >
-                        {checking ? (
-                            <>
-                                <LoaderCircle className="size-4 animate-spin" />
-                                Checking…
-                            </>
-                        ) : (
-                            <>
-                                Next
-                                <ArrowRight className="size-4" />
-                            </>
-                        )}
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-center justify-end gap-2">
+    {onSaveDraft && (
+        <Button
+            type="button"
+            variant="outline"
+            onClick={onSaveDraft}
+            disabled={checking || savingDraft}
+        >
+            {draftSaveFeedback?.status === 'success'
+                ? 'Draft saved'
+                : savingDraft
+                    ? 'Saving…'
+                    : 'Save Draft'}
+        </Button>
+    )}
+
+    {!isLastStep && (
+        <Button
+            type="button"
+            onClick={navigation.goNext}
+            disabled={checking || savingDraft}
+        >
+            {checking ? (
+                <>
+                    <LoaderCircle className="size-4 animate-spin" />
+                    Checking…
+                </>
+            ) : (
+                <>
+                    Next
+                    <ArrowRight className="size-4" />
+                </>
+            )}
+        </Button>
+    )}
+</div>
             </div>
         </section>
     );

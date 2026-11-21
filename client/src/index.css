@@ -2707,7 +2707,7 @@ html, body, button, input, select, textarea {
 
 /* Major */
 .guc-app-layout .acl-directory-table-scroll thead th:nth-child(4) {
-  text-indent: -6px;
+  text-indent: 15px;
 }
 
 /* Progress */
@@ -3538,7 +3538,7 @@ html, body, button, input, select, textarea {
 /* Major */
 .student-management-directory
 .guc-student-table thead th:nth-child(4) {
-  text-indent: -6px;
+  text-indent: -9px;
 }
 
 /* Semester */
@@ -12380,4 +12380,162 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   --guc-schedule-google-paper: #fff;
   --guc-schedule-google-ink: #3764a8;
   --guc-dialog-backdrop: rgb(0 0 0 / 10%);
+}
+
+
+.guc-app-layout .acl-directory-sheet .acl-directory-table-scroll
+  .acl-workflow-badge.acl-workflow-state--student-review {
+  position: relative;
+  left: 54px;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+
+.guc-app-layout .acl-directory-sheet .acl-directory-table-scroll
+  :is(th, td)[data-column="major"] {
+  padding-inline-start: 15px !important;
+  text-align: left;
+  text-indent: 0;
+}
+
+.guc-directory-major-dmet {
+  position: relative;
+  left: -5px;
+}
+
+.guc-directory-live-preview {
+  min-inline-size: 0;
+  margin-block-start: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.guc-directory-live-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.guc-directory-live-preview-dismiss {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 0.375rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.guc-directory-live-preview-dismiss:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.guc-directory-live-preview-dismiss:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.guc-directory-live-preview-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guc-directory-live-preview-empty {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+}
+
+.guc-directory-filters-popover .guc-directory-filters-footer--live-preview {
+  position: relative;
+}
+
+.guc-directory-filters-footer--live-preview .guc-directory-live-preview {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + 0.375rem);
+  z-index: 2;
+  inline-size: max-content;
+  max-inline-size: min(100%, 18rem);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  border-color: var(--ring);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--foreground) 16%, transparent);
+  line-height: 1.35;
+}
+
+.guc-directory-filters-footer--live-preview .guc-directory-live-preview::after {
+  position: absolute;
+  inset-inline-end: 2.25rem;
+  inset-block-end: -0.3125rem;
+  inline-size: 0.5625rem;
+  block-size: 0.5625rem;
+  transform: rotate(45deg);
+  border-inline-end: 1px solid var(--ring);
+  border-block-end: 1px solid var(--ring);
+  background: var(--card);
+  pointer-events: none;
+  content: "";
+}
+
+.guc-directory-filters-footer--live-preview .guc-directory-live-preview-list {
+  max-block-size: 8rem;
+  overflow-y: auto;
+}
+
+.guc-directory-filters-footer--live-preview .guc-directory-live-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-inline-size: min(100%, 16rem);
+  padding: 0.25rem 0.5rem;
+  border-color: var(--border);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  animation: guc-filter-preview-message 4s ease both;
+}
+
+.guc-directory-filters-footer--live-preview .guc-directory-live-preview::after {
+  border-color: var(--border);
+}
+
+.guc-directory-live-preview-message {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@keyframes guc-filter-preview-message {
+  0% {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+
+  5%, 93% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guc-directory-filters-footer--live-preview .guc-directory-live-preview {
+    animation: none;
+  }
 }

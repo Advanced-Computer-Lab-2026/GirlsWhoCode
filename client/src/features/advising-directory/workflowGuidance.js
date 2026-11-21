@@ -22,7 +22,7 @@ const stepCopy = Object.freeze({
   ADVISOR_DRAFT_REQUIRED: { text: 'Create draft', owner: 'Advisor', tone: 'action' },
   ADVISOR_REVIEW_REQUIRED: { text: 'Review draft', owner: 'Advisor', tone: 'action' },
   ADVISOR_CHANGE_REVIEW_REQUIRED: { text: 'Review changes', owner: 'Advisor', tone: 'action' },
-  STUDENT_REVIEW_REQUIRED: { text: 'Review schedule', owner: 'Student', tone: 'waiting' },
+  STUDENT_REVIEW_REQUIRED: { text: 'Awaiting Student Review', owner: 'Student', tone: 'waiting' },
   COORDINATOR_APPROVAL_REQUIRED: { text: 'Approve request', owner: 'Coordinator', tone: 'waiting' },
   PAYMENT_CHOICE_REQUIRED: { text: 'Choose payment', owner: 'Student', tone: 'waiting' },
   PROCESSING_REQUIRED: { text: 'Process schedule', owner: 'System', tone: 'progress' },
@@ -30,7 +30,7 @@ const stepCopy = Object.freeze({
 
 const fallbackCopy = Object.freeze({
   processed: { text: 'No action needed', owner: '', tone: 'complete' },
-  ready_for_student_review: { text: 'Student to review', owner: 'Student', tone: 'waiting' },
+  ready_for_student_review: { text: 'Awaiting Student Review', owner: 'Student', tone: 'waiting' },
   pending_approval: { text: 'Await approval', owner: 'Coordinator', tone: 'waiting' },
   awaiting_payment_choice: { text: 'Choose payment', owner: 'Student', tone: 'waiting' },
   ready_to_process: { text: 'Await processing', owner: 'System', tone: 'progress' },

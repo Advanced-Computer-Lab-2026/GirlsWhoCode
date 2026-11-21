@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { endSession, logoutFeedback } from '../src/lib/logoutFlow.js';
+const err = (status,code) => ({response:{status,data:{error:{code}}}});
+test('successful logout does not need session probe', async()=>{await endSession({post:async()=>{},get:async()=>assert.fail()});});
+test('explicit csrf failure retries once',async()=>{let n=0;await endSession({post:async()=>{if(++n===1)throw err(403,'CSRF_INVALID');},get:async()=>assert.fail()});assert.equal(n,2);});
+test('lost response with expired session succeeds',async()=>{await endSession({post:async()=>{throw Error('offline')},get:async()=>{throw err(401)}});});
+test('failed logout with active session remains failed',async()=>{const e=err(503);await assert.rejects(endSession({post:async()=>{throw e},get:async()=>({data:{}})}),x=>x===e);});
+test('offline verification does not assume logout',async()=>{const e=Error('offline');await assert.rejects(endSession({post:async()=>{throw e},get:async()=>{throw Error('offline')}}),x=>x===e);});
+test('csrf retry capped',async()=>{let n=0;const e=err(403,'CSRF_INVALID');await assert.rejects(endSession({post:async()=>{n++;throw e},get:async()=>({})}),x=>x===e);assert.equal(n,2)});
+test('no raw server error shown',()=>{assert.equal(logoutFeedback(err(500,'secret')),'Unable to sign out. Please try again.');});

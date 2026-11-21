@@ -3,7 +3,7 @@
  */
 export function ScheduleHeader({ title = 'My Schedule', context, actions }) {
   return <header className="print:hidden">
-    <h1 className="text-[clamp(1.65rem,2.6vw,2.1rem)] font-bold tracking-tight text-[#203852]">{title}</h1>
+    <h1 className="text-[clamp(1.65rem,2.6vw,2.1rem)] font-bold tracking-tight text-[color:var(--guc-schedule-ink)]">{title}</h1>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
       <div className="flex min-w-0 flex-wrap items-center gap-3">{context}</div>
       <div className="flex flex-wrap items-center gap-2">{actions}</div>

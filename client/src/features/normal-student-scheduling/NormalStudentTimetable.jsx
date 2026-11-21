@@ -20,7 +20,7 @@ export function NormalStudentTimetable({ schedule, title, onRetry, showRooms = f
         : <WeeklyTimetable schedule={schedule} title={title} onRetry={onRetry} onSelectEvent={selectClass} />}
       <Dialog open={Boolean(details?.open)} onOpenChange={open => setDetails(current => current && { ...current, open })}>
         {slot && (
-          <DialogContent className="text-[#243d59]" finalFocus={() => details.opener?.isConnected ? details.opener : null}>
+          <DialogContent className="text-[color:var(--guc-schedule-ink)]" finalFocus={() => details.opener?.isConnected ? details.opener : null}>
             <DialogHeader>
               <DialogTitle>{slot.courseCode}</DialogTitle>
               <DialogDescription>{slot.courseName}</DialogDescription>

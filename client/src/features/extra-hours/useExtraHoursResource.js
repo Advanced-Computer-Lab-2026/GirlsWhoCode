@@ -9,10 +9,10 @@ export function useExtraHoursResource(loader) {
     loader(controller.signal).then(data => {
       if (!controller.signal.aborted) setResult({ loader, attempt, data, error: '' });
     }).catch(error => {
-      if (!controller.signal.aborted) setResult({ loader, attempt, data: null, error: errorMessage(error) });
+      if (!controller.signal.aborted) setResult({ loader, attempt, data: null, error: errorMessage(error), errorCode: error?.response?.data?.error?.code });
     });
     return () => controller.abort();
   }, [loader, attempt]);
   const current = result?.loader === loader && result?.attempt === attempt;
-  return { data: current ? result.data : null, error: current ? result.error : '', loading: !current, retry: () => setAttempt(value => value + 1) };
+  return { data: current ? result.data : null, error: current ? result.error : '', errorCode: current ? result.errorCode : undefined, loading: !current, retry: () => setAttempt(value => value + 1) };
 }

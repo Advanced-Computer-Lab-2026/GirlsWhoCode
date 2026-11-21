@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-
+import { Toaster } from '@/components/ui/sonner';
 import {
     BrowserRouter,
     Navigate,
@@ -702,6 +702,7 @@ export default function App() {
                         />
                     </Routes>
                 </Suspense>
+                <Toaster position="top-center" closeButton />
             </AuthProvider>
         </BrowserRouter>
     );

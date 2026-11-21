@@ -5,7 +5,7 @@
 }
 .admin-terms-page > .guc-reference-advisor-header { margin-bottom: 24px; }
 .admin-terms-page .guc-reference-advisor-action { display: flex; align-items: center; flex-shrink: 0; }
-.admin-terms-add-button { background: var(--color-advising); color: white; min-height: 42px; border-radius: 10px; padding-inline: 20px; font-weight: 700; }
+.admin-terms-add-button { background: var(--color-advising); color: var(--admin-legacy-white); min-height: 42px; border-radius: 10px; padding-inline: 20px; font-weight: 700; }
 .admin-terms-add-button:hover { filter: brightness(.96); }
 .admin-terms-overview { display: grid; grid-template-columns: minmax(300px, .92fr) minmax(0, 2.08fr); gap: 16px; align-items: stretch; min-width: 0; }
 .admin-terms-summary, .admin-terms-directory {
@@ -22,7 +22,10 @@
 .admin-terms-summary-row dd { margin: 0; font-weight: 600; font-size: 13px; line-height: 1.5; color: var(--color-muted-text); overflow-wrap: anywhere; }
 .admin-terms-summary-placeholder { padding: 18px 22px; color: var(--color-muted-text); }
 .admin-terms-summary-footer { margin-top: auto; padding: 20px 22px; display: flex; justify-content: flex-end; }
-.admin-terms-summary-footer button { background: var(--color-sidebar-main); color: white; font-weight: 700; min-height: 40px; border-radius: 10px; }
+.admin-terms-summary-footer button { background: var(--color-sidebar-main); color: var(--admin-legacy-white); font-weight: 700; min-height: 40px; border-radius: 10px; }
+/* Full-width edit action, centered across the selected-term card. */
+.admin-terms-summary-footer { justify-content: stretch; }
+.admin-terms-summary-footer button { width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
 .admin-terms-summary-footer button:hover { background: var(--color-sidebar-lower); }
 .admin-terms-directory { display: flex; flex-direction: column; padding: 20px 16px 16px; }
 .admin-terms-list-heading { margin: 0 0 16px; }
@@ -30,12 +33,12 @@
 .admin-terms-list-heading p { margin-top: 4px; color: var(--color-muted-text); font-size: 12px; }
 .admin-terms-list { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-x: auto; }
 .admin-terms-table { flex-shrink: 0; width: 100%; min-width: 690px; border-collapse: separate; border-spacing: 0; }
-.admin-terms-table thead th { background: #e0eef7; color: #244963; font-size: 12px; font-weight: 750; padding: 13px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid #d1e2ee; }
-.admin-terms-table tbody td { background: #fff; border-bottom: 1px solid #e8eef4; color: var(--color-sidebar-main); padding: 14px 12px; font-size: 12px; vertical-align: middle; }
-.admin-terms-table tbody tr:nth-child(odd) td { background: #f8fbfd; }
+.admin-terms-table thead th { background: var(--admin-legacy-e0eef7); color: var(--admin-legacy-244963); font-size: 12px; font-weight: 750; padding: 13px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--admin-legacy-d1e2ee); }
+.admin-terms-table tbody td { background: var(--admin-legacy-fff); border-bottom: 1px solid var(--admin-legacy-e8eef4); color: var(--color-sidebar-main); padding: 14px 12px; font-size: 12px; vertical-align: middle; }
+.admin-terms-table tbody tr:nth-child(odd) td { background: var(--admin-legacy-f8fbfd); }
 .admin-terms-table-row { cursor: pointer; }
-.admin-terms-table-row:hover td { background: #edf5fb !important; }
-.admin-terms-table-row[aria-selected="true"] td { background: #fff2e7 !important; border-top: 1px solid var(--color-advising); border-bottom: 1px solid var(--color-advising); }
+.admin-terms-table-row:hover td { background: var(--admin-legacy-edf5fb) !important; }
+.admin-terms-table-row[aria-selected="true"] td { background: var(--admin-legacy-fff2e7) !important; border-top: 1px solid var(--color-advising); border-bottom: 1px solid var(--color-advising); }
 /* Rounded selection outline across the entire row (without changing row behavior). */
 .admin-terms-table-row[aria-selected="true"] td:first-child {
   border-left: 2px solid var(--color-advising);
@@ -66,7 +69,7 @@
 }
 .admin-terms-pagination-controls button:hover:not(:disabled) { background: var(--color-not-started); }
 .admin-terms-pagination-controls button.admin-terms-pagination-active {
-  background: var(--color-sidebar-main); color: white; border-color: var(--color-sidebar-main);
+  background: var(--color-sidebar-main); color: var(--admin-legacy-white); border-color: var(--color-sidebar-main);
 }
 .admin-terms-pagination-controls button:disabled { opacity: .35; cursor: not-allowed; }
 .admin-terms-pagination-controls button:focus-visible { outline: 2px solid var(--color-advising); outline-offset: 2px; }
@@ -74,7 +77,7 @@
 
 .admin-terms-date-range { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .admin-terms-date-separator { color: var(--color-muted-text); }
-.admin-terms-feedback { padding: 12px 16px; margin-bottom: 16px; background: #e7f6ed; color: #155e3e; border: 1px solid #b6e5ca; border-radius: 10px; font-size: 13px; }
+.admin-terms-feedback { padding: 12px 16px; margin-bottom: 16px; background: var(--admin-legacy-e7f6ed); color: var(--admin-legacy-155e3e); border: 1px solid var(--admin-legacy-b6e5ca); border-radius: 10px; font-size: 13px; }
 .admin-terms-retry { margin-top: 12px; }
 .admin-terms-editor-workspace { max-width: 1030px; width: 100%; margin: 0 auto; }
 .admin-terms-back { margin-bottom: 16px; }
@@ -157,7 +160,7 @@
 .admin-terms-editor-workspace .admin-terms-form-section legend {
   float: none; width: 100%; padding: 6px 11px; margin: 0 0 9px;
   display: flex; align-items: center; gap: 9px;
-  background: #e8f2f9; border-radius: 7px;
+  background: var(--admin-legacy-e8f2f9); border-radius: 7px;
   color: var(--color-sidebar-main); font-size: 13px; font-weight: 800;
 }
 .admin-terms-editor-workspace .admin-terms-form-section legend svg { flex-shrink: 0; }
@@ -188,7 +191,7 @@
   font-size: 12px; border-radius: 8px;
 }
 .admin-terms-editor-workspace .admin-terms-form-actions button[type="submit"] {
-  background: var(--color-sidebar-main); color: white;
+  background: var(--color-sidebar-main); color: var(--admin-legacy-white);
 }
 .admin-terms-editor-workspace .admin-terms-form-actions button[type="submit"]:hover {
   background: var(--color-sidebar-lower);
@@ -236,7 +239,7 @@
   background: var(--card);
   border: 1px solid var(--ui-border);
   border-radius: 10px;
-  box-shadow: 0 10px 28px rgb(51 72 95 / 14%);
+  box-shadow: 0 10px 28px var(--admin-legacy-rgb-51-72-95-14);
   padding: 5px;
   color: var(--color-sidebar-main);
 }
@@ -260,7 +263,7 @@
   flex-shrink: 0;
   max-width: 100%;
   border-radius: 6px;
-  background: linear-gradient(105deg, #dce9f3 0%, #e7f1f8 38%, #f8fbfe 50%, #e7f1f8 62%, #dce9f3 100%);
+  background: linear-gradient(105deg, var(--admin-legacy-dce9f3) 0%, var(--admin-legacy-e7f1f8) 38%, var(--admin-legacy-f8fbfe) 50%, var(--admin-legacy-e7f1f8) 62%, var(--admin-legacy-dce9f3) 100%);
   background-size: 250% 100%;
   animation: admin-terms-skeleton-shimmer 1.4s linear infinite;
 }
@@ -276,7 +279,7 @@
   to { background-position: -100% 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-terms-skeleton-line { animation: none; background: #dce9f3; }
+  .admin-terms-skeleton-line { animation: none; background: var(--admin-legacy-dce9f3); }
 }
 
 /* Inline Academic Term validation; confined to Create and Edit. */
@@ -285,7 +288,7 @@
   align-items: flex-start;
   gap: 5px;
   margin: 2px 0 0;
-  color: #b42318;
+  color: var(--admin-legacy-b42318);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.45;
@@ -296,12 +299,12 @@
 }
 .admin-terms-editor-workspace .admin-terms-form-field input[aria-invalid="true"],
 .admin-terms-editor-workspace .admin-terms-season-trigger[aria-invalid="true"] {
-  border-color: #d92d20;
-  box-shadow: 0 0 0 2px rgb(217 45 32 / 9%);
+  border-color: var(--admin-legacy-d92d20);
+  box-shadow: 0 0 0 2px var(--admin-legacy-rgb-217-45-32-9);
 }
 .admin-terms-editor-workspace .admin-terms-form-field input[aria-invalid="true"]:focus-visible,
 .admin-terms-editor-workspace .admin-terms-season-trigger[aria-invalid="true"]:focus-visible {
-  outline-color: #d92d20;
+  outline-color: var(--admin-legacy-d92d20);
 }
 /* Match the Academic Terms loading table to the rounded shared table. */
 .admin-terms-list-skeleton .admin-terms-table thead th:first-child {
@@ -318,4 +321,16 @@
 
 .admin-terms-list-skeleton .admin-terms-table tbody tr:last-child td:last-child {
   border-bottom-right-radius: 12px;
+}
+
+/* Brief visual feedback when a different academic term is selected. */
+.admin-terms-summary-transition {
+  animation: admin-terms-summary-appear 240ms ease-out both;
+}
+@keyframes admin-terms-summary-appear {
+  from { opacity: 0.65; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-terms-summary-transition { animation: none; }
 }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { Plus } from 'lucide-react';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import { Breadcrumbs } from '../components/Breadcrumbs.jsx';
 import { AcademicTermSummary } from '../components/AcademicTerms/AcademicTermSummary.jsx';
 import { AcademicTermList } from '../components/AcademicTerms/AcademicTermList.jsx';
 import { AcademicTermForm } from '../components/AcademicTerms/AcademicTermForm.jsx';
@@ -36,7 +38,6 @@ export function AdminAcademicTermsPage() {
   const [loading, setLoading] = useState(true);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [feedback, setFeedback] = useState('');
 
   const loadTerms = useCallback(async () => {
     setLoading(true);
@@ -64,12 +65,10 @@ export function AdminAcademicTermsPage() {
 
   function handleSelectTerm(term) {
     setSelectedTerm(term);
-    setFeedback('');
   }
 
   function handleAddTerm() {
     setMode('create');
-    setFeedback('');
     setError('');
   }
 
@@ -78,13 +77,12 @@ export function AdminAcademicTermsPage() {
     await loadTerms();
     setSelectedTerm(created);
     setMode('list');
-    setFeedback('Academic term created successfully.');
+    toast.success('Academic term created successfully.');
     return created;
   }
 
   async function handleEditTerm() {
     if (!selectedTerm) return;
-    setFeedback('');
     setError('');
     setDetailsLoading(true);
     try {
@@ -92,7 +90,7 @@ export function AdminAcademicTermsPage() {
       setSelectedTerm(fullTerm);
       setMode('edit');
     } catch (detailsError) {
-      setError(detailsError.message || 'Unable to load the selected term.');
+      toast.error(detailsError.message || 'Unable to load the selected term.');
     } finally {
       setDetailsLoading(false);
     }
@@ -104,7 +102,7 @@ export function AdminAcademicTermsPage() {
     setSelectedTerm(updated);
     await loadTerms();
     setMode('list');
-    setFeedback('Academic term updated successfully.');
+    toast.success('Academic term updated successfully.');
     return updated;
   }
 
@@ -128,10 +126,6 @@ export function AdminAcademicTermsPage() {
           description="Create, update, and review academic terms and deadlines."
           action={createButton}
         />
-      )}
-
-      {feedback && mode === 'list' && (
-        <div role="status" className="admin-terms-feedback">{feedback}</div>
       )}
 
       {mode === 'list' && (
@@ -160,11 +154,10 @@ export function AdminAcademicTermsPage() {
       {mode !== 'list' && (
         <section className="admin-terms-editor-workspace">
           <header className="admin-terms-editor-heading">
-            <button type="button" className="admin-terms-editor-breadcrumb" onClick={handleCancel}>
-              <ArrowLeft aria-hidden="true" className="size-4" /> Academic Terms
-              <span aria-hidden="true">/</span>
-              <span>{mode === 'create' ? 'Create' : 'Edit'}</span>
-            </button>
+            <Breadcrumbs items={[
+              { label: 'Academic Terms', onClick: handleCancel },
+              { label: mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term' },
+            ]} />
             <div className="admin-terms-editor-heading-main">
               <h1>{mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term'}</h1>
               <p>{mode === 'create' ? 'Add a new academic term with its key dates and deadlines.' : 'Update the selected academic term’s dates and deadlines.'}</p>

@@ -24,7 +24,7 @@ export function CourseSummary({ course, loading, onEdit }) {
           <div className="admin-courses-summary-field"><dt>Curriculum Placements</dt><dd>{course.curriculumPlacements?.length ? <ul className="admin-courses-placement-list">{course.curriculumPlacements.map((p, index) => <li key={`${p.faculty}-${p.major}-${index}`}>{p.faculty} · {p.major}{p.recommendedSemester != null ? ` · Semester ${p.recommendedSemester}` : ''}</li>)}</ul> : 'None'}</dd></div>
         </> : null}
       </dl>
-      <div className="admin-courses-summary-actions"><Button type="button" onClick={onEdit} disabled={!course || loading}><Pencil className="size-4"/> Edit this course</Button></div>
+      <div className="admin-courses-summary-actions"><Button type="button" onClick={onEdit} disabled={!course || loading}><Pencil className="size-4"/> Edit</Button></div>
     </section>
   );
 }

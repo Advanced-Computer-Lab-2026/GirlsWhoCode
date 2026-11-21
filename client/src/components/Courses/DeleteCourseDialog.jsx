@@ -16,7 +16,6 @@ export function DeleteCourseDialog({
   onOpenChange,
   onConfirm,
   deleting,
-  error,
 }) {
   if (!course) return null;
 
@@ -39,8 +38,6 @@ export function DeleteCourseDialog({
             ? This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
-
-        {error && <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">{error}</p>}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleting}>

@@ -39,6 +39,215 @@
 }
 @custom-variant dark (&:is(.dark *));
 :root {
+  /* Admin feature palette: legacy shades centralized for theme migration.
+     Change these here only; feature stylesheets must not contain literal colors. */
+  --admin-legacy-155e3e: #155e3e;
+  --admin-legacy-15603d: #15603d;
+  --admin-legacy-15645c: #15645c;
+  --admin-legacy-1f3652: #1f3652;
+  --admin-legacy-204f88: #204f88;
+  --admin-legacy-205077: #205077;
+  --admin-legacy-205f38: #205f38;
+  --admin-legacy-216141: #216141;
+  --admin-legacy-233951: #233951;
+  --admin-legacy-23395104: #23395104;
+  --admin-legacy-23395105: #23395105;
+  --admin-legacy-23395106: #23395106;
+  --admin-legacy-23395108: #23395108;
+  --admin-legacy-23395109: #23395109;
+  --admin-legacy-2339510a: #2339510a;
+  --admin-legacy-2339510c: #2339510c;
+  --admin-legacy-234867: #234867;
+  --admin-legacy-243f5c: #243f5c;
+  --admin-legacy-244963: #244963;
+  --admin-legacy-244e75: #244e75;
+  --admin-legacy-245586: #245586;
+  --admin-legacy-28445f: #28445f;
+  --admin-legacy-284e72: #284e72;
+  --admin-legacy-294d6b: #294d6b;
+  --admin-legacy-2c435c: #2c435c;
+  --admin-legacy-2e5775: #2e5775;
+  --admin-legacy-315783: #315783;
+  --admin-legacy-315b83: #315b83;
+  --admin-legacy-315f8d: #315f8d;
+  --admin-legacy-315f8d19: #315f8d19;
+  --admin-legacy-344f68: #344f68;
+  --admin-legacy-345675: #345675;
+  --admin-legacy-354f77: #354f77;
+  --admin-legacy-426d92: #426d92;
+  --admin-legacy-435f7d: #435f7d;
+  --admin-legacy-52677d: #52677d;
+  --admin-legacy-526a81: #526a81;
+  --admin-legacy-527593: #527593;
+  --admin-legacy-57418b: #57418b;
+  --admin-legacy-603996: #603996;
+  --admin-legacy-607b98: #607b98;
+  --admin-legacy-64748b: #64748b;
+  --admin-legacy-6549a3: #6549a3;
+  --admin-legacy-66819b: #66819b;
+  --admin-legacy-67a17b: #67a17b;
+  --admin-legacy-709bc4: #709bc4;
+  --admin-legacy-785000: #785000;
+  --admin-legacy-795008: #795008;
+  --admin-legacy-805000: #805000;
+  --admin-legacy-873e00: #873e00;
+  --admin-legacy-8ca9c4: #8ca9c4;
+  --admin-legacy-90acc5: #90acc5;
+  --admin-legacy-914000: #914000;
+  --admin-legacy-9c4a0008: #9c4a0008;
+  --admin-legacy-9c5b00: #9c5b00;
+  --admin-legacy-a0cafa: #a0cafa;
+  --admin-legacy-a62623: #a62623;
+  --admin-legacy-a7c1d8: #a7c1d8;
+  --admin-legacy-a8dcd2: #a8dcd2;
+  --admin-legacy-a94700: #a94700;
+  --admin-legacy-abd4b8: #abd4b8;
+  --admin-legacy-b32620: #b32620;
+  --admin-legacy-b3d8bf: #b3d8bf;
+  --admin-legacy-b42318: #b42318;
+  --admin-legacy-b6e5ca: #b6e5ca;
+  --admin-legacy-b75b001c: #b75b001c;
+  --admin-legacy-b7d1e8: #b7d1e8;
+  --admin-legacy-b7d2f4: #b7d2f4;
+  --admin-legacy-b84b4b: #b84b4b;
+  --admin-legacy-b94f00: #b94f00;
+  --admin-legacy-b9cddd: #b9cddd;
+  --admin-legacy-b9cfe3: #b9cfe3;
+  --admin-legacy-bb5555: #bb5555;
+  --admin-legacy-bd2d27: #bd2d27;
+  --admin-legacy-bdcede: #bdcede;
+  --admin-legacy-bfcede: #bfcede;
+  --admin-legacy-c4d8ec: #c4d8ec;
+  --admin-legacy-c54036: #c54036;
+  --admin-legacy-c6d9eb: #c6d9eb;
+  --admin-legacy-c95800: #c95800;
+  --admin-legacy-c96b23: #c96b23;
+  --admin-legacy-c9deef: #c9deef;
+  --admin-legacy-cbd8e4: #cbd8e4;
+  --admin-legacy-cbd9e5: #cbd9e5;
+  --admin-legacy-cbdced: #cbdced;
+  --admin-legacy-cbddeb: #cbddeb;
+  --admin-legacy-ccd8e3: #ccd8e3;
+  --admin-legacy-cde8da: #cde8da;
+  --admin-legacy-cf3c36: #cf3c36;
+  --admin-legacy-cf600021: #cf600021;
+  --admin-legacy-cf600030: #cf600030;
+  --admin-legacy-cfdae5: #cfdae5;
+  --admin-legacy-d1e0ed: #d1e0ed;
+  --admin-legacy-d1e2ee: #d1e2ee;
+  --admin-legacy-d4bdf1: #d4bdf1;
+  --admin-legacy-d4e1ee: #d4e1ee;
+  --admin-legacy-d4e7f8: #d4e7f8;
+  --admin-legacy-d5ebe0: #d5ebe0;
+  --admin-legacy-d7e2ec: #d7e2ec;
+  --admin-legacy-d7e3ee: #d7e3ee;
+  --admin-legacy-d92d20: #d92d20;
+  --admin-legacy-d96100: #d96100;
+  --admin-legacy-d9f3ef: #d9f3ef;
+  --admin-legacy-dc6509: #dc6509;
+  --admin-legacy-dce5ee: #dce5ee;
+  --admin-legacy-dce9f3: #dce9f3;
+  --admin-legacy-dcecff: #dcecff;
+  --admin-legacy-dee8f2: #dee8f2;
+  --admin-legacy-deecf9: #deecf9;
+  --admin-legacy-deefff: #deefff;
+  --admin-legacy-dfd5c9: #dfd5c9;
+  --admin-legacy-dfe7ef: #dfe7ef;
+  --admin-legacy-dff3e5: #dff3e5;
+  --admin-legacy-e0e8ef: #e0e8ef;
+  --admin-legacy-e0eef7: #e0eef7;
+  --admin-legacy-e0eefc: #e0eefc;
+  --admin-legacy-e1e9f1: #e1e9f1;
+  --admin-legacy-e1e9f2: #e1e9f2;
+  --admin-legacy-e1edf8: #e1edf8;
+  --admin-legacy-e1effc: #e1effc;
+  --admin-legacy-e2effe: #e2effe;
+  --admin-legacy-e4eef7: #e4eef7;
+  --admin-legacy-e4eefb: #e4eefb;
+  --admin-legacy-e4eff8: #e4eff8;
+  --admin-legacy-e5ad7c: #e5ad7c;
+  --admin-legacy-e5edf4: #e5edf4;
+  --admin-legacy-e5edf5: #e5edf5;
+  --admin-legacy-e5eff9: #e5eff9;
+  --admin-legacy-e6edf3: #e6edf3;
+  --admin-legacy-e6edf4: #e6edf4;
+  --admin-legacy-e6eff9: #e6eff9;
+  --admin-legacy-e6f0fb: #e6f0fb;
+  --admin-legacy-e76800: #e76800;
+  --admin-legacy-e7f1f8: #e7f1f8;
+  --admin-legacy-e7f6ed: #e7f6ed;
+  --admin-legacy-e8cb78: #e8cb78;
+  --admin-legacy-e8d18e: #e8d18e;
+  --admin-legacy-e8eef4: #e8eef4;
+  --admin-legacy-e8eef6: #e8eef6;
+  --admin-legacy-e8f2f9: #e8f2f9;
+  --admin-legacy-e8f3fa: #e8f3fa;
+  --admin-legacy-e8f5ec: #e8f5ec;
+  --admin-legacy-e9c9c9: #e9c9c9;
+  --admin-legacy-e9f2ff: #e9f2ff;
+  --admin-legacy-e9f5ee: #e9f5ee;
+  --admin-legacy-eaf2fa: #eaf2fa;
+  --admin-legacy-eaf3fc: #eaf3fc;
+  --admin-legacy-eaf4fa: #eaf4fa;
+  --admin-legacy-ece2ff: #ece2ff;
+  --admin-legacy-ece9fa: #ece9fa;
+  --admin-legacy-edc59b: #edc59b;
+  --admin-legacy-edf2fa: #edf2fa;
+  --admin-legacy-edf4fb: #edf4fb;
+  --admin-legacy-edf5fb: #edf5fb;
+  --admin-legacy-edf5ff: #edf5ff;
+  --admin-legacy-eef3f8: #eef3f8;
+  --admin-legacy-eef5fb: #eef5fb;
+  --admin-legacy-efd6bb: #efd6bb;
+  --admin-legacy-efe9fb: #efe9fb;
+  --admin-legacy-f0f5fb: #f0f5fb;
+  --admin-legacy-f0f6fc: #f0f6fc;
+  --admin-legacy-f0f8ff: #f0f8ff;
+  --admin-legacy-f0fbf5: #f0fbf5;
+  --admin-legacy-f1c5c1: #f1c5c1;
+  --admin-legacy-f1f5f9: #f1f5f9;
+  --admin-legacy-f2c7c3: #f2c7c3;
+  --admin-legacy-f2d1ad: #f2d1ad;
+  --admin-legacy-f3c3c2: #f3c3c2;
+  --admin-legacy-f3f7fb: #f3f7fb;
+  --admin-legacy-f3f7fc: #f3f7fc;
+  --admin-legacy-f4771b: #f4771b;
+  --admin-legacy-f4f8fc: #f4f8fc;
+  --admin-legacy-f4f8fd: #f4f8fd;
+  --admin-legacy-f5f8fc: #f5f8fc;
+  --admin-legacy-f6f9fc: #f6f9fc;
+  --admin-legacy-f6f9fd: #f6f9fd;
+  --admin-legacy-f6fbff: #f6fbff;
+  --admin-legacy-f7f9fc: #f7f9fc;
+  --admin-legacy-f7fafd: #f7fafd;
+  --admin-legacy-f8fafd: #f8fafd;
+  --admin-legacy-f8fbfd: #f8fbfd;
+  --admin-legacy-f8fbfe: #f8fbfe;
+  --admin-legacy-fbfdfb: #fbfdfb;
+  --admin-legacy-ff8b26: #ff8b26;
+  --admin-legacy-ffead8: #ffead8;
+  --admin-legacy-fff: #fff;
+  --admin-legacy-fff0c2: #fff0c2;
+  --admin-legacy-fff0d5: #fff0d5;
+  --admin-legacy-fff0d9: #fff0d9;
+  --admin-legacy-fff0db: #fff0db;
+  --admin-legacy-fff1cc: #fff1cc;
+  --admin-legacy-fff1e2: #fff1e2;
+  --admin-legacy-fff2e7: #fff2e7;
+  --admin-legacy-fff3f2: #fff3f2;
+  --admin-legacy-fff4d7: #fff4d7;
+  --admin-legacy-fff4e9: #fff4e9;
+  --admin-legacy-fff6e9: #fff6e9;
+  --admin-legacy-fff6eb: #fff6eb;
+  --admin-legacy-fff7ed: #fff7ed;
+  --admin-legacy-fff8f0: #fff8f0;
+  --admin-legacy-fff8f7: #fff8f7;
+  --admin-legacy-rgb-18-52-81-05: rgba(18,52,81,.05);
+  --admin-legacy-rgb-207-60-54-0-12: rgba(207, 60, 54, 0.12);
+  --admin-legacy-rgb-217-45-32-9: rgb(217 45 32 / 9%);
+  --admin-legacy-rgb-51-72-95-14: rgb(51 72 95 / 14%);
+  --admin-legacy-white: white;
+
   --font-app: "Seb Neue", Arial, sans-serif;
   /* Scheduling preference semantics: central palette, shared by editor and review. */
   --guc-preference-preferred: #3c8569;
@@ -25153,6 +25362,22 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   82% { opacity: 1; transform: scaleX(-1); }
   100% { opacity: 0; transform: scaleX(-1); }
 }
+
+/* Shared status and Course Offering feedback colors (central theme tokens). */
+.admin-offering-feedback--success {
+  border-color: color-mix(in srgb, var(--guc-success) 30%, transparent);
+  background-color: color-mix(in srgb, var(--guc-success) 5%, transparent);
+  color: var(--guc-success);
+}
+.admin-offering-feedback--warning {
+  border-color: color-mix(in srgb, var(--guc-warning) 40%, transparent);
+  background-color: color-mix(in srgb, var(--guc-warning) 10%, transparent);
+  color: var(--guc-warning);
+}
+.acl-status-tone--warning { background: var(--color-ready-review); color: var(--guc-warning); }
+.acl-status-tone--success { background: var(--guc-preference-preferred-bg); color: var(--guc-success); }
+.acl-status-tone--danger { background: var(--ui-error-surface); color: var(--ui-error-text); }
+.acl-status-tone--neutral { background: var(--color-filter); color: var(--color-text); }
 /* Winter palette: shared by the login and the body-level companion. */
 :root {
   --winter-ink: #2B180D;

@@ -10,18 +10,13 @@ function formatDate(value) {
 }
 
 const columns = [
-  {
-    key: "studentNumber",
-    label: "Student ID",
-    render: ({ studentNumber, studentId }) => (
-      <>
-        <strong>{studentNumber ?? studentId}</strong>
-        {studentNumber && studentId && (
-          <div className="schedule-history-internal-id">{studentId}</div>
-        )}
-      </>
-    ),
-  },
+{
+  key: "studentNumber",
+  label: "Student ID",
+  render: ({ studentNumber }) => (
+    <strong>{studentNumber ?? "—"}</strong>
+  ),
+},
   {
     key: "action",
     label: "Action",

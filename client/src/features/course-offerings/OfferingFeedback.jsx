@@ -1,8 +1,8 @@
 import { CheckCircle2, Info, TriangleAlert } from 'lucide-react';
 
 const styles = {
-  success: 'border-green-600/30 bg-green-600/5 text-green-800 dark:text-green-300',
-  warning: 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300',
+  success: 'admin-offering-feedback--success',
+  warning: 'admin-offering-feedback--warning',
   info: 'border-border bg-muted text-foreground',
 };
 export function OfferingFeedback({ kind = 'info', children }) {

@@ -9,10 +9,10 @@ const statusTones = {
 };
 
 const toneStyles = {
-  warning: "bg-[#FFF3D7] text-[#B45309]",
-  success: "bg-[#EAF3ED] text-[#2D5A43]",
-  danger: "bg-[#FDE8E8] text-[#9B2226]",
-  neutral: "bg-[#EADACD] text-[#52494B]",
+  warning: "acl-status-tone--warning",
+  success: "acl-status-tone--success",
+  danger: "acl-status-tone--danger",
+  neutral: "acl-status-tone--neutral",
 };
 
 export default function RequestStatusBadge({ value }) {

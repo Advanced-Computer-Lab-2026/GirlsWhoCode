@@ -48,7 +48,11 @@ export function AcademicTermSummary({ term, loading, onEdit, disabled = false })
     );
   }
   return (
-    <Card className="admin-terms-summary" aria-label="Selected academic term">
+    <Card
+      key={term?._id ?? 'no-term'}
+      className="admin-terms-summary admin-terms-summary-transition"
+      aria-label="Selected academic term"
+    >
       <div className="admin-terms-summary-heading">
         <div>
           <p className="admin-terms-eyebrow">SELECTED TERM</p>
@@ -77,7 +81,7 @@ export function AcademicTermSummary({ term, loading, onEdit, disabled = false })
       )}
       <div className="admin-terms-summary-footer">
         <Button type="button" onClick={onEdit} disabled={!term || loading || disabled}>
-          <Pencil aria-hidden="true" className="size-4" /> Edit this term
+          <Pencil aria-hidden="true" className="size-4" /> Edit
         </Button>
       </div>
     </Card>

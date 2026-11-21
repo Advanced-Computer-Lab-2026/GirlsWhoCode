@@ -1,0 +1,96 @@
+import './companion.css';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
+import { useWinterMotion } from './winterMotion';
+import { makeCat, nearestSurface, clamp } from './companionEngine.js';
+const frames = Array.from({length:16}, (_,i)=>`${import.meta.env.BASE_URL}winter/cat-${i}.png`);
+const modalSelector='[role="dialog"], [role="alertdialog"], dialog[open], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]';
+function visible(el) { if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none'; }
+const surfaceIds = new WeakMap();
+let nextSurfaceId = 0;
+function idFor(el) { if(!surfaceIds.has(el))surfaceIds.set(el,`ledge-${++nextSurfaceId}`);return surfaceIds.get(el); }
+function environment(user) {
+  const dock=document.querySelector('[data-winter-dock="desk"]');
+  const w=window.innerWidth,h=window.innerHeight;
+  if(visible(dock)) {
+    const r=dock.getBoundingClientRect(), width=Math.min(r.width,w*.45), paper=document.querySelector('.winter-paper')?.getBoundingClientRect();
+    const left=clamp(r.left-width*.25,width*.48,w-width*.48),right=Math.max(left,Math.min(w-width*.45,r.right+width*.55,paper&&paper.top<r.bottom&&paper.bottom>r.top?paper.left-width*.45:w));
+    return {mode:'desk',width,surfaces:[{id:'desk',left,right,y:r.bottom-width*20/340}].filter(s=>s.y>width*.6&&s.y<=h)};
+  }
+  if(!user||!document.querySelector('.guc-shell-topbar, .guc-shell-content'))return null;
+  const width=w<600?90:136, margin=width*.48;
+  const surfaces=[{id:'floor',left:margin,right:Math.max(margin,w-margin),y:h-8}];
+  // Observable UI surfaces, not arbitrary fixed top-bar bounds. Clip to viewport.
+  const nodes=document.querySelectorAll('.guc-shell-topbar, .guc-shell-content table, .guc-shell-content [data-slot="card"], .guc-shell-content .guc-student-table, .guc-shell-content .guc-card, .guc-shell-page > section, .guc-shell-page > article, .guc-shell-page > div');
+  Array.from(nodes).slice(0,45).forEach(el=>{
+    if(!visible(el))return;const r=el.getBoundingClientRect();
+    const left=Math.max(margin,r.left+margin),right=Math.min(w-margin,r.right-margin),y=el.classList.contains('guc-shell-topbar')?r.bottom:r.top;
+    if(right-left<=width*.7)return;
+    const id=idFor(el);
+    const add=(id,y)=>{if(y>width*.8&&y<h-15&&!surfaces.some(s=>Math.abs(s.y-y)<5&&Math.abs(s.left-left)<10&&Math.abs(s.right-right)<10))surfaces.push({id,left,right,y});};
+    add(id,y);
+    // The lower border is another ledge; it helps build a reachable series of surfaces.
+    if(!el.classList.contains('guc-shell-topbar')&&r.height>width*1.0)add(`${id}-lower`,r.bottom);
+  });
+  return {mode:'workspace',width,surfaces};
+}
+export default function WinterCompanion(){
+  const {user}=useAuth();const {pathname}=useLocation();const [paused]=useWinterMotion();
+  const node=useRef(null),image=useRef(null),journeyNode=useRef(null),runtime=useRef(null),live=useRef({user,pathname,paused});
+  useEffect(()=>{live.current={user,pathname,paused};},[user,pathname,paused]);
+  useEffect(()=>{
+    frames.forEach(src=>{const i=new Image();i.src=src;});
+    const el=node.current,img=image.current,scene=journeyNode.current,engine=makeCat(),c=engine.c;
+    let raf,last=0,measured=0,env=null,path='',frame=-1,clickTimer,drag=null,dirty=true,hiddenAt=0,blocked=false, suppressUntil=0, pending=null, journey=null;
+    const invalidate=()=>{dirty=true;};
+    const arrival=()=>{if(!live.current.paused&&c.mode==='desk'&&!el.hidden)pending={x:c.x,y:c.y,width:c.width,at:performance.now()};};
+    function finishJourney(){pending=null;journey=null;scene.hidden=true;el.classList.remove('winter-cat-travelling');if(c.mode==='journey'){c.mode='';dirty=true;}}
+    const keyboard=()=>{if(journey)finishJourney();};
+    const visibility=()=>{if(document.hidden){finishJourney();if(!hiddenAt)hiddenAt=performance.now();}dirty=true;};
+    window.addEventListener('winter:cancel-arrival',finishJourney);window.addEventListener('winter:verified-arrival',arrival);window.addEventListener('keydown',keyboard,true);document.addEventListener('visibilitychange',visibility);
+
+    const observer=new ResizeObserver(invalidate);observer.observe(document.documentElement);
+    window.addEventListener('resize',invalidate);window.addEventListener('scroll',invalidate,true);
+    function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;img.style.transform=`scaleX(${c.dir})`;if(frame!==c.frame){frame=c.frame;img.src=frames[frame];}el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);}
+    function tick(now){
+      raf=requestAnimationFrame(tick);if(now-last<25)return;const dt=Math.min((now-last)/1000,.05);last=now;
+      const current=live.current;const routeChanged=path!==current.pathname;
+      if(dirty||now-measured>350||path!==current.pathname){env=environment(current.user);measured=now;dirty=false;path=current.pathname;}
+      blocked=[...document.querySelectorAll(modalSelector)].some(visible);
+      if(pending&&(now-pending.at>6000||current.paused||document.hidden))pending=null;
+      if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged))finishJourney();
+      if(!env?.surfaces.length||document.hidden||blocked){el.hidden=true;if(!hiddenAt)hiddenAt=now;if(drag){drag=null;engine.rest(now);}return;}
+      if(hiddenAt){const delta=Math.max(0,now-hiddenAt);if(c.state==='jump'&&c.start)c.start.time+=delta;c.until+=delta;hiddenAt=0;}
+      el.hidden=false;
+      if(pending&&env.mode==='workspace'&&current.user&&!current.paused){journey={...pending,start:now};pending=null;scene.hidden=false;el.classList.add('winter-cat-travelling');}
+      if(journey){
+        const t=now-journey.start, travel=clamp((t-650)/2000,0,1), jump=clamp(t/650,0,1);
+        scene.style.setProperty('--winter-city-reveal',String(clamp((t-150)/500,0,1)));
+        scene.style.setProperty('--winter-city-scroll',`${travel*100}%`);
+        c.mode='journey';c.width=journey.width+(Math.min(innerWidth*.18,155)-journey.width)*jump;
+        const startX=innerWidth*.20,ground=innerHeight*.89;
+        c.x=t<650?journey.x+(startX-journey.x)*jump:startX+innerWidth*.36*travel;
+        c.y=t<650?journey.y+(ground-journey.y)*jump-Math.sin(Math.PI*jump)*65:ground;
+        c.dir=t<650&&startX<journey.x?-1:1;c.state=t<650?'jump':'walk';c.frame=t<220?3:t<500?5:t<650?6:8+Math.floor(innerWidth*.45*travel/Math.max(1,c.width*.48)*8)%8;
+        paint();if(t>=2650)finishJourney();return;
+      }
+      if(c.mode!==env.mode){const first=env.surfaces[0];c.mode=env.mode;c.width=env.width;engine.place({x:env.mode==='desk'?clamp((first.left+first.right)/2,first.left,first.right):clamp(c.x||first.left,first.left,first.right),y:first.y,surface:first.id},now,env.mode==='desk');}
+      c.width=env.width;
+      if(routeChanged&&c.mode==='workspace'&&c.state!=='drag'&&!env.surfaces.some(s=>s.id===c.surface&&Math.abs(s.y-c.y)<15))engine.move(nearestSurface(env.surfaces,c),now);
+      if(c.state!=='drag'){
+        const surface=env.surfaces.find(s=>s.id===c.surface);
+        if(c.target){const target=env.surfaces.find(s=>s.id===c.target.surface);if(!target){engine.move(nearestSurface(env.surfaces,c),now);}else{c.target.x=clamp(c.target.x,target.left,target.right);c.target.y=target.y;}}
+        if(!['jump','walk'].includes(c.state)){if(!surface)engine.move(nearestSurface(env.surfaces,c),now);else{c.x=clamp(c.x,surface.left,surface.right);c.y=surface.y;}}
+        else if(c.state==='walk'&&surface&&Math.abs(c.y-surface.y)>8)c.y=surface.y;
+      }
+      engine.step(now,dt,env.surfaces,current.paused);c.x=clamp(c.x,c.width*.4,Math.max(c.width*.4,innerWidth-c.width*.4));c.y=clamp(c.y,c.width*.6,innerHeight);paint();
+    }
+    const react=kind=>{if(!env?.surfaces.length||el.hidden)return;if(live.current.paused){if(kind==='away'||kind==='drop'){const p=kind==='away'?env.surfaces.flatMap(s=>[{x:s.left,y:s.y,surface:s.id},{x:s.right,y:s.y,surface:s.id}]).sort((a,b)=>Math.hypot(b.x-c.x,b.y-c.y)-Math.hypot(a.x-c.x,a.y-c.y))[0]:nearestSurface(env.surfaces,c);engine.place(p,performance.now());paint();}return;}engine.react(performance.now(),kind,env.surfaces);};
+    runtime.current={skip:finishJourney,click(){if(performance.now()<suppressUntil)return;clearTimeout(clickTimer);clickTimer=setTimeout(()=>react('pet'),230);},away(){clearTimeout(clickTimer);react('away');},hover(){react('curious');},down(e){if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,moved:false};el.setPointerCapture(e.pointerId);},move(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;if(!drag.moved){drag.moved=true;clearTimeout(clickTimer);el.setPointerCapture(e.pointerId);engine.react(performance.now(),'drag',env?.surfaces||[]);}c.x=clamp(drag.ox+dx,c.width*.4,innerWidth-c.width*.4);c.y=clamp(drag.oy+dy,c.width*.6,innerHeight);paint();},up(e){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);if(moved){react('drop');suppressUntil=performance.now()+250;}}};
+    raf=requestAnimationFrame(tick);
+    return()=>{cancelAnimationFrame(raf);clearTimeout(clickTimer);observer.disconnect();window.removeEventListener('resize',invalidate);window.removeEventListener('scroll',invalidate,true);window.removeEventListener('winter:cancel-arrival',finishJourney);window.removeEventListener('winter:verified-arrival',arrival);window.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);runtime.current=null;};
+  },[]);
+  return createPortal(<><button ref={journeyNode} hidden type="button" className="winter-companion-journey" onClick={()=>runtime.current?.skip()} aria-label="Skip arrival animation"><span>Skip</span></button><button ref={node} hidden type="button" className="winter-persistent-cat" aria-label="Pet the cat; double click or press Escape to move her away" onClick={()=>{runtime.current?.click();}} onDoubleClick={()=>runtime.current?.away()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();runtime.current?.away();}}} onPointerEnter={()=>runtime.current?.hover()} onPointerDown={e=>runtime.current?.down(e)} onPointerMove={e=>runtime.current?.move(e)} onPointerUp={e=>runtime.current?.up(e)} onPointerCancel={e=>runtime.current?.up(e)} onLostPointerCapture={e=>runtime.current?.up(e)}><img ref={image} src={frames[0]} alt="" draggable={false}/></button></>,document.body);
+}

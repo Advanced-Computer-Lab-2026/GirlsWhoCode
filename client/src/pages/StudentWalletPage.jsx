@@ -1,143 +1,250 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
-import { WalletCards, AlertCircle, RotateCcw } from 'lucide-react';
-import { getMyWallet } from '../api/wallets.js';
-import { Button } from '../components/ui/button.jsx';
-import { Card, CardContent } from '../components/ui/card.jsx';
-import { Badge } from '../components/ui/badge.jsx';
-import PageLoadingFallback from '../components/shared/PageLoadingFallback.jsx';
+import "../components/Wallet/wallet-refinement.css";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { AlertCircle, RotateCcw } from "lucide-react";
+import { getMyWallet } from "../api/wallets.js";
+import { getMyExtraHoursFinancialHistory } from "../api/extraHours.js";
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import DirectorySearch from "../components/advising/DirectorySearch.jsx";
+import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import DirectorySort from "../components/advising/DirectorySort.jsx";
+import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
+import TableFinancialLedger from "../components/Wallet/FinancialLedger.jsx";
+import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import { Button } from "../components/ui/button.jsx";
 
-const WalletTransactionsTable = lazy(() =>
-  import('../components/Wallet/WalletTransactionsTable.jsx').then((module) => ({
-    default: module.WalletTransactionsTable,
-  }))
-);
+const PAGE_SIZE = 20;
+const SEARCH_DELAY_MS = 250;
 
-const formatMoney = (amount) =>
-  new Intl.NumberFormat('en-EG', {
-    style: 'currency',
-    currency: 'EGP',
-    minimumFractionDigits: 2,
-  }).format(amount ?? 0);
+const filterFields = [
+  ["recordType", "Transaction type", "All transaction types"],
+  ["settlementOption", "Settlement method", "All settlement methods"],
+  ["status", "Status", "All statuses"],
+  ["dateFrom", "From date (Cairo)"],
+  ["dateTo", "To date (Cairo)"],
+];
+
+const filterOptions = {
+  recordType: [
+    { value: "PAYMENT_ATTEMPT", label: "Payment" },
+    { value: "DEFERRED_CHARGE", label: "Deferred charge" },
+    { value: "REFUND", label: "Refund" },
+    { value: "DEFERRED_CHARGE_CANCELLATION", label: "Deferred charge cancellation" },
+  ],
+  settlementOption: [
+    { value: "WALLET", label: "Wallet" },
+    { value: "PAYMENT_GATEWAY", label: "Online payment" },
+    { value: "NEXT_UNIVERSITY_INSTALLMENT", label: "Next university installment" },
+  ],
+  status: [
+    { value: "SUCCEEDED", label: "Completed" },
+    { value: "PENDING", label: "Pending" },
+    { value: "FAILED", label: "Failed" },
+    { value: "CANCELLED", label: "Cancelled" },
+  ],
+};
+
+const sortOptions = [
+  { value: "date-desc", label: "Newest first" },
+  { value: "date-asc", label: "Oldest first" },
+  { value: "amount-desc", label: "Amount: high to low" },
+  { value: "amount-asc", label: "Amount: low to high" },
+];
+
+const formatMoney = (value) =>
+  Number(value).toLocaleString("en-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function StudentWalletPage() {
-  const [page, setPage] = useState(1);
-  const [wallet, setWallet] = useState(null);
-  const [loadedPage, setLoadedPage] = useState(null);
-  const [error, setError] = useState('');
-  const [reloadKey, setReloadKey] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const search = params.get("search") ?? "";
+  const recordType = params.get("recordType") ?? "";
+  const status = params.get("status") ?? "";
+  const settlementOption = params.get("settlementOption") ?? "";
+  const fromDate = params.get("fromDate") ?? "";
+  const toDate = params.get("toDate") ?? "";
+  const sortSelection = `${params.get("sortBy") ?? "date"}-${params.get("sortOrder") ?? "desc"}`;
+  const requestedPage = Number(params.get("page"));
+  const page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100000 ? requestedPage : 1;
 
-  const loading = loadedPage !== page;
+  const [wallet, setWallet] = useState(null);
+  const [walletLoading, setWalletLoading] = useState(true);
+  const [walletError, setWalletError] = useState("");
+  const [walletReload, setWalletReload] = useState(0);
+  const [records, setRecords] = useState([]);
+  const [pagination, setPagination] = useState(null);
+  const [ledgerError, setLedgerError] = useState("");
+  const [ledgerReload, setLedgerReload] = useState(0);
+  const [loadedKey, setLoadedKey] = useState(null);
+
+  const criteria = useMemo(() => ({ recordType, status, settlementOption, dateFrom: fromDate, dateTo: toDate }),
+    [recordType, status, settlementOption, fromDate, toDate]);
+
+  const queryKey = JSON.stringify([page, search.trim(), recordType, status, settlementOption,
+    fromDate, toDate, sortSelection, ledgerReload]);
+  const loading = loadedKey !== queryKey;
 
   useEffect(() => {
     const controller = new AbortController();
-
-    getMyWallet({
-      page,
-      signal: controller.signal,
-    })
-      .then((response) => {
+    setWalletLoading(true);
+    setWalletError("");
+    getMyWallet({ page: 1, limit: 1, signal: controller.signal })
+      .then((response) => { if (!controller.signal.aborted) setWallet(response.data); })
+      .catch((error) => {
         if (!controller.signal.aborted) {
-          setWallet(response.data);
-          setError('');
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted && err.name !== 'CanceledError') {
           setWallet(null);
-          setError(
-            err.response?.data?.error?.message ||
-              'Unable to load your wallet information.',
-          );
+          setWalletError(error.response?.data?.error?.message ?? "Unable to load your Wallet balance.");
         }
       })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoadedPage(page);
-        }
-      });
-
+      .finally(() => { if (!controller.signal.aborted) setWalletLoading(false); });
     return () => controller.abort();
-  }, [page, reloadKey]);
+  }, [walletReload]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      setLedgerError("");
+      try {
+        const [sortBy, sortOrder] = sortSelection.split("-");
+        const response = await getMyExtraHoursFinancialHistory({
+          page, pageSize: PAGE_SIZE, search: search.trim(), recordType,
+          settlementOption, status, fromDate, toDate, sortBy, sortOrder,
+        }, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setRecords(response.records ?? []);
+        setPagination(response.pagination ?? null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setRecords([]);
+        setPagination(null);
+        setLedgerError(error.response?.data?.error?.message ?? error.message ?? "Unable to load financial history.");
+      } finally {
+        if (!controller.signal.aborted) setLoadedKey(queryKey);
+      }
+    }, SEARCH_DELAY_MS);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [queryKey, page, search, recordType, settlementOption, status, fromDate, toDate, sortSelection]);
+
+  function updateCriteria(action) {
+    const next = new URLSearchParams(params);
+    const updates = {
+      searchEdited: { search: action.value },
+      filtersApplied: {
+        recordType: action.filters?.recordType, settlementOption: action.filters?.settlementOption,
+        status: action.filters?.status, fromDate: action.filters?.dateFrom, toDate: action.filters?.dateTo,
+      },
+      criteriaCleared: { recordType: "", settlementOption: "", status: "", fromDate: "", toDate: "" },
+    }[action.type];
+    if (!updates) return;
+    next.delete("page");
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next, { replace: true });
+  }
+
+  function changeSort(value) {
+    const next = new URLSearchParams(params);
+    const [sortBy, sortOrder] = value.split("-");
+    next.set("sortBy", sortBy);
+    next.set("sortOrder", sortOrder);
+    next.delete("page");
+    setParams(next, { replace: true });
+  }
+
+  function changePage(nextPage) {
+    const next = new URLSearchParams(params);
+    next.set("page", String(nextPage));
+    setParams(next, { replace: true });
+  }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary shadow-xs">
-            <WalletCards className="size-5" />
+    <main className="advisor-directory-page guc-redesigned-directory wallet-page">
+      <AdvisorPageHeader
+        eyebrow="MY ACCOUNT"
+        title="Wallet & Payments"
+        description="Your available balance and Extra Hours financial records."
+      />
+
+      <section className="wallet-balance wallet-balance--refined border-b border-border" aria-label="Wallet balance">
+        <p className="wallet-balance__label">Available balance</p>
+        {walletLoading ? (
+          <p role="status" className="mt-2 text-lg text-muted-foreground">Loading balance…</p>
+        ) : walletError ? (
+          <div role="alert" className="mt-2 flex flex-wrap items-center gap-3 text-destructive">
+            <AlertCircle className="size-4" aria-hidden="true" />
+            <span>{walletError}</span>
+            <Button size="sm" variant="outline" onClick={() => setWalletReload((value) => value + 1)}>
+              <RotateCcw className="size-4" aria-hidden="true" /> Retry
+            </Button>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              My Wallet
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Monitor your advising financial balance and course overload transaction ledger.
+        ) : (
+          wallet?.balance == null || !Number.isFinite(Number(wallet.balance)) ? (
+            <p role="status" className="mt-2 text-sm text-muted-foreground">Balance unavailable</p>
+          ) : (
+            <p className="wallet-balance__value">
+              <span>{formatMoney(wallet.balance)}</span>
+              <span className="wallet-balance__currency">EGP</span>
             </p>
-          </div>
+          )
+        )}
+      </section>
+
+      <section className="wallet-history--refined mt-6" aria-labelledby="wallet-ledger-title">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="wallet-ledger-title" className="text-lg font-semibold text-foreground">Financial history</h2>
+          {!loading && !ledgerError && <p className="text-sm text-muted-foreground">{pagination?.total ?? 0} records</p>}
         </div>
-      </div>
 
-      {loading && !wallet && <PageLoadingFallback />}
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="size-5 shrink-0 text-destructive mt-0.5" />
-            <div className="space-y-1">
-              <p className="font-semibold">Unable to load wallet data</p>
-              <p>{error}</p>
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setReloadKey((k) => k + 1)}
-            className="gap-2 shrink-0"
-          >
-            <RotateCcw className="size-4" />
-            Try again
-          </Button>
-        </div>
-      )}
-
-      {wallet && (
-        <>
-          <Card className="border-border bg-card">
-            <CardContent className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Available Account Balance
-                  </span>
-                  <Badge variant="secondary" className="text-[10px] font-mono">
-                    EGP
-                  </Badge>
-                </div>
-                <div className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-                  {formatMoney(wallet.balance)}
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-border bg-muted/40 p-3.5 text-xs text-muted-foreground max-w-xs">
-                Funds in this wallet apply toward approved extra credit hour fees and course registrations.
-              </div>
-            </CardContent>
-          </Card>
-
-          <Suspense fallback={<PageLoadingFallback />}>
-            <WalletTransactionsTable
-              transactions={wallet.transactions}
-              pagination={wallet.pagination}
-              page={page}
-              loading={loading}
-              onPageChange={setPage}
+        <div className="guc-directory-controls guc-directory-filter-panel wallet-directory-controls wallet-directory-controls--refined" aria-label="Search and filter Wallet records">
+          <div className="guc-directory-toolbar flex-wrap">
+            <DirectorySearch
+              id="wallet-history"
+              state={{ searchInput: search }}
+              dispatch={updateCriteria}
+              maxLength={100}
+              placeholder="Search transaction or request reference"
+              ariaLabel="Search your financial records"
             />
-          </Suspense>
-        </>
-      )}
-    </div>
+            <DirectoryFilters
+              id="wallet-history"
+              state={{ criteria }}
+              dispatch={updateCriteria}
+              fields={filterFields}
+              options={filterOptions}
+              restrictDateRange={false}
+            />
+            <DirectorySort value={sortSelection} onChange={changeSort} options={sortOptions} />
+          </div>
+        </div>
+
+        {loading && (
+          <DirectoryResultsSkeleton loadingLabel="Loading Wallet financial history" columns={[
+            "Date", "Transaction", "Amount", "Status", "Method", "Reference", "Balance after", "Document",
+          ]} />
+        )}
+        {!loading && ledgerError && (
+          <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 p-4">
+            <span className="text-destructive">{ledgerError}</span>
+            <Button size="sm" variant="outline" onClick={() => setLedgerReload((value) => value + 1)}>Try again</Button>
+          </div>
+        )}
+        {!loading && !ledgerError && (
+          <div className="guc-directory-results acl-directory-sheet wallet-ledger-results">
+            <TableFinancialLedger records={records} />
+            {pagination?.totalPages > 1 && (
+              <AdvisorDirectoryPagination
+                page={pagination.page}
+                pageSize={pagination.pageSize}
+                total={pagination.total}
+                itemLabel="records"
+                ariaLabel="Wallet financial history pages"
+                onPageChange={changePage}
+              />
+            )}
+          </div>
+        )}
+      </section>
+    </main>
   );
 }

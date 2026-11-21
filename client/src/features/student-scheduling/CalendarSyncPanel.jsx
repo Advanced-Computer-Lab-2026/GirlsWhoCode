@@ -221,14 +221,14 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
         notice={notice} error={error}
       />
       {!feedbackDismissed && feedbackMessage && <div role={feedbackIsError ? 'alert' : 'status'} aria-live={feedbackIsError ? 'assertive' : 'polite'}
-        className={`fixed left-1/2 top-5 z-[70] flex w-[min(440px,calc(100vw-2.5rem))] -translate-x-1/2 items-start gap-3 rounded-xl border bg-white p-4 text-sm shadow-[0_10px_36px_rgba(30,54,78,0.18)] ${feedbackIsError ? 'border-red-300 text-red-800' : 'border-[#cedce9] text-[#24435e]'}`}>
-        {progressMessage ? <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin text-[#375f80]" aria-hidden="true" /> :
-          feedbackIsError ? <AlertCircle className="mt-0.5 size-5 shrink-0 text-red-600" aria-hidden="true" /> :
-          <CalendarCheck2 className="mt-0.5 size-5 shrink-0 text-[#218461]" aria-hidden="true" /> }
+        className={`fixed left-1/2 top-5 z-[70] flex w-[min(440px,calc(100vw-2.5rem))] -translate-x-1/2 items-start gap-3 rounded-xl border bg-card p-4 text-sm shadow-[var(--guc-schedule-shadow-toast)] ${feedbackIsError ? 'border-[color:var(--guc-schedule-error-border)] text-[color:var(--guc-schedule-error-text)]' : 'border-[color:var(--guc-schedule-line)] text-[color:var(--guc-schedule-ink)]'}`}>
+        {progressMessage ? <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin text-[color:var(--guc-schedule-control-accent)]" aria-hidden="true" /> :
+          feedbackIsError ? <AlertCircle className="mt-0.5 size-5 shrink-0 text-[color:var(--guc-schedule-error-text)]" aria-hidden="true" /> :
+          <CalendarCheck2 className="mt-0.5 size-5 shrink-0 text-[color:var(--guc-schedule-success)]" aria-hidden="true" /> }
         <div className="min-w-0 flex-1"><p className="font-semibold">Google Calendar</p><p className="mt-0.5 leading-relaxed">{feedbackMessage}</p>
-          {progressMessage && <div className="mt-2 h-1 overflow-hidden rounded-full bg-[#d9e7f1]"><div className="h-full w-1/2 animate-pulse rounded-full bg-[#366389]" /></div>}
+          {progressMessage && <div className="mt-2 h-1 overflow-hidden rounded-full bg-[color:var(--guc-schedule-line)]"><div className="h-full w-1/2 animate-pulse rounded-full bg-[color:var(--guc-schedule-control-accent)]" /></div>}
         </div>
-        {!progressMessage && <button type="button" onClick={() => setFeedbackDismissed(true)} aria-label="Dismiss Google Calendar notification" className="rounded-md p-1 text-[#536a80] hover:bg-[#edf2f7]"><X className="size-4" /></button>}
+        {!progressMessage && <button type="button" onClick={() => setFeedbackDismissed(true)} aria-label="Dismiss Google Calendar notification" className="rounded-md p-1 text-[color:var(--guc-schedule-muted)] hover:bg-[color:var(--guc-schedule-surface-muted)]"><X className="size-4" /></button>}
       </div>}
       <AlertDialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
         <AlertDialogContent>
@@ -246,16 +246,16 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
   }
 
   return (
-    <section aria-label="Third-party calendar synchronization" className="print:hidden rounded-2xl border border-[#d5e2ee] bg-gradient-to-r from-[#e8f2fd] via-white to-[#f1f7ff] px-5 py-5 shadow-[0_7px_25px_rgba(44,77,112,.06)]">
+    <section aria-label="Third-party calendar synchronization" className="print:hidden rounded-2xl border border-[color:var(--guc-schedule-line)] bg-gradient-to-r from-[color:var(--guc-schedule-info-bg)] via-card to-[color:var(--guc-schedule-surface-soft)] px-5 py-5 shadow-[var(--guc-schedule-shadow-sync)]">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#d3e8fb] text-[#315c85]">
+          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[color:var(--guc-schedule-info-strong-bg)] text-[color:var(--guc-schedule-info-text)]">
             <CalendarCheck2 className="size-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-[#263e57]">Google Calendar</h2>
-            <p className="mt-1 max-w-xl text-sm text-[#506c86]">Add your processed lectures, tutorials and labs as weekly events for the teaching period (Cairo time).</p>
-            <div className="mt-2 flex items-center gap-2 text-xs text-[#4c6880]">
+            <h2 className="text-base font-semibold text-[color:var(--guc-schedule-ink)]">Google Calendar</h2>
+            <p className="mt-1 max-w-xl text-sm text-[color:var(--guc-schedule-muted)]">Add your processed lectures, tutorials and labs as weekly events for the teaching period (Cairo time).</p>
+            <div className="mt-2 flex items-center gap-2 text-xs text-[color:var(--guc-schedule-muted)]">
               <ShieldCheck className="size-3.5" aria-hidden="true" />
               Google handles sign-in. We never ask for your Google password.
             </div>
@@ -281,19 +281,19 @@ export function CalendarSyncPanel({ termId, schedule, callbackResult, variant = 
           )}
         </div>
       </div>
-      {loading && <p role="status" className="mt-3 text-sm text-[#5c7185]">Checking calendar connection…</p>}
-      {statusError && <div className="mt-3 flex flex-wrap items-center gap-2"><p role="alert" className="text-sm text-red-700">Could not verify Google Calendar status. {statusError}</p><Button type="button" variant="outline" onClick={() => setStatusRetry(value => value + 1)}>Retry</Button></div>}
+      {loading && <p role="status" className="mt-3 text-sm text-[color:var(--guc-schedule-muted)]">Checking calendar connection…</p>}
+      {statusError && <div className="mt-3 flex flex-wrap items-center gap-2"><p role="alert" className="text-sm text-[color:var(--guc-schedule-error-text)]">Could not verify Google Calendar status. {statusError}</p><Button type="button" variant="outline" onClick={() => setStatusRetry(value => value + 1)}>Retry</Button></div>}
       {!statusError && !loading && connection?.available === false && (
-        <p role="status" className="mt-3 text-sm text-[#835422]">Calendar integration isn't configured yet. An administrator must add the Google OAuth settings on the server.</p>
+        <p role="status" className="mt-3 text-sm text-[color:var(--guc-schedule-warning-text)]">Calendar integration isn't configured yet. An administrator must add the Google OAuth settings on the server.</p>
       )}
       {!loading && connected && !processed && (
-        <p role="status" className="mt-3 text-sm text-[#835422]">Only a processed schedule can be synchronized. Select a term with a processed schedule first.</p>
+        <p role="status" className="mt-3 text-sm text-[color:var(--guc-schedule-warning-text)]">Only a processed schedule can be synchronized. Select a term with a processed schedule first.</p>
       )}
       {!loading && connected && connection?.lastSyncedAt && (
-        <p className="mt-3 text-xs text-[#526c84]">Last synced: {new Date(connection.lastSyncedAt).toLocaleString()} · Use Sync schedule again after a timetable change.</p>
+        <p className="mt-3 text-xs text-[color:var(--guc-schedule-muted)]">Last synced: {new Date(connection.lastSyncedAt).toLocaleString()} · Use Sync schedule again after a timetable change.</p>
       )}
-      {notice && <p role="status" className="mt-3 text-sm font-medium text-[#176854]">{notice}</p>}
-      {error && <p role="alert" className="mt-3 text-sm font-medium text-red-700">{error}</p>}
+      {notice && <p role="status" className="mt-3 text-sm font-medium text-[color:var(--guc-schedule-success-text)]">{notice}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-medium text-[color:var(--guc-schedule-error-text)]">{error}</p>}
       <AlertDialog open={confirmDisconnect} onOpenChange={setConfirmDisconnect}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>Disconnect Google Calendar?</AlertDialogTitle>

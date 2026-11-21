@@ -4,7 +4,7 @@ import {
     useLocation,
     useParams,
 } from 'react-router-dom';
-import { ArrowLeft, CalendarDays, LoaderCircle, Printer, RefreshCw } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Printer, RefreshCw } from 'lucide-react';
 
 import { Button } from '../components/ui/button.jsx';
 import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalendar.jsx';
@@ -17,7 +17,7 @@ import { selectActiveAcademicTerm } from '../features/student-scheduling/selectA
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 import '../features/student-scheduling/studentSchedulePrint.css';
 import { StudentBreadcrumbs } from '../features/advising-directory/StudentBreadcrumbs.jsx';
-import { SchedulingStepSkeleton } from '../features/student-scheduling/SchedulingWorkspaceSkeleton.jsx';
+import { StudentScheduleHeaderSkeleton, WeeklyTimetableSkeleton } from '../components/scheduling/WeeklyTimetableSkeleton.jsx';
 import {
     getEligibleSwapGroups,
     getStudentSchedule,
@@ -425,7 +425,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
         }
     }
 
-        if (profileStatus === 'loading') {
+    if (profileStatus === 'loading') {
         if (
             routeStudentId &&
             location.pathname.startsWith('/advisor/students/')
@@ -440,26 +440,18 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
                         />
                     </div>
 
-                    <SchedulingStepSkeleton step="schedule" />
+                    <StudentScheduleHeaderSkeleton actions={false} />
+                    <WeeklyTimetableSkeleton />
                 </main>
             );
         }
 
         return (
-            <main className="mx-auto max-w-7xl p-6" role="status" aria-live="polite">
-                <div className="flex items-center gap-3 rounded-xl border border-[#dce5ef] bg-white px-5 py-5 text-[#294663]">
-                    <LoaderCircle className="size-5 shrink-0 animate-spin" aria-hidden="true" />
-                    <div>
-                        <h1 className="text-base font-semibold">
-                            {new URLSearchParams(location.search).has('calendar')
-                                ? 'Returning from Google Calendar'
-                                : 'Opening your schedule'}
-                        </h1>
-                        <p className="mt-0.5 text-sm text-[#536a80]">
-                            Checking your university session before loading your timetable…
-                        </p>
-                    </div>
-                </div>
+            <main className="mx-auto w-full max-w-[1600px] space-y-5 px-4 pb-8 pt-5 sm:px-6 lg:px-8">
+                <StudentScheduleHeaderSkeleton actions={!routeStudentId} />
+                <WeeklyTimetableSkeleton label={new URLSearchParams(location.search).has('calendar')
+                    ? 'Returning from Google Calendar — loading schedule…'
+                    : 'Loading schedule…'} />
             </main>
         );
     }
@@ -481,7 +473,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
     ) {
         return (
             <main className="mx-auto max-w-7xl space-y-3 p-6">
-                <p role="alert" className="text-sm text-red-700">{profileState.error}</p>
+                <p role="alert" className="text-sm text-[color:var(--guc-schedule-error-text)]">{profileState.error}</p>
                 <Button variant="outline" type="button" onClick={() => setProfileRetry(value => value + 1)}>
                     <RefreshCw className="size-4" /> Retry profile
                 </Button>
@@ -721,12 +713,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
 
             {termsStatus ===
                 'loading' && (
-                <p
-                    role="status"
-                    className="text-sm text-muted-foreground"
-                >
-                    Loading academic terms…
-                </p>
+                <WeeklyTimetableSkeleton label="Loading academic terms…" />
             )}
 
             {termsStatus === 'error' && (
@@ -759,14 +746,9 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
                     </p>
                 </div>
 
-                {visibleSchedule.status ===
+                {termsStatus !== 'loading' && visibleSchedule.status ===
                     'loading' && (
-                    <div
-                        role="status"
-                        className="rounded-lg border border-border p-5 text-sm text-muted-foreground"
-                    >
-                        Loading schedule…
-                    </div>
+                    <WeeklyTimetableSkeleton />
                 )}
 
                 {visibleSchedule.status ===

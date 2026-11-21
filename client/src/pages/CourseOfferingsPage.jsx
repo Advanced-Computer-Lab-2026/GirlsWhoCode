@@ -9,6 +9,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
+import { Breadcrumbs } from "@/components/Breadcrumbs.jsx";
 
 import {
   Card,
@@ -399,6 +400,11 @@ export function CourseOfferingsPage() {
         loading || mutating
       }
     >
+      <Breadcrumbs items={[
+        { label: 'Courses', to: '/admin/courses' },
+        { label: 'Course Offerings' },
+      ]} />
+
       {/* Heading */}
       <AdvisorPageHeader
         eyebrow="ADMINISTRATOR PORTAL"

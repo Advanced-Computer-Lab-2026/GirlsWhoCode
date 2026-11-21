@@ -1,7 +1,8 @@
-import { ArrowLeft, Plus, Upload } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import { Breadcrumbs } from '../components/Breadcrumbs.jsx';
 import { CourseForm } from '../components/Courses/CourseForm.jsx';
 import { CourseTable } from '../components/Courses/CourseTable.jsx';
 import { CourseSummary } from '../components/Courses/CourseSummary.jsx';
@@ -35,7 +36,7 @@ export function AdminCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
-  // List results already include the fields needed by the summary and edit form.
+  // The course list contains the fields needed by the summary and edit form.
   const selectedCourse = courses.find((course) => course._id === selectedId) ?? null;
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -118,28 +119,24 @@ export function AdminCoursesPage() {
           <AdvisorPageHeader eyebrow="ADMINISTRATOR PORTAL" title="Courses" description="Create, update, and review course catalogue information."
             action={<div className="admin-courses-header-actions"><Button variant="outline" onClick={() => goTo('import')}><Upload className="size-4"/> Import CSV</Button><Button className="admin-courses-orange-button" onClick={() => goTo('create')}><Plus className="size-4"/> Add Course</Button></div>} />
           <div className="admin-courses-overview">
-            <div
-  key={selectedId ?? 'no-course'}
-  className="admin-courses-summary-transition"
->
-  <CourseSummary
-    course={selectedCourse}
-    loading={loading}
-    onEdit={() => goTo('edit')}
-  />
-</div>
+            <div key={selectedId ?? 'no-course'} className="admin-courses-summary-transition">
+              <CourseSummary course={selectedCourse} loading={loading} onEdit={() => goTo('edit')} />
+            </div>
             <CourseTable courses={courses} loading={loading} error={error} selectedId={selectedId} page={page} pageSize={PAGE_SIZE} totalPages={meta.totalPages} total={meta.total} onSelectCourse={chooseCourse} onPageChange={changePage} onRetry={() => setRefreshKey((n) => n + 1)}/>
           </div>
         </>
       ) : (
         <div className="admin-courses-editor">
-          <button className="admin-courses-breadcrumb" type="button" onClick={() => goTo('list')}><ArrowLeft size={16}/> Courses <span>/ {mode === 'create' ? 'Create' : mode === 'edit' ? 'Edit' : 'Import CSV'}</span></button>
+          <Breadcrumbs items={[
+            { label: 'Courses', onClick: () => goTo('list') },
+            { label: mode === 'create' ? 'Create Course' : mode === 'edit' ? 'Edit Course' : 'Import CSV' },
+          ]} />
           <div className="admin-courses-editor-heading">
             <h1>{titles[mode]}</h1>
             <p>{mode === 'create' ? 'Add a new course with its academic details, prerequisites, and curriculum placements.' : mode === 'edit' ? 'Update the selected course information, prerequisites, and curriculum placements.' : 'Add or update multiple courses at once by uploading a CSV file.'}</p>
             {mode === 'edit' && selectedCourse && <span className="admin-courses-course-chip">{selectedCourse.courseCode} · {selectedCourse.name}</span>}
           </div>
-          {mode === 'create' && <CourseForm key="create" onSubmit={handleCreate} submitLabel="Create Course" onCancel={() => goTo('list')}/>} 
+          {mode === 'create' && <CourseForm key="create" onSubmit={handleCreate} submitLabel="Create Course" onCancel={() => goTo('list')}/>}
           {mode === 'edit' && selectedCourse && <CourseForm key={selectedCourse._id} initialValues={courseToFormValues(selectedCourse)} onSubmit={handleUpdate} submitLabel="Save Changes" onCancel={() => goTo('list')} onDelete={() => setDeleteOpen(true)}/>}
           {mode === 'import' && <CourseCsvImport onImport={handleCsvImport} onCancel={() => goTo('list')}/>}
           {error && <p role="alert" className="admin-courses-inline-error">{error}</p>}

@@ -1,15 +1,14 @@
 import '@/features/course-offerings/course-offerings.css';
-import { ArrowLeft, List } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { CreateCourseOfferingForm } from '@/features/course-offerings/CreateCourseOfferingForm';
-import { LINK_CLASS } from '@/features/course-offerings/offeringPresentation';
+import { Breadcrumbs } from '@/components/Breadcrumbs.jsx';
 
 export function CreateCourseOfferingPage() {
   return <main className="course-offerings-workspace co-create-page space-y-6">
-    <nav aria-label="Course Offerings navigation" className="flex flex-wrap gap-4">
-      <Link className={`${LINK_CLASS} inline-flex items-center gap-2`} to="/admin/courses"><ArrowLeft className="size-4" aria-hidden="true" /> Back to courses</Link>
-      <Link className={`${LINK_CLASS} inline-flex items-center gap-2`} to="/admin/course-offerings/view"><List className="size-4" aria-hidden="true" /> View course offerings</Link>
-    </nav>
+    <Breadcrumbs items={[
+      { label: 'Courses', to: '/admin/courses' },
+      { label: 'Course Offerings', to: '/admin/course-offerings/view' },
+      { label: 'Create Offering' },
+    ]} />
     <header className="co-create-header">
     <h1>Create course offering</h1>
     <p className="text-muted-foreground">Select a catalogue course, academic term and instructors by name. Teaching slots use Monday–Sunday and local Africa/Cairo times. Enter curriculum meetings manually.</p>

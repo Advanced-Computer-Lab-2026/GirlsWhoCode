@@ -1,8 +1,9 @@
 import '@/features/course-offerings/course-offerings.css';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, LoaderCircle, ScanSearch } from 'lucide-react';
+import { LoaderCircle, ScanSearch } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Breadcrumbs } from '@/components/Breadcrumbs.jsx';
 import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms';
 import { OfferingError } from '@/features/course-offerings/CourseOfferingFields';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
@@ -79,7 +80,11 @@ export function DuplicateCourseOfferingsPage() {
   }
   const label = term => term ? `${term.academicYear} · ${term.season}` : 'Select a term';
   return <main className="course-offerings-workspace co-duplicate-page space-y-6" aria-busy={pending}>
-    <Button className="co-duplicate-back" variant="ghost" render={<Link to="/admin/course-offerings/view" />} nativeButton={false}><ArrowLeft aria-hidden="true" />Back to Course Offerings</Button>
+    <Breadcrumbs items={[
+      { label: 'Courses', to: '/admin/courses' },
+      { label: 'Course Offerings', to: '/admin/course-offerings/view' },
+      { label: 'Duplicate Offerings' },
+    ]} />
     <header className="co-duplicate-header"><h1>Duplicate Course Offerings</h1>
       <p className="text-sm text-muted-foreground">Select terms and courses, preview conflicts, then confirm unpublished copies.</p></header>
     <OfferingFeedback>Source must precede target. Existing target courses are skipped. Copies have no student assignments; conflicting drafts require review before publication.</OfferingFeedback>

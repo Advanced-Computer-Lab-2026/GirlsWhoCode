@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import { Breadcrumbs } from '../components/Breadcrumbs.jsx';
 import { AcademicTermSummary } from '../components/AcademicTerms/AcademicTermSummary.jsx';
 import { AcademicTermList } from '../components/AcademicTerms/AcademicTermList.jsx';
 import { AcademicTermForm } from '../components/AcademicTerms/AcademicTermForm.jsx';
@@ -153,11 +154,10 @@ export function AdminAcademicTermsPage() {
       {mode !== 'list' && (
         <section className="admin-terms-editor-workspace">
           <header className="admin-terms-editor-heading">
-            <button type="button" className="admin-terms-editor-breadcrumb" onClick={handleCancel}>
-              <ArrowLeft aria-hidden="true" className="size-4" /> Academic Terms
-              <span aria-hidden="true">/</span>
-              <span>{mode === 'create' ? 'Create' : 'Edit'}</span>
-            </button>
+            <Breadcrumbs items={[
+              { label: 'Academic Terms', onClick: handleCancel },
+              { label: mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term' },
+            ]} />
             <div className="admin-terms-editor-heading-main">
               <h1>{mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term'}</h1>
               <p>{mode === 'create' ? 'Add a new academic term with its key dates and deadlines.' : 'Update the selected academic term’s dates and deadlines.'}</p>

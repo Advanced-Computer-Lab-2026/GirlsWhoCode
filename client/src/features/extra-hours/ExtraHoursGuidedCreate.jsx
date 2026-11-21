@@ -1,3 +1,7 @@
+import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { assignBachelorProject } from '../../api/bachelorProjects.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } from '../../components/ui/dialog.jsx';
 import { Button } from '../../components/ui/button.jsx';
@@ -5,7 +9,9 @@ import { listAdvisingStudents, getAdvisingStudent } from '../../api/advisingStud
 import { getExtraHoursContext, getExtraHoursTerms } from '../../api/extraHours.js';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
 import { RequestForm } from './ExtraHoursCreate.jsx';
-import { fieldClass } from './presentation.js';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table.jsx';
+import { RequestBadge } from './ExtraHoursUI.jsx';
+import { fieldClass, money } from './presentation.js';
 
 function Feedback({ resource }) {
   return resource.loading ? <p role="status">Loading…</p> : resource.error ? <div role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : null;
@@ -17,7 +23,121 @@ function Details({ student, termId, step, onStep, onCancel, onBusy, actionsConta
   return <><Feedback resource={resource} />{resource.data && <RequestForm context={resource.data.data} guided step={step} onStep={onStep} onCancel={onCancel} onBusy={onBusy} actionsContainer={actionsContainer} preselectedCourseIds={preselectedCourseIds} fromBachelorProject={fromBachelorProject} />}</>;
 }
 
-function Journey({ onCancel, onBusy, initialStudentId = '', initialTermId = '', preselectedCourseIds = [] }) {
+function BachelorDetails({ courses, studentId, termId, step, onStep, onCancel, onBusy, actionsContainer, onSubmitted }) {
+  const navigate = useNavigate();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedIds, setSelectedIds] = useState(() => courses.map(course => course.offeringId));
+  const selected = courses.filter(course => selectedIds.includes(course.offeringId));
+  const estimatedTotal = selected.every(course => course.pricePerHourPiasters != null)
+    ? selected.reduce((cost, course) => cost + course.creditHours * course.pricePerHourPiasters, 0)
+    : null;
+  const total = selected.reduce((hours, course) => hours + course.creditHours, 0);
+
+  async function submit() {
+    setError('');
+    setSubmitting(true);
+    onBusy(true);
+    let result;
+    try {
+      result = await assignBachelorProject(studentId, {
+        termId,
+        additionalCourseOfferingIds: selected.map(course => course.offeringId),
+        requestOptionalCourses: true,
+      });
+    } catch (error) {
+      setError(error.response?.data?.error?.message ??
+        'Could not confirm submission. Check Extra-hours requests before trying again.');
+    } finally {
+      setSubmitting(false);
+      onBusy(false);
+    }
+    if (!result) return;
+    toast.success('Extra-hours request submitted.');
+    if (onSubmitted) onSubmitted();
+    else navigate(`/advisor/extra-hours/${result.data.extraHoursRequestId}`, { replace: true });
+  }
+
+  return <>
+    <section className="space-y-5">
+      <details>
+        <summary className="cursor-pointer font-medium">View eligibility checks</summary>
+        <p className="text-sm text-muted-foreground">
+          The server checks Bachelor Project eligibility, the advising draft and published course offerings when you submit.
+        </p>
+      </details>
+      <h2>{step === 2 ? 'Select courses & extra hours' : 'Selected courses & extra hours'}</h2>
+      <p className="text-sm text-muted-foreground">
+        {step === 2
+          ? 'Your optional courses are preselected. Each selected course is requested for its full credit hours.'
+          : 'The Coordinator will review these courses. If needed, submission also adds the Bachelor Project to this term’s draft.'}
+      </p>
+      <div className="eh-table-wrap eh-course-selection">
+        <Table aria-label="Bachelor Project optional courses">
+          <TableHeader><TableRow>
+            {['Select course', 'Credits', 'Category', 'Price / hour', 'Requested extra hours', 'Subtotal'].map(label =>
+              <TableHead key={label}>{label}</TableHead>
+            )}
+          </TableRow></TableHeader>
+          <TableBody>
+            {(step === 2 ? courses : selected).map(course => {
+              const checked = selectedIds.includes(course.offeringId);
+              return <TableRow key={course.offeringId} data-selected={checked}>
+                <TableCell>
+                  <label className="eh-course-option">
+                    <input type="checkbox" checked={checked} disabled={step === 3 || submitting}
+                      onChange={event => {
+                        const include = event.target.checked;
+                        setSelectedIds(ids => include
+                          ? [...ids, course.offeringId]
+                          : ids.filter(id => id !== course.offeringId));
+                        setError('');
+                      }} />
+                    <span className="eh-course-information">
+                      <span className="eh-course-code">{course.courseCode}</span>
+                      <span className="eh-course-name">{course.name}</span>
+                    </span>
+                  </label>
+                </TableCell>
+                <TableCell>{course.creditHours}</TableCell>
+                <TableCell>{course.courseCategory ? <RequestBadge value={course.courseCategory} /> : '—'}</TableCell>
+                <TableCell>{money(course.pricePerHourPiasters)}</TableCell>
+                <TableCell><input className={`${fieldClass} eh-hours-input`} type="number"
+                  aria-label={`Requested extra hours for ${course.courseCode}`}
+                  value={course.creditHours} readOnly disabled={!checked} /></TableCell>
+                <TableCell>{money(checked && course.pricePerHourPiasters != null
+                  ? course.creditHours * course.pricePerHourPiasters : null)}</TableCell>
+              </TableRow>;
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="eh-cost-summary" aria-live="polite" aria-label="Estimated request cost">
+        <div className="eh-summary-selection">
+          <span>Selected courses</span>
+          <strong>{selected.length} courses · {total} extra hours</strong>
+        </div>
+        <div className="eh-summary-total">
+          <span>Estimated total</span>
+          <strong>{money(estimatedTotal)}</strong>
+        </div>
+      </div>
+    </section>
+    {error && <p className="text-destructive" role="alert">{error}</p>}
+    {actionsContainer && createPortal(
+      <div className="eh-guided-actions">
+        {step === 3 && <Button variant="outline" disabled={submitting} onClick={() => onStep(2)}>Back</Button>}
+        <Button variant="ghost" disabled={submitting} onClick={onCancel}>Cancel</Button>
+        {step === 2
+          ? <Button disabled={!selected.length} onClick={() => onStep(3)}>Next</Button>
+          : <Button disabled={submitting} onClick={submit}>{submitting ? 'Submitting…' : 'Submit request'}</Button>}
+      </div>,
+      actionsContainer,
+    )}
+  </>;
+}
+
+function Journey({ onCancel, onBusy, initialStudentId = '', initialTermId = '', bachelorCourses, onBachelorSubmitted, preselectedCourseIds = [] }) {
   const prefilled = Boolean(initialStudentId && initialTermId);
   const [step, setStep] = useState(prefilled ? 2 : 1);
   const [actionsContainer, setActionsContainer] = useState(null);
@@ -51,6 +171,10 @@ function Journey({ onCancel, onBusy, initialStudentId = '', initialTermId = '', 
   const students = useExtraHoursResource(studentLoader);
   const termLoader = useCallback(signal => getExtraHoursTerms({ signal }), []);
   const terms = useExtraHoursResource(termLoader);
+  const bachelorTermAvailable = Boolean(
+    bachelorCourses && terms.data?.data.some(term => String(term._id ?? term.id) === termId)
+  );
+  const bachelorReady = Boolean(student && bachelorTermAvailable);
   return <>
     <ol className="eh-guided-progress" aria-label="Request progress">{['Student', 'Request details', 'Review'].map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}><span>{index + 1}</span>{label}</li>)}</ol>
     <div className="eh-guided-body" key="body">
@@ -67,23 +191,27 @@ function Journey({ onCancel, onBusy, initialStudentId = '', initialTermId = '', 
 
       </div>
       {student && <div hidden={step === 1}>
-        <p hidden={step === 3} className="eh-selected-student"><strong>{student.fullName}</strong> · Student ID: {student.studentNumber}</p>
-        <div hidden={step === 3}><Feedback resource={terms} />{terms.data && <label className="eh-guided-field">Semester<select disabled={busy} className={fieldClass} value={termId} onChange={event => setTermId(event.target.value)}><option value="">Choose a term</option>{terms.data.data.map(term => <option key={term._id ?? term.id} value={term._id ?? term.id}>{term.academicYear} {term.season}</option>)}</select></label>}{terms.data && !terms.data.data.length && <p>No academic terms are available. Ask the Administrator to configure a term.</p>}</div>
-        {termId && <Details key={`${student.id}:${termId}`} student={student} termId={termId} step={step} onStep={setStep} onCancel={onCancel} onBusy={reportBusy} actionsContainer={actionsContainer} preselectedCourseIds={prefilled ? preselectedCourseIds : []} fromBachelorProject={prefilled} />}
+        <p hidden={step === 3 && !bachelorCourses} className="eh-selected-student"><strong>{student.fullName}</strong> · Student ID: {student.studentNumber}</p>
+        <div hidden={step === 3 && !bachelorCourses}><Feedback resource={terms} />{terms.data && <label className="eh-guided-field">Semester<select disabled={busy || Boolean(bachelorCourses)} className={fieldClass} value={termId} onChange={event => setTermId(event.target.value)}><option value="">Choose a term</option>{terms.data.data.map(term => <option key={term._id ?? term.id} value={term._id ?? term.id}>{term.academicYear} {term.season}</option>)}</select></label>}{terms.data && !terms.data.data.length && <p>No academic terms are available. Ask the Administrator to configure a term.</p>}</div>
+        {bachelorReady &&
+          <BachelorDetails onSubmitted={onBachelorSubmitted} courses={bachelorCourses} studentId={student.id} termId={termId} step={step} onStep={setStep} onCancel={onCancel} onBusy={reportBusy} actionsContainer={actionsContainer} />}
+        {bachelorCourses && terms.data && !bachelorTermAvailable &&
+          <p role="alert">This semester is unavailable. Close the panel and choose an available semester in scheduling.</p>}
+        {!bachelorCourses && termId && <Details key={`${student.id}:${termId}`} student={student} termId={termId} step={step} onStep={setStep} onCancel={onCancel} onBusy={reportBusy} actionsContainer={actionsContainer} preselectedCourseIds={prefilled ? preselectedCourseIds : []} fromBachelorProject={prefilled} />}
 
       </div>}
     </div>
     <footer className="eh-guided-footer" ref={setActionsContainer}>
-      <div className="eh-guided-fallback eh-guided-actions">
-        {step > 1 && <Button variant="outline" disabled={busy} onClick={() => setStep(step - 1)}>Back</Button>}
+      {(!bachelorReady || !actionsContainer) && <div className="eh-guided-fallback eh-guided-actions">
+        {step > 1 && !bachelorCourses && <Button variant="outline" disabled={busy} onClick={() => setStep(step - 1)}>Back</Button>}
         <Button variant="ghost" disabled={busy} onClick={onCancel}>Cancel</Button>
-        <Button disabled={step !== 1 || !student} onClick={() => setStep(2)}>Next</Button>
-      </div>
+        {!bachelorCourses && <Button disabled={step !== 1 || !student} onClick={() => setStep(2)}>Next</Button>}
+      </div>}
     </footer>
   </>;
 }
 
-export function ExtraHoursGuidedCreate({ open: controlledOpen, onOpenChange, initialStudentId = '', initialTermId = '', preselectedCourseIds = [], showTrigger = false }) {
+export function ExtraHoursGuidedCreate({ open: controlledOpen, onOpenChange, initialStudentId = '', initialTermId = '', bachelorCourses, onBachelorSubmitted, preselectedCourseIds = [], showTrigger = false }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const controlled = controlledOpen !== undefined;
   const open = controlled ? controlledOpen : internalOpen;
@@ -98,7 +226,7 @@ export function ExtraHoursGuidedCreate({ open: controlledOpen, onOpenChange, ini
     )}
     <DialogContent initialFocus={false} className="extra-hours eh-guided-panel" showCloseButton={!busy}>
       <header><DialogTitle>New extra-hours request</DialogTitle><DialogDescription>Select a student, enter request details and review before submitting.</DialogDescription></header>
-      {open && <Journey onCancel={cancel} onBusy={setBusy} initialStudentId={initialStudentId} initialTermId={initialTermId} preselectedCourseIds={preselectedCourseIds} />}
+      {open && <Journey onCancel={cancel} onBusy={setBusy} initialStudentId={initialStudentId} initialTermId={initialTermId} bachelorCourses={bachelorCourses} onBachelorSubmitted={onBachelorSubmitted} preselectedCourseIds={preselectedCourseIds} />}
     </DialogContent>
   </Dialog>;
 }

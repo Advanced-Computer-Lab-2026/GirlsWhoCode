@@ -25153,3 +25153,99 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   82% { opacity: 1; transform: scaleX(-1); }
   100% { opacity: 0; transform: scaleX(-1); }
 }
+/* Winter palette: shared by the login and the body-level companion. */
+:root {
+  --winter-ink: #2B180D;
+  --winter-cream: #F1E6D2;
+  --winter-cyan: #22D3F0;
+  --winter-paper-light: #fff4df;
+  --winter-control: #fff9ee;
+  --winter-muted: #6c5342;
+  --winter-line: #bfa78c;
+  --winter-edge: #d7bd94;
+  --winter-wood: #53301e;
+  --winter-tape: #e8ba78;
+  --winter-accent: #4b9da5;
+  --winter-focus: #087e92;
+  --winter-error: #8f2831;
+  --winter-error-bg: #fbe9e4;
+  --winter-snow: #d8edf2;
+  --winter-shadow: #160b0770;
+  --winter-shadow-soft: #160b0740;
+  --winter-cat-shadow: #3e201a8c;
+  --winter-grain: #2b180d08;
+}
+.winter-login {
+  position: relative; isolation: isolate; min-height: max(650px, 100svh); overflow: hidden;
+  background: var(--winter-wood) url('/winter/room.webp') center / cover no-repeat;
+  color: var(--winter-ink); font: 15px/1.5 'Segoe UI', system-ui, sans-serif;
+}
+.winter-login *, .winter-login *::before, .winter-login *::after { box-sizing: border-box; }
+.winter-login button, .winter-login input { font: inherit; }
+.winter-login button { cursor: pointer; }
+.winter-login button:disabled { cursor: default; }
+.winter-login :is(input,button,a):focus-visible { outline: 3px solid var(--winter-focus); outline-offset: 3px; }
+.winter-paper {
+  position: absolute; right: 10%; top: 50%; transform: translateY(-50%); z-index: 5;
+  width: min(425px, 39%); padding: 34px 36px 35px; border: 1px solid var(--winter-edge); border-radius: 2px 3px 4px 2px;
+  background: radial-gradient(ellipse at 15% 10%, var(--winter-paper-light), transparent 70%), linear-gradient(115deg,var(--winter-paper-light),var(--winter-cream));
+  box-shadow: 0 16px 45px var(--winter-shadow), 0 2px 5px var(--winter-shadow-soft);
+}
+.winter-paper::before { content: ''; position: absolute; top: -11px; left: 39%; width: 88px; height: 23px; background: var(--winter-tape); transform: rotate(-4deg); opacity: .67; pointer-events: none; }
+.winter-paper h1 { font: 600 clamp(34px,3.3vw,49px)/1.09 Georgia,serif; letter-spacing: -.045em; margin: 0 0 13px; color: var(--winter-ink); }
+.winter-paper h1::after { content: ''; display: block; width: 59px; height: 3px; background: var(--winter-accent); margin-top: 13px; border-radius: 44% 20% 35% 7%; transform: rotate(-2deg); }
+.winter-intro { margin: 0 0 24px; font-size: 14px; color: var(--winter-muted); }
+.winter-field { margin-bottom: 18px; }
+.winter-field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 650; }
+.winter-field input { display: block; width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--winter-line); border-radius: 8px; color: var(--winter-ink); background: var(--winter-control); }
+.winter-label-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.winter-label-row a { font-size: 12px; color: var(--winter-ink); text-decoration: underline; text-underline-offset: 3px; }
+.winter-password { position: relative; }
+.winter-password input { padding-right: 76px; }
+.winter-password button { position: absolute; right: 5px; top: 5px; height: 38px; padding: 0 10px; border: 0; background: transparent; color: var(--winter-muted); font-weight: 600; font-size: 13px; }
+.winter-submit { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--winter-ink); color: var(--winter-cream); border: 0; border-radius: 8px; font-weight: 650 !important; padding: 8px 14px; }
+.winter-submit:hover:not(:disabled) { background: var(--winter-wood); }
+.winter-submit:disabled { opacity: .75; }
+.winter-error { margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--winter-error); border-radius: 6px; color: var(--winter-error); background: var(--winter-error-bg); font-size: 13px; }
+.winter-caps { margin: 5px 0 0; color: var(--winter-error); font-size: 12px; }
+.winter-mochi { position: absolute; z-index: 2; left: 19%; bottom: 8%; width: min(34vw,410px); aspect-ratio: 2048/2732; border: 0; padding: 0; background: transparent; user-select: none; filter: sepia(.12) saturate(.89) drop-shadow(3px 5px 3px var(--winter-shadow-soft)); }
+.winter-mochi img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.winter-mochi img[hidden] { display: none !important; }
+.winter-mochi[data-mood='mad'] { animation: winter-nudge .35s ease; }
+@keyframes winter-nudge { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+.winter-desk { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: url('/winter/desk.webp') center / cover no-repeat; }
+.winter-cat { position: absolute; z-index: 4; left: 20%; bottom: 10.5%; width: min(17vw,205px); background: transparent; padding: 0; border: 0; isolation: isolate; transform-origin: bottom center; animation: winter-breathe 3.4s ease-in-out infinite; }
+.winter-cat::before { content: ''; position: absolute; left: 9%; right: 8%; bottom: 2%; height: 9%; border-radius: 50%; background: var(--winter-cat-shadow); filter: blur(5px); z-index: -1; }
+.winter-cat img { display: block; width: 100%; height: auto; filter: sepia(.1) saturate(.92); pointer-events: none; }
+.winter-cat[data-awake='true'] { animation: none; }
+@keyframes winter-breathe { 50% { transform: scaleY(1.025); } }
+.winter-room-snow { position: absolute; left: 9%; top: 4%; width: 31%; height: 63%; overflow: hidden; pointer-events: none; z-index: 1; }
+.winter-room-snow i { position: absolute; top: -5%; border-radius: 50%; background: var(--winter-snow); opacity: .65; animation: winter-fall linear infinite; }
+@keyframes winter-fall { to { transform: translate(28px,65vh); opacity: .1; } }
+.winter-motion { position: absolute; z-index: 6; top: 14px; right: 16px; border: 1px solid var(--winter-line); border-radius: 5px; padding: 6px 10px; background: var(--winter-ink); color: var(--winter-cream); font-size: 12px !important; }
+.winter-login[data-paused='true'] *, .winter-login[data-paused='true'] *::before { animation: none !important; }
+@media (max-width: 760px), (max-height: 680px) {
+  .winter-login { min-height: 100svh; padding: 320px 5% 32px; background-position: 38% top; }
+  .winter-paper { position: relative; right: auto; top: auto; transform: none; width: min(100%, 425px); margin: 0 auto; padding: 27px; }
+  .winter-mochi { left: 17%; top: 24px; bottom: auto; width: 210px; }
+  .winter-cat { left: 57%; top: 240px; bottom: auto; width: 115px; }
+  .winter-desk { display: none; }
+  .winter-room-snow { height: 290px; width: 55%; }
+  .winter-paper h1 { font-size: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { .winter-login *, .winter-login *::before { animation: none !important; transition: none !important; } }
+
+/* Winter sign-in feedback: compact, legible and scoped to this view. */
+.winter-error { border: 0; border-inline-start: 3px solid var(--winter-error); border-radius: 3px; padding: 9px 12px; }
+.winter-error[data-kind='credentials'] { background: transparent; padding-block: 5px; }
+.winter-field-error { margin: 5px 0 0; font-size: 12px; color: var(--winter-error); }
+.winter-field input[aria-invalid='true'] { border-color: var(--winter-error); }
+.winter-field input:-webkit-autofill { -webkit-text-fill-color: var(--winter-ink); box-shadow: 0 0 0 100px var(--winter-control) inset; caret-color: var(--winter-ink); }
+@media (min-width: 761px) { .winter-login:has(.winter-error, .winter-field-error) { min-height: max(780px, 100svh); } }
+
+/* Login validation: shared visual language; no browser constraint popups. */
+.guc-login__inline-error { margin: 6px 0 0; font-size: .8125rem; color: var(--winter-error, var(--destructive)); }
+.guc-login__input-wrap:has(input[aria-invalid="true"]) { border-color: var(--destructive); }
+.winter-paper { background-image: radial-gradient(ellipse at 15% 10%, var(--winter-paper-light), transparent 70%), linear-gradient(115deg, var(--winter-paper-light), var(--winter-cream)); }
+.winter-field-error { font-size: .875rem; line-height: 1.4; }
+.winter-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--winter-control) inset !important; -webkit-text-fill-color: var(--winter-ink) !important; }

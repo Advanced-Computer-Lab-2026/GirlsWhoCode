@@ -12,7 +12,9 @@ async function csrfToken() {
   return csrfPromise;
 }
 api.interceptors.request.use(async config => {
-  if (['post','put','patch','delete'].includes(config.method?.toLowerCase())) {
+  // Login is explicitly exempt from CSRF middleware on the server.
+  const isLogin = config.method?.toLowerCase() === 'post' && config.url === '/auth/login';
+  if (!isLogin && ['post','put','patch','delete'].includes(config.method?.toLowerCase())) {
     config.headers['X-CSRF-Token'] = await csrfToken();
   }
   return config;

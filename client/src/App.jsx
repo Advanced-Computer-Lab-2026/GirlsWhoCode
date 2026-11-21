@@ -1,4 +1,6 @@
 import { lazy, Suspense } from 'react';
+import WinterCompanion from './components/winter/WinterCompanion.jsx';
+
 import { Toaster } from '@/components/ui/sonner';
 import {
     BrowserRouter,
@@ -248,6 +250,7 @@ export default function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
+                {import.meta.env.VITE_WINTER_LOGIN === 'true' && <WinterCompanion />}
                 <Suspense fallback={<PageLoadingFallback />}>
                     <Routes>
                         {/* Public routes */}

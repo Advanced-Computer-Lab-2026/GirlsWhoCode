@@ -1,0 +1,32 @@
+/* Wallet refinements: scoped to this page; the shared Administrator table remains unchanged. */
+.wallet-page .wallet-balance--refined { padding: 4px 0 22px; }
+.wallet-page .wallet-balance__label { margin: 0 0 7px; color: var(--color-muted-text, #657b91); font-size: 11px; font-weight: 700; letter-spacing: .085em; text-transform: uppercase; }
+.wallet-page .wallet-balance__value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 9px; margin: 0; color: var(--acl-navy, #293f57); font-size: clamp(31px, 3vw, 42px); font-weight: 750; line-height: 1.17; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.wallet-page .wallet-balance__currency { font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--color-muted-text, #657b91); }
+.wallet-page .wallet-directory-controls--refined .guc-directory-sort-button { background: #fff; color: var(--acl-navy, #293f57); border: 1px solid var(--ui-border, #dae4ed); box-shadow: none; }
+.wallet-page .wallet-directory-controls--refined .guc-directory-sort-button:hover { background: var(--color-filter, #f2f6fa); }
+.wallet-page .wallet-ledger-results .guc-student-table th[data-column="amount"],
+.wallet-page .wallet-ledger-results .guc-student-table td[data-column="amount"],
+.wallet-page .wallet-ledger-results .guc-student-table th[data-column="balanceAfter"],
+.wallet-page .wallet-ledger-results .guc-student-table td[data-column="balanceAfter"] { text-align: right; font-variant-numeric: tabular-nums; }
+.wallet-page .wallet-ledger-results .guc-student-table th[data-column="recordType"] { min-width: 175px; }
+.wallet-page .wallet-ledger-results .guc-student-table th[data-column="reference"] { min-width: 145px; }
+.wallet-page .wallet-ledger-results .guc-student-table th[data-column="amount"],
+.wallet-page .wallet-ledger-results .guc-student-table th[data-column="balanceAfter"] { min-width: 125px; }
+.wallet-page .wallet-ledger__transaction, .wallet-page .wallet-ledger__amount, .wallet-page .wallet-ledger__reference { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wallet-page .wallet-ledger__transaction-name { color: var(--acl-navy, #293f57); font-weight: 700; }
+.wallet-page .wallet-ledger__muted, .wallet-page .wallet-ledger__not-applicable { display: block; color: var(--color-muted-text, #6c8298); font-size: 11px; line-height: 1.45; font-weight: 400; }
+.wallet-page .wallet-ledger__amount { align-items: flex-end; }
+.wallet-page .wallet-ledger__amount-number, .wallet-page .wallet-ledger__balance-after { white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
+.wallet-page .wallet-ledger__amount--credit .wallet-ledger__amount-number { color: #21735a; }
+.wallet-page .wallet-ledger__amount--debit .wallet-ledger__amount-number { color: #864b3d; }
+.wallet-page .wallet-ledger__date { white-space: nowrap; }
+.wallet-page .wallet-ledger__reference > span:first-child { overflow-wrap: anywhere; font-size: 11px; }
+.wallet-page .wallet-ledger__status { white-space: nowrap; font-weight: 600; }
+@media (max-width: 720px) { .wallet-page .wallet-balance--refined { padding-bottom: 18px; } .wallet-page .wallet-ledger-results .guc-reference-table-scroll { overflow-x: auto; } }
+
+/* Wallet request-history links and document state are local to the student ledger. */
+.wallet-page .wallet-ledger__request-link { color: var(--acl-navy, #293f57); font-weight: 650; text-decoration: underline; text-decoration-color: #a8bed0; text-underline-offset: 3px; }
+.wallet-page .wallet-ledger__request-link:hover { text-decoration-color: currentColor; }
+.wallet-page .wallet-ledger__request-link:focus-visible { outline: 2px solid var(--acl-orange, #f4771b); outline-offset: 3px; border-radius: 2px; }
+.wallet-page .wallet-ledger__reference { min-width: 170px; }

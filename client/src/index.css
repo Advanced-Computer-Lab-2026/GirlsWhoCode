@@ -40,6 +40,31 @@
 @custom-variant dark (&:is(.dark *));
 :root {
   --font-app: "Seb Neue", Arial, sans-serif;
+  /* Scheduling preference semantics: central palette, shared by editor and review. */
+  --guc-preference-preferred: #3c8569;
+  --guc-preference-preferred-text: #25694a;
+  --guc-preference-preferred-bg: #e4f2e9;
+  --guc-preference-preferred-border: #83b99b;
+  --guc-preference-avoid: #af784e;
+  --guc-preference-avoid-text: #794827;
+  --guc-preference-avoid-bg: #f8ebdf;
+  --guc-preference-warning-bg: #fff8ee;
+  --guc-preference-warning-border: #ebd7b8;
+  --guc-preference-off: #627e98;
+  --guc-preference-off-text: #365b7b;
+  --guc-preference-off-bg: #e3edf5;
+  --guc-preference-success-halo: #ecfdf5;
+  --guc-preference-success-ring: #d1fae5;
+  --guc-preference-success-solid: #047857;
+  --guc-preference-on-solid: var(--color-on-dark);
+  --guc-preference-focus: #7895ae;
+  --guc-preference-active: var(--color-sidebar-main);
+  --guc-preference-active-ring: color-mix(in srgb, var(--foreground) 10%, var(--card));
+  --guc-preference-line-strong: color-mix(in srgb, var(--foreground) 24%, var(--card));
+  --guc-preference-line: color-mix(in srgb, var(--foreground) 14%, var(--card));
+  --guc-preference-divider: color-mix(in srgb, var(--foreground) 9%, var(--card));
+  --guc-preference-muted-surface: color-mix(in srgb, var(--foreground) 7%, var(--card));
+  --guc-preference-subtle-surface: color-mix(in srgb, var(--foreground) 2%, var(--card));
   --table-header-font-size: 14px;
   --table-body-font-size: 14px;
   --table-font-weight: 600;
@@ -164,6 +189,25 @@
   --sidebar-logout: var(--color-logout);
   --sidebar-divider: rgb(254 254 254 / 45%);
 }
+
+/* Adapter for the original Arc UI component. No changes to its source or motion. */
+.sp-page {
+  --guc-preference-active: var(--color-sidebar-main);
+  --guc-preference-active-ring: color-mix(in srgb, var(--foreground) 10%, var(--card));
+  --guc-preference-line-strong: color-mix(in srgb, var(--foreground) 24%, var(--card));
+  --guc-preference-line: color-mix(in srgb, var(--foreground) 14%, var(--card));
+  --guc-preference-divider: color-mix(in srgb, var(--foreground) 9%, var(--card));
+  --guc-preference-muted-surface: color-mix(in srgb, var(--foreground) 7%, var(--card));
+  --guc-preference-subtle-surface: color-mix(in srgb, var(--foreground) 2%, var(--card));
+}
+.sp-page .sp-arc-list {
+  --surface: var(--card);
+  --surface-muted: var(--guc-preference-muted-surface);
+  --text-muted: var(--muted-foreground);
+  --shadow-resting: none;
+  --shadow-floating: var(--ui-shadow-card);
+}
+
 @theme inline {
   --font-heading: var(--font-app);
   --font-sans: var(--font-app);
@@ -12239,6 +12283,103 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .notice-inbox[data-compact="true"] { transition: none; }
   .notice-inbox-workspace, .notice-inbox-drawer, .notice-inbox-row, .notice-inbox-chevron { transition: none; }
   .notice-inbox-detail-hero { animation: none; }
+}
+/* Wallet follows the existing Advisor Directory presentation components. */
+.wallet-directory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.wallet-directory-controls .guc-directory-search-form {
+  flex: 1 1 300px;
+}
+
+.wallet-ledger-results .guc-student-table tbody tr.wallet-ledger-alt td {
+  background: var(--color-filter);
+}
+
+.wallet-ledger-results .guc-student-table tbody tr:hover td {
+  background: var(--color-page);
+}
+
+.wallet-account-menu [data-slot="dropdown-menu-item"]:focus {
+  background: #eaf1f9;
+}
+
+@media (max-width: 640px) {
+  .wallet-directory-controls .guc-directory-search-form {
+    flex-basis: 100%;
+  }
+}
+
+/* Student scheduling: shared semantic colors for timetable, request history,
+   calendar integration and loading surfaces. Brand and print colors are invariant. */
+:root, .guc-app-layout, .dark {
+  --guc-schedule-ink: var(--foreground);
+  --guc-schedule-muted: var(--muted-foreground);
+  --guc-schedule-line: color-mix(in srgb, var(--foreground) 11%, var(--card));
+  --guc-schedule-divider: color-mix(in srgb, var(--foreground) 7%, var(--card));
+  --guc-schedule-control-border: color-mix(in srgb, var(--foreground) 16%, var(--card));
+  --guc-schedule-hover-border: color-mix(in srgb, var(--foreground) 35%, var(--card));
+  --guc-schedule-surface-soft: color-mix(in srgb, var(--foreground) 2%, var(--card));
+  --guc-schedule-surface-muted: color-mix(in srgb, var(--foreground) 5%, var(--card));
+  --guc-schedule-day-header: color-mix(in srgb, var(--foreground) 6%, var(--card));
+  --guc-schedule-day-header-active: color-mix(in srgb, var(--foreground) 9%, var(--card));
+  --guc-schedule-grid-line: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  --guc-schedule-focus: var(--ring);
+  --guc-schedule-control-accent: var(--color-sidebar-main);
+  --guc-schedule-lecture: #3377b8;
+  --guc-schedule-lecture-bg: #e6f0fb;
+  --guc-schedule-lecture-text: #244a70;
+  --guc-schedule-tutorial: #c48837;
+  --guc-schedule-tutorial-bg: #fff1df;
+  --guc-schedule-tutorial-text: #745020;
+  --guc-schedule-lab: #328c7c;
+  --guc-schedule-lab-bg: #e3f3ee;
+  --guc-schedule-lab-text: #245f55;
+  --guc-schedule-other: #64748b;
+  --guc-schedule-other-bg: #f1f5f9;
+  --guc-schedule-other-text: #1e293b;
+  --guc-schedule-success: #218461;
+  --guc-schedule-success-text: #176448;
+  --guc-schedule-success-bg: #e8f7ee;
+  --guc-schedule-review: #7760a8;
+  --guc-schedule-review-text: #5f4ba3;
+  --guc-schedule-review-bg: #f0eefb;
+  --guc-schedule-waiting: #b18d38;
+  --guc-schedule-waiting-text: #775e2d;
+  --guc-schedule-warning-text: #835422;
+  --guc-schedule-warning-bg: #fff4e5;
+  --guc-schedule-warning-border: #e9c58b;
+  --guc-schedule-error-text: #aa3851;
+  --guc-schedule-error-bg: #fde8ed;
+  --guc-schedule-error-border: color-mix(in srgb, var(--destructive) 27%, var(--card));
+  --guc-schedule-neutral-dot: color-mix(in srgb, var(--foreground) 42%, var(--card));
+  --guc-schedule-info-bg: #edf4fb;
+  --guc-schedule-info-strong-bg: #d3e8fb;
+  --guc-schedule-info-text: #365e91;
+  --guc-schedule-info-hover: #e4edfc;
+  --guc-schedule-info-border: #d8e5f5;
+  --guc-schedule-shadow-panel: 0 8px 28px color-mix(in srgb, var(--foreground) 5%, transparent);
+  --guc-schedule-shadow-menu: 0 16px 42px color-mix(in srgb, var(--foreground) 18%, transparent);
+  --guc-schedule-shadow-toast: 0 10px 36px color-mix(in srgb, var(--foreground) 18%, transparent);
+  --guc-schedule-shadow-modal: 0 20px 70px color-mix(in srgb, var(--foreground) 24%, transparent);
+  --guc-schedule-shadow-drawer: -18px 0 50px color-mix(in srgb, var(--foreground) 17%, transparent);
+  --guc-schedule-shadow-control: 0 1px 3px color-mix(in srgb, var(--foreground) 4%, transparent);
+  --guc-schedule-shadow-sync: 0 7px 25px color-mix(in srgb, var(--foreground) 6%, transparent);
+  --guc-schedule-scrim: color-mix(in srgb, var(--foreground) 35%, transparent);
+  --guc-schedule-print-paper: #fff;
+  --guc-schedule-print-ink: #1c2936;
+  --guc-schedule-print-line: #aab7c4;
+  --guc-schedule-google-blue: #4285f4;
+  --guc-schedule-google-green: #34a853;
+  --guc-schedule-google-yellow: #fbbc04;
+  --guc-schedule-google-red: #ea4335;
+  --guc-schedule-google-paper: #fff;
+  --guc-schedule-google-ink: #3764a8;
+  --guc-dialog-backdrop: rgb(0 0 0 / 10%);
 }
 
 

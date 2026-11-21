@@ -64,36 +64,19 @@ export const getExtraHoursTerms = async ({ signal } = {}) =>
   ).data;
 
 export async function getMyExtraHoursFinancialHistory({
-  page = 1,
-  pageSize = 20,
-} = {}) {
-  const params = new URLSearchParams({
-    page: String(page),
-    pageSize: String(pageSize),
-  });
-
-  const response = await fetch(
-    `/api/extra-hours-financial-records/mine?${params.toString()}`,
-    {
-      method: "GET",
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-      },
+  page = 1, pageSize = 20, search = "", recordType = "", status = "",
+  settlementOption = "", academicTermId = "", fromDate = "", toDate = "",
+  sortBy = "date", sortOrder = "desc",
+} = {}, { signal } = {}) {
+  // Use the shared authenticated client and the existing student-only backend route.
+  const response = await http.get('/extra-hours-financial-records/mine', {
+    signal,
+    params: {
+      page, pageSize, search, recordType, status, settlementOption,
+      academicTermId, fromDate, toDate, sortBy, sortOrder,
     },
-  );
-
-  const payload = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      payload?.error?.message ??
-        payload?.message ??
-        "Failed to load extra-hours financial history.",
-    );
-  }
-
-  return payload.data;
+  });
+  return response.data.data;
 }
 
 export async function getAllExtraHoursFinancialRecords({

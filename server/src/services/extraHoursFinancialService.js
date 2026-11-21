@@ -3,7 +3,8 @@ import { ExtraHoursFinancialRecord } from "../models/ExtraHoursFinancialRecord.j
 import { readFinancialReversalEligibility } from "./extraHoursFinancialReversalService.js";
 import { Student } from "../models/Student.js";
 import { findFinancialRecordBySettlementCode, readFinancialSettlementCodes } from "./financialSettlementCodes.js";
-
+import { ExtraHoursRequest } from "../models/ExtraHoursRequest.js";
+import { buildStudentFinancialHistoryFilter, studentFinancialHistorySort } from "./studentFinancialHistoryQuery.js";
 function financialError(status, code, message) {
   const error = new Error(message);
   error.status = status;
@@ -21,6 +22,15 @@ export async function listMyExtraHoursFinancialHistory({
   currentStudentId,
   page = 1,
   pageSize = 20,
+  search = "",
+  recordType = "",
+  status = "",
+  settlementOption = "",
+  academicTermId = "",
+  fromDate = "",
+  toDate = "",
+  sortBy = "date",
+  sortOrder = "desc",
 }) {
   if (actor !== "advising_student") {
     throw financialError(
@@ -41,19 +51,26 @@ export async function listMyExtraHoursFinancialHistory({
   const skip =
     (page - 1) * pageSize;
 
-  const filter = {
-    studentId: currentStudentId,
-  };
+  // Only IDs of this student's requests may be used for academic-term filtering.
+  const requestIdsForTerm = academicTermId
+    ? (await ExtraHoursRequest.find({
+        studentId: currentStudentId,
+        academicTermId,
+      }).select("_id").lean()).map((request) => request._id)
+    : null;
+
+  const filter = buildStudentFinancialHistoryFilter({
+    currentStudentId, search, recordType, status, settlementOption,
+    fromDate, toDate, requestIdsForTerm,
+  });
+  const sort = studentFinancialHistorySort(sortBy, sortOrder);
 
   const [records, total] =
     await Promise.all([
       ExtraHoursFinancialRecord.find(
         filter,
       )
-        .sort({
-          occurredAt: -1,
-          _id: -1,
-        })
+        .sort(sort)
         .skip(skip)
         .limit(pageSize)
         .select(
@@ -80,6 +97,47 @@ export async function listMyExtraHoursFinancialHistory({
       ),
     ]);
 
+  // Enrich only this page's owned records with human-readable academic terms.
+  // Do not expose other students' requests through a financial-history lookup.
+  const requestIds = [...new Set(records.map((record) => String(record.extraHoursRequestId)))];
+  const reversedIds = [...new Set(records
+    .filter((record) => record.recordType === "REFUND" && record.reversesRecordId)
+    .map((record) => String(record.reversesRecordId)))];
+  const [reversedRecords, ownedRequests] = await Promise.all([
+    reversedIds.length
+      ? ExtraHoursFinancialRecord.find({
+          _id: { $in: reversedIds }, studentId: currentStudentId,
+          extraHoursRequestId: { $in: requestIds },
+          recordType: "PAYMENT_ATTEMPT",
+        }).select("_id extraHoursRequestId occurredAt transactionReference settlementOption").lean()
+      : [],
+    requestIds.length
+      ? ExtraHoursRequest.find({
+        _id: { $in: requestIds },
+        studentId: currentStudentId,
+      })
+        .select("_id academicTermId requestedCourses.courseId")
+        .populate({ path: "academicTermId", select: "academicYear season" })
+        .populate({ path: "requestedCourses.courseId", select: "courseCode name" })
+        .lean()
+    : [],
+  ]);
+  const reversedById = new Map(reversedRecords.map((record) => [String(record._id), record]));
+  const coursesByRequest = new Map(ownedRequests.map((request) => [
+    String(request._id),
+    (request.requestedCourses ?? []).map((item) => ({
+      code: typeof item.courseId === "object" ? item.courseId?.courseCode ?? null : null,
+      name: typeof item.courseId === "object" ? item.courseId?.name ?? null : null,
+    })).filter((course) => course.code || course.name),
+  ]));
+  const academicTermsByRequest = new Map(ownedRequests.map((request) => {
+    const term = request.academicTermId;
+    return [String(request._id),
+      term?.academicYear && term?.season
+        ? { id: String(term._id), academicYear: term.academicYear, season: term.season }
+        : null];
+  }));
+
   return {
     records: records.map(
       (record) => ({
@@ -89,6 +147,21 @@ export async function listMyExtraHoursFinancialHistory({
           String(
             record.extraHoursRequestId,
           ),
+
+        academicTerm: academicTermsByRequest.get(String(record.extraHoursRequestId)) ?? null,
+        courses: coursesByRequest.get(String(record.extraHoursRequestId)) ?? [],
+        reversedPayment: record.recordType === "REFUND" && record.reversesRecordId
+          && reversedById.has(String(record.reversesRecordId))
+          ? (() => {
+              const payment = reversedById.get(String(record.reversesRecordId));
+              return {
+                id: String(payment._id),
+                occurredAt: payment.occurredAt,
+                transactionReference: payment.transactionReference ?? null,
+                settlementOption: payment.settlementOption ?? null,
+              };
+            })()
+          : null,
 
         recordType:
           record.recordType,

@@ -285,7 +285,7 @@ const isStudent = [
                             title="Academic Information"
                             description="Your current academic and scheduling details."
                             icon={BookOpen}
-                            count={7}
+                            count={8}
                         />
                     )}
                 </div>
@@ -521,11 +521,22 @@ export default function ProfilePage() {
 
                             <ProfileField
                                 label="Assigned Advisor"
-                                value={
-                                    profile.assignedAdvisor?.fullName ??
-                                    'Not Assigned'
-                                }
+                                value={profile.assignedAdvisor?.fullName ?? 'Not Assigned'}
                             />
+                            {profile.studentType === 'ADVISING' && (
+                                <div className="acl-profile__field">
+                                    <dt>Advisor GUC Email</dt>
+                                    <dd>
+                                        {profile.assignedAdvisor?.gucEmail ? (
+                                            <a href={`mailto:${profile.assignedAdvisor.gucEmail}`}>
+                                                {profile.assignedAdvisor.gucEmail}
+                                            </a>
+                                        ) : (
+                                            '—'
+                                        )}
+                                    </dd>
+                                </div>
+                            )}
                         </ProfileSection>
                     )}
                 </div>

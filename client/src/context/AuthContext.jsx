@@ -72,19 +72,29 @@ export function AuthProvider({ children }) {
     setLoading(false);
   };
 
-  const logout = async () => {
-    ++version.current;
-    setLoading(true);
+const logout = async () => {
+  const current = ++version.current;
 
-    try {
-      await api.post('/auth/logout');
+  // Don't set loading=true here: AppLayout would unmount
+  // the entire page and logout confirmation dialog.
+  try {
+    await api.post('/auth/logout');
 
+    if (current === version.current) {
       setUser(null);
       navigate('/login', { replace: true });
-    } finally {
-      setLoading(false);
     }
-  };
+  } catch (error) {
+    console.error('Logout request failed:', {
+      status: error.response?.status,
+      response: error.response?.data,
+      message: error.message,
+    });
+
+    throw error;
+  }
+};
+
 
   return (
     <AuthContext.Provider

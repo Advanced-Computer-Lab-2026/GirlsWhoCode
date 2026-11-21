@@ -3,7 +3,6 @@ import {
     Bell,
     BookOpen,
     CalendarDays,
-    CircleUserRound,
     ClipboardList,
     FileText,
     FileCheck2,
@@ -34,58 +33,44 @@ export const navigationByRole = {
     },
 ],
 
-    ADVISING_STUDENT: [
-        {
-            to: '/student/academic-records',
-            label: 'Academic Records',
-            icon: FileText,
-        },
-        {
-            to: '/student/schedule',
-            label: 'My Schedule',
-            icon: CalendarDays,
-        },
-        {
-            to: '/student/registered-courses',
-            label: 'Registered Courses',
-            icon: BookOpen,
-        },
-        {
-            to: '/student/scheduling-preferences',
-            label: 'Scheduling Preferences',
-            icon: ClipboardList,
-        },
-        {
-            to: '/student/my-assigned-advisor',
-            label: 'My Advisor',
-            icon: CircleUserRound,
-        },
-        {
-            to: '/student/graduation-plan',
-            label: 'Graduation Plan',
-            icon: GraduationCap,
-        },
-        {
-            to: '/student/exit-exams',
-            label: 'Exit Exams',
-            icon: FileCheck2,
-        },
-        {
-            to: '/student/extra-hours',
-            label: 'Extra Hours',
-            icon: ClipboardList,
-        },
-        {
-            to: '/student/wallet',
-            label: 'Wallet',
-            icon: WalletCards,
-        },
-        {
-  to: "/student/extra-hours-financial-history",
-  label: "Financial History",
-  icon: WalletCards,
-},
-    ],
+ADVISING_STUDENT: [
+    {
+        to: '/student/academic-records',
+        label: 'Academic Records',
+        icon: FileText,
+    },
+    {
+        to: '/student/schedule',
+        label: 'My Schedule',
+        icon: CalendarDays,
+    },
+    {
+        to: '/student/registered-courses',
+        label: 'Registered Courses',
+        icon: BookOpen,
+    },
+    {
+        to: '/student/scheduling-preferences',
+        label: 'Scheduling Preferences',
+        icon: ClipboardList,
+    },
+    {
+        to: '/student/graduation-plan',
+        label: 'Graduation Plan',
+        icon: GraduationCap,
+    },
+    {
+        to: '/student/exit-exams',
+        label: 'Exit Exams',
+        icon: FileCheck2,
+    },
+    {
+        to: '/student/extra-hours',
+        label: 'Extra Hours',
+        icon: ClipboardList,
+    },
+],
+
 
     ADVISOR: [
         { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },

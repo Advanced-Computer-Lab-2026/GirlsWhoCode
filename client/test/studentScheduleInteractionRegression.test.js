@@ -58,7 +58,11 @@ test('Google Calendar progress is top-centered rather than bottom-right', () => 
 
 test('The callback and schedule fetch display visible loading stages', () => {
   assert.match(src('pages/StudentSchedulePage.jsx'), /Returning from Google Calendar/);
-  assert.match(src('features/student-scheduling/AdvisingStudentScheduleContent.jsx'), /animate-spin/);
+  assert.match(src('features/student-scheduling/AdvisingStudentScheduleContent.jsx'), /<WeeklyTimetableSkeleton\s*\/>/);
+  const skeleton = src('components/scheduling/WeeklyTimetableSkeleton.jsx');
+  assert.match(skeleton, /role="status"/);
+  assert.match(skeleton, /aria-busy="true"/);
+  assert.match(skeleton, /SkeletonLine/);
 });
 
 test('OAuth navigation records only a short-lived completion marker, not Google credentials', () => {

@@ -81,12 +81,6 @@ const AcademicRecordsPage = lazy(() =>
     }))
 );
 
-const MyAssignedAdvisorPage = lazy(() =>
-    import('./pages/MyAssignedAdvisorPage.jsx').then((module) => ({
-        default: module.MyAssignedAdvisorPage,
-    }))
-);
-
 const StudentPreferencesPage = lazy(() =>
     import('./pages/StudentPreferencesPage.jsx').then((module) => ({
         default: module.StudentPreferencesPage,
@@ -308,7 +302,7 @@ export default function App() {
 
                                 <Route
                                     path="/student/my-assigned-advisor"
-                                    element={<MyAssignedAdvisorPage />}
+                                    element={<Navigate to="/profile" replace />}
                                 />
 
                                 <Route

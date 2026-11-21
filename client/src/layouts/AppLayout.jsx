@@ -24,7 +24,7 @@ export default function AppLayout() {
       <Sidebar role={user.role} onLogout={logout} />
 
       <div className="guc-shell-content">
-        <TopBar user={user} />
+        <TopBar user={user} onLogout={logout} />
 
         <main className="min-w-0 flex-1 overflow-x-hidden">
           <div className="guc-shell-page w-full p-4 sm:px-6 sm:py-8 print:p-0">

@@ -1,3 +1,4 @@
+import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -462,6 +463,13 @@ setRemovalExplanation('');
                 {courses.length === 1 ? '' : 's'} found.
               </p>
             </div>
+
+            {courses.every(course => (course.offerings ?? []).length === 0) && (
+              <SchedulingEmptyState kind="mandatory" title="No mandatory courses offered this term">
+                This student’s mandatory courses have no published offerings for this term.
+                You can continue with other eligible courses.
+              </SchedulingEmptyState>
+            )}
 
             {!draftEditable && (
               <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">

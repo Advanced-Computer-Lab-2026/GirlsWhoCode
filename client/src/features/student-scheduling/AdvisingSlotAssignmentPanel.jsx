@@ -4,7 +4,7 @@ import { CheckCircle2, LoaderCircle, LockKeyhole, TriangleAlert } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { FIELD_CLASS, DAYS } from '@/features/course-offerings/offeringPresentation';
-import { OfferingError } from '@/features/course-offerings/CourseOfferingFields';
+import { AdvisingErrorAlert } from '@/features/error-feedback/AdvisingErrorAlert';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { assignDraftSlots, getDraftSlotOptions } from '@/api/sprint2Scheduling';
 import { AdvisingSlotChangePanel } from './AdvisingSlotChangePanel.jsx';
@@ -49,7 +49,7 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
     <header className="space-y-1"><h2 className="text-lg font-semibold">Assign draft course slots</h2>
       <p className="text-sm text-muted-foreground">Choose groups only for missing components in a saved draft course. Existing assignments stay unchanged.</p></header>
     {visible.status === 'loading' && <SchedulingInlineSkeleton count={3} />}
-    <OfferingError error={visible.error} />
+    {visible.error && <AdvisingErrorAlert error={visible.error} title="Couldn’t load available slots" message="Reload the draft options to check available slots." />}
     {visible.status === 'error' && <Button type="button" variant="outline" onClick={() => { setOptions({ status: 'loading', data: null, error: null }); setSelected([]); setRevision(value => value + 1); }}>Reload draft options</Button>}
     {visible.data && <p className="rounded-lg bg-muted p-3 text-sm"><strong>Student:</strong> {visible.data.student.fullName ?? visible.data.student.studentNumber} · {visible.data.student.studentNumber}{visible.data.academicTerm && <> · {visible.data.academicTerm.academicYear} {visible.data.academicTerm.season}</>}</p>}
     {visible.data && !visible.data.courses.length && <OfferingFeedback>No courses are saved in this draft. Add mandatory or selected courses through Requirement 63 or 71 first.</OfferingFeedback>}
@@ -82,6 +82,6 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
       {selected.length > 0 && <OfferingFeedback><p>{selected.length} new slot(s) selected. Existing assignments will be preserved.</p><ul>{selectedMeetings.map(slot=><li key={slot.slotId}>{slot.type} group {slot.groupNumber} · {DAYS[slot.day-1]} {slot.startTime}–{slot.endTime} · {slot.room}</li>)}</ul></OfferingFeedback>}
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4"><Button type="submit" disabled={!valid}>{pending ? <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Assigning slots…</> : 'Assign selected slots'}</Button>{course&&!selected.length&&<p className="text-sm text-muted-foreground">Select a group for a missing component to continue.</p>}</div>
     </fieldset></form>}
-    <OfferingError error={error} />
+    {error && <AdvisingErrorAlert error={error} title="Slot assignment needs attention" message="Refresh the schedule and check whether your assignment was saved before submitting again." />}
   </Card><AdvisingSlotChangePanel studentId={studentId} termId={termId} onChanged={onAssigned} /></>;
 }

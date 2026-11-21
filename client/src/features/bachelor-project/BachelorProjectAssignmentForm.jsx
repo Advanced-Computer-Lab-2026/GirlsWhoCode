@@ -1,3 +1,4 @@
+import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -309,124 +310,126 @@ export function BachelorProjectAssignmentForm({ studentId, embedded = false, ini
             Additional Courses
           </h3>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-lg border p-3 text-center">
-              <p className="text-2xl font-bold">
-                {selectedCourses.length}/4
-              </p>
-              <p className="text-sm">Total</p>
-            </div>
+          {additionalOfferings.length === 0 ? (
+            <SchedulingEmptyState kind="optional" title="No optional courses available">
+              There are no eligible Core or Humanities courses to add for this term.
+            </SchedulingEmptyState>
+          ) : (
+            <>
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-lg border p-3 text-center">
+                    <p className="text-2xl font-bold">
+                      {selectedCourses.length}/4
+                    </p>
+                    <p className="text-sm">Total</p>
+                  </div>
 
-            <div className="rounded-lg border p-3 text-center">
-              <p className="text-2xl font-bold">
-                {coreCount}/2
-              </p>
-              <p className="text-sm">Core</p>
-            </div>
+                  <div className="rounded-lg border p-3 text-center">
+                    <p className="text-2xl font-bold">
+                      {coreCount}/2
+                    </p>
+                    <p className="text-sm">Core</p>
+                  </div>
 
-            <div className="rounded-lg border p-3 text-center">
-              <p className="text-2xl font-bold">
-                {humanitiesCount}/2
-              </p>
-              <p className="text-sm">Humanities</p>
-            </div>
-          </div>
+                  <div className="rounded-lg border p-3 text-center">
+                    <p className="text-2xl font-bold">
+                      {humanitiesCount}/2
+                    </p>
+                    <p className="text-sm">Humanities</p>
+                  </div>
+                </div>
 
-          <p className="text-sm text-slate-600">
-            Select up to 2 Core and 2 Humanities courses.
-            Additional courses require a separate Extra Hours
-            Request, coordinator approval and payment.
-          </p>
+                <p className="text-sm text-slate-600">
+                  Select up to 2 Core and 2 Humanities courses.
+                  Additional courses require a separate Extra Hours
+                  Request, coordinator approval and payment.
+                </p>
 
-          <div className="space-y-2">
-            {additionalOfferings.map((offering) => {
-              const id = offeringId(offering);
-              const checked = selectedCourses.includes(id);
+                <div className="space-y-2">
+                  {additionalOfferings.map((offering) => {
+                    const id = offeringId(offering);
+                    const checked = selectedCourses.includes(id);
 
-              return (
-                <label
-                  key={id}
-                  className="flex items-center gap-3 rounded border p-3"
+                    return (
+                      <label
+                        key={id}
+                        className="flex items-center gap-3 rounded border p-3"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCourse(offering)}
+                          disabled={saving}
+                        />
+
+                        <span>
+                          <strong>{offering.courseCode}</strong>
+                          {" — "}
+                          {offering.name}
+                          {" ("}
+                          {offering.courseType === "CORE"
+                            ? "Core"
+                            : "Humanities"}
+                          {", "}
+                          {offering.creditHours} credit hours
+                          {")"}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {!validCounts && (
+                  <p role="alert" className="text-red-600">
+                    Maximum 2 Core and 2 Humanities courses.
+                  </p>
+                )}
+
+                {/* Clickable Extra Hours summary */}
+                <button
+                  type="button"
+                  onClick={openExtraHoursRequest}
+                  disabled={
+                    saving ||
+                    loading ||
+                    !validCounts ||
+                    selectedCourses.length === 0
+                  }
+                  className="
+                    w-full max-w-sm rounded-xl border
+                    border-blue-200 bg-blue-50 p-4
+                    text-left transition
+                    hover:border-blue-400 hover:bg-blue-100
+                    disabled:cursor-not-allowed
+                    disabled:opacity-50
+                  "
                 >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleCourse(offering)}
-                    disabled={saving}
-                  />
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-blue-900">
+                      Extra Hours Request
+                    </span>
+                    <span className="text-blue-700">→</span>
+                  </div>
 
-                  <span>
-                    <strong>{offering.courseCode}</strong>
-                    {" — "}
-                    {offering.name}
-                    {" ("}
-                    {offering.courseType === "CORE"
-                      ? "Core"
-                      : "Humanities"}
-                    {", "}
-                    {offering.creditHours} credit hours
-                    {")"}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+                  <div className="mt-3 flex items-baseline gap-2">
+                    <span className="text-3xl font-bold text-blue-900">
+                      {totalExtraHours}
+                    </span>
+                    <span className="text-sm text-blue-700">
+                      credit hours
+                    </span>
+                  </div>
 
-          {additionalOfferings.length === 0 && (
-            <p className="text-sm text-slate-600">
-              No additional courses are available.
-            </p>
+                  <p className="mt-2 text-xs text-blue-700">
+                    {selectedCourses.length} courses selected
+                  </p>
+
+                  <p className="mt-3 text-sm font-medium text-blue-800">
+                    Open pre-filled Extra Hours Request →
+                  </p>
+                </button>
+            </>
           )}
-
-          {!validCounts && (
-            <p role="alert" className="text-red-600">
-              Maximum 2 Core and 2 Humanities courses.
-            </p>
-          )}
-
-          {/* Clickable Extra Hours summary */}
-          <button
-            type="button"
-            onClick={openExtraHoursRequest}
-            disabled={
-              saving ||
-              loading ||
-              !validCounts ||
-              selectedCourses.length === 0
-            }
-            className="
-              w-full max-w-sm rounded-xl border
-              border-blue-200 bg-blue-50 p-4
-              text-left transition
-              hover:border-blue-400 hover:bg-blue-100
-              disabled:cursor-not-allowed
-              disabled:opacity-50
-            "
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-blue-900">
-                Extra Hours Request
-              </span>
-              <span className="text-blue-700">→</span>
-            </div>
-
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-blue-900">
-                {totalExtraHours}
-              </span>
-              <span className="text-sm text-blue-700">
-                credit hours
-              </span>
-            </div>
-
-            <p className="mt-2 text-xs text-blue-700">
-              {selectedCourses.length} courses selected
-            </p>
-
-            <p className="mt-3 text-sm font-medium text-blue-800">
-              Open pre-filled Extra Hours Request →
-            </p>
-          </button>
         </section>
       )}
 

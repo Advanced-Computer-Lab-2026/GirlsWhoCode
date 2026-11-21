@@ -113,6 +113,7 @@ export function ExtraHoursList({ role }) {
             onOpenChange={handleGuidedOpenChange}
             initialStudentId={guidedPrefill?.studentId ?? ''}
             initialTermId={guidedPrefill?.termId ?? ''}
+            bachelorCourses={guidedPrefill?.bachelorCourses}
             preselectedCourseIds={guidedPrefill?.courseIds ?? []}
             showTrigger
           />

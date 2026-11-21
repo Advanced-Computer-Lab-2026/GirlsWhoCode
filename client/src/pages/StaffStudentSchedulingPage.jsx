@@ -1236,6 +1236,7 @@ const stepNavigation = useSchedulingStepNavigation({
                         embedded
                         initialTermId={selectedTermId}
                         onChanged={() => setRetry((value) => value + 1)}
+                        onExtraHoursSubmitted={() => handleSchedulingTabChange('eligible')}
                     />
                 </section>
             )}

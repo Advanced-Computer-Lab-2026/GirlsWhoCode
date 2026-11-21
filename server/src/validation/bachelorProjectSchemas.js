@@ -25,6 +25,8 @@ export const assignBachelorProjectSchema = z.object({
     // The backend resolves the Bachelor Project automatically.
     projectOfferingId: objectId.optional(),
 
+    requestOptionalCourses: z.boolean().optional(),
+
     assignedSlotIds: z.array(objectId).default([]),
 
     additionalCourseOfferingIds: z

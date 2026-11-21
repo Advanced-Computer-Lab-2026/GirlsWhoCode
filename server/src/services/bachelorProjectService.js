@@ -1,3 +1,4 @@
+import { extraHoursCourseRate } from "./extraHoursPolicy.js";
 
 import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
 import mongoose from "mongoose";
@@ -5,6 +6,7 @@ import { Student } from "../models/Student.js";
 import { Course } from "../models/Course.js";
 import { CourseOffering } from "../models/CourseOffering.js";
 import { AcademicTerm } from "../models/AcademicTerm.js";
+import { ExtraHoursRequest } from "../models/ExtraHoursRequest.js";
 import { Schedule } from "../models/Schedule.js";
 import { bachelorProjectEligibility } from
   "./advising-directory/advisingAcademicRules.js";
@@ -116,8 +118,18 @@ export async function getBachelorProjectOptions({
         slots: offering.slots,
       }));
 
+    const attemptedCourses = new Set(student.courseRecords.map(record => String(record.courseId)));
+    const completedCourseIds = new Set(
+  student.courseRecords
+    .filter((record) => record.status === "completed")
+    .map((record) => String(record.courseId)),
+);
     additionalOfferings = offerings
-      .filter((offering) => offering.courseId)
+      .filter(
+  (offering) =>
+    offering.courseId &&
+    !completedCourseIds.has(String(offering.courseId._id)),
+)
       .filter((offering) => {
         const result = validateBachelorProjectSelection({
           eligible: true,
@@ -131,6 +143,7 @@ export async function getBachelorProjectOptions({
         courseId: offering.courseId._id,
         courseCode: offering.courseId.courseCode,
         name: offering.courseId.name,
+        ...extraHoursCourseRate(attemptedCourses.has(String(offering.courseId._id))),
         courseType: offering.courseId.courseType,
         creditHours: offering.courseId.creditHours,
       }));
@@ -160,6 +173,7 @@ export async function assignBachelorProject({
   assignedSlotIds = [],
   additionalCourseOfferingIds = [],
   requestedByUserId,
+  requestOptionalCourses = false,
   getCostPerHour,
 }) {
   const { student, eligibility } =
@@ -171,6 +185,15 @@ export async function assignBachelorProject({
       "NOT_ELIGIBLE",
       "Student is not bachelor-project eligible.",
     );
+  }
+
+  if (requestOptionalCourses) {
+    if (!requestedByUserId || String(student.assignedAdvisorId) !== String(requestedByUserId)) {
+      fail(403, "ASSIGNED_ADVISOR_REQUIRED", "Ask the student’s assigned advisor to submit this request.");
+    }
+    if (!additionalCourseOfferingIds.length) {
+      fail(400, "OPTIONAL_COURSES_REQUIRED", "Return to Bachelor Project and select at least one optional course.");
+    }
   }
 
   const term = await AcademicTerm.findById(termId).lean();
@@ -206,6 +229,10 @@ export async function assignBachelorProject({
     );
   }
 
+  if (requestOptionalCourses && schedule.state !== "DRAFT") {
+    fail(409, "DRAFT_NOT_EDITABLE", "Return to scheduling and select an editable draft. If this schedule was processed, reopen it before submitting.");
+  }
+
   if (schedule.state === "PROCESSED") {
     fail(
       409,
@@ -219,7 +246,11 @@ export async function assignBachelorProject({
     "courseAssignments.selectionType": "BACHELOR_PROJECT",
   });
 
-  if (alreadyAssigned) {
+  const currentProject = schedule.courseAssignments.find(
+    assignment => assignment.selectionType === "BACHELOR_PROJECT",
+  );
+
+  if (alreadyAssigned && !(requestOptionalCourses && currentProject && String(alreadyAssigned._id) === String(schedule._id))) {
     fail(
       409,
       "PROJECT_ALREADY_ASSIGNED",
@@ -265,6 +296,47 @@ export async function assignBachelorProject({
     let result;
 
     await session.withTransaction(async () => {
+      if (requestOptionalCourses) {
+        const activeRequest = await ExtraHoursRequest.exists({
+          studentId,
+          academicTermId: termId,
+          requestStatus: "SUBMITTED",
+          coordinatorDecision: { $in: ["PENDING", "APPROVED"] },
+          settlementStatus: { $nin: ["CANCELLED", "REFUNDED"] },
+          "requestedCourses.courseId": { $in: preparedExtraHours.requestedCourses.map(course => course.courseId) },
+        }).session(session);
+        if (activeRequest) {
+          fail(409, "COURSES_ALREADY_REQUESTED", "One or more courses are already in an active request. Open Extra-hours requests to check their status.");
+        }
+
+        if (currentProject) {
+          const update = await Schedule.updateOne({
+            _id: schedule._id,
+            version: schedule.version,
+            state: "DRAFT",
+            courseAssignments: { $elemMatch: {
+              selectionType: "BACHELOR_PROJECT",
+              courseOfferingId: currentProject.courseOfferingId,
+            } },
+          }, { $inc: { version: 1 } }, { session });
+          if (!update.matchedCount) {
+            fail(409, "SCHEDULE_CHANGED", "The draft changed. Return to scheduling and review the selected courses again.");
+          }
+          const request = await createBachelorProjectExtraHoursRequest({
+            studentId, termId, requestedByUserId, prepared: preparedExtraHours, session,
+          });
+          result = {
+            scheduleId: schedule._id,
+            termId,
+            projectOfferingId: currentProject.courseOfferingId,
+            selectionType: "BACHELOR_PROJECT",
+            extraHoursRequestId: request._id,
+            additionalCoursesStatus: "PENDING_COORDINATOR_APPROVAL",
+          };
+          return;
+        }
+      }
+
       // Find or create the Bachelor Project offering
       // for the selected Winter/Spring term.
       const offering = await CourseOffering.findOneAndUpdate(
@@ -308,7 +380,7 @@ export async function assignBachelorProject({
         {
           _id: schedule._id,
           version: schedule.version,
-          state: { $ne: "PROCESSED" },
+          state: requestOptionalCourses ? "DRAFT" : { $ne: "PROCESSED" },
           courseAssignments: {
             $not: {
               $elemMatch: {

@@ -7,6 +7,12 @@ export function fail(status, code, message) {
   throw Object.assign(new Error(message), { status, code });
 }
 
+export function extraHoursCourseRate(isRepeated) {
+  return isRepeated
+    ? { courseCategory: 'REPEATED', costPerHour: 1000 }
+    : { courseCategory: 'NEW', costPerHour: 800 };
+}
+
 export function priceRequestedCourses(student, courses, requestedCourses) {
   const byId = new Map(courses.map(course => [String(course._id), course]));
   const completed = new Set(student.courseRecords.filter(r => r.status === 'completed').map(r => String(r.courseId)));
@@ -16,8 +22,7 @@ export function priceRequestedCourses(student, courses, requestedCourses) {
     if (!course || !Number.isFinite(course.creditHours) || course.creditHours <= 0) fail(409, 'INVALID_COURSE', 'A requested course has no valid credit-hour value.');
     if (completed.has(String(course._id))) fail(409, 'COURSE_COMPLETED', 'A completed course cannot be requested.');
     if (!Number.isFinite(item.requestedHours) || item.requestedHours <= 0 || item.requestedHours > course.creditHours) fail(400, 'INVALID_REQUESTED_HOURS', 'Requested hours must be positive and cannot exceed the course credit hours.');
-    const courseCategory = attempted.has(String(course._id)) ? 'REPEATED' : 'NEW';
-    const costPerHour = courseCategory === 'REPEATED' ? 1000 : 800; // Existing DB fields store EGP.
+    const { courseCategory, costPerHour } = extraHoursCourseRate(attempted.has(String(course._id)));
     const calculatedCost = item.requestedHours * costPerHour;
     if (!Number.isSafeInteger(Math.round(calculatedCost * 100)) || Math.abs(calculatedCost * 100 - Math.round(calculatedCost * 100)) > 1e-6) fail(400, 'INVALID_AMOUNT', 'The requested hours do not produce an exact piaster amount.');
     return { courseId: course._id, requestedHours: item.requestedHours, courseCategory, costPerHour, calculatedCost };

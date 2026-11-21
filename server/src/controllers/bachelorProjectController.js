@@ -45,7 +45,7 @@ export async function assignBachelorProjectController(
 ) {
   try {
     const data = await assignBachelorProject({
-      requestedByUserId: req.user._id,
+      requestedByUserId: req.user.id,
       studentId: req.validated.params.studentId,
       ...req.validated.body,
 
@@ -67,7 +67,7 @@ export async function assignBachelorProjectController(
 
     return res.status(200).json({
       message: data.extraHoursRequestId
-        ? "Bachelor Project assigned and Extra Hours Request submitted."
+        ? "Extra-hours request submitted."
         : "Bachelor Project added to the schedule.",
       data,
     });

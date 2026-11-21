@@ -319,3 +319,15 @@
 .admin-terms-list-skeleton .admin-terms-table tbody tr:last-child td:last-child {
   border-bottom-right-radius: 12px;
 }
+
+/* Brief visual feedback when a different academic term is selected. */
+.admin-terms-summary-transition {
+  animation: admin-terms-summary-appear 240ms ease-out both;
+}
+@keyframes admin-terms-summary-appear {
+  from { opacity: 0.65; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-terms-summary-transition { animation: none; }
+}

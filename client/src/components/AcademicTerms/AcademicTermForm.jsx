@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { CalendarDays, CircleAlert, LoaderCircle, Save } from 'lucide-react';
 import { Button } from '../ui/button.jsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.jsx';
@@ -105,9 +106,7 @@ function validateChangedFields(previousErrors, values, changedName) {
 
 export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initialValues = INITIAL_FORM }) {
   const [formData, setFormData] = useState(initialValues);
-  const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
-  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const isCreating = submitLabel === 'Create Term';
   const fieldPrefix = isCreating ? 'create-term' : 'edit-term';
@@ -115,22 +114,16 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
   function handleSeasonChange(value) {
     setFormData((previous) => ({ ...previous, season: value }));
     setFieldErrors((previous) => Object.keys(previous).length ? validateChangedFields(previous, { ...formData, season: value }, 'season') : previous);
-    setError('');
-    setSuccess('');
   }
 
   function handleChange(event) {
     const { name, value } = event.target;
     setFormData((previous) => ({ ...previous, [name]: value }));
     setFieldErrors((previous) => Object.keys(previous).length ? validateChangedFields(previous, { ...formData, [name]: value }, name) : previous);
-    setError('');
-    setSuccess('');
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError('');
-    setSuccess('');
     const errors = validateForm(formData);
     setFieldErrors(errors);
     if (Object.keys(errors).length) {
@@ -141,10 +134,8 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
     setLoading(true);
     try {
       await onSubmit(formData);
-      // The Create page navigates to the overview on success; the Edit page may remain open.
-      if (!isCreating) setSuccess('Academic term saved successfully.');
     } catch (submitError) {
-      setError(submitError.message || 'Unable to save academic term. Please try again.');
+      toast.error(submitError.message || 'Unable to save academic term. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -195,8 +186,6 @@ export function AcademicTermForm({ title, submitLabel, onSubmit, onCancel, initi
             </div>
           </fieldset>
         ))}
-        {error && <p role="alert" className="admin-terms-form-error">{error}</p>}
-        {success && <p role="status" className="admin-terms-form-success">{success}</p>}
         <footer className="admin-terms-form-footer">
           {!isCreating && <p>Changing deadlines may affect student scheduling actions.</p>}
           <div className="admin-terms-form-actions">

@@ -1,5 +1,6 @@
 import { ArrowLeft, Plus, Upload } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import { CourseForm } from '../components/Courses/CourseForm.jsx';
 import { CourseTable } from '../components/Courses/CourseTable.jsx';
@@ -28,7 +29,6 @@ function courseToFormValues(course) {
 
 export function AdminCoursesPage() {
   const [mode, setMode] = useState('list');
-  const [feedback, setFeedback] = useState('');
   const [courses, setCourses] = useState([]);
   const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({ total: 0, totalPages: 1 });
@@ -81,13 +81,13 @@ export function AdminCoursesPage() {
     return () => { cancelled = true; };
   }, [selectedId, refreshKey]);
 
-  function goTo(modeName) { setFeedback(''); setError(''); setMode(modeName); window.scrollTo?.(0, 0); }
+  function goTo(modeName) { setError(''); setMode(modeName); window.scrollTo?.(0, 0); }
   function chooseCourse(course) { setSelectedId(course._id); setSelectedCourse((current) => current?._id === course._id ? current : null); }
   function changePage(next) { setSelectedCourse(null); setSelectedId(null); setPage(next); }
 
   async function handleCreate(data) {
     const created = await createCourse(data);
-    setFeedback('Course created successfully.');
+    toast.success('Course created successfully.');
     setSelectedId(created._id);
     setSelectedCourse(created);
     setMode('list');
@@ -100,7 +100,7 @@ export function AdminCoursesPage() {
     const updated = await updateCourse(selectedCourse._id, data);
     setSelectedCourse(updated);
     setSelectedId(updated._id);
-    setFeedback('Course updated successfully.');
+    toast.success('Course updated successfully.');
     setMode('list');
     setRefreshKey((n) => n + 1);
     return updated;
@@ -114,11 +114,11 @@ export function AdminCoursesPage() {
       setDeleteOpen(false);
       setSelectedCourse(null);
       setSelectedId(null);
-      setFeedback('Course deleted successfully.');
+      toast.success('Course deleted successfully.');
       setMode('list');
       if (courses.length === 1 && page > 1) setPage((p) => p - 1);
       else setRefreshKey((n) => n + 1);
-    } catch (deleteError) { setError(deleteError.message); }
+    } catch (deleteError) { toast.error(deleteError.message || 'Unable to delete course.'); }
     finally { setDeleting(false); }
   }
   async function handleCsvImport(file) {
@@ -136,7 +136,6 @@ export function AdminCoursesPage() {
         <>
           <AdvisorPageHeader eyebrow="ADMINISTRATOR PORTAL" title="Courses" description="Create, update, and review course catalogue information."
             action={<div className="admin-courses-header-actions"><Button variant="outline" onClick={() => goTo('import')}><Upload className="size-4"/> Import CSV</Button><Button className="admin-courses-orange-button" onClick={() => goTo('create')}><Plus className="size-4"/> Add Course</Button></div>} />
-          {feedback && <p role="status" className="admin-courses-feedback">{feedback}</p>}
           <div className="admin-courses-overview">
             <CourseSummary course={selectedCourse?._id === selectedId ? selectedCourse : null} loading={loading || detailsLoading} onEdit={() => goTo('edit')} />
             <CourseTable courses={courses} loading={loading} error={error} selectedId={selectedId} page={page} pageSize={PAGE_SIZE} totalPages={meta.totalPages} total={meta.total} onSelectCourse={chooseCourse} onPageChange={changePage} onRetry={() => setRefreshKey((n) => n + 1)}/>
@@ -156,7 +155,7 @@ export function AdminCoursesPage() {
           {error && <p role="alert" className="admin-courses-inline-error">{error}</p>}
         </div>
       )}
-      <DeleteCourseDialog course={selectedCourse} open={deleteOpen} onOpenChange={setDeleteOpen} onConfirm={handleDeleteConfirm} error={error} deleting={deleting}/>
+      <DeleteCourseDialog course={selectedCourse} open={deleteOpen} onOpenChange={setDeleteOpen} onConfirm={handleDeleteConfirm} deleting={deleting}/>
     </main>
   );
 }

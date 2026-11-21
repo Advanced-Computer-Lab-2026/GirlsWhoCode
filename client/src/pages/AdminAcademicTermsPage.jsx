@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { ArrowLeft, Plus } from 'lucide-react';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import { AcademicTermSummary } from '../components/AcademicTerms/AcademicTermSummary.jsx';
@@ -36,7 +37,6 @@ export function AdminAcademicTermsPage() {
   const [loading, setLoading] = useState(true);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [feedback, setFeedback] = useState('');
 
   const loadTerms = useCallback(async () => {
     setLoading(true);
@@ -64,12 +64,10 @@ export function AdminAcademicTermsPage() {
 
   function handleSelectTerm(term) {
     setSelectedTerm(term);
-    setFeedback('');
   }
 
   function handleAddTerm() {
     setMode('create');
-    setFeedback('');
     setError('');
   }
 
@@ -78,13 +76,12 @@ export function AdminAcademicTermsPage() {
     await loadTerms();
     setSelectedTerm(created);
     setMode('list');
-    setFeedback('Academic term created successfully.');
+    toast.success('Academic term created successfully.');
     return created;
   }
 
   async function handleEditTerm() {
     if (!selectedTerm) return;
-    setFeedback('');
     setError('');
     setDetailsLoading(true);
     try {
@@ -92,7 +89,7 @@ export function AdminAcademicTermsPage() {
       setSelectedTerm(fullTerm);
       setMode('edit');
     } catch (detailsError) {
-      setError(detailsError.message || 'Unable to load the selected term.');
+      toast.error(detailsError.message || 'Unable to load the selected term.');
     } finally {
       setDetailsLoading(false);
     }
@@ -104,7 +101,7 @@ export function AdminAcademicTermsPage() {
     setSelectedTerm(updated);
     await loadTerms();
     setMode('list');
-    setFeedback('Academic term updated successfully.');
+    toast.success('Academic term updated successfully.');
     return updated;
   }
 
@@ -128,10 +125,6 @@ export function AdminAcademicTermsPage() {
           description="Create, update, and review academic terms and deadlines."
           action={createButton}
         />
-      )}
-
-      {feedback && mode === 'list' && (
-        <div role="status" className="admin-terms-feedback">{feedback}</div>
       )}
 
       {mode === 'list' && (

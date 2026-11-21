@@ -33,20 +33,32 @@ export async function addEligibleCourseToDraft({ studentId, termId, offeringId, 
         fail(409, 'COURSE_ALREADY_SELECTED', 'The course is already in this draft.');
       }
 
-      const requiredMandatory = await getRequiredMandatoryCourses({
+     const requiredMandatory = await getRequiredMandatoryCourses({
   student,
   termId,
   session,
 });
 
-const selectedOfferingIds = schedule.courseAssignments.map(
-  (assignment) => assignment.courseOfferingId
-);
+const mandatoryOfferings = await CourseOffering.find({
+  academicTermId: termId,
+  isPublished: true,
+  courseId: {
+    $in: requiredMandatory.map((course) => course.courseId),
+  },
+})
+  .select('courseId')
+  .session(session)
+  .lean();
 
 const selectedOfferings = await CourseOffering.find({
-  _id: { $in: selectedOfferingIds },
+  academicTermId: termId,
+  _id: {
+    $in: schedule.courseAssignments.map(
+      (assignment) => assignment.courseOfferingId
+    ),
+  },
 })
-  .select("courseId")
+  .select('courseId')
   .session(session)
   .lean();
 
@@ -54,15 +66,15 @@ const selectedCourseIds = new Set(
   selectedOfferings.map((offering) => String(offering.courseId))
 );
 
-const missingMandatory = requiredMandatory.filter(
-  (course) => !selectedCourseIds.has(String(course.courseId))
+const hasMissingOfferedMandatoryCourse = mandatoryOfferings.some(
+  (offering) => !selectedCourseIds.has(String(offering.courseId))
 );
 
-if (missingMandatory.length > 0) {
+if (hasMissingOfferedMandatoryCourse) {
   fail(
     409,
-    "MANDATORY_COURSES_FIRST",
-    "Select all mandatory courses before adding non-mandatory courses."
+    'MANDATORY_COURSES_FIRST',
+    'Add the mandatory courses offered this term before adding other courses.'
   );
 }
 

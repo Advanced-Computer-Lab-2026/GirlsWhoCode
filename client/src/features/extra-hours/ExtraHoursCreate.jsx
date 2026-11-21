@@ -1,3 +1,6 @@
+import { toast } from 'sonner';
+import { AdvisingErrorAlert } from '@/features/error-feedback/AdvisingErrorAlert';
+import { advisingErrorMessage } from '@/features/error-feedback/AdvisorErrorMessages';
 
 import { createPortal } from "react-dom";
 import {
@@ -172,6 +175,7 @@ export function RequestForm({
       );
 
       if (!operation.signal.aborted) {
+        toast.success('Extra-hours request submitted.');
         navigate(
           `/advisor/extra-hours/${response.data.id}`,
           { replace: true },
@@ -179,7 +183,7 @@ export function RequestForm({
       }
     } catch (failure) {
       if (!operation.signal.aborted) {
-        setError(submissionErrorMessage(failure));
+        setError(advisingErrorMessage(failure, submissionErrorMessage(failure)));
       }
     } finally {
       if (controller.current === operation) {
@@ -615,14 +619,7 @@ export function RequestForm({
             </p>
           )}
 
-          {error && (
-            <p
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {error}
-            </p>
-          )}
+          {error && <AdvisingErrorAlert title="Couldn’t submit request" message={error} />}
 
           {!guided && (
             <div className="eh-request-actions">
@@ -688,28 +685,20 @@ function Context({
   }
 
   if (resource.error) {
+    const draftBlocked = ['ADVISING_DRAFT_REQUIRED', 'DRAFT_NOT_EDITABLE'].includes(resource.errorCode);
     return (
-      <div
-        role="alert"
-        className="space-y-2"
+      <AdvisingErrorAlert
+        title="Couldn’t load request details"
+        error={{ code: resource.errorCode }}
+        message={resource.error}
       >
-        <p>{resource.error}</p>
-
-        <Button
-          variant="outline"
-          onClick={resource.retry}
-        >
-          Try again
-        </Button>
-
-        <p>
-          <RequestLink
-            to={`/advisor/students/${studentId}/scheduling-review`}
-          >
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {!draftBlocked && <Button variant="outline" onClick={resource.retry}>Reload request details</Button>}
+          <RequestLink to={`/advisor/students/${encodeURIComponent(studentId)}/scheduling-review?${new URLSearchParams({ termId })}`}>
             Open scheduling review
           </RequestLink>
-        </p>
-      </div>
+        </div>
+      </AdvisingErrorAlert>
     );
   }
 

@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useRef, useState } from 'react';
@@ -157,7 +158,7 @@ useEffect(() => {
         error: termsError,
     } = useAcademicTerms();
 
-    const [termId, setTermId] = useState('');
+    const [termId, setTermId] = useState(() => new URLSearchParams(search).get('termId') ?? '');
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('preferences');
     const stepperAnchorRef = useRef(null);
@@ -413,17 +414,16 @@ async function handleSaveDraft() {
 
         const studentPath = `/${actor}/students/${encodeURIComponent(studentId)}`;
 
+        toast.success('Draft saved successfully.');
         setDraftSave({
             status: 'success',
-            message: 'Draft saved. Returning to Student Details…',
             returnPath: `${studentPath}${search}`,
         });
-    } catch (error) {
+    } catch {
         setDraftSave({
             status: 'error',
             message:
-                error?.response?.data?.error?.message ||
-                'Could not confirm the draft was saved. Please try again.',
+                'Could not confirm the draft was saved. Reload the schedule and check its status before leaving.',
         });
     }
 }
@@ -548,24 +548,30 @@ async function handleSaveDraft() {
         setActiveTab(tab);
     }
 
-    const stepNavigation = useSchedulingStepNavigation({
-        activeTab,
-        onTabChange: handleSchedulingTabChange,
-        studentId,
-        termId: selectedTermId,
-        schedule: visibleSchedule.data,
-        scheduleStatus: visibleSchedule.status,
-        refreshKey: retry,
-        unavailableMandatoryCourseCodes: (
-            visibleMandatory.data?.courses ??
+   const mandatoryCandidates =
+    visibleMandatory.status === 'success'
+        ? (visibleMandatory.data?.courses ??
             visibleMandatory.data?.candidates ??
-            []
-        )
-            .filter(
-                (course) => !course.selected && (course.offerings ?? []).length === 0
-            )
-            .map((course) => course.courseCode),
-    });
+            [])
+        : [];
+
+const unavailableMandatoryCourses = mandatoryCandidates.filter(
+    (course) =>
+        !course.selected && (course.offerings ?? []).length === 0
+);
+
+const stepNavigation = useSchedulingStepNavigation({
+    activeTab,
+    onTabChange: handleSchedulingTabChange,
+    studentId,
+    termId: selectedTermId,
+    schedule: visibleSchedule.data,
+    scheduleStatus: visibleSchedule.status,
+    refreshKey: retry,
+    unavailableMandatoryCourseCodes: unavailableMandatoryCourses.map(
+        (course) => course.courseCode
+    ),
+});
 
         const isOpeningStepLoading =
         isAuthenticated &&
@@ -1381,6 +1387,17 @@ async function handleSaveDraft() {
                         </Badge>
                     </header>
 
+                    {unavailableMandatoryCourses.length > 0 && (
+                        <Card className="space-y-1 p-4 text-sm">
+                            <p className="font-medium">Mandatory courses unavailable this term</p>
+                            <p className="text-muted-foreground">
+                                No published offerings for{' '}
+                                {unavailableMandatoryCourses.map(course => course.courseCode).join(', ')}.
+                                {' '}You can assign slots for courses in the draft.
+                            </p>
+                        </Card>
+                    )}
+
                     <div className="scheduling-slots__grid">
                         <section
                             className="scheduling-slots__panel"
@@ -1538,6 +1555,7 @@ async function handleSaveDraft() {
                                     termId={selectedTermId}
                                     schedule={visibleSchedule.data}
                                     onReady={() => {
+                                        toast.success('Schedule is ready for student review.');
                                         setReadyNotice({
                                             key: `${studentId}:${selectedTermId}`,
                                         });
@@ -1553,6 +1571,7 @@ async function handleSaveDraft() {
                                     studentId={studentId}
                                     termId={selectedTermId}
                                     onProcessed={() => {
+                                        toast.success('Schedule processed.');
                                         setProcessedNotice({
                                             key: `${studentId}:${selectedTermId}`,
                                         });
@@ -1568,6 +1587,7 @@ async function handleSaveDraft() {
                                     studentId={studentId}
                                     termId={selectedTermId}
                                     onReopened={() => {
+                                        toast.success('Schedule reopened as a draft.');
                                         setReopenedNotice({
                                             key: `${studentId}:${selectedTermId}`,
                                         });

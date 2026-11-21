@@ -1,3 +1,4 @@
+import { AdvisingErrorAlert } from '@/features/error-feedback/AdvisingErrorAlert';
 import { useState } from 'react';
 import {
     ArrowLeft,
@@ -83,47 +84,47 @@ function getIssues(result) {
         : [];
 }
 
-function getStepError(index, result, schedule, unavailableMandatoryCourseCodes = []) {
-    if (index === 0) {
-        return schedule?.state
-            ? ''
-            : 'Create or load an advising draft before continuing.';
-    }
+function getStepError(
+  index,
+  result,
+  schedule,
+  unavailableMandatoryCourseCodes = []
+) {
+  if (index === 0) {
+    return schedule?.state
+      ? ''
+      : 'Create or load an advising draft before continuing.';
+  }
 
-    if (index === 1) {
-        const missing = getIssues(result).filter(
-            (item) =>
-                item.code === 'MISSING_MANDATORY_COURSE' &&
-                !unavailableMandatoryCourseCodes.includes(item.courseCode ?? item.course ?? item.codeValue)
-        );
+  const allIssues = getIssues(result);
+  const issues = allIssues.filter((item) => {
+    const courseCode = item.courseCode ?? item.course ?? item.codeValue;
 
-        return missing.length
-            ? 'Some mandatory courses are still missing from the draft.'
-            : '';
-    }
+    return (
+      item.code !== 'MISSING_MANDATORY_COURSE' ||
+      !unavailableMandatoryCourseCodes.includes(courseCode)
+    );
+  });
 
-    if (index === 2) {
-        // Eligibility is informational; ineligible students can continue.
-        return '';
-    }
+  if (index === 1) {
+    return issues.some((item) => item.code === 'MISSING_MANDATORY_COURSE')
+      ? 'Some mandatory courses are still missing from the draft.'
+      : '';
+  }
 
-    if (index === 3) {
-        const issues = getIssues(result).filter(
-            (item) => !SLOT_ISSUES.has(item.code)
-        );
+  if (index === 3) {
+    return issues.some((item) => !SLOT_ISSUES.has(item.code))
+      ? 'Resolve the course, prerequisite, or credit-hour issues before continuing.'
+      : '';
+  }
 
-        return issues.length
-            ? 'Resolve the course, prerequisite, or credit-hour issues before continuing.'
-            : '';
-    }
+  if (index === 4) {
+    return issues.length === 0 && (result?.valid === true || allIssues.length > 0)
+      ? ''
+      : 'The schedule still has validation issues. Resolve them before continuing to Review.';
+  }
 
-    if (index === 4) {
-        return result?.valid === true
-            ? ''
-            : 'The schedule still has validation issues. Resolve them before continuing to Review.';
-    }
-
-    return '';
+  return '';
 }
 
 export function getDraftOpeningTab(
@@ -439,18 +440,9 @@ export function SchedulingBottomNavigation({
                 </div>
             )}
 
-            {draftSaveFeedback?.message && (
-    <p
-        role={draftSaveFeedback.status === 'error' ? 'alert' : 'status'}
-        className={
-            draftSaveFeedback.status === 'error'
-                ? 'mb-3 text-sm text-destructive'
-                : 'mb-3 text-sm font-medium text-foreground'
-        }
-    >
-        {draftSaveFeedback.message}
-    </p>
-)}
+            {draftSaveFeedback?.status === 'error' && (
+                <AdvisingErrorAlert title="Couldn’t confirm draft save" message={draftSaveFeedback.message} />
+            )}
 
             <div className="scheduling-bottom-navigation__actions">
                 <Button

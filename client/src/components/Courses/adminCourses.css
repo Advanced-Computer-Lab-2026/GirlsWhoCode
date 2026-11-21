@@ -19,6 +19,9 @@
 .admin-courses-placement-list {list-style:disc;margin-left:17px;display:grid;gap:4px;}
 .admin-courses-summary-actions {display:flex;justify-content:flex-end;margin-top:auto;padding-top:14px;border-top:1px solid var(--ui-border,#e0e8ef);}
 .admin-courses-summary-actions button,.admin-courses-page .admin-courses-save-button {background:var(--color-sidebar-main,#28445f);color:white;border-radius:9px;font-weight:700;}
+/* Full-width edit action, centered across the selected-course card. */
+.admin-courses-summary-actions { justify-content: stretch; }
+.admin-courses-summary-actions button { width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 40px; }
 .admin-courses-summary-actions button:hover,.admin-courses-page .admin-courses-save-button:hover {filter:brightness(1.15);}
 .admin-courses-directory {display:flex;flex-direction:column;padding:18px 16px 16px;min-height:590px;}
 .admin-courses-list-heading {margin:0 0 14px;}

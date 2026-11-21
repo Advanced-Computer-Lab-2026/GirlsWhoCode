@@ -81,7 +81,7 @@ export function AcademicTermSummary({ term, loading, onEdit, disabled = false })
       )}
       <div className="admin-terms-summary-footer">
         <Button type="button" onClick={onEdit} disabled={!term || loading || disabled}>
-          <Pencil aria-hidden="true" className="size-4" /> Edit this term
+          <Pencil aria-hidden="true" className="size-4" /> Edit
         </Button>
       </div>
     </Card>

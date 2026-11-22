@@ -1,13 +1,12 @@
 import { useState } from "react";
 import {
-  displayBlockingStep,
   displayUpdatedAt,
   isInactiveStudent,
   studentDirectoryRowClassName,
 } from "../advising-directory/presentation.js";
 
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes.jsx";
-import ScheduleStatusBadge from "@/components/advising/ScheduleStatusBadge.jsx";
+import WorkflowBadge from "@/components/advising/WorkflowBadge.jsx";
 
 const label = (value) =>
   value
@@ -65,11 +64,6 @@ const columns = (onViewStudent) => [
     render: (student) => student.major || "—",
   },
   {
-    key: "currentSemester",
-    label: "Semester",
-    render: (student) => student.currentSemester ?? "—",
-  },
-  {
     key: "assignedAdvisor",
     label: "Assigned Advisor",
     render: (student) =>
@@ -79,14 +73,10 @@ const columns = (onViewStudent) => [
     key: "workflowStatus",
     label: "Workflow Status",
     render: (student) => (
-      student.workflowStatus ? <ScheduleStatusBadge status={student.workflowStatus} /> : "—"
+      <WorkflowBadge student={student} />
     ),
   },
-  {
-    key: "blockingStep",
-    label: "Blocking Step",
-    render: (student) => displayBlockingStep(student.blockingStep),
-  },
+
   {
     key: "workflowLastUpdatedAt",
     label: "Last Updated",
@@ -97,7 +87,9 @@ const columns = (onViewStudent) => [
 
 // Existing shared column metadata is also used by the loading skeleton.
 // eslint-disable-next-line react-refresh/only-export-components
-export const studentDirectoryColumnLabels = columns().map(({ label }) => label);
+export const studentDirectoryColumnMetadata = columns().map(({ key, label }) => ({ key, label }));
+// eslint-disable-next-line react-refresh/only-export-components
+export const studentDirectoryColumnLabels = studentDirectoryColumnMetadata.map(({ label }) => label);
 
 export function StudentDirectoryTable({
   students = [],
@@ -117,7 +109,7 @@ export function StudentDirectoryTable({
       onScrollCapture={handleScrollCapture}
     >
       <TableWithoutCheckboxes
-        className="acl-admin-student-table"
+        className="acl-admin-student-table acl-compact-student-directory"
         columns={columns(onViewStudent)}
         getRowClassName={studentDirectoryRowClassName}
         rows={students}

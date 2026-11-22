@@ -11164,12 +11164,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-profile-section--advising dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .coordinator-profile-section--advising dl > div:first-child dd { color: var(--coordinator-navy); font-size: 23px; line-height: 1.4; }
 .coordinator-profile-section--advising dl > div:first-child .student-details-note { font-size: 12px; }
-.coordinator-draft-hours { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr); align-items: center; gap: 6px 20px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--coordinator-line); font-size: 13px; line-height: 1.6; }
-.coordinator-draft-hours label { grid-column: 1; font-weight: 600; font-size: 12px; }
-.coordinator-draft-hours select { grid-column: 1; min-height: 38px; border: 1px solid #c8d6e3; border-radius: 4px; background: white; padding: 7px 10px; width: 100%; }
-.coordinator-draft-hours > p { grid-column: 2; grid-row: 1 / span 2; color: var(--coordinator-muted); }
-.coordinator-draft-hours strong { color: var(--coordinator-navy); font-size: 18px; }
-.coordinator-draft-hours [role="alert"] { grid-column: 1 / -1; }
 .coordinator-profile .student-details-profile, .coordinator-profile .student-details-grid { border: 0; border-radius: 0; box-shadow: none; }
 /* Pending Work: emphasis on workload, blockers and the next action. */
 .coordinator-work-summary { display: grid; grid-template-columns: 185px 1fr; gap: 14px 24px; align-items: center; background: var(--coordinator-navy); color: #fff; padding: 22px 24px; border-radius: 6px; }
@@ -11284,8 +11278,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section--advising dl { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-profile-section--advising dl > div { padding-left: 12px; border-left: 2px solid var(--coordinator-line); }
   .coordinator-profile-section--advising dl > div:first-child { border-left-color: var(--coordinator-navy); }
-  .coordinator-draft-hours { grid-template-columns: 1fr; gap: 8px; }
-  .coordinator-draft-hours > p { grid-column: 1; grid-row: auto; }
   .coordinator-work-summary { padding: 18px 16px; }
   .coordinator-work-summary dl { gap: 12px; }
   .coordinator-work-summary dd { font-size: 28px; }
@@ -23694,12 +23686,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-profile-section--advising dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .coordinator-profile-section--advising dl > div:first-child dd { color: var(--coordinator-navy); font-size: 23px; line-height: 1.4; }
 .coordinator-profile-section--advising dl > div:first-child .student-details-note { font-size: 12px; }
-.coordinator-draft-hours { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr); align-items: center; gap: 6px 20px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--coordinator-line); font-size: 13px; line-height: 1.6; }
-.coordinator-draft-hours label { grid-column: 1; font-weight: 600; font-size: 12px; }
-.coordinator-draft-hours select { grid-column: 1; min-height: 38px; border: 1px solid #c8d6e3; border-radius: 4px; background: white; padding: 7px 10px; width: 100%; }
-.coordinator-draft-hours > p { grid-column: 2; grid-row: 1 / span 2; color: var(--coordinator-muted); }
-.coordinator-draft-hours strong { color: var(--coordinator-navy); font-size: 18px; }
-.coordinator-draft-hours [role="alert"] { grid-column: 1 / -1; }
 .coordinator-profile .student-details-profile, .coordinator-profile .student-details-grid { border: 0; border-radius: 0; box-shadow: none; }
 /* Pending Work: emphasis on workload, blockers and the next action. */
 .coordinator-work-summary { display: grid; grid-template-columns: 185px 1fr; gap: 14px 24px; align-items: center; background: var(--coordinator-navy); color: #fff; padding: 22px 24px; border-radius: 6px; }
@@ -23814,8 +23800,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section--advising dl { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-profile-section--advising dl > div { padding-left: 12px; border-left: 2px solid var(--coordinator-line); }
   .coordinator-profile-section--advising dl > div:first-child { border-left-color: var(--coordinator-navy); }
-  .coordinator-draft-hours { grid-template-columns: 1fr; gap: 8px; }
-  .coordinator-draft-hours > p { grid-column: 1; grid-row: auto; }
   .coordinator-work-summary { padding: 18px 16px; }
   .coordinator-work-summary dl { gap: 12px; }
   .coordinator-work-summary dd { font-size: 28px; }
@@ -25451,10 +25435,11 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .winter-field-error { font-size: .875rem; line-height: 1.4; }
 .winter-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--winter-control) inset !important; -webkit-text-fill-color: var(--winter-ink) !important; }
 
-/* Coordinator student workspace */
+/* Coordinator student workspace: shared, theme-aware accents for all workspace tabs. */
 .coordinator-profile-workspace {
-  --student-workspace-accent: #2848b8;
-  --student-workspace-accent-hover: #203a96;
+  --student-workspace-accent: var(--acl-navy, #55321a);
+  --student-workspace-accent-hover: var(--acl-navy-deep, #2f160b);
+  --student-workspace-tab-indicator: var(--acl-orange, #93502c);
 }
 .student-workspace-header,
 .student-overview-card,
@@ -25491,7 +25476,7 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   background: color-mix(in srgb, var(--student-workspace-accent, var(--acl-navy)) 6%, transparent);
 }
 .guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab--active {
-  border-bottom-color: var(--student-workspace-accent, var(--acl-navy));
+  border-bottom-color: var(--student-workspace-tab-indicator, var(--student-workspace-accent, var(--acl-navy)));
   color: var(--student-workspace-accent, var(--acl-navy));
 }
 .guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab:focus-visible {
@@ -25503,6 +25488,29 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   border-top: 1px solid var(--coordinator-line);
   border-bottom: 0;
   border-radius: 0 0 14px 14px;
+}
+/* Coordinator Student Details primary navigation (Option A).
+   Keep the shared DirectoryTabs component and secondary workspace tabs unchanged. */
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace {
+  gap: 4px;
+  padding-inline: clamp(10px, 1.4vw, 18px);
+  scroll-padding-inline: 10px;
+}
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab {
+  min-height: 54px;
+  padding: 11px clamp(12px, 1.15vw, 18px);
+  border-bottom-width: 4px;
+  border-radius: 9px 9px 0 0;
+  font-size: clamp(15px, 1.1vw, 16px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab--active,
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab--active:hover {
+  background: color-mix(in srgb, var(--student-workspace-tab-indicator, #93502c) 12%, var(--card, #fff));
+  border-bottom-color: var(--student-workspace-tab-indicator, #93502c);
+  color: var(--student-workspace-accent, #55321a);
+  font-weight: 750;
 }
 .student-workspace-identity { padding: 16px 20px 19px; }
 .student-overview-card { padding: clamp(16px, 2vw, 22px); }
@@ -25528,8 +25536,8 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   height: 52px;
   place-items: center;
   border-radius: 11px;
-  background: #e7edfb;
-  color: #284899;
+  background: color-mix(in srgb, var(--acl-orange, #93502c) 14%, var(--card, #fff));
+  color: var(--acl-navy, #55321a);
   font-size: 19px;
   font-weight: 700;
 }
@@ -25551,20 +25559,108 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   font-size: 14px;
 }
 .student-overview, .student-requests { display: grid; gap: 16px; min-width: 0; }
-.student-workspace-heading .student-overview-term {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--coordinator-line);
-  border-radius: 5px;
-  background: var(--card);
-  font-size: 12px;
+.student-overview-progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
 }
-.student-overview-term strong { color: var(--coordinator-ink); }
+.student-overview-progress-term {
+  color: var(--coordinator-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .student-overview-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
 .student-overview-profile { grid-column: 2; grid-row: 1 / span 2; }
+/* Coordinator normal-student Overview: compact two-card profile, using shared field markup. */
+.student-overview-grid--normal {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.student-overview-normal-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+}
+.student-overview-normal-card > h2,
+.student-overview-normal-card > .student-overview-progress-header {
+  margin-bottom: 16px;
+}
+.student-overview-normal-card dl { margin: 0; }
+.student-overview-normal-card dl > div { min-width: 0; }
+.student-overview-normal-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acl-orange, #93502c) 6%, var(--card, #fff));
+}
+.student-overview-normal-feature dd { line-height: 1.4; }
+.student-overview-normal-feature > div + div {
+  padding-top: 10px;
+  border-top: 1px solid var(--coordinator-line);
+}
+.student-overview-normal-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  padding-top: 18px;
+}
+.student-overview-normal-card .student-overview-normal-summary {
+  margin-top: 18px;
+  border-top: 1px solid var(--coordinator-line);
+  padding-top: 14px;
+}
+.student-overview-normal-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.student-overview-normal-summary dd { margin-top: 0; }
+.student-overview-normal-card .student-overview-normal-updated {
+  margin-top: 18px;
+  border-top: 1px solid var(--coordinator-line);
+  padding-top: 12px;
+}
+.student-overview-normal-actions {
+  display: flex;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.guc-app-layout .student-overview-manage-button {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 10px 16px;
+  background: var(--acl-navy, #55321a);
+  color: #fff;
+  border: 1px solid var(--acl-navy, #55321a);
+  border-radius: 9px;
+  font-weight: 600;
+  white-space: normal;
+  text-align: center;
+}
+.guc-app-layout .student-overview-manage-button:hover {
+  background: var(--acl-navy-deep, #2f160b);
+  border-color: var(--acl-navy-deep, #2f160b);
+}
+.guc-app-layout .student-overview-manage-button:focus-visible {
+  outline: 2px solid var(--student-workspace-tab-indicator, #93502c);
+  outline-offset: 3px;
+}
+@media (max-width: 950px) {
+  .student-overview-grid--normal { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .student-overview-normal-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .student-overview-normal-actions .student-overview-manage-button { width: 100%; }
+}
+
 .student-overview-card h2, .student-overview-card h3 { font-size: 18px; font-weight: 700; }
 .student-overview-fields, .student-overview-metrics {
   display: grid;
@@ -25666,7 +25762,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   padding: 8px 9px;
 }
 .guc-app-layout .workspace-records-heading h2 { font-size: clamp(22px, 2vw, 28px); }
-.guc-app-layout .workspace-records-yearly { background: var(--card); }
 .workspace-records-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .workspace-records-controls select {
   min-height: 36px;
@@ -25705,22 +25800,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="creditHours"] { width: 7rem; }
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="grade"] { width: 7rem; }
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="status"] { width: 10rem; }
-.guc-app-layout .workspace-records-yearly {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.65rem 1.1rem;
-  background: #2d4560;
-  border: 1px solid #2d4560;
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 0 2px 4px rgb(45 69 96 / 15%);
-  cursor: pointer;
-}
-.guc-app-layout .workspace-records-yearly:hover { background: #21364d; border-color: #21364d; color: #fff; }
-.guc-app-layout .workspace-records-yearly:focus-visible { outline: 3px solid #91abc8; outline-offset: 3px; }
-
 /* Bound the degree-progress reading area and explicitly size short-value columns. */
 .workspace-academic-records > .workspace-records-panel {
   width: 100%;
@@ -25737,6 +25816,1275 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .workspace-records-panel .academic-records-table .guc-student-table th[data-column="prerequisites"] { width: 11rem; }
 .workspace-records-panel .academic-records-table .guc-student-table th[data-column="offeringSeasons"] { width: 12rem; }
 
+/* Compact shared directory: six wrapping columns, without the legacy 1660px minimum. */
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table {
+  width: 100%; min-width: 0 !important; table-layout: fixed;
+}
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table :is(th, td)[data-column] {
+  position: static; min-width: 0; max-width: none; width: auto !important;
+  white-space: normal; overflow-wrap: anywhere; box-shadow: none;
+}
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="studentNumber"] { width: 9% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="fullName"] { width: 26% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="studentType"] { width: 10% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="assignedAdvisor"] { width: 17% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowStatus"] { width: 24% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowLastUpdatedAt"] { width: 14% !important; }
+.acl-compact-student-directory :is(.guc-directory-student-identity, .guc-directory-student-link, .acl-workflow-badge, .acl-workflow-badge-title, .acl-workflow-badge-subtitle) {
+  min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   Shared data tables – consistent vertical + column alignment
+   This is intentionally global to data tables in all roles.
+   ========================================================= */
+.guc-app-layout table :is(th, td) {
+  text-align: center !important;
+  vertical-align: middle;
+}
+
+/* Headings sometimes wrap their text in an inline element or button. */
+.guc-app-layout table thead th > :is(span, button) {
+  margin-inline: auto;
+}
+
+/* Student name and email remain one column, centered together. */
+.guc-app-layout .guc-student-table .guc-directory-student-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.guc-app-layout .guc-student-table .guc-directory-student-link,
+.guc-app-layout .guc-student-table .guc-directory-student-identity small {
+  text-align: center;
+}
+
+/* Match the balanced proportions of the Advisor directory. */
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table {
+  width: 100%;
+  min-width: 0 !important;
+  table-layout: fixed;
+}
+/* Seven columns totaling 100%; Major remains visible without enlarging the table. */
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="studentNumber"] { width: 9% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="fullName"] { width: 25% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="studentType"] { width: 10% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="major"] { width: 9% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="assignedAdvisor"] { width: 17% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowStatus"] { width: 19% !important; }
+.student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowLastUpdatedAt"] { width: 11% !important; }
+
+/* Reused Advisor workflow badge: centered, same shape in both directories. */
+.guc-app-layout .guc-student-table .acl-workflow-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 135px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #d7e1ec;
+  border-radius: 14px;
+  background: #eff4f8;
+  color: #344b64;
+  text-align: center;
+  line-height: 1.25;
+}
+.guc-app-layout .guc-student-table .acl-workflow-badge-title,
+.guc-app-layout .guc-student-table .acl-workflow-badge-subtitle {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.guc-app-layout .guc-student-table .acl-workflow-badge-title { font-weight: 700; }
+.guc-app-layout .guc-student-table .acl-workflow-badge-subtitle { font-size: 12px; opacity: .85; }
+.guc-app-layout .guc-student-table .acl-workflow-badge[data-workflow-label="draft" i] {
+  background: #eee4f7;
+  border-color: #dac8f0;
+  color: #543b6e;
+}
+.guc-app-layout .guc-student-table .acl-workflow-badge[data-workflow-label="student review" i] {
+  background: #e4f0ff;
+  border-color: #bad5fc;
+  color: #214d79;
+}
+.guc-app-layout .guc-student-table .acl-workflow-badge[data-workflow-label="not started" i] {
+  background: #edf0f3;
+  border-color: #d2dae3;
+  color: #435166;
+}
+.guc-app-layout .guc-student-table .acl-workflow-badge[data-workflow-label="schedule assigned" i] {
+  background: #edf3f7;
+  border-color: #d5e3ef;
+  color: #3e5b78;
+}
+
+/* Allow long values to wrap without widening the complete directory. */
+.student-management-directory .acl-compact-student-directory .guc-student-table :is(th, td)[data-column] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 900px) {
+  .guc-app-layout .guc-student-table .acl-workflow-badge {
+    min-width: 0;
+    padding: 7px 8px;
+  }
+}
+
+/* ACL SCHEDULE HISTORY EMAIL AND COLUMN WIDTH FIX */
+/* The longer GUC emails remain on one line; only genuinely narrow viewports scroll. */
+.guc-app-layout .schedule-history .guc-student-table {
+  width: 100%;
+  min-width: 1420px !important;
+  table-layout: fixed;
+}
+.guc-app-layout .schedule-history .guc-student-table th[data-column="studentNumber"] { width: 9% !important; }
+.guc-app-layout .schedule-history .guc-student-table th[data-column="action"] { width: 9% !important; }
+.guc-app-layout .schedule-history .guc-student-table th[data-column="scheduleVersion"] { width: 7% !important; }
+.guc-app-layout .schedule-history .guc-student-table th[data-column="staffName"] { width: 13% !important; }
+.guc-app-layout .schedule-history .guc-student-table th[data-column="staffEmail"] { width: 22% !important; }
+.guc-app-layout .schedule-history .guc-student-table th[data-column="staffRole"] { width: 9% !important; }
+.guc-app-layout .schedule-history .guc-student-table th[data-column="occurredAt"] { width: 14% !important; }
+.guc-app-layout .schedule-history .guc-student-table th[data-column="reopeningReason"] { width: 17% !important; }
+.guc-app-layout .schedule-history .guc-student-table :is(th, td)[data-column="staffEmail"],
+.guc-app-layout .schedule-history .schedule-history-email {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+.guc-app-layout .schedule-history .guc-student-table :is(th, td)[data-column="reopeningReason"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ACL HISTORY OPTION A — COMPACT TABLE AND REASON MODAL */
+/* All eight audit columns remain on laptops. Overrides the former 1420px
+   minimum width that forced a useless horizontal scrollbar. */
+.guc-app-layout .schedule-history .guc-directory-results {
+  min-width: 0;
+  max-width: 100%;
+  container-name: acl-history-table;
+  container-type: inline-size;
+}
+.guc-app-layout .schedule-history .guc-directory-results :is(.guc-reference-table-scroll, .acl-directory-table-scroll, .admin-schedule-history-table-region) {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  table-layout: fixed !important;
+}
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table :is(th, td)[data-column] {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: none;
+  padding-inline: clamp(5px, .65vw, 11px) !important;
+  text-align: center;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: clamp(12px, .82vw, 14px);
+}
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="studentNumber"] { width: 8% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="action"] { width: 9% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="scheduleVersion"] { width: 6% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="staffName"] { width: 15% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="staffEmail"] { width: 23% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="staffRole"] { width: 9% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="occurredAt"] { width: 17% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="reopeningReason"] { width: 13% !important; }
+/* Keep email and date readable on single lines at laptop sizes. */
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table :is(th, td)[data-column="staffEmail"],
+.guc-app-layout .schedule-history .schedule-history-email,
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table td[data-column="occurredAt"] .schedule-history-time {
+  white-space: nowrap !important;
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+.guc-app-layout .schedule-history .schedule-history-reason-trigger {
+  min-height: 30px;
+  max-width: 100%;
+  padding-inline: 10px;
+  border: 1px solid #b9d2e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #284862;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.guc-app-layout .schedule-history .schedule-history-reason-trigger:hover {
+  background: #eaf3fa;
+  border-color: #90b9d6;
+}
+/* The shared audit page is also embedded in student workspaces. When the
+   available content area is too narrow for eight readable columns, switch to
+   two-column record cards instead of creating a horizontal scrollbar. */
+@container acl-history-table (max-width: 1140px) {
+  .guc-app-layout .schedule-history .guc-directory-results :is(.guc-reference-table-scroll, .acl-directory-table-scroll, .admin-schedule-history-table-region) {
+    overflow-x: visible !important;
+  }
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table,
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table tbody {
+    display: block !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table thead { display: none !important; }
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table tbody {
+    padding: 10px;
+  }
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table tbody tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    margin-bottom: 10px;
+    border: 1px solid #dce7f0;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table tbody td[data-column] {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 10px !important;
+    border-bottom: 1px solid #edf1f5;
+    overflow: hidden;
+  }
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table tbody td[data-column]::before {
+    display: block;
+    margin-bottom: 6px;
+    color: #657f93;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .schedule-history .guc-student-table td[data-column="studentNumber"]::before { content: "Student ID"; }
+  .schedule-history .guc-student-table td[data-column="action"]::before { content: "Action"; }
+  .schedule-history .guc-student-table td[data-column="scheduleVersion"]::before { content: "Version"; }
+  .schedule-history .guc-student-table td[data-column="staffName"]::before { content: "Staff member"; }
+  .schedule-history .guc-student-table td[data-column="staffEmail"]::before { content: "GUC email"; }
+  .schedule-history .guc-student-table td[data-column="staffRole"]::before { content: "Role"; }
+  .schedule-history .guc-student-table td[data-column="occurredAt"]::before { content: "Date / time (Cairo)"; }
+  .schedule-history .guc-student-table td[data-column="reopeningReason"]::before { content: "Reopening reason"; }
+}
+@container acl-history-table (max-width: 620px) {
+  .guc-app-layout .schedule-history .guc-directory-results .guc-student-table tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 400px) {
+  .guc-app-layout .schedule-history .schedule-history-email { white-space: normal !important; overflow-wrap: anywhere !important; }
+}
+
+/* ACL SHARED INFO DIALOG — REFINED OPTION A */
+.acl-info-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  width: min(550px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(85dvh, 760px);
+  overflow: auto;
+  border: 1px solid #d5e1ec;
+  border-radius: 18px;
+  background: #fff;
+  color: #243f58;
+  box-shadow: 0 28px 90px rgba(18, 40, 60, .28);
+}
+.acl-info-dialog:not([open]) { display: none; }
+.acl-info-dialog::backdrop { background: rgba(18, 38, 57, .51); }
+.acl-info-dialog__panel { padding: 24px; }
+.acl-info-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid #dce6ef;
+}
+.acl-info-dialog__icon {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #e9f1f8;
+  color: #23496c;
+}
+.acl-info-dialog[data-accent="reopening"] .acl-info-dialog__icon {
+  background: #fff0e6;
+  color: #bd591d;
+}
+.acl-info-dialog__heading { min-width: 0; flex: 1; }
+.acl-info-dialog__heading h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+.acl-info-dialog__heading p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #637d94;
+}
+.acl-info-dialog__x {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #2b4865;
+  cursor: pointer;
+}
+.acl-info-dialog__x:hover { background: #edf3f8; }
+.acl-info-dialog__x:focus-visible,
+.acl-info-dialog__close:focus-visible { outline: 2px solid #2c6592; outline-offset: 3px; }
+.acl-info-dialog__body { padding-top: 18px; }
+.schedule-history-reason-note {
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #f3dccc;
+  border-radius: 12px;
+  background: #fff7f0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: #28465f;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.acl-info-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+}
+/* Explicit navy action, even if a surrounding role stylesheet uses orange. */
+.acl-info-dialog .acl-info-dialog__close {
+  min-width: 86px;
+  min-height: 38px;
+  padding-inline: 17px;
+  background: #2c435c;
+  border: 1px solid #2c435c;
+  border-radius: 9px;
+  color: #fff;
+  font-weight: 650;
+  cursor: pointer;
+}
+.acl-info-dialog .acl-info-dialog__close:hover { background: #20364e; border-color: #20364e; }
+@media (max-width: 500px) {
+  .acl-info-dialog__panel { padding: 18px; }
+  .acl-info-dialog__icon { width: 42px; height: 42px; flex-basis: 42px; }
+  .acl-info-dialog__heading h2 { font-size: 19px; }
+  .schedule-history-reason-note { padding: 14px; }
+}
+
+/* BEGIN standard templates full-width alignment */
+/* Align the page title, term selector, and results with the normal page gutter.
+   Keep the shared shell's own padding; remove the nested centered 72rem cap. */
+.guc-app-layout .schedule-templates-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+/* The template results fill their responsive page container. */
+.guc-app-layout .schedule-templates-page .schedule-templates-results {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+/* END standard templates full-width alignment */
+
+/* BEGIN compact standard schedule templates listing */
+/* The header and page use the full available width, but the table stays near
+   the left gutter. Empty space on large monitors is intentional. */
+.guc-app-layout .schedule-templates-page .schedule-templates-results,
+.guc-app-layout .schedule-templates-page > .acl-directory-skeleton {
+  box-sizing: border-box;
+  width: min(100%, 72rem);
+  max-width: 72rem;
+  min-width: 0;
+  justify-self: start;
+  margin-inline: 0;
+}
+
+/* Do not let inherited table minimum widths cancel the compact layout. */
+.guc-app-layout .schedule-templates-page .schedule-templates-results .guc-student-table,
+.guc-app-layout .schedule-templates-page > .acl-directory-skeleton .acl-skeleton-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+}
+
+/* Keep the action buttons usable when the available page area is narrower. */
+@media (max-width: 850px) {
+  .guc-app-layout .schedule-templates-page .schedule-templates-results .schedule-templates-row-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .guc-app-layout .schedule-templates-page .schedule-templates-results .guc-student-table-actions {
+    white-space: normal;
+    width: auto;
+  }
+}
+/* END compact standard schedule templates listing */
+
+/* BEGIN standard schedule templates master-detail layout */
+/* General reusable two-pane layout: width is controlled by each feature. */
+.acl-master-detail-layout { display: grid; min-width: 0; gap: clamp(0.75rem, 1.5vw, 1.25rem); }
+.acl-master-detail-layout__master,
+.acl-master-detail-layout__detail { min-width: 0; }
+
+/* Template library: full page header, table on left, action/detail panel on right. */
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail {
+  width: 100%; min-width: 0;
+  grid-template-columns: minmax(0, 1.28fr) minmax(340px, 0.9fr);
+  align-items: start;
+}
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .schedule-templates-results,
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .acl-directory-skeleton {
+  width: 100%; max-width: none; min-width: 0; margin-inline: 0;
+}
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .guc-student-table,
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .acl-skeleton-table {
+  width: 100%; min-width: 0; table-layout: fixed;
+}
+.guc-app-layout .schedule-templates-master-detail .guc-student-table :is(th, td)[data-column] {
+  min-width: 0; white-space: normal; overflow-wrap: anywhere;
+}
+.guc-app-layout .schedule-templates-master-detail .guc-student-table th[data-column="major"] { width: 21%; }
+.guc-app-layout .schedule-templates-master-detail .guc-student-table th[data-column="semester"] { width: 15%; }
+.guc-app-layout .schedule-templates-master-detail .guc-student-table th[data-column="studyGroupNumber"] { width: 24%; }
+.guc-app-layout .schedule-templates-master-detail .guc-student-table th[data-column="publicationStatus"] { width: 24%; }
+.guc-app-layout .schedule-templates-master-detail .guc-student-table th[data-column="courses"] { width: 16%; }
+.guc-app-layout .schedule-templates-master-detail .guc-student-table tbody tr[data-clickable="true"] { cursor: pointer; }
+.guc-app-layout .schedule-templates-master-detail .guc-student-table tbody tr.schedule-template-row--selected td {
+  background: #e4f1fc !important;
+}
+.guc-app-layout .schedule-templates-master-detail .guc-student-table tbody tr.schedule-template-row--selected td:first-child {
+  box-shadow: inset 3px 0 0 #337cb7;
+}
+
+.schedule-template-details-panel {
+  box-sizing: border-box; display: flex; flex-direction: column;
+  gap: 1rem; min-height: 340px; min-width: 0;
+  padding: clamp(1rem, 1.3vw, 1.4rem);
+  border: 1px solid #d7e4ef; border-radius: 16px;
+  background: #fff; box-shadow: 0 7px 24px rgba(30,58,83,.07);
+  color: #29435c;
+}
+.schedule-template-details-panel--empty {
+  justify-content: center; align-items: center; text-align: center;
+  color: #5a7388; padding-block: 2rem;
+}
+.schedule-template-details-panel--empty h2 { color: #243f59; font-size: 1.125rem; font-weight: 750; }
+.schedule-template-details-panel--empty p { max-width: 22rem; font-size: .875rem; }
+.schedule-template-details-heading,
+.schedule-template-details-heading-title,
+.schedule-template-details-identity,
+.schedule-template-details-actions { display: flex; align-items: center; gap: .75rem; }
+.schedule-template-details-heading { justify-content: space-between; }
+.schedule-template-details-heading-title { align-items: flex-start; min-width: 0; }
+.schedule-template-details-heading-title svg { color: #315d86; flex-shrink: 0; margin-top: 2px; }
+.schedule-template-details-heading h2 { font-size: 1.25rem; line-height: 1.2; font-weight: 750; color: #213a54; }
+.schedule-template-details-heading p { color: #648096; font-size: .8125rem; margin-top: 3px; }
+.schedule-template-details-close { display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border-radius:8px;color:#506c84; }
+.schedule-template-details-close:hover { background: #ecf3f8; }
+.schedule-template-details-close:focus-visible { outline:2px solid #346e9c; outline-offset:2px; }
+.schedule-template-details-identity { justify-content: space-between; flex-wrap: wrap; padding-block: 9px 12px; border-bottom: 1px solid #e1eaf2; }
+.schedule-template-details-identity h3 { font-size: 1.0625rem; font-weight: 750; }
+.schedule-template-details-facts { display: grid; gap: 0; margin: 0; }
+.schedule-template-details-field { display: grid; grid-template-columns: minmax(7.5rem, 42%) minmax(0, 1fr); gap: .75rem; padding: .52rem 0; border-bottom:1px solid #edf2f6; font-size:.875rem; }
+.schedule-template-details-field dt { color: #5b7287; }
+.schedule-template-details-field dd { margin:0; font-weight:650; overflow-wrap:anywhere; }
+.schedule-template-details-courses h3 { display:flex; align-items:center; gap:.45rem; font-size:.98rem; font-weight:750; margin-bottom:.5rem; }
+.schedule-template-details-courses ul { padding:0; margin:0; list-style:none; max-height: min(30vh, 320px); overflow-y:auto; border-top:1px solid #e2ebf2; }
+.schedule-template-details-courses li { display:flex; align-items:center; gap: .6rem; padding: .65rem 0; border-bottom:1px solid #e2ebf2; min-width:0; }
+.schedule-template-details-course-index { color:#7890a2; width:20px; text-align:center; font-size:.8rem; flex-shrink:0; }
+.schedule-template-details-course-info { display:flex; flex-direction:column; min-width:0; flex:1; gap:.1rem; }
+.schedule-template-details-course-info strong { color:#29435c; font-size:.85rem; }
+.schedule-template-details-course-info span { color:#648096; font-size:.78rem; overflow-wrap:anywhere; }
+.schedule-template-details-slot-count { white-space:nowrap; color:#647f95; font-size:.75rem; }
+.schedule-template-details-muted { color:#648096; font-size:.85rem; padding:.4rem 0; }
+.schedule-template-details-actions { margin-top:auto; padding-top: 1rem; border-top:1px solid #e2ebf2; flex-wrap:wrap; }
+.schedule-template-details-actions button { flex: 1 1 10rem; min-height: 40px; justify-content:center; }
+.schedule-template-details-actions .schedule-template-details-secondary { background:#fff; color:#2c435c; border-color:#c3d4e3; }
+.schedule-template-details-actions .schedule-template-details-secondary:hover { background:#edf4f9; }
+.schedule-template-details-skeleton { display:grid; gap:1rem; padding:.5rem; }
+.schedule-template-skeleton-line { height:18px; width:100%; border-radius:7px; background:linear-gradient(90deg,#e6eff6,#f6f9fb,#e6eff6); background-size:200% 100%; animation:acl-skeleton-shimmer 1.4s ease-in-out infinite; }
+.schedule-template-skeleton-line.mid { width:65%; }
+.schedule-template-skeleton-line.wide { width:85%; height:28px; }
+@media (max-width: 1240px) {
+  .guc-app-layout .schedule-templates-page .schedule-templates-master-detail { grid-template-columns:minmax(0,1fr); }
+  .schedule-template-details-panel { min-height: 260px; }
+  .schedule-template-details-courses ul { max-height:none; }
+}
+@media (max-width: 760px) {
+  /* A two-column record layout keeps the template list readable on phones. */
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table,
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody { display: block; width: 100%; min-width: 0; }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table thead { display: none; }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody tr {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem .6rem;
+    padding:.7rem;border-bottom:1px solid #e2ebf2;
+  }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody td[data-column] {
+    display:flex;flex-direction:column;align-items:flex-start;
+    padding:.2rem;text-align:left!important;border:0;background:transparent!important;
+    min-width:0;width:auto!important;font-size:.85rem;
+  }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody td[data-column]::before {
+    color:#6c8192;font-size:.7rem;font-weight:600;
+  }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody td[data-column="major"]::before { content:"Major"; }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody td[data-column="semester"]::before { content:"Semester"; }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody td[data-column="studyGroupNumber"]::before { content:"Study Group"; }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody td[data-column="publicationStatus"]::before { content:"Status"; }
+  .guc-app-layout .schedule-templates-master-detail .guc-student-table tbody td[data-column="courses"]::before { content:"Courses"; }
+}
+@media (max-width: 620px) {
+  .schedule-template-details-field { grid-template-columns: minmax(0,1fr); gap:.15rem; }
+  .schedule-template-details-actions button { flex-basis:100%; }
+}
+/* END standard schedule templates master-detail layout */
+
+/* ACL template details refinement v1 */
+/* Changes are scoped to Standard Schedule Templates. All shared CSS stays in index.css. */
+.guc-app-layout .schedule-templates-page .schedule-templates-create {
+  margin-inline-end: clamp(12px, 1.4vw, 28px);
+}
+
+/* Match the left table card and selected-template card heights on desktop. */
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail {
+  align-items: stretch;
+}
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail > .acl-master-detail-layout__master,
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail > .acl-master-detail-layout__detail {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .schedule-templates-results,
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .schedule-template-details-panel {
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1 1 auto;
+}
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .schedule-template-details-panel {
+  height: 100%;
+  gap: .75rem;
+}
+
+/* The title already says “CS · Group 10”, so the metadata does not repeat them. */
+.guc-app-layout .schedule-template-details-panel .schedule-template-details-field {
+  padding-block: .45rem;
+}
+
+/* Clear, compact course rows: course code / name on the left, slot count on the right. */
+.guc-app-layout .schedule-template-details-panel .schedule-template-details-courses {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-details-courses h3 {
+  margin: 0 0 .25rem;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-list {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(44vh, 400px);
+  overflow-y: auto;
+  padding: .2rem .25rem .35rem 0;
+  margin: 0;
+  border-top: none;
+  overscroll-behavior: contain;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-width: 0;
+  padding: .65rem .75rem;
+  border: 1px solid #dce8f1;
+  border-radius: 11px;
+  background: #f7fafd;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-description {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .25rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-code {
+  display: inline-block;
+  max-width: 100%;
+  padding: .16rem .5rem;
+  border: 1px solid #d1e3f4;
+  border-radius: 6px;
+  background: #e6f1fb;
+  color: #214d75;
+  font-size: .75rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-title {
+  color: #36546e;
+  font-size: .85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-details-slot-count {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: .3rem .55rem;
+  background: #eaf1f7;
+  color: #466782;
+  font-size: .75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-details-actions {
+  margin-top: auto;
+  flex: 0 0 auto;
+}
+@media (max-width: 1240px) {
+  /* Split layout stacks; allow each card to size naturally. */
+  .guc-app-layout .schedule-templates-page .schedule-templates-master-detail .schedule-template-details-panel { height: auto; }
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-list { max-height: 360px; }
+}
+@media (max-width: 620px) {
+  .guc-app-layout .schedule-templates-page .schedule-templates-create { margin-inline-end: 0; }
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-row { padding: .55rem; }
+  .guc-app-layout .schedule-template-details-panel .schedule-template-details-slot-count { padding: .25rem .4rem; }
+}
+
+/* ACL standard template courses – compact table option A */
+/* Table is scoped to the template details card, not other app tables. */
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table-region {
+  width: 100%;
+  min-width: 0;
+  max-height: min(44vh, 360px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid #d9e7f2;
+  border-radius: 10px;
+  background: #fff;
+  overscroll-behavior: contain;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table {
+  width: 100%;
+  min-width: 0 !important;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table th,
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table td {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: .58rem .48rem;
+  border-bottom: 1px solid #e4edf5;
+  vertical-align: middle;
+  white-space: normal;
+  text-align: left !important;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #e2eff8;
+  color: #264761;
+  font-weight: 750;
+  font-size: .74rem;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table tr:last-child td { border-bottom: none; }
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table tbody tr:nth-child(even) { background: #f7fafc; }
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table th:nth-child(1),
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table td:nth-child(1) { width: 8%; text-align: center !important; }
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table th:nth-child(2),
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table td:nth-child(2) { width: 24%; }
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table th:nth-child(3),
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table td:nth-child(3) { width: 51%; }
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table th:nth-child(4),
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table td:nth-child(4) { width: 17%; text-align: center !important; }
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table .schedule-template-course-code-cell {
+  font-weight: 700;
+  color: #234c73;
+  overflow-wrap: anywhere;
+}
+.guc-app-layout .schedule-template-details-panel .schedule-template-course-table .schedule-template-course-name-cell {
+  color: #36546e;
+  overflow-wrap: anywhere;
+}
+/* Fit the right panel without horizontally scrolling or shrinking text excessively. */
+@media (max-width: 580px) {
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table th,
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table td { padding: .5rem .35rem; font-size: .73rem; }
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table th:nth-child(1),
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table td:nth-child(1) { display: none; }
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table th:nth-child(2),
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table td:nth-child(2) { width: 29%; }
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table th:nth-child(3),
+  .guc-app-layout .schedule-template-details-panel .schedule-template-course-table td:nth-child(3) { width: 54%; }
+}
+
+/* ACL Standard Schedule Templates: balanced rows and results footer (A+B) */
+/* Page-specific behavior. Existing shared table styles remain untouched. */
+.guc-app-layout .schedule-templates-page .schedule-templates-master-detail .schedule-templates-results {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.guc-app-layout .schedule-templates-page .schedule-templates-results-footer {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 10px 18px;
+  margin-top: auto;
+  border-top: 1px solid #dce7f0;
+  color: #506b82;
+  font-size: .82rem;
+  background: #fbfdff;
+  flex: 0 0 auto;
+}
+.guc-app-layout .schedule-templates-page .schedule-templates-results-footer strong {
+  color: #244862;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+/* With enough rows, use the available space instead of leaving a large
+   blank area between the last row and the footer. The table stays semantic. */
+@media (min-width: 1241px) {
+  .guc-app-layout .schedule-templates-page .schedule-templates-results--spread .guc-shared-table,
+  .guc-app-layout .schedule-templates-page .schedule-templates-results--spread .guc-reference-students-table,
+  .guc-app-layout .schedule-templates-page .schedule-templates-results--spread .guc-reference-table-scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+  }
+  .guc-app-layout .schedule-templates-page .schedule-templates-results--spread .guc-reference-table-scroll > .guc-student-table {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+  }
+  /* Comfortable row padding remains readable even when cards are already
+     equally sized. The table's remaining height is distributed between rows. */
+  .guc-app-layout .schedule-templates-page .schedule-templates-results--spread .guc-student-table tbody td {
+    padding-block: clamp(.85rem, 1.3vh, 1.2rem);
+  }
+}
+/* Master/detail stacks below the existing 1240px breakpoint; preserve
+   natural row heights rather than stretching a table vertically on mobile. */
+@media (max-width: 1240px) {
+  .guc-app-layout .schedule-templates-page .schedule-templates-results .guc-shared-table,
+  .guc-app-layout .schedule-templates-page .schedule-templates-results .guc-reference-students-table,
+  .guc-app-layout .schedule-templates-page .schedule-templates-results .guc-reference-table-scroll {
+    flex: none;
+    height: auto;
+  }
+}
+
+/* ACL Standard Schedule Templates: actions below identity (two context-sensitive buttons) */
+/* Scoped to this card: place actions immediately after the selected template. */
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-identity {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: .7rem;
+  margin: 0;
+  padding: 0 0 .9rem;
+  border-top: 0;
+  border-bottom: 1px solid #e1eaf2;
+  flex: 0 0 auto;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-actions button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  white-space: normal;
+  padding: .6rem .75rem;
+  justify-content: center;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-actions .schedule-template-details-edit {
+  background: var(--acl-navy, #29425e);
+  color: #fff;
+  border-color: var(--acl-navy, #29425e);
+  font-weight: 650;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-actions .schedule-template-details-edit:hover:not(:disabled) {
+  background: var(--acl-navy-deep, #1e354e);
+  border-color: var(--acl-navy-deep, #1e354e);
+  color: #fff;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-actions .schedule-template-details-secondary {
+  background: #fff;
+  color: var(--acl-navy, #29425e);
+  border-color: #c3d4e3;
+  font-weight: 650;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-actions .schedule-template-details-secondary:hover:not(:disabled) {
+  background: #edf4f9;
+}
+/* On compact screens the panel stacks, and the actions remain near its top. */
+@media (max-width: 620px) {
+  .guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ACL Standard Schedule Templates: Overview + Courses tabs, bottom actions */
+/* Reuse DirectoryTabs' academic tab style, consistent with Academic Records. */
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-tabs {
+  min-width: 0;
+  border-bottom: 1px solid #dce7f0;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-tabs .academic-records-tabs {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-tabs .academic-records-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding: .6rem 1rem;
+  margin-bottom: -1px;
+  min-height: 40px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #60768b;
+  font-weight: 650;
+  font-size: .9rem;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-tabs .academic-records-tab--active {
+  color: var(--acl-navy, #29425e);
+  border-bottom-color: var(--acl-orange, #b36b46);
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-tabs .academic-records-tab:focus-visible {
+  outline: 2px solid var(--acl-navy, #29425e);
+  outline-offset: -2px;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-tab-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-overview {
+  width: 100%;
+  min-width: 0;
+}
+/* Restore the existing two action buttons to the bottom of the details card. */
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-identity {
+  padding-bottom: .6rem;
+  border-bottom: 0;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-actions {
+  margin-top: auto;
+  padding: .9rem 0 0;
+  border-top: 1px solid #dce7f0;
+  border-bottom: 0;
+  flex: 0 0 auto;
+}
+/* On smaller laptops the split cards stack; sections size to natural content. */
+@media (max-width: 1240px) {
+  .guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-tab-content {
+    flex: none;
+  }
+}
+@media (max-width: 620px) {
+  .guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-tabs .academic-records-tab {
+    padding-inline: .7rem;
+    font-size: .82rem;
+  }
+}
+/* Standard Schedule Templates: Sonner success toast.
+   Append once to client/src/index.css. The app already mounts <Toaster />. */
+[data-sonner-toast].acl-template-success-toast {
+  background: #fff;
+  color: var(--acl-ink, #243e58);
+  border: 1px solid #d9e7f0;
+  border-left: 4px solid #288a56;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(31, 62, 89, 0.16);
+  padding: 14px 16px;
+  font-family: inherit;
+}
+
+[data-sonner-toast].acl-template-success-toast [data-icon] {
+  color: #288a56;
+}
+
+@media (max-width: 640px) {
+  [data-sonner-toast].acl-template-success-toast {
+    max-width: calc(100vw - 2rem);
+  }
+}
+
+/* ACL HISTORY SKELETON — MATCH LIVE TABLE */
+/* The generic DirectoryResultsSkeleton has no data-column attributes.
+   Map its eight positional headers/cells to the widths of the real history table.
+   Scope to this page so other tables and skeletons are unaffected. */
+.guc-app-layout .schedule-history .acl-directory-skeleton {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  container-name: acl-history-table;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-directory-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td) {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  padding-inline: 8px !important;
+  text-align: center;
+  vertical-align: middle;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(1) { width: 8% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(2) { width: 9% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(3) { width: 6% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(4) { width: 15% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(5) { width: 23% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(6) { width: 9% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(7) { width: 17% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(8) { width: 13% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table tbody tr {
+  height: 62px;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table tbody td {
+  padding-block: 12px !important;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table .acl-skeleton-line {
+  display: block;
+  width: 76% !important;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table td:nth-child(2) .acl-skeleton-line { width: 80px !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table td:nth-child(3) .acl-skeleton-line { width: 30px !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table td:nth-child(8) .acl-skeleton-line { width: 85px !important; }
+/* Match the real table's two-column record layout on small containers. */
+@container acl-history-table (max-width: 1140px) {
+  .guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table,
+  .guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table tbody {
+    display: block !important;
+    width: 100% !important;
+  }
+  .guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table thead {
+    display: none !important;
+  }
+  .guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table tbody {
+    padding: 10px;
+  }
+  .guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table tbody tr {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: auto;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 1px solid #dce7f0;
+    border-radius: 12px;
+  }
+  .guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table tbody td {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 0 !important;
+    width: auto !important;
+    padding: 18px 8px !important;
+    border-bottom: 1px solid #edf1f5;
+  }
+}
+@container acl-history-table (max-width: 620px) {
+  .guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table tbody tr {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+
+
+/* ACL HISTORY FINAL CONTEXTUAL NOTE — SEVEN COLUMNS */
+/* Scoped to Schedule Activity History; other shared tables are unaffected. */
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  table-layout: fixed !important;
+}
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="studentNumber"] { width: 10% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="action"] { width: 17% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="scheduleVersion"] { width: 7% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="staffName"] { width: 16% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="staffEmail"] { width: 24% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="staffRole"] { width: 10% !important; }
+.guc-app-layout .schedule-history .guc-directory-results .guc-student-table th[data-column="occurredAt"] { width: 16% !important; }
+.guc-app-layout .schedule-history .schedule-history-action-with-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-width: 0;
+}
+.guc-app-layout .schedule-history .schedule-history-email,
+.guc-app-layout .schedule-history .schedule-history-time {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+.acl-context-note__trigger {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 29px;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  border: 1px solid #c4d8e7;
+  background: #fff;
+  color: #284964;
+  cursor: pointer;
+}
+.acl-context-note__trigger:hover { background: #e8f2fa; border-color: #86aac7; }
+.acl-context-note__trigger:focus-visible,
+.acl-context-note__close:focus-visible {
+  outline: 2px solid #315f84;
+  outline-offset: 2px;
+}
+.acl-context-note {
+  z-index: 120;
+  box-sizing: border-box;
+  width: min(350px, calc(100vw - 32px));
+  max-height: min(70dvh, 440px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid #d2e0ec;
+  border-radius: 12px;
+  background: #fff;
+  color: #29445d;
+  box-shadow: 0 15px 36px rgba(20,48,76,.19);
+}
+.acl-context-note__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.acl-context-note__heading strong { flex: 1; font-size: 14px; font-weight: 750; }
+.acl-context-note__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #fff1e6;
+  color: #ae5b21;
+}
+.acl-context-note__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #536a7e;
+  cursor: pointer;
+}
+.acl-context-note__close:hover { background: #edf3f8; }
+.acl-context-note__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.55;
+}
+/* Align the shared seven-column loading skeleton with the actual table. */
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  table-layout: fixed !important;
+}
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(1) { width: 10% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(2) { width: 17% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(3) { width: 7% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(4) { width: 16% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(5) { width: 24% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(6) { width: 10% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table :is(th,td):nth-child(7) { width: 16% !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table td:nth-child(2) .acl-skeleton-line { width: 86px !important; }
+.guc-app-layout .schedule-history .acl-directory-skeleton .acl-skeleton-table td:nth-child(3) .acl-skeleton-line { width: 32px !important; }
+/* The existing history container-query rule still converts narrow tables to records. */
+
+/* ACL HISTORY ACTION BADGE ALIGNMENT — COMPACT NOTE ICON */
+/* Center the badge itself, not the combined badge + note button. */
+.guc-app-layout .schedule-history .schedule-history-action-with-note {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* Keep the icon out of layout flow so Reopened aligns with Processed. */
+.guc-app-layout .schedule-history .schedule-history-action-with-note > .acl-context-note__trigger {
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #416987;
+  box-shadow: none;
+}
+.guc-app-layout .schedule-history .schedule-history-action-with-note > .acl-context-note__trigger:hover,
+.guc-app-layout .schedule-history .schedule-history-action-with-note > .acl-context-note__trigger[aria-expanded="true"] {
+  background: #eaf2f8;
+  color: #214c6d;
+}
+.guc-app-layout .schedule-history .schedule-history-action-with-note > .acl-context-note__trigger svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.9;
+}
+
+
+/* ACL: template details courses - use natural height, no inner scrollbar */
+/* Keep the compact course table, but let the page handle vertical scrolling. */
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-course-table-region {
+  max-height: none;
+  height: auto;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+/* Don't constrain the Courses tab to an internal scroll viewport. */
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel .schedule-template-details-courses {
+  min-height: auto;
+}
+
+
+/* ACL FIX: Template Details contains no nested scroll areas (2026-11-22) */
+/* The old card list AND the newer table/tabs each introduced height limits.
+   Let the template card and the PAGE grow instead of keeping a separate
+   vertical scroll viewport in the right-hand panel. Scoped to this page. */
+.schedule-templates-page .schedule-template-details-panel {
+  overflow: visible !important;
+}
+.schedule-templates-page .schedule-template-details-panel .schedule-template-details-tab-content,
+.schedule-templates-page .schedule-template-details-panel .schedule-template-details-overview,
+.schedule-templates-page .schedule-template-details-panel .schedule-template-details-courses,
+.schedule-templates-page .schedule-template-details-panel .schedule-template-course-table-region,
+.schedule-templates-page .schedule-template-details-panel .schedule-template-course-list,
+.schedule-templates-page .schedule-template-details-panel .schedule-template-details-courses ul {
+  max-height: none !important;
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
+}
+.schedule-templates-page .schedule-template-details-panel .schedule-template-details-tab-content,
+.schedule-templates-page .schedule-template-details-panel .schedule-template-details-courses {
+  min-height: auto !important;
+}
+.schedule-templates-page .schedule-template-details-panel .schedule-template-course-table-region {
+  height: auto !important;
+  width: 100%;
+}
+/* Remove the extra right margin from the earlier compact-table layout. */
+.schedule-templates-page .schedule-template-details-panel .schedule-template-course-table {
+  margin-inline-end: 0 !important;
+}
+
+/* ACL TEMPLATE DETAILS: hide native inner scrollbar controls */
+/* Last-resort visual cleanup: the prior natural-height rules leave a native
+   scroll control in some browser/layout combinations. Keep page scrolling
+   intact while suppressing only nested scrollbars in this details card. */
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel,
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel * {
+  scrollbar-width: none !important; /* Firefox and modern Chromium */
+  -ms-overflow-style: none;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel::-webkit-scrollbar,
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel::-webkit-scrollbar-button,
+.guc-app-layout .schedule-templates-page .schedule-template-details-panel *::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 /* Winter Light experiment (opt-in with VITE_WINTER_WORKSPACE=true).
    Theme only: no changes to page geometry, timetable structure, or controls.
    Keep all experimental colors and motion parameters centralized here. */
@@ -26894,4 +28242,38 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 }
 .academic-records-page--advising-student .academic-records-remaining-workspace > section {
   min-width: 0;
+}
+
+/* Student Directory loading: mirror the real shared table structure and widths.
+   The generic DirectoryResultsSkeleton continues to serve other data tables. */
+.student-management-directory .acl-student-directory-skeleton {
+  width: 100%;
+  min-width: 0;
+}
+.student-management-directory .acl-student-directory-skeleton .guc-student-table tbody tr {
+  height: 76px;
+}
+.student-management-directory .acl-student-directory-skeleton .guc-student-table tbody td > .acl-skeleton-line {
+  margin-inline: auto;
+}
+.student-management-directory .acl-student-directory-skeleton-identity {
+  width: 100%;
+  gap: 9px;
+}
+.student-management-directory .acl-student-directory-skeleton-identity .acl-skeleton-line {
+  flex-shrink: 1;
+}
+.student-management-directory .acl-student-directory-skeleton-workflow {
+  width: min(100%, 165px);
+  min-width: 0 !important;
+  min-height: 39px;
+  gap: 7px;
+  margin-inline: auto;
+}
+.student-management-directory .acl-student-directory-skeleton-workflow .acl-skeleton-line {
+  flex-shrink: 1;
+}
+.student-management-directory .acl-student-directory-skeleton-pagination .guc-advisor-pagination-controls .acl-skeleton-line {
+  height: 34px;
+  border-radius: 8px;
 }

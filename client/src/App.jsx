@@ -569,6 +569,7 @@ export default function App() {
                                 <Route path="/coordinator/students/:studentId" element={<CoordinatorStudentProfilePage />}>
                                     <Route index element={<CoordinatorStudentOverviewRoute />} />
                                     <Route path="academic-records" element={<AcademicRecordsPage inStudentWorkspace />} />
+                                    <Route path="transcript" element={<AcademicRecordsPage inStudentWorkspace workspaceSection="transcript" />} />
                                     <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
                                     <Route path="requests" element={<CoordinatorStudentRequests />} />
                                     <Route path="graduation-plan" element={<GraduationPlanPage inStudentWorkspace />} />

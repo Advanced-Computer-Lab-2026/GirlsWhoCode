@@ -21,8 +21,8 @@ import AdvisorDirectoryPagination from "@/components/advising/AdvisorDirectoryPa
 import { getStudent } from "../api/students.js";
 import TableEmptyState from "@/components/shared/TableEmptyState.jsx";
 import { StudentDirectoryControls } from "../features/student-management/StudentDirectoryControls.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
-import { StudentDirectoryTable, studentDirectoryColumnLabels } from "../features/student-management/StudentDirectoryTable.jsx";
+import { StudentDirectorySkeleton } from "../features/student-management/StudentDirectorySkeleton.jsx";
+import { StudentDirectoryTable } from "../features/student-management/StudentDirectoryTable.jsx";
 import { StudentDetails, StudentDetailsSkeleton } from "../features/student-management/StudentDetails.jsx";
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
 
@@ -268,10 +268,7 @@ export default function StudentManagementPage() {
       )}
 
       {status === "loading" && (
-        <DirectoryResultsSkeleton
-          columns={studentDirectoryColumnLabels}
-          loadingLabel="Loading students"
-        />
+        <StudentDirectorySkeleton />
       )}
 
       {status === "error" && (

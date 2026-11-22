@@ -26348,3 +26348,22 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   opacity: var(--winter-crystal-opacity);
 }
 
+/* Winter palette refinement 14 — deeper dark chocolate navigation.
+   Shared by Storybook and Vanilla & Chocolate; the classic theme is untouched.
+   No changes to navigation geometry, logo, Mochi, or application behavior. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-sidebar-chocolate-top: #26110D;
+  --winter-sidebar-chocolate-middle: #1B0C09;
+  --winter-sidebar-chocolate-bottom: #100706;
+  --winter-sidebar-copper-halo: rgb(185 125 79 / 8%);
+  --winter-sidebar-active-chocolate: #3B2119;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background:
+    radial-gradient(ellipse 140% 42% at 7% 2%, var(--winter-sidebar-copper-halo), transparent 76%),
+    linear-gradient(165deg, var(--winter-sidebar-chocolate-top) 0%, var(--winter-sidebar-chocolate-middle) 59%, var(--winter-sidebar-chocolate-bottom) 100%);
+}
+.guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active,
+.guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active:hover {
+  background: var(--winter-sidebar-active-chocolate);
+}

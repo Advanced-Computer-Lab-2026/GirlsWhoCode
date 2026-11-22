@@ -55,11 +55,6 @@ ADVISING_STUDENT: [
         icon: GraduationCap,
     },
     {
-        to: '/student/exit-exams',
-        label: 'Exit Exams',
-        icon: FileCheck2,
-    },
-    {
         to: '/student/extra-hours',
         label: 'Extra Hours',
         icon: ClipboardList,

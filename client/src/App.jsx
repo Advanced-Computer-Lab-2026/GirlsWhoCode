@@ -98,11 +98,6 @@ const StudentGraduationPlanPage = lazy(() =>
     }))
 );
 
-const StudentExitExamsPage = lazy(() =>
-    import('./pages/StudentExitExamsPage.jsx').then((module) => ({
-        default: module.StudentExitExamsPage,
-    }))
-);
 
 
 // Student management
@@ -380,7 +375,7 @@ export default function App() {
 
                                 <Route
                                     path="/student/exit-exams"
-                                    element={<StudentExitExamsPage />}
+                                    element={<Navigate to="/student/graduation-plan#exit-exam-requests" replace />}
                                 />
                             </Route>
 

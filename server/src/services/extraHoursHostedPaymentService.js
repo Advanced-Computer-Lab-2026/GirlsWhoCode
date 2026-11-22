@@ -48,7 +48,7 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
   async function review(session, attempt, reason, transactionReference) {
     await ExtraHoursGatewayAttempt.updateOne({ _id: attempt._id }, { $set: { reconciliationRequired: true,
       reconciliationReason: reason, ...(transactionReference ? { conflictingTransactionReference: transactionReference } : {}) } }, { session });
-    await ExtraHoursPaymentEvidence.updateOne({ requestId: attempt.requestId, studentId: attempt.studentId }, { $set: { blocked: true } }, { session });
+    await ExtraHoursPaymentEvidence.updateOne({ requestId: attempt.requestId, studentId: attempt.studentId, recordId: attempt.recordId }, { $set: { blocked: true } }, { session });
     await ExtraHoursRequest.updateOne({ _id: attempt.requestId, studentId: attempt.studentId }, { $set: { paymentReviewRequired: true } }, { session });
     return { review: reason };
   }

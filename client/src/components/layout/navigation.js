@@ -45,11 +45,6 @@ ADVISING_STUDENT: [
         icon: CalendarDays,
     },
     {
-        to: '/student/registered-courses',
-        label: 'Registered Courses',
-        icon: BookOpen,
-    },
-    {
         to: '/student/scheduling-preferences',
         label: 'Scheduling Preferences',
         icon: ClipboardList,

@@ -273,3 +273,22 @@ test('only a Coordinator can read a Normal Student’s academic history, transcr
         }
     }
 });
+
+test('lightweight overview avoids curriculum and schedule queries', async (t) => {
+    const { readAcademicOverview } = await import('./readAcademicHistory.js');
+    const id = '111111111111111111111111';
+    const query = { select() { return this; }, populate() { return this; }, lean: async () => ({
+        _id: id, studentType: 'ADVISING', studentNumber: '61-1945',
+        userId: { fullName: 'Student Example', gucEmail: 'example@student.guc.edu.eg' },
+        assignedAdvisorId: null, faculty: 'MET', major: 'CS',
+        courseRecords: [{ academicTermId: { academicYear: '2025/2026', season: 'WINTER' } }],
+    }) };
+    t.mock.method(Student, 'findOne', () => query);
+    t.mock.method(Course, 'find', () => { throw new Error('Overview must not scan curriculum'); });
+    t.mock.method(Schedule, 'findOne', () => { throw new Error('Overview must not read schedule'); });
+    t.mock.method(AcademicTerm, 'find', () => { throw new Error('Overview must not list terms'); });
+    const overview = await readAcademicOverview(id);
+    assert.equal(overview.studentId, id);
+    assert.deepEqual(overview.availableYears, ['2025/2026']);
+    assert.equal(overview.remainingCourses, undefined);
+});

@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { Link } from "react-router-dom";
 import TableWithoutCheckboxes from "../advising/TableWithoutCheckboxes.jsx";
+import { walletStatusLabel } from "./walletStatusLabel.js";
 import { Button } from "../ui/button.jsx";
 import {
+  getExtraHoursRecordDocument,
+  downloadExtraHoursRecordDocument,
   getExtraHoursConfirmation,
   downloadExtraHoursConfirmation,
 } from "../../api/extraHoursConfirmations.js";
@@ -32,12 +35,6 @@ const methods = {
   WALLET: "Wallet",
   PAYMENT_GATEWAY: "Online payment",
   NEXT_UNIVERSITY_INSTALLMENT: "Next university installment",
-};
-const statuses = {
-  SUCCEEDED: "Completed",
-  PENDING: "Pending",
-  FAILED: "Failed",
-  CANCELLED: "Cancelled",
 };
 
 // Only an explicitly recorded balance change is shown as a Wallet movement.
@@ -71,13 +68,14 @@ function DocumentCell({ row, proofState }) {
   const [error, setError] = useState("");
   const proof = proofState?.proof;
   const potentiallyEligible = row.status === "SUCCEEDED" &&
-    ["PAYMENT_ATTEMPT", "DEFERRED_CHARGE"].includes(row.recordType);
-  // Confirmation is request-scoped: never offer a document from another
-  // payment attempt on the same request as proof for this ledger row.
+    ["PAYMENT_ATTEMPT", "REFUND", "DEFERRED_CHARGE"].includes(row.recordType);
+  // Paid and refunded records have record-scoped historical PDFs. Deferrals
+  // continue to use their existing request-scoped confirmation route.
   const eligible = proof?.status === "AVAILABLE" && proof.downloadAvailable === true &&
-    String(proof.document?.reference ?? "") === String(row.id) &&
-    ((proof.documentType === "PAID_RECEIPT" && row.recordType === "PAYMENT_ATTEMPT" && row.status === "SUCCEEDED") ||
-      (proof.documentType !== "PAID_RECEIPT" && row.recordType === "DEFERRED_CHARGE" && row.status === "SUCCEEDED"));
+    String(proof.recordId ?? proof.document?.reference ?? "") === String(row.id) &&
+    ((proof.documentType === "HISTORICAL_PAID_RECEIPT" && row.recordType === "PAYMENT_ATTEMPT") ||
+      (proof.documentType === "REFUND_CONFIRMATION" && row.recordType === "REFUND") ||
+      (proof.documentType === "DEFERRED_CONFIRMATION" && row.recordType === "DEFERRED_CHARGE"));
 
   async function download() {
     if (downloading) return;
@@ -85,11 +83,15 @@ function DocumentCell({ row, proofState }) {
     setError("");
     try {
       // The server rechecks ownership and document eligibility at download time.
-      const blob = await downloadExtraHoursConfirmation(row.extraHoursRequestId);
+      const blob = row.recordType === "DEFERRED_CHARGE"
+        ? await downloadExtraHoursConfirmation(row.extraHoursRequestId)
+        : await downloadExtraHoursRecordDocument(row.extraHoursRequestId, row.id);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `extra-hours-confirmation-${row.extraHoursRequestId}.${blob.type.startsWith("application/pdf") ? "pdf" : "txt"}`;
+      link.download = row.recordType === "DEFERRED_CHARGE"
+        ? `extra-hours-deferral-${row.extraHoursRequestId}.${blob.type.startsWith("application/pdf") ? "pdf" : "txt"}`
+        : `extra-hours-${row.recordType === "REFUND" ? "refund" : "payment"}-${row.id}.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -101,12 +103,12 @@ function DocumentCell({ row, proofState }) {
     }
   }
 
-  if (!potentiallyEligible) return <span className="wallet-ledger__not-applicable" title="No document applies to this record">Not applicable</span>;
+  if (!potentiallyEligible) return <span className="wallet-ledger__not-applicable">—</span>;
   if (proofState?.state === "loading" || !proofState) return <span className="wallet-ledger__muted" role="status">Checking…</span>;
   if (proofState.state === "error") return <span className="wallet-ledger__muted" title="Document availability could not be checked">Check failed</span>;
   if (!eligible) return (
-    <span className="wallet-ledger__muted" title={proof?.blockingReasons?.map((reason) => reason.message).join("; ") || "No verified document for this transaction"}>
-      No verified document
+    <span className="wallet-ledger__muted" title="A downloadable document is not available for this transaction. If the payment or refund was completed, contact the finance team.">
+      {row.recordType === "REFUND" ? "Refund PDF unavailable" : row.recordType === "DEFERRED_CHARGE" ? "Confirmation unavailable" : "Receipt unavailable"}
     </span>
   );
   return (
@@ -117,10 +119,10 @@ function DocumentCell({ row, proofState }) {
         className="gap-1.5 text-primary"
         disabled={downloading}
         onClick={download}
-        aria-label={`Download ${proof.documentType === "PAID_RECEIPT" ? "paid receipt" : "deferral confirmation"} for request ${row.extraHoursRequestId}`}
+        aria-label={`Download ${row.recordType === "REFUND" ? "refund confirmation" : row.recordType === "DEFERRED_CHARGE" ? "deferral confirmation" : "payment receipt"} for transaction ${row.id}`}
       >
         <Download className="size-3.5" aria-hidden="true" />
-        {downloading ? "Downloading…" : proof.documentType === "PAID_RECEIPT" ? "Receipt" : "Confirmation"}
+        {downloading ? "Downloading…" : row.recordType === "REFUND" ? "Refund PDF" : row.recordType === "DEFERRED_CHARGE" ? "Confirmation" : "Receipt"}
       </Button>
       {error && <p role="alert" className="max-w-48 text-xs text-destructive">{error}</p>}
     </div>
@@ -130,29 +132,26 @@ function DocumentCell({ row, proofState }) {
 /** Student-specific columns over the same shared table used by Administrators. */
 export default function FinancialLedger({ records = [] }) {
   const [proofs, setProofs] = useState({});
-  const eligibleRequestIds = useMemo(() => [...new Set(records
-    .filter((record) => record.status === "SUCCEEDED" &&
-      ["PAYMENT_ATTEMPT", "DEFERRED_CHARGE"].includes(record.recordType))
-    .map((record) => record.extraHoursRequestId))], [records]);
+  const documentRows = useMemo(() => records.filter((record) => record.status === "SUCCEEDED" &&
+    ["PAYMENT_ATTEMPT", "REFUND", "DEFERRED_CHARGE"].includes(record.recordType)), [records]);
 
   useEffect(() => {
     const controller = new AbortController();
-    setProofs(Object.fromEntries(eligibleRequestIds.map((id) => [id, { state: "loading" }])));
-    eligibleRequestIds.forEach((requestId) => {
-      getExtraHoursConfirmation(requestId, { signal: controller.signal })
-        .then((proof) => {
-          if (!controller.signal.aborted) {
-            setProofs((current) => ({ ...current, [requestId]: { state: "ready", proof } }));
-          }
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setProofs((current) => ({ ...current, [requestId]: { state: "error" } }));
-          }
-        });
+    setProofs(Object.fromEntries(documentRows.map((row) => [row.id, { state: "loading" }])));
+    documentRows.forEach((row) => {
+      const query = row.recordType === "DEFERRED_CHARGE"
+        ? getExtraHoursConfirmation(row.extraHoursRequestId, { signal: controller.signal })
+        : getExtraHoursRecordDocument(row.extraHoursRequestId, row.id, { signal: controller.signal });
+      query.then((proof) => {
+        if (!controller.signal.aborted) setProofs((current) => ({ ...current,
+          [row.id]: { state: "ready", proof } }));
+      }).catch(() => {
+        if (!controller.signal.aborted) setProofs((current) => ({ ...current,
+          [row.id]: { state: "error" } }));
+      });
     });
     return () => controller.abort();
-  }, [eligibleRequestIds]);
+  }, [documentRows]);
 
   const columns = [
     {
@@ -191,7 +190,7 @@ export default function FinancialLedger({ records = [] }) {
     },
     {
       key: "status", label: "Status",
-      render: (record) => <span className="wallet-ledger__status">{statuses[record.status] ?? record.status ?? "—"}</span>,
+      render: (record) => <span className="wallet-ledger__status">{walletStatusLabel(record)}</span>,
     },
     {
       key: "reference", label: "Reference / term",
@@ -217,7 +216,7 @@ export default function FinancialLedger({ records = [] }) {
     },
     {
       key: "document", label: "Document",
-      render: (record) => <DocumentCell row={record} proofState={proofs[record.extraHoursRequestId]} />,
+      render: (record) => <DocumentCell row={record} proofState={proofs[record.id]} />,
     },
   ];
 

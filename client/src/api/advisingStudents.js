@@ -40,8 +40,8 @@ export async function getAdvisingStudent(studentId, { signal } = {}) {
 export async function getAdvisingDirectoryOptions({ signal } = {}) {
     return (await http.get('/advising-students/filter-options', { signal })).data;
 }
-export async function getAcademicHistory(studentId, { signal, termId } = {}) {
-    return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/academic-history`, { params: { termId }, signal })).data;
+export async function getAcademicHistory(studentId, { signal, termId, overview } = {}) {
+    return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/academic-history`, { params: { termId, ...(overview ? { overview: 'true' } : {}) }, signal })).data;
 }
 export async function getTranscript(studentId, academicYear, { signal } = {}) {
     return (await http.get(`/advising-students/${encodeURIComponent(studentId)}/transcript`, { params: { academicYear }, signal })).data;

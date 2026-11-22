@@ -57,6 +57,7 @@ test('student financial history applies OWN student ID before filtering, sorting
   };
   mock.method(ExtraHoursFinancialRecord, 'find', (filter) => {
     calls.financial.push(filter);
+    if (filter.recordType === 'REFUND') return query([], []);
     return query([record], calls.operations);
   });
   mock.method(ExtraHoursFinancialRecord, 'countDocuments', async (filter) => {
@@ -98,6 +99,7 @@ test('student financial history applies OWN student ID before filtering, sorting
   });
   assert.deepEqual(result.records[0].courses, []);
   assert.equal(result.records[0].reversedPayment, null);
+  assert.equal(result.records[0].refundOutcome, null);
 });
 
 test('no other role may query a student history or trigger database reads', async () => {

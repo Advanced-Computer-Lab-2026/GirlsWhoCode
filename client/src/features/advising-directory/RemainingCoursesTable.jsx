@@ -30,7 +30,7 @@ const requirementColumns = [
     },
 ];
 
-export function RemainingCoursesTable({ courses, missingSemester = '—', compact = false }) {
+export function RemainingCoursesTable({ courses, missingSemester = '—', compact = false, pageSize }) {
     const columns = [
         ...courseColumns.map((column, index) => compact
             ? { ...column, label: ['Course code', 'Course name', 'Credit hours'][index] }
@@ -44,7 +44,7 @@ export function RemainingCoursesTable({ courses, missingSemester = '—', compac
     ];
 
     return (
-        <PaginatedTable itemLabel="courses" pageSize={compact ? 10 : undefined}
+        <PaginatedTable itemLabel="courses" pageSize={pageSize ?? (compact ? 10 : undefined)}
             className={compact ? "academic-records-table workspace-requirements-table" : "academic-records-table"}
             columns={columns}
             rows={courses}

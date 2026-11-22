@@ -26082,3 +26082,36 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 }
 
 
+/* Winter Study 07 — viewport-persistent scenic layer.
+   The page's content length must not determine where the painting ends.
+   Background attachment is fixed to the viewport, while the shell stretches
+   to cover short pages and remains naturally scrollable on long pages. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--winter-storybook-daylight);
+  background-image:
+    linear-gradient(90deg, rgb(251 241 222 / 88%) 0%, rgb(251 241 222 / 83%) 35%, rgb(251 241 222 / 68%) 64%, rgb(251 241 222 / 28%) 100%),
+    url("/winter/workspace-painted-study.webp");
+  background-repeat: no-repeat;
+  background-position: center, center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+/* The previous painting was sized to <main>, ending abruptly after short pages.
+   Remove that content-height layer; do not mask the discontinuity with color. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before {
+  display: none;
+}
+@media (max-width: 900px) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+    background-image: linear-gradient(115deg, #F8F0E4, #D9E5E8);
+    background-attachment: scroll;
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+    background: var(--winter-storybook-paper);
+  }
+}
+

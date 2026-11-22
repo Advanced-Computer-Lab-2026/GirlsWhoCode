@@ -26337,3 +26337,14 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   }
 }
 
+/* Storybook 13: let a small number of ink-edged crystals read as snow against
+   the painted blue window. Beige and classic remain free of snowfall. */
+.guc-app-layout[data-workspace-variant="storybook"] {
+  --winter-crystal-opacity: .90;
+  --winter-crystal-ink: rgb(43 77 95 / 76%);
+  --winter-crystal-paper: #FFFEF9;
+}
+.guc-app-layout[data-workspace-variant="storybook"] .winter-workspace-snow {
+  opacity: var(--winter-crystal-opacity);
+}
+

@@ -26255,3 +26255,85 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 }
 
 
+/* Winter workspace variants — beige is a restrained sister to Storybook.
+   Both intentionally reuse the same existing components and warm tokens.
+   No illustration, snow, or viewport decoration in the beige version. */
+.guc-app-layout[data-workspace-variant="beige"] {
+  --winter-beige-canvas: #F6F0E5;
+  --winter-beige-paper: #FFFCF6;
+  --winter-beige-paper-muted: #F8F3EA;
+  --winter-beige-line: #E8DDCD;
+  --winter-beige-mint: #C4E2D3;
+  --winter-beige-ink: #2F160B;
+  --winter-beige-soft-ink: #725B4B;
+  --winter-storybook-paper: var(--winter-beige-paper);
+  --winter-storybook-form-paper: var(--winter-beige-paper);
+  --winter-card-face: var(--winter-beige-paper);
+  --winter-raised-paper: var(--winter-beige-paper);
+  --winter-grid-paper: var(--winter-beige-paper);
+  --winter-grid-soft: var(--winter-beige-paper-muted);
+  --winter-wheat: #F3EBDD;
+  --winter-line: var(--winter-beige-line);
+  --winter-material-border: var(--winter-beige-line);
+  --winter-heading-ink: var(--winter-beige-ink);
+  --winter-muted-ink: var(--winter-beige-soft-ink);
+  --color-page: var(--winter-beige-paper);
+  --color-topbar: var(--winter-beige-paper);
+  --color-table-row: var(--winter-beige-paper);
+  --color-filter: var(--winter-beige-paper);
+  --color-muted-text: var(--winter-beige-soft-ink);
+  --acl-canvas: var(--winter-beige-canvas);
+  --acl-canvas-highlight: var(--winter-beige-paper);
+  --acl-surface: var(--winter-beige-paper);
+  --acl-surface-muted: var(--winter-beige-paper-muted);
+  --acl-line: var(--winter-beige-line);
+  --background: var(--winter-beige-canvas);
+  --card: var(--winter-beige-paper);
+  --popover: var(--winter-beige-paper);
+  --border: var(--winter-beige-line);
+  --guc-schedule-surface-soft: var(--winter-beige-paper-muted);
+  --guc-schedule-day-header: #F1E9DC;
+  --guc-schedule-day-header-active: #FAF4EB;
+  --guc-schedule-grid-line: var(--winter-beige-line);
+  --guc-schedule-line: var(--winter-beige-line);
+  --guc-schedule-divider: var(--winter-beige-line);
+}
+/* The clean, softly lit canvas extends below short pages and on scroll. */
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content {
+  background-color: var(--winter-beige-canvas);
+  background-image:
+    radial-gradient(ellipse 57% 59% at 14% 10%, rgb(185 125 79 / 10%), transparent 83%),
+    linear-gradient(110deg, #F5EEE2, var(--winter-beige-canvas) 57%, #F7F4EC);
+  background-attachment: scroll;
+}
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content > main::before,
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content > main::after,
+.guc-app-layout[data-workspace-variant="beige"] .winter-workspace-snow {
+  display: none;
+}
+/* Warm working paper rather than a white card floating over scenery. */
+.guc-app-layout[data-workspace-variant="beige"] .sp-page .sp-workspace {
+  background: var(--winter-beige-paper);
+  border-color: var(--winter-beige-line);
+  box-shadow: 0 2px 6px rgb(47 22 11 / 5%), 0 11px 28px rgb(47 22 11 / 7%);
+}
+/* No backdrop is needed behind term/deadline controls without detailed art. */
+.guc-app-layout[data-workspace-variant="beige"] .sp-toolbar .sp-term-bar::before {
+  display: none;
+}
+/* Mint is reserved for active navigation; core primary actions remain copper. */
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-nav-link--active,
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-nav-link--active:hover {
+  background: var(--winter-beige-mint);
+  color: var(--winter-beige-ink);
+  box-shadow: none;
+}
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-nav-link--active svg {
+  color: var(--winter-beige-ink);
+}
+@media print {
+  .guc-app-layout[data-workspace-variant="beige"] .guc-shell-content {
+    background: white;
+  }
+}
+

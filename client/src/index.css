@@ -25933,3 +25933,77 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow { display: none; }
 }
 
+/* Winter study 05 — material hierarchy instead of decorative overlays.
+   The established page geometry, workflow, and component structure are unchanged.
+   These theme-specific values are centralized rather than hardcoded in features. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-workspace-cold: #A8C1CF;
+  --winter-workspace-mid: #D9E5E6;
+  --winter-workspace-lit: #FAEAD2;
+  --winter-card-face: #FFFCF7;
+  --winter-raised-paper: #FFF8EE;
+  --winter-heading-ink: #301B13;
+  --winter-material-border: #E6DAC9;
+  --winter-action: #93502C;
+  --winter-action-hover: #74391F;
+  --winter-sidebar-glow: #33201A;
+  --winter-snow-strength: .72;
+  --winter-line: var(--winter-material-border);
+  --winter-wheat: #F1E5D4;
+  --winter-grid-paper: var(--winter-card-face);
+  --winter-grid-soft: #F9F5ED;
+  --color-page: var(--winter-card-face);
+  --color-topbar: var(--winter-card-face);
+  --color-filter: var(--winter-raised-paper);
+  --color-table-row: var(--winter-card-face);
+  --acl-canvas: var(--winter-card-face);
+  --acl-canvas-highlight: var(--winter-card-face);
+  --acl-surface: var(--winter-card-face);
+  --acl-surface-muted: var(--winter-wheat);
+  --acl-ink: var(--winter-heading-ink);
+  --acl-line: var(--winter-material-border);
+  --acl-orange: var(--winter-action);
+  --acl-orange-hover: var(--winter-action-hover);
+  --background: var(--winter-card-face);
+  --foreground: var(--winter-heading-ink);
+  --card: var(--winter-card-face);
+  --card-foreground: var(--winter-heading-ink);
+  --popover: var(--winter-card-face);
+  --popover-foreground: var(--winter-heading-ink);
+  --muted: var(--winter-wheat);
+  --primary: var(--winter-action);
+  --primary-foreground: var(--winter-card-face);
+  --accent: var(--winter-wheat);
+  --border: var(--winter-material-border);
+  --ring: var(--winter-copper);
+  --ui-shadow-card: 0 1px 1px color-mix(in srgb, var(--winter-bitter) 6%, transparent), 0 12px 25px color-mix(in srgb, var(--winter-bitter) 5%, transparent);
+  --ui-shadow-control: 0 1px 3px color-mix(in srgb, var(--winter-bitter) 8%, transparent);
+  --guc-schedule-surface-soft: var(--winter-grid-soft);
+  --guc-schedule-day-header: var(--winter-wheat);
+  --guc-schedule-day-header-active: var(--winter-raised-paper);
+  --guc-schedule-grid-line: var(--winter-material-border);
+  --guc-schedule-line: var(--winter-material-border);
+  --guc-schedule-divider: var(--winter-material-border);
+}
+/* One warm light source at the upper left. Cool daylight remains legible on the
+   exposed right-hand canvas; no wallpaper/ivy/wood overlays behind forms. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  background:
+    radial-gradient(ellipse 42% 33% at 4% 0%, color-mix(in srgb, var(--winter-copper) 19%, transparent), transparent 85%),
+    linear-gradient(108deg, var(--winter-workspace-lit) -12%, var(--winter-workspace-mid) 55%, var(--winter-workspace-cold) 100%);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background: linear-gradient(165deg, var(--winter-sidebar-glow), var(--winter-espresso) 75%);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-topbar {
+  background: var(--winter-card-face);
+  border-bottom-color: var(--winter-material-border);
+}
+/* Snow remains ambient behind the page; never overlay a functional control. */
+.guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow {
+  opacity: var(--winter-snow-strength);
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow { display: none; }
+}
+

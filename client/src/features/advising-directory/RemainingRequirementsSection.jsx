@@ -13,6 +13,7 @@ export function RemainingRequirementsSection({
     error = false,
     onRetry,
     showCount = true,
+    embedded = false,
 }) {
     if (loading) return <AcademicRecordsLoading />;
     if (error) {
@@ -39,7 +40,8 @@ export function RemainingRequirementsSection({
             )}
 
             <AcademicRecordsSection
-                title="Remaining Non-Elective Courses"
+                embedded={embedded}
+                title={embedded ? "Remaining courses" : "Remaining Non-Elective Courses"}
                 description={`Uncompleted core and humanities requirements for ${val(history.major || history.faculty)}.`}
                 count={showCount ? `${groups.nonElectives.length} Courses` : null}
             >
@@ -48,7 +50,7 @@ export function RemainingRequirementsSection({
                         No uncompleted non-elective courses found in the curriculum.
                     </div>
                 ) : (
-                    <RemainingCoursesTable courses={groups.nonElectives} />
+                    <RemainingCoursesTable compact={embedded} courses={groups.nonElectives} />
                 )}
             </AcademicRecordsSection>
 

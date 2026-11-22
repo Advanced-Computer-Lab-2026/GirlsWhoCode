@@ -2303,7 +2303,7 @@ html, body, button, input, select, textarea {
   white-space: nowrap;
 }
 
-.student-management-directory .guc-directory-filters-popover {
+.student-management-directory:not(.coordinator-directory) .guc-directory-filters-popover {
   max-height: min(75vh, 600px);
   overflow-y: auto;
 }
@@ -4589,9 +4589,8 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-attention-page .guc-reference-advisor-copy h1 { font-size: clamp(27px, 2.8vw, 36px); }
 .guc-app-layout .guc-advising-directory-layout { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .guc-app-layout .guc-advising-directory-listing { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.guc-app-layout .guc-advising-directory-listing .guc-directory-controls { z-index: 35; position: relative; overflow: visible; animation: none !important; }
+.guc-app-layout :is(.guc-advising-directory-listing .guc-directory-controls, .guc-directory-controls.acl-directory-controls) { z-index: 35; position: relative; overflow: visible; animation: none !important; }
 .guc-app-layout .guc-advising-directory-listing .guc-directory-results { z-index: 0; position: relative; animation: none !important; }
-.guc-app-layout .guc-advising-directory-listing .guc-directory-filter-panel { margin-top: 7px; }
 .guc-app-layout .guc-attention-queue {
   position: relative; isolation: isolate; overflow: hidden;
   border-radius: 19px; padding: 22px 25px 12px;
@@ -4668,7 +4667,7 @@ html, body, button, input, select, textarea {
 .guc-app-layout .acl-request-tabs .guc-directory-tab { color: #54728b; font-size: 12px; }
 .guc-app-layout .acl-request-tabs .guc-directory-tab--active { color: #194767; }
 .guc-app-layout .acl-request-hint { color: #4c6b81; margin: 7px 3px 0; }
-.guc-app-layout .guc-advising-directory-listing .guc-directory-filter-panel { margin-top: 8px; background: rgba(255,255,255,.78); border: 1px solid #d7e6f1; box-shadow: 0 6px 24px rgba(42, 84, 111, .065); }
+.guc-app-layout :is(.guc-advising-directory-listing, .acl-directory-controls) .guc-directory-filter-panel { margin-top: 8px; background: rgba(255,255,255,.78); border: 1px solid #d7e6f1; box-shadow: 0 6px 24px rgba(42, 84, 111, .065); }
 .guc-app-layout .guc-directory-search-wrap { background: #f4f9fc; }
 .guc-app-layout .guc-directory-results.acl-directory-sheet { border: 1px solid #d2e2ee; background: #fff; box-shadow: 0 16px 36px rgba(41, 78, 108, .10), 0 1px 4px rgba(41,78,108,.035); border-radius: 15px; overflow: visible; }
 .guc-app-layout .acl-directory-table-scroll { width: 100%; overflow-x: auto; border-radius: 15px 15px 0 0; }
@@ -11042,21 +11041,12 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   margin-block: 0;
 }
 .guc-app-layout .coordinator-directory > .guc-directory-tabs { margin-block: 0; }
-.guc-app-layout .coordinator-directory > .guc-directory-filter-panel {
-  margin-block-start: 0;
-  padding-block: 8px;
-}
 .coordinator-text-link, .coordinator-journey-nav a { color: var(--coordinator-navy, var(--acl-navy, #2c435c)); font-size: 13px; font-weight: 600; text-underline-offset: 4px; }
 .coordinator-text-link:hover, .coordinator-journey-nav a:hover { text-decoration: underline; }
-.coordinator-group-one :is(a, button, input, select):focus-visible,
+.coordinator-group-one :is(a, button, input, select):focus-visible:not(:where(.acl-directory-controls *)),
 .coordinator-journey-nav a:focus-visible { outline: 3px solid #3275ac; outline-offset: 3px; }
 .coordinator-group-one [role="region"][tabindex="0"]:focus-visible { outline: 3px solid #3275ac; outline-offset: -3px; }
 /* Directory: search and records are the centre of the page. */
-.coordinator-directory .guc-directory-filter-panel { padding: 12px; background: #fff; border: 1px solid var(--coordinator-line); border-radius: 7px; box-shadow: none; }
-.coordinator-directory .guc-directory-search-wrap { border-radius: 5px; box-shadow: none; min-height: 44px; }
-.coordinator-directory .guc-directory-search-wrap input { font-size: 14px; }
-.coordinator-directory .guc-directory-search-wrap input:focus-visible { outline: none; }
-.coordinator-directory :is(.guc-directory-filters-button, .guc-directory-sort-button) { border-radius: 5px; min-height: 44px; box-shadow: none; }
 .coordinator-results { min-width: 0; background: white; border: 1px solid var(--coordinator-line); border-radius: 7px; overflow: hidden; }
 .coordinator-scroll-hint { color: var(--coordinator-muted); font-size: 12px; line-height: 1.6; }
 .coordinator-scroll-hint { padding: 0 18px 10px; }
@@ -11287,8 +11277,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 }
 @media (max-width: 600px) {
   .coordinator-group-one { gap: 15px; }
-  .coordinator-directory .guc-directory-toolbar { flex-wrap: wrap; }
-  .coordinator-directory .guc-directory-search-form { flex-basis: 100%; }
   .coordinator-directory.student-management-directory .guc-student-table [data-column="studentNumber"],
   .coordinator-directory.student-management-directory .guc-student-table [data-column="fullName"] { position: static; left: auto; box-shadow: none; }
   .coordinator-profile { padding: 18px 16px; gap: 0; }
@@ -14845,7 +14833,7 @@ html, body, button, input, select, textarea {
   white-space: nowrap;
 }
 
-.student-management-directory .guc-directory-filters-popover {
+.student-management-directory:not(.coordinator-directory) .guc-directory-filters-popover {
   max-height: min(75vh, 600px);
   overflow-y: auto;
 }
@@ -17131,9 +17119,8 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-attention-page .guc-reference-advisor-copy h1 { font-size: clamp(27px, 2.8vw, 36px); }
 .guc-app-layout .guc-advising-directory-layout { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .guc-app-layout .guc-advising-directory-listing { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.guc-app-layout .guc-advising-directory-listing .guc-directory-controls { z-index: 35; position: relative; overflow: visible; animation: none !important; }
+.guc-app-layout :is(.guc-advising-directory-listing .guc-directory-controls, .guc-directory-controls.acl-directory-controls) { z-index: 35; position: relative; overflow: visible; animation: none !important; }
 .guc-app-layout .guc-advising-directory-listing .guc-directory-results { z-index: 0; position: relative; animation: none !important; }
-.guc-app-layout .guc-advising-directory-listing .guc-directory-filter-panel { margin-top: 7px; }
 .guc-app-layout .guc-attention-queue {
   position: relative; isolation: isolate; overflow: hidden;
   border-radius: 19px; padding: 22px 25px 12px;
@@ -17210,7 +17197,7 @@ html, body, button, input, select, textarea {
 .guc-app-layout .acl-request-tabs .guc-directory-tab { color: #54728b; font-size: 12px; }
 .guc-app-layout .acl-request-tabs .guc-directory-tab--active { color: #194767; }
 .guc-app-layout .acl-request-hint { color: #4c6b81; margin: 7px 3px 0; }
-.guc-app-layout .guc-advising-directory-listing .guc-directory-filter-panel { margin-top: 8px; background: rgba(255,255,255,.78); border: 1px solid #d7e6f1; box-shadow: 0 6px 24px rgba(42, 84, 111, .065); }
+.guc-app-layout :is(.guc-advising-directory-listing, .acl-directory-controls) .guc-directory-filter-panel { margin-top: 8px; background: rgba(255,255,255,.78); border: 1px solid #d7e6f1; box-shadow: 0 6px 24px rgba(42, 84, 111, .065); }
 .guc-app-layout .guc-directory-search-wrap { background: #f4f9fc; }
 .guc-app-layout .guc-directory-results.acl-directory-sheet { border: 1px solid #d2e2ee; background: #fff; box-shadow: 0 16px 36px rgba(41, 78, 108, .10), 0 1px 4px rgba(41,78,108,.035); border-radius: 15px; overflow: visible; }
 .guc-app-layout .acl-directory-table-scroll { width: 100%; overflow-x: auto; border-radius: 15px 15px 0 0; }
@@ -23584,21 +23571,12 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   margin-block: 0;
 }
 .guc-app-layout .coordinator-directory > .guc-directory-tabs { margin-block: 0; }
-.guc-app-layout .coordinator-directory > .guc-directory-filter-panel {
-  margin-block-start: 0;
-  padding-block: 8px;
-}
 .coordinator-text-link, .coordinator-journey-nav a { color: var(--coordinator-navy, var(--acl-navy, #2c435c)); font-size: 13px; font-weight: 600; text-underline-offset: 4px; }
 .coordinator-text-link:hover, .coordinator-journey-nav a:hover { text-decoration: underline; }
-.coordinator-group-one :is(a, button, input, select):focus-visible,
+.coordinator-group-one :is(a, button, input, select):focus-visible:not(:where(.acl-directory-controls *)),
 .coordinator-journey-nav a:focus-visible { outline: 3px solid #3275ac; outline-offset: 3px; }
 .coordinator-group-one [role="region"][tabindex="0"]:focus-visible { outline: 3px solid #3275ac; outline-offset: -3px; }
 /* Directory: search and records are the centre of the page. */
-.coordinator-directory .guc-directory-filter-panel { padding: 12px; background: #fff; border: 1px solid var(--coordinator-line); border-radius: 7px; box-shadow: none; }
-.coordinator-directory .guc-directory-search-wrap { border-radius: 5px; box-shadow: none; min-height: 44px; }
-.coordinator-directory .guc-directory-search-wrap input { font-size: 14px; }
-.coordinator-directory .guc-directory-search-wrap input:focus-visible { outline: none; }
-.coordinator-directory :is(.guc-directory-filters-button, .guc-directory-sort-button) { border-radius: 5px; min-height: 44px; box-shadow: none; }
 .coordinator-results { min-width: 0; background: white; border: 1px solid var(--coordinator-line); border-radius: 7px; overflow: hidden; }
 .coordinator-scroll-hint { color: var(--coordinator-muted); font-size: 12px; line-height: 1.6; }
 .coordinator-scroll-hint { padding: 0 18px 10px; }
@@ -23829,8 +23807,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 }
 @media (max-width: 600px) {
   .coordinator-group-one { gap: 15px; }
-  .coordinator-directory .guc-directory-toolbar { flex-wrap: wrap; }
-  .coordinator-directory .guc-directory-search-form { flex-basis: 100%; }
   .coordinator-directory.student-management-directory .guc-student-table [data-column="studentNumber"],
   .coordinator-directory.student-management-directory .guc-student-table [data-column="fullName"] { position: static; left: auto; box-shadow: none; }
   .coordinator-profile { padding: 18px 16px; gap: 0; }
@@ -25474,3 +25450,289 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .winter-paper { background-image: radial-gradient(ellipse at 15% 10%, var(--winter-paper-light), transparent 70%), linear-gradient(115deg, var(--winter-paper-light), var(--winter-cream)); }
 .winter-field-error { font-size: .875rem; line-height: 1.4; }
 .winter-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--winter-control) inset !important; -webkit-text-fill-color: var(--winter-ink) !important; }
+
+/* Coordinator student workspace */
+.coordinator-profile-workspace {
+  --student-workspace-accent: #2848b8;
+  --student-workspace-accent-hover: #203a96;
+}
+.student-workspace-header,
+.student-overview-card,
+.student-request-inline {
+  min-width: 0;
+  border: 1px solid var(--coordinator-line);
+  border-radius: 14px;
+  background: var(--color-card, #fff);
+}
+.guc-directory-tabs--workspace {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  border-bottom: 1px solid var(--coordinator-line, var(--border));
+  overflow-x: auto;
+}
+.guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--coordinator-muted, var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab:hover {
+  color: var(--student-workspace-accent, var(--acl-navy));
+  background: color-mix(in srgb, var(--student-workspace-accent, var(--acl-navy)) 6%, transparent);
+}
+.guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab--active {
+  border-bottom-color: var(--student-workspace-accent, var(--acl-navy));
+  color: var(--student-workspace-accent, var(--acl-navy));
+}
+.guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab:focus-visible {
+  outline: 2px solid var(--student-workspace-accent, var(--acl-navy));
+  outline-offset: -3px;
+}
+.student-workspace-header > .guc-directory-tabs--workspace {
+  padding-inline: 14px;
+  border-top: 1px solid var(--coordinator-line);
+  border-bottom: 0;
+  border-radius: 0 0 14px 14px;
+}
+.student-workspace-identity { padding: 16px 20px 19px; }
+.student-overview-card { padding: clamp(16px, 2vw, 22px); }
+.student-workspace-person { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.student-workspace-person > div { min-width: 0; }
+.student-workspace-person h1, .student-workspace-heading h2 {
+  margin: 0;
+  color: var(--coordinator-ink);
+  font-size: clamp(24px, 2.25vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.student-workspace-person p, .student-workspace-heading p {
+  margin-top: 5px;
+  color: var(--coordinator-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.student-workspace-avatar {
+  display: grid;
+  flex: 0 0 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 11px;
+  background: #e7edfb;
+  color: #284899;
+  font-size: 19px;
+  font-weight: 700;
+}
+.student-workspace-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  text-align: center;
+}
+.student-workspace-status .guc-workflow-badge {
+  --workflow-font-size: 14px;
+  padding: 7px 15px;
+  white-space: normal;
+}
+.student-workspace-person .student-workspace-status p {
+  margin: 0;
+  font-size: 14px;
+}
+.student-overview, .student-requests { display: grid; gap: 16px; min-width: 0; }
+.student-workspace-heading .student-overview-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--coordinator-line);
+  border-radius: 5px;
+  background: var(--card);
+  font-size: 12px;
+}
+.student-overview-term strong { color: var(--coordinator-ink); }
+.student-overview-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
+.student-overview-profile { grid-column: 2; grid-row: 1 / span 2; }
+.student-overview-card h2, .student-overview-card h3 { font-size: 18px; font-weight: 700; }
+.student-overview-fields, .student-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-top: 14px;
+}
+.student-overview-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.student-overview-card dt { color: var(--coordinator-muted); font-size: 12px; }
+.student-overview-card dd { margin-top: 3px; color: var(--coordinator-ink); font-weight: 600; overflow-wrap: anywhere; }
+.student-overview-card dd.student-overview-note { color: var(--coordinator-muted); font-size: 12px; font-weight: 400; }
+.student-overview-profile .student-overview-fields, .student-request-detail .student-overview-fields { grid-template-columns: 1fr; }
+.student-overview-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.student-overview-profile .student-overview-links, .student-overview-profile details { margin-top: 14px; }
+.student-overview-profile summary { width: fit-content; cursor: pointer; color: var(--coordinator-muted); }
+.student-overview-progress { display: flex; justify-content: space-between; gap: 12px; margin: 18px 0; }
+.student-overview-progress li { display: grid; flex: 1; justify-items: center; gap: 4px; text-align: center; }
+.student-overview-progress li > span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: #eff3f7;
+  font-weight: 700;
+}
+.student-overview-progress li:is([data-state="current"], [data-state="complete"]) > span {
+  background: var(--coordinator-navy);
+  color: #fff;
+}
+.student-overview-progress li[data-state="current"] > span {
+  outline: 1px solid var(--coordinator-navy);
+  outline-offset: 2px;
+}
+.student-overview-progress small { color: var(--coordinator-muted); }
+.student-overview-progress + dl, .student-overview-metrics + dl {
+  border-top: 1px solid var(--coordinator-line);
+  padding-top: 12px;
+}
+.student-requests-grid {
+  display: grid;
+  overflow-anchor: none;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 16px;
+  align-items: start;
+}
+.student-requests-grid--selected { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.student-requests-side { grid-column: 2; grid-row: 1 / span 2; min-width: 0; }
+.student-request-detail, .student-request-decision { display: grid; gap: 12px; }
+.student-request-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.student-request-decision textarea { border: 1px solid var(--coordinator-line); padding: 8px; border-radius: 8px; }
+.student-request-inline { overflow: hidden; }
+.student-request-selected > td { background: #e7edfb; }
+@media (max-width: 760px) {
+  .student-overview-grid, .student-requests-grid--selected { grid-template-columns: minmax(0, 1fr); }
+  .student-overview-profile, .student-requests-side { grid-column: auto; grid-row: auto; }
+  .student-workspace-person { flex-wrap: wrap; }
+  .student-workspace-status { margin-inline-start: 0; }
+}
+@media (max-width: 480px) {
+  .student-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.student-standard-preview { display: grid; gap: 12px; }
+.student-overview-progress li { position: relative; }
+.student-overview-progress li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: calc(50% + 27px);
+  width: calc(100% - 42px);
+  height: 2px;
+  background: var(--coordinator-line);
+}
+.student-overview-progress li[data-state="complete"]::after { background: var(--coordinator-navy); }
+
+/* Academic records within Student Details */
+.workspace-academic-records { display: grid; min-width: 0; gap: 12px; }
+.workspace-records-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workspace-records-panel {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: clamp(12px, 1.6vw, 18px);
+  border: 1px solid var(--coordinator-line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.workspace-records-panel > h3 { font-size: 16px; font-weight: 700; }
+.workspace-records-panel .guc-directory-tabs--workspace { gap: 6px; }
+.guc-app-layout .workspace-records-panel .guc-directory-tabs--workspace > .guc-directory-tab {
+  min-height: 42px;
+  padding: 8px 9px;
+}
+.guc-app-layout .workspace-records-heading h2 { font-size: clamp(22px, 2vw, 28px); }
+.guc-app-layout .workspace-records-yearly { background: var(--card); }
+.workspace-records-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.workspace-records-controls select {
+  min-height: 36px;
+  border: 1px solid var(--coordinator-line);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.workspace-course-section { display: grid; min-width: 0; gap: 10px; }
+.workspace-course-section h3 { font-size: 16px; font-weight: 650; }
+.workspace-records-panel .academic-records-table .guc-student-table thead th {
+  background: #ecf0f5;
+  color: #344b63;
+}
+
+/* Remaining courses and electives share the same column proportions. */
+.workspace-requirements-table.guc-shared-table:has([data-column="prerequisites"]) .guc-student-table {
+  min-width: 42rem;
+}
+.workspace-requirements-table.academic-records-table .guc-student-table th[data-column="courseCode"] { width: 8.5rem; }
+.workspace-requirements-table.academic-records-table .guc-student-table th[data-column="name"] { width: clamp(12rem, 22vw, 20rem); }
+.workspace-requirements-table.academic-records-table .guc-student-table th[data-column="creditHours"] { width: 7rem; }
+.workspace-requirements-table.academic-records-table .guc-student-table th[data-column="prerequisites"] { width: clamp(8rem, 12vw, 12rem); }
+.workspace-requirements-table.academic-records-table .guc-student-table th[data-column="offeringSeasons"] { width: auto; }
+.workspace-requirements-table .guc-student-table :is(th, td)[data-column="offeringSeasons"] {
+  white-space: normal;
+}
+
+.student-schedule-navigation { align-items: center; }
+.student-schedule-navigation > .guc-directory-tabs--workspace { flex: 1 1 auto; }
+
+/* Keep transcript content readable instead of stretching short values across wide screens. */
+.transcript-content { width: 100%; min-width: 0; }
+.transcript-records-table.academic-records-table .guc-student-table th[data-column="courseCode"] { width: 9rem; }
+.transcript-records-table.academic-records-table .guc-student-table th[data-column="name"] { width: auto; }
+.transcript-records-table.academic-records-table .guc-student-table th[data-column="creditHours"] { width: 7rem; }
+.transcript-records-table.academic-records-table .guc-student-table th[data-column="grade"] { width: 7rem; }
+.transcript-records-table.academic-records-table .guc-student-table th[data-column="status"] { width: 10rem; }
+.guc-app-layout .workspace-records-yearly {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 1.1rem;
+  background: #2d4560;
+  border: 1px solid #2d4560;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 2px 4px rgb(45 69 96 / 15%);
+  cursor: pointer;
+}
+.guc-app-layout .workspace-records-yearly:hover { background: #21364d; border-color: #21364d; color: #fff; }
+.guc-app-layout .workspace-records-yearly:focus-visible { outline: 3px solid #91abc8; outline-offset: 3px; }
+
+/* Bound the degree-progress reading area and explicitly size short-value columns. */
+.workspace-academic-records > .workspace-records-panel {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="courseCode"] { width: 8.5rem; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="name"] { width: auto; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="creditHours"] { width: 7rem; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="grade"] { width: 6rem; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="courseType"] { width: 7rem; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="status"] { width: 10rem; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="term"] { width: 12rem; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="prerequisites"] { width: 11rem; }
+.workspace-records-panel .academic-records-table .guc-student-table th[data-column="offeringSeasons"] { width: 12rem; }

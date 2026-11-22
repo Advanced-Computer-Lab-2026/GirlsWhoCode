@@ -193,6 +193,15 @@ test('readAcademicHistory reads current courses from a processed schedule fixtur
     assert.equal(historyWithTerm.currentCourses[0].name, 'Intro Prog');
     assert.equal(historyWithTerm.currentCoursesNote, null);
 
+    mockSchedule.state = 'READY_FOR_STUDENT_REVIEW';
+    const coordinatorHistory = await readAcademicHistory(studentId, termId, { includePlannedCourses: true });
+    assert.deepEqual(coordinatorHistory.currentCourses, []);
+    assert.deepEqual(coordinatorHistory.plannedCourses, historyWithTerm.currentCourses);
+
+    const studentHistory = await readAcademicHistory(studentId, termId);
+    assert.deepEqual(studentHistory.currentCourses, []);
+    assert.equal(Object.hasOwn(studentHistory, 'plannedCourses'), false);
+
     // When no termId is provided, current courses is empty and a prompt note is provided
     const historyNoTerm = await readAcademicHistory(studentId, null);
     assert.equal(historyNoTerm.currentCourses.length, 0);

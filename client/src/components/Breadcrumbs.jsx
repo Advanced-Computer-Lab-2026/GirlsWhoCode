@@ -29,7 +29,7 @@ function FragmentItem({ item, showSeparator, isLast }) {
       {isLast ? (
         <span aria-current="page">{item.label}</span>
       ) : item.to ? (
-        <Link to={item.to}>{item.label}</Link>
+        <Link to={item.to} state={item.state}>{item.label}</Link>
       ) : item.onClick ? (
         <button type="button" onClick={item.onClick}>
           {item.label}

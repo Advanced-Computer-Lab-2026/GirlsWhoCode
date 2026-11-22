@@ -1,4 +1,4 @@
-import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import PaginatedTable from '@/components/advising/PaginatedTable.jsx';
 import { displayValue } from './presentation.js';
 
 const courseColumns = [
@@ -30,20 +30,22 @@ const requirementColumns = [
     },
 ];
 
-export function RemainingCoursesTable({ courses, missingSemester = '—' }) {
+export function RemainingCoursesTable({ courses, missingSemester = '—', compact = false }) {
     const columns = [
-        ...courseColumns,
-        {
+        ...courseColumns.map((column, index) => compact
+            ? { ...column, label: ['Course code', 'Course name', 'Credit hours'][index] }
+            : column),
+        ...(!compact ? [{
             key: 'recommendedSemester',
             label: 'Semester',
             render: (course) => course.recommendedSemester ? `Sem ${course.recommendedSemester}` : missingSemester,
-        },
+        }] : []),
         ...requirementColumns,
     ];
 
     return (
-        <TableWithoutCheckboxes
-            className="academic-records-table"
+        <PaginatedTable itemLabel="courses" pageSize={compact ? 10 : undefined}
+            className={compact ? "academic-records-table workspace-requirements-table" : "academic-records-table"}
             columns={columns}
             rows={courses}
             getRowId={(course) => course.courseCode}

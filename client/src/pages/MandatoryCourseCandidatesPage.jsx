@@ -1,7 +1,9 @@
+import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
+import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
 import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { BookOpenCheck, RefreshCw } from 'lucide-react';
 
 import { Button } from '../components/ui/button.jsx';
@@ -42,6 +44,7 @@ const REMOVAL_REASONS = [
 export default function MandatoryCourseCandidatesPage({
   embedded = false,
   inStudentWorkspace = false,
+  inDegreeProgress = false,
   studentId: providedStudentId,
   initialTermId = '',
   onChanged,
@@ -49,6 +52,8 @@ export default function MandatoryCourseCandidatesPage({
   const { studentId: routeStudentId } = useParams();
   const studentId = providedStudentId ?? routeStudentId;
   const location = useLocation();
+  const workspace = useOutletContext();
+  const standardStudent = inStudentWorkspace && workspace?.student?.studentType === 'NORMAL';
   const {
     status: termsStatus,
     terms,
@@ -78,7 +83,11 @@ const [termId, setTermId] = useState('');
 
 const selectedTermId = embedded
   ? initialTermId
-  : termId || String(terms[0]?._id ?? '');
+  : termId || String(
+      terms.find(term => String(term._id) === new URLSearchParams(location.search).get('termId'))?._id
+      ?? (inStudentWorkspace ? selectActiveAcademicTerm(terms)?._id : null)
+      ?? terms[0]?._id ?? ''
+    );
   const requestKey = `${studentId}:${selectedTermId}:${retry}`;
 
   const isAdvisor = location.pathname.startsWith('/advisor/');
@@ -289,10 +298,15 @@ setRemovalExplanation('');
   const canManageMandatoryCourses =
   visibleResult.data?.canManageMandatoryCourses === true;
   return (
-  <div className="mx-auto max-w-5xl space-y-6 text-foreground">
+  <div className={inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
     {/* PAGE HEADER */}
 
-    {!embedded && (
+    {inDegreeProgress && <header>
+      <h3>Mandatory courses</h3>
+      <p className="mt-0.5 text-xs text-muted-foreground">Failed and unattended courses that remain mandatory for the selected term.</p>
+    </header>}
+
+    {!embedded && !inDegreeProgress && (
       <header className="space-y-3">
         {!inStudentWorkspace && <Link
           to={returnPath}
@@ -308,7 +322,7 @@ setRemovalExplanation('');
 
           <div>
             <h1 className="text-3xl font-semibold tracking-tight">
-              Mandatory-Course Candidates
+              Mandatory Courses
             </h1>
 
             <p className="mt-1 text-sm text-muted-foreground">
@@ -325,7 +339,7 @@ setRemovalExplanation('');
       {/* ACADEMIC TERM */}
 
 {!embedded && (
-  <section className="rounded-xl border border-border bg-card p-5">
+  <section className={inDegreeProgress ? "workspace-records-controls" : "rounded-xl border border-border bg-card p-5"}>
         <div className="max-w-sm space-y-2">
           <label
             htmlFor="candidate-term"
@@ -471,7 +485,7 @@ setRemovalExplanation('');
               </SchedulingEmptyState>
             )}
 
-            {!draftEditable && (
+            {!draftEditable && !standardStudent && (
               <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
                 Mandatory courses can only be selected when
                 the student has an editable advising draft.
@@ -479,8 +493,9 @@ setRemovalExplanation('');
               </div>
             )}
 
-            <div className="grid gap-4">
-              {courses.map((course, courseIndex) => {
+            <PaginatedRows key={selectedTermId} rows={courses} pageSize={inDegreeProgress ? 10 : undefined} itemLabel="courses" ariaLabel="Mandatory course pagination">
+              {pageCourses => <div className="grid gap-4">
+              {pageCourses.map((course, courseIndex) => {
                 const isRemovalPending =
                   course.removalRequestPending === true ||
                   pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`);
@@ -489,8 +504,8 @@ setRemovalExplanation('');
                   getOfferingId(course) ?? '';
 
                 return (
-                  <article
-  key={`${course.courseId}-${courseIndex}`}>
+                  <article className="rounded-xl border border-border bg-card p-4"
+                    key={`${course.courseId}-${courseIndex}`}>
                     {/* COURSE INFORMATION */}
 
                     <div className="flex flex-wrap items-start justify-between gap-3">
@@ -555,7 +570,7 @@ setRemovalExplanation('');
 
                     {/* REQUIREMENTS 63 AND 64: ACTION BUTTONS */}
 
-                    {offerings.length > 0 && (
+                    {offerings.length > 0 && !standardStudent && (
                     <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
                       {course.selected ? (
                         <span className="rounded-md bg-green-100 px-3 py-2 text-sm font-medium text-green-800">
@@ -610,7 +625,8 @@ setRemovalExplanation('');
                   </article>
                 );
               })}
-            </div>
+            </div>}
+            </PaginatedRows>
           </section>
         )}
 

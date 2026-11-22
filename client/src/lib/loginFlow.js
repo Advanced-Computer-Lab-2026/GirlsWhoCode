@@ -3,7 +3,7 @@ export const ROLE_DESTINATIONS = Object.freeze({
     NORMAL_STUDENT: '/student/schedule',
     STUDENT: '/student/academic-records',
     ADVISING_STUDENT: '/student/academic-records',
-    COORDINATOR: '/coordinator/advisors/assign',
+    COORDINATOR: '/coordinator/pending-work',
     ADMINISTRATOR: '/admin/academic-terms',
 });
 

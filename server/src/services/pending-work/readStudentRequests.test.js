@@ -2,6 +2,8 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 
+import { Course } from "../../models/Course.js";
+import { CourseOffering } from "../../models/CourseOffering.js";
 import { SwapRequest } from "../../models/SwapRequest.js";
 import { SlotChangeRequest } from "../../models/SlotChangeRequest.js";
 import { MandatoryCourseRemovalRequest } from "../../models/MandatoryCourseRemovalRequest.js";
@@ -221,4 +223,36 @@ test("Queries only extra-hours requests awaiting coordinator approval", async ()
     requestStatus: "SUBMITTED",
     coordinatorDecision: "PENDING",
   });
+});
+
+test("Student request history includes resolved courses and approved extra hours without reopening decisions", async () => {
+  mockRequestCollections({
+    slotChanges: [{ _id: "slot", studentId: "student1", courseOfferingId: "offering", status: "PENDING" }],
+    removals: [{ _id: "remove", studentId: "student1", courseId: "course", status: "APPROVED", responseNote: "Approved" }],
+    extraHours: [
+      { _id: "hours", studentId: "student1", requestStatus: "SUBMITTED", coordinatorDecision: "APPROVED",
+        requestedHours: 4, settlementStatus: "AWAITING_PAYMENT_CHOICE" },
+      { _id: "withdrawn", studentId: "student1", requestStatus: "WITHDRAWN", coordinatorDecision: "PENDING" },
+    ],
+  });
+  mock.method(CourseOffering, "find", () => ({
+    select: () => ({ lean: async () => [{ _id: "offering", courseId: "course" }] }),
+  }));
+  mock.method(Course, "find", () => ({
+    select: () => ({ lean: async () => [{ _id: "course", courseCode: "CSEN 602", name: "Theory of Computation" }] }),
+  }));
+
+  const result = await readStudentRequests(["student1"], { includeHistory: true });
+  const [slot, removal, approved, withdrawn] = result.get("student1");
+  assert.deepEqual(ExtraHoursRequest.find.mock.calls[0].arguments[0], { studentId: { $in: ["student1"] } });
+  assert.equal(slot.courseCode, "CSEN 602");
+  assert.equal(slot.isPending, true);
+  assert.equal(removal.courseName, "Theory of Computation");
+  assert.equal(removal.responseNote, "Approved");
+  assert.equal(removal.isPending, false);
+  assert.equal(approved.requestedHours, 4);
+  assert.equal(approved.settlementStatus, "AWAITING_PAYMENT_CHOICE");
+  assert.equal(approved.isPending, false);
+  assert.equal(withdrawn.status, "WITHDRAWN");
+  assert.equal(withdrawn.isPending, false);
 });

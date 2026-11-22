@@ -183,7 +183,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
         actor === 'normal_student' &&
         !routeStudentId;
 
-    const linkedTermId = canViewEligibleGroups
+    const linkedTermId = canViewEligibleGroups || inStudentWorkspace
         ? new URLSearchParams(location.search).get('termId')
         : null;
     const defaultTerm =

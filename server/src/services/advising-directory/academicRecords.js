@@ -3,7 +3,10 @@ export function attendedYears(records = []) {
 }
 
 export function registeredCourses(schedule, termId) {
-    if (!schedule || schedule.state !== 'PROCESSED') return [];
+    return schedule?.state === 'PROCESSED' ? coursesFromSchedule(schedule, termId) : [];
+}
+
+export function coursesFromSchedule(schedule, termId) {
     const courses = new Map();
     for (const assignment of schedule.courseAssignments) {
         const offering = assignment.courseOfferingId;

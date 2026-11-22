@@ -47,9 +47,11 @@ export default function CoordinatorStudentDirectoryPage() {
   return (
     <main className="coordinator-group-one coordinator-directory advisor-directory-page guc-redesigned-directory student-management-directory">
       <AdvisorPageHeader eyebrow="STUDENT RECORDS" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
-      <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
-        updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), ...filters, page: 1 }))}
-        resetFilters={resetFilters} retryOptions={retryOptions} />
+      <div className="guc-directory-controls acl-directory-controls">
+        <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
+          updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), ...filters, page: 1 }))}
+          resetFilters={resetFilters} retryOptions={retryOptions} />
+      </div>
       {optionsStatus === 'error' && <div className="coordinator-feedback" role="alert"><strong>Filters could not be loaded.</strong><p>{optionsError}</p><Button variant="outline" onClick={retryOptions}>Retry filters</Button></div>}
       <section ref={results} className="coordinator-results" aria-label="Student directory results" aria-busy={status === 'loading'}>
         <span className="sr-only" aria-live="polite">{status === 'success' ? `${meta.total.toLocaleString()} students` : ''}</span>

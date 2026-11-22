@@ -69,6 +69,7 @@ export async function getAcademicHistory(req, res, next) {
         const { termId } = req.validated.query;
         const history = await readAcademicHistory(studentId, termId, {
             includeNormal: req.academicReaderCanViewNormal,
+            includePlannedCourses: req.academicReaderCanViewNormal,
         });
         if (!history) return res.status(404).json({ error: { code: 'STUDENT_NOT_FOUND', message: 'Advising student not found.' } });
         res.json({ data: history });

@@ -3,7 +3,7 @@
 // This service only reads; it never mutates student data.
 import { Schedule } from '../../models/Schedule.js';
 import '../../models/CourseOffering.js';
-import { attendedYears, registeredCourses } from './academicRecords.js';
+import { attendedYears, coursesFromSchedule, registeredCourses } from './academicRecords.js';
 import { Student } from '../../models/Student.js';
 import { Course } from '../../models/Course.js';
 import { AcademicTerm } from '../../models/AcademicTerm.js';
@@ -16,7 +16,7 @@ import { AcademicTerm } from '../../models/AcademicTerm.js';
 //   currentCourses    â€“ courses currently registered (from the active schedule)
 //                       Only processed schedules in the explicitly selected term count.
 //   remainingCourses  â€“ catalogue courses not yet completed for the student's major
-export async function readAcademicHistory(studentId, termId, { includeNormal = false } = {}) {
+export async function readAcademicHistory(studentId, termId, { includeNormal = false, includePlannedCourses = false } = {}) {
     // Fetch student with populated courseRecords
     const student = await Student.findOne({
         _id: studentId,
@@ -98,6 +98,11 @@ export async function readAcademicHistory(studentId, termId, { includeNormal = f
             currentCoursesNote = `Advising schedule is currently in ${schedule.state.replace(/_/g, ' ').toLowerCase()} state. Registered courses will appear once processed.`;
         }
     }
+
+    const plannedCourses = includePlannedCourses && !normalStudent
+        && ['DRAFT', 'READY_FOR_STUDENT_REVIEW'].includes(scheduleState)
+        ? coursesFromSchedule(schedule, effectiveTermId)
+        : null;
 
     // ── Completed courses (status = 'completed') ──────────────────────────────
     const completedCourses = student.courseRecords
@@ -188,6 +193,7 @@ export async function readAcademicHistory(studentId, termId, { includeNormal = f
         scheduleState,
         currentCourses,
         currentCoursesNote,
+        ...(plannedCourses !== null && { plannedCourses }),
         remainingCourses,
     };
 }

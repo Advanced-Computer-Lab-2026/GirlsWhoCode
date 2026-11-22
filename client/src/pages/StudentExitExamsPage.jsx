@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { SkeletonRows } from '@/components/shared/ApprovedSkeletons.jsx';
 import { getExitExamRequests } from '../api/exitExam.js';
 
 function formatDate(dateVal) {
@@ -185,7 +185,7 @@ export function StudentExitExamsPage() {
 
             {/* Requests List */}
             {loading ? (
-                <PageLoadingFallback />
+                <SkeletonRows count={3} variant="card" label="Loading exit exam requests" />
             ) : error ? (
                 <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-center text-destructive">
                     <AlertCircle className="mx-auto size-8 mb-2" />

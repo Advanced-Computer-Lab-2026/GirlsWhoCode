@@ -1,4 +1,5 @@
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { SkeletonRows } from '../components/shared/ApprovedSkeletons.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -65,7 +66,7 @@ export function PaymentChoiceForm({ requestId }) {
     <div className="extra-hours eh-payment-page space-y-5">
       <RequestHeader title="Extra-hours payment choice" subtitle="Choose the payment timing that suits you." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />
       <p className="text-sm text-muted-foreground">Choose when to pay. Confirming does not charge money, add an installment charge, or activate extra hours. Payment method is selected separately.</p>
-      {loading && <p role="status">Loading payment choice…</p>}
+      {loading && <SkeletonRows count={3} label="Loading payment choice" />}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {!loading && request && <>
         <p>Approved cost: {new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(request.approvedTotalCost)}</p>

@@ -5,6 +5,7 @@ import { Student } from "../models/Student.js";
 import { findFinancialRecordBySettlementCode, readFinancialSettlementCodes } from "./financialSettlementCodes.js";
 import { ExtraHoursRequest } from "../models/ExtraHoursRequest.js";
 import { buildStudentFinancialHistoryFilter, studentFinancialHistorySort } from "./studentFinancialHistoryQuery.js";
+import { refundOutcomesForPage } from "./walletRefundOutcome.js";
 function financialError(status, code, message) {
   const error = new Error(message);
   error.status = status;
@@ -122,6 +123,26 @@ export async function listMyExtraHoursFinancialHistory({
         .lean()
     : [],
   ]);
+  // Refunds are separate immutable SUCCEEDED records. Decorate payment rows
+  // with their linked outcome rather than changing the original payment status.
+  // Query independently of the visible page, so filtering or pagination does not
+  // hide a refund that belongs to a displayed payment.
+  const paymentIdsOnPage = records
+    .filter((record) => record.recordType === "PAYMENT_ATTEMPT" && record.status === "SUCCEEDED")
+    .map((record) => record._id);
+  const linkedRefunds = paymentIdsOnPage.length
+    ? await ExtraHoursFinancialRecord.find({
+        studentId: currentStudentId,
+        extraHoursRequestId: { $in: requestIds },
+        recordType: "REFUND",
+        status: "SUCCEEDED",
+        reversesRecordId: { $in: paymentIdsOnPage },
+      }).select("_id extraHoursRequestId reversesRecordId amount").lean()
+    : [];
+  const refundOutcomes = refundOutcomesForPage(
+    records.filter((record) => record.recordType === "PAYMENT_ATTEMPT" && record.status === "SUCCEEDED"),
+    linkedRefunds,
+  );
   const reversedById = new Map(reversedRecords.map((record) => [String(record._id), record]));
   const coursesByRequest = new Map(ownedRequests.map((request) => [
     String(request._id),
@@ -165,6 +186,11 @@ export async function listMyExtraHoursFinancialHistory({
 
         recordType:
           record.recordType,
+
+        // Display-only outcome; the original financial record stays SUCCEEDED.
+        refundOutcome: record.recordType === "PAYMENT_ATTEMPT" && record.status === "SUCCEEDED"
+          ? refundOutcomes.get(String(record._id)) ?? null
+          : null,
 
         status:
           record.status,

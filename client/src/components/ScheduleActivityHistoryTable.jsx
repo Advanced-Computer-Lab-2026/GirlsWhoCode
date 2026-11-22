@@ -1,49 +1,60 @@
 import TableWithoutCheckboxes from "./advising/TableWithoutCheckboxes.jsx";
+import ContextNotePopover from "./shared/ContextNotePopover.jsx";
 
+// ACL HISTORY REOPENING POPOVER — FINAL SEVEN-COLUMN TABLE
 function formatDate(value) {
   if (!value) return "—";
-
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-
   return date.toLocaleString("en-GB", { timeZone: "Africa/Cairo" });
 }
 
 const columns = [
-{
-  key: "studentNumber",
-  label: "Student ID",
-  render: ({ studentNumber }) => (
-    <strong>{studentNumber ?? "—"}</strong>
-  ),
-},
+  {
+    key: "studentNumber",
+    label: "Student ID",
+    render: ({ studentNumber }) => <strong>{studentNumber ?? "—"}</strong>,
+  },
   {
     key: "action",
     label: "Action",
-    render: ({ action }) => (
-      <span className="schedule-history-badge" data-action={action}>
-        {action === "REOPENED" ? "Reopened" : "Processed"}
+    render: ({ action, reopeningReason, studentNumber }) => (
+      <span className="schedule-history-action-with-note">
+        <span className="schedule-history-badge" data-action={action}>
+          {action === "REOPENED" ? "Reopened" : "Processed"}
+        </span>
+        {action === "REOPENED" && (
+          <ContextNotePopover
+            title="Reopening reason"
+            label={`View reopening reason for student ${studentNumber ?? "unknown"}`}
+            content={String(reopeningReason || "No reopening reason recorded.")}
+          />
+        )}
       </span>
     ),
   },
   { key: "scheduleVersion", label: "Version" },
   { key: "staffName", label: "Staff member" },
-  { key: "staffEmail", label: "GUC email" },
+  {
+    key: "staffEmail",
+    label: "GUC email",
+    render: ({ staffEmail }) => (
+      <span className="schedule-history-email">{staffEmail || "—"}</span>
+    ),
+  },
   {
     key: "staffRole",
     label: "Role",
     render: ({ staffRole }) =>
-      staffRole?.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "—",
+      staffRole?.replaceAll("_", " ").toLowerCase()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase()) ?? "—",
   },
   {
     key: "occurredAt",
     label: "Date and time (Cairo)",
-    render: ({ occurredAt }) => <span className="schedule-history-time">{formatDate(occurredAt)}</span>,
-  },
-  {
-    key: "reopeningReason",
-    label: "Reopening reason",
-    render: ({ action, reopeningReason }) => action === "REOPENED" ? reopeningReason || "—" : "—",
+    render: ({ occurredAt }) => (
+      <span className="schedule-history-time">{formatDate(occurredAt)}</span>
+    ),
   },
 ];
 

@@ -46,7 +46,7 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
   const [searchInput, setSearchInput] = useState("");
   const search = searchInput.trim();
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 10;
   const [reloadKey, setReloadKey] = useState(0);
 
   const requestKey = JSON.stringify([studentId, action, dateFrom, dateTo, search, page, pageSize, reloadKey]);
@@ -184,7 +184,7 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
       {currentStatus === "loading" && (
         <DirectoryResultsSkeleton
           loadingLabel="Loading schedule activity history"
-          columns={["Student ID", "Action", "Version", "Staff member", "GUC email", "Role", "Date and time (Cairo)", "Reopening reason"]}
+          columns={["Student ID", "Action", "Version", "Staff member", "GUC email", "Role", "Date and time (Cairo)"]}
         />
       )}
 
@@ -211,21 +211,7 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
           ) : <ScheduleActivityHistoryTable entries={entries} />}
 
           <div className="schedule-history-footer">
-            <label className="flex items-center gap-2">
-              Rows per page
-              <select
-                className="schedule-history-input"
-                value={pageSize}
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
-                  setPage(1);
-                }}
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-            </label>
+
 
             <AdvisorDirectoryPagination
               page={meta?.page ?? page}

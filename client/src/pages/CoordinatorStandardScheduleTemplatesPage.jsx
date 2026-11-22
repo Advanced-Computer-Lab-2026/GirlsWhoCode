@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarDays, Plus } from "lucide-react";
-
+import { toast } from "sonner";
 import {
   createStandardScheduleTemplate,
   getStandardScheduleTemplates,
@@ -12,6 +12,8 @@ import { getCourseOfferings } from "@/api/courseOfferings";
 import { weekdayLabel } from "@/lib/weekdays";
 
 import StandardScheduleTemplatesTable from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
+import MasterDetailLayout from "@/components/shared/MasterDetailLayout.jsx";
+import StandardScheduleTemplateDetailsPanel from "@/features/standard-schedule-templates/StandardScheduleTemplateDetailsPanel.jsx";
 import SelectedTemplateCourses from "@/features/standard-schedule-templates/SelectedTemplateCourses";
 import { useAcademicTerms } from "@/features/student-scheduling/useAcademicTerms.js";
 
@@ -30,7 +32,7 @@ import {
 } from "@/components/ui/select";
 
 
-const templateColumns = ["Major", "Semester", "Study Group", "Status", "Courses", "Actions"];
+const templateColumns = ["Major", "Semester", "Study Group", "Status", "Courses"];
 
 const emptyForm = {
   major: "",
@@ -66,6 +68,7 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
     useState(null);
 
   const [editorOpen, setEditorOpen] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(null);
   const editorTitle = useRef(null);
   const createButton = useRef(null);
   const termTrigger = useRef(null);
@@ -81,6 +84,21 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Reuse the application's existing Sonner toaster for success feedback.
+  // The toast is rendered outside the page layout, so the cards do not shift.
+  useEffect(() => {
+    if (!success) return;
+
+    toast.success(success, {
+      position: "top-right",
+      duration: 5000,
+      closeButton: true,
+      className: "acl-template-success-toast",
+    });
+
+    setSuccess("");
+  }, [success]);
 
 
   const selectedTermId =
@@ -181,6 +199,7 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
     if (value === selectedTermId) return;
 
     setLoading(true);
+    setSelectedTemplateId(null);
     setTermId(value);
 
     setEditingTemplate(null);
@@ -485,6 +504,9 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   const changingPublication = updatingPublicationId !== null;
   const loadingList = termsStatus === "loading" || Boolean(selectedTermId && loading);
   const editorLabel = editingTemplate ? "Edit Template" : "Create Template";
+  const selectedTemplate = (templates ?? []).find(
+    (item) => String(item._id) === selectedTemplateId,
+  ) ?? null;
 
   return (
     <div className="schedule-templates-page">
@@ -550,9 +572,6 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
         <p role="alert" className="schedule-templates-message text-destructive">
           {termsError || error}
         </p>
-      )}
-      {!editorOpen && success && (
-        <p role="status" className="schedule-templates-message">{success}</p>
       )}
 
       {editorOpen ? (
@@ -719,21 +738,45 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
           </div>
         </form>
       ) : loadingList ? (
-        <DirectoryResultsSkeleton
-          rows={4}
-          columns={templateColumns}
-          loadingLabel="Loading standard schedule templates"
-          showPagination={false}
+        <MasterDetailLayout
+          className="schedule-templates-master-detail"
+          master={
+            <DirectoryResultsSkeleton
+              rows={5}
+              columns={templateColumns}
+              loadingLabel="Loading standard schedule templates"
+              showPagination={false}
+            />
+          }
+          detail={<StandardScheduleTemplateDetailsPanel loading />}
         />
       ) : templates.length > 0 ? (
-        <section className="guc-directory-results acl-directory-sheet schedule-templates-results" aria-label="Standard schedule template results">
-          <StandardScheduleTemplatesTable
-            templates={templates}
-            onEdit={handleEdit}
-            onTogglePublication={handleTogglePublication}
-            updatingPublicationId={updatingPublicationId}
-          />
-        </section>
+        <MasterDetailLayout
+          className="schedule-templates-master-detail"
+          master={
+            <section className={`guc-directory-results acl-directory-sheet schedule-templates-results${templates.length >= 6 ? " schedule-templates-results--spread" : ""}`} aria-label="Standard schedule template results">
+              <StandardScheduleTemplatesTable
+                templates={templates}
+                selectedTemplateId={selectedTemplateId}
+                onSelect={(template) => setSelectedTemplateId(String(template._id))}
+              />
+              <div className="schedule-templates-results-footer">
+                <span>Showing <strong>{templates.length}</strong> {templates.length === 1 ? "template" : "templates"}</span>
+              </div>
+            </section>
+          }
+          detail={
+            <StandardScheduleTemplateDetailsPanel
+              template={selectedTemplate}
+              offerings={offerings}
+              academicTerm={selectedTerm}
+              updatingPublicationId={updatingPublicationId}
+              onEdit={handleEdit}
+              onTogglePublication={handleTogglePublication}
+              onClose={() => setSelectedTemplateId(null)}
+            />
+          }
+        />
       ) : !error && !termsError ? (
         <FilterResetEmptyState
           className="schedule-templates-empty"

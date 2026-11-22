@@ -1,6 +1,5 @@
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 const columns = [
   { key: "major", label: "Major" },
@@ -11,40 +10,35 @@ const columns = [
     label: "Status",
     render: (template) => (
       <Badge className="schedule-templates-status" data-status={template.publicationStatus}>
-        {{ DRAFT: "Draft", PUBLISHED: "Published" }[template.publicationStatus] ?? template.publicationStatus}
+        {({ DRAFT: "Draft", PUBLISHED: "Published" })[template.publicationStatus] ?? template.publicationStatus}
       </Badge>
     ),
   },
-  { key: "courses", label: "Courses", render: (template) => template.courseAssignments?.length ?? 0 },
+  {
+    key: "courses",
+    label: "Courses",
+    render: (template) => template.courseAssignments?.length ?? 0,
+  },
 ];
 
 export default function StandardScheduleTemplatesTable({
-  templates,
-  onEdit,
-  onTogglePublication,
-  updatingPublicationId,
+  templates = [],
+  selectedTemplateId,
+  onSelect,
 }) {
   return (
     <TableWithoutCheckboxes
+      className="schedule-templates-selectable-table"
       columns={columns}
       rows={templates}
-      getRowId={(template) => template._id}
-      renderActions={(template) => (
-        <div className="schedule-templates-row-actions">
-          <Button type="button" variant="outline" size="sm" onClick={() => onEdit(template)}
-            disabled={updatingPublicationId !== null}>
-            Edit
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => onTogglePublication(template)}
-            disabled={updatingPublicationId !== null}>
-            {updatingPublicationId === template._id
-              ? "Updating…"
-              : template.publicationStatus === "PUBLISHED"
-                ? "Return to Draft"
-                : "Publish"}
-          </Button>
-        </div>
-      )}
+      getRowId={(template) => String(template._id)}
+      onRowClick={onSelect}
+      getRowLabel={(template) => `View details for ${template.major}, semester ${template.semester}, group ${template.studyGroupNumber}`}
+      getRowClassName={(template) =>
+        String(template._id) === selectedTemplateId ? "schedule-template-row--selected" : undefined
+      }
+      scrollLabel="Standard schedule templates"
+      emptyMessage="No templates found for this term."
     />
   );
 }

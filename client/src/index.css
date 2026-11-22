@@ -25901,3 +25901,35 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   }
 }
 
+/* Winter Light 03: naturally drifting snow replaces tiled snow dots. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before,
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+  display: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main {
+  position: relative;
+  isolation: isolate;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main > .guc-shell-page {
+  position: relative;
+  z-index: 1;
+}
+/* Snow outside, lamplight inside; keep data cards untouched. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  background:
+    radial-gradient(ellipse 46% 48% at 9% 8%, color-mix(in srgb, var(--winter-copper) 26%, transparent), transparent 86%),
+    radial-gradient(ellipse 73% 80% at 100% 24%, color-mix(in srgb, var(--winter-blue) 42%, transparent), transparent 96%),
+    linear-gradient(112deg, var(--winter-paper) 3%, #EDEEEA 47%, #96B3C1 100%);
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow { display: none; }
+}
+

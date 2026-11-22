@@ -21,12 +21,16 @@ function environment(user) {
   }
   if(!user||!document.querySelector('.guc-shell-topbar, .guc-shell-content'))return null;
   const width=w<600?90:136, margin=width*.48;
-  const surfaces=[{id:'floor',left:margin,right:Math.max(margin,w-margin),y:h-8}];
+  const sidebar=document.querySelector('.guc-shell-sidebar')?.getBoundingClientRect();
+  // Keep the whole cat inside the visible workspace, clear of the fixed rail.
+  const safeLeft=Math.min(w-width*.5,Math.max(margin, (sidebar?.right ?? 0)+width*.5));
+  const floorClearance=Math.min(24,Math.max(12,h*.025));
+  const surfaces=[{id:'floor',left:safeLeft,right:Math.max(safeLeft,w-width*.5),y:h-floorClearance}];
   // Observable UI surfaces, not arbitrary fixed top-bar bounds. Clip to viewport.
   const nodes=document.querySelectorAll('.guc-shell-topbar, .guc-shell-content table, .guc-shell-content [data-slot="card"], .guc-shell-content .guc-student-table, .guc-shell-content .guc-card, .guc-shell-page > section, .guc-shell-page > article, .guc-shell-page > div');
   Array.from(nodes).slice(0,45).forEach(el=>{
     if(!visible(el))return;const r=el.getBoundingClientRect();
-    const left=Math.max(margin,r.left+margin),right=Math.min(w-margin,r.right-margin),y=el.classList.contains('guc-shell-topbar')?r.bottom:r.top;
+    const left=Math.max(safeLeft,r.left+margin),right=Math.min(w-width*.5,r.right-margin),y=el.classList.contains('guc-shell-topbar')?r.bottom:r.top;
     if(right-left<=width*.7)return;
     const id=idFor(el);
     const add=(id,y)=>{if(y>width*.8&&y<h-15&&!surfaces.some(s=>Math.abs(s.y-y)<5&&Math.abs(s.left-left)<10&&Math.abs(s.right-right)<10))surfaces.push({id,left,right,y});};
@@ -34,7 +38,7 @@ function environment(user) {
     // The lower border is another ledge; it helps build a reachable series of surfaces.
     if(!el.classList.contains('guc-shell-topbar')&&r.height>width*1.0)add(`${id}-lower`,r.bottom);
   });
-  return {mode:'workspace',width,surfaces};
+  return {mode:'workspace',width,surfaces,safeLeft};
 }
 export default function WinterCompanion(){
   const {user}=useAuth();const {pathname}=useLocation();const [paused]=useWinterMotion();
@@ -85,10 +89,13 @@ export default function WinterCompanion(){
         if(!['jump','walk'].includes(c.state)){if(!surface)engine.move(nearestSurface(env.surfaces,c),now);else{c.x=clamp(c.x,surface.left,surface.right);c.y=surface.y;}}
         else if(c.state==='walk'&&surface&&Math.abs(c.y-surface.y)>8)c.y=surface.y;
       }
-      engine.step(now,dt,env.surfaces,current.paused);c.x=clamp(c.x,c.width*.4,Math.max(c.width*.4,innerWidth-c.width*.4));c.y=clamp(c.y,c.width*.6,innerHeight);paint();
+      engine.step(now,dt,env.surfaces,current.paused);
+      const catLeft=env.mode==='workspace'?env.safeLeft:c.width*.5;
+      c.x=clamp(c.x,catLeft,Math.max(catLeft,innerWidth-c.width*.5));
+      c.y=clamp(c.y,c.width*.6,env.mode==='workspace'?innerHeight-Math.min(24,Math.max(12,innerHeight*.025)):innerHeight);paint();
     }
     const react=kind=>{if(!env?.surfaces.length||el.hidden)return;if(live.current.paused){if(kind==='away'||kind==='drop'){const p=kind==='away'?env.surfaces.flatMap(s=>[{x:s.left,y:s.y,surface:s.id},{x:s.right,y:s.y,surface:s.id}]).sort((a,b)=>Math.hypot(b.x-c.x,b.y-c.y)-Math.hypot(a.x-c.x,a.y-c.y))[0]:nearestSurface(env.surfaces,c);engine.place(p,performance.now());paint();}return;}engine.react(performance.now(),kind,env.surfaces);};
-    runtime.current={skip:finishJourney,click(){if(performance.now()<suppressUntil)return;clearTimeout(clickTimer);clickTimer=setTimeout(()=>react('pet'),230);},away(){clearTimeout(clickTimer);react('away');},hover(){react('curious');},down(e){if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,moved:false};el.setPointerCapture(e.pointerId);},move(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;if(!drag.moved){drag.moved=true;clearTimeout(clickTimer);el.setPointerCapture(e.pointerId);engine.react(performance.now(),'drag',env?.surfaces||[]);}c.x=clamp(drag.ox+dx,c.width*.4,innerWidth-c.width*.4);c.y=clamp(drag.oy+dy,c.width*.6,innerHeight);paint();},up(e){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);if(moved){react('drop');suppressUntil=performance.now()+250;}}};
+    runtime.current={skip:finishJourney,click(){if(performance.now()<suppressUntil)return;clearTimeout(clickTimer);clickTimer=setTimeout(()=>react('pet'),230);},away(){clearTimeout(clickTimer);react('away');},hover(){react('curious');},down(e){if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,moved:false};el.setPointerCapture(e.pointerId);},move(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;if(!drag.moved){drag.moved=true;clearTimeout(clickTimer);el.setPointerCapture(e.pointerId);engine.react(performance.now(),'drag',env?.surfaces||[]);}c.x=clamp(drag.ox+dx,env?.mode==='workspace'?env.safeLeft:c.width*.5,Math.max(env?.mode==='workspace'?env.safeLeft:c.width*.5,innerWidth-c.width*.5));c.y=clamp(drag.oy+dy,c.width*.6,innerHeight);paint();},up(e){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);if(moved){react('drop');suppressUntil=performance.now()+250;}}};
     raf=requestAnimationFrame(tick);
     return()=>{cancelAnimationFrame(raf);clearTimeout(clickTimer);observer.disconnect();window.removeEventListener('resize',invalidate);window.removeEventListener('scroll',invalidate,true);window.removeEventListener('winter:cancel-arrival',finishJourney);window.removeEventListener('winter:verified-arrival',arrival);window.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);runtime.current=null;};
   },[]);

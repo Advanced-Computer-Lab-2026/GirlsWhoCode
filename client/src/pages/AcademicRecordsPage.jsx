@@ -53,6 +53,8 @@ const ElectiveChoicesSection = lazy(() =>
     }))
 );
 
+const MandatoryCourseCandidatesPage = lazy(() => import('./MandatoryCourseCandidatesPage.jsx'));
+
 const Transcript = lazy(() =>
     import('../features/advising-directory/Transcript.jsx').then((m) => ({
         default: m.Transcript,
@@ -90,12 +92,16 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
     const [params, setParams] = useSearchParams();
     const [retry, setRetry] = useState(0);
 
-    const year = params.get('year') || '';
+    const requestedYear = params.get('year') || '';
     const termId = params.get('termId') || '';
 
-    const activeTab =
-        params.get('tab') ||
-        (year ? 'transcript' : 'registration');
+    const defaultTab = requestedYear ? 'transcript' : 'registration';
+    const requestedTab = params.get('tab');
+    const mandatoryTab = 'mandatory-courses';
+    const isDegreeTab = (id) => Object.hasOwn(courseSections, id) || (inStudentWorkspace && id === mandatoryTab);
+    const activeTab = requestedTab === 'transcript' || isDegreeTab(requestedTab)
+        ? requestedTab : defaultTab;
+    const previousDegreeTab = params.get('degreeTab');
 
     const history = useDirectoryResource(
         loadHistory,
@@ -106,8 +112,10 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
     );
 
     const student = history.value?.data;
+    const availableYears = student?.availableYears ?? [];
+    const year = requestedYear || (inStudentWorkspace ? availableYears.at(-1) ?? '' : '');
     const isCoordinator = pathname.startsWith('/coordinator/');
-    const canSelectRegistrationTerm = isCoordinator && student?.studentType === 'NORMAL';
+    const canSelectRegistrationTerm = isCoordinator && Boolean(student);
     const selectedTermRegistration = useDirectoryResource(
         loadHistory,
         canSelectRegistrationTerm && activeTab === 'registration' && termId && termId !== student.selectedTermId
@@ -121,7 +129,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
 
     const transcript = useDirectoryResource(
         loadTranscript,
-        year && history.status === 'success'
+        activeTab === 'transcript' && year && history.status === 'success'
             ? JSON.stringify({
                   studentId,
                   year,
@@ -164,11 +172,11 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
         : { nonElectives: [], electives: [] };
 
     const registeredCount = selectedTermRegistration.status === 'idle' || selectedTermRegistration.status === 'success'
-        ? courseHistory?.currentCourses?.length ?? 0 : null;
+        ? (courseHistory?.plannedCourses ?? courseHistory?.currentCourses)?.length ?? 0 : null;
     const completedCount = student?.completedCourses?.length ?? 0;
     const nonElectivesCount = remainingGroups.nonElectives.length;
     const electivesCount = remainingGroups.electives.length;
-    const yearsCount = student?.availableYears?.length ?? 0;
+    const yearsCount = availableYears.length;
 
     const views = [
         { id: 'registration', label: 'Current Registration', icon: Calendar, count: registeredCount, countTone: 'primary' },
@@ -187,9 +195,128 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
     const backPath = staffPortal && studentId !== 'me'
         ? `/${staffPortal}/students/${encodeURIComponent(studentId)}`
         : null;
-    const scheduleReviewPath = backPath && student?.studentType === 'ADVISING' && student.selectedTermId
-        ? `${backPath}/scheduling-review?termId=${encodeURIComponent(student.selectedTermId)}`
+    const scheduleQuery = new URLSearchParams();
+    if (courseHistory?.selectedTermId) scheduleQuery.set('termId', courseHistory.selectedTermId);
+    if (params.has('returnTo')) scheduleQuery.set('returnTo', params.get('returnTo'));
+    const scheduleReviewPath = backPath && courseHistory?.studentType === 'ADVISING' && courseHistory.selectedTermId
+        ? `${backPath}/scheduling-review?${scheduleQuery}`
         : null;
+
+    const recordContent = <>
+        {activeTab === 'registration' && canSelectRegistrationTerm && student.availableTerms?.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+                <label htmlFor="academic-records-term" className="font-medium">Academic term</label>
+                <select
+                    id="academic-records-term"
+                    className="rounded-md border border-input bg-background px-3 py-2"
+                    value={termId || student.selectedTermId || ''}
+                    onChange={(event) => select('termId', event.target.value)}
+                >
+                    <option value="">Current term</option>
+                    {student.availableTerms.map((term) => (
+                        <option key={term.id} value={term.id}>
+                            {term.academicYear} · {displayStatus(term.season)}
+                        </option>
+                    ))}
+                </select>
+            </div>
+        )}
+
+        <Suspense fallback={<AcademicRecordsLoading />}>
+            {activeTab === mandatoryTab && <MandatoryCourseCandidatesPage key={studentId} inStudentWorkspace inDegreeProgress />}
+            {CourseSection && (
+                <CourseSection
+                    key={studentId}
+                    history={courseHistory}
+                    loading={history.status === 'loading' || selectedTermRegistration.status === 'loading'}
+                    error={history.status === 'error' || selectedTermRegistration.status === 'error'}
+                    onRetry={refresh}
+                    showCount={false}
+                    embedded={inStudentWorkspace}
+                    scheduleReviewPath={activeTab === 'registration' ? scheduleReviewPath : null}
+                />
+            )}
+            {activeTab === 'transcript' && history.status === 'loading' && <AcademicRecordsLoading />}
+            {activeTab === 'transcript' && history.status === 'error' && (
+                <AcademicRecordsError onRetry={refresh}>
+                    Unable to load academic records.
+                </AcademicRecordsError>
+            )}
+            {activeTab === 'transcript' && history.status === 'success' && (
+                <Transcript
+                    key={`${studentId}-${year}`}
+                    studentId={studentId}
+                    availableYears={availableYears}
+                    pageSize={inStudentWorkspace ? 10 : undefined}
+                    selectedYear={year}
+                    onSelectYear={(value) => select('year', value)}
+                    transcript={transcript.value?.data}
+                    loading={transcript.status === 'loading'}
+                    error={transcript.status === 'error'}
+                    onRetry={refresh}
+                />
+            )}
+        </Suspense>
+    </>;
+
+    if (inStudentWorkspace) {
+        const summary = [
+            student?.currentSemester != null && `Semester ${student.currentSemester}`,
+            student?.gpa != null && `GPA ${student.gpa}`,
+            student?.completedHours != null && `${student.completedHours} completed hours`,
+            student?.advisor?.fullName && `Advisor ${student.advisor.fullName}`,
+        ].filter(Boolean).join(' · ');
+        const progressLabels = {
+            registration: 'Current courses',
+            completed: 'Completed courses',
+            audit: 'Remaining courses',
+            electives: 'Elective choices',
+        };
+        const progressTabs = views.filter(view => view.id !== 'transcript').map(({ id, count }) => ({
+            id, label: progressLabels[id], count: count || null,
+        }));
+
+        progressTabs.push({ id: mandatoryTab, label: 'Mandatory courses', count: null });
+
+        if (activeTab === 'transcript' && !accessDenied) {
+            return <div className="workspace-academic-records">
+                <header className="student-workspace-heading workspace-records-heading">
+                    <div>
+                        <h2>Yearly transcript</h2>
+                        {student && <p>{[student.fullName, student.studentNumber && `Student ID ${student.studentNumber}`].filter(Boolean).join(' · ')}</p>}
+                    </div>
+                    <Button className="workspace-records-yearly" variant="outline"
+                        onClick={() => switchTab(isDegreeTab(previousDegreeTab) ? previousDegreeTab : 'registration')}>
+                        <GraduationCap size={18} aria-hidden="true" /> Degree progress
+                    </Button>
+                </header>
+                {recordContent}
+            </div>;
+        }
+
+        return <div className="workspace-academic-records">
+            <header className="student-workspace-heading workspace-records-heading">
+                <div>
+                    <h2>Academic records</h2>
+                    {summary && <p>{summary}</p>}
+                </div>
+                <Button className="workspace-records-yearly" variant="outline" onClick={() => {
+                    const next = new URLSearchParams(params);
+                    next.set('degreeTab', activeTab);
+                    next.set('tab', 'transcript');
+                    setParams(next);
+                }}><FileText size={18} aria-hidden="true" /> Yearly transcript</Button>
+            </header>
+            {accessDenied ? <AcademicRecordsError onRetry={refresh}>
+                {error.response.data?.error?.message || 'Access denied.'}
+            </AcademicRecordsError> : <section className="workspace-records-panel">
+                <h3>Degree progress</h3>
+                <DirectoryTabs views={progressTabs} selectedId={activeTab}
+                    onSelect={switchTab} label="Degree progress sections" variant="workspace" />
+                {recordContent}
+            </section>}
+        </div>;
+    }
 
     return (
         <div className="academic-records-page mx-auto max-w-7xl space-y-3 px-4 pb-4 text-foreground sm:px-8">
@@ -233,56 +360,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
                             variant="academic"
                         />
                         <div className="min-w-0 space-y-3">
-                            {activeTab === 'registration' && canSelectRegistrationTerm && student.availableTerms?.length > 0 && (
-                                <div className="flex flex-wrap items-center gap-2 text-sm">
-                                    <label htmlFor="academic-records-term" className="font-medium">Academic term</label>
-                                    <select
-                                        id="academic-records-term"
-                                        className="rounded-md border border-input bg-background px-3 py-2"
-                                        value={termId || student.selectedTermId || ''}
-                                        onChange={(event) => select('termId', event.target.value)}
-                                    >
-                                        <option value="">Current term</option>
-                                        {student.availableTerms.map((term) => (
-                                            <option key={term.id} value={term.id}>
-                                                {term.academicYear} · {displayStatus(term.season)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
-
-                            <Suspense fallback={<AcademicRecordsLoading />}>
-                                {CourseSection && (
-                                    <CourseSection
-                                        history={courseHistory}
-                                        loading={history.status === 'loading' || selectedTermRegistration.status === 'loading'}
-                                        error={history.status === 'error' || selectedTermRegistration.status === 'error'}
-                                        onRetry={refresh}
-                                        showCount={false}
-                                        scheduleReviewPath={activeTab === 'registration' ? scheduleReviewPath : null}
-                                    />
-                                )}
-                                {activeTab === 'transcript' && history.status === 'loading' && <AcademicRecordsLoading />}
-                                {activeTab === 'transcript' && history.status === 'error' && (
-                                    <AcademicRecordsError onRetry={refresh}>
-                                        Unable to load academic records.
-                                    </AcademicRecordsError>
-                                )}
-                                {activeTab === 'transcript' && history.status === 'success' && (
-                                    <Transcript
-                                        key={`${studentId}-${year}`}
-                                        studentId={studentId}
-                                        availableYears={student?.availableYears ?? []}
-                                        selectedYear={year}
-                                        onSelectYear={(value) => select('year', value)}
-                                        transcript={transcript.value?.data}
-                                        loading={transcript.status === 'loading'}
-                                        error={transcript.status === 'error'}
-                                        onRetry={refresh}
-                                    />
-                                )}
-                            </Suspense>
+                            {recordContent}
                         </div>
                     </div>
                 </>

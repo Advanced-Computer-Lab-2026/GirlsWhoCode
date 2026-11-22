@@ -1,4 +1,4 @@
-import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import PaginatedTable from '@/components/advising/PaginatedTable.jsx';
 import { AcademicRecordsError, AcademicRecordsLoading, AcademicRecordsSection } from './AcademicRecordsSection.jsx';
 import { displayValue } from './presentation.js';
 
@@ -57,6 +57,7 @@ export function CompletedCoursesSection({
     error = false,
     onRetry,
     showCount = true,
+    embedded = false,
 }) {
     if (loading) return <AcademicRecordsLoading />;
     if (error) {
@@ -69,7 +70,8 @@ export function CompletedCoursesSection({
 
     return (
         <AcademicRecordsSection
-            title="Completed Courses History"
+            embedded={embedded}
+            title={embedded ? "Completed courses" : "Completed Courses History"}
             description="Official graded courses successfully completed across previous academic terms."
             count={showCount ? `${completedCourses.length} Courses Completed` : null}
         >
@@ -78,7 +80,7 @@ export function CompletedCoursesSection({
                     No completed courses on record.
                 </div>
             ) : (
-                <TableWithoutCheckboxes
+                <PaginatedTable itemLabel="courses" pageSize={embedded ? 10 : undefined}
                     className="academic-records-table"
                     columns={columns}
                     rows={completedCourses.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}

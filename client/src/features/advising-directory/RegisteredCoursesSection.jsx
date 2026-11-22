@@ -1,4 +1,4 @@
-import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import PaginatedTable from '@/components/advising/PaginatedTable.jsx';
 import { Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,7 @@ export function RegisteredCoursesSection({
     error = false,
     onRetry,
     showCount = true,
+    embedded = false,
     scheduleReviewPath = null,
 }) {
     if (loading) return <AcademicRecordsLoading />;
@@ -50,24 +51,31 @@ export function RegisteredCoursesSection({
 
     const isNormalStudent = history.studentType === 'NORMAL';
     const isScheduleInRevision = !isNormalStudent && history.scheduleState && history.scheduleState !== 'PROCESSED';
+    const showPreview = Boolean(isScheduleInRevision && Array.isArray(history.plannedCourses));
+    const displayedCourses = showPreview ? history.plannedCourses : history.currentCourses;
     const selectedTerm = history.availableTerms?.find((term) => term.id === history.selectedTermId) ?? history.activeTerm;
+
+    const term = selectedTerm && `${statusLabel(selectedTerm.season)} ${selectedTerm.academicYear}`;
+    const title = showPreview ? 'Planned courses' : 'Registered courses';
 
     return (
         <AcademicRecordsSection
-            title={selectedTerm
+            embedded={embedded}
+            title={embedded ? (term ? `${title} · ${term}` : title) : selectedTerm
                 ? `Registered Courses — ${selectedTerm.academicYear} (${statusLabel(selectedTerm.season)})`
                 : 'Currently Registered Courses'}
-            description={isNormalStudent
+            description={showPreview ? "Courses in the advising schedule awaiting final processing." : isNormalStudent
                 ? "Enrolled courses from the student's processed standard schedule."
                 : "Active enrolled courses from the student's processed advising schedule."}
-            count={showCount && history.currentCourses?.length > 0 ? `${history.currentCourses.length} Registered` : null}
+            count={showCount && displayedCourses?.length > 0 ? `${displayedCourses.length} courses` : null}
         >
-            {isScheduleInRevision ? (
+            {isScheduleInRevision && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 space-y-1.5 text-sm">
                     <div className="flex items-center justify-between">
                         <span className="font-semibold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
                             <Info className="size-4 shrink-0" />
-                            Advising Schedule Under Revision
+                            {showPreview && history.scheduleState === 'READY_FOR_STUDENT_REVIEW'
+                                ? 'Awaiting final processing' : 'Advising schedule under revision'}
                         </span>
                         <Badge variant="outline" className="border-amber-500/30 bg-amber-500/20 text-amber-800 dark:text-amber-200 text-xs font-semibold">
                             {statusLabel(history.scheduleState)}
@@ -88,20 +96,19 @@ export function RegisteredCoursesSection({
                         </Button>
                     )}
                 </div>
-            ) : history.currentCoursesNote ? (
+            )}
+            {!isScheduleInRevision && history.currentCoursesNote && (
                 <div className="rounded-lg bg-muted/40 p-4 text-sm text-muted-foreground flex items-center gap-2">
                     <Info className="size-4 shrink-0 text-muted-foreground" />
                     <span>{history.currentCoursesNote}</span>
                 </div>
-            ) : !history.currentCourses?.length ? (
-                <div className="rounded-lg bg-muted/30 p-4 text-center text-sm text-muted-foreground">
-                    No registered courses found for the selected term.
-                </div>
-            ) : (
-                <TableWithoutCheckboxes
+            )}
+            {(showPreview || (!isScheduleInRevision && !history.currentCoursesNote)) && (
+                <PaginatedTable key={selectedTerm?.id} itemLabel="courses" pageSize={embedded ? 10 : undefined}
                     className="academic-records-table"
-                    columns={columns}
-                    rows={history.currentCourses}
+                    columns={showPreview ? columns.filter(column => column.key !== 'status') : columns}
+                    rows={displayedCourses ?? []}
+                    emptyMessage={showPreview ? 'No courses have been added to this schedule yet.' : 'No registered courses found for the selected term.'}
                     getRowId={(course) => course.courseCode}
                 />
             )}

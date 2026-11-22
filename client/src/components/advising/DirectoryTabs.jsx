@@ -2,16 +2,19 @@ import { Link } from 'react-router-dom';
 
 export default function DirectoryTabs({ views, selectedId, onSelect, label, variant }) {
   const academic = variant === "academic";
+  const workspace = variant === "workspace";
   const navigation = views.every(view => view.to);
   const Group = navigation ? 'nav' : 'div';
 
   return (
     <Group
-      className={academic ? "academic-records-tabs" : "guc-directory-tabs acl-request-tabs"}
+      className={academic
+        ? "academic-records-tabs"
+        : `guc-directory-tabs acl-request-tabs${workspace ? " guc-directory-tabs--workspace" : ""}`}
       role={navigation ? undefined : "group"}
       aria-label={label}
     >
-      {views.map(({ id, label: title, icon: Icon, count, countTone, countLabel, to }) => {
+      {views.map(({ id, label: title, icon: Icon, count, countTone, countLabel, to, state }) => {
         const selected = selectedId === id;
         const className = academic
           ? `academic-records-tab${selected ? " academic-records-tab--active" : ""}`
@@ -35,7 +38,7 @@ export default function DirectoryTabs({ views, selectedId, onSelect, label, vari
         );
 
         return to ? (
-          <Link key={id} to={to} className={className} aria-current={selected ? "page" : undefined}>
+          <Link key={id} to={to} state={state} className={className} aria-current={selected ? "page" : undefined}>
             {content}
           </Link>
         ) : (

@@ -1,4 +1,4 @@
-import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import PaginatedTable from '@/components/advising/PaginatedTable.jsx';
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { downloadTranscript } from '../../api/advisingStudents.js';
@@ -71,21 +71,21 @@ const columns = [
     { key: 'status', label: 'Attempt Result', render: (course) => <ResultBadge status={course.status} /> },
 ];
 
-function TranscriptTable({ season, rows }) {
+function TranscriptTable({ season, rows, pageSize }) {
     if (!rows?.length) return null;
-    const totalCredits = rows.reduce((acc, r) => acc + (Number(r.creditHours) || 0), 0);
+    const totalCredits = rows.reduce((total, course) => total + (Number(course.creditHours) || 0), 0);
 
     return (
         <div className="rounded-xl border border-border bg-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <h3 className="text-base font-semibold text-foreground">{BUCKET_LABELS[season] || season}</h3>
+                <h3 className="text-base font-semibold text-foreground">{BUCKET_LABELS[season]}</h3>
                 <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                     {rows.length} Courses · {totalCredits} Credits
                 </span>
             </div>
 
-            <TableWithoutCheckboxes
-                className="academic-records-table"
+            <PaginatedTable itemLabel="courses" pageSize={pageSize}
+                className="academic-records-table transcript-records-table"
                 columns={columns}
                 rows={rows.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
                 getRowId={(course) => course.rowId}
@@ -104,6 +104,7 @@ export function Transcript({
     loading,
     error,
     onRetry,
+    pageSize,
 }) {
     const [download, setDownload] = useState({ pending: false, error: null });
 
@@ -131,7 +132,7 @@ export function Transcript({
         Object.values(transcript.results).some((bucket) => bucket.length > 0);
 
     return (
-        <section aria-label="Official Academic Transcript" className="space-y-3">
+        <section aria-label="Official Academic Transcript" className="transcript-content space-y-3">
             {/* ── Control Bar: Academic Year Selector & Download Action ── */}
             <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-2">
@@ -195,14 +196,14 @@ export function Transcript({
             )}
 
             {!loading && !error && transcript && (
-                <div className="space-y-3">
+                <div className="transcript-content space-y-3">
                     {!hasResults ? (
                         <div className="rounded-xl border border-border bg-card p-4 text-center text-sm text-muted-foreground">
                             No enrolled course records found for academic year {transcript.academicYear}.
                         </div>
                     ) : (
-                        ['WINTER', 'SPRING', 'SUMMER', 'FIRST_MAKEUP', 'SECOND_MAKEUP'].map((bucket) => (
-                            <TranscriptTable key={bucket} season={bucket} rows={transcript.results[bucket]} />
+                        Object.keys(BUCKET_LABELS).map((bucket) => (
+                            <TranscriptTable key={bucket} season={bucket} rows={transcript.results[bucket]} pageSize={pageSize} />
                         ))
                     )}
                 </div>

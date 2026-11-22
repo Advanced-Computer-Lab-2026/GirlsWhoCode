@@ -31,3 +31,8 @@ export async function getStudentDirectoryOptions({ signal } = {}) {
         })
     ).data;
 }
+
+export async function getStudentRequests(studentId, { signal } = {}) {
+    const { data } = await http.get(`/students/${encodeURIComponent(studentId)}/requests`, { signal });
+    return data.data;
+}

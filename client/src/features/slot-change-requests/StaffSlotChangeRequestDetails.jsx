@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { SkeletonLine } from '../student-scheduling/SchedulingContentSkeleton.jsx';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../../components/ui/button.jsx';
 import { Badge } from '../../components/ui/badge.jsx';
 import {
@@ -59,8 +60,11 @@ export function StaffSlotChangeRequestDetails({
   requestId,
   onClose,
   onChanged,
+  embedded = false,
 }) {
   const dialogRef = useRef(null);
+  const titleId = useId();
+  const Container = embedded ? 'section' : 'dialog';
   const [decisionPending, setDecisionPending] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -81,6 +85,7 @@ export function StaffSlotChangeRequestDetails({
 
   // Open native dialog modal
   useEffect(() => {
+    if (embedded) return;
     const dialog = dialogRef.current;
     const previousFocus = document.activeElement;
 
@@ -95,21 +100,25 @@ export function StaffSlotChangeRequestDetails({
         previousFocus.focus();
       }
     };
-  }, []);
+  }, [embedded]);
 
   const isPending = data?.status === 'PENDING';
   const isApproved = data?.status === 'APPROVED';
   const isRejected = data?.status === 'REJECTED';
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="slot-change-details-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!decisionPending) onClose();
-      }}
-      className="m-auto max-h-[90vh] w-[94vw] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card p-0 text-foreground shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs"
+    <Container
+      aria-labelledby={titleId}
+      {...(embedded ? {
+        className: 'student-request-inline text-foreground',
+      } : {
+        ref: dialogRef,
+        onCancel: (event) => {
+          event.preventDefault();
+          if (!decisionPending) onClose();
+        },
+        className: 'm-auto max-h-[90vh] w-[94vw] max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card p-0 text-foreground shadow-2xl backdrop:bg-slate-900/60 backdrop:backdrop-blur-xs',
+      })}
     >
       {/* ── TOP HEADER ── */}
       <div className="flex items-start justify-between gap-4 p-5 border-b border-slate-100 dark:border-border bg-slate-50/70 dark:bg-muted/30">
@@ -122,7 +131,7 @@ export function StaffSlotChangeRequestDetails({
               Schedule Petition Review
             </span>
             <h2
-              id="slot-change-details-title"
+              id={titleId}
               className="text-base font-bold text-slate-900 dark:text-foreground tracking-tight"
             >
               {isPending ? 'Slot-Change Petition & Placement' : 'Slot-Change Request Details'}
@@ -152,9 +161,11 @@ export function StaffSlotChangeRequestDetails({
         aria-busy={status === 'loading'}
       >
         {status === 'loading' && (
-          <p role="status" className="text-xs text-slate-500 py-4">
-            Loading request details…
-          </p>
+          <div role="status" aria-label="Loading request details" className="space-y-4 py-4">
+            <SkeletonLine width="65%" height={20} />
+            <SkeletonLine width="90%" />
+            <SkeletonLine width="75%" />
+          </div>
         )}
 
         {status === 'error' && (
@@ -320,6 +331,6 @@ export function StaffSlotChangeRequestDetails({
           </>
         )}
       </div>
-    </dialog>
+    </Container>
   );
 }

@@ -115,17 +115,18 @@ export async function readStudentSchedule({ actor, currentStudentId, studentId, 
         if (actor === 'advising_student' && student.studentType !== 'ADVISING') {
             throw featureError(403, 'FORBIDDEN', 'An Advising Student account is required.');
         }
-    } else if (actor === 'advisor' || actor === 'coordinator') {
+    } else if (actor === 'advisor') {
         if (student.studentType !== 'ADVISING') {
             throw featureError(404, 'SCHEDULE_NOT_FOUND', 'No advising-student schedule was found for this term.');
         }
-    } else if (actor !== 'administrator') {
+    } else if (!['administrator', 'coordinator'].includes(actor)) {
         throw featureError(403, 'FORBIDDEN', 'You cannot access this schedule.');
     }
 
     const schedule = await findSchedule(studentId, termId);
     if (!schedule) throw featureError(404, 'SCHEDULE_NOT_FOUND', 'No schedule was found for this student and term.');
-    if (isStudentActor && !isScheduleVisibleToStudent(student.studentType, schedule)) {
+    const coordinatorViewingStandard = actor === 'coordinator' && student.studentType === 'NORMAL';
+    if ((isStudentActor || coordinatorViewingStandard) && !isScheduleVisibleToStudent(student.studentType, schedule)) {
         throw featureError(404, 'SCHEDULE_NOT_FOUND', 'No student-visible schedule was found for this term.');
     }
 
@@ -137,6 +138,10 @@ export async function readStudentSchedule({ actor, currentStudentId, studentId, 
         }
     }
 
+    const standardTemplate = coordinatorViewingStandard && schedule.standardTemplateId
+        ? await StandardScheduleTemplate.findById(schedule.standardTemplateId).select('studyGroupNumber').lean()
+        : null;
+
     return {
         schedule: {
             id: String(schedule._id),
@@ -146,6 +151,7 @@ export async function readStudentSchedule({ actor, currentStudentId, studentId, 
             academicYear: term.academicYear,
             season: term.season,
             scheduleType: schedule.scheduleType,
+            ...(coordinatorViewingStandard && { studyGroupNumber: standardTemplate?.studyGroupNumber ?? null }),
             state: schedule.state,
             version: schedule.version,
             daysOff: findDaysOff(assignments),
@@ -357,16 +363,12 @@ export async function readMandatoryCourseCandidates({
     await requireTerm(termId);
 
     const student = await requireStudent(studentId);
-    assertAdvisingStaff(actor, student);
+    if (actor !== 'coordinator') assertAdvisingStaff(actor, student);
 
-    const canManageMandatoryCourses =
-  actor === 'coordinator' ||
-  (
-    actor === 'advisor' &&
-    Boolean(userId) &&
-    Boolean(student.assignedAdvisorId) &&
-    String(student.assignedAdvisorId) === String(userId)
-  );
+    const canManageMandatoryCourses = student.studentType === 'ADVISING' && (
+        actor === 'coordinator' ||
+        (actor === 'advisor' && Boolean(userId) && String(student.assignedAdvisorId) === String(userId))
+    );
 
     const removals = await MandatoryCourseRemovalRequest.find({
         studentId,
@@ -393,9 +395,10 @@ const pendingRemovalCourseIds = new Set(
         (request) => request.courseId,
     );
 
+    const courseRecords = student.courseRecords ?? [];
     const candidateCourseIds = [
         ...new Set(
-            student.courseRecords
+            courseRecords
                 .filter((record) =>
                     ['failed', 'unattended'].includes(
                         record.status?.toLowerCase(),
@@ -416,7 +419,7 @@ const pendingRemovalCourseIds = new Set(
     );
 
     const candidates = toMandatoryCandidates(
-  student.courseRecords,
+  courseRecords,
   coursesById,
   approvedRemovalCourseIds
 );
@@ -459,7 +462,7 @@ return {
   studentId: String(student._id),
   termId: String(termId),
   canManageMandatoryCourses,
-  draftEditable: schedule?.state === 'DRAFT',
+  draftEditable: student.studentType === 'ADVISING' && schedule?.state === 'DRAFT',
 
   courses: candidates.map((course) => ({
     ...course,

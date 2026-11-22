@@ -1,3 +1,5 @@
+import CoordinatorDecisionForm from '@/features/student-management/CoordinatorDecisionForm.jsx';
+import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -26,12 +28,13 @@ import { Badge } from '@/components/ui/badge';
 import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 import {
     getGraduationPlan,
+    decideSubmittedGraduationPlan,
     saveGraduationPlan,
     deleteGraduationPlan,
 } from '../api/graduationPlan.js';
 import { requestExitExam } from '../api/exitExam.js';
 
-export function GraduationPlanPage() {
+export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
@@ -68,7 +71,7 @@ export function GraduationPlanPage() {
         setLoading(true);
         setError(null);
 
-        getGraduationPlan(studentId)
+        getGraduationPlan(studentId, { signal: controller.signal })
             .then((res) => {
                 if (controller.signal.aborted) return;
                 const data = res?.data ?? res;
@@ -681,7 +684,7 @@ export function GraduationPlanPage() {
     if (error) {
         return (
             <main className="mx-auto max-w-7xl p-6 space-y-4">
-                <Button
+                {!inStudentWorkspace && <Button
                     type="button"
                     variant="outline"
                     size="sm"
@@ -690,7 +693,7 @@ export function GraduationPlanPage() {
                 >
                     <ArrowLeft className="size-4" />
                     Back to student profile
-                </Button>
+                </Button>}
                 <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 space-y-3">
                     <h2 className="text-lg font-semibold text-destructive">Unable to load graduation plan</h2>
                     <p className="text-sm text-muted-foreground">{error}</p>
@@ -709,7 +712,7 @@ export function GraduationPlanPage() {
                 {/* Row 1: Back Navigation, Title, Status & Student Meta */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-4">
                     <div className="flex items-center gap-3">
-                        <Button
+                        {!inStudentWorkspace && <><Button
                             type="button"
                             variant="ghost"
                             size="sm"
@@ -719,7 +722,7 @@ export function GraduationPlanPage() {
                             <ArrowLeft className="size-3.5" />
                             Back
                         </Button>
-                        <div className="h-4 w-px bg-border" />
+                        <div className="h-4 w-px bg-border" /></>}
                         <div className="flex items-center gap-2 flex-wrap">
                             <GraduationCap className="size-5 text-primary" />
                             <h1 className="text-xl font-bold tracking-tight text-foreground">Graduation Plan</h1>
@@ -904,6 +907,18 @@ export function GraduationPlanPage() {
             )}
 
             {/* ── Coordinator Rejection / Correction Callout ── */}
+            {inStudentWorkspace && existingPlan?.status === 'SUBMITTED' && (
+                <section className="student-overview-card space-y-3">
+                    <h2>Review graduation plan</h2>
+                    <p>Confirm the planned terms cover the remaining graduation requirements within one year.</p>
+                    <CoordinatorDecisionForm approveValue="ACCEPTED" approveLabel="Accept plan" rejectLabel="Reject plan"
+                        onDecide={async (decision, responseNote) => {
+                            await decideSubmittedGraduationPlan(existingPlan._id, { decision, responseNote });
+                            setRetry(value => value + 1);
+                        }} />
+                </section>
+            )}
+
             {existingPlan?.coordinatorDecision === 'REJECTED' && existingPlan?.responseNote && (
                 <div role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3 shadow-xs">
                     <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -1054,7 +1069,8 @@ export function GraduationPlanPage() {
                             </div>
                         </div>
 
-                        <div className="overflow-x-auto">
+                        <PaginatedRows key={`${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel="courses" ariaLabel="Graduation plan course pagination">
+                          {pageCourses => <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
                                 <thead>
                                     <tr className="border-b border-border text-[11px] text-muted-foreground uppercase font-semibold">
@@ -1075,7 +1091,7 @@ export function GraduationPlanPage() {
                                             </td>
                                         </tr>
                                     ) : (
-                                        filteredCourses.map((course) => {
+                                        pageCourses.map((course) => {
                                             const currentAssignment = assignmentByCourseId.get(String(course._id));
                                             const selectedTermId = currentAssignment?.targetAcademicTermId;
                                             const isExitExam = currentAssignment?.fulfillmentType === 'APPROVED_EXIT_EXAM';
@@ -1206,7 +1222,8 @@ export function GraduationPlanPage() {
                                     )}
                                 </tbody>
                             </table>
-                        </div>
+                          </div>}
+                        </PaginatedRows>
                     </Card>
                 </div>
 

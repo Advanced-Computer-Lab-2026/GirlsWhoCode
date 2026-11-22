@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import {
     getStudentDetails,
+    getStudentRequests,
     getStudentDirectoryOptions,
     listStudents,
 } from '../controllers/studentManagementController.js';
@@ -45,6 +46,14 @@ router.get(
     ...requireStudentManagementAccess,
     validateRequest(studentDetailsSchema),
     getStudentDetails,
+);
+
+router.get(
+    '/:studentId/requests',
+    requireFeatureUser,
+    requireFeatureActors('coordinator'),
+    validateRequest(studentDetailsSchema),
+    getStudentRequests,
 );
 
 export default router;

@@ -27,6 +27,9 @@ import ExtraHoursFinancialRecordDetailsPage from "./pages/ExtraHoursFinancialRec
 // Public pages
 const CoordinatorStudentDirectoryPage = lazy(() => import('./pages/CoordinatorStudentDirectoryPage.jsx'));
 const CoordinatorStudentProfilePage = lazy(() => import('./pages/CoordinatorStudentProfilePage.jsx'));
+const CoordinatorStudentOverviewRoute = lazy(() => import('./pages/CoordinatorStudentProfilePage.jsx')
+    .then(module => ({ default: module.CoordinatorStudentOverviewRoute })));
+const CoordinatorStudentRequests = lazy(() => import('./features/student-management/CoordinatorStudentRequests.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
 
 const ForgotPassword = lazy(() =>
@@ -564,18 +567,16 @@ export default function App() {
                                 />
 
                                 <Route path="/coordinator/students/:studentId" element={<CoordinatorStudentProfilePage />}>
-                                    <Route index element={<AcademicRecordsPage inStudentWorkspace />} />
+                                    <Route index element={<CoordinatorStudentOverviewRoute />} />
                                     <Route path="academic-records" element={<AcademicRecordsPage inStudentWorkspace />} />
                                     <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
+                                    <Route path="requests" element={<CoordinatorStudentRequests />} />
+                                    <Route path="graduation-plan" element={<GraduationPlanPage inStudentWorkspace />} />
                                     <Route path="scheduling-review" element={<StaffStudentSchedulingPage inStudentWorkspace />} />
-                                    <Route path="mandatory-courses" element={<MandatoryCourseCandidatesPage inStudentWorkspace />} />
+                                    <Route path="mandatory-courses" element={<></>} />
                                     <Route path="schedule-activity-history" element={<ScheduleActivityHistoryPage inStudentWorkspace />} />
                                 </Route>
 
-                                <Route
-                                    path="/coordinator/students/:studentId/graduation-plan"
-                                    element={<GraduationPlanPage />}
-                                />
                                 <Route
   path="/coordinator/extra-hours-financial-records/:recordId"
   element={<ExtraHoursFinancialRecordDetailsPage />}

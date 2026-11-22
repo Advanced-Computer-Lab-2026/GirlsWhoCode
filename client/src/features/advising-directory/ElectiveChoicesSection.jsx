@@ -8,6 +8,7 @@ export function ElectiveChoicesSection({
     error = false,
     onRetry,
     showCount = true,
+    embedded = false,
 }) {
     if (loading) return <AcademicRecordsLoading />;
     if (error) {
@@ -20,7 +21,8 @@ export function ElectiveChoicesSection({
 
     return (
         <AcademicRecordsSection
-            title="Available Elective Choices"
+            embedded={embedded}
+            title={embedded ? "Elective choices" : "Available Elective Choices"}
             description="Uncompleted catalogue choices, not individually mandatory courses. The supplied curriculum places two elective slots in semester 9 and two in semester 10 for both CS and DMET majors within MET. Elective fulfilment rules are awaiting confirmation."
             count={showCount ? `${groups.electives.length} Choices` : null}
         >
@@ -29,7 +31,7 @@ export function ElectiveChoicesSection({
                     No uncompleted elective choices found for this curriculum. This does not establish that elective requirements are fulfilled.
                 </div>
             ) : (
-                <RemainingCoursesTable courses={groups.electives} missingSemester="Not available" />
+                <RemainingCoursesTable compact={embedded} courses={groups.electives} missingSemester="Not available" />
             )}
         </AcademicRecordsSection>
     );

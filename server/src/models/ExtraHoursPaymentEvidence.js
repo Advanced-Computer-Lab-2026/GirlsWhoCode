@@ -14,7 +14,8 @@ const schema = new mongoose.Schema({
   verifiedAt: { type: Date, required: true },
   blocked: { type: Boolean, default: false },
 }, { versionKey: false, autoCreate: false, autoIndex: false });
-schema.index({ requestId: 1 }, { unique: true });
+// A refunded request may have multiple legitimate paid events. Each has its own recordId.
+schema.index({ requestId: 1 });
 schema.index({ recordId: 1 }, { unique: true });
 schema.index({ transactionKey: 1 }, { unique: true });
 export const ExtraHoursPaymentEvidence = mongoose.model('ExtraHoursPaymentEvidence', schema);

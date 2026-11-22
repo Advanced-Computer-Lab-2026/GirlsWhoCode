@@ -26367,3 +26367,531 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active:hover {
   background: var(--winter-sidebar-active-chocolate);
 }
+
+/* Advising Student Academic Records — one full-width, neutral data workspace.
+   Intentionally scoped: staff records, Normal Student, and My Schedule are unchanged. */
+.academic-records-page--advising-student {
+  --records-paper: var(--card);
+  --records-ink: var(--foreground);
+  --records-line: var(--border);
+  --records-header: color-mix(in srgb, var(--foreground) 7%, var(--card));
+  --records-alternate: color-mix(in srgb, var(--foreground) 2%, var(--card));
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-layout,
+.academic-records-page--advising-student .academic-records-layout > div { min-width: 0; width: 100%; }
+.academic-records-page--advising-student .academic-records-table .guc-student-table thead th,
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table thead th {
+  background: var(--records-header);
+  color: var(--records-ink);
+  border-bottom: 1px solid var(--records-line);
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table tbody td,
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody td {
+  background: var(--records-paper);
+  color: var(--records-ink);
+  border-bottom-color: var(--records-line);
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table tbody tr:nth-child(odd) td {
+  background: var(--records-alternate);
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table tbody tr:hover td,
+.academic-records-page--advising-student .academic-records-table.guc-shared-table .guc-student-table tbody tr[data-clickable="false"]:hover td,
+.academic-records-page--advising-student .academic-records-table.guc-shared-table .guc-student-table tbody tr[data-clickable="false"]:nth-child(odd):hover td {
+  background: var(--records-header) !important;
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-transcript-controls { align-items: stretch; }
+}
+
+/* The embedded course summary, list, and footer read as one working surface. */
+.academic-records-page--advising-student .academic-records-current-section {
+  overflow: hidden;
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+  padding: clamp(18px, 1.8vw, 28px);
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] [data-slot="card-header"] {
+  padding-top: 0;
+}
+
+/* Advising Student Academic Records loading table: inherit the same neutral
+   material palette as the loaded records, without changing shared skeletons. */
+.guc-app-layout .academic-records-page--advising-student .acl-directory-skeleton {
+  border-color: var(--records-line);
+  background: var(--records-paper);
+  box-shadow: none;
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-table thead th {
+  background: var(--records-header) !important;
+  color: var(--records-ink) !important;
+  border-bottom-color: var(--records-line);
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-table tbody td {
+  background: var(--records-paper);
+  border-bottom-color: var(--records-line);
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-table tbody tr:nth-child(even) td {
+  background: var(--records-alternate);
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-pagination {
+  background: var(--records-paper);
+}
+
+
+/* Winter workspace table ink and paper — COLOR ONLY. Geometry, column widths,
+   structure, statuses and interaction behavior are deliberately untouched.
+   Covers both real tables and shared loading tables, across stakeholder roles.
+   Classic theme keeps its existing table palette. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-table-head: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  --winter-table-paper: var(--card);
+  --winter-table-alt: color-mix(in srgb, var(--foreground) 2%, var(--card));
+  --winter-table-rule: var(--border);
+  --winter-table-ink: var(--foreground);
+  --winter-table-hover: color-mix(in srgb, var(--foreground) 5%, var(--card));
+}
+@media screen {
+  .guc-app-layout[data-workspace-theme="winter-light"] table thead th {
+    background-color: var(--winter-table-head) !important;
+    color: var(--winter-table-ink) !important;
+    border-color: var(--winter-table-rule) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] table tbody td {
+    background-color: var(--winter-table-paper) !important;
+    color: var(--winter-table-ink);
+    border-color: var(--winter-table-rule) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] table tbody tr:nth-child(even):not([data-state="selected"]):not([aria-selected="true"]) td {
+    background-color: var(--winter-table-alt) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] table tbody tr:hover:not([data-state="selected"]):not([aria-selected="true"]) td {
+    background-color: var(--winter-table-hover) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-pagination,
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton {
+    background-color: var(--winter-table-paper);
+    border-color: var(--winter-table-rule);
+  }
+}
+
+/* Advising Student Academic Records: preserve shared parchment shimmer while
+   mirroring the actual four/five-column tables during loading. */
+.academic-records-page--advising-student .academic-records-loading-table {
+  overflow-x: auto;
+  border: 1px solid var(--records-line, var(--border));
+  border-radius: var(--radius-lg);
+}
+.academic-records-page--advising-student .academic-records-loading-table table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+.academic-records-page--advising-student .academic-records-loading-table th {
+  text-align: left;
+  background: var(--records-header, var(--muted));
+  color: var(--records-ink, var(--foreground));
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.academic-records-page--advising-student .academic-records-loading-table td {
+  padding: 14px;
+  border-top: 1px solid var(--records-line, var(--border));
+  background: var(--records-paper, var(--card));
+}
+.academic-records-page--advising-student .academic-records-loading-table tr:nth-child(even) td {
+  background: var(--records-alternate, var(--muted));
+}
+.academic-records-page--advising-student .academic-records-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  min-height: 156px;
+  padding: 24px;
+  border: 1px dashed var(--records-line, var(--border));
+  border-radius: var(--radius-xl);
+  background: var(--records-paper, var(--card));
+  color: var(--records-ink, var(--foreground));
+}
+.academic-records-page--advising-student .academic-records-empty p {
+  max-width: 54ch;
+  color: var(--muted-foreground);
+}
+.academic-records-page--advising-student .academic-records-semester-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 12px;
+  padding-bottom: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--records-line, var(--border));
+  cursor: pointer;
+}
+.academic-records-page--advising-student .academic-records-semester-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.academic-records-page--advising-student .academic-records-semester-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.academic-records-page--advising-student .academic-records-semester-meta svg { transition: transform 180ms ease; }
+.academic-records-page--advising-student .academic-records-chevron--open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .academic-records-page--advising-student .academic-records-semester-meta svg { transition: none; }
+}
+
+/* Advising Student Current Courses: compact existing controls, not new surfaces. */
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] {
+  gap: 1rem;
+  padding-block: 0;
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] [data-slot="card-header"] {
+  padding-top: 0;
+}
+.academic-records-page--advising-student .academic-records-current-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) max-content;
+  justify-content: start;
+  align-items: end;
+  gap: 1.5rem;
+}
+.academic-records-page--advising-student .academic-records-term-control {
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-review-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.academic-records-page--advising-student .academic-records-review-label {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  padding: 0.18rem 0.55rem;
+  color: var(--foreground);
+  font-weight: 600;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table {
+  table-layout: fixed;
+  min-width: 36rem;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(1) { width: 17%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(2) { width: 51%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(3) { width: 13%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(4) { width: 19%; }
+/* Advising Student Current Courses: master-detail like the existing admin term viewer.
+   Reuse shared table and course detail content; protect all other roles. */
+.academic-records-page--advising-student .academic-records-current-master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(18rem, 1fr);
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  align-items: start;
+}
+.academic-records-page--advising-student .academic-records-current-master-detail > * {
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table {
+  min-width: 26rem;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(1) { width: 23%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(2) { width: 62%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(3) { width: 15%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody tr[data-clickable="true"] {
+  cursor: pointer;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody tr.academic-records-course-selected td {
+  background: var(--records-header) !important;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody tr[data-clickable="true"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.academic-records-page--advising-student .academic-records-current-detail-panel {
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+  min-height: 14rem;
+  overflow: hidden;
+}
+.academic-records-page--advising-student .academic-records-current-detail-panel [data-slot="card"] {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.academic-records-page--advising-student .academic-records-course-detail-empty {
+  display: flex;
+  min-height: 14rem;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+.academic-records-page--advising-student .academic-records-course-detail-loading {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+.academic-records-page--advising-student .academic-records-course-detail-error {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.5rem;
+}
+@media (max-width: 1050px) {
+  .academic-records-page--advising-student .academic-records-current-master-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-current-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+}
+
+/* Advising Student Current Courses — approved heading/term + right-side status/credits. */
+.academic-records-page--advising-student .academic-records-current-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  padding-inline: 0;
+}
+.academic-records-page--advising-student .academic-records-current-heading-main {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 22rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.academic-records-page--advising-student .academic-records-current-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28rem;
+  text-align: right;
+  margin-inline-start: auto;
+}
+.academic-records-page--advising-student .academic-records-current-credit-label {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.academic-records-page--advising-student .academic-records-current-credit-total {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--foreground);
+}
+@media (max-width: 480px) {
+  .academic-records-page--advising-student .academic-records-current-summary {
+    align-items: flex-start;
+    margin-inline-start: 0;
+    text-align: left;
+  }
+}
+
+/* Advising Student only: one consistent vertical rhythm for header, tabs and data. */
+.academic-records-page--advising-student .academic-records-layout {
+  gap: 1.1rem;
+}
+.academic-records-page--advising-student .academic-records-tabs {
+  padding-bottom: 0.2rem;
+}
+.academic-records-page--advising-student .academic-records-current-heading > [data-slot="card-title"] {
+  line-height: 1.35;
+}
+
+/* Advising Student Academic Records: compact progress metrics beside the page title. */
+.academic-records-page--advising-student .academic-records-student-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 3rem;
+  row-gap: 1rem;
+  padding-block: 0.5rem 0.35rem;
+}
+.academic-records-page--advising-student .academic-records-student-heading h1 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.6rem, 2vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.academic-records-page--advising-student .academic-records-student-metrics {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(1.25rem, 2vw, 2rem);
+  margin: 0;
+}
+.academic-records-page--advising-student .academic-records-student-metrics > div {
+  min-width: 0;
+  text-align: right;
+}
+.academic-records-page--advising-student .academic-records-student-metrics > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 1.5rem;
+}
+.academic-records-page--advising-student .academic-records-student-metrics dt {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.academic-records-page--advising-student .academic-records-student-metrics dd {
+  margin: 0.125rem 0 0;
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-student-metrics {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .academic-records-page--advising-student .academic-records-student-metrics > div {
+    text-align: left;
+  }
+}
+
+/* Academic Records — intentional breathing room without artificially tall content.
+   Advising Student only. All three tabs share a single paper-surface rhythm. */
+.academic-records-page--advising-student {
+  padding-top: clamp(1.25rem, 2.2vw, 2rem);
+}
+.academic-records-page--advising-student .academic-records-student-heading {
+  align-items: center;
+  padding-block: 0.3rem 0.5rem;
+}
+.academic-records-page--advising-student .academic-records-layout {
+  margin-top: clamp(0.85rem, 1.4vw, 1.35rem);
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+}
+.academic-records-page--advising-student .academic-records-tabs {
+  padding-bottom: 0.25rem;
+}
+.academic-records-page--advising-student .academic-records-transcript-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--records-line);
+  color: var(--records-ink);
+}
+.academic-records-page--advising-student .academic-records-transcript-prompt > svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--muted-foreground);
+}
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-student-heading {
+    align-items: flex-start;
+  }
+}
+
+/* Student Academic Records: original Transcript is the material/spacing reference.
+   Retain the established selector + semester cards, never flatten them. */
+.academic-records-page--advising-student .academic-records-student-heading {
+  justify-content: flex-start;
+  gap: clamp(2rem, 6vw, 7rem);
+  align-items: center;
+}
+.academic-records-page--advising-student .academic-records-student-metrics {
+  flex: 0 1 auto;
+  align-items: center;
+}
+.academic-records-page--advising-student .academic-records-student-metrics dt {
+  color: var(--foreground);
+  opacity: 0.8;
+}
+.academic-records-page--advising-student .academic-records-layout {
+  gap: clamp(1rem, 1.6vw, 1.5rem);
+}
+/* The Current Courses term/status controls and its data have their own
+   connected paper surfaces, matching Transcript's original surface rhythm. */
+.academic-records-page--advising-student .academic-records-current-section {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  gap: 0.85rem;
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] {
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+  padding: clamp(1rem, 1.3vw, 1.5rem);
+}
+.academic-records-page--advising-student .academic-records-current-results {
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  padding: clamp(1rem, 1.3vw, 1.5rem);
+  background: var(--records-paper);
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-remaining-workspace > section {
+  padding: clamp(1rem, 1.3vw, 1.5rem);
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+}
+@media (max-width: 720px) {
+  .academic-records-page--advising-student .academic-records-student-heading {
+    gap: 0.85rem;
+    align-items: flex-start;
+  }
+  .academic-records-page--advising-student .academic-records-student-metrics {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+}
+
+/* Advising Student Academic Records: restrained final composition. */
+.academic-records-page--advising-student .academic-records-student-heading {
+  gap: clamp(1.25rem, 3vw, 3.25rem);
+}
+.academic-records-page--advising-student .academic-records-student-metrics {
+  gap: clamp(1rem, 2vw, 1.75rem);
+}
+.academic-records-page--advising-student .academic-records-current-heading {
+  gap: 0.75rem;
+}
+.academic-records-page--advising-student .academic-records-current-heading .academic-records-review-status {
+  margin-top: 0.1rem;
+  max-width: 48rem;
+}
+.academic-records-page--advising-student .academic-records-remaining-workspace > section {
+  min-width: 0;
+}

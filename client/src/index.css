@@ -26225,3 +26225,33 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   }
 }
 
+/* Winter Storybook 10 — warm parchment loading placeholders.
+   Shared SkeletonLine geometry and loading timing remain unchanged.
+   Scoped to the opt-in illustrated workspace; classic UI is unaffected. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-skeleton-base: #E8D8C4;
+  --winter-skeleton-mid: #F5EADC;
+  --winter-skeleton-highlight: #FBF7F0;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line,
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-notifications-skeleton-placeholder {
+  background-color: var(--winter-skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    var(--winter-skeleton-base) 0%,
+    var(--winter-skeleton-mid) 38%,
+    var(--winter-skeleton-highlight) 50%,
+    var(--winter-skeleton-mid) 62%,
+    var(--winter-skeleton-base) 100%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line,
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-notifications-skeleton-placeholder {
+    animation: none;
+    background-image: none;
+    background-color: var(--winter-skeleton-base);
+  }
+}
+
+

@@ -26115,3 +26115,65 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   }
 }
 
+/* Winter Storybook 08 — integrate the painted room with existing UI.
+   No layout, typography, spacing, or form structure changes. The theme is
+   opt-in and all material colors live in the central token stylesheet. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-storybook-veil: rgb(255 252 247 / 91%);
+  --winter-storybook-edge: rgb(96 64 41 / 17%);
+  --winter-storybook-contact: rgb(39 21 14 / 13%);
+  --winter-storybook-elevation: rgb(39 21 14 / 7%);
+  --winter-storybook-sidebar-halo: rgb(185 125 79 / 12%);
+  --winter-storybook-sidebar-edge: rgb(251 241 222 / 10%);
+}
+/* The academic-term and deadline were crossing the detailed painted window.
+   Back the EXISTING controls with a softly frosted surface, not a new panel,
+   and leave their size, order, alignment, and hit targets unchanged. */
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar {
+  position: relative;
+  isolation: isolate;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before {
+  content: "";
+  position: absolute;
+  inset: -9px -12px;
+  z-index: -1;
+  border: 1px solid var(--winter-storybook-edge);
+  border-radius: 13px;
+  background: var(--winter-storybook-veil);
+  box-shadow: 0 3px 12px var(--winter-storybook-elevation);
+  pointer-events: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar :is(label, .sp-date) {
+  color: var(--winter-storybook-ink);
+}
+/* A quiet, believable edge around the existing form: defined paper, not a
+   floating slab or a repeated texture. The form's geometry stays identical. */
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-page .sp-workspace {
+  border-color: var(--winter-storybook-edge);
+  box-shadow:
+    0 2px 4px var(--winter-storybook-contact),
+    0 15px 36px var(--winter-storybook-elevation);
+}
+/* Gentle reflected lamplight in the navigation material, not a fake wood
+   photograph or high-contrast stripes behind the icons. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background:
+    radial-gradient(ellipse 145% 42% at 8% 2%, var(--winter-storybook-sidebar-halo), transparent 78%),
+    linear-gradient(160deg, var(--winter-storybook-ink) 0%, #20100B 58%, #120908 100%);
+  border-right-color: var(--winter-storybook-sidebar-edge);
+  box-shadow: inset -1px 0 0 var(--winter-storybook-sidebar-edge);
+}
+@media (max-width: 920px) {
+  /* On compact screens the term toolbar can wrap; protect the controls without
+     inventing an additional fixed-width UI object. */
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before {
+    inset: -6px -8px;
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before { display: none; }
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-page .sp-workspace { box-shadow: none; }
+}
+
+

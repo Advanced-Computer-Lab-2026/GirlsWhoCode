@@ -87,7 +87,9 @@ const columns = (onViewStudent) => [
 
 // Existing shared column metadata is also used by the loading skeleton.
 // eslint-disable-next-line react-refresh/only-export-components
-export const studentDirectoryColumnLabels = columns().map(({ label }) => label);
+export const studentDirectoryColumnMetadata = columns().map(({ key, label }) => ({ key, label }));
+// eslint-disable-next-line react-refresh/only-export-components
+export const studentDirectoryColumnLabels = studentDirectoryColumnMetadata.map(({ label }) => label);
 
 export function StudentDirectoryTable({
   students = [],

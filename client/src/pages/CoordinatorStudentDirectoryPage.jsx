@@ -5,8 +5,8 @@ import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryP
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
 import { Button } from '../components/ui/button.jsx';
 import { StudentDirectoryControls } from '../features/student-management/StudentDirectoryControls.jsx';
-import { StudentDirectoryTable, studentDirectoryColumnLabels } from '../features/student-management/StudentDirectoryTable.jsx';
-import { DirectoryResultsSkeleton } from '../features/advising-directory/DirectorySkeletons.jsx';
+import { StudentDirectoryTable } from '../features/student-management/StudentDirectoryTable.jsx';
+import { StudentDirectorySkeleton } from '../features/student-management/StudentDirectorySkeleton.jsx';
 import { useStudentDirectory } from '../features/student-management/useStudentDirectory.js';
 import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import { directoryDefaults, directoryParams, readDirectoryCriteria, studentProfilePath } from '../features/student-management/coordinatorNavigation.js';
@@ -55,7 +55,7 @@ export default function CoordinatorStudentDirectoryPage() {
       {optionsStatus === 'error' && <div className="coordinator-feedback" role="alert"><strong>Filters could not be loaded.</strong><p>{optionsError}</p><Button variant="outline" onClick={retryOptions}>Retry filters</Button></div>}
       <section ref={results} className="coordinator-results" aria-label="Student directory results" aria-busy={status === 'loading'}>
         <span className="sr-only" aria-live="polite">{status === 'success' ? `${meta.total.toLocaleString()} students` : ''}</span>
-        {status === 'loading' && <DirectoryResultsSkeleton columns={studentDirectoryColumnLabels} loadingLabel="Loading students" />}
+        {status === 'loading' && <StudentDirectorySkeleton />}
         {status === 'error' && <div className="coordinator-feedback" role="alert"><strong>Unable to load students</strong><p>{error}</p><Button variant="outline" onClick={retryStudents}>Retry loading students</Button></div>}
         {status === 'success' && (students.length ? <>
           <StudentDirectoryTable students={students} scrollLabel="Student directory table. Scroll horizontally to see every column."

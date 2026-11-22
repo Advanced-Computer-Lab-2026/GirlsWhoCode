@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
     BookOpen,
     Calendar,
@@ -85,7 +85,7 @@ const loadTranscript = (key, signal) => {
     });
 };
 
-export function AcademicRecordsPage({ inStudentWorkspace = false }) {
+export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSection = 'academic-records' }) {
     const { studentId = 'me' } = useParams();
     const { pathname } = useLocation();
 
@@ -94,14 +94,18 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
 
     const requestedYear = params.get('year') || '';
     const termId = params.get('termId') || '';
+    const transcriptWorkspace = inStudentWorkspace && workspaceSection === 'transcript';
 
     const defaultTab = requestedYear ? 'transcript' : 'registration';
     const requestedTab = params.get('tab');
     const mandatoryTab = 'mandatory-courses';
-    const isDegreeTab = (id) => Object.hasOwn(courseSections, id) || (inStudentWorkspace && id === mandatoryTab);
-    const activeTab = requestedTab === 'transcript' || isDegreeTab(requestedTab)
-        ? requestedTab : defaultTab;
-    const previousDegreeTab = params.get('degreeTab');
+    const isDegreeTab = (id) =>
+        (Object.hasOwn(courseSections, id) && (!inStudentWorkspace || id !== 'electives'))
+        || (inStudentWorkspace && id === mandatoryTab);
+    const activeTab = transcriptWorkspace ? 'transcript'
+        : requestedTab === 'transcript' && !inStudentWorkspace ? 'transcript'
+        : isDegreeTab(requestedTab) ? requestedTab
+        : inStudentWorkspace ? 'registration' : defaultTab;
 
     const history = useDirectoryResource(
         loadHistory,
@@ -182,7 +186,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
         { id: 'registration', label: 'Current Registration', icon: Calendar, count: registeredCount, countTone: 'primary' },
         { id: 'completed', label: 'Completed Courses', icon: CheckCircle2, count: completedCount, countTone: 'success' },
         { id: 'audit', label: 'Remaining Core Courses', icon: BookOpen, count: nonElectivesCount },
-        { id: 'electives', label: 'Elective Choices', icon: ListFilter, count: electivesCount },
+        ...(!inStudentWorkspace ? [{ id: 'electives', label: 'Elective Choices', icon: ListFilter, count: electivesCount }] : []),
         { id: 'transcript', label: 'Official Transcript', icon: FileText, count: yearsCount ? `${yearsCount} yrs` : null },
     ];
     const CourseSection = Object.hasOwn(courseSections, activeTab)
@@ -260,17 +264,20 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
     </>;
 
     if (inStudentWorkspace) {
-        const summary = [
-            student?.currentSemester != null && `Semester ${student.currentSemester}`,
-            student?.gpa != null && `GPA ${student.gpa}`,
-            student?.completedHours != null && `${student.completedHours} completed hours`,
-            student?.advisor?.fullName && `Advisor ${student.advisor.fullName}`,
-        ].filter(Boolean).join(' · ');
+        // Preserve bookmarks made before Transcript became its own workspace tab.
+        if (!transcriptWorkspace && (requestedTab === 'transcript' || (requestedYear && !requestedTab))) {
+            const next = new URLSearchParams(params);
+            next.delete('tab');
+            next.delete('degreeTab');
+            const query = next.toString();
+            const to = `${pathname.replace(/\/academic-records\/?$/, '/transcript')}${query ? `?${query}` : ''}`;
+            return <Navigate to={to} replace />;
+        }
+
         const progressLabels = {
             registration: 'Current courses',
             completed: 'Completed courses',
             audit: 'Remaining courses',
-            electives: 'Elective choices',
         };
         const progressTabs = views.filter(view => view.id !== 'transcript').map(({ id, count }) => ({
             id, label: progressLabels[id], count: count || null,
@@ -278,41 +285,27 @@ export function AcademicRecordsPage({ inStudentWorkspace = false }) {
 
         progressTabs.push({ id: mandatoryTab, label: 'Mandatory courses', count: null });
 
-        if (activeTab === 'transcript' && !accessDenied) {
+        if (transcriptWorkspace) {
             return <div className="workspace-academic-records">
                 <header className="student-workspace-heading workspace-records-heading">
-                    <div>
-                        <h2>Yearly transcript</h2>
-                        {student && <p>{[student.fullName, student.studentNumber && `Student ID ${student.studentNumber}`].filter(Boolean).join(' · ')}</p>}
-                    </div>
-                    <Button className="workspace-records-yearly" variant="outline"
-                        onClick={() => switchTab(isDegreeTab(previousDegreeTab) ? previousDegreeTab : 'registration')}>
-                        <GraduationCap size={18} aria-hidden="true" /> Degree progress
-                    </Button>
+                    <h2>Yearly transcript</h2>
                 </header>
-                {recordContent}
+                {accessDenied ? <AcademicRecordsError onRetry={refresh}>
+                    {error.response.data?.error?.message || 'Access denied.'}
+                </AcademicRecordsError> : recordContent}
             </div>;
         }
 
         return <div className="workspace-academic-records">
             <header className="student-workspace-heading workspace-records-heading">
-                <div>
-                    <h2>Academic records</h2>
-                    {summary && <p>{summary}</p>}
-                </div>
-                <Button className="workspace-records-yearly" variant="outline" onClick={() => {
-                    const next = new URLSearchParams(params);
-                    next.set('degreeTab', activeTab);
-                    next.set('tab', 'transcript');
-                    setParams(next);
-                }}><FileText size={18} aria-hidden="true" /> Yearly transcript</Button>
+                <h2>Academic records</h2>
             </header>
             {accessDenied ? <AcademicRecordsError onRetry={refresh}>
                 {error.response.data?.error?.message || 'Access denied.'}
             </AcademicRecordsError> : <section className="workspace-records-panel">
-                <h3>Degree progress</h3>
+                <h3>Academic progress</h3>
                 <DirectoryTabs views={progressTabs} selectedId={activeTab}
-                    onSelect={switchTab} label="Degree progress sections" variant="workspace" />
+                    onSelect={switchTab} label="Academic progress sections" variant="workspace" />
                 {recordContent}
             </section>}
         </div>;

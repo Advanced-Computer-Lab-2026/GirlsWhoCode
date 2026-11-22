@@ -1,8 +1,7 @@
 import { Suspense, useLayoutEffect, useState } from 'react';
-import { Navigate, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { getStudent, getStudentRequests } from '../api/students.js';
 import { getAdvisingStudent, toDirectoryView } from '../api/advisingStudents.js';
-import { getAdvisingCreditHours } from '../api/studentFeatures.js';
 import { Button } from '../components/ui/button.jsx';
 import PageLoadingFallback from '../components/shared/PageLoadingFallback.jsx';
 import { StudentDetailsSkeleton } from '../features/student-management/StudentDetails.jsx';
@@ -14,8 +13,6 @@ import ScheduleStatusBadge from '../components/advising/ScheduleStatusBadge.jsx'
 import { Breadcrumbs } from '../components/Breadcrumbs.jsx';
 import CoordinatorStudentSchedule from '../features/student-management/CoordinatorStudentSchedule.jsx';
 import CoordinatorStudentOverview from '../features/student-management/CoordinatorStudentOverview.jsx';
-import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
-import { selectActiveAcademicTerm } from '../features/student-scheduling/selectActiveAcademicTerm.js';
 import { useCoordinatorReturn } from '../features/student-management/useCoordinatorReturn.js';
 
 async function loadStudent(id, signal) {
@@ -23,34 +20,6 @@ async function loadStudent(id, signal) {
   if (general.studentType !== 'ADVISING') return general;
   const advising = toDirectoryView((await getAdvisingStudent(id, { signal })).data);
   return { ...general, ...advising, studentType: 'ADVISING', assignedAdvisor: general.assignedAdvisor ?? advising.assignedAdvisor };
-}
-
-const loadDraftHours = (key, signal) => {
-  const [id, term] = JSON.parse(key);
-  return getAdvisingCreditHours(id, term, { signal });
-};
-
-function DraftHours({ studentId }) {
-  const { terms, status, error, retry } = useAcademicTerms();
-  const [chosenTerm, setChosenTerm] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const termId = chosenTerm || String(selectActiveAcademicTerm(terms)?._id ?? '');
-  const draft = useDirectoryResource(loadDraftHours, termId ? JSON.stringify([studentId, termId]) : null, attempt);
-  const noDraft = draft.status === 'error' && draft.error?.response?.status === 404;
-  return <div className="coordinator-draft-hours">
-    <label htmlFor="profile-draft-term">Remaining draft hours by academic term</label>
-    {status === 'loading' ? <p role="status">Loading academic terms…</p> : status === 'error' ? <div role="alert"><p>{error}</p><Button variant="outline" size="sm" onClick={retry}>Retry academic terms</Button></div> : <>
-      <select id="profile-draft-term" value={termId} onChange={event => setChosenTerm(event.target.value)}>
-        <option value="">Select an academic term</option>
-        {terms.map(term => <option key={term._id} value={term._id}>{term.academicYear} · {term.season}</option>)}
-      </select>
-      {!terms.length && <p>No academic terms are available. The calculated allowance above still applies.</p>}
-      {draft.status === 'loading' && <p role="status">Loading remaining draft hours…</p>}
-      {noDraft && <p>No draft hours are available for this term. The calculated allowance is shown above.</p>}
-      {draft.status === 'error' && !noDraft && <div role="alert"><p>Remaining draft hours could not be loaded. Your calculated allowance is unaffected.</p><Button variant="outline" size="sm" onClick={() => setAttempt(value => value + 1)}>Retry draft hours</Button></div>}
-      {draft.status === 'success' && <p role="status">{draft.value?.scheduleState === 'DRAFT' && draft.value?.remainingHours != null ? <><strong>{draft.value.remainingHours} hours</strong> remaining in this term’s draft.</> : 'No draft hours are available for this term.'}</p>}
-    </>}
-  </div>;
 }
 
 const loadRequests = (studentId, signal) => getStudentRequests(studentId, { signal });
@@ -72,7 +41,7 @@ export default function CoordinatorStudentProfilePage() {
     const activeTab = pathname.slice(path.length).split('/').filter(Boolean)[0] || 'overview';
     const requests = useDirectoryResource(loadRequests, activeTab === 'requests' ? studentId ?? null : null,
         `${revision}:${requestAttempt}`, { keepPreviousData: true });
-    const visibleTab = activeTab === 'scheduling-review' ? 'schedule' : activeTab;
+    const visibleTab = ['scheduling-review', 'schedule-activity-history'].includes(activeTab) ? 'schedule' : activeTab;
     const toTab = (id) => {
         if (id === 'mandatory-courses') {
             const query = new URLSearchParams(tabQuery);
@@ -89,11 +58,11 @@ export default function CoordinatorStudentProfilePage() {
     const tabs = [
         { id: 'overview', label: 'Overview' },
         { id: 'academic-records', label: 'Academic records' },
+        { id: 'transcript', label: 'Transcript' },
         { id: 'schedule', label: advising ? 'Schedule' : 'Standard schedule' },
         { id: 'requests', label: 'Requests' },
         ...(advising ? [
             { id: 'graduation-plan', label: 'Graduation plan' },
-            { id: 'schedule-activity-history', label: 'Schedule history' },
         ] : []),
     ].map(tab => ({ ...tab, to: toTab(tab.id), state: returnState }));
     const context = { student, requests, retryRequests: () => setRequestAttempt(value => value + 1), toTab, returnState };
@@ -143,7 +112,5 @@ export default function CoordinatorStudentProfilePage() {
 }
 
 export function CoordinatorStudentOverviewRoute() {
-    const { studentId } = useParams();
-    const { student } = useOutletContext();
-    return <CoordinatorStudentOverview draftHours={student.studentType === 'ADVISING' ? <DraftHours studentId={studentId} /> : null} />;
+    return <CoordinatorStudentOverview />;
 }

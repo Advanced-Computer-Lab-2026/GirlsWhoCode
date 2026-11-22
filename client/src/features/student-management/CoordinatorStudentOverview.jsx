@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button.jsx';
 import {
     displayBlockingStep, displayStatus, displayUpdatedAt, displayValue,
 } from '../advising-directory/presentation.js';
-import StandardSchedulePreview from './StandardSchedulePreview.jsx';
 import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
 import { selectActiveAcademicTerm } from '../student-scheduling/selectActiveAcademicTerm.js';
 
@@ -21,13 +20,18 @@ const reviewStatuses = new Set([
     'awaiting_payment_choice', 'deferred_to_next_installment', 'ready_to_process',
 ]);
 
-function ScheduleProgress({ student, advising }) {
+function ScheduleProgress({ student, advising, activeTerm }) {
     const status = student.workflowStatus;
     const stage = status === 'processed' ? 2 : reviewStatuses.has(status) ? 1 : 0;
     const steps = ['Draft', 'Student review', 'Processed'];
 
     return <section className="student-overview-card">
-        <h2>Schedule progress</h2>
+        <header className="student-overview-progress-header">
+            <h2>Schedule progress</h2>
+            {activeTerm && <span className="student-overview-progress-term">
+                {displayStatus(activeTerm.season)} {activeTerm.academicYear}
+            </span>}
+        </header>
         {advising && <ol className="student-overview-progress">
             {steps.map((label, index) => {
                 const complete = index < stage || (status === 'processed' && index === stage);
@@ -48,7 +52,52 @@ function ScheduleProgress({ student, advising }) {
     </section>;
 }
 
-export default function CoordinatorStudentOverview({ draftHours }) {
+function NormalStudentOverview({ student, activeTerm, assignmentQuery }) {
+    return <div className="student-overview-grid student-overview-grid--normal">
+        <section className="student-overview-card student-overview-normal-card">
+            <h2>Academic profile</h2>
+            <dl className="student-overview-normal-feature">
+                <Field label="Academic standing" value={displayStatus(student.academicStanding)} />
+            </dl>
+            <dl className="student-overview-normal-fields">
+                <Field label="Faculty" value={student.faculty} />
+                <Field label="Major" value={student.major} />
+                <Field label="Semester" value={student.currentSemester} />
+                <Field label="GPA" value={student.gpa} />
+            </dl>
+            <dl className="student-overview-normal-summary">
+                <Field label="Completed hours" value={student.completedHours} />
+            </dl>
+        </section>
+        <section className="student-overview-card student-overview-normal-card">
+            <header className="student-overview-progress-header">
+                <h2>Student status &amp; scheduling</h2>
+                {activeTerm && <span className="student-overview-progress-term">
+                    {displayStatus(activeTerm.season)} {activeTerm.academicYear}
+                </span>}
+            </header>
+            <dl className="student-overview-normal-feature">
+                <Field label="Workflow status" value={displayStatus(student.workflowStatus)} />
+                <Field label="Blocking step" value={displayBlockingStep(student.blockingStep)} />
+            </dl>
+            <dl className="student-overview-normal-fields student-overview-normal-status-fields">
+                <Field label="Enrollment status" value={displayStatus(student.enrollmentStatus)} />
+                <Field label="Account status" value={displayStatus(student.accountStatus)} />
+            </dl>
+            <dl className="student-overview-normal-updated">
+                <Field label="Last updated (Cairo time)" value={displayUpdatedAt(student.workflowLastUpdatedAt)} />
+            </dl>
+            <div className="student-overview-normal-actions">
+                <Button className="student-overview-manage-button" nativeButton={false}
+                    render={<Link to={`/coordinator/student-group-assignment?${assignmentQuery}`} />}>
+                    Manage group assignment
+                </Button>
+            </div>
+        </section>
+    </div>;
+}
+
+export default function CoordinatorStudentOverview() {
     const { student, toTab, returnState } = useOutletContext();
     const { terms } = useAcademicTerms();
     const activeTerm = selectActiveAcademicTerm(terms);
@@ -59,13 +108,15 @@ export default function CoordinatorStudentOverview({ draftHours }) {
     const eligibility = student.bachelorProjectEligibility;
     const allowance = student.creditHourAllowance?.allowedHours;
 
+    if (!advising) {
+        return <div className="student-overview">
+            <NormalStudentOverview student={student} activeTerm={activeTerm} assignmentQuery={assignmentQuery} />
+        </div>;
+    }
+
     return <div className="student-overview">
-        <header className="student-workspace-heading">
-            <h2>Student overview</h2>
-            {activeTerm && <p className="student-overview-term">Academic term <strong>{displayStatus(activeTerm.season)} {activeTerm.academicYear}</strong></p>}
-        </header>
         <div className="student-overview-grid">
-            <ScheduleProgress student={student} advising={advising} />
+            <ScheduleProgress student={student} advising={advising} activeTerm={activeTerm} />
             <section className="student-overview-card student-overview-profile">
                 <h2>{advising ? 'Advising profile' : 'Student details'}</h2>
                 <dl className="student-overview-fields">
@@ -85,18 +136,8 @@ export default function CoordinatorStudentOverview({ draftHours }) {
                     <Button variant="outline" nativeButton={false} render={<Link to={toTab('mandatory-courses')} state={returnState} />}>
                         View mandatory courses
                     </Button>
-                    {!advising && <Button variant="outline" nativeButton={false} render={<Link to={`/coordinator/student-group-assignment?${assignmentQuery}`} />}>
-                        Manage group assignment
-                    </Button>}
                 </div>
-                {draftHours && <details>
-                    <summary>Draft credit hours by term</summary>
-                    {draftHours}
-                </details>}
             </section>
-            {!advising && <StandardSchedulePreview studentId={student.id}
-                termId={activeTerm?._id ?? terms[0]?._id}
-                toSchedule={toTab('schedule')} returnState={returnState} />}
             <section className="student-overview-card">
                 <h2>Academic snapshot</h2>
                 <dl className="student-overview-metrics">

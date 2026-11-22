@@ -11164,12 +11164,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-profile-section--advising dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .coordinator-profile-section--advising dl > div:first-child dd { color: var(--coordinator-navy); font-size: 23px; line-height: 1.4; }
 .coordinator-profile-section--advising dl > div:first-child .student-details-note { font-size: 12px; }
-.coordinator-draft-hours { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr); align-items: center; gap: 6px 20px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--coordinator-line); font-size: 13px; line-height: 1.6; }
-.coordinator-draft-hours label { grid-column: 1; font-weight: 600; font-size: 12px; }
-.coordinator-draft-hours select { grid-column: 1; min-height: 38px; border: 1px solid #c8d6e3; border-radius: 4px; background: white; padding: 7px 10px; width: 100%; }
-.coordinator-draft-hours > p { grid-column: 2; grid-row: 1 / span 2; color: var(--coordinator-muted); }
-.coordinator-draft-hours strong { color: var(--coordinator-navy); font-size: 18px; }
-.coordinator-draft-hours [role="alert"] { grid-column: 1 / -1; }
 .coordinator-profile .student-details-profile, .coordinator-profile .student-details-grid { border: 0; border-radius: 0; box-shadow: none; }
 /* Pending Work: emphasis on workload, blockers and the next action. */
 .coordinator-work-summary { display: grid; grid-template-columns: 185px 1fr; gap: 14px 24px; align-items: center; background: var(--coordinator-navy); color: #fff; padding: 22px 24px; border-radius: 6px; }
@@ -11284,8 +11278,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section--advising dl { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-profile-section--advising dl > div { padding-left: 12px; border-left: 2px solid var(--coordinator-line); }
   .coordinator-profile-section--advising dl > div:first-child { border-left-color: var(--coordinator-navy); }
-  .coordinator-draft-hours { grid-template-columns: 1fr; gap: 8px; }
-  .coordinator-draft-hours > p { grid-column: 1; grid-row: auto; }
   .coordinator-work-summary { padding: 18px 16px; }
   .coordinator-work-summary dl { gap: 12px; }
   .coordinator-work-summary dd { font-size: 28px; }
@@ -23694,12 +23686,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-profile-section--advising dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .coordinator-profile-section--advising dl > div:first-child dd { color: var(--coordinator-navy); font-size: 23px; line-height: 1.4; }
 .coordinator-profile-section--advising dl > div:first-child .student-details-note { font-size: 12px; }
-.coordinator-draft-hours { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr); align-items: center; gap: 6px 20px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--coordinator-line); font-size: 13px; line-height: 1.6; }
-.coordinator-draft-hours label { grid-column: 1; font-weight: 600; font-size: 12px; }
-.coordinator-draft-hours select { grid-column: 1; min-height: 38px; border: 1px solid #c8d6e3; border-radius: 4px; background: white; padding: 7px 10px; width: 100%; }
-.coordinator-draft-hours > p { grid-column: 2; grid-row: 1 / span 2; color: var(--coordinator-muted); }
-.coordinator-draft-hours strong { color: var(--coordinator-navy); font-size: 18px; }
-.coordinator-draft-hours [role="alert"] { grid-column: 1 / -1; }
 .coordinator-profile .student-details-profile, .coordinator-profile .student-details-grid { border: 0; border-radius: 0; box-shadow: none; }
 /* Pending Work: emphasis on workload, blockers and the next action. */
 .coordinator-work-summary { display: grid; grid-template-columns: 185px 1fr; gap: 14px 24px; align-items: center; background: var(--coordinator-navy); color: #fff; padding: 22px 24px; border-radius: 6px; }
@@ -23814,8 +23800,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section--advising dl { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-profile-section--advising dl > div { padding-left: 12px; border-left: 2px solid var(--coordinator-line); }
   .coordinator-profile-section--advising dl > div:first-child { border-left-color: var(--coordinator-navy); }
-  .coordinator-draft-hours { grid-template-columns: 1fr; gap: 8px; }
-  .coordinator-draft-hours > p { grid-column: 1; grid-row: auto; }
   .coordinator-work-summary { padding: 18px 16px; }
   .coordinator-work-summary dl { gap: 12px; }
   .coordinator-work-summary dd { font-size: 28px; }
@@ -25451,10 +25435,11 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .winter-field-error { font-size: .875rem; line-height: 1.4; }
 .winter-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--winter-control) inset !important; -webkit-text-fill-color: var(--winter-ink) !important; }
 
-/* Coordinator student workspace */
+/* Coordinator student workspace: shared, theme-aware accents for all workspace tabs. */
 .coordinator-profile-workspace {
-  --student-workspace-accent: #2848b8;
-  --student-workspace-accent-hover: #203a96;
+  --student-workspace-accent: var(--acl-navy, #55321a);
+  --student-workspace-accent-hover: var(--acl-navy-deep, #2f160b);
+  --student-workspace-tab-indicator: var(--acl-orange, #93502c);
 }
 .student-workspace-header,
 .student-overview-card,
@@ -25491,7 +25476,7 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   background: color-mix(in srgb, var(--student-workspace-accent, var(--acl-navy)) 6%, transparent);
 }
 .guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab--active {
-  border-bottom-color: var(--student-workspace-accent, var(--acl-navy));
+  border-bottom-color: var(--student-workspace-tab-indicator, var(--student-workspace-accent, var(--acl-navy)));
   color: var(--student-workspace-accent, var(--acl-navy));
 }
 .guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab:focus-visible {
@@ -25503,6 +25488,29 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   border-top: 1px solid var(--coordinator-line);
   border-bottom: 0;
   border-radius: 0 0 14px 14px;
+}
+/* Coordinator Student Details primary navigation (Option A).
+   Keep the shared DirectoryTabs component and secondary workspace tabs unchanged. */
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace {
+  gap: 4px;
+  padding-inline: clamp(10px, 1.4vw, 18px);
+  scroll-padding-inline: 10px;
+}
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab {
+  min-height: 54px;
+  padding: 11px clamp(12px, 1.15vw, 18px);
+  border-bottom-width: 4px;
+  border-radius: 9px 9px 0 0;
+  font-size: clamp(15px, 1.1vw, 16px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab--active,
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab--active:hover {
+  background: color-mix(in srgb, var(--student-workspace-tab-indicator, #93502c) 12%, var(--card, #fff));
+  border-bottom-color: var(--student-workspace-tab-indicator, #93502c);
+  color: var(--student-workspace-accent, #55321a);
+  font-weight: 750;
 }
 .student-workspace-identity { padding: 16px 20px 19px; }
 .student-overview-card { padding: clamp(16px, 2vw, 22px); }
@@ -25528,8 +25536,8 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   height: 52px;
   place-items: center;
   border-radius: 11px;
-  background: #e7edfb;
-  color: #284899;
+  background: color-mix(in srgb, var(--acl-orange, #93502c) 14%, var(--card, #fff));
+  color: var(--acl-navy, #55321a);
   font-size: 19px;
   font-weight: 700;
 }
@@ -25551,20 +25559,108 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   font-size: 14px;
 }
 .student-overview, .student-requests { display: grid; gap: 16px; min-width: 0; }
-.student-workspace-heading .student-overview-term {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--coordinator-line);
-  border-radius: 5px;
-  background: var(--card);
-  font-size: 12px;
+.student-overview-progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
 }
-.student-overview-term strong { color: var(--coordinator-ink); }
+.student-overview-progress-term {
+  color: var(--coordinator-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .student-overview-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
 .student-overview-profile { grid-column: 2; grid-row: 1 / span 2; }
+/* Coordinator normal-student Overview: compact two-card profile, using shared field markup. */
+.student-overview-grid--normal {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.student-overview-normal-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+}
+.student-overview-normal-card > h2,
+.student-overview-normal-card > .student-overview-progress-header {
+  margin-bottom: 16px;
+}
+.student-overview-normal-card dl { margin: 0; }
+.student-overview-normal-card dl > div { min-width: 0; }
+.student-overview-normal-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acl-orange, #93502c) 6%, var(--card, #fff));
+}
+.student-overview-normal-feature dd { line-height: 1.4; }
+.student-overview-normal-feature > div + div {
+  padding-top: 10px;
+  border-top: 1px solid var(--coordinator-line);
+}
+.student-overview-normal-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  padding-top: 18px;
+}
+.student-overview-normal-card .student-overview-normal-summary {
+  margin-top: 18px;
+  border-top: 1px solid var(--coordinator-line);
+  padding-top: 14px;
+}
+.student-overview-normal-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.student-overview-normal-summary dd { margin-top: 0; }
+.student-overview-normal-card .student-overview-normal-updated {
+  margin-top: 18px;
+  border-top: 1px solid var(--coordinator-line);
+  padding-top: 12px;
+}
+.student-overview-normal-actions {
+  display: flex;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.guc-app-layout .student-overview-manage-button {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 10px 16px;
+  background: var(--acl-navy, #55321a);
+  color: #fff;
+  border: 1px solid var(--acl-navy, #55321a);
+  border-radius: 9px;
+  font-weight: 600;
+  white-space: normal;
+  text-align: center;
+}
+.guc-app-layout .student-overview-manage-button:hover {
+  background: var(--acl-navy-deep, #2f160b);
+  border-color: var(--acl-navy-deep, #2f160b);
+}
+.guc-app-layout .student-overview-manage-button:focus-visible {
+  outline: 2px solid var(--student-workspace-tab-indicator, #93502c);
+  outline-offset: 3px;
+}
+@media (max-width: 950px) {
+  .student-overview-grid--normal { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .student-overview-normal-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .student-overview-normal-actions .student-overview-manage-button { width: 100%; }
+}
+
 .student-overview-card h2, .student-overview-card h3 { font-size: 18px; font-weight: 700; }
 .student-overview-fields, .student-overview-metrics {
   display: grid;
@@ -25666,7 +25762,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   padding: 8px 9px;
 }
 .guc-app-layout .workspace-records-heading h2 { font-size: clamp(22px, 2vw, 28px); }
-.guc-app-layout .workspace-records-yearly { background: var(--card); }
 .workspace-records-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .workspace-records-controls select {
   min-height: 36px;
@@ -25705,22 +25800,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="creditHours"] { width: 7rem; }
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="grade"] { width: 7rem; }
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="status"] { width: 10rem; }
-.guc-app-layout .workspace-records-yearly {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.65rem 1.1rem;
-  background: #2d4560;
-  border: 1px solid #2d4560;
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 0 2px 4px rgb(45 69 96 / 15%);
-  cursor: pointer;
-}
-.guc-app-layout .workspace-records-yearly:hover { background: #21364d; border-color: #21364d; color: #fff; }
-.guc-app-layout .workspace-records-yearly:focus-visible { outline: 3px solid #91abc8; outline-offset: 3px; }
-
 /* Bound the degree-progress reading area and explicitly size short-value columns. */
 .workspace-academic-records > .workspace-records-panel {
   width: 100%;
@@ -27635,4 +27714,38 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active,
 .guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active:hover {
   background: var(--winter-sidebar-active-chocolate);
+}
+
+/* Student Directory loading: mirror the real shared table structure and widths.
+   The generic DirectoryResultsSkeleton continues to serve other data tables. */
+.student-management-directory .acl-student-directory-skeleton {
+  width: 100%;
+  min-width: 0;
+}
+.student-management-directory .acl-student-directory-skeleton .guc-student-table tbody tr {
+  height: 76px;
+}
+.student-management-directory .acl-student-directory-skeleton .guc-student-table tbody td > .acl-skeleton-line {
+  margin-inline: auto;
+}
+.student-management-directory .acl-student-directory-skeleton-identity {
+  width: 100%;
+  gap: 9px;
+}
+.student-management-directory .acl-student-directory-skeleton-identity .acl-skeleton-line {
+  flex-shrink: 1;
+}
+.student-management-directory .acl-student-directory-skeleton-workflow {
+  width: min(100%, 165px);
+  min-width: 0 !important;
+  min-height: 39px;
+  gap: 7px;
+  margin-inline: auto;
+}
+.student-management-directory .acl-student-directory-skeleton-workflow .acl-skeleton-line {
+  flex-shrink: 1;
+}
+.student-management-directory .acl-student-directory-skeleton-pagination .guc-advisor-pagination-controls .acl-skeleton-line {
+  height: 34px;
+  border-radius: 8px;
 }

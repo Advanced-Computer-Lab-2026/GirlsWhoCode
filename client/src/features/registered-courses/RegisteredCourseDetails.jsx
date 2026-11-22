@@ -10,12 +10,13 @@ export default function RegisteredCourseDetails({
   courseDetails,
   loading,
   onClose,
+  inline = false,
 }) {
   if (loading) {
     return (
       <Card>
         <CardContent className="p-6 text-sm text-muted-foreground">
-          Loading course details...
+          <span role="status">Loading course details...</span>
         </CardContent>
       </Card>
     );
@@ -39,13 +40,13 @@ export default function RegisteredCourseDetails({
             </p>
           </div>
 
-          <Button
+          {!inline && <Button
             type="button"
             variant="outline"
             onClick={onClose}
           >
             Close
-          </Button>
+          </Button>}
         </div>
       </CardHeader>
 

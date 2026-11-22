@@ -26007,3 +26007,78 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow { display: none; }
 }
 
+/* Winter Study 06 — illustrated environment from an original painted scene.
+   This art is behind, never on top of, the approved application layouts.
+   The existing snowfall stays independently controllable and accessible. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-storybook-daylight: #A8C1CF;
+  --winter-storybook-paper: #FFFCF7;
+  --winter-storybook-ink: #2F160B;
+  --winter-storybook-copper: #B97D4F;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  background: var(--winter-storybook-daylight);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+/* A dedicated painted backdrop, with a warm, quiet veil beneath the working
+   area. Unlike a decorative branch, this is one coherent illustrated place.
+   The right-side winter view is intentionally more visible than the left. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 1;
+  background-image:
+    linear-gradient(90deg, rgb(251 241 222 / 88%) 0%, rgb(251 241 222 / 83%) 35%, rgb(251 241 222 / 68%) 64%, rgb(251 241 222 / 28%) 100%),
+    url("/winter/workspace-painted-study.webp");
+  background-position: center, center top;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  animation: none;
+  will-change: auto;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+  display: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow {
+  z-index: 1;
+  opacity: .70;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main > .guc-shell-page {
+  z-index: 2;
+}
+/* Preserve the established shape/spacing of student cards, form controls and
+   academic tables. Only improve the paper-to-environment distinction. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --color-page: var(--winter-storybook-paper);
+  --color-topbar: var(--winter-storybook-paper);
+  --acl-surface: var(--winter-storybook-paper);
+  --card: var(--winter-storybook-paper);
+  --color-table-row: var(--winter-storybook-paper);
+  --winter-grid-paper: var(--winter-storybook-paper);
+  --winter-grid-soft: #FCF9F4;
+  --winter-heading-ink: var(--winter-storybook-ink);
+  --winter-action: #A85C32;
+  --winter-action-hover: #874224;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background: linear-gradient(160deg, #2F160B 0%, #20100B 58%, #120908 100%);
+}
+@media (max-width: 900px) {
+  /* No scenic art competing with cramped form controls on smaller screens. */
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before {
+    background-image: linear-gradient(115deg, #F8F0E4, #D9E5E8);
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before { display: none; }
+}
+
+

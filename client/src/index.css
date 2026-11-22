@@ -25736,3 +25736,634 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .workspace-records-panel .academic-records-table .guc-student-table th[data-column="term"] { width: 12rem; }
 .workspace-records-panel .academic-records-table .guc-student-table th[data-column="prerequisites"] { width: 11rem; }
 .workspace-records-panel .academic-records-table .guc-student-table th[data-column="offeringSeasons"] { width: 12rem; }
+
+/* Winter Light experiment (opt-in with VITE_WINTER_WORKSPACE=true).
+   Theme only: no changes to page geometry, timetable structure, or controls.
+   Keep all experimental colors and motion parameters centralized here. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-copper: #B97D4F;
+  --winter-coffee: #2F160B;
+  --winter-walnut: #55321A;
+  --winter-wheat: #F4DDBD;
+  --winter-blue: #56849E;
+  --winter-brown: #3E2115;
+  --winter-paper: #FBF1DE;
+  --winter-line: #DCC9AC;
+  --winter-muted-ink: #705746;
+  --winter-espresso: #160C0A;
+  --winter-bitter: #28140E;
+  --winter-snow-opacity: .88;
+  --winter-grid-paper: #FFF9EF;
+  --winter-grid-soft: #F9F2E6;
+  --color-page: var(--winter-paper);
+  --color-topbar: var(--winter-paper);
+  --color-sidebar-main: var(--winter-espresso);
+  --color-sidebar-lower: var(--winter-bitter);
+  --color-students-tab: var(--winter-walnut);
+  --color-table-header: var(--winter-walnut);
+  --color-text: var(--winter-coffee);
+  --color-muted-text: var(--winter-muted-ink);
+  --color-filter: var(--winter-paper);
+  --color-table-row: var(--winter-paper);
+  --color-on-dark: var(--winter-paper);
+  --color-advising: var(--winter-copper);
+  --color-sort: var(--winter-copper);
+  --ui-sidebar-background: linear-gradient(166deg, var(--winter-bitter) 0%, var(--winter-espresso) 75%, var(--winter-coffee) 100%);
+  --ui-shadow-card: 0 2px 6px color-mix(in srgb, var(--winter-bitter) 8%, transparent), 0 12px 26px color-mix(in srgb, var(--winter-bitter) 5%, transparent);
+  --ui-shadow-control: 0 2px 5px color-mix(in srgb, var(--winter-bitter) 7%, transparent);
+  --acl-canvas: var(--winter-paper);
+  --acl-canvas-highlight: var(--winter-paper);
+  --acl-surface: var(--winter-paper);
+  --acl-surface-muted: var(--winter-wheat);
+  --acl-ink: var(--winter-coffee);
+  --acl-ink-secondary: var(--winter-muted-ink);
+  --acl-ink-muted: var(--winter-muted-ink);
+  --acl-line: var(--winter-line);
+  --acl-navy: var(--winter-walnut);
+  --acl-navy-deep: var(--winter-coffee);
+  --acl-orange: var(--winter-copper);
+  --acl-orange-hover: var(--winter-walnut);
+  --acl-orange-wash: var(--winter-wheat);
+  --background: var(--winter-paper);
+  --foreground: var(--winter-coffee);
+  --card: var(--winter-paper);
+  --card-foreground: var(--winter-coffee);
+  --popover: var(--winter-paper);
+  --popover-foreground: var(--winter-coffee);
+  --muted: var(--winter-wheat);
+  --muted-foreground: var(--winter-muted-ink);
+  --primary: var(--winter-walnut);
+  --primary-foreground: var(--winter-paper);
+  --accent: var(--winter-wheat);
+  --accent-foreground: var(--winter-coffee);
+  --border: var(--winter-line);
+  --ring: var(--winter-copper);
+  background: var(--winter-paper);
+}
+
+/* Localized lamplight and winter daylight: no decorative frame or page resize. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  /* Warm light enters from the upper left; cool snowlight remains visible
+     to the right. Neither illumination layer is painted onto content cards. */
+  background:
+    radial-gradient(ellipse 43% 35% at 5% 6%, color-mix(in srgb, var(--winter-copper) 24%, transparent), transparent 82%),
+    radial-gradient(ellipse 72% 86% at 100% 40%, color-mix(in srgb, var(--winter-blue) 44%, transparent), transparent 90%),
+    linear-gradient(115deg, var(--winter-paper) 12%, #F4F2E9 51%, #D9E8ED 100%);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background: var(--ui-sidebar-background);
+  color: var(--winter-paper);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar::before {
+  background: radial-gradient(circle, color-mix(in srgb, var(--winter-copper) 18%, transparent), transparent 70%);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-nav-link--active,
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-nav-link--active:hover {
+  background: color-mix(in srgb, var(--winter-copper) 22%, var(--winter-bitter));
+  box-shadow: inset 3px 0 0 var(--winter-copper);
+  color: var(--winter-paper);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-nav-link--active svg {
+  color: var(--winter-wheat);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-topbar {
+  background: var(--winter-paper);
+  border-bottom-color: var(--winter-line);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-topbar-title {
+  color: var(--winter-coffee);
+}
+
+/* Two original, non-periodic snowfall illustrations are deliberately BEHIND
+   page contents. Large irregular patterns avoid the repeating dots of trial 01.
+   Assets use transparent backgrounds and do not contain page imagery. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main {
+  position: relative;
+  isolation: isolate;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before,
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-repeat: repeat-y;
+  background-position: center top;
+  will-change: background-position;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before {
+  opacity: var(--winter-snow-opacity);
+  background-image: url("./assets/winter/snow-near.svg");
+  background-size: 1500px 1700px;
+  animation: winter-snow-near 34s linear infinite;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+  opacity: calc(var(--winter-snow-opacity) * .65);
+  background-image: url("./assets/winter/snow-far.svg");
+  background-size: 1700px 1900px;
+  animation: winter-snow-far 59s linear infinite;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main > .guc-shell-page {
+  position: relative;
+  z-index: 1;
+}
+/* Keep the approved timetable geometry and semantic class colors unchanged;
+   only separate cream paper from the empty working grid. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --guc-schedule-surface-soft: var(--winter-grid-soft);
+  --guc-schedule-day-header: #EFE3D1;
+  --guc-schedule-day-header-active: #F5E9D8;
+  --guc-schedule-grid-line: #E7DCCB;
+  --guc-schedule-line: #E3D3BE;
+  --guc-schedule-divider: #EBDFD0;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-page [aria-label="Weekly calendar, Monday through Sunday"] .bg-card {
+  background-color: var(--winter-grid-paper);
+}
+@keyframes winter-snow-near {
+  to { background-position: center 1700px; }
+}
+@keyframes winter-snow-far {
+  to { background-position: center 1900px; }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before,
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+    animation: none;
+    will-change: auto;
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before,
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+    display: none;
+  }
+}
+
+/* Winter Light 03: naturally drifting snow replaces tiled snow dots. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before,
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+  display: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main {
+  position: relative;
+  isolation: isolate;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main > .guc-shell-page {
+  position: relative;
+  z-index: 1;
+}
+/* Snow outside, lamplight inside; keep data cards untouched. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  background:
+    radial-gradient(ellipse 46% 48% at 9% 8%, color-mix(in srgb, var(--winter-copper) 26%, transparent), transparent 86%),
+    radial-gradient(ellipse 73% 80% at 100% 24%, color-mix(in srgb, var(--winter-blue) 42%, transparent), transparent 96%),
+    linear-gradient(112deg, var(--winter-paper) 3%, #EDEEEA 47%, #96B3C1 100%);
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow { display: none; }
+}
+
+/* Winter study 05 — material hierarchy instead of decorative overlays.
+   The established page geometry, workflow, and component structure are unchanged.
+   These theme-specific values are centralized rather than hardcoded in features. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-workspace-cold: #A8C1CF;
+  --winter-workspace-mid: #D9E5E6;
+  --winter-workspace-lit: #FAEAD2;
+  --winter-card-face: #FFFCF7;
+  --winter-raised-paper: #FFF8EE;
+  --winter-heading-ink: #301B13;
+  --winter-material-border: #E6DAC9;
+  --winter-action: #93502C;
+  --winter-action-hover: #74391F;
+  --winter-sidebar-glow: #33201A;
+  --winter-snow-strength: .72;
+  --winter-line: var(--winter-material-border);
+  --winter-wheat: #F1E5D4;
+  --winter-grid-paper: var(--winter-card-face);
+  --winter-grid-soft: #F9F5ED;
+  --color-page: var(--winter-card-face);
+  --color-topbar: var(--winter-card-face);
+  --color-filter: var(--winter-raised-paper);
+  --color-table-row: var(--winter-card-face);
+  --acl-canvas: var(--winter-card-face);
+  --acl-canvas-highlight: var(--winter-card-face);
+  --acl-surface: var(--winter-card-face);
+  --acl-surface-muted: var(--winter-wheat);
+  --acl-ink: var(--winter-heading-ink);
+  --acl-line: var(--winter-material-border);
+  --acl-orange: var(--winter-action);
+  --acl-orange-hover: var(--winter-action-hover);
+  --background: var(--winter-card-face);
+  --foreground: var(--winter-heading-ink);
+  --card: var(--winter-card-face);
+  --card-foreground: var(--winter-heading-ink);
+  --popover: var(--winter-card-face);
+  --popover-foreground: var(--winter-heading-ink);
+  --muted: var(--winter-wheat);
+  --primary: var(--winter-action);
+  --primary-foreground: var(--winter-card-face);
+  --accent: var(--winter-wheat);
+  --border: var(--winter-material-border);
+  --ring: var(--winter-copper);
+  --ui-shadow-card: 0 1px 1px color-mix(in srgb, var(--winter-bitter) 6%, transparent), 0 12px 25px color-mix(in srgb, var(--winter-bitter) 5%, transparent);
+  --ui-shadow-control: 0 1px 3px color-mix(in srgb, var(--winter-bitter) 8%, transparent);
+  --guc-schedule-surface-soft: var(--winter-grid-soft);
+  --guc-schedule-day-header: var(--winter-wheat);
+  --guc-schedule-day-header-active: var(--winter-raised-paper);
+  --guc-schedule-grid-line: var(--winter-material-border);
+  --guc-schedule-line: var(--winter-material-border);
+  --guc-schedule-divider: var(--winter-material-border);
+}
+/* One warm light source at the upper left. Cool daylight remains legible on the
+   exposed right-hand canvas; no wallpaper/ivy/wood overlays behind forms. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  background:
+    radial-gradient(ellipse 42% 33% at 4% 0%, color-mix(in srgb, var(--winter-copper) 19%, transparent), transparent 85%),
+    linear-gradient(108deg, var(--winter-workspace-lit) -12%, var(--winter-workspace-mid) 55%, var(--winter-workspace-cold) 100%);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background: linear-gradient(165deg, var(--winter-sidebar-glow), var(--winter-espresso) 75%);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-topbar {
+  background: var(--winter-card-face);
+  border-bottom-color: var(--winter-material-border);
+}
+/* Snow remains ambient behind the page; never overlay a functional control. */
+.guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow {
+  opacity: var(--winter-snow-strength);
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow { display: none; }
+}
+
+/* Winter Study 06 — illustrated environment from an original painted scene.
+   This art is behind, never on top of, the approved application layouts.
+   The existing snowfall stays independently controllable and accessible. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-storybook-daylight: #A8C1CF;
+  --winter-storybook-paper: #FFFCF7;
+  --winter-storybook-ink: #2F160B;
+  --winter-storybook-copper: #B97D4F;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  background: var(--winter-storybook-daylight);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+/* A dedicated painted backdrop, with a warm, quiet veil beneath the working
+   area. Unlike a decorative branch, this is one coherent illustrated place.
+   The right-side winter view is intentionally more visible than the left. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 1;
+  background-image:
+    linear-gradient(90deg, rgb(251 241 222 / 88%) 0%, rgb(251 241 222 / 83%) 35%, rgb(251 241 222 / 68%) 64%, rgb(251 241 222 / 28%) 100%),
+    url("/winter/workspace-painted-study.webp");
+  background-position: center, center top;
+  background-size: cover, cover;
+  background-repeat: no-repeat;
+  animation: none;
+  will-change: auto;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::after {
+  display: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .winter-workspace-snow {
+  z-index: 1;
+  opacity: .70;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main > .guc-shell-page {
+  z-index: 2;
+}
+/* Preserve the established shape/spacing of student cards, form controls and
+   academic tables. Only improve the paper-to-environment distinction. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --color-page: var(--winter-storybook-paper);
+  --color-topbar: var(--winter-storybook-paper);
+  --acl-surface: var(--winter-storybook-paper);
+  --card: var(--winter-storybook-paper);
+  --color-table-row: var(--winter-storybook-paper);
+  --winter-grid-paper: var(--winter-storybook-paper);
+  --winter-grid-soft: #FCF9F4;
+  --winter-heading-ink: var(--winter-storybook-ink);
+  --winter-action: #A85C32;
+  --winter-action-hover: #874224;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background: linear-gradient(160deg, #2F160B 0%, #20100B 58%, #120908 100%);
+}
+@media (max-width: 900px) {
+  /* No scenic art competing with cramped form controls on smaller screens. */
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before {
+    background-image: linear-gradient(115deg, #F8F0E4, #D9E5E8);
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before { display: none; }
+}
+
+
+/* Winter Study 07 — viewport-persistent scenic layer.
+   The page's content length must not determine where the painting ends.
+   Background attachment is fixed to the viewport, while the shell stretches
+   to cover short pages and remains naturally scrollable on long pages. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--winter-storybook-daylight);
+  background-image:
+    linear-gradient(90deg, rgb(251 241 222 / 88%) 0%, rgb(251 241 222 / 83%) 35%, rgb(251 241 222 / 68%) 64%, rgb(251 241 222 / 28%) 100%),
+    url("/winter/workspace-painted-study.webp");
+  background-repeat: no-repeat;
+  background-position: center, center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+/* The previous painting was sized to <main>, ending abruptly after short pages.
+   Remove that content-height layer; do not mask the discontinuity with color. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content > main::before {
+  display: none;
+}
+@media (max-width: 900px) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+    background-image: linear-gradient(115deg, #F8F0E4, #D9E5E8);
+    background-attachment: scroll;
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content {
+    background: var(--winter-storybook-paper);
+  }
+}
+
+/* Winter Storybook 08 — integrate the painted room with existing UI.
+   No layout, typography, spacing, or form structure changes. The theme is
+   opt-in and all material colors live in the central token stylesheet. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-storybook-veil: rgb(255 252 247 / 91%);
+  --winter-storybook-edge: rgb(96 64 41 / 17%);
+  --winter-storybook-contact: rgb(39 21 14 / 13%);
+  --winter-storybook-elevation: rgb(39 21 14 / 7%);
+  --winter-storybook-sidebar-halo: rgb(185 125 79 / 12%);
+  --winter-storybook-sidebar-edge: rgb(251 241 222 / 10%);
+}
+/* The academic-term and deadline were crossing the detailed painted window.
+   Back the EXISTING controls with a softly frosted surface, not a new panel,
+   and leave their size, order, alignment, and hit targets unchanged. */
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar {
+  position: relative;
+  isolation: isolate;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before {
+  content: "";
+  position: absolute;
+  inset: -9px -12px;
+  z-index: -1;
+  border: 1px solid var(--winter-storybook-edge);
+  border-radius: 13px;
+  background: var(--winter-storybook-veil);
+  box-shadow: 0 3px 12px var(--winter-storybook-elevation);
+  pointer-events: none;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar :is(label, .sp-date) {
+  color: var(--winter-storybook-ink);
+}
+/* A quiet, believable edge around the existing form: defined paper, not a
+   floating slab or a repeated texture. The form's geometry stays identical. */
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-page .sp-workspace {
+  border-color: var(--winter-storybook-edge);
+  box-shadow:
+    0 2px 4px var(--winter-storybook-contact),
+    0 15px 36px var(--winter-storybook-elevation);
+}
+/* Gentle reflected lamplight in the navigation material, not a fake wood
+   photograph or high-contrast stripes behind the icons. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background:
+    radial-gradient(ellipse 145% 42% at 8% 2%, var(--winter-storybook-sidebar-halo), transparent 78%),
+    linear-gradient(160deg, var(--winter-storybook-ink) 0%, #20100B 58%, #120908 100%);
+  border-right-color: var(--winter-storybook-sidebar-edge);
+  box-shadow: inset -1px 0 0 var(--winter-storybook-sidebar-edge);
+}
+@media (max-width: 920px) {
+  /* On compact screens the term toolbar can wrap; protect the controls without
+     inventing an additional fixed-width UI object. */
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before {
+    inset: -6px -8px;
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before { display: none; }
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-page .sp-workspace { box-shadow: none; }
+}
+
+
+/* Winter Storybook 09 — lighter UI integration; no page geometry changes.
+   Only the opt-in winter workspace is affected. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-storybook-form-paper: #FFFAF3;
+  --winter-storybook-term-wash: rgb(255 250 243 / 74%);
+  --winter-storybook-term-ink: #382319;
+  --winter-storybook-form-edge: rgb(107 75 51 / 18%);
+}
+/* Keep the term/deadline legible over the painted window without the
+   detached white-card appearance. This is only a visual layer. */
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before {
+  inset: -7px -10px;
+  border: 1px solid rgb(255 250 243 / 24%);
+  border-radius: 9px;
+  background: var(--winter-storybook-term-wash);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar :is(label, .sp-date) {
+  color: var(--winter-storybook-term-ink);
+}
+/* A warmer sheet of paper, while keeping the table's existing row contrast
+   and the approved form, stepper, footer and controls intact. */
+.guc-app-layout[data-workspace-theme="winter-light"] .sp-page .sp-workspace {
+  background: var(--winter-storybook-form-paper);
+  border-color: var(--winter-storybook-form-edge);
+  box-shadow: 0 2px 5px var(--winter-storybook-contact),
+              0 12px 26px var(--winter-storybook-elevation);
+}
+@media (max-width: 920px) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before {
+    inset: -5px -7px;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-toolbar .sp-term-bar::before {
+    background: var(--winter-storybook-form-paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media print {
+  .guc-app-layout[data-workspace-theme="winter-light"] .sp-page .sp-workspace {
+    box-shadow: none;
+  }
+}
+
+/* Winter Storybook 10 — warm parchment loading placeholders.
+   Shared SkeletonLine geometry and loading timing remain unchanged.
+   Scoped to the opt-in illustrated workspace; classic UI is unaffected. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-skeleton-base: #E8D8C4;
+  --winter-skeleton-mid: #F5EADC;
+  --winter-skeleton-highlight: #FBF7F0;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line,
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-notifications-skeleton-placeholder {
+  background-color: var(--winter-skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    var(--winter-skeleton-base) 0%,
+    var(--winter-skeleton-mid) 38%,
+    var(--winter-skeleton-highlight) 50%,
+    var(--winter-skeleton-mid) 62%,
+    var(--winter-skeleton-base) 100%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line,
+  .guc-app-layout[data-workspace-theme="winter-light"] .guc-notifications-skeleton-placeholder {
+    animation: none;
+    background-image: none;
+    background-color: var(--winter-skeleton-base);
+  }
+}
+
+
+/* Winter workspace variants — beige is a restrained sister to Storybook.
+   Both intentionally reuse the same existing components and warm tokens.
+   No illustration, snow, or viewport decoration in the beige version. */
+.guc-app-layout[data-workspace-variant="beige"] {
+  --winter-beige-canvas: #F6F0E5;
+  --winter-beige-paper: #FFFCF6;
+  --winter-beige-paper-muted: #F8F3EA;
+  --winter-beige-line: #E8DDCD;
+  --winter-beige-mint: #C4E2D3;
+  --winter-beige-ink: #2F160B;
+  --winter-beige-soft-ink: #725B4B;
+  --winter-storybook-paper: var(--winter-beige-paper);
+  --winter-storybook-form-paper: var(--winter-beige-paper);
+  --winter-card-face: var(--winter-beige-paper);
+  --winter-raised-paper: var(--winter-beige-paper);
+  --winter-grid-paper: var(--winter-beige-paper);
+  --winter-grid-soft: var(--winter-beige-paper-muted);
+  --winter-wheat: #F3EBDD;
+  --winter-line: var(--winter-beige-line);
+  --winter-material-border: var(--winter-beige-line);
+  --winter-heading-ink: var(--winter-beige-ink);
+  --winter-muted-ink: var(--winter-beige-soft-ink);
+  --color-page: var(--winter-beige-paper);
+  --color-topbar: var(--winter-beige-paper);
+  --color-table-row: var(--winter-beige-paper);
+  --color-filter: var(--winter-beige-paper);
+  --color-muted-text: var(--winter-beige-soft-ink);
+  --acl-canvas: var(--winter-beige-canvas);
+  --acl-canvas-highlight: var(--winter-beige-paper);
+  --acl-surface: var(--winter-beige-paper);
+  --acl-surface-muted: var(--winter-beige-paper-muted);
+  --acl-line: var(--winter-beige-line);
+  --background: var(--winter-beige-canvas);
+  --card: var(--winter-beige-paper);
+  --popover: var(--winter-beige-paper);
+  --border: var(--winter-beige-line);
+  --guc-schedule-surface-soft: var(--winter-beige-paper-muted);
+  --guc-schedule-day-header: #F1E9DC;
+  --guc-schedule-day-header-active: #FAF4EB;
+  --guc-schedule-grid-line: var(--winter-beige-line);
+  --guc-schedule-line: var(--winter-beige-line);
+  --guc-schedule-divider: var(--winter-beige-line);
+}
+/* The clean, softly lit canvas extends below short pages and on scroll. */
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content {
+  background-color: var(--winter-beige-canvas);
+  background-image:
+    radial-gradient(ellipse 57% 59% at 14% 10%, rgb(185 125 79 / 10%), transparent 83%),
+    linear-gradient(110deg, #F5EEE2, var(--winter-beige-canvas) 57%, #F7F4EC);
+  background-attachment: scroll;
+}
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content > main::before,
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content > main::after,
+.guc-app-layout[data-workspace-variant="beige"] .winter-workspace-snow {
+  display: none;
+}
+/* Warm working paper rather than a white card floating over scenery. */
+.guc-app-layout[data-workspace-variant="beige"] .sp-page .sp-workspace {
+  background: var(--winter-beige-paper);
+  border-color: var(--winter-beige-line);
+  box-shadow: 0 2px 6px rgb(47 22 11 / 5%), 0 11px 28px rgb(47 22 11 / 7%);
+}
+/* No backdrop is needed behind term/deadline controls without detailed art. */
+.guc-app-layout[data-workspace-variant="beige"] .sp-toolbar .sp-term-bar::before {
+  display: none;
+}
+/* Mint is reserved for active navigation; core primary actions remain copper. */
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-nav-link--active,
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-nav-link--active:hover {
+  background: var(--winter-beige-mint);
+  color: var(--winter-beige-ink);
+  box-shadow: none;
+}
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-nav-link--active svg {
+  color: var(--winter-beige-ink);
+}
+@media print {
+  .guc-app-layout[data-workspace-variant="beige"] .guc-shell-content {
+    background: white;
+  }
+}
+
+/* Storybook 13: let a small number of ink-edged crystals read as snow against
+   the painted blue window. Beige and classic remain free of snowfall. */
+.guc-app-layout[data-workspace-variant="storybook"] {
+  --winter-crystal-opacity: .90;
+  --winter-crystal-ink: rgb(43 77 95 / 76%);
+  --winter-crystal-paper: #FFFEF9;
+}
+.guc-app-layout[data-workspace-variant="storybook"] .winter-workspace-snow {
+  opacity: var(--winter-crystal-opacity);
+}
+
+/* Winter palette refinement 14 — deeper dark chocolate navigation.
+   Shared by Storybook and Vanilla & Chocolate; the classic theme is untouched.
+   No changes to navigation geometry, logo, Mochi, or application behavior. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-sidebar-chocolate-top: #26110D;
+  --winter-sidebar-chocolate-middle: #1B0C09;
+  --winter-sidebar-chocolate-bottom: #100706;
+  --winter-sidebar-copper-halo: rgb(185 125 79 / 8%);
+  --winter-sidebar-active-chocolate: #3B2119;
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-sidebar {
+  background:
+    radial-gradient(ellipse 140% 42% at 7% 2%, var(--winter-sidebar-copper-halo), transparent 76%),
+    linear-gradient(165deg, var(--winter-sidebar-chocolate-top) 0%, var(--winter-sidebar-chocolate-middle) 59%, var(--winter-sidebar-chocolate-bottom) 100%);
+}
+.guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active,
+.guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active:hover {
+  background: var(--winter-sidebar-active-chocolate);
+}

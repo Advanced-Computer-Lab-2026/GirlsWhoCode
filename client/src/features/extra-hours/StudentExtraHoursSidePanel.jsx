@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
-import { ArrowUpRight, CreditCard, X } from 'lucide-react';
+import './extra-hours-payment-polish.css';
+import { ArrowLeft, CreditCard, LoaderCircle, X } from 'lucide-react';
+import { PaymentChoiceForm } from '../../pages/ExtraHoursPaymentChoicePage.jsx';
+import { ImmediatePaymentReview } from '../../pages/ExtraHoursImmediatePaymentPage.jsx';
+import { DeferredPaymentReview } from '../../pages/ExtraHoursDeferredPaymentPage.jsx';
 import { getExtraHours } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
 import { RequestLink } from './ExtraHoursUI.jsx';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
+import { ExtraHoursConfirmationDownload } from './ExtraHoursConfirmationDownload.jsx';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
+import { ExtraHoursPaymentSkeleton } from './ExtraHoursPaymentSkeleton.jsx';
 import { cairoDate, displayStatus, money } from './presentation.js';
 import {
   studentConfirmationAvailable, studentCoordinatorNote,
@@ -32,13 +37,15 @@ function CompactCourseCharges({ courses, total }) {
   </div>;
 }
 
-function RequestContent({ requestId }) {
+function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'details' }) {
   const [tab, setTab] = useState('overview');
+  const [paymentStep, setPaymentStep] = useState(initialPaymentStep);
   const loader = useCallback(signal => getExtraHours(requestId, { signal }), [requestId]);
-  const resource = useExtraHoursResource(loader);
+  const resource = useExtraHoursResource(loader, { keepPreviousData: true });
   const request = resource.data?.data;
+  const paymentActive = paymentStep !== 'details';
 
-  if (resource.loading) return <SkeletonRows count={3} label="Loading request details" />;
+  if (resource.loading) return <ExtraHoursPaymentSkeleton embedded={false} variant={initialPaymentStep === 'receipt' ? 'receipt' : initialPaymentStep === 'wallet' ? 'method' : initialPaymentStep === 'choice' ? 'timing' : initialPaymentStep === 'deferral' ? 'deferral' : 'request'} />;
   if (resource.error) return <div className="eh-sidepanel-feedback" role="alert">
     <p>{resource.error}</p>
     <Button variant="outline" type="button" onClick={resource.retry}>Try again</Button>
@@ -48,14 +55,13 @@ function RequestContent({ requestId }) {
   const eligible = request.requestStatus === 'submitted' && request.coordinatorDecision === 'approved';
   const canChoose = eligible && request.settlementStatus === 'awaiting_payment_choice' && !request.paymentReviewRequired;
   const showPayNow = eligible && request.paymentChoice === 'pay_now'
-    && ['payment_pending', 'paid'].includes(request.settlementStatus);
+    && request.settlementStatus === 'payment_pending';
   const showDeferral = eligible && request.paymentChoice === 'pay_later'
-    && ['payment_pending', 'deferred_to_next_installment'].includes(request.settlementStatus);
+    && request.settlementStatus === 'payment_pending';
   const confirmationAvailable = studentConfirmationAvailable(
     request.requestStatus, request.coordinatorDecision,
     request.settlementStatus, request.paymentReviewRequired,
   );
-  const path = `/student/extra-hours/${encodeURIComponent(request.id)}`;
   const coordinatorNote = studentCoordinatorNote(request.responseNote)?.trim();
   const message = studentRequestMessage({
     requestStatus: request.requestStatus?.toUpperCase(),
@@ -63,13 +69,38 @@ function RequestContent({ requestId }) {
     settlementStatus: request.settlementStatus?.toUpperCase(),
     paymentReviewRequired: request.paymentReviewRequired,
   });
-  const hasAction = canChoose || showPayNow || showDeferral || confirmationAvailable;
+  const hasAction = canChoose || showPayNow || showDeferral;
 
   const courseCodes = (request.requestedCourses ?? []).map(course => course.courseCode).filter(Boolean);
   const requestTitle = courseCodes.length === 1 ? courseCodes[0]
     : courseCodes.length > 1 ? `${courseCodes[0]} + ${courseCodes.length - 1} more`
     : 'Extra Hours request';
   const currentSettlement = displayStatus(request.settlementStatus);
+  const returnToDetails = () => { setPaymentStep('details'); resource.retry(); };
+  const afterPaymentUpdate = record => {
+    if (record?.settlementStatus !== 'PAID') return;
+    onRequestUpdated?.({ requestId, settlementStatus: 'PAID' });
+    setPaymentStep('receipt');
+    resource.retry();
+  };
+  const afterDeferralUpdate = record => { onRequestUpdated?.({ requestId, settlementStatus: record?.settlementStatus }); returnToDetails(); };
+  const stepLabels = paymentStep === 'choice' ? ['Choose timing', 'Continue', 'Confirmation']
+    : (paymentStep === 'wallet' || paymentStep === 'receipt') ? ['Choose timing', 'Pay now', 'Receipt']
+      : ['Choose timing', 'Add to installment', 'Confirmation'];
+
+  if (paymentActive) return <>
+    <div className="eh-payment-step-header">
+      <button type="button" className="eh-payment-step-back" onClick={returnToDetails}><ArrowLeft size={15} aria-hidden="true" /> Request details</button>
+      <h2 id="eh-sidepanel-title">{paymentStep === 'choice' ? 'Choose payment timing' : paymentStep === 'receipt' ? 'Payment confirmation' : paymentStep === 'wallet' ? 'Pay approved extra hours' : 'Review installment deferral'}</h2>
+      <p>{requestTitle} · {studentTerm(request.termLabel)}</p>
+      <ol className="eh-payment-steps" aria-label="Payment steps">{stepLabels.map((label, index) => <li key={label} className={(index === 0 && paymentStep !== 'choice') || (index === 1 && paymentStep === 'receipt') ? 'is-complete' : index === (paymentStep === 'choice' ? 0 : paymentStep === 'receipt' ? 2 : 1) ? 'is-current' : ''}>{label}</li>)}</ol>
+    </div>
+    <div className="eh-sidepanel-body eh-payment-inline-body">
+      {paymentStep === 'choice' && <PaymentChoiceForm requestId={requestId} embedded onConfirmed={data => { onRequestUpdated?.({ requestId }); if (data?.paymentChoice === 'PAY_NOW') setPaymentStep('wallet'); else if (data?.paymentChoice === 'PAY_LATER') setPaymentStep('deferral'); }} />}
+      {(paymentStep === 'wallet' || paymentStep === 'receipt') && <ImmediatePaymentReview requestId={requestId} embedded loadingVariant={paymentStep === 'receipt' ? 'receipt' : 'method'} onUpdated={afterPaymentUpdate} />}
+      {paymentStep === 'deferral' && <DeferredPaymentReview requestId={requestId} embedded onRecorded={afterDeferralUpdate} />}
+    </div>
+  </>;
 
   return <>
     <div className="eh-drawer-identity">
@@ -86,9 +117,12 @@ function RequestContent({ requestId }) {
       {tab === 'overview' ? <>
         <section className="eh-sidepanel-state" aria-label="Current request outcome">
           <div className="eh-sidepanel-state-heading">
-            <strong>{displayStatus(request.requestStatus)} <span aria-hidden="true">·</span> {currentSettlement}</strong>
+            <strong>{confirmationAvailable && request.settlementStatus === 'paid' ? 'Payment complete' : confirmationAvailable && request.settlementStatus === 'deferred_to_next_installment' ? 'Added to your installment' : <>{displayStatus(request.requestStatus)} <span aria-hidden="true">·</span> {currentSettlement}</>}</strong>
           </div>
           <p>{message}</p>
+          {confirmationAvailable && <div className="eh-paid-receipt-action">
+            <ExtraHoursConfirmationDownload requestId={request.id} paid={request.settlementStatus === 'paid'} />
+          </div>}
         </section>
         <section className="eh-sidepanel-section eh-drawer-charge-section" aria-label="Course charges">
           <div className="eh-drawer-section-heading">
@@ -114,18 +148,16 @@ function RequestContent({ requestId }) {
     </div>
     {hasAction && <footer className="eh-drawer-actions" aria-label="Available payment and document actions">
       {canChoose && <>
-        <p>Approved request · Select how you want to settle the cost.</p>
-        <RequestLink primary to={`${path}/payment-choice`}><CreditCard size={15} aria-hidden="true" /> Choose Pay Now or Pay Later</RequestLink>
+        <Button type="button" className="w-full" onClick={() => setPaymentStep('choice')}><CreditCard size={15} aria-hidden="true" /> Choose how to pay</Button>
       </>}
-      {showPayNow && <RequestLink to={`${path}/pay-now`}>Review Pay Now payment</RequestLink>}
-      {showDeferral && <RequestLink to={`${path}/deferred-payment`}>Review installment deferral</RequestLink>}
-      {confirmationAvailable && <RequestLink to={`${path}/confirmation`}>View or download confirmation <ArrowUpRight size={15} aria-hidden="true" /></RequestLink>}
+      {showPayNow && <Button type="button" className="w-full" onClick={() => setPaymentStep('wallet')}>Pay approved amount</Button>}
+      {showDeferral && <Button type="button" className="w-full" onClick={() => setPaymentStep('deferral')}>Add to next installment</Button>}
     </footer>}
   </>;
 }
 
 /** Native right-anchored Schedule drawer; no new modal framework or shared-component edits. */
-export function StudentExtraHoursSidePanel({ requestId, onClose }) {
+export function StudentExtraHoursSidePanel({ requestId, onClose, onRequestUpdated, initialPaymentStep = 'details' }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -158,6 +190,6 @@ export function StudentExtraHoursSidePanel({ requestId, onClose }) {
         <X className="size-5" aria-hidden="true" />
       </button>
     </header>
-    {requestId && <RequestContent key={requestId} requestId={requestId} />}
+    {requestId && <RequestContent key={requestId} requestId={requestId} onRequestUpdated={onRequestUpdated} initialPaymentStep={initialPaymentStep} />}
   </dialog>;
 }

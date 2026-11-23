@@ -30153,6 +30153,18 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .winter-recovery-secondary:hover:not(:disabled) { background: var(--winter-cream); }
 .winter-recovery-back { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; color: var(--winter-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .winter-recovery-back:hover { color: var(--winter-ink); }
+.winter-recovery-back:is(button) { border: 0; padding: 0; background: transparent; cursor: pointer; font: inherit; font-size: 13px; }
+.winter-recovery-back:is(button):disabled { opacity: .6; cursor: wait; }
+.winter-recovery-back + .winter-recovery-back { margin-top: 12px; }
+/* Reset page actions share a centered footer rather than separate link positions. */
+.winter-recovery-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; }
+.winter-recovery-actions .winter-recovery-back,
+.winter-recovery-actions .winter-recovery-back + .winter-recovery-back { margin-top: 0; }
+.winter-recovery-actions .winter-recovery-back:is(button) { color: var(--winter-muted); }
+.winter-recovery-actions .winter-recovery-back:is(button):hover:not(:disabled) { color: var(--winter-ink); }
+/* Only the actionable words are underlined; the prompt stays plain. */
+.winter-recovery-actions .winter-recovery-back:is(button) { text-decoration: none; }
+.winter-recovery-actions .winter-resend-link { text-decoration: underline; text-underline-offset: 3px; }
 .winter-recovery-complete { display: grid; gap: 16px; color: var(--winter-muted); }
 .winter-recovery-complete > svg { color: var(--winter-accent); }
 .winter-recovery-complete p { margin: 0; }

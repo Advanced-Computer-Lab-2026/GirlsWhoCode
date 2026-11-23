@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useNavigate } from 'react-router-dom';
@@ -9,7 +9,7 @@ export default function ForgotPassword() {
     const [email, setEmail] = useState('');
     const [error, setError] = useState('');
     const [emailError, setEmailError] = useState('');
-    const emailTouched = useRef(false);
+    const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -23,7 +23,7 @@ export default function ForgotPassword() {
     function handleEmailChange(value) {
         setEmail(value);
         setError('');
-        if (emailTouched.current) setEmailError(validateEmail(value));
+        if (submitted) setEmailError(validateEmail(value));
     }
 
     async function handleSubmit(event) {
@@ -31,7 +31,7 @@ export default function ForgotPassword() {
         if (loading) return;
         const submittedEmail = String(new FormData(event.currentTarget).get('email') ?? '');
         setEmail(submittedEmail);
-        emailTouched.current = true;
+        setSubmitted(true);
         const validationError = validateEmail(submittedEmail);
         setEmailError(validationError);
         if (validationError) return;
@@ -51,8 +51,15 @@ export default function ForgotPassword() {
 
     return (
         <WinterLoginScene title="Find your way back." intro="A little help getting back to your account." variant="recovery" busy={loading}>
-            <div className="winter-recovery-step" aria-label="Password recovery, step 1 of 2">
-                <Mail size={15} aria-hidden="true" /> Step 1 of 2 · Get a reset code
+            <div className="winter-recovery-chapter" role="group" aria-label="Password recovery, step 1 of 2">
+                <div className="winter-recovery-chapter-heading">
+                    <span className="winter-recovery-chapter-index"><Mail size={15} aria-hidden="true" /> Chapter 01 <span> / 02</span></span>
+                    <span className="winter-recovery-chapter-caption">Get a reset code</span>
+                </div>
+                <div className="winter-recovery-progress" aria-hidden="true">
+                    <span className="winter-recovery-progress-filled" />
+                    <span />
+                </div>
             </div>
             <form className="winter-form" onSubmit={handleSubmit} aria-busy={loading} noValidate>
                 {error && <p className="winter-error" role="alert">{error}</p>}
@@ -60,7 +67,6 @@ export default function ForgotPassword() {
                     <label htmlFor="recovery-email">GUC email address</label>
                     <input id="recovery-email" name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
                         placeholder="email@guc.edu.eg" value={email} onChange={event => handleEmailChange(event.target.value)}
-                        onBlur={event => { emailTouched.current = true; setEmailError(validateEmail(event.target.value)); }}
                         aria-required="true" aria-invalid={Boolean(emailError)} aria-describedby={emailError ? "recovery-email-error" : undefined} disabled={loading}/>
                     {emailError && <p id="recovery-email-error" className="winter-field-error" role="alert">{emailError}</p>}
                 </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, KeyRound, CheckCircle2 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,7 +15,7 @@ export default function ResetPassword() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [fieldErrors, setFieldErrors] = useState({});
-    const touched = useRef({ otp: false, password: false });
+    const [submitted, setSubmitted] = useState(false);
     const [success, setSuccess] = useState(false);
     const [loading, setLoading] = useState(false);
     const [resending, setResending] = useState(false);
@@ -53,15 +53,11 @@ export default function ResetPassword() {
     function editField(name, value) {
         if (name === 'otp') setOtp(value); else setPassword(value);
         setError('');
-        if (touched.current[name]) {
+        if (submitted) {
             setFieldErrors(previous => ({ ...previous, [name]: validateField(name, value) }));
         }
     }
 
-    function blurField(name, value) {
-        touched.current[name] = true;
-        setFieldErrors(previous => ({ ...previous, [name]: validateField(name, value) }));
-    }
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -71,7 +67,7 @@ export default function ResetPassword() {
         const submittedPassword = String(form.get('password') ?? '');
         setOtp(submittedOtp);
         setPassword(submittedPassword);
-        touched.current = { otp: true, password: true };
+        setSubmitted(true);
         const nextErrors = { otp: validateField('otp', submittedOtp), password: validateField('password', submittedPassword) };
         setFieldErrors(nextErrors);
         if (nextErrors.otp || nextErrors.password) return;
@@ -107,8 +103,15 @@ export default function ResetPassword() {
                 </div>
             ) : (
                 <>
-                    <div className="winter-recovery-step" aria-label="Password recovery, step 2 of 2">
-                        <KeyRound size={15} aria-hidden="true" /> Step 2 of 2 · Set a new password
+                    <div className="winter-recovery-chapter" role="group" aria-label="Password recovery, step 2 of 2">
+                        <div className="winter-recovery-chapter-heading">
+                            <span className="winter-recovery-chapter-index"><KeyRound size={15} aria-hidden="true" /> Chapter 02 <span> / 02</span></span>
+                            <span className="winter-recovery-chapter-caption">Set a new password</span>
+                        </div>
+                        <div className="winter-recovery-progress" aria-hidden="true">
+                            <span className="winter-recovery-progress-filled" />
+                            <span className="winter-recovery-progress-filled" />
+                        </div>
                     </div>
                     <form className="winter-form" onSubmit={handleSubmit} aria-busy={loading} noValidate>
                         {error && <p className="winter-error" role="alert">{error}</p>}
@@ -122,7 +125,6 @@ export default function ResetPassword() {
                             <input id="reset-otp" type="text" name="otp" inputMode="numeric" autoComplete="one-time-code"
                                 placeholder="Enter your 6-digit code" maxLength={6} value={otp} autoFocus
                                 onChange={event => editField('otp', event.target.value)}
-                                onBlur={event => blurField('otp', event.target.value)}
                                 aria-required="true" aria-invalid={Boolean(fieldErrors.otp)}
                                 aria-describedby={fieldErrors.otp ? "reset-otp-error" : undefined} disabled={loading || resending} />
                             {fieldErrors.otp && <p className="winter-field-error" role="alert" id="reset-otp-error">{fieldErrors.otp}</p>}
@@ -133,7 +135,6 @@ export default function ResetPassword() {
                                 <input id="reset-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password"
                                     placeholder="Choose a new password" value={password}
                                     onChange={event => editField('password', event.target.value)}
-                                    onBlur={event => blurField('password', event.target.value)}
                                     aria-required="true" aria-invalid={Boolean(fieldErrors.password)}
                                     aria-describedby={fieldErrors.password ? "reset-password-error" : undefined} disabled={loading || resending} />
                                 <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'}

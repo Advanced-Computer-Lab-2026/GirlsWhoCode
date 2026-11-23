@@ -2,7 +2,7 @@ import '@/features/course-offerings/course-offerings.css';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, CircleAlert, Copy, LoaderCircle } from 'lucide-react';
+import { CalendarDays, CheckCircle2, CircleAlert, Copy, LoaderCircle } from 'lucide-react';
 import '@/features/course-offerings/duplicate-result.css';
 import SearchableDropdown from '@/components/shared/SearchableDropdown';
 import { Button } from '@/components/ui/button';
@@ -101,7 +101,7 @@ export function DuplicateCourseOfferingsPage() {
     </header>
     <section className="co-duplicate-card" aria-label="Duplicate course offerings">
       <form noValidate onSubmit={handleDuplicate} className="space-y-4">
-        <h2 className="co-section-header">Select Academic Terms</h2>
+        <h2 className="co-section-header"><CalendarDays size={17} aria-hidden="true" />Select Academic Terms</h2>
         <div className="co-duplicate-terms grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
             <label htmlFor="co-duplicate-source-term" className="text-sm font-medium">Source Term <span className="text-destructive" aria-hidden="true">*</span></label>

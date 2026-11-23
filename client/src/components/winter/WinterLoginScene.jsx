@@ -67,13 +67,13 @@ function Mochi({ privacy, caps, reaction, paused, busy }) {
     );
 }
 
-export default function WinterLoginScene({ children, privacy, caps, reaction, busy }) {
+export default function WinterLoginScene({ children, privacy, caps, reaction, busy, title = "Welcome back.", intro = "Sign in to your account.", variant = "login" }) {
     const [paused] = useWinterMotion();
     return (
-        <main className="winter-login" data-paused={paused}>
+        <main className="winter-login" data-paused={paused} data-variant={variant}>
             <section className="winter-paper" aria-labelledby="winter-title">
-                <h1 id="winter-title">Welcome back.</h1>
-                <p className="winter-intro">Sign in to your account.</p>
+                <h1 id="winter-title">{title}</h1>
+                <p className="winter-intro">{intro}</p>
                 {children}
             </section>
             <div className="winter-room-snow" aria-hidden="true">

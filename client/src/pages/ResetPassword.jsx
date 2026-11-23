@@ -1,97 +1,87 @@
-import React, { useState } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, KeyRound, CheckCircle2 } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../lib/api';
-import { Button } from '@/components/ui/button';
+import WinterLoginScene from '../components/winter/WinterLoginScene';
 
-const ResetPassword = () => {
+export default function ResetPassword() {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
-    const emailFromUrl = searchParams.get('email') || '';
-
-    const [email, setEmail] = useState(emailFromUrl);
+    const [email, setEmail] = useState(searchParams.get('email') || '');
     const [otp, setOtp] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState(false);
     const [loading, setLoading] = useState(false);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    async function handleSubmit(event) {
+        event.preventDefault();
+        if (loading) return;
         setError('');
-        setSuccess(false);
         setLoading(true);
-
         try {
-            await api.post('/auth/reset-password', { email, otp, password });
+            await api.post('/auth/reset-password', { email: email.trim(), otp: otp.trim(), password });
             setSuccess(true);
-        } catch (err) {
-            setError(err.response?.data?.error?.message || 'An unexpected error occurred.');
+            setPassword('');
+        } catch {
+            // Avoid leaking raw backend messages, codes, paths, or stack traces.
+            setError('Unable to reset your password. Check your code and details, then try again.');
         } finally {
             setLoading(false);
         }
-    };
-
-    if (success) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen">
-                <h1 className="text-2xl font-bold text-green-600">Password Reset Successful!</h1>
-                <p className="text-gray-600 mb-6">Your password has been updated. You can now login.</p>
-                <Button onClick={() => navigate('/login')}>Go to Login</Button>
-            </div>
-        );
     }
 
     return (
-        <div className="flex items-center justify-center min-h-screen bg-gray-50">
-            <form onSubmit={handleSubmit} className="p-8 bg-white rounded-lg shadow-md w-full max-w-md">
-                <h2 className="text-2xl font-bold mb-6 text-center">Complete Password Reset</h2>
-                {error && <p className="text-red-500 mb-4 text-sm">{error}</p>}
-                <div className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium mb-1">GUC Email</label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none"
-                            placeholder="email@guc.edu.eg"
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium mb-1">OTP Code</label>
-                        <input
-                            type="text"
-                            value={otp}
-                            onChange={(e) => setOtp(e.target.value)}
-                            className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none"
-                            placeholder="6-digit code"
-                            maxLength={6}
-                            required
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium mb-1">New Password</label>
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none"
-                            required
-                        />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={loading}>
-                        {loading ? 'Updating password...' : 'Reset Password'}
-                    </Button>
-                    <div className="text-center mt-4">
-                        <a href="/forgot-password" className="text-sm text-blue-600 hover:underline">
-                            Resend OTP
-                        </a>
-                    </div>
+        <WinterLoginScene title={success ? 'You’re all set.' : 'A fresh start.'}
+            intro={success ? 'Your account is ready for you.' : 'Enter your code and choose a new password.'}
+            variant="recovery" privacy={!success && (loading || !showPassword && password.length > 0)} busy={loading} reaction={success ? 'surprised' : ''}>
+            {success ? (
+                <div className="winter-recovery-complete" role="status">
+                    <CheckCircle2 size={32} aria-hidden="true" />
+                    <p>Your password has been updated successfully. You can now sign in.</p>
+                    <button className="winter-submit" type="button" onClick={() => navigate('/login')}>
+                        Go to sign in <ArrowRight size={17} aria-hidden="true" />
+                    </button>
                 </div>
-            </form>
-        </div>
+            ) : (
+                <>
+                    <div className="winter-recovery-step" aria-label="Password recovery, step 2 of 2">
+                        <KeyRound size={15} aria-hidden="true" /> Step 2 of 2 · Set a new password
+                    </div>
+                    <form className="winter-form" onSubmit={handleSubmit} aria-busy={loading}>
+                        {error && <p className="winter-error" role="alert">{error}</p>}
+                        <div className="winter-field">
+                            <label htmlFor="reset-email">GUC email address</label>
+                            <input id="reset-email" type="email" name="email" autoComplete="email" value={email}
+                                onChange={event => setEmail(event.target.value)} required disabled={loading} />
+                        </div>
+                        <div className="winter-field">
+                            <label htmlFor="reset-otp">Reset code</label>
+                            <input id="reset-otp" type="text" name="otp" inputMode="numeric" autoComplete="one-time-code"
+                                placeholder="Enter your 6-digit code" maxLength={6} value={otp} autoFocus
+                                onChange={event => setOtp(event.target.value)} required disabled={loading} />
+                        </div>
+                        <div className="winter-field">
+                            <label htmlFor="reset-password">New password</label>
+                            <div className="winter-password">
+                                <input id="reset-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password"
+                                    placeholder="Choose a new password" value={password}
+                                    onChange={event => setPassword(event.target.value)} required disabled={loading} />
+                                <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)} disabled={loading}>
+                                    {showPassword ? 'Hide' : 'Show'}
+                                </button>
+                            </div>
+                        </div>
+                        <button className="winter-submit" type="submit" disabled={loading}>
+                            {loading ? 'Updating password…' : 'Reset password'}
+                            {!loading && <ArrowRight size={17} aria-hidden="true" />}
+                        </button>
+                        <Link className="winter-recovery-back" to="/forgot-password"><ArrowLeft size={15} aria-hidden="true" /> Get a new code</Link>
+                    </form>
+                </>
+            )}
+        </WinterLoginScene>
     );
-};
-
-export default ResetPassword;
+}

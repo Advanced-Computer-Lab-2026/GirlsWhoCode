@@ -55,35 +55,35 @@ export async function getRegisteredCourses(
     academicTermId,
   );
 
-  const registeredCourses = [];
-
-  for (const assignment of schedule.courseAssignments) {
-    const offering = await CourseOffering.findById(
-      assignment.courseOfferingId,
-    );
-
+  // Avoid two sequential database round trips for every scheduled session.
+  // Fetch the offerings and their courses in two bounded queries, preserving
+  // assignment order, duplicates and the existing missing-reference errors.
+  const offeringIds = schedule.courseAssignments.map((assignment) => assignment.courseOfferingId);
+  const offerings = await CourseOffering.find({ _id: { $in: offeringIds } }).lean();
+  const offeringById = new Map(offerings.map((offering) => [String(offering._id), offering]));
+  const courses = await Course.find({ _id: { $in: offerings.map((offering) => offering.courseId) } }).lean();
+  const courseById = new Map(courses.map((course) => [String(course._id), course]));
+  const registeredCourses = schedule.courseAssignments.map((assignment) => {
+    const offering = offeringById.get(String(assignment.courseOfferingId));
     if (!offering) {
-      const error = new Error("Course offering not found.");
-      error.code = "COURSE_OFFERING_NOT_FOUND";
+      const error = new Error('Course offering not found.');
+      error.code = 'COURSE_OFFERING_NOT_FOUND';
       throw error;
     }
-
-    const course = await Course.findById(offering.courseId);
-
+    const course = courseById.get(String(offering.courseId));
     if (!course) {
-      const error = new Error("Course not found.");
-      error.code = "COURSE_NOT_FOUND";
+      const error = new Error('Course not found.');
+      error.code = 'COURSE_NOT_FOUND';
       throw error;
     }
-
-    registeredCourses.push({
+    return {
       courseId: course._id,
       courseOfferingId: offering._id,
       code: course.courseCode,
       name: course.name,
       creditHours: course.creditHours,
-    });
-  }
+    };
+  });
 
   const totalRegisteredCreditHours =
     registeredCourses.reduce(
@@ -95,6 +95,7 @@ export async function getRegisteredCourses(
   return {
     courses: registeredCourses,
     totalRegisteredCreditHours,
+    scheduleState: schedule.state,
   };
 }
 

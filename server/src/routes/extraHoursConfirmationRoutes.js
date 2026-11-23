@@ -1,4 +1,6 @@
 import { extraHoursPaymentVerifier } from '../services/extraHoursPaymentEvidenceService.js';
+import { createExtraHoursHistoricalDocumentService } from '../services/extraHoursHistoricalDocumentService.js';
+import { extraHoursHistoricalDocumentPdf } from '../services/extraHoursHistoricalDocumentPdf.js';
 import { extraHoursPaidReceiptPdf } from '../services/extraHoursPaidReceiptPdf.js';
 import { Router } from 'express';
 import { requireFeatureUser, requireFeatureActors } from '../middleware/requireFeatureUser.js';
@@ -8,7 +10,8 @@ import { createExtraHoursConfirmationService } from '../services/extraHoursConfi
 import { extraHoursConfirmationDocument } from '../services/extraHoursConfirmationDocument.js';
 
 // View and download independently authenticate and re-read owned evidence.
-export function createExtraHoursConfirmationRouter({ service = createExtraHoursConfirmationService({ paymentVerifier: extraHoursPaymentVerifier }) } = {}) {
+export function createExtraHoursConfirmationRouter({ service = createExtraHoursConfirmationService({ paymentVerifier: extraHoursPaymentVerifier }),
+  historicalService = createExtraHoursHistoricalDocumentService() } = {}) {
   const router = Router();
   router.use(requireFeatureUser, requireFeatureActors('advising_student'));
   router.use((req, res, next) => {
@@ -16,6 +19,20 @@ export function createExtraHoursConfirmationRouter({ service = createExtraHoursC
       return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'You cannot access this resource.' } });
     }
     next();
+  });
+  router.get('/:requestId/confirmation/records/:recordId', async (req, res) => {
+    res.json({ data: await historicalService.get({ requestId: req.params.requestId,
+      recordId: req.params.recordId, studentId: req.user.studentId }) });
+  });
+  router.get('/:requestId/confirmation/records/:recordId/download', async (req, res) => {
+    const event = await historicalService.get({ requestId: req.params.requestId,
+      recordId: req.params.recordId, studentId: req.user.studentId });
+    if (!event.downloadAvailable || event.status !== 'AVAILABLE') {
+      return res.status(409).json({ error: { code: 'DOCUMENT_UNAVAILABLE', message: 'A verified document is not available for this transaction.' } });
+    }
+    const file = await extraHoursHistoricalDocumentPdf(event);
+    res.set('Cache-Control', 'no-store').vary('Cookie').set('X-Content-Type-Options', 'nosniff')
+      .attachment(file.filename).type('application/pdf').send(file.buffer);
   });
   router.get('/:requestId/confirmation', validateRequest(extraHoursConfirmationSchema), async (req, res) => {
     res.json({ data: await service.get({ requestId: req.validated.params.requestId, studentId: req.user.studentId }) });

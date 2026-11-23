@@ -29,7 +29,7 @@ const academicYearPattern = /^\d{4}\/\d{4}$/;
 export const academicHistorySchema = z.object({
     body: empty,
     params: z.object({ studentId: z.union([objectId, z.literal('me')]) }).strict(),
-    query: z.object({ termId: objectId.optional() }).strict(),
+    query: z.object({ termId: objectId.optional(), overview: z.enum(['true']).optional() }).strict(),
 }).strict();
 export const transcriptSchema = z.object({
     body: empty,

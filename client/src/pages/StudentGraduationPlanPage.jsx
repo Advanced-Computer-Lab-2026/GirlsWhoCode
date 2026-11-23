@@ -1,20 +1,11 @@
 import { useEffect, useState, useMemo } from 'react';
-import {
-    GraduationCap,
-    CheckCircle2,
-    AlertCircle,
-    BookOpen,
-    Calendar,
-    MessageSquare,
-    FileCheck2,
-    UserCheck,
-    Clock,
-} from 'lucide-react';
+import { GraduationCap, CheckCircle2, AlertCircle, Clock3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import { SkeletonRows } from '@/components/shared/ApprovedSkeletons.jsx';
 import { getGraduationPlan } from '../api/graduationPlan.js';
+import { StudentExitExamRequestsSection } from '../features/graduation-plan/StudentExitExamRequestsSection.jsx';
 
 function formatDate(dateVal) {
     if (!dateVal) return '—';
@@ -50,6 +41,13 @@ export function StudentGraduationPlanPage() {
     useEffect(() => {
         fetchPlan();
     }, []);
+
+    // Legacy /student/exit-exams links land on the consolidated request history.
+    useEffect(() => {
+        if (window.location.hash !== '#exit-exam-requests') return;
+        const target = document.getElementById('exit-exam-requests');
+        if (target) target.scrollIntoView({ block: 'start' });
+    }, [loading]);
 
     const student = data?.student || null;
     const plan = data?.plan || null;
@@ -110,7 +108,7 @@ export function StudentGraduationPlanPage() {
             sections.push({
                 term: {
                     _id: tid,
-                    academicYear: termRef?.academicYear || 'Scheduled Term',
+                    academicYear: termRef?.academicYear || '',
                     season: termRef?.season || '',
                     semesterNumber: null,
                     allowance: null,
@@ -127,248 +125,117 @@ export function StudentGraduationPlanPage() {
         };
     }, [plan, upcomingTerms]);
 
+    // Only include terms with scheduled assignments. upcomingTerms can include
+    // otherwise empty catalogue terms that are not part of the accepted plan.
+    const plannedTerms = useMemo(
+        () => termSections.filter(({ assignments }) => assignments.length > 0),
+        [termSections]
+    );
+    const [selectedTermId, setSelectedTermId] = useState('');
+    const selectedIndex = plannedTerms.findIndex(({ term }) => String(term._id) === selectedTermId);
+    const effectiveIndex = selectedIndex < 0 ? 0 : selectedIndex;
+    const selectedSection = plannedTerms[effectiveIndex] || null;
+    const selectedId = selectedSection ? String(selectedSection.term._id) : '';
+
+    function termLabel(term) {
+        const semester = term.semesterNumber
+            ? `Semester ${term.semesterNumber}`
+            : term.season === 'SUMMER' ? 'Summer session' : '';
+        const season = typeof term.season === 'string' ? term.season.trim() : '';
+        const academicYear = typeof term.academicYear === 'string' ? term.academicYear.trim() : '';
+        const description = [semester, [season, academicYear].filter(Boolean).join(' ')].filter(Boolean);
+        // Database identifiers are internal keys, never user-facing term labels.
+        return description.length ? description.join(' · ') : 'Academic term (details unavailable)';
+    }
+
+    const courseColumns = [
+        { key: 'code', label: 'Course code', render: (row) => (
+            <span className="graduation-plan__course-code">{row.courseId?.courseCode || '—'}</span>
+        ) },
+        { key: 'title', label: 'Course title', render: (row) => (
+            <span className="graduation-plan__course-title">{row.courseId?.name || 'Untitled course'}</span>
+        ) },
+        { key: 'credits', label: 'Credits', render: (row) => row.courseId?.creditHours ?? '—' },
+    ];
+
     return (
-        <div className="space-y-6 max-w-6xl mx-auto">
-            {/* Page Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b pb-5">
-                <div className="space-y-1">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                        <GraduationCap className="size-6 text-primary" />
-                        <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                            My Graduation Plan
-                        </h1>
-                        {plan?.status === 'ACCEPTED' && (
-                            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100">
-                                <CheckCircle2 className="size-3.5 mr-1" />
-                                Accepted
-                            </Badge>
-                        )}
+        <main className="graduation-plan">
+            <header className="graduation-plan__page-header">
+                <div className="graduation-plan__heading">
+                    <GraduationCap aria-hidden="true" className="graduation-plan__title-icon" />
+                    <div>
+                        <h1>My Graduation Plan</h1>
+                        <p>{student ? `${student.major || 'Your degree'} · Semester ${student.currentSemester ?? '—'}` : 'Your accepted academic plan'}</p>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                        {student ? (
-                            <>
-                                {student.fullName} ·{' '}
-                                <span className="font-mono">{student.studentNumber}</span> ·{' '}
-                                {student.major} · Semester {student.currentSemester}
-                            </>
-                        ) : (
-                            'View your coordinator-approved graduation schedule and remaining degree courses.'
-                        )}
-                    </p>
                 </div>
+                {plan?.status === 'ACCEPTED' && (
+                    <span className="graduation-plan__accepted"><CheckCircle2 size={15} aria-hidden="true" /> Accepted</span>
+                )}
+            </header>
 
-            </div>
-
-            {/* Body */}
             {loading ? (
-                <PageLoadingFallback />
+                <SkeletonRows count={3} variant="card" label="Loading graduation plan" />
             ) : error ? (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-6 text-center text-destructive">
-                    <AlertCircle className="mx-auto size-8 mb-2" />
-                    <p className="font-semibold">{error}</p>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={fetchPlan}
-                        className="mt-4"
-                    >
-                        Try Again
-                    </Button>
+                <div role="alert" className="graduation-plan__message">
+                    <AlertCircle aria-hidden="true" size={27} />
+                    <p>{error}</p>
+                    <Button type="button" variant="outline" size="sm" onClick={fetchPlan}>Try Again</Button>
                 </div>
-            ) : !plan ? (
-                <Card className="p-10 text-center space-y-3">
-                    <Clock className="mx-auto size-10 text-muted-foreground/60" />
-                    <h2 className="text-lg font-semibold text-foreground">
-                        No Accepted Graduation Plan Available Yet
-                    </h2>
-                    <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-                        Your graduation plan becomes visible here only after your academic advisor submits it and the advising coordinator reviews and accepts it.
-                    </p>
-                    {student?.assignedAdvisor && (
-                        <p className="text-xs text-muted-foreground pt-2">
-                            Assigned Advisor:{' '}
-                            <span className="font-medium text-foreground">
-                                {student.assignedAdvisor.fullName}
-                            </span>{' '}
-                            ({student.assignedAdvisor.gucEmail})
-                        </p>
-                    )}
-                </Card>
+            ) : !plan || plan.status !== 'ACCEPTED' ? (
+                <div className="graduation-plan__message">
+                    <Clock3 aria-hidden="true" size={28} />
+                    <h2>No accepted graduation plan available yet</h2>
+                    <p>Your advisor will prepare your plan, and it will appear here once the advising coordinator accepts it.</p>
+                    {student?.assignedAdvisor && <p>Assigned advisor: {student.assignedAdvisor.fullName}</p>}
+                </div>
             ) : (
-                <div className="space-y-6">
-                    {/* Approval & Metadata Summary Card */}
-                    <Card className="p-5 space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                            <div className="space-y-1">
-                                <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                                    <UserCheck className="size-3.5" />
-                                    Prepared By Advisor
-                                </div>
-                                <p className="font-semibold text-foreground">
-                                    {plan.createdByAdvisorId?.fullName ||
-                                        student?.assignedAdvisor?.fullName ||
-                                        'Academic Advisor'}
-                                </p>
-                                {plan.submittedAt && (
-                                    <p className="text-xs text-muted-foreground">
-                                        Submitted on {formatDate(plan.submittedAt)}
-                                    </p>
-                                )}
+                <div className="graduation-plan__body">
+                    <section className="graduation-plan__workspace" aria-label="Accepted graduation plan">
+                        <div className="graduation-plan__toolbar">
+                            <div className="graduation-plan__term-picker">
+                                <label htmlFor="graduation-plan-term">Academic term</label>
+                                {selectedSection ? (
+                                    <Select value={selectedId} onValueChange={setSelectedTermId}>
+                                        <SelectTrigger id="graduation-plan-term" aria-label="Academic term" className="graduation-plan__select">
+                                            <span className="graduation-plan__selected-term">{termLabel(selectedSection.term)}</span>
+                                        </SelectTrigger>
+                                        <SelectContent align="start">
+                                            {plannedTerms.map(({ term }) => (
+                                                <SelectItem key={String(term._id)} value={String(term._id)}>{termLabel(term)}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                ) : <p className="graduation-plan__no-terms">No scheduled terms in this plan</p>}
                             </div>
-
-                            <div className="space-y-1">
-                                <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                                    <CheckCircle2 className="size-3.5 text-emerald-600" />
-                                    Accepted By Coordinator
+                            {selectedSection && (
+                                <div className="graduation-plan__credits">
+                                    <span>Planned credit hours</span>
+                                    <strong>{selectedSection.credits}{selectedSection.term.allowance != null && (
+                                        <small> / {selectedSection.term.allowance} allowed</small>
+                                    )}</strong>
                                 </div>
-                                <p className="font-semibold text-foreground">
-                                    {plan.respondedByUserId?.fullName || 'Advising Coordinator'}
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    Accepted on {formatDate(plan.respondedAt)}
-                                </p>
-                            </div>
-
-                            <div className="space-y-1">
-                                <div className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                                    <BookOpen className="size-3.5" />
-                                    Plan Summary
-                                </div>
-                                <p className="font-semibold text-foreground">
-                                    {(plan.courseAssignments || []).length} Course(s) ·{' '}
-                                    {totalPlacedCredits} Credit Hours
-                                </p>
-                                <p className="text-xs text-muted-foreground">
-                                    {exitExamAssignments.length > 0
-                                        ? `${exitExamAssignments.length} course(s) fulfilled via approved exit exam`
-                                        : 'All courses scheduled across upcoming terms'}
-                                </p>
-                            </div>
+                            )}
                         </div>
 
-                        {plan.responseNote && (
-                            <div className="rounded-md bg-emerald-50/70 border border-emerald-200 p-3 text-sm space-y-1">
-                                <div className="text-xs font-semibold text-emerald-900 flex items-center gap-1.5">
-                                    <MessageSquare className="size-3.5" />
-                                    Coordinator Note
-                                </div>
-                                <p className="text-emerald-950 whitespace-pre-wrap">
-                                    {plan.responseNote}
-                                </p>
-                            </div>
-                        )}
-                    </Card>
-
-                    {/* Term-by-Term Schedule */}
-                    <div className="space-y-3">
-                        <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                            <Calendar className="size-4 text-primary" />
-                            Scheduled Academic Terms
-                        </h2>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {termSections.map(({ term, assignments, credits }) => (
-                                <Card key={term._id} className="p-4 space-y-3">
-                                    <div className="flex items-start justify-between gap-2 border-b pb-2.5">
-                                        <div>
-                                            <h3 className="font-semibold text-foreground text-sm">
-                                                {term.academicYear}
-                                                {term.season ? ` · ${term.season}` : ''}
-                                            </h3>
-                                            <p className="text-xs text-muted-foreground">
-                                                {term.semesterNumber
-                                                    ? `Semester ${term.semesterNumber}`
-                                                    : term.season === 'SUMMER'
-                                                    ? 'Summer Session'
-                                                    : 'Academic Term'}
-                                            </p>
-                                        </div>
-                                        <Badge variant="outline" className="text-xs font-mono">
-                                            {term.allowance != null
-                                                ? `${credits} / ${term.allowance} Cr.`
-                                                : `${credits} Cr.`}
-                                        </Badge>
-                                    </div>
-
-                                    {assignments.length === 0 ? (
-                                        <p className="text-xs text-muted-foreground py-2">
-                                            No courses scheduled in this term.
-                                        </p>
-                                    ) : (
-                                        <ul className="divide-y">
-                                            {assignments.map((a, idx) => {
-                                                const course = a.courseId || {};
-                                                return (
-                                                    <li
-                                                        key={course._id || idx}
-                                                        className="py-2 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-sm"
-                                                    >
-                                                        <div className="min-w-0">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-mono text-xs font-semibold text-primary">
-                                                                    {course.courseCode || 'COURSE'}
-                                                                </span>
-                                                                <span className="font-medium text-foreground truncate">
-                                                                    {course.name || 'Untitled Course'}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                        <span className="text-xs font-medium text-muted-foreground shrink-0">
-                                                            {course.creditHours ?? '—'} Cr.
-                                                        </span>
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    )}
-                                </Card>
-                            ))}
+                        <div className="graduation-plan__table-space">
+                            {selectedSection ? (
+                                <TableWithoutCheckboxes
+                                    className="graduation-plan__table"
+                                    columns={courseColumns}
+                                    rows={selectedSection.assignments}
+                                    getRowId={(row) => String(row._id || row.courseId?._id || row.courseId?.courseCode)}
+                                    scrollLabel="Courses planned for selected academic term"
+                                />
+                            ) : (
+                                <div className="graduation-plan__empty-courses">No scheduled courses appear in this accepted plan.</div>
+                            )}
                         </div>
-                    </div>
+                    </section>
 
-                    {/* Approved Exit Exam Fulfillments */}
-                    {exitExamAssignments.length > 0 && (
-                        <div className="space-y-3">
-                            <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                                <FileCheck2 className="size-4 text-primary" />
-                                Courses Fulfilled via Approved Exit Exam
-                            </h2>
-                            <Card className="p-4">
-                                <ul className="divide-y">
-                                    {exitExamAssignments.map((a, idx) => {
-                                        const course = a.courseId || {};
-                                        return (
-                                            <li
-                                                key={course._id || idx}
-                                                className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 text-sm"
-                                            >
-                                                <div className="flex items-center gap-2 min-w-0">
-                                                    <span className="font-mono text-xs font-semibold text-primary">
-                                                        {course.courseCode || 'COURSE'}
-                                                    </span>
-                                                    <span className="font-medium text-foreground truncate">
-                                                        {course.name || 'Untitled Course'}
-                                                    </span>
-                                                </div>
-                                                <div className="flex items-center gap-2 shrink-0">
-                                                    <Badge className="bg-sky-100 text-sky-800 border-sky-200 hover:bg-sky-100 text-xs">
-                                                        Approved Exit Exam
-                                                    </Badge>
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {course.creditHours ?? '—'} Cr.
-                                                    </span>
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </Card>
-                        </div>
-                    )}
                 </div>
             )}
-        </div>
+            <StudentExitExamRequestsSection plan={plan?.status === 'ACCEPTED' ? plan : null} student={student} exitExamAssignments={plan?.status === 'ACCEPTED' ? exitExamAssignments : []} />
+        </main>
     );
 }
 

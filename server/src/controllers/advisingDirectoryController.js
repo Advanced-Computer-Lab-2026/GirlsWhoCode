@@ -1,7 +1,7 @@
 import { readAdvisingDirectory } from '../services/advising-directory/readDirectory.js';
 import { directoryStudent } from '../services/advising-directory/response.js';
 import { readAdvisingStudent, readDirectoryOptions } from '../services/advising-directory/readDetails.js';
-import { readAcademicHistory, readTranscript } from '../services/advising-directory/readAcademicHistory.js';
+import { readAcademicHistory, readAcademicOverview, readTranscript } from '../services/advising-directory/readAcademicHistory.js';
 
 export async function listAdvisingStudents(req, res, next) {
     try {
@@ -66,8 +66,10 @@ export async function getDirectoryOptions(_req, res, next) {
 export async function getAcademicHistory(req, res, next) {
     try {
         const { studentId } = req.validated.params;
-        const { termId } = req.validated.query;
-        const history = await readAcademicHistory(studentId, termId, {
+        const { termId, overview } = req.validated.query;
+        const history = overview === 'true'
+            ? await readAcademicOverview(studentId)
+            : await readAcademicHistory(studentId, termId, {
             includeNormal: req.academicReaderCanViewNormal,
             includePlannedCourses: req.academicReaderCanViewNormal,
         });

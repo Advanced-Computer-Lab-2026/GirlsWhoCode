@@ -6,49 +6,12 @@ import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes
 import TableWithCheckboxes from '@/components/advising/TableWithCheckboxes.jsx';
 import {
   displayAdvisor,
-  displayBlockingStep,
   displayUpdatedAt,
   isInactiveStudent,
   studentDirectoryRowClassName,
 } from './presentation.js';
-import {
-  workflowNextStep,
-  workflowStatusView,
-} from './workflowGuidance.js';
+import WorkflowBadge from '@/components/advising/WorkflowBadge.jsx';
 import AdvisorDirectoryPagination from '@/components/advising/AdvisorDirectoryPagination.jsx';
-
-// Combined Progress + Next Action badge
-function WorkflowBadge({ student, scope }) {
-  const view = workflowStatusView(student.workflowStatus);
-  const action = workflowNextStep(student);
-
-  const owner =
-    action.owner === 'Advisor' && scope === 'mine'
-      ? 'You'
-      : action.owner;
-
-  const nextAction =
-    action.text === 'No action needed'
-      ? 'No action'
-      : action.text === 'No step recorded'
-        ? 'No step recorded'
-        : action.text;
-
-  return (
-    <span
-      className={`acl-workflow-badge acl-workflow-state--${view.tone}`}
-      title={`Scheduling status: ${view.label}. Recorded blocking step: ${displayBlockingStep(student.blockingStep)}${action.confirmed ? '' : '. Next step inferred from workflow status or no step recorded.'}${owner ? ` Next action owner: ${owner}.` : ''}`}
-    >
-      <span className="acl-workflow-badge-title">
-        {view.label}
-      </span>
-
-      <span className="acl-workflow-badge-subtitle">
-        {nextAction}
-      </span>
-    </span>
-  );
-}
 
 // Table columns
 const columns = (scope, onSelectStudent) => [

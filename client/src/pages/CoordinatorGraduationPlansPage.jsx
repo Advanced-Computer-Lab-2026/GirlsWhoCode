@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge.jsx";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
@@ -77,6 +78,7 @@ export function CoordinatorGraduationPlansPage() {
   const isCoordinator = user?.role === "COORDINATOR";
 
   const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState("student-number");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [plans, setPlans] = useState([]);
@@ -316,10 +318,36 @@ export function CoordinatorGraduationPlansPage() {
   const total = filteredPlans.length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const paginatedPlans = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return filteredPlans.slice(start, start + PAGE_SIZE);
-  }, [filteredPlans, page]);
+
+const paginatedPlans = useMemo(() => {
+  const sortedPlans = [...filteredPlans];
+
+  if (!isCoordinator) {
+    sortedPlans.sort((a, b) => {
+      if (sortBy === "name-asc") {
+        return (a.student?.fullName || "").localeCompare(
+          b.student?.fullName || ""
+        );
+      }
+
+      if (sortBy === "name-desc") {
+        return (b.student?.fullName || "").localeCompare(
+          a.student?.fullName || ""
+        );
+      }
+
+      return (a.student?.studentNumber || "").localeCompare(
+        b.student?.studentNumber || "",
+        undefined,
+        { numeric: true }
+      );
+    });
+  }
+
+  const start = (page - 1) * PAGE_SIZE;
+  return sortedPlans.slice(start, start + PAGE_SIZE);
+}, [filteredPlans, page, sortBy, isCoordinator]);
+
 
   const handleSelectDecision = (action) => {
     setDecisionAction(action);
@@ -424,9 +452,23 @@ export function CoordinatorGraduationPlansPage() {
       )}
 
       {/* UNIFIED PLANS PANEL */}
-      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
+      <div
+  className={
+    isCoordinator
+      ? "overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm"
+      : "space-y-3"
+  }
+>
         {/* SEARCH AND FILTERS */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4">
+       
+<div
+  className={
+    isCoordinator
+      ? "flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4"
+      : "flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm"
+  }
+>
+
           <div className="min-w-[240px] flex-1">
             <DirectorySearch
               id="graduation-plans"
@@ -451,6 +493,17 @@ export function CoordinatorGraduationPlansPage() {
             error={false}
           />
 
+{!isCoordinator && (
+    <DirectorySort
+        value={sortBy}
+        onChange={(value) => {
+            setSortBy(value);
+            setPage(1);
+        }}
+    />
+)}
+
+
           {hasCriteria && (
             <Button
               type="button"
@@ -464,6 +517,7 @@ export function CoordinatorGraduationPlansPage() {
         </div>
 
         {/* ERROR MESSAGE */}
+        
         {error && (
           <div
             role="alert"
@@ -572,6 +626,7 @@ export function CoordinatorGraduationPlansPage() {
             </Button>
           </div>
         </footer>
+         
       </div>
 
       {/* PLAN REVIEW & DECISION MODAL */}
@@ -730,45 +785,102 @@ export function CoordinatorGraduationPlansPage() {
                           sum + (item.courseId?.creditHours || 0),
                         0
                       );
-                      return (
-                        <div
-                          key={term}
-                          className="rounded-xl border border-slate-200 dark:border-border overflow-hidden bg-white dark:bg-card"
-                        >
-                          <div className="px-3.5 py-2 bg-slate-50 dark:bg-muted/40 border-b border-slate-200 dark:border-border flex items-center justify-between">
-                            <span className="font-bold text-xs text-slate-800 dark:text-foreground">
-                              {term}
-                            </span>
-                            <span className="text-[11px] font-semibold text-slate-500">
-                              {items.length} course
-                              {items.length === 1 ? "" : "s"} · {totalCr} Cr.
-                            </span>
-                          </div>
-                          <div className="divide-y divide-slate-100 dark:divide-border/60">
-                            {items.map((item, idx) => (
-                              <div
-                                key={idx}
-                                className="px-3.5 py-2.5 flex items-center justify-between hover:bg-slate-50/50"
-                              >
-                                <div>
-                                  <span className="font-bold text-[#364B62] dark:text-blue-300 mr-2">
-                                    {item.courseId?.courseCode || "Course"}
-                                  </span>
-                                  <span className="text-slate-700 dark:text-slate-300">
-                                    {item.courseId?.name || ""}
-                                  </span>
-                                </div>
-                                <Badge
-                                  variant="outline"
-                                  className="text-[10px] font-mono shrink-0"
-                                >
-                                  {item.courseId?.creditHours || 0} Cr.
-                                </Badge>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      );
+                      
+return (
+  <div
+    key={term}
+    className="overflow-hidden rounded-xl border border-border bg-card"
+  >
+    {isCoordinator ? (
+      <>
+        {/* Original Coordinator semester header */}
+        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3.5 py-2 dark:border-border dark:bg-muted/40">
+          <span className="text-xs font-bold text-slate-800 dark:text-foreground">
+            {term}
+          </span>
+          <span className="text-[11px] font-semibold text-slate-500">
+            {items.length} course{items.length === 1 ? "" : "s"} · {totalCr} Cr.
+          </span>
+        </div>
+
+        <div className="divide-y divide-slate-100 dark:divide-border/60">
+          {items.map((item, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between px-3.5 py-2.5 hover:bg-slate-50/50"
+            >
+              <div>
+                <span className="mr-2 font-bold text-[#364B62] dark:text-blue-300">
+                  {item.courseId?.courseCode || "Course"}
+                </span>
+                <span className="text-slate-700 dark:text-slate-300">
+                  {item.courseId?.name || ""}
+                </span>
+              </div>
+              <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
+                {item.courseId?.creditHours || 0} Cr.
+              </Badge>
+            </div>
+          ))}
+        </div>
+      </>
+    ) : (
+      <details className="group">
+        {/* Advisor collapsible semester header */}
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-muted/50 px-4 py-3 transition-colors hover:bg-muted">
+          <div className="flex items-center gap-3">
+            <span className="font-semibold text-foreground">
+              {term}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+           <Badge
+  variant="outline"
+  className="graduation-mint-badge shrink-0"
+>
+              {items.length} course{items.length === 1 ? "" : "s"} · {totalCr} Cr.
+            </Badge>
+
+            <span
+              aria-hidden="true"
+              className="text-muted-foreground transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
+          </div>
+        </summary>
+
+        <div className="divide-y divide-border/60 border-t border-border">
+          {items.map((item, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-muted/30"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="font-semibold text-primary">
+                  {item.courseId?.courseCode || "Course"}
+                </span>
+
+                <span className="text-sm text-foreground">
+                  {item.courseId?.name || ""}
+                </span>
+              </div>
+
+              <Badge
+                variant="outline"
+                className="shrink-0 font-mono text-xs"
+              >
+                {item.courseId?.creditHours || 0} Cr.
+              </Badge>
+            </div>
+          ))}
+        </div>
+      </details>
+    )}
+  </div>
+);
+
                     });
                   })()}
                 </div>

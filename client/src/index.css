@@ -29237,3 +29237,16 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .so-note--under-groups {
   margin-top: -15px !important;
 }
+
+/* Advisor Graduation Plan — mint summary badges */
+:root {
+  --graduation-mint-bg: #D1FAE5;
+  --graduation-mint-text: #166534;
+  --graduation-mint-border: #A7F3D0;
+}
+
+.graduation-mint-badge {
+  background-color: var(--graduation-mint-bg);
+  color: var(--graduation-mint-text);
+  border: 1px solid var(--graduation-mint-border);
+}

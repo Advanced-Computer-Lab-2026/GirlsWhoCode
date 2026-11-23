@@ -129,6 +129,13 @@ const repository = {
       { new: true, runValidators: true }).lean();
     return CourseOffering.findOneAndDelete(filter).lean();
   },
+  addSlot: async (previous, slot) => {
+    const filter = { _id: previous._id, courseId: previous.courseId, academicTermId: previous.academicTermId,
+      slots: previous.slots, eligibleGroups: previous.eligibleGroups,
+      isPublished: previous.isPublished, updatedAt: previous.updatedAt };
+    return CourseOffering.findOneAndUpdate(filter, { $push: { slots: { ...slot, assignedStudentCount: 0 } } },
+      { new: true, runValidators: true }).lean();
+  },
   update: async (previous, patch, slotId) => {
     // Compare the authoritative snapshot on write: concurrent seat/count or
     // offering changes must never be overwritten by an earlier read.
@@ -280,6 +287,26 @@ export function createCourseOfferingsService(store = repository) {
       return (await enrich([saved], term))[0];
     });
   }
+  async function addSlot({ termId, offeringId, slot }) {
+    return serializeMutation(async () => {
+      const term = await selectedTerm(termId);
+      const current = await store.offering(offeringId, termId);
+      if (!current) throw new CourseOfferingError(404, 'COURSE_OFFERING_NOT_FOUND', 'Course offering not found in the selected term.');
+      if (!await store.courseExists(current.courseId)) throw new CourseOfferingError(404, 'COURSE_NOT_FOUND', 'Catalogue course not found.');
+      // Revalidate inside the service as well as at the route boundary.
+      const parsed = courseOfferingCreateSchema.shape.slots.element.safeParse(slot);
+      if (!parsed.success) throw new CourseOfferingError(400, 'VALIDATION_ERROR', 'Check the submitted fields.',
+        parsed.error.issues.map(issue => ({ field: ['body', ...issue.path].join('.'), message: issue.message })));
+      const ids = [...new Set(slot.instructorIds.map(id))];
+      const found = new Set((await store.instructors(ids)).map(value => id(value._id)));
+      if (ids.some(value => !found.has(value))) throw new CourseOfferingError(404, 'INSTRUCTOR_NOT_FOUND', 'One or more instructors do not exist.');
+      const offerings = await store.offerings(termId);
+      for (const offering of offerings) for (const other of offering.slots) checkConflict(slot, other, 'body');
+      const saved = await store.addSlot(current, slot);
+      if (!saved) throw new CourseOfferingError(409, 'STALE_OFFERING', 'The offering changed during this update. Reload it and try again.');
+      return (await enrich([saved], term))[0];
+    });
+  }
   async function remove({ termId, offeringId, slotId }) {
     return serializeMutation(async () => {
       await selectedTerm(termId);
@@ -321,6 +348,7 @@ export function createCourseOfferingsService(store = repository) {
     });
   }
   return {
+    addSlot,
     deleteOffering: ({ termId, offeringId }) => remove({ termId, offeringId }),
     deleteSlot: (input) => remove(input),
     updateOffering: ({ termId, offeringId, patch }) => update({ termId, offeringId, patch }),

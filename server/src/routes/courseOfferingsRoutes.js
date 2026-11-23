@@ -5,9 +5,9 @@ import { validateOfferingDuplication, validateOfferingDuplicationPreview } from 
 import { offeringDuplicationController, offeringDuplicationPreviewController } from '../controllers/courseOfferingDuplicationController.js';
 import { CourseOfferingError, listOfferingInstructors } from '../services/courseOfferingsService.js';
 import { validateOfferingDelete, validateSlotDelete } from '../validators/courseOfferingDeleteSchema.js';
-import { validateOfferingUpdate, validateSlotUpdate } from '../validators/courseOfferingUpdateSchema.js';
+import { validateOfferingUpdate, validateSlotUpdate, validateSlotAddition } from '../validators/courseOfferingUpdateSchema.js';
 import { Router } from 'express';
-import { createCourseOfferingsController, listCourseOfferingsController, detailCourseOfferingController, updateOfferingController, updateSlotController, deleteOfferingController, deleteSlotController } from '../controllers/courseOfferingsController.js';
+import { createCourseOfferingsController, listCourseOfferingsController, detailCourseOfferingController, updateOfferingController, updateSlotController, addSlotController, deleteOfferingController, deleteSlotController } from '../controllers/courseOfferingsController.js';
 import { validateCourseOfferingCreate } from '../validators/courseOfferingCreateSchema.js';
 
 import { validateCourseOfferingList, validateCourseOfferingDetail, validateInstructorLookup } from '../validators/courseOfferingViewSchema.js';
@@ -37,6 +37,7 @@ export function createCourseOfferingsRouter({ service, protections, readProtecti
   const mutationChain = protections?.length ? protections : [unavailable];
   router.post('/duplicate', ...mutationChain, validateOfferingDuplication, offeringDuplicationController(duplicate));
   router.patch('/:offeringId', ...mutationChain, validateOfferingUpdate, updateOfferingController(service));
+  router.post('/:offeringId/slots', ...mutationChain, validateSlotAddition, addSlotController(service));
   router.patch('/:offeringId/slots/:slotId', ...mutationChain, validateSlotUpdate, updateSlotController(service));
   router.delete('/:offeringId', ...mutationChain, validateOfferingDelete, deleteOfferingController(service));
   router.delete('/:offeringId/slots/:slotId', ...mutationChain, validateSlotDelete, deleteSlotController(service));

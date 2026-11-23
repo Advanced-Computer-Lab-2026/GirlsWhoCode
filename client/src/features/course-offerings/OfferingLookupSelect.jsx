@@ -1,21 +1,23 @@
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OfferingField } from './CourseOfferingFields';
+import SearchableDropdown from '@/components/shared/SearchableDropdown';
 
 export function OfferingLookupSelect({ label, field, options, value, onChange, multiple = false, status, failure, retry, error }) {
   const selected = multiple ? [...new Set(value)] : [];
   const available = multiple ? options.filter(option => !selected.includes(option.value)) : options;
   return <div className="space-y-2">
-    <OfferingField label={label} field={field} error={error}>{props =>
-      <select {...props} required={!multiple || selected.length === 0}
-        disabled={status !== 'success' || !available.length} value={multiple ? '' : value}
-        onChange={event => {
-          const id = event.target.value;
-          if (available.some(option => option.value === id)) onChange(multiple ? [...new Set([...selected, id])] : id);
-        }}>
-        <option value="">{multiple && selected.length ? 'Add another instructor' : `Select ${label.toLowerCase()}`}</option>
-        {available.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select>}</OfferingField>
+    <OfferingField label={label} required field={field} error={error}>{props =>
+      <SearchableDropdown id={props.id} value={multiple ? '' : value} options={multiple ? available : options}
+        placeholder={multiple && selected.length ? 'Add another instructor' : `Select ${label.toLowerCase()}`}
+        disabled={status !== 'success' || !(multiple ? available.length : options.length)}
+        onChange={nextValue => {
+          if (multiple) {
+            if (available.some(option => option.value === nextValue)) onChange([...selected, nextValue]);
+          } else if (nextValue === '' || options.some(option => option.value === nextValue)) {
+            onChange(nextValue);
+          }
+        }} />}</OfferingField>
     {multiple && selected.length > 0 && <ul aria-label="Selected instructors" className="flex flex-wrap gap-2">
       {selected.map(id => <li key={id} className="inline-flex items-center gap-1 rounded-md border border-border bg-muted px-2 py-1 text-sm">
         {options.find(option => option.value === id)?.label ?? 'Instructor unavailable'}

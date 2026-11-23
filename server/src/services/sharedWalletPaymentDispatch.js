@@ -27,6 +27,7 @@ export function sharedWalletPaymentDispatch({ wallet, stripe = null, stripeReque
       return stripeScope !== 'all-eligible' && stripeRequestIds.includes(String(args.requestId)) ? stripeCall('pay', args) : wallet.pay(args);
     },
     initiate: args => stripeCall('initiate', args),
+    retry: args => stripeCall('retry', args),
     reconcile: args => stripeCall('reconcile', args),
   };
 }

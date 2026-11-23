@@ -161,11 +161,6 @@ export function AdminAcademicTermsPage() {
             <div className="admin-terms-editor-heading-main">
               <h1>{mode === 'create' ? 'Create Academic Term' : 'Edit Academic Term'}</h1>
               <p>{mode === 'create' ? 'Add a new academic term with its key dates and deadlines.' : 'Update the selected academic term’s dates and deadlines.'}</p>
-              {mode === 'edit' && selectedTerm && (
-                <span className="admin-terms-editor-identity">
-                  {selectedTerm.season?.charAt(0)}{selectedTerm.season?.slice(1).toLowerCase()} {selectedTerm.academicYear}
-                </span>
-              )}
             </div>
           </header>
           <AcademicTermForm

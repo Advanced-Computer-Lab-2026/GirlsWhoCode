@@ -134,7 +134,6 @@ export function AdminCoursesPage() {
           <div className="admin-courses-editor-heading">
             <h1>{titles[mode]}</h1>
             <p>{mode === 'create' ? 'Add a new course with its academic details, prerequisites, and curriculum placements.' : mode === 'edit' ? 'Update the selected course information, prerequisites, and curriculum placements.' : 'Add or update multiple courses at once by uploading a CSV file.'}</p>
-            {mode === 'edit' && selectedCourse && <span className="admin-courses-course-chip">{selectedCourse.courseCode} · {selectedCourse.name}</span>}
           </div>
           {mode === 'create' && <CourseForm key="create" onSubmit={handleCreate} submitLabel="Create Course" onCancel={() => goTo('list')}/>}
           {mode === 'edit' && selectedCourse && <CourseForm key={selectedCourse._id} initialValues={courseToFormValues(selectedCourse)} onSubmit={handleUpdate} submitLabel="Save Changes" onCancel={() => goTo('list')} onDelete={() => setDeleteOpen(true)}/>}

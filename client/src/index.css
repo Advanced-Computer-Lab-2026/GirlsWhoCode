@@ -29855,3 +29855,30 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
     > section.guc-directory-filter-panel .guc-directory-search-form { flex: 1 0 100%; }
 }
 /* END ACL ADMIN UNIFIED SEARCH TOOLBAR v2 */
+
+/* ADMIN_EXPORT_ACTIONS_MATCH_ADD_COURSE_V1 */
+/* Match the Admin Courses 'Add Course' button, using the same theme variables. */
+:root .guc-app-layout :is(.admin-schedule-history.admin-schedule-history, .admin-financial-records.admin-financial-records)
+  .guc-reference-advisor-action [data-slot="button"] {
+  min-height: 42px;
+  padding-inline: 18px;
+  border-radius: 9px;
+  border: 1px solid var(--color-advising);
+  background: var(--color-advising);
+  color: var(--admin-legacy-fff);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root .guc-app-layout :is(.admin-schedule-history.admin-schedule-history, .admin-financial-records.admin-financial-records)
+  .guc-reference-advisor-action [data-slot="button"]:hover:not(:disabled) {
+  background: var(--color-advising);
+  border-color: var(--color-advising);
+  filter: brightness(.94);
+}
+
+:root .guc-app-layout :is(.admin-schedule-history.admin-schedule-history, .admin-financial-records.admin-financial-records)
+  .guc-reference-advisor-action [data-slot="button"]:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}

@@ -247,3 +247,104 @@
 .eh-schedule-request-drawer .eh-drawer-actions > p {
   font-size: 13px;
 }
+
+.eh-payment-step-header { flex: none; padding: 17px 20px; border-bottom: 1px solid var(--border); background: var(--card); }
+.eh-payment-step-header h2 { margin: 10px 0 3px; font-size: 18px; font-weight: 750; }
+.eh-payment-step-header p { font-size: 12px; color: var(--muted-foreground); }
+.eh-payment-step-back { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+.eh-payment-step-back:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.eh-payment-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: 16px; list-style: none; padding: 0; }
+.eh-payment-steps li { border-top: 3px solid var(--border); padding-top: 6px; color: var(--muted-foreground); font-size: 11px; }
+.eh-payment-steps li.is-complete, .eh-payment-steps li.is-current { border-color: var(--primary); color: var(--foreground); }
+.eh-schedule-request-drawer .eh-payment-inline-body { display: block; padding: 16px 20px 32px; }
+.eh-payment-inline-body .eh-payment-page { margin: 0; max-width: none; padding: 0; }
+.eh-payment-inline-body .eh-payment-page fieldset { display: grid; gap: 12px; }
+.eh-payment-inline-body .eh-payment-page fieldset label { display: flex; align-items: center; gap: 8px; }
+.eh-payment-inline-body .eh-payment-page dl { display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 12px; }
+.eh-payment-inline-body .eh-payment-page dl dt { color: var(--muted-foreground); }
+.eh-payment-inline-body .eh-payment-page dl dd { text-align: right; font-weight: 650; overflow-wrap: anywhere; }
+.eh-payment-guidance { font-size: 12px; line-height: 1.5; color: var(--muted-foreground); }
+
+
+/* Extra Hours payment timing — lightweight selection, styled entirely with theme tokens. */
+.eh-payment-inline-body .eh-timing-choice, .eh-timing-choice { display: grid; gap: 18px; }
+.eh-timing-summary {
+  display: grid; align-content: center; gap: 4px; padding: 17px 19px;
+  background: var(--muted); border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.eh-timing-summary-label { color: var(--muted-foreground); font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; }
+.eh-timing-summary-amount { color: var(--foreground); font-size: clamp(24px, 4vw, 30px); font-weight: 750; line-height: 1.18; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.eh-timing-form { display: grid; gap: 14px; }
+.eh-timing-options, .eh-payment-inline-body .eh-timing-choice .eh-timing-options {
+  display: grid; gap: 10px; padding: 0; min-width: 0; border: 0; background: transparent;
+}
+.eh-timing-legend { padding: 0 0 10px; color: var(--foreground); font-size: 13px; font-weight: 650; }
+.eh-timing-choice .eh-timing-option, .eh-payment-inline-body .eh-timing-choice .eh-timing-option {
+  position: relative; display: flex; align-items: center; gap: 13px; min-width: 0;
+  padding: 13px 14px; margin: 0; border: 1px solid var(--border);
+  border-radius: var(--radius-lg); background: var(--card); cursor: pointer;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+.eh-timing-option:hover { border-color: var(--primary); transform: translateY(-1px); }
+.eh-timing-option.is-selected { border-color: var(--primary); background: var(--accent); box-shadow: 0 0 0 1px var(--primary); }
+.eh-timing-option:focus-within { outline: 2px solid var(--ring); outline-offset: 3px; }
+.eh-timing-option-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--muted); color: var(--foreground); }
+.eh-timing-option.is-selected .eh-timing-option-icon { background: var(--card); color: var(--primary); }
+.eh-timing-option-copy { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.eh-timing-option-copy strong { font-size: 13px; font-weight: 650; line-height: 1.35; color: var(--foreground); }
+.eh-timing-option-copy small { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground); }
+.eh-timing-choice .eh-timing-option input[type="radio"] {
+  position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+.eh-timing-radio-visual { flex: none; display: grid; place-items: center; width: 19px; height: 19px; border: 1.5px solid var(--muted-foreground); border-radius: 50%; color: var(--primary-foreground); }
+.eh-timing-option.is-selected .eh-timing-radio-visual { border-color: var(--primary); background: var(--primary); }
+.eh-timing-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--muted-foreground); font-size: 11.5px; line-height: 1.5; }
+.eh-timing-note svg { flex: none; margin-top: 1px; }
+.eh-timing-choice .eh-timing-submit { display: inline-flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 43px; font-weight: 650; }
+.eh-timing-choice .eh-timing-submit:disabled { cursor: not-allowed; }
+.eh-timing-confirmed { display: flex; align-items: flex-start; gap: 12px; padding: 14px; background: var(--accent); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.eh-timing-confirmed p { font-size: 12px; color: var(--muted-foreground); }
+/* Keep the established three-step behavior; use compact numbered progression instead of bars. */
+.eh-payment-steps { display: flex; align-items: center; gap: 7px; margin-top: 14px; counter-reset: eh-step; }
+.eh-payment-steps li { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; padding: 0; border: 0; color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
+.eh-payment-steps li::before { counter-increment: eh-step; content: counter(eh-step); display: grid; place-items: center; flex: none; width: 21px; height: 21px; border: 1px solid var(--border); border-radius: 50%; background: var(--card); color: var(--muted-foreground); font-size: 10px; font-weight: 700; }
+.eh-payment-steps li.is-current, .eh-payment-steps li.is-complete { border: 0; color: var(--foreground); }
+.eh-payment-steps li.is-current::before { color: var(--primary-foreground); border-color: var(--primary); background: var(--primary); }
+.eh-payment-steps li.is-complete::before { color: var(--primary); border-color: var(--primary); }
+.eh-payment-steps li:not(:last-child)::after { content: ''; display: block; width: 12px; height: 1px; background: var(--border); }
+@media (max-width: 390px) { .eh-payment-steps { gap: 5px; } .eh-payment-steps li { font-size: 10px; gap: 4px; } .eh-payment-steps li:not(:last-child)::after { width: 5px; } .eh-timing-choice .eh-timing-option { padding: 11px; } }
+@media (prefers-reduced-motion: reduce) { .eh-timing-option { transition: none; } .eh-timing-option:hover { transform: none; } }
+
+/* More compact progress header for the payment drawer. */
+.eh-schedule-request-drawer .eh-payment-step-header { padding-block: 13px; }
+.eh-schedule-request-drawer .eh-payment-step-header h2 { margin-top: 8px; font-size: 17px; }
+.eh-schedule-request-drawer .eh-payment-steps { margin-top: 12px; }
+.eh-schedule-request-drawer .eh-payment-steps li { border-top-width: 2px; }
+
+/* Compact, readable Extra Hours checkout. Theme tokens only; does not style other forms. */
+.eh-payment-inline-body .eh-immediate-payment { display: grid; gap: 16px; background: transparent; }
+.eh-payment-inline-body .eh-immediate-summary { display: grid; gap: 11px; padding: 16px 17px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.eh-immediate-summary > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.eh-immediate-summary span { color: var(--muted-foreground); font-size: 13px; }
+.eh-immediate-summary strong { color: var(--foreground); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eh-immediate-summary > div:first-child strong { font-size: 21px; }
+.eh-immediate-outcome { display: grid; gap: 14px; padding: 2px 0 0; background: transparent; }
+.eh-immediate-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.eh-immediate-outcome h2 { font-size: 18px; font-weight: 720; color: var(--foreground); line-height: 1.25; }
+.eh-immediate-outcome p { font-size: 13px; line-height: 1.55; color: var(--muted-foreground); margin-top: 5px; }
+.eh-immediate-checking { flex: none; font-size: 12px; color: var(--muted-foreground); }
+.eh-immediate-actions { display: grid; gap: 9px; }
+.eh-immediate-actions > button { width: 100%; min-height: 42px; }
+.eh-immediate-actions > .eh-immediate-text-button { border: 0; background: transparent; color: var(--muted-foreground); font-size: 12px; min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
+.eh-immediate-actions > .eh-immediate-text-button:hover { color: var(--foreground); }
+.eh-immediate-method, .eh-payment-inline-body .eh-immediate-payment > .eh-immediate-method { display: grid; gap: 9px; border: 0; padding: 0; background: transparent; }
+.eh-immediate-method legend { padding: 0 0 9px; font-size: 13px; font-weight: 650; }
+.eh-payment-inline-body .eh-immediate-method label { display: flex; gap: 12px; align-items: center; cursor: pointer; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px; background: var(--card); }
+.eh-payment-inline-body .eh-immediate-method label.is-selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.eh-immediate-method label span { display: grid; gap: 2px; }
+.eh-immediate-method label strong { font-size: 13px; color: var(--foreground); }
+.eh-immediate-method label small, .eh-immediate-hint { font-size: 12px; color: var(--muted-foreground); }
+.eh-immediate-method > button { margin-top: 7px; min-height: 44px; }
+.eh-immediate-error { color: var(--destructive); font-size: 13px; }
+.eh-immediate-meta { font-size: 12px; }

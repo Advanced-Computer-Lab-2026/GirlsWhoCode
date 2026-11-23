@@ -1,0 +1,382 @@
+/* Extra Hours payment journey: presentation-only. All colours resolve from index.css tokens. */
+.eh-schedule-request-drawer .eh-payment-step-header {
+  padding: 20px 28px 19px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.eh-schedule-request-drawer .eh-payment-step-back {
+  font-size: 12px;
+  font-weight: 570;
+  text-decoration: none;
+  gap: 9px;
+}
+.eh-schedule-request-drawer .eh-payment-step-back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.eh-schedule-request-drawer .eh-payment-step-header h2 {
+  margin: 23px 0 4px;
+  font-size: 21px;
+  font-weight: 690;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+.eh-schedule-request-drawer .eh-payment-step-header > p { font-size: 12px; }
+.eh-schedule-request-drawer .eh-payment-steps {
+  display: flex;
+  margin-top: 20px;
+  gap: 8px;
+  align-items: center;
+}
+.eh-schedule-request-drawer .eh-payment-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: none;
+  font-size: 11px;
+  letter-spacing: -.015em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.eh-schedule-request-drawer .eh-payment-steps li::before {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+.eh-schedule-request-drawer .eh-payment-steps li.is-current { font-weight: 680; }
+.eh-schedule-request-drawer .eh-payment-steps li.is-current::before { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.eh-schedule-request-drawer .eh-payment-steps li.is-complete::before { background: transparent; color: var(--primary); border-color: var(--primary); }
+.eh-schedule-request-drawer .eh-payment-steps li:not(:last-child)::after { width: 13px; background: var(--border); }
+.eh-schedule-request-drawer .eh-payment-inline-body { padding: 26px 28px 32px; }
+/* Editorial amount line; remove nested cream blocks from step one. */
+.eh-payment-inline-body .eh-timing-choice,
+.eh-payment-inline-body .eh-immediate-payment { display: grid; gap: 0; background: transparent; }
+.eh-payment-inline-body .eh-timing-choice .eh-timing-summary,
+.eh-payment-inline-body .eh-immediate-payment .eh-immediate-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0 0 24px;
+  margin: 0 0 26px;
+  background: transparent;
+  box-shadow: none;
+}
+.eh-payment-inline-body .eh-timing-summary .eh-timing-summary-label,
+.eh-payment-inline-body .eh-immediate-summary > div:first-child > span {
+  font-size: 12px;
+  font-weight: 540;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted-foreground);
+}
+.eh-payment-inline-body .eh-timing-summary .eh-timing-summary-amount,
+.eh-payment-inline-body .eh-immediate-summary > div:first-child > strong {
+  font-size: clamp(22px, 4.3vw, 28px);
+  font-weight: 700;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+  color: var(--foreground);
+  text-align: right;
+  white-space: nowrap;
+}
+.eh-payment-inline-body .eh-immediate-payment .eh-immediate-summary:has(.eh-immediate-wallet-available) { display: grid; gap: 11px; }
+.eh-payment-inline-body .eh-immediate-summary .eh-immediate-wallet-available { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.eh-payment-inline-body .eh-immediate-summary .eh-immediate-wallet-available > span,
+.eh-payment-inline-body .eh-immediate-summary .eh-immediate-wallet-available > strong {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.eh-payment-inline-body .eh-timing-choice .eh-timing-form { display: grid; gap: 0; }
+.eh-payment-inline-body .eh-timing-choice .eh-timing-options,
+.eh-payment-inline-body .eh-immediate-payment .eh-immediate-method {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.eh-payment-inline-body .eh-timing-choice .eh-timing-legend,
+.eh-payment-inline-body .eh-immediate-method legend {
+  margin: 0;
+  padding: 0 0 12px;
+  font-size: 12px;
+  font-weight: 660;
+  color: var(--foreground);
+}
+.eh-payment-inline-body .eh-timing-choice .eh-timing-option,
+.eh-payment-inline-body .eh-immediate-method label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 15px 16px;
+  gap: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.eh-payment-inline-body .eh-timing-choice .eh-timing-option:hover,
+.eh-payment-inline-body .eh-immediate-method label:hover { border-color: var(--primary); transform: none; }
+.eh-payment-inline-body .eh-timing-choice .eh-timing-option.is-selected,
+.eh-payment-inline-body .eh-immediate-method label.is-selected {
+  border-color: var(--primary);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.eh-payment-inline-body .eh-timing-option-copy,
+.eh-payment-inline-body .eh-immediate-method label > span:not(.eh-method-radio-visual) { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.eh-payment-inline-body .eh-timing-option-copy strong,
+.eh-payment-inline-body .eh-immediate-method label strong {
+  font-size: 13px;
+  font-weight: 670;
+  line-height: 1.3;
+  color: var(--foreground);
+}
+.eh-payment-inline-body .eh-timing-option-copy small,
+.eh-payment-inline-body .eh-immediate-method label small { font-size: 11.5px; line-height: 1.45; color: var(--muted-foreground); }
+.eh-payment-inline-body .eh-timing-radio-visual,
+.eh-payment-inline-body .eh-method-radio-visual {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  color: var(--primary-foreground);
+  background: transparent;
+  border: 1.4px solid var(--muted-foreground);
+  border-radius: 50%;
+}
+.eh-payment-inline-body .eh-timing-option.is-selected .eh-timing-radio-visual,
+.eh-payment-inline-body .eh-immediate-method label.is-selected .eh-method-radio-visual { background: var(--primary); border-color: var(--primary); }
+.eh-payment-inline-body .eh-immediate-method label input[type='radio'] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.eh-payment-inline-body .eh-timing-option input[type='radio']:focus-visible ~ .eh-timing-radio-visual,
+.eh-payment-inline-body .eh-immediate-method label:focus-within { outline: 2px solid var(--ring); outline-offset: 3px; }
+.eh-payment-inline-body .eh-timing-choice .eh-timing-submit,
+.eh-payment-inline-body .eh-immediate-method > button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 23px;
+  border-radius: var(--radius-lg);
+  font-size: 13px;
+  font-weight: 670;
+}
+.eh-payment-inline-body .eh-immediate-method > .eh-immediate-hint { margin-top: 8px; }
+.eh-payment-inline-body .eh-immediate-outcome { gap: 14px; padding: 0; background: transparent; }
+/* A confirmed payment is a receipt, not another form/status card. */
+.eh-payment-inline-body .eh-receipt { display: grid; gap: 22px; }
+.eh-payment-inline-body .eh-receipt-status { display: flex; gap: 13px; align-items: flex-start; }
+.eh-payment-inline-body .eh-receipt-status-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--primary);
+}
+.eh-payment-inline-body .eh-receipt-eyebrow { display: block; font-size: 10px; letter-spacing: .1em; font-weight: 700; color: var(--muted-foreground); }
+.eh-payment-inline-body .eh-receipt-status h2 { margin-top: 5px; font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.025em; }
+.eh-payment-inline-body .eh-receipt-document { padding: 22px 22px 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.eh-payment-inline-body .eh-receipt-amount { display: block; margin: 8px 0 24px; font-size: clamp(28px, 6vw, 34px); font-weight: 720; line-height: 1.1; letter-spacing: -.055em; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.eh-payment-inline-body .eh-receipt-facts { display: grid; gap: 13px; margin: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.eh-payment-inline-body .eh-receipt-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.eh-payment-inline-body .eh-receipt-facts dt { font-size: 12px; color: var(--muted-foreground); }
+.eh-payment-inline-body .eh-receipt-facts dd { margin: 0; display: flex; gap: 5px; align-items: center; text-align: right; font-size: 12px; font-weight: 620; color: var(--foreground); }
+.eh-payment-inline-body .eh-receipt-facts dd svg { color: var(--primary); }
+.eh-payment-inline-body .eh-receipt-download { display: flex; }
+.eh-payment-inline-body .eh-receipt-download > * { flex: 1; }
+.eh-payment-inline-body .eh-receipt-download button,
+.eh-payment-inline-body .eh-receipt-download a { width: 100%; min-height: 46px; justify-content: center; }
+@media (max-width: 390px) {
+  .eh-schedule-request-drawer .eh-payment-step-header { padding-inline: 18px; }
+  .eh-schedule-request-drawer .eh-payment-inline-body { padding-inline: 18px; }
+  .eh-schedule-request-drawer .eh-payment-steps { gap: 5px; }
+  .eh-schedule-request-drawer .eh-payment-steps li { gap: 4px; font-size: 10px; }
+  .eh-schedule-request-drawer .eh-payment-steps li:not(:last-child)::after { width: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .eh-payment-inline-body .eh-timing-option, .eh-payment-inline-body .eh-immediate-method label { transition: none; } }
+.eh-payment-inline-body .eh-receipt-download .space-y-2 { width: 100%; }
+.eh-payment-inline-body .eh-receipt-download button { display: inline-flex; gap: 9px; align-items: center; }
+
+/* Request loading resembles the actual drawer structure, not a list of table rows. */
+.eh-drawer-loading { width: 100%; background: var(--background); }
+.eh-drawer-loading-top { padding: 24px 28px 22px; border-bottom: 1px solid var(--border); display: grid; gap: 12px; }
+.eh-drawer-loading-body { padding: 22px 28px; display: grid; gap: 28px; }
+.eh-drawer-shimmer { display: block; background: var(--muted); border-radius: var(--radius-sm); overflow: hidden; position: relative; }
+.eh-drawer-shimmer::after { content: ''; position: absolute; inset: 0; background: linear-gradient(95deg, transparent, var(--card), transparent); transform: translateX(-100%); animation: eh-shimmer 1.7s ease-in-out infinite; opacity: .6; }
+.eh-loading-back { height: 11px; width: 110px; margin-bottom: 12px; }
+.eh-loading-heading { height: 24px; width: 64%; }
+.eh-loading-subheading { height: 12px; width: 42%; }
+.eh-drawer-loading-tab { display: flex; gap: 24px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+.eh-drawer-loading-tab .eh-drawer-shimmer { height: 12px; width: 80px; }
+.eh-drawer-loading-content { display: grid; gap: 15px; }
+.eh-loading-content-heading { height: 20px; width: 45%; margin-bottom: 6px; }
+.eh-loading-content-line { height: 12px; width: 93%; }
+.eh-loading-content-line.short { width: 57%; }
+.eh-payment-loading { display: grid; gap: 17px; padding-top: 4px; }
+.eh-pay-loading-amount { height: 34px; width: 55%; margin-bottom: 22px; }
+.eh-pay-loading-label { height: 14px; width: 38%; }
+.eh-pay-loading-option { height: 68px; width: 100%; border: 1px solid var(--border); background: var(--card); }
+@keyframes eh-shimmer { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .eh-drawer-shimmer::after { animation: none; } }
+
+/* Payment refinement: match the rest of the drawer, not another cream dashboard. */
+.eh-payment-inline-body .eh-receipt {
+  padding: 0;
+  gap: 19px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.eh-payment-inline-body .eh-receipt-status {
+  padding: 0 0 19px;
+  border-bottom: 1px solid var(--border);
+  align-items: center;
+}
+.eh-payment-inline-body .eh-receipt-status-icon { background: var(--card); }
+.eh-payment-inline-body .eh-receipt-document {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+.eh-payment-inline-body .eh-receipt-amount { margin-bottom: 20px; }
+.eh-payment-inline-body .eh-receipt-facts > div { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 1.5fr); }
+.eh-payment-inline-body .eh-receipt-facts dd { justify-content: flex-end; }
+.eh-payment-inline-body .eh-receipt-download { padding-top: 16px; border-top: 1px solid var(--border); }
+.eh-payment-inline-body .eh-receipt-download button { background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius-lg); }
+.eh-payment-inline-body .eh-receipt-download button:hover { filter: brightness(.96); }
+.eh-payment-inline-body .eh-immediate-actions { display: grid; gap: 0; }
+.eh-payment-inline-body .eh-immediate-actions > button { width: 100%; min-height: 46px; border-radius: var(--radius-lg); }
+/* One truthful loading state instead of table-row or receipt-card skeletons. */
+.eh-payment-inline-body .eh-payment-loading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 0;
+  color: var(--muted-foreground);
+}
+.eh-payment-inline-body .eh-payment-loading strong,
+.eh-payment-inline-body .eh-payment-loading span { display: block; }
+.eh-payment-inline-body .eh-payment-loading strong { color: var(--foreground); font-size: 13px; font-weight: 650; }
+.eh-payment-inline-body .eh-payment-loading span { margin-top: 3px; font-size: 12px; }
+.eh-payment-inline-body .eh-loading-spinner { flex: none; color: var(--primary); animation: eh-spinner 1s linear infinite; }
+@keyframes eh-spinner { to { transform: rotate(360deg); } }
+.eh-drawer-loading-top { background: var(--card); padding: 28px 28px 25px; }
+.eh-drawer-loading-body { background: var(--background); padding: 28px; gap: 25px; }
+.eh-loading-progress { display: flex; align-items: center; gap: 8px; padding-top: 12px; }
+.eh-loading-progress i { display: block; width: 22px; height: 22px; border: 1px solid var(--border); border-radius: 50%; background: var(--muted); }
+.eh-loading-progress span { width: 31px; height: 1px; background: var(--border); }
+.eh-loading-amount-row { display: flex; justify-content: space-between; align-items: center; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+.eh-loading-amount-row .eh-drawer-shimmer:first-child { width: 30%; height: 12px; }
+.eh-loading-amount-row .eh-drawer-shimmer:last-child { width: 35%; height: 28px; }
+.eh-loading-selection { display: grid; gap: 12px; }
+.eh-loading-selection .eh-drawer-shimmer { width: 100%; height: 70px; background: var(--card); border: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .eh-payment-inline-body .eh-loading-spinner { animation: none; } }
+
+/* Final checkout refinement: a truthful loader, never a mock table or fake receipt. */
+.eh-drawer-waiting, .eh-inline-waiting {
+  display: flex; align-items: center; gap: 13px; color: var(--muted-foreground);
+  padding: 28px; min-height: 100px;
+}
+.eh-drawer-waiting strong { color: var(--foreground); font-size: 14px; font-weight: 650; }
+.eh-drawer-waiting p { font-size: 12px; margin: 4px 0 0; }
+.eh-inline-waiting { padding: 10px 0 24px; min-height: 68px; font-size: 13px; }
+.eh-drawer-waiting .eh-loading-spinner, .eh-inline-waiting .eh-loading-spinner {
+  flex-shrink: 0; color: var(--primary); animation: eh-spinner 1s linear infinite;
+}
+/* Receipt: typographic hierarchy, one fine rule, no beige-on-beige layering. */
+.eh-payment-inline-body .eh-receipt { gap: 0; }
+.eh-payment-inline-body .eh-receipt-status { padding-bottom: 24px; margin-bottom: 26px; align-items: flex-start; }
+.eh-payment-inline-body .eh-receipt-status-icon { background: var(--muted); border: 0; }
+.eh-payment-inline-body .eh-receipt-status h2 { font-size: 23px; font-weight: 680; margin-top: 7px; letter-spacing: -.04em; }
+.eh-payment-inline-body .eh-receipt-status p { font-size: 13px; color: var(--muted-foreground); margin-top: 6px; }
+.eh-payment-inline-body .eh-receipt-eyebrow { font-size: 10px; letter-spacing: .12em; }
+.eh-payment-inline-body .eh-receipt-amount { font-size: clamp(34px, 7vw, 41px); margin: 9px 0 26px; letter-spacing: -.055em; }
+.eh-payment-inline-body .eh-receipt-facts { gap: 17px; padding: 19px 0 26px; }
+.eh-payment-inline-body .eh-receipt-facts > div { grid-template-columns: 90px minmax(0,1fr); }
+.eh-payment-inline-body .eh-receipt-facts dt, .eh-payment-inline-body .eh-receipt-facts dd { font-size: 13px; line-height: 1.4; }
+.eh-payment-inline-body .eh-receipt-download { padding-top: 22px; }
+.eh-payment-inline-body .eh-receipt-download button { min-height: 49px; }
+@media (prefers-reduced-motion: reduce) {
+  .eh-drawer-waiting .eh-loading-spinner, .eh-inline-waiting .eh-loading-spinner { animation: none; }
+}
+
+/* Shape-aware skeletons: match the loaded content at each checkout stage. */
+.eh-skeleton-full-drawer { width: 100%; }
+.eh-skeleton-header { display: grid; gap: 13px; padding: 25px 28px 24px; border-bottom: 1px solid var(--border); background: var(--card); }
+.eh-skeleton-stage { padding: 24px 28px; }
+.eh-payment-inline-body .eh-skeleton-stage { padding: 2px 0 0; }
+.eh-skeleton-stage > div { display: grid; gap: 19px; }
+.eh-skeleton-piece, .eh-skeleton-round, .eh-skeleton-choice-dot, .eh-skeleton-radio, .eh-skeleton-step {
+  display: block; flex: none; background: var(--muted); border-radius: var(--radius-sm); position: relative; overflow: hidden;
+}
+.eh-skeleton-piece::after, .eh-skeleton-round::after, .eh-skeleton-choice-dot::after, .eh-skeleton-radio::after, .eh-skeleton-step::after {
+  content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--card), transparent);
+  transform: translateX(-100%); animation: eh-shimmer 1.75s ease-in-out infinite; opacity: .65;
+}
+.eh-skeleton-back { width: 122px; height: 12px; margin-bottom: 13px; }
+.eh-skeleton-page-title { width: 56%; height: 23px; }
+.eh-skeleton-caption { width: 106px; height: 12px; }
+.eh-skeleton-header > .eh-skeleton-caption { width: 43%; }
+.eh-skeleton-stepper { display: flex; align-items: center; gap: 9px; margin-top: 14px; }
+.eh-skeleton-step { width: 93px; height: 23px; border-radius: var(--radius-lg); }
+.eh-skeleton-connector { flex: 1; max-width: 25px; height: 1px; background: var(--border); }
+.eh-skeleton-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 2px 0 22px; border-bottom: 1px solid var(--border); }
+.eh-skeleton-amount { width: 155px; height: 31px; }
+.eh-skeleton-balance { display: flex; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.eh-skeleton-balance .narrow { width: 86px; }
+.eh-skeleton-heading { width: 42%; height: 19px; }
+.eh-skeleton-choices { display: grid; gap: 12px; }
+.eh-skeleton-choice { display: flex; align-items: center; gap: 14px; height: 82px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.eh-skeleton-choice-dot { width: 18px; height: 18px; border-radius: 50%; }
+.eh-skeleton-choice > div { flex: 1; display: grid; gap: 9px; }
+.eh-skeleton-line { width: 70%; height: 13px; }
+.eh-skeleton-line.short { width: 47%; height: 11px; }
+.eh-skeleton-radio { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--border); background: var(--background); }
+.eh-skeleton-action { height: 49px; width: 100%; border-radius: var(--radius-lg); }
+.eh-skeleton-receipt-head { display: flex; gap: 14px; align-items: center; padding-bottom: 26px; border-bottom: 1px solid var(--border); }
+.eh-skeleton-round { width: 37px; height: 37px; border-radius: 50%; }
+.eh-skeleton-receipt-head > div { flex: 1; display: grid; gap: 10px; }
+.eh-skeleton-eyebrow { width: 112px; height: 10px; }
+.eh-skeleton-receipt-total { display: grid; gap: 14px; padding-bottom: 9px; }
+.eh-skeleton-total { width: 59%; height: 40px; }
+.eh-skeleton-receipt-facts { display: grid; gap: 17px; padding: 20px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.eh-skeleton-request-tabs { display: flex; gap: 22px; padding-bottom: 17px; border-bottom: 1px solid var(--border); }
+.eh-skeleton-tab { width: 87px; height: 15px; }
+.eh-skeleton-request-status { display: grid; gap: 12px; padding-bottom: 23px; border-bottom: 1px solid var(--border); }
+.eh-skeleton-request-charges { display: grid; gap: 17px; }
+.eh-skeleton-request-charges .eh-skeleton-amount { justify-self: end; }
+@media (max-width: 390px) { .eh-skeleton-stage, .eh-skeleton-header { padding-inline: 18px; } .eh-skeleton-amount { width: 125px; } .eh-skeleton-step { width: 65px; } }
+@media (prefers-reduced-motion: reduce) { .eh-skeleton-piece::after, .eh-skeleton-round::after, .eh-skeleton-choice-dot::after, .eh-skeleton-radio::after, .eh-skeleton-step::after { animation: none; } }
+
+/* Receipt on the drawer surface, without nested beige cards. */
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 0; }
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-status,
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-document,
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-download { background: transparent; border-radius: 0; box-shadow: none; padding-inline: 0; }
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-status { padding-top: 0; border-bottom: 1px solid var(--border); }
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-document { border: 0; }
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-download { border-top: 1px solid var(--border); }
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-facts dd { min-width: 0; text-align: right; }

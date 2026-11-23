@@ -30087,6 +30087,7 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .guc-reference-advisor-action [data-slot="button"]:disabled {
   opacity: .55;
   cursor: not-allowed;
+  }
 /* Share the Advising Student Academic Records presentation in Coordinator Student Details.
    Keep all colors/spacing centralized, without duplicating the student page markup. */
 .academic-records-page--coordinator-advising {

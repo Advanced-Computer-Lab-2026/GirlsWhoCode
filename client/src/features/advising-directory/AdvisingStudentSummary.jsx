@@ -167,7 +167,7 @@ function AdvisingStudentDetails({
     const actions = role === 'admin'
         ? [
             {
-                label: 'View Schedule',
+                label: 'Weekly Schedule',
                 to: `${path}/schedule`,
                 primary: true,
             },
@@ -193,7 +193,7 @@ function AdvisingStudentDetails({
         if (role === 'advisor') {
         actions.push(
             {
-                label: 'View Schedule',
+                label: 'Weekly Schedule',
                 to: `${path}/schedule`,
             },
             {

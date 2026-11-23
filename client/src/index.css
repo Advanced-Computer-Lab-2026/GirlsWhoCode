@@ -27637,6 +27637,24 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   background: var(--winter-sidebar-active-chocolate);
 }
 
+/* Course Offerings loading placeholders — warm winter palette from index.css.
+   The existing skeleton shapes and shimmer timings remain unchanged. */
+.guc-app-layout .course-offerings-workspace .co-skeleton {
+  background-color: var(--winter-beige-line, var(--border));
+  background-image: linear-gradient(
+    100deg,
+    var(--winter-beige-line, var(--border)) 15%,
+    var(--winter-beige-paper-muted, var(--muted)) 45%,
+    var(--winter-beige-line, var(--border)) 75%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout .course-offerings-workspace .co-skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
+
 /* Admin form section headings — one theme-controlled mint accent.
    The beige workspace reuses the same mint as its selected navigation;
    other variants fall back to an existing soft mint theme token.
@@ -27656,4 +27674,90 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .guc-app-layout .course-offerings-workspace .co-duplicate-panel > h2,
 .guc-app-layout .course-offerings-workspace .co-duplicate-section-heading {
   background-color: var(--admin-form-section-mint);
+}
+
+/* Admin Courses / Academic Terms have their own skeleton components, not
+   the shared acl-skeleton-line component. Only change loading placeholders. */
+.guc-app-layout .admin-terms-skeleton-line,
+.guc-app-layout .admin-courses-skeleton {
+  background-color: var(--winter-skeleton-base, var(--winter-beige-line, var(--border)));
+  background-image: linear-gradient(
+    105deg,
+    var(--winter-skeleton-base, var(--winter-beige-line, var(--border))) 0%,
+    var(--winter-skeleton-mid, var(--winter-beige-paper-muted, var(--muted))) 38%,
+    var(--winter-skeleton-highlight, var(--winter-beige-paper, var(--card))) 50%,
+    var(--winter-skeleton-mid, var(--winter-beige-paper-muted, var(--muted))) 62%,
+    var(--winter-skeleton-base, var(--winter-beige-line, var(--border))) 100%
+  );
+}
+.guc-app-layout .admin-terms-list-skeleton .admin-terms-table thead th,
+.guc-app-layout .admin-courses-table[aria-label="Loading course catalogue"] thead th {
+  background: var(--winter-beige-paper-muted, var(--muted));
+  color: var(--winter-beige-ink, var(--foreground));
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout .admin-terms-skeleton-line,
+  .guc-app-layout .admin-courses-skeleton {
+    background-color: var(--winter-skeleton-base, var(--winter-beige-line, var(--border)));
+    background-image: none;
+  }
+}
+
+/* Warm loading-state headers and shared skeletons. */
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton {
+  background: var(--winter-beige-paper, var(--card));
+  border-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton .acl-skeleton-table thead th {
+  background: var(--winter-beige-paper-muted, var(--muted)) !important;
+  color: var(--winter-beige-ink, var(--foreground)) !important;
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton .acl-skeleton-table tbody td {
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton .acl-skeleton-table tbody tr:nth-child(even) td,
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-pagination {
+  background: var(--winter-beige-paper-muted, var(--muted));
+}
+/* The course offerings header is real even when its rows are placeholders. */
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace:has(.co-skeleton) table thead th {
+  background: var(--winter-beige-paper-muted, var(--muted));
+  color: var(--winter-beige-ink, var(--foreground));
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+
+/* Winter theme: shared Admin Courses and Academic Terms loading skeletons.
+   Keep the existing layout, shimmer timing and normal table headers unchanged. */
+.guc-app-layout[data-workspace-theme="winter-light"] :is(.acl-page-skeleton, .acl-directory-skeleton) .acl-skeleton-line,
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line {
+  background-color: var(--winter-beige-line, var(--border));
+  background-image: linear-gradient(
+    105deg,
+    var(--winter-beige-line, var(--border)) 0%,
+    var(--winter-beige-paper-muted, var(--muted)) 45%,
+    var(--winter-beige-line, var(--border)) 100%
+  );
+}
+
+/* The shared skeleton table is the loading placeholder, not the actual table. */
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-table thead th {
+  background: var(--winter-beige-paper-muted, var(--muted)) !important;
+  color: var(--winter-beige-ink, var(--foreground)) !important;
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-table tbody td {
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-table tbody tr:nth-child(even) td,
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-pagination {
+  background: var(--winter-beige-paper-muted, var(--muted));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line {
+    animation: none;
+    background-image: none;
+  }
 }

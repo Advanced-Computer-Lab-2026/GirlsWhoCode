@@ -13,6 +13,10 @@ import { StudentBreadcrumbs } from
     '../features/advising-directory/StudentBreadcrumbs.jsx';
 import SchedulingHeaderCreditHours from '../features/student-scheduling/SchedulingHeaderCreditHours.jsx';
 
+import { showStepTransitionToast } from
+    '@/components/shared/StepTransitionToast.jsx';
+
+
 import SchedulingWorkspaceNavigation, {
     SchedulingBottomNavigation,
     useSchedulingStepNavigation,
@@ -94,6 +98,12 @@ export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
 const { search } = useLocation();
 const [draftSave, setDraftSave] = useState({ status: 'idle' });
 
+const [mandatoryTransitionRequest, setMandatoryTransitionRequest] =
+    useState(null);
+
+const mandatoryTransitionToastRef = useRef(null);
+
+const latestStepNavigation = useRef(null);
 useEffect(() => {
     if (draftSave.status !== 'success') return;
 
@@ -560,6 +570,15 @@ const unavailableMandatoryCourses = mandatoryCandidates.filter(
         !course.selected && (course.offerings ?? []).length === 0
 );
 
+const mandatoryCoursesLoading =
+    visibleMandatory.status !== 'success';
+
+const hasMissingMandatoryCourses = mandatoryCandidates.some(
+    (course) =>
+        !course.selected &&
+        (course.offerings ?? []).length > 0
+);
+
 const stepNavigation = useSchedulingStepNavigation({
     activeTab,
     onTabChange: handleSchedulingTabChange,
@@ -572,7 +591,85 @@ const stepNavigation = useSchedulingStepNavigation({
         (course) => course.courseCode
     ),
 });
+useEffect(() => {
+    latestStepNavigation.current = stepNavigation;
+});
 
+const mandatoryTransitionScope =
+    `${studentId}:${selectedTermId}`;
+
+// Show the countdown after the add operation succeeds, without waiting for refresh.
+useEffect(() => {
+    if (!mandatoryTransitionRequest) return;
+    if (mandatoryTransitionRequest.scope !== mandatoryTransitionScope ||
+        activeTab !== 'mandatory') {
+        setMandatoryTransitionRequest(null);
+        return;
+    }
+    if (mandatoryTransitionRequest.advance ||
+        mandatoryTransitionToastRef.current !== null) return;
+
+    const request = mandatoryTransitionRequest;
+    mandatoryTransitionToastRef.current = showStepTransitionToast({
+        title: 'All mandatory courses added',
+        nextStep: 'Bachelor Project',
+        duration: 3000,
+        onContinue: () => {
+            mandatoryTransitionToastRef.current = null;
+            setMandatoryTransitionRequest(previous =>
+                previous === request ? { ...request, advance: true } : previous
+            );
+        },
+        onCancel: () => {
+            mandatoryTransitionToastRef.current = null;
+            setMandatoryTransitionRequest(previous =>
+                previous === request ? null : previous
+            );
+        },
+    });
+}, [mandatoryTransitionRequest, mandatoryTransitionScope, activeTab]);
+
+// Preserve the existing refresh and validation gates before advancing.
+useEffect(() => {
+    if (!mandatoryTransitionRequest?.advance ||
+        mandatoryTransitionRequest.scope !== mandatoryTransitionScope ||
+        activeTab !== 'mandatory') return;
+
+    if (visibleMandatory.status === 'error' ||
+        visibleSchedule.status === 'error') {
+        setMandatoryTransitionRequest(null);
+        return;
+    }
+    if (visibleMandatory.status !== 'success' ||
+        visibleSchedule.status !== 'success') return;
+
+    if (visibleSchedule.data?.state !== 'DRAFT' ||
+        hasMissingMandatoryCourses) {
+        setMandatoryTransitionRequest(null);
+        return;
+    }
+
+    setMandatoryTransitionRequest(null);
+    latestStepNavigation.current?.goNext();
+}, [
+    mandatoryTransitionRequest,
+    mandatoryTransitionScope,
+    activeTab,
+    visibleMandatory.status,
+    visibleSchedule.status,
+    visibleSchedule.data,
+    hasMissingMandatoryCourses,
+]);
+
+useEffect(() => {
+    return () => {
+        const toastId = mandatoryTransitionToastRef.current;
+        if (toastId !== null) {
+            mandatoryTransitionToastRef.current = null;
+            toast.dismiss(toastId);
+        }
+    };
+}, [mandatoryTransitionScope, activeTab]);
     // Advance only after the existing refresh confirms the new draft.
     // The original Next handler continues to enforce all step rules.
     useEffect(() => {
@@ -881,14 +978,22 @@ const stepNavigation = useSchedulingStepNavigation({
                 ['advisor', 'coordinator'].includes(actor) &&
                 selectedTermId && (
                 <MandatoryCourseCandidatesPage
-                    key={`${studentId}:${selectedTermId}`}
-                    embedded
-                    studentId={studentId}
-                    initialTermId={selectedTermId}
-                    onChanged={() => {
-                        setRetry((value) => value + 1);
-                    }}
-                />
+    key={`${studentId}:${selectedTermId}`}
+    embedded
+    studentId={studentId}
+    initialTermId={selectedTermId}
+    onChanged={() => {
+        setRetry((value) => value + 1);
+    }}
+    onMandatoryCompleted={() => {
+        setMandatoryTransitionRequest({
+            scope: `${studentId}:${selectedTermId}`,
+            advance: false,
+        });
+
+        setRetry((value) => value + 1);
+    }}
+/>
             )}
 
             {/* STEP 3 — BACHELOR PROJECT */}
@@ -1291,6 +1396,8 @@ const stepNavigation = useSchedulingStepNavigation({
     draftSaveFeedback={draftSave}
     schedule={visibleSchedule.data}
     scheduleStatus={visibleSchedule.status}
+    mandatoryCoursesLoading={mandatoryCoursesLoading}
+    hasMissingMandatoryCourses={hasMissingMandatoryCourses}
 />
 
         </main>

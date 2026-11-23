@@ -84,6 +84,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
 
     // Local draft assignments: array of { courseId, targetAcademicTermId, fulfillmentType, exitExamRequestId }
     const [assignments, setAssignments] = useState([]);
+    const [activePlanningStep, setActivePlanningStep] = useState(0);
     const [searchTerm, setSearchTerm] = useState('');
     const [feedback, setFeedback] = useState(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -747,13 +748,42 @@ const graduationCompletedSteps = isPlanAccepted
         <main className="mx-auto max-w-7xl space-y-6 text-foreground p-4 sm:p-6">
 
 
+
 {!inStudentWorkspace && location.pathname.startsWith('/advisor/') && (
-<GraduationPlanStepper
-  steps={GRADUATION_PLAN_STEPS.map((step) => step.label)}
-  currentStep={graduationCurrentStep}
-  completedSteps={graduationCompletedSteps}
-/>
+  <>
+    <GraduationPlanStepper
+      steps={GRADUATION_PLAN_STEPS.map((step) => step.label)}
+      currentStep={isPlanSubmitted ? graduationCurrentStep : activePlanningStep}
+      completedSteps={graduationCompletedSteps}
+    />
+
+    {!isPlanSubmitted && (
+      <div className="mt-3 flex items-center justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={activePlanningStep === 0}
+          onClick={() =>
+            setActivePlanningStep((step) => Math.max(0, step - 1))
+          }
+        >
+          Back
+        </Button>
+
+        <Button
+          type="button"
+          disabled={activePlanningStep === 4}
+          onClick={() =>
+            setActivePlanningStep((step) => Math.min(4, step + 1))
+          }
+        >
+          Next Step
+        </Button>
+      </div>
+    )}
+  </>
 )}
+
 
 
             {/* ── Top Header & Actions Card ── */}
@@ -1007,7 +1037,11 @@ const graduationCompletedSteps = isPlanAccepted
             )}
 
             {/* ── Live Advising & Prerequisite Validation Alerts ── */}
-            {validationWarnings.length > 0 && (
+            {(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 2
+) && validationWarnings.length > 0 && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold">
                         <AlertTriangle className="size-4 shrink-0" />
@@ -1020,8 +1054,73 @@ const graduationCompletedSteps = isPlanAccepted
                     </ul>
                 </div>
             )}
+            {/* ── Advisor: Review Requirements ── */}
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  !isPlanSubmitted &&
+  activePlanningStep === 0 && (
+    <Card className="p-5 space-y-3">
+      <h2 className="text-lg font-semibold text-foreground">
+        Review Degree Requirements
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Review the student's remaining courses and prerequisites before
+        building the graduation plan.
+      </p>
+      <p className="text-sm text-foreground">
+        <strong>{remainingCourses.length}</strong> remaining courses
+      </p>
+<PaginatedRows
+  rows={remainingCourses}
+  itemLabel="courses"
+  ariaLabel="Remaining degree requirements pagination"
+>
+  {(pageCourses) => (
+<div className="overflow-x-auto rounded-lg border border-border">
+  <table className="w-full text-left text-sm">
+    <thead className="bg-muted/50 text-muted-foreground">
+      <tr>
+        <th className="p-3">Course Code</th>
+        <th className="p-3">Course Name</th>
+        <th className="p-3">Credits</th>
+        <th className="p-3">Recommended Semester</th>
+        <th className="p-3">Prerequisites</th>
+      </tr>
+    </thead>
+    <tbody className="divide-y divide-border">
+      {pageCourses.map((course) => (
+        <tr key={course._id}>
+          <td className="p-3 font-medium">{course.courseCode}</td>
+          <td className="p-3">{course.name}</td>
+          <td className="p-3">{course.creditHours}</td>
+          <td className="p-3">
+            {course.recommendedSemester
+              ? `Semester ${course.recommendedSemester}`
+              : '—'}
+          </td>
+          <td className="p-3">
+            {course.prerequisites?.length
+              ? course.prerequisites
+                  .map((prerequisite) => prerequisite.courseCode)
+                  .join(', ')
+              : 'None'}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+ </table>
+</div>
+)}
+</PaginatedRows>
+</Card>
+)}
             {/* ── Curriculum Progress and Course Matrix ── */}
-            <div className="space-y-5">
+{(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 1
+) && (
+  <div className="space-y-5">
                     {/* Fixed Upcoming Terms Summary Header */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -1117,7 +1216,7 @@ const graduationCompletedSteps = isPlanAccepted
                                 />
                             </div>
                         </div>
-
+<div className="overflow-x-auto rounded-lg border border-border"></div>
                         <PaginatedRows key={`${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel="courses" ariaLabel="Graduation plan course pagination">
                           {pageCourses => <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
@@ -1275,7 +1374,7 @@ const graduationCompletedSteps = isPlanAccepted
                         </PaginatedRows>
                     </Card>
                 </div>
-
+)}
                 {/* Exit Exam Request Dialog Modal (Req 108) */}
                 {exitExamModalCourse && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">

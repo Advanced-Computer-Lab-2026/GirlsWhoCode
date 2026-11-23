@@ -29521,3 +29521,138 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
     margin-bottom: 22px;
   }
 }
+
+/* Admin forms and details — Option A: compact mocha section labels.
+   Palette is controlled here, not in JSX or feature stylesheets.
+   Adjust these tokens to recolor all three Administrator areas together. */
+.guc-app-layout {
+  --admin-section-label-bg: color-mix(in srgb, var(--winter-beige-soft-ink, var(--color-sidebar-main)) 84%, var(--winter-beige-paper, var(--card)));
+  --admin-section-label-fg: var(--winter-beige-paper, var(--card));
+  --admin-section-label-mint: var(--winter-beige-mint, var(--guc-preference-success-ring));
+  --admin-section-chip-bg: var(--winter-beige-mint, var(--guc-preference-success-ring));
+  --admin-section-chip-fg: var(--winter-beige-ink, var(--color-sidebar-main));
+  --admin-section-divider: var(--winter-beige-line, var(--ui-border));
+}
+
+/* Shared compact label: no stretched mint bars, no fixed widths. */
+:root .guc-app-layout :is(
+  .admin-courses-page .admin-courses-section-heading,
+  .admin-terms-editor-workspace .admin-terms-form-section legend,
+  .course-offerings-workspace .co-form-card .co-form-section > h2,
+  .course-offerings-workspace .co-form-card [aria-label="Eligible major and semester groups"] h3,
+  .course-offerings-workspace .co-teaching-heading .co-teaching-title,
+  .course-offerings-workspace .co-duplicate-panel > h2,
+  .course-offerings-workspace .co-duplicate-section-heading,
+  .course-offerings-workspace .co-details .co-section-header
+) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 7px 14px;
+  background: var(--admin-section-label-bg);
+  color: var(--admin-section-label-fg);
+  border: 0;
+  border-radius: 9px;
+  box-shadow: -5px 0 0 var(--admin-section-label-mint);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.35;
+  text-align: left;
+}
+
+/* Keep icons readable and aligned with the title. */
+:root .guc-app-layout :is(.admin-courses-section-heading, .co-section-header) > svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* Course headings already contain an icon; preserve that layout. */
+:root .guc-app-layout .admin-courses-page .admin-courses-section-heading {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+}
+
+/* Teaching-section wrappers still contain helper text, so only the title
+   becomes a label: do not collapse or restyle its parent layout. */
+:root .guc-app-layout .course-offerings-workspace .co-form-card .co-teaching-heading {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+:root .guc-app-layout .course-offerings-workspace .co-form-card .co-teaching-title {
+  display: inline-block;
+}
+
+/* The offering detail heading sometimes holds a right-aligned group count.
+   Keep that count outside the visual label treatment. */
+:root .guc-app-layout .course-offerings-workspace .co-details .co-section-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  flex-wrap: wrap;
+}
+:root .guc-app-layout .course-offerings-workspace .co-details .co-group-total {
+  margin-left: 0;
+  color: inherit;
+}
+
+/* Fieldsets need a little breathing room, not full-width banner padding. */
+:root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-section legend {
+  float: none;
+  padding: 7px 14px;
+}
+:root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-body {
+  gap: 16px;
+}
+:root .guc-app-layout .admin-courses-page .admin-courses-form-section {
+  padding-bottom: 16px;
+}
+:root .guc-app-layout .course-offerings-workspace .co-form-card .co-form-section {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+
+/* Mint stays a restrained accent on optional chips and add actions. */
+:root .guc-app-layout .admin-courses-page .admin-courses-chip {
+  background: var(--admin-section-chip-bg);
+  color: var(--admin-section-chip-fg);
+}
+:root .guc-app-layout :is(
+  .admin-courses-page .admin-courses-add-placement,
+  .course-offerings-workspace .co-form-card .co-add-slot
+) {
+  border-color: var(--admin-section-divider);
+}
+
+/* View/list summaries are data cards, not forms: use the same compact
+   hierarchy without recoloring table headers, rows, or status badges. */
+:root .guc-app-layout :is(
+  .admin-courses-page .admin-courses-summary,
+  .admin-terms-page .admin-terms-summary,
+  .course-offerings-workspace .co-selected-card,
+  .course-offerings-workspace .co-details
+) {
+  border-color: var(--admin-section-divider);
+}
+
+@media (max-width: 640px) {
+  :root .guc-app-layout :is(
+    .admin-courses-section-heading,
+    .admin-terms-editor-workspace .admin-terms-form-section legend,
+    .course-offerings-workspace .co-form-card .co-form-section > h2,
+    .course-offerings-workspace .co-details .co-section-header
+  ) {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

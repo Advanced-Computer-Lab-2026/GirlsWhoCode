@@ -34,12 +34,11 @@ export default function DeferralConfirmationForm({ requestId, executionEnabled =
       if (!operation.signal.aborted) setSaving(false);
     }
   }
-  return recorded ? <div role="status">Deferred amount remains due. Installment: {recorded.installmentReference}. Charge reference: {recorded.deferredChargeReference}.</div>
+  return recorded ? <div role="status">Confirmed. Your approved amount has been added to your next installment.</div>
     : <form onSubmit={submit} className="space-y-3" aria-busy={saving}>
       <label className="flex items-start gap-2"><input type="checkbox" checked={reviewed} disabled={saving}
         onChange={event => setReviewed(event.target.checked)} />I understand this amount remains due with my next installment.</label>
-      {!executionEnabled && <p>Review only. Confirmation is disabled for this server configuration or no eligible installment is available.</p>}
       {error && <p role="alert">{error}</p>}
-      <button className={buttonVariants()} type="submit" disabled={!executionEnabled || !reviewed || saving}>{saving ? 'Recording deferral...' : 'Confirm deferral'}</button>
+      <button className={`${buttonVariants()} w-full`} type="submit" disabled={!executionEnabled || !reviewed || saving}>{saving ? 'Recording deferral...' : 'Confirm deferral'}</button>
     </form>;
 }

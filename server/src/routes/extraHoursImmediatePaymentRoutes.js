@@ -12,6 +12,7 @@ export function createExtraHoursImmediatePaymentRouter({ runtime }) {
   router.get('/:requestId/immediate-payment', validateRequest(extraHoursWalletPaymentSchema), async (req, res) => res.json({ data: await runtime().get(args(req)) }));
   router.post('/:requestId/wallet-payment', requireCsrfToken, validateRequest(extraHoursWalletPaymentSchema), async (req, res) => res.json({ data: await runtime().pay(args(req)) }));
   router.post('/:requestId/gateway-payment', requireCsrfToken, validateRequest(extraHoursWalletPaymentSchema), async (req, res) => res.json({ data: await runtime().initiate(args(req)) }));
+  router.post('/:requestId/gateway-retry', requireCsrfToken, validateRequest(extraHoursWalletPaymentSchema), async (req, res) => res.json({ data: await runtime().retry(args(req)) }));
   router.post('/:requestId/gateway-reconcile', requireCsrfToken, validateRequest(extraHoursWalletPaymentSchema), async (req, res) => res.json({ data: await runtime().reconcile(args(req)) }));
   return router;
 }

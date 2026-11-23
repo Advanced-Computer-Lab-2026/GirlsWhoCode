@@ -18,7 +18,7 @@ async function setup(t) {
     ledger: { _id: id(5), studentId: id(3), extraHoursRequestId: id(2), status: 'PENDING', recordType: 'PAYMENT_ATTEMPT', settlementOption: 'PAYMENT_GATEWAY', amount: 800, currency: 'EGP' }, evidence: [],
   };
   Object.assign(state.attempt, await fixture.provider.create(state.attempt));
-  const query = get => ({ select() { return this; }, session() { return this; }, lean: async () => structuredClone(get()), then(resolve, reject) { return Promise.resolve(structuredClone(get())).then(resolve, reject); } });
+  const query = get => ({ select() { return this; }, sort() { return this; }, session() { return this; }, lean: async () => structuredClone(get()), then(resolve, reject) { return Promise.resolve(structuredClone(get())).then(resolve, reject); } });
   const matches = (object, filter) => Object.entries(filter).every(([key, value]) => value === undefined || String(object[key]) === String(value));
   function update(object, filter, changes) {
     if (!matches(object, filter)) return { modifiedCount: 0 };
@@ -40,7 +40,11 @@ async function setup(t) {
   // Serialize transactions and restore the snapshot on failure, modeling conflict retry/rollback.
   let tail = Promise.resolve();
   const runTransaction = work => { const result = tail.then(async () => { const snapshot = structuredClone(state); try { return await work({}); } catch (error) { state = snapshot; throw error; } }); tail = result.catch(() => {}); return result; };
-  const gateway = createExtraHoursHostedPaymentService({ provider: fixture.provider, runTransaction });
+  // Keep this focused Stripe settlement fixture independent of the separate
+  // Bachelor Project activation and notification repositories. Production keeps
+  // the real implementations through the service's default dependencies.
+  const gateway = createExtraHoursHostedPaymentService({ provider: fixture.provider, runTransaction,
+    activateCourses: async () => {}, notifyPayment: async () => {} });
   const actor = { id: id(6), studentId: id(3), actor: 'advising_student', studentType: 'ADVISING' };
   return { ...fixture, gateway, actor, get state() { return state; } };
 }
@@ -60,12 +64,13 @@ test('refund/dispute commits review and blocks paid evidence; duplicate delivery
   assert.equal(f.state.attempt.reconciliationRequired, true); await f.gateway.webhook(signed);
   assert.equal(f.state.request.statusHistory.length, 1);
 });
-test('pending and expired Sessions retain reservation and never create paid evidence', async t => {
+test('pending and expired Sessions release only verified unpaid ledger reservations, never create paid evidence', async t => {
   const f = await setup(t); await f.gateway.reconcile({ requestId: id(2), actor: f.actor });
   assert.equal(f.state.attempt.status, 'PENDING'); assert.equal(f.state.evidence.length, 0);
   assert.ok(f.gateway.publicAttempt(f.state.attempt).checkoutUrl);
   f.complete(f.state.attempt, 'EXPIRED'); await f.gateway.webhook(f.event(f.sessions.get(f.state.attempt.providerOrderId), 'checkout.session.expired'));
   assert.equal(f.state.attempt.status, 'EXPIRED'); assert.equal(f.state.request.settlementOption, 'PAYMENT_GATEWAY');
+  assert.equal(f.state.ledger.status, 'CANCELLED');
   assert.equal(f.state.request.settlementStatus, 'PAYMENT_PENDING'); assert.equal(f.state.evidence.length, 0);
   assert.equal(f.gateway.publicAttempt(f.state.attempt).checkoutUrl, null);
 });
@@ -122,4 +127,34 @@ test('webhook arriving before create response binds its Session without duplicat
   await f.gateway.webhook(f.event(session));
   assert.equal(f.state.attempt.providerOrderId, session.id); assert.equal(f.state.request.settlementStatus, 'PAID');
   assert.equal(f.state.evidence.length, 1);
+});
+
+test('Requirement 93: verified expired checkout creates a distinct session and ledger while retaining history', async t => {
+  const f = await setup(t);
+  const firstSessionId = f.state.attempt.providerOrderId;
+  const firstAttemptId = String(f.state.attempt._id);
+  const firstLedgerId = String(f.state.ledger._id);
+  f.complete(f.state.attempt, 'EXPIRED');
+  await f.gateway.reconcile({ requestId: id(2), actor: f.actor });
+  assert.equal(f.state.ledger.status, 'CANCELLED');
+  assert.equal(f.state.attempt.status, 'EXPIRED');
+  t.mock.method(ExtraHoursFinancialRecord, 'exists', () => ({ session: async () => null }));
+  t.mock.method(ExtraHoursFinancialRecord, 'create', async ([record]) => {
+    f.state.ledger = { ...record };
+    return [record];
+  });
+  t.mock.method(ExtraHoursGatewayAttempt, 'create', async ([attempt]) => {
+    // BSON ObjectId loses its string conversion when structuredClone'd.
+    // Model.toObject() must retain stable IDs for Stripe metadata binding.
+    f.state.attempt = { ...attempt, _id: String(attempt._id), recordId: String(attempt.recordId), createdAt: new Date() };
+    return [{ toObject: () => ({ ...f.state.attempt }) }];
+  });
+  const next = await f.gateway.initiate({ requestId: id(2), actor: f.actor });
+  assert.equal(next.status, 'PENDING');
+  assert.notEqual(String(next.attemptId), firstAttemptId);
+  assert.notEqual(f.state.attempt.providerOrderId, firstSessionId);
+  assert.notEqual(String(f.state.ledger._id), firstLedgerId);
+  assert.equal(f.state.ledger.status, 'PENDING');
+  assert.equal(f.state.request.settlementStatus, 'PAYMENT_PENDING');
+  assert.equal(f.state.evidence.length, 0);
 });

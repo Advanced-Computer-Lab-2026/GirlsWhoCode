@@ -29250,3 +29250,12 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   color: var(--graduation-mint-text);
   border: 1px solid var(--graduation-mint-border);
 }
+
+
+/* Graduation Plan: reuse the original Schedule Progress styling */
+.student-overview-card[aria-label="Graduation planning progress"] {
+  --coordinator-navy: var(--primary);
+  --coordinator-line: var(--border);
+  --coordinator-muted: var(--muted-foreground);
+}
+

@@ -33,6 +33,30 @@ import {
     deleteGraduationPlan,
 } from '../api/graduationPlan.js';
 import { requestExitExam } from '../api/exitExam.js';
+import GraduationPlanStepper from '@/components/GraduationPlanStepper.jsx';
+
+const GRADUATION_PLAN_STEPS = [
+  {
+    label: "Review Requirements",
+    description: "Understand remaining courses",
+  },
+  {
+    label: "Build Plan",
+    description: "Assign courses to semesters",
+  },
+  {
+    label: "Validate Plan",
+    description: "Check academic rules",
+  },
+  {
+    label: "Review & Submit",
+    description: "Confirm graduation plan",
+  },
+  {
+    label: "Track Status",
+    description: "Follow Coordinator review",
+  },
+];
 
 export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
@@ -111,6 +135,20 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const upcomingTerms = context?.upcomingTerms || [];
     const approvedExitExams = context?.approvedExitExams || [];
     const existingPlan = context?.plan;
+   const isPlanAccepted =
+  existingPlan?.coordinatorDecision === 'ACCEPTED';
+
+const isPlanSubmitted =
+  existingPlan?.status === 'SUBMITTED' ||
+  isPlanAccepted;
+
+const graduationCurrentStep = isPlanSubmitted ? 4 : 0;
+
+const graduationCompletedSteps = isPlanAccepted
+  ? [0, 1, 2, 3, 4]
+  : isPlanSubmitted
+    ? [0, 1, 2, 3]
+    : [];
 
     const remainingById = useMemo(
         () => new Map(remainingCourses.map((c) => [String(c._id), c])),
@@ -707,6 +745,17 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
 
     return (
         <main className="mx-auto max-w-7xl space-y-6 text-foreground p-4 sm:p-6">
+
+
+{!inStudentWorkspace && location.pathname.startsWith('/advisor/') && (
+<GraduationPlanStepper
+  steps={GRADUATION_PLAN_STEPS.map((step) => step.label)}
+  currentStep={graduationCurrentStep}
+  completedSteps={graduationCompletedSteps}
+/>
+)}
+
+
             {/* ── Top Header & Actions Card ── */}
             <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
                 {/* Row 1: Back Navigation, Title, Status & Student Meta */}

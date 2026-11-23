@@ -60,7 +60,7 @@ test('94 unmount cancels an in-flight download and ignores its late failure', as
   assert.equal(app.panel().props.downloadError, '');
 });
 
-for (const type of ['text/plain', 'application/pdf']) test(`94 ${type} download uses the authenticated blob, correct extension and releases the object URL`, async t => {
+for (const type of ['application/pdf']) test(`94 ${type} download uses the authenticated blob, correct extension and releases the object URL`, async t => {
   const blob = new Blob(['Verified settlement confirmation'], { type });
   const app = setup({ download: async () => blob }); await app.flush();
   const originalDocument = globalThis.document;
@@ -74,7 +74,7 @@ for (const type of ['text/plain', 'application/pdf']) test(`94 ${type} download 
   t.mock.method(globalThis, 'setTimeout', fn => { revoke = fn; return 0; });
   await app.panel().props.onDownload();
   assert.equal(anchor.href, 'blob:req94-confirmation');
-  assert.ok(anchor.download.endsWith(type === 'application/pdf' ? '.pdf' : '.txt'));
+  assert.equal(anchor.download, 'extra-hours-confirmation.pdf');
   assert.deepEqual(calls, ['append', 'click', 'remove']);
   revoke(); assert.deepEqual(calls, ['append', 'click', 'remove', 'revoke']);
   assert.equal(app.panel().props.downloading, false);

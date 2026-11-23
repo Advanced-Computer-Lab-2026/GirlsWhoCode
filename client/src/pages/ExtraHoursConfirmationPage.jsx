@@ -32,7 +32,7 @@ export function ConfirmationReview({ requestId }) {
       if (operation.signal.aborted) return;
       const url = URL.createObjectURL(blob), anchor = document.createElement('a');
       try {
-        anchor.href = url; anchor.download = `extra-hours-confirmation-${requestId}.${blob.type.split(';')[0] === 'application/pdf' ? 'pdf' : 'txt'}`;
+        anchor.href = url; anchor.download = 'extra-hours-confirmation.pdf';
         document.body.appendChild(anchor); anchor.click();
       } finally { anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     } catch {

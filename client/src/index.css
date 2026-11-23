@@ -475,6 +475,107 @@
   --sidebar-divider: rgb(254 254 254 / 45%);
 }
 
+/* Admin catalogue form layout: visual alignment with Course Offerings.
+   The extra :root scope intentionally wins over compact feature CSS and
+   any previously appended spacing patch. Colors stay in the shared theme. */
+@media screen {
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-body {
+    padding: 28px 30px 26px;
+    gap: 26px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-section legend {
+    padding: 11px 14px;
+    margin-bottom: 18px;
+    border-radius: 9px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-grid {
+    gap: 20px 24px;
+    padding-inline: 5px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-field {
+    gap: 10px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-field label {
+    font-size: 13px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-field :is(input, select) {
+    min-height: 46px;
+    height: 46px;
+    padding: 10px 14px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-hint {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  :root .guc-app-layout .admin-courses-page .admin-courses-form {
+    padding: 28px 30px;
+  }
+
+  :root .guc-app-layout .admin-courses-page .admin-courses-form-section {
+    padding: 0 0 26px;
+  }
+
+  :root .guc-app-layout .admin-courses-page .admin-courses-section-heading {
+    padding: 11px 14px;
+    min-height: 44px;
+    margin-bottom: 18px;
+    border-radius: 9px;
+  }
+
+  :root .guc-app-layout .admin-courses-page .admin-courses-identity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+  }
+
+  :root .guc-app-layout .admin-courses-page .admin-courses-field {
+    gap: 10px;
+  }
+
+  :root .guc-app-layout .admin-courses-page .admin-courses-field label {
+    font-size: 13px;
+  }
+
+  :root .guc-app-layout .admin-courses-page :is(.admin-courses-input, .admin-courses-select) {
+    min-height: 46px;
+    height: 46px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+
+  :root .guc-app-layout .admin-courses-page .admin-courses-placements,
+  :root .guc-app-layout .admin-courses-page .admin-courses-placement-row {
+    gap: 16px;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-body,
+  :root .guc-app-layout .admin-courses-page .admin-courses-form {
+    padding: 20px 16px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-body {
+    gap: 20px;
+  }
+
+  :root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-grid,
+  :root .guc-app-layout .admin-courses-page .admin-courses-identity-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
 /* Adapter for the original Arc UI component. No changes to its source or motion. */
 .sp-page {
   --guc-preference-active: var(--color-sidebar-main);
@@ -29457,6 +29558,535 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   border: 1px solid var(--graduation-mint-border);
 }
 
+
+/* Shared selected-row colors for Admin Courses, Academic Terms, and Course Offerings.
+   Change only these two tokens to update all three tables. */
+.guc-app-layout {
+  --admin-table-selected-bg: var(--admin-legacy-fff2e7);
+  --admin-table-selected-border: var(--color-advising);
+}
+
+@media screen {
+  .guc-app-layout :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    tbody tr:is([data-state="selected"], [aria-selected="true"]) > :is(th, td) {
+    background-color: var(--admin-table-selected-bg) !important;
+    border-top: 1px solid var(--admin-table-selected-border) !important;
+    border-bottom: 1px solid var(--admin-table-selected-border) !important;
+  }
+
+  .guc-app-layout :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    tbody tr:is([data-state="selected"], [aria-selected="true"]) > :first-child {
+    border-left: 2px solid var(--admin-table-selected-border) !important;
+    border-radius: 12px 0 0 12px;
+  }
+
+  .guc-app-layout :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    tbody tr:is([data-state="selected"], [aria-selected="true"]) > :last-child {
+    border-right: 2px solid var(--admin-table-selected-border) !important;
+    border-radius: 0 12px 12px 0;
+  }
+}
+
+
+/* Admin catalogue forms: match the Course Offerings form's relaxed spacing.
+   Scoped to Academic Terms and Courses; all colors remain theme-controlled. */
+@media screen {
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-body {
+    gap: 20px;
+    padding: 24px 26px 20px;
+  }
+
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-section legend {
+    padding: 10px 13px;
+    margin-bottom: 15px;
+  }
+
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-grid {
+    gap: 18px 22px;
+    padding-inline: 5px;
+  }
+
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-field {
+    gap: 8px;
+  }
+
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-field :is(input, select) {
+    min-height: 42px;
+    height: 42px;
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-hint {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-form {
+    padding: 24px 26px;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-form-section {
+    padding: 0 0 20px;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-section-heading {
+    margin-bottom: 16px;
+    padding: 10px 13px;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-identity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-field {
+    gap: 8px;
+  }
+
+  .guc-app-layout .admin-courses-page :is(.admin-courses-input, .admin-courses-select) {
+    min-height: 42px;
+    height: 42px;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-placements {
+    gap: 14px;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-placement-row {
+    gap: 14px;
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-body {
+    padding: 18px 16px;
+    gap: 16px;
+  }
+
+  .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-grid,
+  .guc-app-layout .admin-courses-page .admin-courses-identity-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .guc-app-layout .admin-courses-page .admin-courses-form {
+    padding: 18px 16px;
+  }
+}
+
+/* ACL admin page headers: use Edit Course Offering as the visual reference.
+   Presentation only. All colors continue to come from existing theme rules. */
+
+/* Same centered page width as the offering editor. */
+.guc-app-layout .admin-terms-editor-workspace,
+.guc-app-layout .admin-courses-editor,
+.guc-app-layout .course-offerings-workspace.co-create-page {
+  width: min(100%, 1105px);
+  max-width: 1105px;
+  margin-inline: auto;
+}
+
+/* Breadcrumb -> title -> subtitle -> form: one shared rhythm. */
+.guc-app-layout .admin-terms-editor-heading,
+.guc-app-layout .admin-courses-editor-heading,
+.guc-app-layout .course-offerings-workspace.co-create-page .co-create-header {
+  margin-bottom: 32px;
+}
+
+/* Remove the vertical accent stripe used by Courses / Academic Terms. */
+.guc-app-layout .admin-terms-editor-heading-main,
+.guc-app-layout .admin-courses-editor-heading,
+.guc-app-layout .course-offerings-workspace.co-create-page .co-create-header {
+  border-left: 0;
+  padding-left: 0;
+}
+
+/* Harmonize page headings with the Edit Course Offering screenshot. */
+.guc-app-layout .admin-terms-editor-heading-main h1,
+.guc-app-layout .admin-courses-editor-heading h1,
+.guc-app-layout .course-offerings-workspace.co-create-page .co-create-header h1 {
+  margin: 0;
+  font-size: clamp(27px, 2.4vw, 32px);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.guc-app-layout .admin-terms-editor-heading-main p,
+.guc-app-layout .admin-courses-editor-heading p,
+.guc-app-layout .course-offerings-workspace.co-create-page .co-create-header p {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .guc-app-layout .admin-terms-editor-heading,
+  .guc-app-layout .admin-courses-editor-heading,
+  .guc-app-layout .course-offerings-workspace.co-create-page .co-create-header {
+    margin-bottom: 22px;
+  }
+}
+
+/* Admin forms and details — Option A: compact mocha section labels.
+   Palette is controlled here, not in JSX or feature stylesheets.
+   Adjust these tokens to recolor all three Administrator areas together. */
+.guc-app-layout {
+  --admin-section-label-bg: color-mix(in srgb, var(--winter-beige-soft-ink, var(--color-sidebar-main)) 84%, var(--winter-beige-paper, var(--card)));
+  --admin-section-label-fg: var(--winter-beige-paper, var(--card));
+  --admin-section-label-mint: var(--winter-beige-mint, var(--guc-preference-success-ring));
+  --admin-section-chip-bg: var(--winter-beige-mint, var(--guc-preference-success-ring));
+  --admin-section-chip-fg: var(--winter-beige-ink, var(--color-sidebar-main));
+  --admin-section-divider: var(--winter-beige-line, var(--ui-border));
+}
+
+/* Shared compact label: no stretched mint bars, no fixed widths. */
+:root .guc-app-layout :is(
+  .admin-courses-page .admin-courses-section-heading,
+  .admin-terms-editor-workspace .admin-terms-form-section legend,
+  .course-offerings-workspace .co-form-card .co-form-section > h2,
+  .course-offerings-workspace .co-form-card [aria-label="Eligible major and semester groups"] h3,
+  .course-offerings-workspace .co-teaching-heading .co-teaching-title,
+  .course-offerings-workspace .co-duplicate-panel > h2,
+  .course-offerings-workspace .co-duplicate-section-heading,
+  .course-offerings-workspace .co-details .co-section-header
+) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 7px 14px;
+  background: var(--admin-section-label-bg);
+  color: var(--admin-section-label-fg);
+  border: 0;
+  border-radius: 9px;
+  box-shadow: -5px 0 0 var(--admin-section-label-mint);
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.35;
+  text-align: left;
+}
+
+/* Keep icons readable and aligned with the title. */
+:root .guc-app-layout :is(.admin-courses-section-heading, .co-section-header) > svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* Course headings already contain an icon; preserve that layout. */
+:root .guc-app-layout .admin-courses-page .admin-courses-section-heading {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+}
+
+/* Teaching-section wrappers still contain helper text, so only the title
+   becomes a label: do not collapse or restyle its parent layout. */
+:root .guc-app-layout .course-offerings-workspace .co-form-card .co-teaching-heading {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+:root .guc-app-layout .course-offerings-workspace .co-form-card .co-teaching-title {
+  display: inline-block;
+}
+
+/* The offering detail heading sometimes holds a right-aligned group count.
+   Keep that count outside the visual label treatment. */
+:root .guc-app-layout .course-offerings-workspace .co-details .co-section-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  flex-wrap: wrap;
+}
+:root .guc-app-layout .course-offerings-workspace .co-details .co-group-total {
+  margin-left: 0;
+  color: inherit;
+}
+
+/* Fieldsets need a little breathing room, not full-width banner padding. */
+:root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-section legend {
+  float: none;
+  padding: 7px 14px;
+}
+:root .guc-app-layout .admin-terms-editor-workspace .admin-terms-form-body {
+  gap: 16px;
+}
+:root .guc-app-layout .admin-courses-page .admin-courses-form-section {
+  padding-bottom: 16px;
+}
+:root .guc-app-layout .course-offerings-workspace .co-form-card .co-form-section {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+
+/* Mint stays a restrained accent on optional chips and add actions. */
+:root .guc-app-layout .admin-courses-page .admin-courses-chip {
+  background: var(--admin-section-chip-bg);
+  color: var(--admin-section-chip-fg);
+}
+:root .guc-app-layout :is(
+  .admin-courses-page .admin-courses-add-placement,
+  .course-offerings-workspace .co-form-card .co-add-slot
+) {
+  border-color: var(--admin-section-divider);
+}
+
+/* View/list summaries are data cards, not forms: use the same compact
+   hierarchy without recoloring table headers, rows, or status badges. */
+:root .guc-app-layout :is(
+  .admin-courses-page .admin-courses-summary,
+  .admin-terms-page .admin-terms-summary,
+  .course-offerings-workspace .co-selected-card,
+  .course-offerings-workspace .co-details
+) {
+  border-color: var(--admin-section-divider);
+}
+
+@media (max-width: 640px) {
+  :root .guc-app-layout :is(
+    .admin-courses-section-heading,
+    .admin-terms-editor-workspace .admin-terms-form-section legend,
+    .course-offerings-workspace .co-form-card .co-form-section > h2,
+    .course-offerings-workspace .co-details .co-section-header
+  ) {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+/* Admin search focus consistency: match the Students directory control.
+   The outer field owns the focus ring; the input must not draw a second one. */
+.guc-app-layout :is(.schedule-history, .eh-financial-records)
+  .guc-directory-search-wrap:focus-within {
+  border-color: var(--ring);
+  box-shadow: var(--acl-focus-ring, var(--ui-focus-ring));
+}
+
+.guc-app-layout :is(.schedule-history, .eh-financial-records)
+  .guc-directory-search-wrap input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+  border-color: transparent;
+  --tw-ring-shadow: 0 0 transparent;
+}
+
+/* Admin directory search toolbar: identical visual treatment on all three pages.
+   Keep colors here, never in page components or feature CSS. */
+.guc-app-layout {
+  --admin-directory-toolbar-surface: var(--winter-beige-paper, var(--card));
+  --admin-directory-toolbar-border: var(--winter-beige-line, var(--border));
+  --admin-directory-search-surface: var(--admin-legacy-f4f8fc);
+  --admin-directory-search-border: var(--admin-legacy-dce5ee);
+  --admin-directory-search-focus: var(--color-sort);
+  --admin-directory-search-focus-ring: var(--ui-focus-ring);
+}
+
+.guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+  .guc-directory-filter-panel {
+  margin-top: 8px;
+  padding: 9px;
+  border: 1px solid var(--admin-directory-toolbar-border);
+  border-radius: 16px;
+  background: var(--admin-directory-toolbar-surface);
+  box-shadow: var(--ui-shadow-control);
+}
+
+.guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+  .guc-directory-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+  .guc-directory-search-form {
+  flex: 1 1 0%;
+  min-width: 0;
+  margin: 0;
+}
+
+.guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+  .guc-directory-search-wrap {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 13px;
+  gap: 10px;
+  border: 1px solid var(--admin-directory-search-border);
+  border-radius: 12px;
+  background: var(--admin-directory-search-surface);
+  box-shadow: none;
+}
+
+.guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+  .guc-directory-search-wrap:focus-within {
+  border-color: var(--admin-directory-search-focus);
+  background: var(--admin-directory-search-surface);
+  box-shadow: var(--admin-directory-search-focus-ring);
+}
+
+.guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+  .guc-directory-search-wrap input,
+.guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+  .guc-directory-search-wrap input:is(:focus, :focus-visible) {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  --tw-ring-shadow: 0 0 transparent;
+}
+
+@media (max-width: 640px) {
+  .guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+    .guc-directory-toolbar { flex-wrap: wrap; }
+  .guc-app-layout :is(.student-management-directory, .schedule-history, .eh-financial-records)
+    .guc-directory-search-form { flex: 1 0 100%; }
+}
+
+/* BEGIN ACL ADMIN UNIFIED SEARCH TOOLBAR v2 */
+/* Single style contract for the three Administrator search/filter toolbars.
+   Theme colors are centralized here; page JSX and feature CSS need no literals. */
+.guc-app-layout {
+  --admin-search-tray-bg: var(--winter-beige-paper, var(--card));
+  --admin-search-tray-border: var(--winter-beige-line, var(--border));
+  --admin-search-field-bg: var(--admin-legacy-f4f8fc);
+  --admin-search-field-border: var(--admin-legacy-dce5ee);
+  --admin-search-focus-border: var(--color-sort);
+  --admin-search-focus-halo: color-mix(in srgb, var(--color-sort) 16%, transparent);
+}
+
+/* Page class is on <main>; panel is its immediate child. The direct-child
+   selector avoids unrelated filters/popovers and wins over older page rules. */
+:root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+  > section.guc-directory-filter-panel {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 9px;
+  border: 1px solid var(--admin-search-tray-border);
+  border-radius: 16px;
+  background: var(--admin-search-tray-bg);
+  box-shadow: var(--ui-shadow-control);
+  overflow: visible;
+}
+
+:root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+  > section.guc-directory-filter-panel > .guc-directory-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+}
+
+:root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+  > section.guc-directory-filter-panel .guc-directory-search-form {
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+
+:root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+  > section.guc-directory-filter-panel .guc-directory-search-wrap {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  min-width: 0;
+  padding: 0 13px;
+  border: 1px solid var(--admin-search-field-border);
+  border-radius: 12px;
+  background: var(--admin-search-field-bg);
+  box-shadow: none;
+  outline: none;
+}
+
+:root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+  > section.guc-directory-filter-panel .guc-directory-search-wrap:focus-within {
+  border-color: var(--admin-search-focus-border);
+  background: var(--admin-search-field-bg);
+  box-shadow: 0 0 0 3px var(--admin-search-focus-halo);
+  outline: none;
+}
+
+:root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+  > section.guc-directory-filter-panel .guc-directory-search-wrap input,
+:root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+  > section.guc-directory-filter-panel .guc-directory-search-wrap input:is(:focus, :focus-visible) {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent;
+  outline: none !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 transparent;
+}
+
+@media (max-width: 640px) {
+  :root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+    > section.guc-directory-filter-panel > .guc-directory-toolbar { flex-wrap: wrap; }
+  :root .guc-app-layout main:is(.student-management-directory, .schedule-history, .eh-financial-records)
+    > section.guc-directory-filter-panel .guc-directory-search-form { flex: 1 0 100%; }
+}
+/* END ACL ADMIN UNIFIED SEARCH TOOLBAR v2 */
+
+/* ADMIN_EXPORT_ACTIONS_MATCH_ADD_COURSE_V1 */
+/* Match the Admin Courses 'Add Course' button, using the same theme variables. */
+:root .guc-app-layout :is(.admin-schedule-history.admin-schedule-history, .admin-financial-records.admin-financial-records)
+  .guc-reference-advisor-action [data-slot="button"] {
+  min-height: 42px;
+  padding-inline: 18px;
+  border-radius: 9px;
+  border: 1px solid var(--color-advising);
+  background: var(--color-advising);
+  color: var(--admin-legacy-fff);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+:root .guc-app-layout :is(.admin-schedule-history.admin-schedule-history, .admin-financial-records.admin-financial-records)
+  .guc-reference-advisor-action [data-slot="button"]:hover:not(:disabled) {
+  background: var(--color-advising);
+  border-color: var(--color-advising);
+  filter: brightness(.94);
+}
+
+:root .guc-app-layout :is(.admin-schedule-history.admin-schedule-history, .admin-financial-records.admin-financial-records)
+  .guc-reference-advisor-action [data-slot="button"]:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 /* Share the Advising Student Academic Records presentation in Coordinator Student Details.
    Keep all colors/spacing centralized, without duplicating the student page markup. */
 .academic-records-page--coordinator-advising {

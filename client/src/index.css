@@ -29748,6 +29748,7 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .course-offerings-workspace .co-form-card [aria-label="Eligible major and semester groups"] h3,
   .course-offerings-workspace .co-teaching-heading .co-teaching-title,
   .course-offerings-workspace .co-duplicate-panel > h2,
+  .course-offerings-workspace .co-duplicate-card .co-section-header,
   .course-offerings-workspace .co-duplicate-section-heading,
   .course-offerings-workspace .co-details .co-section-header
 ) {

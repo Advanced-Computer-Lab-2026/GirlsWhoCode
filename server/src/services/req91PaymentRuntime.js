@@ -41,13 +41,15 @@ export async function activateReq91Payments(config, { provider } = {}) {
   return createPaymentRuntime({ check, provider: provider || (providerConfig && createStripeCheckoutProvider(providerConfig)) });
 }
 export async function verifyPaymentIndexes() {
-  for (const [model, expected] of [[ExtraHoursPaymentEvidence, [{ requestId: 1 }, { recordId: 1 }, { transactionKey: 1 }]],
+  for (const [model, expected] of [[ExtraHoursPaymentEvidence, [{ recordId: 1 }, { transactionKey: 1 }]],
     [ExtraHoursGatewayAttempt, [{ requestId: 1 }, { providerOrderId: 1 }]]]) {
     const indexes = await model.collection.listIndexes().toArray();
     if (expected.some(key => !indexes.some(index => index.unique && !index.sparse && JSON.stringify(index.key) === JSON.stringify(key)
         && (Object.keys(key)[0] === 'providerOrderId'
           ? JSON.stringify(index.partialFilterExpression) === JSON.stringify({ providerOrderId: { $type: 'string' } })
-          : !index.partialFilterExpression)))) throw new Error('Payment uniqueness indexes must be provisioned explicitly.');
+          : model === ExtraHoursGatewayAttempt && Object.keys(key)[0] === 'requestId'
+            ? JSON.stringify(index.partialFilterExpression) === JSON.stringify({ status: { $in: ['CREATING', 'PENDING', 'UNKNOWN'] } })
+            : !index.partialFilterExpression)))) throw new Error('Payment uniqueness indexes must be provisioned explicitly.');
   }
 }
 export function createPaymentRuntime({ check, provider: gatewayProvider, walletEnabled = true }) {
@@ -58,7 +60,7 @@ export function createPaymentRuntime({ check, provider: gatewayProvider, walletE
       try { return await session.withTransaction(async () => {
       const request = await check(args, session);
       const studentWallet = await StudentWallet.findOne({ studentId: args.actor.studentId }).session(session).lean();
-      const attempt = await ExtraHoursGatewayAttempt.findOne({ requestId: args.requestId, studentId: args.actor.studentId }).select('+checkoutUrl').session(session).lean();
+      const attempt = await ExtraHoursGatewayAttempt.findOne({ requestId: args.requestId, studentId: args.actor.studentId }).sort({ createdAt: -1, _id: -1 }).select('+checkoutUrl').session(session).lean();
       const proof = await ExtraHoursPaymentEvidence.findOne({ requestId: args.requestId, studentId: args.actor.studentId }).session(session).lean();
       const paidRecord = proof && await ExtraHoursFinancialRecord.findOne({ _id: proof.recordId, extraHoursRequestId: args.requestId,
         studentId: args.actor.studentId, status: 'SUCCEEDED', recordType: 'PAYMENT_ATTEMPT', currency: proof.currency,
@@ -77,9 +79,14 @@ export function createPaymentRuntime({ check, provider: gatewayProvider, walletE
         paymentReviewRequired: request.paymentReviewRequired === true,
         amountPiasters: amount, currency: 'EGP', walletBalancePiasters: studentWallet ? amountPiasters(studentWallet.balance) : null,
         walletEnabled: walletEnabled && eligible && request.settlementStatus === 'PAYMENT_PENDING' && request.settlementOption == null && operations === 0,
-        gatewayEnabled: eligible && !!gatewayProvider && request.settlementStatus === 'PAYMENT_PENDING' && !attempt && request.settlementOption == null && operations === 0,
+        gatewayEnabled: eligible && !!gatewayProvider && operations === 0 && !attempt
+          && request.settlementStatus === 'PAYMENT_PENDING' && request.settlementOption == null,
+        retryEnabled: eligible && !!gatewayProvider && ['PAYMENT_PENDING', 'FAILED', 'CANCELLED'].includes(request.settlementStatus)
+          && request.settlementOption === 'PAYMENT_GATEWAY' && !!attempt && !!attempt.providerOrderId
+          && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(attempt.status) && !attempt.reconciliationRequired,
         gatewayConfigured: !!gatewayProvider, attempt: attempt ? gateway.publicAttempt(attempt,
-          eligible && request.settlementStatus === 'PAYMENT_PENDING' && request.settlementOption === 'PAYMENT_GATEWAY') : null,
+          eligible && ['PAYMENT_PENDING', 'FAILED', 'CANCELLED'].includes(request.settlementStatus)
+            && request.settlementOption === 'PAYMENT_GATEWAY') : null,
         paymentVerified,
         payment: paymentVerified ? { amountPiasters: proof.amountPiasters, currency: proof.currency, paymentMethod: proof.paymentMethod,
           transactionReference: proof.transactionReference, verifiedAt: proof.verifiedAt.toISOString() } : null };
@@ -88,6 +95,7 @@ export function createPaymentRuntime({ check, provider: gatewayProvider, walletE
     },
     async pay(args) { if (!walletEnabled) fail(503, 'WALLET_DISABLED', 'Shared wallet execution requires separate authorization.'); await check(args); return wallet.pay(args); },
     async initiate(args) { await check(args); return gateway.initiate(args); },
+    async retry(args) { await check(args); return gateway.retry(args); },
     async reconcile(args) { await check(args); return gateway.reconcile(args); },
     async webhook(args) {
       // Gateway evidence is matched to its already scoped durable attempt; no

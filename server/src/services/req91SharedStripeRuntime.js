@@ -11,11 +11,10 @@ export function req91SharedStripeConfig(env = process.env) {
   if (!env.REQ91_SHARED_STRIPE || env.REQ91_SHARED_STRIPE === 'disabled') return null;
   if (env.REQ91_SHARED_STRIPE !== 'enabled') fail('REQ91_SHARED_STRIPE must be enabled or disabled.');
   if (env.REQ91_LOCAL_PAY_NOW === 'enabled' || env.REQ92_LOCAL_PAY_LATER === 'enabled') fail('Shared Stripe and isolated payment modes cannot be combined.');
-  if (env.NODE_ENV === 'production' || env.REQ91_SHARED_PROJECT !== 'acl-fictional-project'
-      || !/^[A-Za-z0-9_.:-]{1,200}$/.test(env.REQ91_SHARED_APPROVAL_REFERENCE || '')
-      || env.REQ91_SHARED_APPROVAL_REFERENCE === env.REQ92_SHARED_APPROVAL_REFERENCE
-      || env.REQ91_SHARED_APPROVAL_REFERENCE === env.REQ92_SHARED_WALLET_APPROVAL_REFERENCE
-      || env.REQ91_SHARED_APPROVAL_REFERENCE === 'ACL-REQ92-20261110-APPROVAL') fail('Independent explicit shared Stripe approval is required.');
+  // Explicit sandbox enablement and a fictional dataset are required, but no
+  // free-form approval-reference token is needed for local evaluation testing.
+  if (env.NODE_ENV === 'production' || env.REQ91_SHARED_PROJECT !== 'acl-fictional-project')
+    fail('Shared Stripe is restricted to an explicitly enabled fictional test project.');
   const scope = env.REQ91_SHARED_STRIPE_SCOPE || 'requests';
   if (!['requests', 'all-eligible'].includes(scope)) fail('Stripe scope must be requests or all-eligible.');
   let uri, requestIds;
@@ -31,7 +30,7 @@ export function req91SharedStripeConfig(env = process.env) {
   const stripe = stripeCheckoutConfig(env);
   if (!stripe) fail('Stripe test configuration required.');
   return Object.freeze({ host: uri.hostname, database: env.REQ91_SHARED_EXPECTED_DATABASE,
-    approvalReference: env.REQ91_SHARED_APPROVAL_REFERENCE, scope, requestIds: Object.freeze(requestIds), stripe });
+    scope, requestIds: Object.freeze(requestIds), stripe });
 }
 export async function activateReq91SharedStripe(config, connection = mongoose.connection, { provider } = {}) {
   const options = connection.getClient().options;

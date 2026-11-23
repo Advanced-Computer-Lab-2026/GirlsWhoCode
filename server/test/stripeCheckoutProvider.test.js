@@ -19,6 +19,8 @@ test('create sends exact server amount, EGP, binding, fixed return route and per
   assert.equal(params.metadata.requestId, f.a.requestId); assert.equal(params.client_reference_id, `gwc-${f.a._id}`);
   assert.deepEqual(params.payment_intent_data.metadata, params.metadata); assert.equal(options.idempotencyKey, f.a.creationKey);
   assert.equal(params.allow_promotion_codes, false); assert.equal(params.adaptive_pricing.enabled, false);
+  const returnUrl = `${fictionalStripeConfig.returnOrigin}/student/extra-hours?paymentReturn=${f.a.requestId}`;
+  assert.equal(params.success_url, returnUrl); assert.equal(params.cancel_url, returnUrl);
   assert.equal((await f.provider.create(f.a)).providerOrderId, f.a.providerOrderId); assert.equal(f.sessions.size, 1);
 });
 test('ambiguous creation recovers same Session with same persisted parameters/key', async () => {
@@ -106,4 +108,24 @@ test('stale signature is rejected and async failure remains unpaid', async () =>
   assert.equal((await f.provider.webhook({ ...signed, findAttempt: async () => f.a })).status, 'PENDING');
   const expiredHeader = f.client.webhooks.generateTestHeaderString({ payload: signed.body.toString(), secret: fictionalStripeConfig.webhookSecret, timestamp: Math.floor(Date.now() / 1000) - 600 });
   await assert.rejects(f.provider.webhook({ body: signed.body, signature: expiredHeader, findAttempt: () => assert.fail('No lookup') }), { code: 'INVALID_CALLBACK' });
+});
+
+test('retry closes only an open, unpaid, correctly bound Checkout Session', async () => {
+  const f = await setup();
+  f.client.checkout.sessions.expire = async id => {
+    const session = f.sessions.get(id);
+    assert.equal(session.status, 'open');
+    assert.equal(session.payment_status, 'unpaid');
+    session.status = 'expired';
+    return session;
+  };
+  const result = await f.provider.expireCheckout(f.a);
+  assert.equal(result.status, 'EXPIRED');
+  assert.equal((await f.provider.inquireOrder(f.a)).status, 'EXPIRED');
+});
+test('retry never expires a Checkout Session that already received a captured test payment', async () => {
+  const f = await setup();
+  f.complete(f.a);
+  f.client.checkout.sessions.expire = async () => assert.fail('Already-paid session must not be expired');
+  await assert.rejects(f.provider.expireCheckout(f.a));
 });

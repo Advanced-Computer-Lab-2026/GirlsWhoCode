@@ -53,6 +53,7 @@ export function createStripeCheckoutProvider(config, { client = new Stripe(confi
     if (pi) {
       if (!identifier(pi.id, 'pi') || pi.livemode !== false || pi.currency !== 'egp' || pi.amount !== attempt.amountPiasters || !binding(pi, attempt)) fail();
       const charge = pi.latest_charge;
+      if (session.status === 'expired' && (pi.status === 'succeeded' || charge?.paid || charge?.captured)) fail();
       reversed ||= !!charge && (charge.refunded === true || charge.amount_refunded > 0 || charge.disputed === true);
       if (session.status === 'complete' && session.payment_status === 'paid' && pi.status === 'succeeded'
           && pi.amount_received === attempt.amountPiasters && charge?.paid === true && charge.captured === true
@@ -74,7 +75,7 @@ export function createStripeCheckoutProvider(config, { client = new Stripe(confi
           || !(attempt.createdAt instanceof Date) || !Number.isFinite(attempt.createdAt.getTime())
           || !(attempt.expiresAt instanceof Date) || !Number.isFinite(attempt.expiresAt.getTime())
           || attempt.expiresAt <= now() || now() - attempt.createdAt >= 23 * 3600000) fail();
-      const returnUrl = `${config.returnOrigin}/student/extra-hours/${attempt.requestId}/pay-now`;
+      const returnUrl = `${config.returnOrigin}/student/extra-hours?paymentReturn=${encodeURIComponent(String(attempt.requestId))}`;
       // Payment methods are configured in this sandbox's Stripe Dashboard.
       const session = await call(() => client.checkout.sessions.create({ mode: 'payment',
         currency: 'egp', client_reference_id: `gwc-${attempt._id}`, metadata: metadata(attempt),
@@ -87,6 +88,23 @@ export function createStripeCheckoutProvider(config, { client = new Stripe(confi
       return { providerOrderId: session.id, checkoutUrl: session.url };
     },
     inquireOrder,
+    async expireCheckout(attempt) {
+      // Explicitly terminate only an open, unpaid Checkout Session. A completed
+      // Session, including asynchronous payment, is never eligible for retry.
+      await account();
+      if (!identifier(attempt.providerOrderId, 'cs_test')) fail();
+      const session = await call(() => client.checkout.sessions.retrieve(attempt.providerOrderId));
+      if (session.id !== attempt.providerOrderId || session.livemode !== false || session.mode !== 'payment'
+          || session.status !== 'open' || session.payment_status !== 'unpaid' || session.payment_intent
+          || session.amount_total !== attempt.amountPiasters || session.currency !== 'egp'
+          || session.client_reference_id !== `gwc-${attempt._id}` || !binding(session, attempt)) {
+        fail(409, 'PAYMENT_RECONCILIATION_REQUIRED');
+      }
+      await call(() => client.checkout.sessions.expire(session.id), 'checkout.sessions.expire');
+      const proof = await inquireOrder(attempt);
+      if (proof.status !== 'EXPIRED') fail(409, 'PAYMENT_RECONCILIATION_REQUIRED');
+      return proof;
+    },
     async webhook({ body, signature, findAttempt }) {
       let event;
       try { if (!Buffer.isBuffer(body) || typeof signature !== 'string') fail(); event = client.webhooks.constructEvent(body, signature, config.webhookSecret); }

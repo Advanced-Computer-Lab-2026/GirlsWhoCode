@@ -8,6 +8,12 @@ export const offeringUpdateBody = z.strictObject({
   eligibleGroups: courseOfferingCreateSchema.shape.eligibleGroups.optional(),
   isPublished: z.boolean().optional(),
 }).refine(nonempty, 'Supply at least one permitted update field.');
+export const slotAdditionBody = courseOfferingCreateSchema.shape.slots.element;
+export const slotAdditionSchema = z.strictObject({
+  params: z.strictObject({ offeringId: objectId }),
+  query: z.strictObject({ termId: objectId }), body: slotAdditionBody,
+});
+export const validateSlotAddition = validateRequest(slotAdditionSchema);
 export const slotUpdateBody = z.strictObject(courseOfferingCreateSchema.shape.slots.element.shape)
   .partial().refine(nonempty, 'Supply at least one permitted update field.');
 export const offeringUpdateSchema = z.strictObject({

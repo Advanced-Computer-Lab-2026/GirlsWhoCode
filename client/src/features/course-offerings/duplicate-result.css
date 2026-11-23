@@ -1,0 +1,40 @@
+/* Duplicate Offering result: follows the Courses CSV import summary pattern.
+   All colors are sourced from index.css theme variables. */
+.course-offerings-workspace .co-duplicate-result {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  color: var(--color-sidebar-main);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.course-offerings-workspace .co-duplicate-result--success {
+  border-color: var(--admin-legacy-b6e5ca);
+  background: var(--admin-legacy-f0fbf5);
+  color: var(--admin-legacy-15603d);
+}
+.course-offerings-workspace .co-duplicate-result--partial {
+  border-color: var(--admin-legacy-f3c3c2);
+  background: var(--admin-legacy-fff3f2);
+  color: var(--admin-legacy-a62623);
+}
+.course-offerings-workspace .co-duplicate-result > svg { flex: none; margin-top: 2px; }
+.course-offerings-workspace .co-duplicate-result-content { flex: 1; min-width: 0; }
+.course-offerings-workspace .co-duplicate-result-content > strong { font-size: 15px; font-weight: 800; }
+.course-offerings-workspace .co-duplicate-result-content > p { margin-top: 3px; }
+.course-offerings-workspace .co-duplicate-result-counts { display: flex; flex-wrap: wrap; gap: 9px; margin: 11px 0; }
+.course-offerings-workspace .co-duplicate-result-counts > span {
+  padding: 6px 10px;
+  border: 1px solid var(--admin-legacy-cde8da);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--color-sidebar-main);
+}
+.course-offerings-workspace .co-duplicate-result-conflicts { margin-top: 10px; }
+.course-offerings-workspace .co-duplicate-result-conflicts ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; max-height: 240px; overflow: auto; }
+.course-offerings-workspace .co-duplicate-result-conflicts li { margin: 4px 0; overflow-wrap: anywhere; }
+.course-offerings-workspace .co-duplicate-result-hint { margin: 10px 0 6px; }

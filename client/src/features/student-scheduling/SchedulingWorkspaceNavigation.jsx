@@ -404,6 +404,8 @@ export function SchedulingBottomNavigation({
     draftSaveFeedback,
     schedule,
     scheduleStatus,
+    mandatoryCoursesLoading = false,
+    hasMissingMandatoryCourses = false,
 }) {
     const {
         currentIndex,
@@ -420,7 +422,26 @@ export function SchedulingBottomNavigation({
     const draftGateMessage = scheduleStatus === 'error'
         ? 'The schedule could not be loaded. Retry loading before continuing.'
         : 'Create an open draft before continuing to Mandatory Courses.';
+const needsMandatoryCourses =
+    currentIndex === 1 &&
+    (mandatoryCoursesLoading || hasMissingMandatoryCourses);
 
+const nextBlocked =
+    needsDraft || needsMandatoryCourses;
+
+const gateTitle = needsMandatoryCourses
+    ? mandatoryCoursesLoading
+        ? 'Mandatory courses unavailable'
+        : 'Mandatory courses required'
+    : scheduleStatus === 'error'
+        ? 'Schedule unavailable'
+        : 'Create a draft first';
+
+const gateMessage = needsMandatoryCourses
+    ? mandatoryCoursesLoading
+        ? 'Wait until mandatory courses are loaded, or retry if loading failed.'
+        : 'Please select and add all mandatory courses before continuing.'
+    : draftGateMessage;
     return (
         <section
             className="scheduling-bottom-navigation"
@@ -475,16 +496,24 @@ export function SchedulingBottomNavigation({
         </Button>
     )}
 
-    {!isLastStep && (
-        <span
-            className="scheduling-next-gate"
-            tabIndex={needsDraft ? 0 : undefined}
-            aria-label={needsDraft ? `Next unavailable. ${draftGateMessage}` : undefined}
-        >
+   {!isLastStep && (
+    <span
+        className="scheduling-next-gate"
+        tabIndex={nextBlocked ? 0 : undefined}
+        aria-label={
+            nextBlocked
+                ? `Next unavailable. ${gateMessage}`
+                : undefined
+        }
+    >
         <Button
             type="button"
             onClick={navigation.goNext}
-            disabled={checking || savingDraft || needsDraft}
+            disabled={
+                checking ||
+                savingDraft ||
+                nextBlocked
+            }
         >
             {checking ? (
                 <>
@@ -498,17 +527,27 @@ export function SchedulingBottomNavigation({
                 </>
             )}
         </Button>
-        {needsDraft && (
-            <span className="scheduling-next-gate__tooltip" role="tooltip">
-                <span className="scheduling-next-gate__icon" aria-hidden="true"><Lock size={16} /></span>
+
+        {nextBlocked && (
+            <span
+                className="scheduling-next-gate__tooltip"
+                role="tooltip"
+            >
+                <span
+                    className="scheduling-next-gate__icon"
+                    aria-hidden="true"
+                >
+                    <Lock size={16} />
+                </span>
+
                 <span className="scheduling-next-gate__copy">
-                    <strong>{scheduleStatus === 'error' ? 'Schedule unavailable' : 'Create a draft first'}</strong>
-                    <span>{draftGateMessage}</span>
+                    <strong>{gateTitle}</strong>
+                    <span>{gateMessage}</span>
                 </span>
             </span>
         )}
-        </span>
-    )}
+    </span>
+)}
 </div>
             </div>
         </section>

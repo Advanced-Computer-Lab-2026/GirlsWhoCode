@@ -27636,3 +27636,24 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .guc-app-layout[data-workspace-variant="storybook"] .guc-shell-nav-link--active:hover {
   background: var(--winter-sidebar-active-chocolate);
 }
+
+/* Admin form section headings — one theme-controlled mint accent.
+   The beige workspace reuses the same mint as its selected navigation;
+   other variants fall back to an existing soft mint theme token.
+   Scope these rules to form sections, not data tables, alerts or buttons. */
+.guc-app-layout {
+  --admin-form-section-mint: var(--winter-beige-mint, var(--guc-preference-success-ring));
+}
+
+/* Academic Terms: create/edit form section legends. */
+.guc-app-layout .admin-terms-editor-workspace .admin-terms-form-section legend,
+/* Courses: create/edit form sections. */
+.guc-app-layout .admin-courses-page .admin-courses-section-heading,
+/* Course Offerings: create/edit form and duplication headings. */
+.guc-app-layout .course-offerings-workspace .co-form-card .co-form-section > h2,
+.guc-app-layout .course-offerings-workspace .co-form-card [aria-label="Eligible major and semester groups"] h3,
+.guc-app-layout .course-offerings-workspace .co-teaching-heading,
+.guc-app-layout .course-offerings-workspace .co-duplicate-panel > h2,
+.guc-app-layout .course-offerings-workspace .co-duplicate-section-heading {
+  background-color: var(--admin-form-section-mint);
+}

@@ -18,6 +18,7 @@ import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms
 import RegisteredCoursesTable from '@/features/registered-courses/RegisteredCoursesTable';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { SkeletonLine } from '@/features/student-scheduling/SchedulingContentSkeleton.jsx';
+import { AcademicRecordsLoading } from '@/features/advising-directory/AcademicRecordsSection.jsx';
 import { Button } from '@/components/ui/button';
 import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails';
 
@@ -38,20 +39,7 @@ import {
 
 
 function CurrentCoursesLoading() {
-    const labels = ['Course Code', 'Course Name', 'Credit Hours'];
-    return <div role="status" aria-label="Loading current courses" aria-busy="true" className="academic-records-courses-loading">
-        <span className="sr-only">Loading current courses</span>
-        <div className="academic-records-loading-table" aria-hidden="true">
-            <table className="guc-student-table">
-                <thead><tr>{labels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-                <tbody>{Array.from({ length: 3 }, (_, index) => <tr key={index}>
-                    <td><SkeletonLine width="6rem" /></td>
-                    <td><SkeletonLine width="min(18rem, 85%)" /></td>
-                    <td><SkeletonLine width="3rem" /></td>
-                </tr>)}</tbody>
-            </table>
-        </div>
-    </div>;
+    return <AcademicRecordsLoading studentSection="registration" includeControls={false} />;
 }
 
 function getErrorMessage(error, fallback) {

@@ -7,7 +7,7 @@ import { requireFeatureUser, requireFeatureActors } from '../middleware/requireF
 import { validateRequest } from '../middleware/validateRequest.js';
 import { extraHoursConfirmationSchema } from '../validation/extraHoursConfirmationSchema.js';
 import { createExtraHoursConfirmationService } from '../services/extraHoursConfirmationService.js';
-import { extraHoursConfirmationDocument } from '../services/extraHoursConfirmationDocument.js';
+import { extraHoursDeferredConfirmationPdf } from '../services/extraHoursDeferredConfirmationPdf.js';
 
 // View and download independently authenticate and re-read owned evidence.
 export function createExtraHoursConfirmationRouter({ service = createExtraHoursConfirmationService({ paymentVerifier: extraHoursPaymentVerifier }),
@@ -43,9 +43,9 @@ export function createExtraHoursConfirmationRouter({ service = createExtraHoursC
       return res.status(409).json({ error: { code: 'CONFIRMATION_UNAVAILABLE', message: 'A verified settlement confirmation is not available.' } });
     }
     const paid = confirmation.documentType === 'PAID_RECEIPT';
-    const file = paid ? await extraHoursPaidReceiptPdf(confirmation) : extraHoursConfirmationDocument(confirmation);
+    const file = paid ? await extraHoursPaidReceiptPdf(confirmation) : await extraHoursDeferredConfirmationPdf(confirmation);
     res.set('Cache-Control', 'no-store').vary('Cookie').set('X-Content-Type-Options', 'nosniff')
-      .attachment(file.filename).type(paid ? 'application/pdf' : 'text/plain; charset=utf-8').send(paid ? file.buffer : file.text);
+      .attachment(file.filename).type('application/pdf').send(file.buffer);
   });
   return router;
 }

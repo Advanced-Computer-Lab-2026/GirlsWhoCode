@@ -1,8 +1,9 @@
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
-import { SkeletonRows } from '../components/shared/ApprovedSkeletons.jsx';
+import { ExtraHoursPaymentSkeleton } from '../features/extra-hours/ExtraHoursPaymentSkeleton.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { ArrowRight, Check, LoaderCircle } from 'lucide-react';
 import { getPaymentChoice, confirmPaymentChoice } from '../api/extraHoursPayments.js';
 
 const labels = { PAY_NOW: 'Pay Now', PAY_LATER: 'Pay Later' };
@@ -13,7 +14,7 @@ export default function ExtraHoursPaymentChoicePage() {
   return <PaymentChoiceForm key={requestId} requestId={requestId} />;
 }
 
-export function PaymentChoiceForm({ requestId }) {
+export function PaymentChoiceForm({ requestId, embedded = false, onConfirmed }) {
   const [request, setRequest] = useState(null);
   const [choice, setChoice] = useState('');
   const [loading, setLoading] = useState(true);
@@ -42,7 +43,7 @@ export function PaymentChoiceForm({ requestId }) {
     setError('');
     try {
       const data = await confirmPaymentChoice(requestId, choice, { signal: controller.current.signal });
-      if (!controller.current.signal.aborted) setRequest(data);
+      if (!controller.current.signal.aborted) { setRequest(data); onConfirmed?.(data); }
     } catch (err) {
       if (!controller.current.signal.aborted) {
         setError(err.response?.data?.error?.message || 'Unable to confirm. You can retry the same choice safely.');
@@ -62,32 +63,44 @@ export function PaymentChoiceForm({ requestId }) {
     }
   }
 
+  const amount = request && Number.isFinite(Number(request.approvedTotalCost))
+    ? new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(Number(request.approvedTotalCost))
+    : 'Amount unavailable';
+
   return (
-    <div className="extra-hours eh-payment-page space-y-5">
-      <RequestHeader title="Extra-hours payment choice" subtitle="Choose the payment timing that suits you." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />
-      <p className="text-sm text-muted-foreground">Choose when to pay. Confirming does not charge money, add an installment charge, or activate extra hours. Payment method is selected separately.</p>
-      {loading && <SkeletonRows count={3} label="Loading payment choice" />}
+    <div className="extra-hours eh-payment-page eh-timing-choice">
+      {!embedded && <RequestHeader title="Extra-hours payment choice" subtitle="Choose the payment timing that suits you." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />}
+      {loading && <ExtraHoursPaymentSkeleton variant="timing" />}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {!loading && request && <>
-        <p>Approved cost: {new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(request.approvedTotalCost)}</p>
-        {request.paymentChoice ? <div role="status" className="rounded-lg border p-4">
-          <p>Confirmed: {labels[request.paymentChoice]}</p>
-          <p>Confirmed at: {new Date(request.paymentChoiceConfirmedAt).toLocaleString()}</p>
-          <p>Your payment timing is saved. No payment or installment charge has been processed.</p>
-        </div> : <form onSubmit={confirm} className="space-y-4">
-          <fieldset disabled={saving} className="space-y-3">
-            <legend className="mb-2 font-medium">Payment timing</legend>
-            {Object.entries(labels).map(([value, label]) => <label key={value} className="flex items-center gap-3 rounded-lg border p-4">
-              <input type="radio" name="paymentChoice" value={value} checked={choice === value} onChange={() => setChoice(value)} required />
-              <span>{label}{value === 'PAY_LATER' && ' — with your next university installment'}</span>
-            </label>)}
+        <section className="eh-timing-summary" aria-label="Approved payment amount">
+          <span className="eh-timing-summary-label">Total approved</span>
+          <strong className="eh-timing-summary-amount">{amount}</strong>
+        </section>
+        {request.paymentChoice ? <div role="status" className="eh-timing-confirmed">
+          <Check size={19} aria-hidden="true" />
+          <div><strong>{labels[request.paymentChoice]} confirmed</strong><p>Your payment timing has been saved.</p></div>
+        </div> : <form onSubmit={confirm} className="eh-timing-form">
+          <fieldset disabled={saving} className="eh-timing-options">
+            <legend className="eh-timing-legend">Choose when to pay</legend>
+            <label className={`eh-timing-option ${choice === 'PAY_NOW' ? 'is-selected' : ''}`}>
+              <input type="radio" name="paymentChoice" value="PAY_NOW" checked={choice === 'PAY_NOW'} onChange={() => setChoice('PAY_NOW')} required />
+              <span className="eh-timing-option-copy"><strong>Pay now</strong><small>Wallet or secure online payment</small></span>
+              <span className="eh-timing-radio-visual" aria-hidden="true">{choice === 'PAY_NOW' && <Check size={13} />}</span>
+            </label>
+            <label className={`eh-timing-option ${choice === 'PAY_LATER' ? 'is-selected' : ''}`}>
+              <input type="radio" name="paymentChoice" value="PAY_LATER" checked={choice === 'PAY_LATER'} onChange={() => setChoice('PAY_LATER')} required />
+              <span className="eh-timing-option-copy"><strong>Pay with next installment</strong><small>Add to your upcoming university installment</small></span>
+              <span className="eh-timing-radio-visual" aria-hidden="true">{choice === 'PAY_LATER' && <Check size={13} />}</span>
+            </label>
           </fieldset>
-          <p className="text-sm text-muted-foreground">Select an option, then confirm. Once confirmed, this choice cannot be changed here.</p>
-          <button type="submit" disabled={!choice || saving} className={buttonVariants()}>{saving ? 'Confirming…' : 'Confirm choice'}</button>
+          <button type="submit" disabled={!choice || saving} className={`${buttonVariants()} eh-timing-submit`}>
+            {saving ? 'Saving your choice…' : <>Continue <ArrowRight size={17} aria-hidden="true" /></>}
+          </button>
         </form>}
-        {request.paymentChoice === 'PAY_LATER' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
+        {!embedded && request.paymentChoice === 'PAY_LATER' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
           && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/deferred-payment`}>Review installment deferral</a>}
-        {request.paymentChoice === 'PAY_NOW' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
+        {!embedded && request.paymentChoice === 'PAY_NOW' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
           && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/pay-now`}>Continue Pay Now</a>}
       </>}
     </div>

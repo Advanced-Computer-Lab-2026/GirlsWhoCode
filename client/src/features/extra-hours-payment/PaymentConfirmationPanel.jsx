@@ -23,24 +23,20 @@ export default function PaymentConfirmationPanel({ confirmation = null, loading 
   return (
     <section aria-label="Extra-hours payment confirmation" className="eh-confirmation-panel space-y-4">
       <h2 className="eh-section-title">Extra-hours payment confirmation</h2>
-      <p className="text-sm text-muted-foreground">View your recorded settlement details or download a text document. Downloading does not create a payment or charge.</p>
+      <p className="text-sm text-muted-foreground">Download a PDF confirmation based on verified financial records. Downloading never creates a new charge.</p>
       {loading ? <SkeletonRows count={3} label="Loading confirmation availability" />
         : error ? <p role="alert">Unable to load confirmation availability.</p>
           : available ? <>
             <h3 className="text-lg font-semibold">{paid ? 'Paid receipt' : 'Deferred-payment confirmation'}</h3>
             {deferred && <p>The deferred amount remains outstanding. This is not a paid receipt.</p>}
             <dl className="eh-confirmation-facts">
-              {document.reference && <div><dt>Document reference</dt><dd>{document.reference}</dd></div>}
               <div><dt>{paid ? 'Amount paid' : 'Amount due'}</dt><dd>{formatAmount(paid ? document.amount : document.amountDue)} {document.currency}</dd></div>
               {paid ? <>
                 <div><dt>Payment method</dt><dd>{document.paymentMethod === 'WALLET' ? 'Wallet' : 'Payment Gateway'}</dd></div>
-                <div><dt>Transaction reference</dt><dd>{document.transactionReference}</dd></div>
                 <div><dt>Payment date</dt><dd><time dateTime={document.settlementDate}>{formatDate(document.settlementDate)}</time></dd></div>
               </> : <>
-                <div><dt>Related installment</dt><dd>{document.installmentReference}</dd></div>
                 <div><dt>Confirmation date</dt><dd><time dateTime={document.confirmationDate}>{formatDate(document.confirmationDate)}</time></dd></div>
                 {validDate(document.installmentDueDate) && <div><dt>Installment due date</dt><dd><time dateTime={document.installmentDueDate}>{formatDate(document.installmentDueDate)}</time></dd></div>}
-                {document.deferredChargeReference && <div><dt>Deferred charge reference</dt><dd>{document.deferredChargeReference}</dd></div>}
               </>}
             </dl>
           </> : <>
@@ -54,7 +50,7 @@ export default function PaymentConfirmationPanel({ confirmation = null, loading 
           </>}
       {downloadError && <p role="alert">{downloadError}</p>}
       <button type="button" onClick={onDownload} disabled={!available || !confirmation.downloadAvailable || !onDownload || downloading}
-        className={buttonVariants()}>{downloading ? 'Downloading...' : 'Download confirmation (.txt)'}</button>
+        className={buttonVariants()}>{downloading ? 'Downloading...' : 'Download confirmation (PDF)'}</button>
     </section>
   );
 }

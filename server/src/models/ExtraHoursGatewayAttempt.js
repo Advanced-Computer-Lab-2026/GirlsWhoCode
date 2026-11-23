@@ -22,8 +22,9 @@ const schema = new mongoose.Schema({
   reconciliationReason: { type: String, maxlength: 100 },
   conflictingTransactionReference: String,
 }, { timestamps: true, autoCreate: false, autoIndex: false });
-// One durable checkout per request. A processed checkout is not offered again;
-// ambiguous creation is never repeated against a non-idempotent API.
-schema.index({ requestId: 1 }, { unique: true });
+// Retain every historical attempt. Only one unresolved checkout may exist per request.
+// Deploy the explicit index migration before enabling retries.
+schema.index({ requestId: 1 }, { unique: true, name: 'requestId_1_active',
+  partialFilterExpression: { status: { $in: ['CREATING', 'PENDING', 'UNKNOWN'] } } });
 schema.index({ providerOrderId: 1 }, { unique: true, partialFilterExpression: { providerOrderId: { $type: 'string' } } });
 export const ExtraHoursGatewayAttempt = mongoose.model('ExtraHoursGatewayAttempt', schema);

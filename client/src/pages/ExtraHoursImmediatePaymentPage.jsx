@@ -1,19 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { SkeletonRows } from '../components/shared/ApprovedSkeletons.jsx';
+import { Check, ArrowRight, LoaderCircle } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { ExtraHoursPaymentSkeleton } from '../features/extra-hours/ExtraHoursPaymentSkeleton.jsx';
+import { ExtraHoursConfirmationDownload } from '../features/extra-hours/ExtraHoursConfirmationDownload.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
-import { getImmediatePayment, payExtraHoursWallet, startExtraHoursGateway, reconcileExtraHoursGateway } from '../api/extraHoursImmediatePayments.js';
+import { stripeResumeDecision } from '../features/extra-hours-payment/stripeResumeDecision.js';
+import { getImmediatePayment, payExtraHoursWallet, startExtraHoursGateway, retryExtraHoursGateway, reconcileExtraHoursGateway } from '../api/extraHoursImmediatePayments.js';
 
 const money = value => Number.isSafeInteger(value) && value >= 0 ? new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(value / 100) : 'Unavailable';
 export default function ExtraHoursImmediatePaymentPage() {
   const { requestId } = useParams();
   return <ImmediatePaymentReview key={requestId} requestId={requestId} />;
 }
-export function ImmediatePaymentReview({ requestId }) {
+export function ImmediatePaymentReview({ requestId, embedded = false, loadingVariant = 'method', onUpdated }) {
   const [attempt, setAttempt] = useState(0), [result, setResult] = useState(null), [busy, setBusy] = useState(false);
-  const [error, setError] = useState(''), [method, setMethod] = useState('WALLET');
+  const [error, setError] = useState(''), [method, setMethod] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  // A wallet submission is not safe to offer again while its result is being refreshed.
+  const [walletSubmitted, setWalletSubmitted] = useState(false);
   const pending = useRef(null);
+  const verifiedNotified = useRef(false);
+  const updatedRef = useRef(onUpdated);
+  updatedRef.current = onUpdated;
   useEffect(() => () => pending.current?.abort(), []);
   useEffect(() => {
     const operation = new AbortController();
@@ -22,26 +31,133 @@ export function ImmediatePaymentReview({ requestId }) {
     }).catch(failure => { if (!operation.signal.aborted) setResult(previous => ({ attempt, data: previous?.data, code: failure.response?.data?.error?.code, error: failure.response?.data?.error?.message || 'Unable to load payment details. Please refresh.' })); });
     return () => operation.abort();
   }, [requestId, attempt]);
-  const loading = result?.attempt !== attempt, data = !loading && !result?.error ? result?.data : null;
+  // Rechecking the payment must not remove the mounted checkout or receipt UI.
+  const loading = !result?.data && result?.attempt !== attempt;
+  const data = !result?.error ? result?.data : null;
+  // The student may return from Stripe in this tab or focus a different tab.
+  // Reconcile the existing attempt; never create a replacement checkout automatically.
+  const gatewayAttemptId = result?.data?.attempt?.attemptId;
+  const gatewayVerified = result?.data?.paymentVerified === true;
+  const gatewayNeedsReview = result?.data?.attempt?.reconciliationRequired === true;
+  const gatewayPending = result?.data?.attempt?.status === 'PENDING';
+  const gatewayExpired = result?.data?.attempt?.status === 'EXPIRED';
+  // Update the table and advance the drawer only after the server verifies payment.
+  useEffect(() => {
+    if (gatewayVerified && !verifiedNotified.current) {
+      verifiedNotified.current = true;
+      updatedRef.current?.({ settlementStatus: 'PAID' });
+    }
+  }, [gatewayVerified]);
+  // One bounded, non-blocking reconciliation on mount/return. Repeated polling
+  // previously saturated the UI with Stripe inquiries and disabled the actions.
+  useEffect(() => {
+    if (!gatewayAttemptId || gatewayVerified || gatewayNeedsReview || !gatewayPending) return;
+    let active = true;
+    let inFlight = false;
+    let lastChecked = 0;
+    const check = async () => {
+      if (!active || document.visibilityState === 'hidden' || pending.current || inFlight) return;
+      if (Date.now() - lastChecked < 12000) return;
+      lastChecked = Date.now();
+      inFlight = true;
+      setVerifying(true);
+      try {
+        await reconcileExtraHoursGateway(requestId);
+        if (active) setAttempt(value => value + 1);
+      } catch {
+        // Keep the existing outcome and offer an explicit manual status check.
+      } finally {
+        inFlight = false;
+        if (active) setVerifying(false);
+      }
+    };
+    void check();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [requestId, gatewayAttemptId, gatewayVerified, gatewayNeedsReview, gatewayPending]);
   const enough = data && Number.isSafeInteger(data.walletBalancePiasters) && data.walletBalancePiasters >= data.amountPiasters;
+  function openVerifiedCheckout(url) {
+    // The backend limits checkout URLs to Stripe; enforce the same allowlist at navigation.
+    try {
+      const target = new URL(url);
+      if (target.protocol !== 'https:' || target.hostname !== 'checkout.stripe.com'
+          || target.username || target.password || target.port) throw new Error('Unsafe checkout URL');
+      window.location.assign(target.href);
+    } catch {
+      setError('The checkout link is unavailable. Your payment has not been retried.');
+    }
+  }
   async function act(kind) {
-    if (pending.current || loading) return;
-    if (kind === 'wallet' && (!data?.walletEnabled || !enough)) return;
-    if (kind === 'gateway' && (!data?.gatewayEnabled)) return;
+    if (pending.current || loading || busy || data?.paymentVerified) return;
+    if (walletSubmitted && kind !== 'reconcile') return;
+    if (kind === 'wallet' && (walletSubmitted || data?.paymentVerified || !data?.walletEnabled || !enough)) return;
+    if (kind === 'gateway' && !data?.gatewayEnabled) return;
     const operation = new AbortController(); pending.current = operation; setBusy(true); setError('');
     try {
-      if (kind === 'wallet') await payExtraHoursWallet(requestId, { signal: operation.signal });
-      else if (kind === 'gateway') await startExtraHoursGateway(requestId, { signal: operation.signal });
-      else await reconcileExtraHoursGateway(requestId, { signal: operation.signal });
-    } catch (failure) { if (!operation.signal.aborted) setError(failure.response?.data?.error?.message || 'Payment result is uncertain. Refresh before trying again; do not create another payment.'); }
-    finally {
+      if (kind === 'wallet') {
+        // Keep the submit action locked across the POST and any stale GET responses.
+        setWalletSubmitted(true);
+        await payExtraHoursWallet(requestId, { signal: operation.signal });
+      } else if (kind === 'gateway') {
+        await startExtraHoursGateway(requestId, { signal: operation.signal });
+        // Redirect straight to Checkout, instead of requiring another click.
+        const current = await getImmediatePayment(requestId, { signal: operation.signal });
+        if (stripeResumeDecision(current) === 'receipt') {
+          setResult({ attempt, data: current });
+        } else if (stripeResumeDecision(current) === 'checkout') {
+          openVerifiedCheckout(current.attempt.checkoutUrl);
+        } else {
+          setError('Checkout could not be opened. Check the saved payment attempt before trying again.');
+        }
+      } else if (kind === 'retry') {
+        // Never rely on the old checkout URL. The backend verifies/terminates
+        // the previous unpaid Stripe session before it issues a new attempt.
+        const renewed = await retryExtraHoursGateway(requestId, { signal: operation.signal });
+        const current = await getImmediatePayment(requestId, { signal: operation.signal });
+        setResult({ attempt, data: current });
+        if (stripeResumeDecision(current) === 'receipt') {
+          // Backend verification drives the existing receipt transition.
+        } else if (stripeResumeDecision(current) === 'checkout'
+          && current.attempt?.attemptId === renewed?.attemptId) {
+          openVerifiedCheckout(current.attempt.checkoutUrl);
+        } else {
+          setError('No new unpaid checkout could be verified. Review payment status before trying again.');
+        }
+      } else if (kind === 'continue') {
+        // A stored Stripe URL can already be consumed or expired. Never open it
+        // before querying Stripe through the trusted backend reconciliation.
+        await reconcileExtraHoursGateway(requestId, { signal: operation.signal });
+        const current = await getImmediatePayment(requestId, { signal: operation.signal });
+        setResult({ attempt, data: current });
+        if (stripeResumeDecision(current) === 'checkout') {
+          openVerifiedCheckout(current.attempt.checkoutUrl);
+        } else if (stripeResumeDecision(current) !== 'receipt') {
+          if (current.attempt?.status === 'EXPIRED' || current.attempt?.status === 'CANCELLED') {
+            setError('This checkout has ended. Use Retry payment after the previous attempt is verified unpaid.');
+          } else if (current.attempt?.reconciliationRequired) {
+            setError('The payment needs reconciliation before another checkout can be offered. No second charge was created.');
+          }
+        }
+      } else {
+        await reconcileExtraHoursGateway(requestId, { signal: operation.signal });
+      }
+    } catch (failure) {
+      if (!operation.signal.aborted) setError(kind === 'wallet'
+        ? 'We could not confirm your wallet payment. Reopen this request to verify its status before attempting another charge.'
+        : failure.response?.data?.error?.message || 'Payment verification could not finish. No new charge was started.');
+    } finally {
       if (!operation.signal.aborted) { setBusy(false); setAttempt(value => value + 1); }
       pending.current = null;
     }
   }
-  if (!loading && result?.code === 'PAYMENT_DISABLED') return <section className="extra-hours mx-auto max-w-3xl space-y-4">
-    <RequestHeader title="Pay approved extra hours now" subtitle="Review payment for your approved extra-hours request."
-      back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />
+  if (!loading && result?.code === 'PAYMENT_DISABLED') return <section className="extra-hours space-y-4">
+    {!embedded && <RequestHeader title="Pay approved extra hours now" subtitle="Review payment for your approved extra-hours request."
+      back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />}
     <div role="status" className="rounded-xl border border-border bg-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold text-foreground">Payment currently unavailable</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Payment cannot be completed right now. No money has been deducted by opening this page.</p>
@@ -54,34 +170,48 @@ export function ImmediatePaymentReview({ requestId }) {
       <Link to={`/student/extra-hours/${requestId}`} className={`${buttonVariants({ variant: 'default' })} mt-4 max-w-full h-auto min-h-8 whitespace-normal py-2 text-center`}>Return to request details</Link>
     </div>
   </section>;
-  return <section className="extra-hours eh-payment-page space-y-4">
-    <RequestHeader title="Pay approved extra hours now" subtitle="Review your approved amount and choose a payment method." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to extra-hours details" />
-    {loading ? <SkeletonRows count={3} label="Loading payment details" /> : result?.error ? <p role="alert">{result.error}</p> : data && <>
-      <dl><dt>Approved amount</dt><dd>{money(data.amountPiasters)}</dd><dt>Wallet balance</dt><dd>{money(data.walletBalancePiasters)}</dd><dt>Request settlement</dt><dd>{data.settlementStatus}</dd></dl>
-      {data.paymentVerified ? <div role="status"><h2>Payment verified. Approved hours are active.</h2><Link to={`/student/extra-hours/${encodeURIComponent(requestId)}/confirmation`} className="inline-flex rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">View or download payment receipt</Link><p>Method: {data.payment.paymentMethod}</p><p>Transaction reference: {data.payment.transactionReference}</p><time dateTime={data.payment.verifiedAt}>{new Date(data.payment.verifiedAt).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' })}</time></div>
-        : <>
-          {data.paymentReviewRequired ? <p role="alert">Payment requires review. Extra-hours authorization is paused. Do not make another payment.</p>
-            : <p>Hours remain inactive until the server verifies successful payment. Gateway redirects are not proof of payment.</p>}
-          {data.attempt && <div role="status"><p>Gateway status: {data.attempt.status}</p>
-            {data.attempt.reconciliationRequired && <p>Reconciliation is required. No replacement checkout or wallet switch is permitted.</p>}
-            {data.attempt.status === 'FAILED' && <p>The transaction failed. Its checkout token may already be consumed; check the provider outcome before retrying.</p>}
-            {data.attempt.status === 'CANCELLED' && <p>The provider transaction was cancelled. Refresh its status before continuing.</p>}
-            {data.attempt.status === 'EXPIRED' && <p>Checkout expired. Reconcile the provider outcome; no new charge is started automatically.</p>}
-            {data.attempt.checkoutUrl && <a href={data.attempt.checkoutUrl} rel="noreferrer" className={buttonVariants({ variant: 'outline' })}>Continue secure sandbox checkout</a>}
-            <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={busy} onClick={() => act('reconcile')}>Check gateway payment status</button></div>}
-          {!data.gatewayConfigured && <p>Sandbox payment gateway is not configured. Wallet payment is available only when enabled and sufficiently funded.</p>}
-          {!data.attempt && <fieldset disabled={busy}><legend>Payment method</legend>
-            <label><input type="radio" name="method" value="WALLET" checked={method === 'WALLET'} onChange={() => setMethod('WALLET')} />Wallet</label>
-            <label><input type="radio" name="method" value="PAYMENT_GATEWAY" checked={method === 'PAYMENT_GATEWAY'} onChange={() => setMethod('PAYMENT_GATEWAY')} />Stripe test checkout</label>
-            {method === 'WALLET' ? <><p>{enough ? 'Wallet covers the full approved amount.' : 'Insufficient wallet balance. Split payments are not supported.'}</p>
-              <button className={buttonVariants()} type="button" disabled={!data.walletEnabled || !enough || busy} onClick={() => act('wallet')}>{busy ? 'Processing...' : 'Pay with Wallet'}</button></>
-              : <>
-                <button className={buttonVariants()} type="button" disabled={!data.gatewayEnabled || busy} onClick={() => act('gateway')}>{busy ? 'Preparing checkout...' : 'Start secure sandbox payment'}</button></>}
-          </fieldset>}
-        </>}
+  return <section className="extra-hours eh-payment-page eh-immediate-payment">
+    {!embedded && <RequestHeader title="Pay approved extra hours now" subtitle="Review your approved amount and choose a payment method." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to extra-hours details" />}
+    {loading ? <ExtraHoursPaymentSkeleton variant={loadingVariant} /> : result?.error ? <p role="alert" className="eh-immediate-error">{result.error}</p> : data && <>
+      {!data.paymentVerified && <div className="eh-immediate-summary" aria-label="Payment summary">
+        <div><span>Total approved</span><strong>{money(data.amountPiasters)}</strong></div>
+        {!data.attempt && <div className="eh-immediate-wallet-available"><span>Available in wallet</span><strong>{money(data.walletBalancePiasters)}</strong></div>}
+      </div>}
+      {data.paymentVerified ? <section className="eh-receipt" role="status" aria-label="Payment receipt">
+        <div className="eh-receipt-status"><span className="eh-receipt-status-icon"><Check size={19} strokeWidth={2.5} aria-hidden="true" /></span><div><span className="eh-receipt-eyebrow">PAYMENT CONFIRMED</span><h2>You're all set.</h2><p>Your approved extra hours are now active.</p></div></div>
+        <div className="eh-receipt-document">
+          <span className="eh-receipt-eyebrow">TOTAL PAID</span>
+          <strong className="eh-receipt-amount">{money(data.amountPiasters)}</strong>
+          <dl className="eh-receipt-facts">
+            <div><dt>Method</dt><dd>{data.payment?.paymentMethod === 'WALLET' ? 'Wallet' : 'Online payment'}</dd></div>
+            <div><dt>Paid on</dt><dd>{data.payment?.verifiedAt ? new Date(data.payment.verifiedAt).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Verified'}</dd></div>
+          </dl>
+        </div>
+        <div className="eh-receipt-download"><ExtraHoursConfirmationDownload requestId={requestId} paid /></div>
+      </section> : data.paymentReviewRequired || data.attempt?.reconciliationRequired ? <div className="eh-immediate-outcome" role="alert">
+        <h2>Payment needs review</h2>
+        <p>The payment outcome cannot be verified yet. Please don't start another payment.</p>
+        <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={busy || verifying} onClick={() => act('reconcile')}>Check status again</button>
+      </div> : data.attempt ? <div className="eh-immediate-outcome" aria-live="polite">
+        <div className="eh-immediate-heading">
+          <div><h2>{gatewayExpired ? 'Checkout expired' : gatewayPending ? 'Checkout in progress' : ['FAILED', 'CANCELLED'].includes(data.attempt.status) ? 'Payment not completed' : 'Checking payment outcome'}</h2>
+          <p>{gatewayPending ? 'Only a confirmed Stripe payment will activate your extra hours.' : data.attempt.canRetry ? 'You can safely start a new checkout after we verify the old one was unpaid.' : 'No new payment has been started.'}</p></div>
+          {verifying && <span className="eh-immediate-checking" role="status">Checking…</span>}
+        </div>
+        <div className="eh-immediate-actions">
+          {data.attempt.canRetry ? <button className={buttonVariants()} type="button" disabled={busy || verifying} onClick={() => act('retry')}>{busy ? 'Preparing checkout…' : gatewayPending ? 'Cancel checkout and retry' : 'Try payment again'}</button>
+            : gatewayPending && data.attempt.checkoutUrl ? <button className={buttonVariants()} type="button" disabled={busy || verifying} onClick={() => act('continue')}>Continue checkout</button>
+              : <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={busy || verifying} onClick={() => act('reconcile')}>{verifying || busy ? 'Checking…' : 'Check payment status'}</button>}
+        </div>
+      </div> : <fieldset className="eh-immediate-method" disabled={busy || walletSubmitted}>
+        <legend>Payment method</legend>
+        <label className={method === 'WALLET' ? 'is-selected' : ''}><input type="radio" name="method" value="WALLET" checked={method === 'WALLET'} onChange={() => setMethod('WALLET')} /><span><strong>Wallet</strong><small>Use your available balance</small></span><span className="eh-method-radio-visual" aria-hidden="true">{method === 'WALLET' && <Check size={13} />}</span></label>
+        <label className={method === 'PAYMENT_GATEWAY' ? 'is-selected' : ''}><input type="radio" name="method" value="PAYMENT_GATEWAY" checked={method === 'PAYMENT_GATEWAY'} onChange={() => setMethod('PAYMENT_GATEWAY')} /><span><strong>Card payment</strong><small>Secure checkout with Stripe (test mode)</small></span><span className="eh-method-radio-visual" aria-hidden="true">{method === 'PAYMENT_GATEWAY' && <Check size={13} />}</span></label>
+        {method === 'WALLET' && !enough && <p className="eh-immediate-hint">You need {money(Math.max(0, data.amountPiasters - (data.walletBalancePiasters ?? 0)))} more in your wallet.</p>}
+        {method === 'PAYMENT_GATEWAY' && !data.gatewayConfigured && <p className="eh-immediate-hint">Online checkout is currently unavailable.</p>}
+        <button className={`${buttonVariants()} w-full`} type="button" disabled={busy || walletSubmitted || !method || (method === 'WALLET' ? !data.walletEnabled || !enough : !data.gatewayEnabled)} onClick={() => { if (method) void act(method === 'WALLET' ? 'wallet' : 'gateway'); }}>{walletSubmitted ? 'Verifying wallet payment…' : busy ? 'Processing…' : !method ? 'Choose a payment method' : method === 'WALLET' ? 'Pay with wallet' : <>Continue to Stripe <ArrowRight size={17} aria-hidden="true" /></>}</button>
+      </fieldset>}
     </>}
-    {error && <p role="alert">{error}</p>}
-    <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={busy || loading} onClick={() => setAttempt(value => value + 1)}>Refresh payment details</button>
-    <p>Do not enter card numbers, CVVs or gateway passwords in this application.</p>
+    {error && <p role="alert" className="eh-immediate-error">{error}</p>}
   </section>;
 }

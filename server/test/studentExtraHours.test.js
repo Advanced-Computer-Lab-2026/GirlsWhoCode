@@ -32,8 +32,8 @@ test('paginated service scopes both reads to authenticated owner and exposes onl
   const result = await service.list({ studentId: owner, page: 2 });
   assert.deepEqual(filters, [{ studentId: owner }, { studentId: owner }]);
   assert.equal(result.items[0].requestId, approved._id);
-  assert.ok(operations.some(([method, value]) => method === 'limit' && value === 20));
-  assert.ok(operations.some(([method, value]) => method === 'skip' && value === 20));
+  assert.ok(operations.some(([method, value]) => method === 'limit' && value === 8));
+  assert.ok(operations.some(([method, value]) => method === 'skip' && value === 8));
   await assert.rejects(service.list({}), { status: 403 });
 });
 test('actual auth blocks anonymous, normal students and staff; list rejects owner injection and mutations', async t => {

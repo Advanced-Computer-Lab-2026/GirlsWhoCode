@@ -39,7 +39,10 @@ export function createExtraHoursDeferralEligibilityService({ requests = ExtraHou
           data.installmentReference = installment.reference;
           data.installmentDueDate = calendarDate(installment.dueAt);
           data.installmentAvailable = true;
-          data.blockingReasons = data.blockingReasons.filter(reason => reason.code !== 'NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED');
+          data.blockingReasons = data.blockingReasons.filter(reason => !['NEXT_INSTALLMENT_CONTRACT_UNCONFIRMED', 'DEFERRAL_EXECUTION_NOT_ENABLED'].includes(reason.code));
+          data.status = 'READY';
+          data.readyForConfirmation = true;
+          data.confirmationEnabled = true;
         }
       }
       if (request.requestStatus === 'SUBMITTED' && request.coordinatorDecision === 'APPROVED'

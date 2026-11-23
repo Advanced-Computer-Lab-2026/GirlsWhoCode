@@ -47,7 +47,7 @@ export function presentStudentExtraHours(request) {
 export function createStudentExtraHoursService({ requests = ExtraHoursRequest } = {}) {
   return { async list({ studentId, page = 1 }) {
     if (typeof studentId !== 'string' || !/^[a-f\d]{24}$/i.test(studentId)) throw Object.assign(new Error('An authenticated student is required.'), { status: 403 });
-    const pageSize = 20, filter = { studentId };
+    const pageSize = 8, filter = { studentId };
     const [rows, total] = await Promise.all([
       requests.find(filter).select('_id academicTermId requestedCourses.courseId requestedCourses.requestedHours requestedHours submittedAt requestStatus coordinatorDecision approvedTotalCost paymentChoice paymentChoiceConfirmedAt settlementStatus paymentReviewRequired')
         .sort({ submittedAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize)

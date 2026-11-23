@@ -7,6 +7,7 @@ import { createInstallmentImportService } from './installmentImportService.js';
 import { createInstallmentBillingService } from './installmentBillingService.js';
 import { createExtraHoursDeferralEligibilityService } from './extraHoursDeferralEligibilityService.js';
 import { createExtraHoursDeferralService } from './extraHoursDeferralService.js';
+import { sharedDeferralReadiness } from './req92SharedReadiness.js';
 
 const fail = message => { throw new Error(message); };
 export function req92SharedProjectConfig(env = process.env) {
@@ -84,10 +85,7 @@ export async function activateReq92SharedProject(config, connection = mongoose.c
     },
     async get(args) {
       const data = await read.get(args);
-      const remaining = data.blockingReasons.filter(reason => reason.code !== 'DEFERRAL_EXECUTION_NOT_ENABLED');
-      const ready = config.payLater && data.status === 'BLOCKED' && data.installmentAvailable && remaining.length === 0;
-      return { ...data, confirmationEnabled: config.payLater, readyForConfirmation: ready,
-        ...(ready ? { status: 'READY', blockingReasons: [] } : {}) };
+      return sharedDeferralReadiness(data, { payLater: config.payLater });
     },
     async confirm(args) {
       if (!config.payLater) throw Object.assign(new Error('Shared Pay Later is disabled.'), { status: 503, code: 'DEFERRAL_DISABLED' });

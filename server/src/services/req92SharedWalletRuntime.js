@@ -42,6 +42,77 @@ export function req92SharedWalletConfig(env = process.env, stripeRequestIds = []
     stripeRequestIds: Object.freeze([...stripeRequestIds]) });
 }
 
+// Regular application wallet payments are available to every eligible Advising Student.
+// This does NOT make every request payable: createSharedWalletRuntime enforces ownership,
+// approval, confirmed Pay Now, balance, gateway reservations and evidence checks.
+// Validate the durable uniqueness constraints before exposing financial mutations.
+export async function activateStandardWallet(connection = mongoose.connection) {
+  if (connection !== mongoose.connection || connection.readyState !== 1) {
+    refuse('Wallet payment requires the active application database connection.');
+  }
+  const required = [
+    [StudentWallet, [{ studentId: 1 }]],
+    [ExtraHoursPaymentEvidence, [{ recordId: 1 }, { transactionKey: 1 }]],
+    [ExtraHoursGatewayAttempt, [{ requestId: 1 }, { providerOrderId: 1 }]],
+  ];
+  for (const [model, keys] of required) {
+    // Some financial schemas explicitly disable Mongoose autoIndex. Provision only
+    // the required uniqueness indexes; never call syncIndexes (which can drop indexes).
+    // MongoDB refuses the operation if existing data violate uniqueness.
+    for (const key of keys) {
+      const field = Object.keys(key)[0];
+      const isGatewayRequest = model === ExtraHoursGatewayAttempt && field === 'requestId';
+      const options = field === 'providerOrderId'
+        ? { unique: true, partialFilterExpression: { providerOrderId: { $type: 'string' } } }
+        : isGatewayRequest
+          ? { unique: true, name: 'requestId_1_active',
+              partialFilterExpression: { status: { $in: ['CREATING', 'PENDING', 'UNKNOWN'] } } }
+          : { unique: true };
+      const indexes = await model.collection.listIndexes().toArray();
+      const matches = index => index.unique === true && !index.sparse
+        && JSON.stringify(index.key) === JSON.stringify(key)
+        && (options.partialFilterExpression
+          ? JSON.stringify(index.partialFilterExpression) === JSON.stringify(options.partialFilterExpression)
+          : !index.partialFilterExpression);
+      // Never recreate the obsolete unconditional gateway requestId index: that
+      // would prevent Requirement 93 retries even after a successful migration.
+      if (isGatewayRequest && indexes.some(index =>
+        index.unique && JSON.stringify(index.key) === JSON.stringify(key)
+        && !index.partialFilterExpression)) {
+        refuse('Wallet payment requires the Requirement 93 gateway-attempt index migration.');
+      }
+      if (!indexes.some(matches)) {
+        if (isGatewayRequest && indexes.some(index => JSON.stringify(index.key) === JSON.stringify(key))) {
+          refuse('Wallet payment found an incompatible gateway-attempt requestId index.');
+        }
+        try {
+          await model.collection.createIndex(key, options);
+        } catch (error) {
+          refuse(`Wallet payment cannot provision the unique ${model.modelName}.${field} index: ${error.message}`);
+        }
+      }
+      if (!(await model.collection.listIndexes().toArray()).some(matches)) {
+        refuse(`Wallet payment requires the unique ${model.modelName}.${field} index; an incompatible index may already exist.`);
+      }
+    }
+  }
+  // Historical receipts can legitimately have more than one payment proof per request.
+  // Never silently rely on a legacy unique requestId index that would reject them.
+  const evidenceIndexes = await ExtraHoursPaymentEvidence.collection.listIndexes().toArray();
+  if (evidenceIndexes.some(index => index.unique && JSON.stringify(index.key) === JSON.stringify({ requestId: 1 }))) {
+    refuse('Wallet payment requires migration of the legacy unique payment-evidence requestId index.');
+  }
+  // A transaction-capable database is essential: a debit, ledger record,
+  // verification proof and request settlement must commit together.
+  const session = await connection.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await StudentWallet.findOne().select('_id').session(session).lean();
+    }, { readConcern: { level: 'snapshot' }, readPreference: 'primary' });
+  } finally { await session.endSession(); }
+  return createSharedWalletRuntime(Object.freeze({ scope: 'all-eligible', requestIds: [], stripeRequestIds: [] }));
+}
+
 export async function activateReq92SharedWallet(config, connection = mongoose.connection) {
   if (!config) return createSharedWalletRuntime(); // Readiness only, execution disabled.
   const options = connection.getClient().options;

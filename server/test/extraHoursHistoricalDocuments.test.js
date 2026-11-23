@@ -40,20 +40,21 @@ test('historical paid receipt identifies refunded payment rather than claiming c
   assert.equal(event.document.refunded, true); assert.equal(event.document.refundDate, refundedAt.toISOString());
   const pdf = await extraHoursHistoricalDocumentPdf(event);
   const text = receiptPdfText(pdf.buffer);
-  for (const value of ['PAID - SUBSEQUENTLY REFUNDED', 'TEST-PAID-1', 'TEST-REFUND-1', '1600.00 EGP']) assert.ok(text.includes(value), value);
-  assert.deepEqual((await extraHoursHistoricalDocumentPdf(event)).buffer, pdf.buffer);
+  for (const value of ['Refunded on', '1600.00 EGP', 'Online payment']) assert.ok(text.includes(value), value);
+  for (const sensitive of [requestId, paymentId, refundId, 'TEST-PAID-1', 'TEST-REFUND-1']) assert.ok(!text.includes(sensitive), sensitive);
+ assert.deepEqual((await extraHoursHistoricalDocumentPdf(event)).buffer, pdf.buffer);
 });
 test('completed refund generates separate refund confirmation without stored document', async () => {
   const event = await fixture()(refundId);
   assert.equal(event.status, 'AVAILABLE'); assert.equal(event.documentType, 'REFUND_CONFIRMATION');
   const pdf = await extraHoursHistoricalDocumentPdf(event);
   assert.match(pdf.filename, /refund/); assert.match(receiptPdfText(pdf.buffer), /REFUND COMPLETED/);
-  assert.match(receiptPdfText(pdf.buffer), /Refund credited to the student wallet/);
+  assert.match(receiptPdfText(pdf.buffer), /The completed refund was credited to the student wallet/);
 });
 test('unrefunded verified payment retains a paid receipt', async () => {
   const event = await fixture({ withRefund: false })(paymentId);
   assert.equal(event.status, 'AVAILABLE'); assert.equal(event.document.refunded, false);
-  assert.match(receiptPdfText((await extraHoursHistoricalDocumentPdf(event)).buffer), /Status: PAID/);
+  assert.match(receiptPdfText((await extraHoursHistoricalDocumentPdf(event)).buffer), /PAYMENT COMPLETED/);
 });
 for (const options of [{ verified: false }, { badProof: { amountPiasters: 1 } },
   { badProof: { transactionReference: 'WRONG' } }, { badRefund: { amount: 50 } },

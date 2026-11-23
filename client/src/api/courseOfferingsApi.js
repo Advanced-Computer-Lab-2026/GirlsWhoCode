@@ -59,6 +59,8 @@ export const getOffering = (offeringId, termId, options) =>
   request(`/${encodeURIComponent(offeringId)}?${new URLSearchParams({ termId })}`, options);
 export const updateOffering = (offeringId, termId, body, options) =>
   request(`/${encodeURIComponent(offeringId)}?${new URLSearchParams({ termId })}`, { ...options, method: 'PATCH', body });
+export const addOfferingSlot = (offeringId, termId, body, options) =>
+  request(`/${encodeURIComponent(offeringId)}/slots?${new URLSearchParams({ termId })}`, { ...options, method: 'POST', body });
 export const updateSlot = (offeringId, slotId, termId, body, options) =>
   request(`/${encodeURIComponent(offeringId)}/slots/${encodeURIComponent(slotId)}?${new URLSearchParams({ termId })}`, { ...options, method: 'PATCH', body });
 

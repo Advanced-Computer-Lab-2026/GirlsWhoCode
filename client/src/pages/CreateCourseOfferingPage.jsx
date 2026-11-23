@@ -3,15 +3,14 @@ import { CreateCourseOfferingForm } from '@/features/course-offerings/CreateCour
 import { Breadcrumbs } from '@/components/Breadcrumbs.jsx';
 
 export function CreateCourseOfferingPage() {
-  return <main className="course-offerings-workspace co-create-page space-y-6">
+  return <main className="course-offerings-workspace co-create-page">
     <Breadcrumbs items={[
-      { label: 'Courses', to: '/admin/courses' },
       { label: 'Course Offerings', to: '/admin/course-offerings/view' },
       { label: 'Create Offering' },
     ]} />
-    <header className="co-create-header">
-    <h1>Create course offering</h1>
-    <p className="text-muted-foreground">Select a catalogue course, academic term and instructors by name. Teaching slots use Monday–Sunday and local Africa/Cairo times. Enter curriculum meetings manually.</p>
+    <header className="co-form-heading">
+    <h1>Create Course Offering</h1>
+    <p className="text-muted-foreground">Configure the course, academic term, eligibility and teaching slots.</p>
     </header>
     <CreateCourseOfferingForm />
   </main>;

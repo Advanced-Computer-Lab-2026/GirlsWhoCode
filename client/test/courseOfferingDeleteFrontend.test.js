@@ -18,6 +18,7 @@ async function modules(t) {
   t.after(() => vite.close());
   return { ...await vite.ssrLoadModule('/src/features/course-offerings/offeringDeletion.js'),
     ...await vite.ssrLoadModule('/src/features/course-offerings/OfferingDeleteActions.jsx'),
+    ...await vite.ssrLoadModule('/src/features/course-offerings/CourseOfferingDetails.jsx'),
     ...await vite.ssrLoadModule('/src/features/course-offerings/CourseOfferingFields.jsx') };
 }
 test('DELETE resource calls send CSRF without a body and never parse empty 204', async (t) => {
@@ -75,17 +76,29 @@ test('deletion coordinator prevents duplicate submission before render and suppo
   const second = request.run((value) => { signal = value; return new Promise((done) => { resolve = done; }); }, callbacks);
   request.cancel(); resolve(); await second; assert.equal(signal.aborted, true); assert.deepEqual(events, ['pending', 'finished', 'pending']);
 });
-test('actual confirmation components identify target, disable pending actions and render conflicts accessibly', async (t) => {
-  const { OfferingDeleteActions, OfferingDeletionConfirmation, OfferingError } = await modules(t);
+test('deletion controls integrate in the detail view without a separate delete panel or technical IDs', async (t) => {
+  const { OfferingDeleteActions, CourseOfferingDetails } = await modules(t);
   const render = (component, props) => renderToStaticMarkup(createElement(component, props));
-  const actions = render(OfferingDeleteActions, { offering, busy: true });
-  assert.ok(actions.includes('Delete Offering')); assert.ok(actions.includes('Delete Slot')); assert.ok(actions.includes('Select slot to delete'));
-  assert.equal((actions.match(/\sdisabled=""/g) ?? []).length, 3); assert.ok(!actions.includes('Confirm deletion'));
-  const entire = render(OfferingDeletionConfirmation, { offering, pending: true });
-  assert.ok(entire.includes('role="alertdialog"')); assert.ok(entire.includes('entire offering')); assert.ok(entire.includes(offeringId));
-  assert.equal((entire.match(/\sdisabled=""/g) ?? []).length, 2);
-  const slot = render(OfferingDeletionConfirmation, { offering, slot: offering.slots[0], pending: false });
-  assert.ok(slot.includes('only LECTURE group 1')); assert.ok(slot.includes(slotId)); assert.ok(slot.includes('other slots will remain'));
-  const failure = render(OfferingError, { error: { status: 409, code: 'SLOT_IN_USE', message: 'Assigned students.' } });
-  assert.ok(failure.includes('role="alert"')); assert.ok(failure.includes('Assigned students.')); assert.ok(failure.includes('SLOT_IN_USE'));
+  const actions = render(OfferingDeleteActions, { offering, busy: true,
+    children: ({ onDeleteOffering, onDeleteSlot, deleteDisabled }) => createElement('div', null,
+      createElement('button', { disabled: deleteDisabled, onClick: onDeleteOffering }, 'Delete Offering'),
+      createElement('button', { disabled: deleteDisabled, onClick: () => onDeleteSlot(slotId) }, 'Delete Slot')),
+  });
+  assert.ok(actions.includes('Delete Offering'));
+  assert.ok(actions.includes('Delete Slot'));
+  assert.equal((actions.match(/\sdisabled=""/g) ?? []).length, 2);
+  assert.ok(!actions.includes('Select slot to delete'));
+
+  const detailedOffering = { ...offering, eligibleGroups: [], slots: offering.slots.map((slot) => ({
+    ...slot, instructorIds: [], instructorNames: [], day: 1, room: 'A1', startTime: '09:00', endTime: '10:00',
+    maximumCapacity: 30, assignedStudentCount: 0, remainingCapacity: 30,
+  })) };
+  const details = render(CourseOfferingDetails, {
+    offering: detailedOffering, deleteDisabled: true, onDeleteSlot: () => {},
+  });
+  assert.ok(details.includes('Delete lecture group 1'));
+  assert.ok(details.includes('Delete lab group 2'));
+  assert.ok(details.includes('Actions'));
+  assert.ok(!details.includes('Technical references'));
+  assert.ok(!details.includes(offeringId));
 });

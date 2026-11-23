@@ -292,9 +292,7 @@ export default function SchedulingHeaderCreditHours({
                                         {selected} / {allowed} hours
                                     </strong>
 
-                                    <span>
-                                        Selected vs. allowed
-                                    </span>
+                                   
                                 </div>
 
                                 <span

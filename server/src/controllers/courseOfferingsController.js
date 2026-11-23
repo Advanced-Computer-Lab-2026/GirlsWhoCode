@@ -24,6 +24,12 @@ export function updateSlotController(service) {
   return async (req, res) => res.json({ data: await service.updateSlot({ ...req.validated.params, ...req.validated.query, patch: req.validated.body }) });
 }
 
+export function addSlotController(service) {
+  return async (req, res) => res.status(201).json({ data: await service.addSlot({
+    ...req.validated.params, ...req.validated.query, slot: req.validated.body,
+  }) });
+}
+
 export function deleteOfferingController(service) {
   return async (req, res) => {
     await service.deleteOffering({ ...req.validated.params, ...req.validated.query });

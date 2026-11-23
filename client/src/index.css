@@ -27792,6 +27792,130 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   background: var(--winter-sidebar-active-chocolate);
 }
 
+/* Course Offerings loading placeholders — warm winter palette from index.css.
+   The existing skeleton shapes and shimmer timings remain unchanged. */
+.guc-app-layout .course-offerings-workspace .co-skeleton {
+  background-color: var(--winter-beige-line, var(--border));
+  background-image: linear-gradient(
+    100deg,
+    var(--winter-beige-line, var(--border)) 15%,
+    var(--winter-beige-paper-muted, var(--muted)) 45%,
+    var(--winter-beige-line, var(--border)) 75%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout .course-offerings-workspace .co-skeleton {
+    animation: none;
+    background-image: none;
+  }
+}
+
+/* Admin form section headings — one theme-controlled mint accent.
+   The beige workspace reuses the same mint as its selected navigation;
+   other variants fall back to an existing soft mint theme token.
+   Scope these rules to form sections, not data tables, alerts or buttons. */
+.guc-app-layout {
+  --admin-form-section-mint: var(--winter-beige-mint, var(--guc-preference-success-ring));
+}
+
+/* Academic Terms: create/edit form section legends. */
+.guc-app-layout .admin-terms-editor-workspace .admin-terms-form-section legend,
+/* Courses: create/edit form sections. */
+.guc-app-layout .admin-courses-page .admin-courses-section-heading,
+/* Course Offerings: create/edit form and duplication headings. */
+.guc-app-layout .course-offerings-workspace .co-form-card .co-form-section > h2,
+.guc-app-layout .course-offerings-workspace .co-form-card [aria-label="Eligible major and semester groups"] h3,
+.guc-app-layout .course-offerings-workspace .co-teaching-heading,
+.guc-app-layout .course-offerings-workspace .co-duplicate-panel > h2,
+.guc-app-layout .course-offerings-workspace .co-duplicate-section-heading {
+  background-color: var(--admin-form-section-mint);
+}
+
+/* Admin Courses / Academic Terms have their own skeleton components, not
+   the shared acl-skeleton-line component. Only change loading placeholders. */
+.guc-app-layout .admin-terms-skeleton-line,
+.guc-app-layout .admin-courses-skeleton {
+  background-color: var(--winter-skeleton-base, var(--winter-beige-line, var(--border)));
+  background-image: linear-gradient(
+    105deg,
+    var(--winter-skeleton-base, var(--winter-beige-line, var(--border))) 0%,
+    var(--winter-skeleton-mid, var(--winter-beige-paper-muted, var(--muted))) 38%,
+    var(--winter-skeleton-highlight, var(--winter-beige-paper, var(--card))) 50%,
+    var(--winter-skeleton-mid, var(--winter-beige-paper-muted, var(--muted))) 62%,
+    var(--winter-skeleton-base, var(--winter-beige-line, var(--border))) 100%
+  );
+}
+.guc-app-layout .admin-terms-list-skeleton .admin-terms-table thead th,
+.guc-app-layout .admin-courses-table[aria-label="Loading course catalogue"] thead th {
+  background: var(--winter-beige-paper-muted, var(--muted));
+  color: var(--winter-beige-ink, var(--foreground));
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout .admin-terms-skeleton-line,
+  .guc-app-layout .admin-courses-skeleton {
+    background-color: var(--winter-skeleton-base, var(--winter-beige-line, var(--border)));
+    background-image: none;
+  }
+}
+
+/* Warm loading-state headers and shared skeletons. */
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton {
+  background: var(--winter-beige-paper, var(--card));
+  border-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton .acl-skeleton-table thead th {
+  background: var(--winter-beige-paper-muted, var(--muted)) !important;
+  color: var(--winter-beige-ink, var(--foreground)) !important;
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton .acl-skeleton-table tbody td {
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton .acl-skeleton-table tbody tr:nth-child(even) td,
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-pagination {
+  background: var(--winter-beige-paper-muted, var(--muted));
+}
+/* The course offerings header is real even when its rows are placeholders. */
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace:has(.co-skeleton) table thead th {
+  background: var(--winter-beige-paper-muted, var(--muted));
+  color: var(--winter-beige-ink, var(--foreground));
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+
+/* Winter theme: shared Admin Courses and Academic Terms loading skeletons.
+   Keep the existing layout, shimmer timing and normal table headers unchanged. */
+.guc-app-layout[data-workspace-theme="winter-light"] :is(.acl-page-skeleton, .acl-directory-skeleton) .acl-skeleton-line,
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line {
+  background-color: var(--winter-beige-line, var(--border));
+  background-image: linear-gradient(
+    105deg,
+    var(--winter-beige-line, var(--border)) 0%,
+    var(--winter-beige-paper-muted, var(--muted)) 45%,
+    var(--winter-beige-line, var(--border)) 100%
+  );
+}
+
+/* The shared skeleton table is the loading placeholder, not the actual table. */
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-table thead th {
+  background: var(--winter-beige-paper-muted, var(--muted)) !important;
+  color: var(--winter-beige-ink, var(--foreground)) !important;
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-table tbody td {
+  border-bottom-color: var(--winter-beige-line, var(--border));
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-table tbody tr:nth-child(even) td,
+.guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-pagination {
+  background: var(--winter-beige-paper-muted, var(--muted));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-line {
+    animation: none;
+    background-image: none;
+  }
+}
 /* Advising Student Academic Records — one full-width, neutral data workspace.
    Intentionally scoped: staff records, Normal Student, and My Schedule are unchanged. */
 .academic-records-page--advising-student {
@@ -28448,3 +28572,668 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .graduation-exam-requests__plan .graduation-plan__coordinator-note { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
 .graduation-exam-requests__plan .graduation-plan__coordinator-note p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.3rem; }
 @media (max-width: 680px) { .graduation-exam-requests__plan .graduation-plan__approval-meta { grid-template-columns: 1fr; } }
+
+/* Scheduling Overview: reference layouts. All colors are sourced from index.css tokens. */
+.so-overview { display:grid; gap:18px; color:var(--color-text); font-family:var(--font-app); }
+.so-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.so-student-strip,.so-preferences,.so-draft-row { background:var(--card); border:1px solid var(--ui-border); border-radius:20px; box-shadow:var(--ui-shadow-control); }
+.so-student-strip { display:flex; align-items:center; flex-wrap:wrap; padding:19px 23px; gap:16px; }
+.so-strip-heading { display:flex; align-items:center; gap:12px; padding-right:20px; border-right:1px solid var(--ui-border); font-size:17px; }
+.so-icon { display:grid; place-items:center; flex-shrink:0; width:42px; height:42px; border-radius:11px; background:var(--color-filter); color:var(--color-sidebar-lower); }
+.so-fact { display:flex; flex:1 1 120px; min-width:115px; flex-direction:column; gap:4px; padding-right:16px; border-right:1px solid var(--ui-border); font-size:12px; }
+.so-fact strong { font-size:13px; overflow-wrap:anywhere; }
+.so-fact span,.so-muted { color:var(--color-muted-text); }
+.so-status,.so-submitted { display:inline-flex; align-items:center; justify-content:center; border-radius:999px; padding:8px 13px; background:var(--color-ready-review); color:var(--color-text); font-size:12px; font-weight:700; white-space:nowrap; }
+.so-preferences { padding:25px 28px 20px; }
+.so-section-heading { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+.so-section-heading h3 { font-size:21px; font-weight:800; line-height:1.2; }
+.so-section-heading p { margin-top:5px; font-size:12px; color:var(--color-muted-text); }
+.so-submitted { margin-left:auto; }
+.so-kicker { font-size:11px; font-weight:700; letter-spacing:.035em; color:var(--color-muted-text); }
+.so-priorities { margin:0 0 23px 56px; }
+.so-priority-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:9px; }
+.so-priority { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--ui-border); border-radius:999px; padding:6px 12px; font-size:12px; background:var(--card); }
+.so-priority:first-child { color:var(--color-on-dark); background:var(--color-sidebar-main); border-color:var(--color-sidebar-main); }
+.so-priority b { font-size:12px; }
+.so-preference-grid { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr); gap:26px; }
+.so-calendar-section { padding-right:26px; border-right:1px solid var(--ui-border); min-width:0; }
+.so-calendar-section h4,.so-groups h4 { font-size:17px; font-weight:750; margin-bottom:15px; }
+.so-calendar-wrap { width:100%; overflow-x:auto; }
+.so-calendar { min-width:515px; }
+.so-calendar-head,.so-calendar-row { display:grid; grid-template-columns:100px repeat(7,minmax(0,1fr)); gap:5px; align-items:center; }
+.so-calendar-head { margin-bottom:9px; text-align:center; font-size:11px; font-weight:700; }
+.so-calendar-row { margin-bottom:5px; }
+.so-calendar-time { font-size:10px; color:var(--color-muted-text); }
+.so-calendar-cell { display:grid; place-items:center; min-height:43px; border-radius:7px; font-size:9px; text-align:center; }
+.so-calendar-cell--preferred { background:var(--guc-preference-preferred-bg); color:var(--guc-preference-preferred-text); }
+.so-calendar-cell--avoid { background:repeating-linear-gradient(45deg,var(--guc-preference-avoid-bg),var(--guc-preference-avoid-bg) 6px,var(--card) 6px,var(--card) 12px); color:var(--guc-preference-avoid-text); }
+.so-calendar-cell--off { background:var(--guc-preference-muted-surface); color:var(--color-muted-text); }
+.so-legend { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; font-size:11px; }
+.so-legend>span { display:flex; align-items:center; gap:6px; }
+.so-key { display:inline-block; width:24px; height:14px; border-radius:4px; }
+.so-key--preferred { background:var(--guc-preference-preferred-bg); }
+.so-key--avoid { background:repeating-linear-gradient(45deg,var(--guc-preference-avoid-bg),var(--guc-preference-avoid-bg) 5px,var(--card) 5px,var(--card) 10px); }
+.so-key--off { background:var(--guc-preference-muted-surface); }
+.so-calendar-caption { margin-top:11px; font-size:10px; color:var(--color-muted-text); }
+.so-group { display:flex; align-items:center; gap:10px; border:1px solid var(--ui-border); border-radius:10px; padding:9px 10px; margin-bottom:7px; font-size:12px; }
+.so-group svg { color:var(--color-sidebar-main); flex-shrink:0; }
+.so-group span { flex:1; }
+.so-group small { background:var(--color-filter); border-radius:999px; padding:4px 8px; white-space:nowrap; }
+.so-details-line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:7px 0; border-bottom:1px solid var(--ui-border); font-size:11px; }
+.so-details-line strong { flex-shrink:0; }
+.so-details-line span { text-align:right; color:var(--color-muted-text); }
+.so-note { display:flex; align-items:center; gap:15px; background:var(--color-filter); border-radius:12px; margin-top:19px; padding:14px 18px; }
+.so-note svg { flex-shrink:0; }
+.so-note strong { min-width:130px; padding-right:15px; border-right:1px solid var(--ui-border); font-size:14px; }
+.so-note p { font-size:13px; }
+.so-rule-note { display:flex; align-items:flex-start; gap:7px; margin-top:14px; font-size:11px; color:var(--color-muted-text); }
+.so-rule-note svg { flex-shrink:0; }
+.so-empty { display:flex; flex-direction:column; align-items:center; text-align:center; padding:20px 10px 10px; }
+.so-empty-icon { display:grid; place-items:center; width:100px; height:80px; color:var(--guc-preference-avoid); background:var(--color-filter); border-radius:45%; margin-bottom:12px; }
+.so-empty h4 { font-size:22px; font-weight:800; }
+.so-empty>p { margin-top:7px; font-size:13px; }
+.so-empty-info { display:flex; align-items:center; justify-content:center; gap:12px; width:min(100%,800px); margin-top:25px; padding:13px; border-radius:9px; background:var(--color-filter); font-size:12px; text-align:left; }
+.so-empty-info svg { flex-shrink:0; }
+.so-draft-row { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:20px 25px; }
+.so-draft-row h3 { font-size:17px; font-weight:800; }
+.so-draft-row p { font-size:12px; margin-top:5px; color:var(--color-muted-text); }
+.so-draft-action { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.so-create-button { background:var(--color-sidebar-main); color:var(--color-on-dark); min-height:43px; border-radius:10px; padding:0 20px; white-space:nowrap; }
+.so-create-button:hover { background:var(--color-sidebar-lower); }
+.so-create-button span { font-size:19px; margin-left:8px; }
+.so-draft-ready { font-size:12px; font-weight:700; color:var(--guc-preference-preferred-text); }
+.so-error { font-size:12px; color:var(--destructive); }
+@media(max-width:950px) { .so-preference-grid { grid-template-columns:1fr; } .so-calendar-section { padding-right:0; border-right:0; border-bottom:1px solid var(--ui-border); padding-bottom:20px; } }
+@media(max-width:650px) { .so-preferences { padding:18px 14px; } .so-section-heading h3 { font-size:17px; } .so-priorities { margin-left:0; } .so-draft-row { flex-direction:column; align-items:stretch; } .so-draft-action,.so-create-button { width:100%; } .so-note { flex-wrap:wrap; } }
+
+/* Scheduling: contextual explanation for the disabled Next action.
+   Colors use existing index.css tokens; no new palette values. */
+.scheduling-next-gate { position:relative; display:inline-flex; border-radius:var(--radius); }
+.scheduling-next-gate > button:disabled { cursor:not-allowed; }
+.scheduling-next-gate:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
+.scheduling-next-gate__tooltip {
+  position:absolute; right:0; bottom:calc(100% + 13px); z-index:40;
+  display:flex; align-items:flex-start; gap:12px; width:max-content; max-width:min(310px, 80vw);
+  padding:13px 15px; border:1px solid var(--ui-border); border-radius:12px;
+  background:var(--card); color:var(--color-text); box-shadow:var(--ui-shadow-control);
+  opacity:0; visibility:hidden; transform:translateY(5px); pointer-events:none;
+  transition:opacity 150ms ease,transform 150ms ease,visibility 150ms ease;
+}
+.scheduling-next-gate__tooltip::after {
+  content:""; position:absolute; top:100%; right:25px;
+  border:7px solid transparent; border-top-color:var(--card);
+}
+.scheduling-next-gate:hover .scheduling-next-gate__tooltip,
+.scheduling-next-gate:focus-visible .scheduling-next-gate__tooltip,
+.scheduling-next-gate:focus-within .scheduling-next-gate__tooltip {
+  opacity:1; visibility:visible; transform:translateY(0);
+}
+.scheduling-next-gate__icon { color:var(--color-advising); flex-shrink:0; margin-top:2px; }
+.scheduling-next-gate__copy { display:grid; gap:3px; line-height:1.4; }
+.scheduling-next-gate__copy strong { font-size:13px; font-weight:700; }
+.scheduling-next-gate__copy > span { font-size:12px; color:var(--color-muted-text); white-space:normal; }
+@media (prefers-reduced-motion:reduce) { .scheduling-next-gate__tooltip { transition:none; transform:none; } }
+
+/* Overview stepper: no duplicate heading, divider or outer panel. */
+.scheduling-stepper { padding-bottom: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.scheduling-stepper__current { display: none; }
+
+/* Scheduling overview preference illustration — presentation only */
+.so-preference-summary h4 { display:flex; align-items:center; gap:9px; }
+.so-summary-line { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--ui-border); border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:12px; }
+.so-summary-line strong { font-weight:650; }
+.so-summary-line span { text-align:right; border-radius:999px; padding:5px 10px; }
+.so-summary-line--preferred span { background:var(--guc-preference-preferred-bg); color:var(--guc-preference-preferred-text); }
+.so-summary-line--avoid span { background:var(--guc-preference-avoid-bg); color:var(--guc-preference-avoid-text); }
+.so-summary-line--off span { background:var(--guc-preference-muted-surface); color:var(--color-muted-text); }
+.so-summary-groups { margin-top:20px; }
+.so-calendar-cell { border:1px solid var(--ui-border); }
+.so-calendar-cell--preferred,.so-calendar-cell--avoid,.so-calendar-cell--off { border-color:transparent; }
+.so-key--neutral { background:var(--card); border:1px solid var(--ui-border); }
+@media(max-width:900px) { .so-preference-grid { grid-template-columns:minmax(0,1fr); } .so-calendar-section { padding-right:0; border-right:0; } }
+.so-calendar-cell--none {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+}
+/* ==========================================
+   Scheduling Preferences — Priority Order
+   ========================================== */
+
+.so-priority-line,
+.so-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.so-priority,
+.so-priority-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.so-priority-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+
+  background-color: var(--guc-preference-preferred);
+  color: var(--guc-preference-preferred-text);
+}
+
+/* Preferred — same mint green as schedule */
+.so-priority-item--preferred-days .so-priority-number,
+.so-priority-item--preferred-time-ranges .so-priority-number,
+.so-priority-item--preferred-groups .so-priority-number {
+  background-color: var(--guc-preference-preferred);
+  color: var(--guc-preference-preferred-text);
+}
+
+/* Avoided — same palette as avoided schedule cells */
+.so-priority-item--avoided-days .so-priority-number,
+.so-priority-item--avoided-time-ranges .so-priority-number {
+  background-color: var(--guc-preference-avoided);
+  color: var(--guc-preference-avoided-text);
+}
+
+/* Desired Days Off — blue only */
+.so-priority-item--desired-days-off .so-priority-number {
+  background-color: var(--guc-preference-day-off);
+  color: var(--guc-preference-day-off-text);
+}
+
+/* Emphasize the highest priority */
+.so-priority-item:first-child .so-priority-number {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   FINAL PRIORITY ORDER COLORS
+   ========================================== */
+
+/* Keep the existing vertical layout */
+.so-preferences .so-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Keep circles and labels aligned */
+.so-preferences .so-priority-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Base circle styling */
+.so-preferences .so-priority-item .so-priority-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+
+  border-radius: 50%;
+
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+
+  background: var(--guc-preference-preferred-bg);
+  color: var(--guc-preference-preferred-text);
+  border: 2px solid transparent;
+
+  outline: none;
+  box-shadow: none;
+}
+
+/* PREFERRED: mint green */
+.so-preferences
+:is(
+  .so-priority-item--preferred-days,
+  .so-priority-item--preferred-time-ranges,
+  .so-priority-item--preferred-groups
+) .so-priority-number {
+  background: var(--guc-preference-preferred-bg);
+  color: var(--guc-preference-preferred-text);
+}
+
+/* AVOIDED: warm beige */
+.so-preferences
+:is(
+  .so-priority-item--avoided-days,
+  .so-priority-item--avoided-time-ranges
+) .so-priority-number {
+  background: var(--guc-preference-avoid-bg);
+  color: var(--guc-preference-avoid-text);
+}
+
+/* DAYS OFF: muted blue only */
+.so-preferences
+.so-priority-item--desired-days-off
+.so-priority-number {
+  background: var(--guc-preference-off-bg);
+  color: var(--guc-preference-off-text);
+}
+
+/* Append to the existing scheduling stylesheet. Colors come from index.css. */
+.so-calendar-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 4%), 0 12px 28px rgb(0 0 0 / 6%);
+}
+.so-calendar-cell { min-width: 0; overflow-wrap: anywhere; text-align: center; white-space: normal; }
+/* Calendar cell label and exact timing */
+
+.so-calendar-cell:has(.so-cell-exact-time) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.so-cell-label {
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.so-cell-exact-time {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+
+/* ================================================
+   SCHEDULING OVERVIEW — FINAL ALIGNMENT FIXES
+   CSS ONLY — NO LOGIC CHANGES
+   ================================================ */
+
+/* Right-side summary: consistent left alignment */
+.so-preference-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 28px;
+  min-width: 0;
+  text-align: left;
+}
+
+/* Priority section */
+.so-preference-summary .so-priorities {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.so-preference-summary .so-kicker {
+  display: block;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+/* Keep numbers and labels properly aligned */
+.so-preference-summary .so-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+}
+
+.so-preference-summary .so-priority-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+}
+
+/* Preserve existing priority circle colors */
+.so-preference-summary .so-priority-number {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin: 0;
+}
+
+/* Preferred course groups section */
+.so-preference-summary .so-summary-groups {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.so-preference-summary .so-summary-groups h4 {
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Empty group message: visually intentional */
+.so-preference-summary .so-summary-groups > .so-muted {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  margin: 0;
+  padding: 18px 20px;
+
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* Student note aligned with other sections */
+.so-preference-summary .so-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  width: 100%;
+  margin: 0;
+  padding: 18px 0 0;
+
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+
+.so-preference-summary .so-note strong {
+  flex-shrink: 0;
+}
+
+.so-preference-summary .so-note p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ================================================
+   CALENDAR — TIME COLUMN HEADER ALIGNMENT
+   ================================================ */
+
+/* Center Time heading inside its own grid column */
+.so-calendar-head > :first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Center time values under the Time heading */
+.so-calendar-row > .so-calendar-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Preferred Course Groups — Empty State */
+
+.so-preference-summary .so-groups-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 22px 24px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: transparent;
+}
+
+.so-preference-summary .so-groups-empty-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.so-preference-summary .so-groups-empty-heading svg {
+  flex-shrink: 0;
+  color: var(--foreground);
+}
+
+.so-preference-summary .so-groups-empty-heading strong {
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.so-preference-summary .so-groups-empty p {
+  margin: 0;
+  padding-left: 34px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Scheduling preferences: accessible hover/focus tooltip */
+.so-calendar-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 185px;
+  max-width: 290px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  z-index: 50;
+}
+.so-tooltip-day { font-size: 15px; font-weight: 700; }
+.so-tooltip-block { color: var(--muted-foreground); }
+.so-tooltip-status { font-weight: 600; }
+.so-tooltip-status--preferred { color: var(--guc-success); }
+.so-tooltip-status--avoid { color: var(--guc-preference-avoided-text, #80502f); }
+.so-tooltip-status--off,
+.so-tooltip-status--none { color: var(--muted-foreground); }
+.so-tooltip-exact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.so-tooltip-exact > span { font-size: 12px; color: var(--muted-foreground); }
+.so-tooltip-exact > strong { font-size: 13px; font-weight: 700; }
+.so-calendar-cell { cursor: default; }
+.so-calendar-cell:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+
+/* Keep the note in the RIGHT summary column, directly below groups. */
+.so-preference-grid > .so-preference-summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.so-preference-summary > .so-note--under-groups {
+  position: static;
+  grid-column: auto;
+  grid-row: auto;
+  width: 100%;
+  margin-top: 24px;
+  align-self: stretch;
+}
+/* Compact scheduling preference tooltip */
+
+.so-preference-tooltip {
+  width: max-content;
+  max-width: 260px;
+  min-width: 190px;
+  padding: 10px 12px !important;
+
+  background: #fbf7f0 !important;
+  color: #38271e !important;
+
+  border: 1px solid #e7d8c8 !important;
+  border-radius: 10px !important;
+
+  box-shadow: 0 5px 18px rgba(56, 39, 30, 0.10) !important;
+  font-size: 12px;
+}
+
+.so-tooltip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid #e7d8c8;
+}
+
+.so-tooltip-header strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #38271e;
+}
+
+.so-tooltip-header > span {
+  color: #806b5b;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.so-tooltip-body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.so-tooltip-status {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.so-tooltip-status--preferred {
+  background: #dfefe6;
+  color: #286a4f;
+}
+
+.so-tooltip-status--avoid {
+  background: #f6e8dc;
+  color: #85502f;
+}
+
+.so-tooltip-status--off {
+  background: #e4edf4;
+  color: #365c7a;
+}
+
+.so-tooltip-status--none {
+  background: #eee8df;
+  color: #67594c;
+}
+
+.so-tooltip-times {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #674a36;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.so-tooltip-times strong {
+  font-weight: 700;
+}
+
+/* ==========================================
+   COMPACT BEIGE CALENDAR TOOLTIP
+   ========================================== */
+
+.so-preference-tooltip {
+  background: #f8f0e6 !important;
+  color: #563b2a !important;
+
+  border: 1px solid #e5d3be !important;
+  border-radius: 9px !important;
+
+  padding: 8px 13px !important;
+
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: 230px !important;
+
+  box-shadow: 0 4px 12px rgba(65, 43, 26, 0.12) !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
+.so-tooltip-day {
+  color: #563b2a !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+.so-tooltip-time {
+  color: #76533b !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+
+.so-tooltip-time strong {
+  color: #563b2a !important;
+  font-weight: 700 !important;
+}
+
+/* Override any inherited dark tooltip arrow */
+.so-preference-tooltip svg {
+  fill: #f8f0e6 !important;
+  color: #e5d3be !important;
+}
+
+.so-note--under-groups {
+  margin-top: -15px !important;
+}

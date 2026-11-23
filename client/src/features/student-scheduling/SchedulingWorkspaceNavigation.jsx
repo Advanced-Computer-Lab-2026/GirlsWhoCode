@@ -392,20 +392,7 @@ export default function SchedulingWorkspaceNavigation({
                 </ol>
             </nav>
 
-            <div className="scheduling-stepper__current">
-                <span className="scheduling-stepper__eyebrow">
-                    Step {currentIndex + 1} of{' '}
-                    {WORKSPACE_STEPS.length}
-                </span>
 
-                <h2>
-                    {WORKSPACE_STEPS[currentIndex].label}
-                </h2>
-
-                <p>
-                    {WORKSPACE_STEPS[currentIndex].description}
-                </p>
-            </div>
         </section>
     );
 }
@@ -415,6 +402,8 @@ export function SchedulingBottomNavigation({
     onSaveDraft,
     savingDraft = false,
     draftSaveFeedback,
+    schedule,
+    scheduleStatus,
 }) {
     const {
         currentIndex,
@@ -424,6 +413,13 @@ export function SchedulingBottomNavigation({
 
     const isLastStep =
         currentIndex === WORKSPACE_STEPS.length - 1;
+    // UI-only gate: do not change goNext or the existing server validation.
+    const needsDraft = currentIndex === 0 &&
+        scheduleStatus !== 'loading' &&
+        !(scheduleStatus === 'success' && schedule);
+    const draftGateMessage = scheduleStatus === 'error'
+        ? 'The schedule could not be loaded. Retry loading before continuing.'
+        : 'Create an open draft before continuing to Mandatory Courses.';
 
     return (
         <section
@@ -480,10 +476,15 @@ export function SchedulingBottomNavigation({
     )}
 
     {!isLastStep && (
+        <span
+            className="scheduling-next-gate"
+            tabIndex={needsDraft ? 0 : undefined}
+            aria-label={needsDraft ? `Next unavailable. ${draftGateMessage}` : undefined}
+        >
         <Button
             type="button"
             onClick={navigation.goNext}
-            disabled={checking || savingDraft}
+            disabled={checking || savingDraft || needsDraft}
         >
             {checking ? (
                 <>
@@ -497,6 +498,16 @@ export function SchedulingBottomNavigation({
                 </>
             )}
         </Button>
+        {needsDraft && (
+            <span className="scheduling-next-gate__tooltip" role="tooltip">
+                <span className="scheduling-next-gate__icon" aria-hidden="true"><Lock size={16} /></span>
+                <span className="scheduling-next-gate__copy">
+                    <strong>{scheduleStatus === 'error' ? 'Schedule unavailable' : 'Create a draft first'}</strong>
+                    <span>{draftGateMessage}</span>
+                </span>
+            </span>
+        )}
+        </span>
     )}
 </div>
             </div>

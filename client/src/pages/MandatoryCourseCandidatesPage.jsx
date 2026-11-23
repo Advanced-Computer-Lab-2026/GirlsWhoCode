@@ -13,7 +13,7 @@ import {
   submitMandatoryRemovalRequest,
 } from '../api/studentFeatures.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
-import { SkeletonLine, SkeletonRows } from '../features/student-scheduling/SchedulingContentSkeleton.jsx';
+import { AcademicRecordsLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
 
 function getErrorMessage(error) {
   return (
@@ -414,13 +414,7 @@ setRemovalExplanation('');
       {/* LOADING */}
 
       {visibleResult.status === 'loading' && (
-        <section className="space-y-4" aria-busy="true">
-          <div className="space-y-2">
-            <SkeletonLine width={210} height={24} />
-            <SkeletonLine width={110} height={14} />
-          </div>
-          <SkeletonRows count={4} variant="card" />
-        </section>
+<AcademicRecordsLoading studentSection="mandatory-courses" includeControls={false} />
       )}
 
       {/* ERROR */}

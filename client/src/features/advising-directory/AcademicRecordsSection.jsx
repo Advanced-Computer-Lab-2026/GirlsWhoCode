@@ -1,29 +1,118 @@
+import { BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
 import { SkeletonLine } from '../student-scheduling/SchedulingContentSkeleton.jsx';
 
 const courseColumns = ['Code', 'Course Title', 'Credits'];
 
-export function AcademicRecordsLoading({ studentSection = null }) {
-    if (studentSection === 'registration' || studentSection === 'transcript' || studentSection === 'audit') {
-        const columns = studentSection === 'transcript'
-            ? ['Course Code', 'Course Title', 'Credits', 'Grade', 'Attempt Result']
-            : studentSection === 'registration'
-                ? ['Course Code', 'Course Name', 'Credit Hours', 'Details']
-                : ['Code', 'Course Title', 'Credits', 'Semester', 'Prerequisites', 'Offered Seasons'];
-        return <section className="academic-records-initial-loading rounded-xl border border-border bg-card p-4 space-y-3"
-            role="status" aria-label="Loading academic records" aria-busy="true">
-            <span className="sr-only">Loading academic records</span>
-            <SkeletonLine width="10rem" height={18} />
-            <div className="academic-records-loading-table" aria-hidden="true">
-                <table className="guc-student-table"><thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-                    <tbody>{Array.from({ length: 3 }, (_, i) => <tr key={i}>
-                        {columns.map((label, column) => <td key={label}><SkeletonLine width={column === 1 ? 'min(17rem, 80%)' : '65%'} /></td>)}
-                    </tr>)}</tbody>
-                </table>
+function SkeletonTable({ columns, rows = 4 }) {
+    return <div className="academic-records-loading-table" aria-hidden="true">
+        <table className="guc-student-table">
+            <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{Array.from({ length: rows }, (_, index) => <tr key={index}>
+                {columns.map((label, column) => <td key={label}>
+                    <SkeletonLine width={column === 1 ? 'min(18rem, 85%)' : column === 0 ? '65%' : '60%'} />
+                </td>)}
+            </tr>)}</tbody>
+        </table>
+    </div>;
+}
+
+// This shared loader follows the actual layout of each Advising Academic Records tab.
+// The current-courses loader can omit the term selector when it is already on screen.
+export function AcademicRecordsLoading({ studentSection = null, includeControls = true }) {
+    if (studentSection === 'registration') {
+        return <div className="academic-records-current-section space-y-4 academic-records-skeleton" role="status"
+            aria-label="Loading current courses" aria-busy="true">
+            <span className="sr-only">Loading current courses</span>
+            {includeControls && <div className="rounded-xl border border-border bg-card" aria-hidden="true">
+                <div className="academic-records-current-heading academic-records-skeleton-heading">
+                    <div className="academic-records-current-heading-main academic-records-term-control space-y-2">
+                        <span className="text-sm font-medium">Academic Term</span>
+                        <div className="academic-records-skeleton-select"><SkeletonLine width="75%" /></div>
+                    </div>
+                    <div className="academic-records-current-summary">
+                        <SkeletonLine width="7rem" height={14} />
+                        <SkeletonLine width="2.8rem" height={24} />
+                    </div>
+                </div>
+            </div>}
+            <div className="academic-records-current-master-detail">
+                <div className="academic-records-current-results">
+                    <SkeletonTable columns={['Course Code', 'Course Name', 'Credit Hours']} rows={3} />
+                </div>
+                <aside className="academic-records-current-detail-panel" aria-hidden="true">
+                    <div className="academic-records-course-detail-empty">
+                        <BookOpen size={22} />
+                        <span className="font-medium">Course details</span>
+                        <SkeletonLine width="min(15rem, 80%)" />
+                        <SkeletonLine width="min(11rem, 60%)" />
+                    </div>
+                </aside>
+            </div>
+        </div>;
+    }
+
+    if (studentSection === 'mandatory-courses') {
+        return <section className="academic-records-skeleton space-y-4" role="status"
+            aria-label="Loading mandatory courses" aria-busy="true">
+            <span className="sr-only">Loading mandatory courses</span>
+            {includeControls && <div className="workspace-records-controls rounded-xl border border-border bg-card p-4 space-y-2" aria-hidden="true">
+                <span className="text-sm font-medium">Academic Term</span>
+                <div className="academic-records-skeleton-select"><SkeletonLine width="75%" /></div>
+            </div>}
+            <div className="space-y-2" aria-hidden="true">
+                <span className="font-semibold">Candidate Courses</span>
+                <SkeletonLine width="7rem" />
+            </div>
+            <div className="grid gap-4" aria-hidden="true">
+                {Array.from({ length: 3 }, (_, i) => <div key={i} className="rounded-xl border border-border bg-card p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="space-y-2"><SkeletonLine width="6rem" height={18} /><SkeletonLine width="min(17rem, 70vw)" /></div>
+                        <SkeletonLine width="6rem" height={22} />
+                    </div>
+                    <SkeletonLine width="min(14rem, 55%)" />
+                </div>)}
             </div>
         </section>;
     }
+
+    if (studentSection === 'transcript') {
+        return <section className="academic-records-skeleton space-y-3" role="status"
+            aria-label="Loading transcript" aria-busy="true">
+            <span className="sr-only">Loading transcript</span>
+            {includeControls && <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-wrap items-end justify-between gap-4" aria-hidden="true">
+                <div className="space-y-2 academic-records-skeleton-year">
+                    <span className="text-xs font-semibold uppercase tracking-wider">Select Academic Year</span>
+                    <div className="academic-records-skeleton-select"><SkeletonLine width="75%" /></div>
+                </div>
+                <SkeletonLine width="8rem" height={34} />
+            </div>}
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-border pb-3" aria-hidden="true">
+                    <SkeletonLine width="8rem" height={18} /><SkeletonLine width="8rem" height={20} />
+                </div>
+                <SkeletonTable columns={['Course Code', 'Course Title', 'Credits', 'Grade', 'Attempt Result']} />
+            </div>
+        </section>;
+    }
+
+    if (studentSection === 'completed' || studentSection === 'audit') {
+        const completed = studentSection === 'completed';
+        return <section className="academic-records-skeleton space-y-3 rounded-xl border border-border bg-card p-4"
+            role="status" aria-label={completed ? 'Loading completed courses' : 'Loading remaining courses'} aria-busy="true">
+            <span className="sr-only">Loading academic records</span>
+            <header className="space-y-2 border-b border-border pb-3" aria-hidden="true">
+                <h2 className="text-base font-semibold">{completed ? 'Completed Courses History' : 'Remaining required courses'}</h2>
+                <SkeletonLine width="min(25rem, 75%)" />
+            </header>
+            <SkeletonTable columns={completed
+                ? ['Code', 'Course Title', 'Credits', 'Grade', 'Term Completed']
+                : ['Code', 'Course Title', 'Credits', 'Semester', 'Prerequisites', 'Offered Seasons']} />
+            <div className="flex justify-between" aria-hidden="true"><SkeletonLine width="8rem" /><SkeletonLine width="6rem" /></div>
+        </section>;
+    }
+
     return <DirectoryResultsSkeleton rows={3} columns={courseColumns}
         loadingLabel="Loading academic records" showPagination={false} />;
 }

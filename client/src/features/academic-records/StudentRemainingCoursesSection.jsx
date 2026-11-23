@@ -5,7 +5,7 @@ import { AcademicRecordsError, AcademicRecordsLoading, AcademicRecordsSection } 
 // Only for the advising student's consolidated Academic Records view.
 // Electives are catalogue choices, not a count of mandatory uncompleted courses.
 export default function StudentRemainingCoursesSection({ history, loading, error, onRetry }) {
-    if (loading) return <AcademicRecordsLoading />;
+    if (loading) return <AcademicRecordsLoading studentSection="audit" />;
     if (error) return <AcademicRecordsError onRetry={onRetry}>Unable to load remaining courses.</AcademicRecordsError>;
     if (!history) return null;
 

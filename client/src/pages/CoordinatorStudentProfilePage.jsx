@@ -43,6 +43,12 @@ export default function CoordinatorStudentProfilePage() {
         `${revision}:${requestAttempt}`, { keepPreviousData: true });
     const visibleTab = ['scheduling-review', 'schedule-activity-history'].includes(activeTab) ? 'schedule' : activeTab;
     const toTab = (id) => {
+        // Both student types now access Transcript inside Academic Records.
+        if (id === 'transcript') {
+            const query = new URLSearchParams(tabQuery);
+            query.set('tab', 'transcript');
+            return `${path}/academic-records?${query}`;
+        }
         if (id === 'mandatory-courses') {
             const query = new URLSearchParams(tabQuery);
             query.set('tab', id);
@@ -58,18 +64,24 @@ export default function CoordinatorStudentProfilePage() {
     const tabs = [
         { id: 'overview', label: 'Overview' },
         { id: 'academic-records', label: 'Academic records' },
-        { id: 'transcript', label: 'Transcript' },
-        { id: 'schedule', label: advising ? 'Schedule' : 'Standard schedule' },
+        { id: 'schedule', label: 'Schedule' },
         { id: 'requests', label: 'Requests' },
-        ...(advising ? [
-            { id: 'graduation-plan', label: 'Graduation plan' },
-        ] : []),
+        ...(advising ? [{ id: 'graduation-plan', label: 'Graduation plan' }] : []),
     ].map(tab => ({ ...tab, to: toTab(tab.id), state: returnState }));
     const context = { student, requests, retryRequests: () => setRequestAttempt(value => value + 1), toTab, returnState };
     const initials = student?.fullName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 
     if (activeTab === 'mandatory-courses') {
         return <Navigate to={toTab('mandatory-courses')} state={returnState} replace />;
+    }
+
+    // Preserve old /transcript bookmarks for BOTH Coordinator student types.
+    // Only redirect once the student is loaded to avoid routing during the skeleton.
+    if (student && activeTab === 'transcript') {
+        const query = new URLSearchParams(search);
+        query.set('tab', 'transcript');
+        if (!query.has('returnTo')) query.set('returnTo', returnTo);
+        return <Navigate to={`${path}/academic-records?${query}`} state={returnState} replace />;
     }
 
     return <div className="coordinator-group-one coordinator-profile-workspace">

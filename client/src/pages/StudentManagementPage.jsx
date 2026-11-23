@@ -30,6 +30,7 @@ export default function StudentManagementPage() {
   const workflowRevision = useStudentWorkflowRevision();
   const location = useLocation();
   const navigate = useNavigate();
+  const directoryResultsRef = useRef(null);
   const detailsRequest = useRef(null);
   const requestedStudentId = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -69,6 +70,45 @@ export default function StudentManagementPage() {
     locationKey: location.key,
     workflowRevision,
   });
+
+  // Keep the pagination within the visible viewport instead of always fetching
+  // 20 rows. Recalculate on resize/zoom and when the directory becomes visible.
+  useEffect(() => {
+    if (status !== "success" || !directoryResultsRef.current) return;
+
+    const results = directoryResultsRef.current;
+    let frame;
+    const fitRowsToViewport = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!results.isConnected) return;
+        const row = results.querySelector(".guc-student-table tbody tr");
+        const header = results.querySelector(".guc-student-table thead");
+        const footer = results.querySelector(".guc-advisor-pagination");
+        if (!row || !header || !footer) return;
+
+        // Measure the rendered table rather than assuming a fixed row height.
+        const rowHeight = Math.max(65, row.getBoundingClientRect().height);
+        // Use a stable viewport budget, not the table's position after scrolling.
+        const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+        const reservedTopHeight = Math.min(260, viewportHeight * 0.28);
+        const reservedFooterHeight = Math.max(64, footer.getBoundingClientRect().height);
+        const available = viewportHeight - reservedTopHeight
+          - header.getBoundingClientRect().height - reservedFooterHeight - 24;
+        const nextSize = Math.max(3, Math.min(30, Math.floor(available / rowHeight)));
+        if (nextSize !== criteria.pageSize) updateCriterion("pageSize", nextSize);
+      });
+    };
+
+    fitRowsToViewport();
+    window.addEventListener("resize", fitRowsToViewport);
+    window.visualViewport?.addEventListener("resize", fitRowsToViewport);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", fitRowsToViewport);
+      window.visualViewport?.removeEventListener("resize", fitRowsToViewport);
+    };
+  }, [status, criteria.pageSize]);
 
   const handleViewStudent = useCallback(
     async (studentId, { signal } = {}) => {
@@ -268,7 +308,7 @@ export default function StudentManagementPage() {
       )}
 
       {status === "loading" && (
-        <StudentDirectorySkeleton />
+        <StudentDirectorySkeleton rows={Math.min(criteria.pageSize, 10)} />
       )}
 
       {status === "error" && (
@@ -310,7 +350,7 @@ export default function StudentManagementPage() {
       )}
 
       {status === "success" && (
-        <section className="guc-directory-results acl-directory-sheet" aria-label="Student directory results">
+        <section ref={directoryResultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Student directory results">
           {students.length === 0 ? (
             <TableEmptyState
               title={hasActiveSearchOrFilters

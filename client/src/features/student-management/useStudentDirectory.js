@@ -16,7 +16,7 @@ const defaultCriteria = {
     blockingStep: '',
     accountStatus: '',
     page: 1,
-    pageSize: 20,
+    pageSize: 7,
 };
 
 export function useStudentDirectory({ active, locationKey, workflowRevision, criteria: urlCriteria }) {
@@ -30,7 +30,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision, cri
     const [students, setStudents] = useState([]);
     const [meta, setMeta] = useState({
         page: 1,
-        pageSize: 20,
+        pageSize: 7,
         total: 0,
         totalPages: 0,
     });

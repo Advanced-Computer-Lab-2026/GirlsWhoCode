@@ -1,11 +1,11 @@
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
 import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
-
+import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
-import { BookOpenCheck, RefreshCw } from 'lucide-react';
-
+import { CircleCheck, Plus } from 'lucide-react';
+import { ActionDialog } from '@/components/shared/ActionDialog.jsx';
 import { Button } from '../components/ui/button.jsx';
 import {
   getMandatoryCourseCandidates,
@@ -14,7 +14,30 @@ import {
 } from '../api/studentFeatures.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
 import { AcademicRecordsLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
+import {
+    BookOpenCheck,
+    RefreshCw,
+    BookOpen,
+    
+   
+    Info,
+    CircleAlert,
+} from 'lucide-react';
 
+import { CircleMinus } from 'lucide-react';
+
+function MandatoryRemovalIcon() {
+    return (
+        <span
+            className="mandatory-removal-icon"
+            aria-hidden="true"
+        >
+            <BookOpen className="mandatory-removal-book" />
+
+            <CircleMinus className="mandatory-removal-minus" />
+        </span>
+    );
+}
 function getErrorMessage(error) {
   return (
     error.response?.data?.error?.message ||
@@ -42,12 +65,13 @@ const REMOVAL_REASONS = [
 ];
 
 export default function MandatoryCourseCandidatesPage({
-  embedded = false,
-  inStudentWorkspace = false,
-  inDegreeProgress = false,
-  studentId: providedStudentId,
-  initialTermId = '',
-  onChanged,
+    embedded = false,
+    inStudentWorkspace = false,
+    inDegreeProgress = false,
+    studentId: providedStudentId,
+    initialTermId = '',
+    onChanged,
+    onMandatoryCompleted,
 }) {
   const { studentId: routeStudentId } = useParams();
   const studentId = providedStudentId ?? routeStudentId;
@@ -69,11 +93,27 @@ const [termId, setTermId] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
 
   const [selectedOfferings, setSelectedOfferings] = useState({});
+  const [checkedCourses, setCheckedCourses] = useState({});
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const [removalCourse, setRemovalCourse] = useState(null);
   const [removalReason, setRemovalReason] = useState('FIRST_MAKEUP');
   const [removalExplanation, setRemovalExplanation] = useState('');
+const [removalValidationAttempted, setRemovalValidationAttempted] =
+    useState(false);
+const removalExplanationError =
+    !removalValidationAttempted
+        ? ''
+        : !removalExplanation.trim()
+            ? 'Please provide an explanation.'
+            : removalExplanation.trim().length < 10
+                ? 'Explanation must contain at least 10 characters.'
+                : '';
 
+const removalReasonError =
+    removalValidationAttempted && !removalReason
+        ? 'Please select a removal reason.'
+        : '';
   const [result, setResult] = useState({
     requestKey: '',
     status: 'idle',
@@ -157,7 +197,10 @@ const selectedTermId = embedded
     return selectedOfferings[course.courseId] || null;
   }
 
-  async function handleSelect(course) {
+  async function handleSelect(
+    course,
+    { silent = false } = {}
+) {
     if (!canManageMandatoryCourses) return;
     const offeringId = getOfferingId(course);
 
@@ -187,9 +230,9 @@ const selectedTermId = embedded
         offeringId
       );
 
-      setActionSuccess(
-  `${course.courseCode} was successfully added to the advising draft.`
-);
+     if (!silent) {
+    toast.success(`${course.courseCode} added to draft.`);
+}
 
 refreshCourses();
 onChanged?.();
@@ -197,8 +240,10 @@ onChanged?.();
 
 
       refreshCourses();
+      return true;
     } catch (error) {
       setActionError(getErrorMessage(error));
+      return false;
     } finally {
       setBusyCourseId(null);
     }
@@ -211,12 +256,13 @@ onChanged?.();
     setRemovalExplanation('');
     setActionError('');
     setActionSuccess('');
+    setRemovalValidationAttempted(false);
   }
 
   function closeRemovalForm() {
    setRemovalCourse(null);
 setRemovalExplanation('');
-
+setRemovalValidationAttempted(false);
 
   }
 
@@ -293,10 +339,111 @@ setRemovalExplanation('');
         };
 
   const courses = visibleResult.data?.courses ?? [];
+  const offeredCourses = courses.filter(course => (course.offerings ?? []).length > 0);
+  const displayedCourses = embedded ? offeredCourses : courses;
   const draftEditable = visibleResult.data?.draftEditable === true;
 
   const canManageMandatoryCourses =
   visibleResult.data?.canManageMandatoryCourses === true;
+  const selectionScope = `${studentId}:${selectedTermId}`;
+  const checked = checkedCourses[selectionScope] ?? [];
+  const selectable = offeredCourses.filter(course => !course.selected &&
+    canManageMandatoryCourses && draftEditable && !standardStudent && getOfferingId(course));
+  const queued = selectable.filter(course => checked.includes(course.courseId));
+const willCompleteMandatoryStep =
+    embedded &&
+    typeof onMandatoryCompleted === 'function' &&
+    queued.length > 0 &&
+    offeredCourses
+        .filter((course) => !course.selected)
+        .every((course) =>
+            queued.some(
+                (item) => item.courseId === course.courseId
+            )
+        );
+  const locked = bulkBusy || busyCourseId !== null;
+  function setChecked(ids) {
+    setCheckedCourses(previous => ({ ...previous, [selectionScope]: ids }));
+  }
+  async function addCheckedCourses() {
+    if (locked || !queued.length) return;
+
+const startedAt = Date.now();
+
+setBulkBusy(true);
+
+   
+
+    const remaining = [...checked];
+    const addedCourseIds = new Set();
+
+    const missingCourses = offeredCourses.filter(
+        (course) => !course.selected
+    );
+
+    let failed = false;
+
+    try {
+        for (const course of queued) {
+            const success = await handleSelect(
+                course,
+                { silent: true }
+            );
+
+            if (!success) {
+                failed = true;
+                break;
+            }
+
+            addedCourseIds.add(course.courseId);
+
+            remaining.splice(
+                remaining.indexOf(course.courseId),
+                1
+            );
+
+            setChecked([...remaining]);
+        }
+
+        const allMandatoryAdded =
+            !failed &&
+            missingCourses.length > 0 &&
+            missingCourses.every((course) =>
+                addedCourseIds.has(course.courseId)
+            );
+
+        if (
+    allMandatoryAdded &&
+    embedded &&
+    typeof onMandatoryCompleted === 'function'
+) {
+    const elapsed = Date.now() - startedAt;
+
+    const remainingDelay = Math.max(
+        0,
+        1000 - elapsed
+    );
+
+    if (remainingDelay > 0) {
+        await new Promise((resolve) =>
+            setTimeout(resolve, remainingDelay)
+        );
+    }
+
+    onMandatoryCompleted();
+} else if (addedCourseIds.size > 0) {
+            const count = addedCourseIds.size;
+
+            toast.success(
+                `${count} mandatory ${
+                    count === 1 ? 'course' : 'courses'
+                } added to draft.`
+            );
+        }
+    } finally {
+        setBulkBusy(false);
+    }
+}
   return (
   <div className={inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
     {/* PAGE HEADER */}
@@ -444,31 +591,113 @@ setRemovalExplanation('');
 
       {visibleResult.status === 'success' &&
         courses.length === 0 && (
-          <div className="rounded-xl border border-border bg-card p-6">
-            <h2 className="font-semibold">
-              No Mandatory Courses
-            </h2>
-
-            <p className="mt-1 text-sm text-muted-foreground">
-              No failed or unattended courses remain mandatory
-              for this term.
-            </p>
+          <div className="mc-empty-state">
+            <div className="mc-empty-content">
+              <div className="mc-empty-icon" aria-hidden="true">
+                <BookOpen />
+                <span className="mc-empty-rays"><i /><i /><i /></span>
+              </div>
+              <h2>No Mandatory Courses</h2>
+              <p>
+                No failed or unattended courses remain mandatory
+                for this term.
+              </p>
+            </div>
           </div>
         )}
 
+      {embedded && visibleResult.status === 'success' && offeredCourses.length > 0 && (
+        <section className="mc-guided">
+          <header className="mc-guided-heading">
+            <BookOpen aria-hidden="true" />
+            <div><h2>Mandatory Courses</h2><p>Select required courses before adding other courses to the schedule.</p></div>
+          </header>
+          {!draftEditable && !standardStudent && <p className="mc-guided-muted">Create or open an editable advising draft first.</p>}
+          {isAdvisor && !canManageMandatoryCourses && <p className="mc-guided-muted">Only the assigned advisor can add or request removal of mandatory courses for this student.</p>}
+          <div className="mc-guided-toolbar">
+            <span>{queued.length} selected to add · {offeredCourses.filter(c => c.selected).length} in draft</span>
+            <div><button type="button" disabled={locked || !selectable.length} onClick={() => setChecked(selectable.map(c => c.courseId))}>Select all</button><button type="button" disabled={locked || !checked.length} onClick={() => setChecked([])}>Deselect all</button></div>
+          </div>
+          <div className="mc-guided-list">
+            {offeredCourses.map(course => {
+              const offerings = course.offerings ?? [];
+              const pending = course.removalRequestPending === true || pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`);
+              const eligible = selectable.includes(course);
+              return <article className="mc-guided-row" key={course.courseId}>
+                <input type="checkbox" aria-label={`Select ${course.name}`} checked={course.selected || (eligible && checked.includes(course.courseId))} disabled={locked || !eligible} onChange={event => setChecked(event.target.checked ? [...checked, course.courseId] : checked.filter(id => id !== course.courseId))} />
+                <div className="mc-guided-course">
+    <div className="mandatory-course-title-line">
+        <h3>{course.name}</h3>
+
+        {course.selected && (
+            <span className="mandatory-draft-status">
+                <CircleCheck aria-hidden="true" />
+                In draft
+            </span>
+        )}
+    </div>
+
+    <p>
+        {course.courseCode} · {course.creditHours} credit hours
+    </p>
+                  {!course.selected && draftEditable && offerings.length > 1 && <select aria-label={`Offering for ${course.name}`} disabled={locked} value={getOfferingId(course) ?? ''} onChange={event => setSelectedOfferings(previous => ({...previous, [course.courseId]: event.target.value}))}><option value="">Select an offering</option>{offerings.map((offering, index) => <option key={`${offering.offeringId}-${index}`} value={offering.offeringId}>Offering {index + 1}{offering.label ? ` — ${offering.label}` : ''}</option>)}</select>}
+                </div>
+                <div className="mc-guided-actions">{isAdvisor && !standardStudent && <button type="button" disabled={locked || !canManageMandatoryCourses || pending} onClick={() => openRemovalForm(course)}>{pending ? 'Request Pending' : 'Request removal'}</button>}</div>
+              </article>;
+            })}
+          </div>
+          <footer className="mc-guided-footer">
+    <span>
+        {queued.reduce(
+            (sum, course) =>
+                sum + Number(course.creditHours || 0),
+            0
+        )}{' '}
+        credit hours selected to add
+    </span>
+
+    <div className="mc-guided-footer-action">
+        <Button
+            type="button"
+            className="mc-guided-add"
+            disabled={locked || !queued.length}
+            onClick={addCheckedCourses}
+        >
+            {bulkBusy
+                ? 'Adding courses…'
+                : 'Add mandatory courses'}
+        </Button>
+
+        {willCompleteMandatoryStep && !bulkBusy && (
+            <span className="mc-guided-next-hint">
+                Next step: Bachelor Project
+            </span>
+        )}
+    </div>
+</footer>
+        </section>
+      )}
+
       {/* MANDATORY COURSES LIST */}
 
-      {visibleResult.status === 'success' &&
+      {(!embedded || offeredCourses.length === 0) && visibleResult.status === 'success' &&
         courses.length > 0 && (
           <section className="space-y-4">
-            <div>
-              <h2 className="text-xl font-semibold">
-                Candidate Courses
-              </h2>
+            <div className={embedded ? "mc-list-heading" : undefined}>
+              {embedded ? (
+                <header className="mc-step-heading">
+                  <BookOpen aria-hidden="true" />
+                  <div>
+                    <h2>Mandatory Courses</h2>
+                    <p>Select required courses before adding other courses to the schedule.</p>
+                  </div>
+                </header>
+              ) : <h2 className="text-xl font-semibold">Candidate Courses</h2>}
 
               <p className="text-sm text-muted-foreground">
-                {courses.length} course
-                {courses.length === 1 ? '' : 's'} found.
+                {embedded
+                  ? `${offeredCourses.filter(course => course.selected).length} of ${offeredCourses.length} available courses selected`
+                  : `${courses.length} course${courses.length === 1 ? '' : 's'} found.`}
               </p>
             </div>
 
@@ -487,8 +716,9 @@ setRemovalExplanation('');
               </div>
             )}
 
-            <PaginatedRows key={selectedTermId} rows={courses} pageSize={inDegreeProgress ? 10 : undefined} itemLabel="courses" ariaLabel="Mandatory course pagination">
-              {pageCourses => <div className="grid gap-4">
+            {(() => {
+              const renderCourses = pageCourses => embedded && pageCourses.length === 0 ? null : <div className={embedded ? "mc-table" : "grid gap-4"}>
+              {embedded && <div className="mc-table-header" aria-hidden="true"><span>Course</span><span>Credits</span><span>Status / Action</span></div>}
               {pageCourses.map((course, courseIndex) => {
                 const isRemovalPending =
                   course.removalRequestPending === true ||
@@ -498,26 +728,27 @@ setRemovalExplanation('');
                   getOfferingId(course) ?? '';
 
                 return (
-                  <article className="rounded-xl border border-border bg-card p-4"
+                  <article className={embedded ? `mc-course-row${course.selected ? " mc-course-row--selected" : ""}` : "rounded-xl border border-border bg-card p-4"}
                     key={`${course.courseId}-${courseIndex}`}>
                     {/* COURSE INFORMATION */}
 
-                    <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className={embedded ? "mc-course-info" : "flex flex-wrap items-start justify-between gap-3"}>
                       <div>
                         <h3 className="font-semibold">
-                          {course.courseCode}
+                          {embedded ? course.name : course.courseCode}
                         </h3>
 
                         <p className="text-sm text-muted-foreground">
-                          {course.name}
+                          {embedded ? course.courseCode : course.name}
                         </p>
                       </div>
 
-                      <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
-                        {course.creditHours} credit hours
+                      <span className={embedded ? "mc-course-credits" : "rounded-md bg-muted px-2 py-1 text-xs font-medium"}>
+                        {course.creditHours}{embedded ? " h" : " credit hours"}
                       </span>
                     </div>
 
+                    <div className={embedded ? "mc-course-actions" : "contents"}>
                     {/* REQUIREMENT 63: OFFERING SELECTION */}
 
                     {!course.selected &&
@@ -565,10 +796,11 @@ setRemovalExplanation('');
                     {/* REQUIREMENTS 63 AND 64: ACTION BUTTONS */}
 
                     {offerings.length > 0 && !standardStudent && (
-                    <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
+                    <div className={embedded ? "mc-action-stack" : "mt-4 flex flex-wrap gap-3 border-t border-border pt-4"}>
                       {course.selected ? (
-                        <span className="rounded-md bg-green-100 px-3 py-2 text-sm font-medium text-green-800">
-                          Selected in Draft
+                        <span className={embedded ? "mc-selected" : "rounded-md bg-green-100 px-3 py-2 text-sm font-medium text-green-800"}>
+                          {embedded && <CircleCheck aria-hidden="true" />}
+                          {embedded ? "Selected in draft" : "Selected in Draft"}
                         </span>
                       ) : (
                         <Button
@@ -580,11 +812,12 @@ setRemovalExplanation('');
   offerings.length === 0 ||
   (offerings.length > 1 && !selectedOfferingId)
 }
+                          className={embedded ? "mc-select-button" : undefined}
                           onClick={() => handleSelect(course)}
                         >
                           {busyCourseId === course.courseId
                             ? 'Saving...'
-                            : 'Select Mandatory Course'}
+                            : embedded ? <><Plus aria-hidden="true" /> Select course</> : 'Select Mandatory Course'}
                         </Button>
                       )}
 
@@ -597,9 +830,10 @@ setRemovalExplanation('');
       busyCourseId !== null ||
       isRemovalPending
     }
+    className={embedded ? "mc-removal-button" : undefined}
     onClick={() => openRemovalForm(course)}
   >
-    {isRemovalPending ? 'Request Pending' : 'Request Removal'}
+    {isRemovalPending ? 'Request Pending' : embedded ? 'Request removal' : 'Request Removal'}
   </Button>
 )}
 {isAdvisor && !canManageMandatoryCourses && (
@@ -616,122 +850,212 @@ setRemovalExplanation('');
                         No published course offering
                       </span>
                     )}
+                    </div>
                   </article>
                 );
               })}
-            </div>}
-            </PaginatedRows>
+            </div>;
+              return embedded ? renderCourses(displayedCourses) : (
+                <PaginatedRows key={selectedTermId} rows={displayedCourses} pageSize={inDegreeProgress ? 10 : undefined} itemLabel="courses" ariaLabel="Mandatory course pagination">
+                  {renderCourses}
+                </PaginatedRows>
+              );
+            })()}
           </section>
         )}
 
       {/* REQUIREMENT 64: REMOVAL REQUEST FORM */}
 
-      {isAdvisor && removalCourse && (
-        <section className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-xl font-semibold">
-            Request Mandatory Course Removal
-          </h2>
+{isAdvisor && removalCourse && (
+    <ActionDialog
+        open={Boolean(removalCourse)}
+        onClose={closeRemovalForm}
+        title="Request Mandatory Course Removal"
+        description="Submit a request to remove a course from the mandatory list."
+        icon={MandatoryRemovalIcon}
+        busy={busyCourseId !== null}
+    >
+        <div className="action-dialog-context">
+            <h3>{removalCourse.name}</h3>
 
-          <p className="mt-2 text-sm text-muted-foreground">
-            Course: {removalCourse.courseCode} —{' '}
-            {removalCourse.name}
-          </p>
+            <p>
+                {removalCourse.courseCode}
+                {' · '}
+                {removalCourse.creditHours} credit hours
+            </p>
+        </div>
 
-          <p className="mt-2 text-sm text-muted-foreground">
-            A Coordinator must approve this request before
-            the course is removed from the mandatory list.
-          </p>
+        <div className="action-dialog-notice">
+            <Info aria-hidden="true" />
 
-          <form
-            className="mt-5 space-y-4"
-            onSubmit={handleRemovalSubmit}
-          >
-            {/* REMOVAL REASON */}
+            <span>
+                A Coordinator must approve this request before
+                the course is removed from the mandatory list.
+            </span>
+        </div>
 
-            <div className="space-y-2">
-              <label
-                htmlFor="removal-reason"
-                className="block text-sm font-medium"
-              >
-                Removal Reason
-              </label>
+        <form
+            noValidate
+            onSubmit={(event) => {
+                event.preventDefault();
 
-              <select
-                id="removal-reason"
-                value={removalReason}
-                onChange={(event) =>
-                  setRemovalReason(event.target.value)
+                setRemovalValidationAttempted(true);
+
+                if (
+                    !removalReason ||
+                    removalExplanation.trim().length < 10
+                ) {
+                    return;
                 }
-                required
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
-              >
-                {REMOVAL_REASONS.map((reason) => (
-                  <option
-                    key={reason.value}
-                    value={reason.value}
-                  >
-                    {reason.label}
-                  </option>
-                ))}
-              </select>
+
+                handleRemovalSubmit(event);
+            }}
+        >
+            {/* Removal reason */}
+
+            <div className="action-dialog-field">
+                <label htmlFor="removal-reason">
+                    Removal Reason
+
+                    <span
+                        className="action-dialog-required"
+                        aria-hidden="true"
+                    >
+                        *
+                    </span>
+                </label>
+
+                <select
+                    id="removal-reason"
+                    value={removalReason}
+                    onChange={(event) =>
+                        setRemovalReason(event.target.value)
+                    }
+                    required
+                    aria-invalid={Boolean(removalReasonError)}
+                    aria-describedby={
+                        removalReasonError
+                            ? 'removal-reason-error'
+                            : undefined
+                    }
+                >
+                    {REMOVAL_REASONS.map((reason) => (
+                        <option
+                            key={reason.value}
+                            value={reason.value}
+                        >
+                            {reason.label}
+                        </option>
+                    ))}
+                </select>
+
+                {removalReasonError && (
+                    <p
+                        id="removal-reason-error"
+                        role="alert"
+                        className="action-dialog-field-error"
+                    >
+                        <CircleAlert aria-hidden="true" />
+
+                        {removalReasonError}
+                    </p>
+                )}
             </div>
 
-            {/* EXPLANATION */}
+            {/* Explanation */}
 
-            <div className="space-y-2">
-              <label
-                htmlFor="removal-explanation"
-                className="block text-sm font-medium"
-              >
-                Explanation
-              </label>
+            <div className="action-dialog-field">
+                <label htmlFor="removal-explanation">
+                    Explanation
 
-              <textarea
-                id="removal-explanation"
-                required
-                minLength={10}
-                maxLength={2000}
-                rows={4}
-                value={removalExplanation}
-                onChange={(event) =>
-                  setRemovalExplanation(event.target.value)
-                }
-                className="w-full rounded-md border border-border bg-background p-3 text-sm"
-                placeholder="Explain why this mandatory course should be removed..."
-              />
+                    <span
+                        className="action-dialog-required"
+                        aria-hidden="true"
+                    >
+                        *
+                    </span>
+                </label>
 
-              <p className="text-xs text-muted-foreground">
-                Provide the academic reason supporting
-                this removal request.
-              </p>
+                <textarea
+                    id="removal-explanation"
+                    required
+                    minLength={10}
+                    maxLength={2000}
+                    rows={3}
+                    value={removalExplanation}
+                    onChange={(event) =>
+                        setRemovalExplanation(event.target.value)
+                    }
+                    aria-invalid={Boolean(
+                        removalExplanationError
+                    )}
+                    aria-describedby={
+                        removalExplanationError
+                            ? 'removal-explanation-error'
+                            : undefined
+                    }
+                    placeholder="Explain why this mandatory course should be removed..."
+                />
+
+                {removalExplanationError && (
+                    <p
+                        id="removal-explanation-error"
+                        role="alert"
+                        className="action-dialog-field-error"
+                    >
+                        <CircleAlert aria-hidden="true" />
+
+                        {removalExplanationError}
+                    </p>
+                )}
             </div>
 
-            {/* FORM BUTTONS */}
+            {/* Existing API errors */}
 
-            <div className="flex flex-wrap gap-3">
-              <Button
-                type="submit"
-                disabled={busyCourseId !== null || !canManageMandatoryCourses ||
-                  removalCourse.removalRequestPending === true ||
-                  pendingRemovalCourseIds.has(`${selectedTermId}:${removalCourse.courseId}`)}
-              >
-                {busyCourseId === removalCourse.courseId
-                  ? 'Submitting...'
-                  : 'Submit Removal Request'}
-              </Button>
+            {actionError && (
+                <p
+                    role="alert"
+                    className="action-dialog-field-error"
+                >
+                    <CircleAlert aria-hidden="true" />
 
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busyCourseId !== null}
-                onClick={closeRemovalForm}
-              >
-                Cancel
-              </Button>
+                    {actionError}
+                </p>
+            )}
+
+            {/* Form buttons */}
+
+            <div className="action-dialog-footer">
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="action-dialog-cancel"
+                    disabled={busyCourseId !== null}
+                    onClick={closeRemovalForm}
+                >
+                    Cancel
+                </Button>
+
+                <Button
+                    type="submit"
+                    className="action-dialog-submit"
+                    disabled={
+                        busyCourseId !== null ||
+                        !canManageMandatoryCourses ||
+                        removalCourse.removalRequestPending === true ||
+                        pendingRemovalCourseIds.has(
+                            `${selectedTermId}:${removalCourse.courseId}`
+                        )
+                    }
+                >
+                    {busyCourseId === removalCourse.courseId
+                        ? 'Submitting...'
+                        : 'Submit Removal Request'}
+                </Button>
             </div>
-          </form>
-        </section>
-      )}
+        </form>
+    </ActionDialog>
+)}
     </div>
   );
 }

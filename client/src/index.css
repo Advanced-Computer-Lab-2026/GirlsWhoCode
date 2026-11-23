@@ -30144,6 +30144,43 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   }
 }
 
+/* Password recovery uses the existing winter scene; only layout accents differ. */
+.winter-login[data-variant="recovery"] .winter-paper { width: min(450px, 42%); }
+.winter-login[data-variant="recovery"] .winter-paper h1 { font-size: clamp(32px, 3vw, 43px); }
+/* Recovery chapters: two pages of the same winter journal.
+   Both chapter markers and progress line reuse the existing winter palette. */
+.winter-recovery-chapter { display: grid; gap: 10px; margin: 0 0 24px; }
+.winter-recovery-chapter-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.winter-recovery-chapter-index { display: inline-flex; align-items: center; gap: 7px; color: var(--winter-wood); font-size: 12px; font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+.winter-recovery-chapter-index > span { color: var(--winter-muted); font-weight: 500; }
+.winter-recovery-chapter-caption { color: var(--winter-muted); font-size: 12px; }
+.winter-recovery-progress { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.winter-recovery-progress > span { height: 3px; border-radius: 999px; background: var(--winter-line); }
+.winter-recovery-progress > .winter-recovery-progress-filled { background: var(--winter-accent); }
+
+.winter-recovery-success { margin: 0 0 16px; padding: 12px 14px; border-left: 3px solid var(--winter-accent); color: var(--winter-ink); background: var(--winter-control); font-size: 13px; line-height: 1.5; }
+.winter-recovery-secondary { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 44px; margin-top: 11px; border: 1px solid var(--winter-line); border-radius: 8px; background: var(--winter-control); color: var(--winter-ink); font-weight: 650; }
+.winter-recovery-secondary:hover:not(:disabled) { background: var(--winter-cream); }
+.winter-recovery-back { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; color: var(--winter-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.winter-recovery-back:hover { color: var(--winter-ink); }
+.winter-recovery-back:is(button) { border: 0; padding: 0; background: transparent; cursor: pointer; font: inherit; font-size: 13px; }
+.winter-recovery-back:is(button):disabled { opacity: .6; cursor: wait; }
+.winter-recovery-back + .winter-recovery-back { margin-top: 12px; }
+/* Reset page actions share a centered footer rather than separate link positions. */
+.winter-recovery-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; }
+.winter-recovery-actions .winter-recovery-back,
+.winter-recovery-actions .winter-recovery-back + .winter-recovery-back { margin-top: 0; }
+.winter-recovery-actions .winter-recovery-back:is(button) { color: var(--winter-muted); }
+.winter-recovery-actions .winter-recovery-back:is(button):hover:not(:disabled) { color: var(--winter-ink); }
+/* Only the actionable words are underlined; the prompt stays plain. */
+.winter-recovery-actions .winter-recovery-back:is(button) { text-decoration: none; }
+.winter-recovery-actions .winter-resend-link { text-decoration: underline; text-underline-offset: 3px; }
+.winter-recovery-complete { display: grid; gap: 16px; color: var(--winter-muted); }
+.winter-recovery-complete > svg { color: var(--winter-accent); }
+.winter-recovery-complete p { margin: 0; }
+@media (max-width: 760px), (max-height: 680px) {
+  .winter-login[data-variant="recovery"] .winter-paper { width: min(100%, 450px); }
+}
 
 /*ME MAIiiiiiiiiiiiiii/
 
@@ -30620,7 +30657,6 @@ body:has(.guc-app-layout[data-workspace-variant="beige"])
 
 /* ========================================
    REUSABLE ACTION DIALOG
-======================================== */
 
 .action-dialog {
     --action-paper: #fcf9f3;

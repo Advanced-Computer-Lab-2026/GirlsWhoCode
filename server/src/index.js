@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import { req91SharedStripeConfig, activateReq91SharedStripe } from './services/req91SharedStripeRuntime.js';
-import { req92SharedWalletConfig, activateReq92SharedWallet } from './services/req92SharedWalletRuntime.js';
+import { req92SharedWalletConfig, activateReq92SharedWallet, activateStandardWallet } from './services/req92SharedWalletRuntime.js';
 import { sharedWalletPaymentDispatch } from './services/sharedWalletPaymentDispatch.js';
 import { createStripeWebhookRouter } from './routes/stripeWebhookRoutes.js';
 import { stripeCheckoutConfig } from './services/stripeCheckoutProvider.js';
@@ -226,7 +226,13 @@ export async function startServer({ paymentProvider } = {}) {
     if (req91Config) req91Runtime = await activateReq91Payments(req91Config, { provider: paymentProvider });
     if (req91SharedStripe) req91Runtime = await activateReq91SharedStripe(req91SharedStripe);
     if (!req91Config && !req92Config) req92WalletDispatch = sharedWalletPaymentDispatch({
-      wallet: await activateReq92SharedWallet(req92WalletConfig), stripe: req91Runtime,
+      wallet: req92WalletConfig ? await activateReq92SharedWallet(req92WalletConfig)
+        : process.env.REQ92_SHARED_WALLET === 'disabled' ? await activateReq92SharedWallet(null)
+          : await activateStandardWallet().catch(error => {
+            console.error(`Wallet payments unavailable: ${error.message}`);
+            return activateReq92SharedWallet(null);
+          }),
+      stripe: req91Runtime,
       stripeRequestIds: req91SharedStripe?.requestIds || [],
       stripeScope: req91SharedStripe?.scope || 'requests',
     });

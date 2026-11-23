@@ -1,4 +1,5 @@
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
+import { ExtraHoursConfirmationDownload } from './ExtraHoursConfirmationDownload.jsx';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
 import { RequestHeader, RequestBadge, RequestLink } from './ExtraHoursUI.jsx';
@@ -28,7 +29,7 @@ export function StudentExtraHoursDetails({ resource }) {
       <div className="eh-student-decision-grid">
         {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={recorded} />}
         <section className="eh-student-payment" aria-label="Payment status">
-          {studentConfirmationAvailable(request.requestStatus, request.coordinatorDecision, request.settlementStatus, request.paymentReviewRequired) && <RequestLink to={`/student/extra-hours/${request.id}/confirmation`}>View or download confirmation <ArrowRight size={14} aria-hidden="true" /></RequestLink>}<div className="eh-payment-heading"><h2>Payment status</h2><RequestBadge value={request.settlementStatus} /></div>
+          {studentConfirmationAvailable(request.requestStatus, request.coordinatorDecision, request.settlementStatus, request.paymentReviewRequired) && <ExtraHoursConfirmationDownload requestId={request.id} paid={request.settlementStatus === 'paid'} />}<div className="eh-payment-heading"><h2>Payment status</h2><RequestBadge value={request.settlementStatus} /></div>
           <p>{studentRequestMessage({ requestStatus: request.requestStatus.toUpperCase(), coordinatorDecision: request.coordinatorDecision.toUpperCase(), settlementStatus: request.settlementStatus?.toUpperCase(), paymentReviewRequired: request.paymentReviewRequired })}</p>
           {canChoose && <RequestLink primary to={`/student/extra-hours/${request.id}/payment-choice`}>Choose payment option</RequestLink>}
           {request.requestStatus === 'submitted' && request.coordinatorDecision === 'approved' && request.paymentChoice === 'pay_now'

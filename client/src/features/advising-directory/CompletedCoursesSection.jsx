@@ -59,7 +59,7 @@ export function CompletedCoursesSection({
     showCount = true,
     embedded = false,
 }) {
-    if (loading) return <AcademicRecordsLoading />;
+    if (loading) return <AcademicRecordsLoading studentSection="completed" />;
     if (error) {
         return <AcademicRecordsError onRetry={onRetry}>Unable to load completed courses.</AcademicRecordsError>;
     }

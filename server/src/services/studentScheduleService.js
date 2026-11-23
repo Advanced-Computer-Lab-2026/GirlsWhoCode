@@ -230,10 +230,8 @@ export async function getStudentScheduleView({
         "Your account does not match this student profile.",
       );
     }
-  } else if (
-    actor === "advisor" ||
-    actor === "coordinator"
-  ) {
+  } else if (actor === "advisor") {
+    // Advisors remain restricted to Advising Student schedules.
     if (student.studentType !== "ADVISING") {
       throw scheduleViewError(
         404,
@@ -241,7 +239,7 @@ export async function getStudentScheduleView({
         "No advising schedule was found.",
       );
     }
-  } else if (actor !== "administrator") {
+  } else if (actor !== "coordinator" && actor !== "administrator") {
     throw scheduleViewError(
       403,
       "FORBIDDEN",
@@ -286,14 +284,24 @@ export async function getStudentScheduleView({
       );
     }
   } else if (
-    (actor === "advisor" ||
-      actor === "coordinator") &&
-    schedule.scheduleType !== "ADVISING"
+    (actor === "advisor" || actor === "coordinator") &&
+    schedule.scheduleType !== (student.studentType === "NORMAL" ? "STANDARD" : "ADVISING")
   ) {
     throw scheduleViewError(
       404,
       "SCHEDULE_NOT_FOUND",
-      "No advising schedule was found.",
+      "The student's schedule type does not match their profile.",
+    );
+  } else if (
+    actor === "coordinator" &&
+    student.studentType === "NORMAL" &&
+    !isScheduleVisibleToStudent("NORMAL", schedule)
+  ) {
+    // Keep Normal course registration visible only after standard schedule processing.
+    throw scheduleViewError(
+      403,
+      "SCHEDULE_NOT_VISIBLE",
+      "The standard schedule is not processed yet.",
     );
   }
 

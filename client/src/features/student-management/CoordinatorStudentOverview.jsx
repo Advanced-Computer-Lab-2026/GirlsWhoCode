@@ -1,5 +1,5 @@
 import { Link, useOutletContext } from 'react-router-dom';
-import { Check } from 'lucide-react';
+import { CalendarDays, Check, GraduationCap, Target, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
 import {
     displayBlockingStep, displayStatus, displayUpdatedAt, displayValue,
@@ -15,6 +15,13 @@ function Field({ label, value, note }) {
     </div>;
 }
 
+function OverviewSectionHeading({ icon: Icon, children }) {
+    return <h2 className="student-overview-section-title">
+        <Icon size={21} aria-hidden="true" />
+        {children}
+    </h2>;
+}
+
 const reviewStatuses = new Set([
     'ready_for_student_review', 'change_request_pending', 'pending_approval',
     'awaiting_payment_choice', 'deferred_to_next_installment', 'ready_to_process',
@@ -24,10 +31,11 @@ function ScheduleProgress({ student, advising, activeTerm }) {
     const status = student.workflowStatus;
     const stage = status === 'processed' ? 2 : reviewStatuses.has(status) ? 1 : 0;
     const steps = ['Draft', 'Student review', 'Processed'];
+    const blockingStep = displayBlockingStep(student.blockingStep);
 
-    return <section className="student-overview-card">
+    return <section className="student-overview-card student-overview-schedule-card">
         <header className="student-overview-progress-header">
-            <h2>Schedule progress</h2>
+            <OverviewSectionHeading icon={CalendarDays}>Schedule progress</OverviewSectionHeading>
             {activeTerm && <span className="student-overview-progress-term">
                 {displayStatus(activeTerm.season)} {activeTerm.academicYear}
             </span>}
@@ -44,9 +52,18 @@ function ScheduleProgress({ student, advising, activeTerm }) {
                 </li>;
             })}
         </ol>}
-        <dl className="student-overview-fields">
+        {advising && <div className="student-overview-next-action">
+            <span className="student-overview-next-action-icon" aria-hidden="true">
+                <Target size={27} />
+            </span>
+            <div className="student-overview-next-action-copy">
+                <h3>Next action</h3>
+                <p>{blockingStep === '—' ? 'Not specified' : blockingStep}</p>
+            </div>
+        </div>}
+        <dl className={`student-overview-fields${advising ? ' student-overview-workflow-meta' : ''}`}>
             {!advising && <Field label="Workflow status" value={displayStatus(status)} />}
-            <Field label="Blocking step" value={displayBlockingStep(student.blockingStep)} />
+            <Field label="Blocking step" value={blockingStep} />
             <Field label="Last updated (Cairo time)" value={displayUpdatedAt(student.workflowLastUpdatedAt)} />
         </dl>
     </section>;
@@ -54,37 +71,35 @@ function ScheduleProgress({ student, advising, activeTerm }) {
 
 function NormalStudentOverview({ student, activeTerm, assignmentQuery }) {
     return <div className="student-overview-grid student-overview-grid--normal">
-        <section className="student-overview-card student-overview-normal-card">
-            <h2>Academic profile</h2>
-            <dl className="student-overview-normal-feature">
-                <Field label="Academic standing" value={displayStatus(student.academicStanding)} />
-            </dl>
-            <dl className="student-overview-normal-fields">
-                <Field label="Faculty" value={student.faculty} />
+        <section className="student-overview-card student-overview-normal-card student-overview-normal-academic">
+            <OverviewSectionHeading icon={GraduationCap}>Academic snapshot</OverviewSectionHeading>
+            <dl className="student-overview-metrics">
                 <Field label="Major" value={student.major} />
                 <Field label="Semester" value={student.currentSemester} />
                 <Field label="GPA" value={student.gpa} />
-            </dl>
-            <dl className="student-overview-normal-summary">
                 <Field label="Completed hours" value={student.completedHours} />
             </dl>
+            <dl className="student-overview-fields student-overview-normal-secondary">
+                <Field label="Academic standing" value={displayStatus(student.academicStanding)} />
+                <Field label="Faculty" value={student.faculty} />
+            </dl>
         </section>
-        <section className="student-overview-card student-overview-normal-card">
+        <section className="student-overview-card student-overview-normal-card student-overview-normal-status">
             <header className="student-overview-progress-header">
-                <h2>Student status &amp; scheduling</h2>
+                <OverviewSectionHeading icon={CalendarDays}>Student status &amp; scheduling</OverviewSectionHeading>
                 {activeTerm && <span className="student-overview-progress-term">
                     {displayStatus(activeTerm.season)} {activeTerm.academicYear}
                 </span>}
             </header>
-            <dl className="student-overview-normal-feature">
+            <dl className="student-overview-fields student-overview-normal-primary">
                 <Field label="Workflow status" value={displayStatus(student.workflowStatus)} />
                 <Field label="Blocking step" value={displayBlockingStep(student.blockingStep)} />
             </dl>
-            <dl className="student-overview-normal-fields student-overview-normal-status-fields">
+            <dl className="student-overview-fields student-overview-normal-secondary">
                 <Field label="Enrollment status" value={displayStatus(student.enrollmentStatus)} />
                 <Field label="Account status" value={displayStatus(student.accountStatus)} />
             </dl>
-            <dl className="student-overview-normal-updated">
+            <dl className="student-overview-fields student-overview-normal-updated">
                 <Field label="Last updated (Cairo time)" value={displayUpdatedAt(student.workflowLastUpdatedAt)} />
             </dl>
             <div className="student-overview-normal-actions">
@@ -98,7 +113,7 @@ function NormalStudentOverview({ student, activeTerm, assignmentQuery }) {
 }
 
 export default function CoordinatorStudentOverview() {
-    const { student, toTab, returnState } = useOutletContext();
+    const { student } = useOutletContext();
     const { terms } = useAcademicTerms();
     const activeTerm = selectActiveAcademicTerm(terms);
     const assignmentQuery = new URLSearchParams(Object.entries({
@@ -115,31 +130,9 @@ export default function CoordinatorStudentOverview() {
     }
 
     return <div className="student-overview">
-        <div className="student-overview-grid">
-            <ScheduleProgress student={student} advising={advising} activeTerm={activeTerm} />
-            <section className="student-overview-card student-overview-profile">
-                <h2>{advising ? 'Advising profile' : 'Student details'}</h2>
-                <dl className="student-overview-fields">
-                    {advising && <>
-                        <Field label="Assigned advisor" value={student.assignedAdvisor?.fullName ?? 'Not assigned'}
-                            note={student.assignedAdvisor?.gucEmail} />
-                        <Field label="Advising reason" value={displayStatus(student.advisingReason)} />
-                        <Field label="Calculated credit-hour allowance" value={allowance == null ? null : `${allowance} hours`} />
-                    </>}
-                    <Field label="Enrollment status" value={displayStatus(student.enrollmentStatus)} />
-                    <Field label="Account status" value={displayStatus(student.accountStatus)} />
-                </dl>
-                <div className="student-overview-links">
-                    <Button variant="outline" nativeButton={false} render={<Link to={toTab(advising ? 'scheduling-review' : 'schedule')} state={returnState} />}>
-                        {advising ? 'Open schedule' : 'View standard schedule'}
-                    </Button>
-                    <Button variant="outline" nativeButton={false} render={<Link to={toTab('mandatory-courses')} state={returnState} />}>
-                        View mandatory courses
-                    </Button>
-                </div>
-            </section>
-            <section className="student-overview-card">
-                <h2>Academic snapshot</h2>
+        <div className="student-overview-grid student-overview-grid--advising">
+            <section className="student-overview-card student-overview-academic-card">
+                <OverviewSectionHeading icon={GraduationCap}>Academic snapshot</OverviewSectionHeading>
                 <dl className="student-overview-metrics">
                     <Field label="Major" value={student.major} />
                     <Field label="Semester" value={student.currentSemester} />
@@ -148,11 +141,25 @@ export default function CoordinatorStudentOverview() {
                 </dl>
                 <dl className="student-overview-fields">
                     <Field label="Academic standing" value={displayStatus(student.academicStanding)} />
-                    {advising && <Field label="Bachelor project"
+                    <Field label="Bachelor project"
                         value={eligibility?.eligible == null ? null : eligibility.eligible ? 'Eligible' : 'Ineligible'}
-                        note={eligibility?.reason} />}
+                        note={eligibility?.reason} />
                 </dl>
             </section>
+            <section className="student-overview-card student-overview-profile">
+                <OverviewSectionHeading icon={UserRound}>Advising profile</OverviewSectionHeading>
+                <dl className="student-overview-fields student-overview-profile-primary">
+                    <Field label="Assigned advisor" value={student.assignedAdvisor?.fullName ?? 'Not assigned'}
+                        note={student.assignedAdvisor?.gucEmail} />
+                    <Field label="Advising reason" value={displayStatus(student.advisingReason)} />
+                </dl>
+                <dl className="student-overview-fields student-overview-profile-secondary">
+                    <Field label="Calculated credit-hour allowance" value={allowance == null ? null : `${allowance} hours`} />
+                    <Field label="Enrollment status" value={displayStatus(student.enrollmentStatus)} />
+                    <Field label="Account status" value={displayStatus(student.accountStatus)} />
+                </dl>
+            </section>
+            <ScheduleProgress student={student} advising={advising} activeTerm={activeTerm} />
         </div>
     </div>;
 }

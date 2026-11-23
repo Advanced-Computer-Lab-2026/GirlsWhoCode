@@ -64,8 +64,8 @@
 .course-offerings-workspace .co-line { display:block; }
 .course-offerings-workspace .co-group-count { display:inline-flex; gap:6px; align-items:center; margin:2px; padding:3px 7px; border-radius:6px; background:var(--color-not-started); color:var(--color-sidebar-main); white-space:nowrap; }
 .course-offerings-workspace .co-status { display:inline-flex; width:fit-content; border-radius:999px; padding:5px 11px; font-size:12px; font-weight:750; }
-.course-offerings-workspace .co-status-published { background:var(--guc-success-bg); color:var(--color-sidebar-main); }
-.course-offerings-workspace .co-status-unpublished { background:var(--color-not-started); color:var(--color-sidebar-main); }
+.course-offerings-workspace .co-status-published { background:var(--winter-beige-mint, var(--guc-preference-success-ring)); color:var(--guc-success); }
+.course-offerings-workspace .co-status-unpublished { background:var(--winter-beige-paper-muted, var(--muted)); color:var(--winter-beige-soft-ink, var(--muted-foreground)); }
 .course-offerings-workspace [aria-label="Offering list"]>p { color:var(--color-muted-text); font-size:12px; margin-top:12px; }
 .course-offerings-workspace [aria-label="Offering pages"] { display:flex; justify-content:flex-end; margin-top:10px; }
 .course-offerings-workspace .co-empty-message { padding:16px; color:var(--color-muted-text); font-size:13px; }

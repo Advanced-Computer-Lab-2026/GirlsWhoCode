@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import {
     BookOpen,
     GraduationCap,
@@ -15,6 +16,9 @@ import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectAc
 import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms.js';
 
 import RegisteredCoursesTable from '@/features/registered-courses/RegisteredCoursesTable';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import { SkeletonLine } from '@/features/student-scheduling/SchedulingContentSkeleton.jsx';
+import { Button } from '@/components/ui/button';
 import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails';
 
 import {
@@ -33,6 +37,23 @@ import {
 } from '@/components/ui/select';
 
 
+function CurrentCoursesLoading() {
+    const labels = ['Course Code', 'Course Name', 'Credit Hours'];
+    return <div role="status" aria-label="Loading current courses" aria-busy="true" className="academic-records-courses-loading">
+        <span className="sr-only">Loading current courses</span>
+        <div className="academic-records-loading-table" aria-hidden="true">
+            <table className="guc-student-table">
+                <thead><tr>{labels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+                <tbody>{Array.from({ length: 3 }, (_, index) => <tr key={index}>
+                    <td><SkeletonLine width="6rem" /></td>
+                    <td><SkeletonLine width="min(18rem, 85%)" /></td>
+                    <td><SkeletonLine width="3rem" /></td>
+                </tr>)}</tbody>
+            </table>
+        </div>
+    </div>;
+}
+
 function getErrorMessage(error, fallback) {
     return (
         error?.response?.data?.error?.message ??
@@ -42,7 +63,7 @@ function getErrorMessage(error, fallback) {
 }
 
 
-export default function StudentRegisteredCoursesPage() {
+export default function StudentRegisteredCoursesPage({ embedded = false, scheduleState = null, embeddedStudentId = null }) {
     const {
         status: termsStatus,
         terms,
@@ -66,9 +87,12 @@ export default function StudentRegisteredCoursesPage() {
 
     const [courseDetails, setCourseDetails] =
         useState(null);
+    const [detailsError, setDetailsError] = useState('');
+    const detailsAbortRef = useRef(null);
 
     const [loadingCourses, setLoadingCourses] =
         useState(false);
+    const [loadedScheduleState, setLoadedScheduleState] = useState(null);
 
     const [loadingDetails, setLoadingDetails] =
         useState(false);
@@ -77,6 +101,9 @@ export default function StudentRegisteredCoursesPage() {
 
 
     useEffect(() => {
+        // Academic Records already loaded the student. Avoid a redundant profile request.
+        if (embedded) return undefined;
+
         const controller = new AbortController();
 
         api.get('/profile/me', {
@@ -109,13 +136,14 @@ export default function StudentRegisteredCoursesPage() {
             });
 
         return () => controller.abort();
-    }, []);
+    }, [embedded]);
 
 
     const profile = profileState.profile;
 
-    const studentId =
-        profile?.studentId ?? '';
+    const studentId = embedded
+        ? (embeddedStudentId ?? '')
+        : (profile?.studentId ?? '');
 
     const defaultTerm =
         selectActiveAcademicTerm(terms) ?? terms[0] ?? null;
@@ -132,7 +160,7 @@ export default function StudentRegisteredCoursesPage() {
 
     useEffect(() => {
         if (
-            profileState.status !== 'success' ||
+            (!embedded && profileState.status !== 'success') ||
             !studentId ||
             !selectedTermId
         ) {
@@ -168,6 +196,7 @@ export default function StudentRegisteredCoursesPage() {
                         ?.totalRegisteredCreditHours ??
                         0,
                 );
+                setLoadedScheduleState(result.data?.scheduleState ?? null);
             } catch (requestError) {
                 if (
                     controller.signal.aborted ||
@@ -179,6 +208,7 @@ export default function StudentRegisteredCoursesPage() {
 
                 setCourses([]);
                 setTotalCreditHours(0);
+                setLoadedScheduleState(null);
 
                 setError(
                     getErrorMessage(
@@ -197,6 +227,7 @@ export default function StudentRegisteredCoursesPage() {
 
         return () => controller.abort();
     }, [
+        embedded,
         profileState.status,
         studentId,
         selectedTermId,
@@ -204,48 +235,62 @@ export default function StudentRegisteredCoursesPage() {
 
 
     function handleTermChange(value) {
+        detailsAbortRef.current?.abort();
         setTermId(value);
         setSelectedCourse(null);
         setCourseDetails(null);
+        setDetailsError('');
+        setLoadingDetails(false);
+        setLoadedScheduleState(null);
         setError('');
     }
 
 
     async function handleViewDetails(course) {
+        detailsAbortRef.current?.abort();
+        const controller = new AbortController();
+        detailsAbortRef.current = controller;
+        setSelectedCourse(course);
+        setCourseDetails(null);
+        setDetailsError('');
+        setLoadingDetails(true);
         try {
-            setSelectedCourse(course);
-            setCourseDetails(null);
-            setLoadingDetails(true);
-            setError('');
-
-            const result =
-                await getRegisteredCourseDetails(
-                    studentId,
-                    course.courseOfferingId,
-                    selectedTermId,
-                );
-
-            setCourseDetails(result.data);
-        } catch (requestError) {
-            setError(
-                getErrorMessage(
-                    requestError,
-                    'Failed to load course details.',
-                ),
+            const result = await getRegisteredCourseDetails(
+                studentId,
+                course.courseOfferingId,
+                selectedTermId,
+                { signal: controller.signal },
             );
+            if (!controller.signal.aborted) setCourseDetails(result.data);
+        } catch (requestError) {
+            if (!controller.signal.aborted && requestError?.name !== 'CanceledError') {
+                const message = getErrorMessage(requestError, 'Failed to load course details.');
+                if (embedded) setDetailsError(message);
+                else setError(message);
+            }
         } finally {
-            setLoadingDetails(false);
+            if (!controller.signal.aborted) setLoadingDetails(false);
         }
     }
 
+    // Do not let an old course response overwrite a newly selected course.
+    useEffect(() => () => detailsAbortRef.current?.abort(), []);
 
     function handleCloseDetails() {
+        detailsAbortRef.current?.abort();
         setSelectedCourse(null);
         setCourseDetails(null);
+        setDetailsError('');
+        setLoadingDetails(false);
     }
 
 
-    if (profileState.status === 'loading') {
+    if (embedded && !studentId) {
+        return <CurrentCoursesLoading />;
+    }
+
+
+    if (!embedded && profileState.status === 'loading') {
         return (
             <main
                 className="mx-auto max-w-6xl p-6"
@@ -259,7 +304,7 @@ export default function StudentRegisteredCoursesPage() {
     }
 
 
-    if (profileState.status === 'error') {
+    if (!embedded && profileState.status === 'error') {
         return (
             <main
                 className="mx-auto max-w-6xl p-6"
@@ -273,10 +318,10 @@ export default function StudentRegisteredCoursesPage() {
     }
 
 
-    if (
+    if (!embedded && (
         profile?.role !== 'STUDENT' ||
         !['NORMAL', 'ADVISING'].includes(profile?.studentType)
-    ) {
+    )) {
         return (
             <main
                 className="mx-auto max-w-6xl p-6"
@@ -291,53 +336,22 @@ export default function StudentRegisteredCoursesPage() {
     }
 
 
-    return (
-        <main className="mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
-            <header className="space-y-2">
-                <div className="flex items-center gap-3">
-                    <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
-                        <BookOpen className="size-5" />
-                    </div>
+    // Advising students now use Academic Records. Preserve the route for old bookmarks.
+    if (!embedded && profile?.studentType === 'ADVISING') {
+        return <Navigate to="/student/academic-records?tab=registration" replace />;
+    }
 
-                    <div>
-                        <h1 className="text-3xl font-semibold tracking-tight">
-                            Registered Courses
-                        </h1>
-
-                        <p className="text-sm text-muted-foreground">
-                            View your registered courses,
-                            credit hours, and assigned
-                            lecture, tutorial, and lab
-                            slots.
-                        </p>
-                    </div>
-                </div>
-            </header>
+    const Wrapper = embedded ? 'section' : 'main';
+    const isReviewReady = embedded && (loadedScheduleState ?? scheduleState) === 'READY_FOR_STUDENT_REVIEW';
+    const embeddedColumns = [
+        { key: 'code', label: 'Course Code', render: (course) => course.code ?? '—' },
+        { key: 'name', label: 'Course Name', render: (course) => course.name ?? '—' },
+        { key: 'creditHours', label: 'Credit Hours', render: (course) => course.creditHours ?? '—' },
+    ];
 
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">
-                        Registration Overview
-                    </CardTitle>
-                </CardHeader>
-
-                <CardContent className="grid gap-6 md:grid-cols-2">
-                    <div className="space-y-1">
-                        <p className="text-sm font-medium">
-                            Student
-                        </p>
-
-                        <p className="text-sm text-muted-foreground">
-                            {profile.studentNumber ??
-                                (profile.studentType === 'ADVISING'
-                                    ? 'Advising Student'
-                                    : 'Normal Student')}
-                        </p>
-                    </div>
-
-
-                    <div className="space-y-2">
+    const termSelector = (
+                    <div className={embedded ? "space-y-2 academic-records-term-control" : "space-y-2"}>
                         <label
                             htmlFor="registered-courses-term"
                             className="text-sm font-medium"
@@ -346,9 +360,9 @@ export default function StudentRegisteredCoursesPage() {
                         </label>
 
                         {termsStatus === 'loading' ? (
-                            <p className="text-sm text-muted-foreground">
-                                Loading academic terms...
-                            </p>
+                            <div role="status" aria-label="Loading academic terms" aria-busy="true" className="rounded-md border border-input bg-background px-3 py-3">
+                                <SkeletonLine width="12rem" height={14} />
+                            </div>
                         ) : termsStatus === 'error' ? (
                             <p
                                 role="alert"
@@ -399,39 +413,87 @@ export default function StudentRegisteredCoursesPage() {
                             </Select>
                         )}
                     </div>
-                </CardContent>
+    );
+
+    return (
+        <Wrapper className={embedded ? 'academic-records-current-section space-y-4' : 'mx-auto max-w-6xl space-y-6 p-4 text-foreground sm:p-6 lg:p-8'}>
+            {!embedded && <header className="space-y-2">
+                <div className="flex items-center gap-3">
+                    <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+                        <BookOpen className="size-5" />
+                    </div>
+
+                    <div>
+                        <h1 className="text-3xl font-semibold tracking-tight">
+                            Registered Courses
+                        </h1>
+
+                        <p className="text-sm text-muted-foreground">
+                            View your registered courses,
+                            credit hours, and assigned
+                            lecture, tutorial, and lab
+                            slots.
+                        </p>
+                    </div>
+                </div>
+            </header>}
+
+
+            <Card>
+                {embedded ? (
+                    <CardHeader className="academic-records-current-heading">
+                        <div className="academic-records-current-heading-main">
+                            {termSelector}
+                        </div>
+                        {termsStatus === 'success' && !loadingCourses && selectedTermId && !error && (
+                            <div className="academic-records-current-summary" aria-live="polite">
+                                <span className="academic-records-current-credit-label">
+                                    {isReviewReady ? 'Planned credits' : 'Registered credits'}
+                                </span>
+                                <strong className="academic-records-current-credit-total">{totalCreditHours}</strong>
+                            </div>
+                        )}
+                    </CardHeader>
+                ) : (
+                    <>
+                        <CardHeader>
+                            <CardTitle className="text-lg">Registration Overview</CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid gap-6 md:grid-cols-2">
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium">Student</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {profile.studentNumber ?? (profile.studentType === 'ADVISING' ? 'Advising Student' : 'Normal Student')}
+                                </p>
+                            </div>
+                            {termSelector}
+                        </CardContent>
+                    </>
+                )}
             </Card>
 
 
-            {error && (
-                <div
-                    role="alert"
-                    className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
-                >
-                    {error}
+            {error && (embedded && /schedule not found/i.test(error) ? (
+                <div className="academic-records-empty" role="status">
+                    <BookOpen size={24} aria-hidden="true" />
+                    <h3>No courses for this term yet</h3>
+                    <p>Your advising schedule for the selected term isn't available. Select another academic term, or check again when your schedule is ready for review.</p>
                 </div>
-            )}
+            ) : (
+                <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</div>
+            ))}
 
 
-            {loadingCourses && (
-                <Card>
-                    <CardContent className="p-8 text-center">
-                        <p
-                            role="status"
-                            className="text-sm text-muted-foreground"
-                        >
-                            Loading registered courses...
-                        </p>
-                    </CardContent>
-                </Card>
-            )}
+            {(loadingCourses || (embedded && termsStatus === 'loading')) && (embedded ? <CurrentCoursesLoading /> : (
+                <Card><CardContent className="p-8 text-center"><p role="status" className="text-sm text-muted-foreground">Loading registered courses...</p></CardContent></Card>
+            ))}
 
 
-            {!loadingCourses &&
+            {termsStatus === 'success' && !loadingCourses &&
                 selectedTermId &&
                 !error && (
                     <>
-                        <Card>
+                        {!embedded && <Card>
                             <CardContent className="flex items-center gap-4 p-6">
                                 <div className="flex size-12 items-center justify-center rounded-lg bg-muted">
                                     <GraduationCap className="size-6" />
@@ -439,8 +501,7 @@ export default function StudentRegisteredCoursesPage() {
 
                                 <div>
                                     <p className="text-sm text-muted-foreground">
-                                        Total Registered
-                                        Credit Hours
+                                        {isReviewReady ? 'Planned Credit Hours (Not Yet Registered)' : 'Total Registered Credit Hours'}
                                     </p>
 
                                     <p className="text-3xl font-semibold tracking-tight">
@@ -450,46 +511,74 @@ export default function StudentRegisteredCoursesPage() {
                                     </p>
                                 </div>
                             </CardContent>
-                        </Card>
+                        </Card>}
 
 
-                        {courses.length === 0 ? (
-                            <Card>
-                                <CardContent className="p-8 text-center">
-                                    <BookOpen className="mx-auto mb-3 size-8 text-muted-foreground" />
+                        {!embedded && isReviewReady && (
+                            <p className="text-sm text-muted-foreground" role="status">
+                                <span>These courses belong to your review-ready advising schedule. Registration is not final until processing.</span>
+                            </p>
+                        )}
 
-                                    <p className="font-medium">
-                                        No registered
-                                        courses
-                                    </p>
-
-                                    <p className="mt-1 text-sm text-muted-foreground">
-                                        You do not have any
-                                        registered courses
-                                        for this academic
-                                        term.
-                                    </p>
-                                </CardContent>
-                            </Card>
+                        {courses.length === 0 ? (embedded ? (
+                            <div className="academic-records-empty" role="status">
+                                <BookOpen size={24} aria-hidden="true" />
+                                <h3>No courses for this term</h3>
+                                <p>There are no visible courses for the selected academic term. Choose a different term to view its courses.</p>
+                            </div>
                         ) : (
-                            <RegisteredCoursesTable
-                                courses={courses}
-                                onViewDetails={
-                                    handleViewDetails
-                                }
-                            />
+                            <Card><CardContent className="p-8 text-center"><BookOpen className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="font-medium">No registered courses</p><p className="mt-1 text-sm text-muted-foreground">You do not have any registered courses for this academic term.</p></CardContent></Card>
+                        )) : (
+                            embedded ? (
+                                <div className="academic-records-current-master-detail">
+                                    <div className="academic-records-current-results">
+                                        <TableWithoutCheckboxes rows={courses} columns={embeddedColumns}
+                                            className="academic-records-table academic-records-current-table"
+                                            getRowId={(course) => String(course.courseOfferingId)}
+                                            onRowClick={handleViewDetails}
+                                            getRowLabel={(course) => `View ${course.name ?? course.code} details`}
+                                            getRowClassName={(course) => String(course.courseOfferingId) === String(selectedCourse?.courseOfferingId) ? 'academic-records-course-selected' : ''}
+                                            scrollLabel="Current courses; select a row to view assigned sessions" />
+                                    </div>
+                                    <aside className="academic-records-current-detail-panel" aria-label="Selected course details" aria-live="polite">
+                                        {!selectedCourse ? (
+                                            <div className="academic-records-course-detail-empty">
+                                                <BookOpen size={22} aria-hidden="true" />
+                                                <p className="font-medium">Course details</p>
+                                                <p className="text-sm text-muted-foreground">Select a course to view its assigned lecture, tutorial and lab sessions.</p>
+                                            </div>
+                                        ) : detailsError ? (
+                                            <div role="alert" className="academic-records-course-detail-error">
+                                                <p>{detailsError}</p>
+                                                <Button type="button" variant="outline" size="sm" onClick={() => handleViewDetails(selectedCourse)}>Try again</Button>
+                                            </div>
+                                        ) : loadingDetails ? (
+                                            <div className="academic-records-course-detail-loading" role="status" aria-label="Loading selected course details">
+                                                <SkeletonLine width="8rem" height={18} />
+                                                <SkeletonLine width="75%" />
+                                                <SkeletonLine width="100%" />
+                                                <SkeletonLine width="60%" />
+                                            </div>
+                                        ) : (
+                                            <RegisteredCourseDetails courseDetails={courseDetails} loading={false} inline />
+                                        )}
+                                    </aside>
+                                </div>
+                            ) : (
+                                <RegisteredCoursesTable courses={courses} onViewDetails={handleViewDetails} />
+                            )
                         )}
                     </>
                 )}
 
 
-            {selectedCourse && (
+            {!embedded && selectedCourse && (
                 <RegisteredCourseDetails
                     courseDetails={courseDetails}
                     loading={loadingDetails}
                     onClose={handleCloseDetails}
                 />
             )}
-        </main>
+        </Wrapper>
     );
 }

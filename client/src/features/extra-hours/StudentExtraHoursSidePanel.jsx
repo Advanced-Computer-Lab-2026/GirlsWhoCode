@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
 import { ArrowUpRight, CreditCard, X } from 'lucide-react';
 import { getExtraHours } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
@@ -37,7 +38,7 @@ function RequestContent({ requestId }) {
   const resource = useExtraHoursResource(loader);
   const request = resource.data?.data;
 
-  if (resource.loading) return <div className="eh-sidepanel-feedback" role="status">Loading request details…</div>;
+  if (resource.loading) return <SkeletonRows count={3} label="Loading request details" />;
   if (resource.error) return <div className="eh-sidepanel-feedback" role="alert">
     <p>{resource.error}</p>
     <Button variant="outline" type="button" onClick={resource.retry}>Try again</Button>

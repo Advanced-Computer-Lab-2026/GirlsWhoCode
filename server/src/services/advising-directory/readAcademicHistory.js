@@ -16,6 +16,37 @@ import { AcademicTerm } from '../../models/AcademicTerm.js';
 //   currentCourses    â€“ courses currently registered (from the active schedule)
 //                       Only processed schedules in the explicitly selected term count.
 //   remainingCourses  â€“ catalogue courses not yet completed for the student's major
+// Lightweight own-student header for Academic Records. Avoid reading the entire
+// course catalogue and processing a schedule before Current Courses can mount.
+export async function readAcademicOverview(studentId) {
+    const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
+        .select('_id studentNumber studentType userId assignedAdvisorId major faculty currentSemester gpa completedHours academicStanding courseRecords.academicTermId')
+        .populate({ path: 'userId', select: '_id fullName gucEmail' })
+        .populate({ path: 'assignedAdvisorId', select: '_id fullName gucEmail' })
+        .populate({ path: 'courseRecords.academicTermId', select: 'academicYear season' })
+        .lean();
+    if (!student) return null;
+    return {
+        studentId: String(student._id),
+        studentType: student.studentType,
+        studentNumber: student.studentNumber,
+        fullName: student.userId?.fullName ?? null,
+        gucEmail: student.userId?.gucEmail ?? null,
+        major: student.major,
+        faculty: student.faculty,
+        currentSemester: student.currentSemester,
+        gpa: student.gpa,
+        completedHours: student.completedHours,
+        academicStanding: student.academicStanding,
+        advisor: student.assignedAdvisorId ? {
+            id: String(student.assignedAdvisorId._id),
+            fullName: student.assignedAdvisorId.fullName,
+            gucEmail: student.assignedAdvisorId.gucEmail,
+        } : null,
+        availableYears: attendedYears(student.courseRecords),
+    };
+}
+
 export async function readAcademicHistory(studentId, termId, { includeNormal = false, includePlannedCourses = false } = {}) {
     // Fetch student with populated courseRecords
     const student = await Student.findOne({
@@ -165,6 +196,9 @@ export async function readAcademicHistory(studentId, termId, { includeNormal = f
         .sort((a, b) => (a.recommendedSemester ?? 99) - (b.recommendedSemester ?? 99));
 
     return {
+        // The own-student Current Courses view needs this identifier for Req 32/33.
+        // Returning it avoids an additional profile fetch and preserves the existing ownership checks.
+        studentId: String(student._id),
         studentNumber: student.studentNumber,
         fullName: student.userId?.fullName ?? null,
         gucEmail: student.userId?.gucEmail ?? null,

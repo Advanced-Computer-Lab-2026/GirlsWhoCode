@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { createAdvisingDraft } from '../../api/studentFeatures.js';
 
-export function AdvisingDraftAction({ studentId, termId, scheduleStatus, schedule, missing, preferencesStatus, preferences, onCreated }) {
+export function AdvisingDraftAction({ studentId, termId, scheduleStatus, schedule, missing, preferencesStatus, preferences, onCreated, compact = false }) {
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
 
@@ -26,6 +26,18 @@ export function AdvisingDraftAction({ studentId, termId, scheduleStatus, schedul
             setPending(false);
         }
     }
+
+    if (compact) return <div className="so-draft-action">
+        {error && <p className="so-error" role="alert">{error}</p>}
+        {preferencesStatus === 'error' && <p className="so-error" role="alert">Preferences could not be loaded. Please reload before proceeding.</p>}
+        {missing && <Button type="button" onClick={handleCreate} disabled={!studentId || !termId || pending || preferencesStatus !== 'success'} className="so-create-button">
+            {pending ? <Loader2 className="size-4 animate-spin" /> : null}
+            {pending ? 'Creating draft…' : 'Create Open Draft'}
+            {!pending && <span aria-hidden="true"></span>}
+        </Button>}
+        {scheduleStatus === 'success' && schedule?.state === 'DRAFT' && <span className="so-draft-ready" role="status">Open draft · Continue to Mandatory →</span>}
+        {error && <Button type="button" variant="outline" size="sm" onClick={onCreated}>Refresh schedule</Button>}
+    </div>;
 
     return (
         <Card className="p-5 space-y-4">

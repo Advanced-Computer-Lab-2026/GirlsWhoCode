@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SkeletonRows } from '../components/shared/ApprovedSkeletons.jsx';
 import { Link, useParams } from 'react-router-dom';
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
@@ -55,7 +56,7 @@ export function ImmediatePaymentReview({ requestId }) {
   </section>;
   return <section className="extra-hours eh-payment-page space-y-4">
     <RequestHeader title="Pay approved extra hours now" subtitle="Review your approved amount and choose a payment method." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to extra-hours details" />
-    {loading ? <p role="status">Loading payment details...</p> : result?.error ? <p role="alert">{result.error}</p> : data && <>
+    {loading ? <SkeletonRows count={3} label="Loading payment details" /> : result?.error ? <p role="alert">{result.error}</p> : data && <>
       <dl><dt>Approved amount</dt><dd>{money(data.amountPiasters)}</dd><dt>Wallet balance</dt><dd>{money(data.walletBalancePiasters)}</dd><dt>Request settlement</dt><dd>{data.settlementStatus}</dd></dl>
       {data.paymentVerified ? <div role="status"><h2>Payment verified. Approved hours are active.</h2><Link to={`/student/extra-hours/${encodeURIComponent(requestId)}/confirmation`} className="inline-flex rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">View or download payment receipt</Link><p>Method: {data.payment.paymentMethod}</p><p>Transaction reference: {data.payment.transactionReference}</p><time dateTime={data.payment.verifiedAt}>{new Date(data.payment.verifiedAt).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' })}</time></div>
         : <>

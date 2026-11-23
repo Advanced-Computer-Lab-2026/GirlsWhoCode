@@ -7,7 +7,6 @@ import {
     ArrowLeft,
     BookOpen,
     Info,
-    RefreshCw,
     SlidersHorizontal,
 } from 'lucide-react';
 import { StudentBreadcrumbs } from
@@ -42,7 +41,7 @@ import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersi
 import { AdvisingDraftValidationPanel } from '../features/student-scheduling/AdvisingDraftValidationPanel.jsx';
 import { AdvisingProcessingPanel } from '../features/student-scheduling/AdvisingProcessingPanel.jsx';
 import { AdvisingReopeningPanel } from '../features/student-scheduling/AdvisingReopeningPanel.jsx';
-import { AdvisingDraftAction } from '../features/student-scheduling/AdvisingDraftAction.jsx';
+import { SchedulingOverview } from '../features/student-scheduling/SchedulingOverview.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
 import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
 import { AdvisingSlotAssignmentPanel } from '../features/student-scheduling/AdvisingSlotAssignmentPanel.jsx';
@@ -162,6 +161,7 @@ useEffect(() => {
     const [retry, setRetry] = useState(0);
     const [activeTab, setActiveTab] = useState('preferences');
     const stepperAnchorRef = useRef(null);
+    const [advanceAfterDraftCreation, setAdvanceAfterDraftCreation] = useState(false);
     const previousTabRef = useRef(activeTab);
 
     useEffect(() => {
@@ -573,6 +573,15 @@ const stepNavigation = useSchedulingStepNavigation({
     ),
 });
 
+    // Advance only after the existing refresh confirms the new draft.
+    // The original Next handler continues to enforce all step rules.
+    useEffect(() => {
+        if (!advanceAfterDraftCreation || activeTab !== 'preferences') return;
+        if (visibleSchedule.status !== 'success' || visibleSchedule.data?.state !== 'DRAFT') return;
+        setAdvanceAfterDraftCreation(false);
+        stepNavigation.goNext();
+    }, [advanceAfterDraftCreation, activeTab, visibleSchedule.status, visibleSchedule.data]);
+
         const isOpeningStepLoading =
         isAuthenticated &&
         profileState.status === 'success' &&
@@ -847,368 +856,25 @@ const stepNavigation = useSchedulingStepNavigation({
             />
             </div>
 
-            {/* STEP 1 — OVERVIEW */}
-            {activeTab === 'preferences' &&
-                ['advisor', 'coordinator'].includes(actor) && (
-                (visibleSchedule.status === 'loading' || visiblePreferences.status === 'loading' || studentDetails.status === 'loading') ? <SchedulingStepSkeleton step="preferences" /> : (
-                <section
-                    className="scheduling-overview"
-                    aria-labelledby="scheduling-overview-title"
-                >
-                    <div className="scheduling-overview__heading">
-                        <div>
-                            <p className="scheduling-overview__eyebrow">
-                                Step 1 of 6
-                            </p>
-
-                            <h2 id="scheduling-overview-title">
-                                Student &amp; Draft Overview
-                            </h2>
-
-                            <p>
-                                Review the current scheduling information
-                                and manage the draft.
-                            </p>
-                        </div>
-
-                        <Badge variant="outline">
-                            {visibleSchedule.data?.state?.replaceAll('_', ' ')
-                                ?? (
-                                    visibleSchedule.status === 'loading'
-                                        ? 'Loading'
-                                        : 'No schedule loaded'
-                                )}
-                        </Badge>
-                    </div>
-
-                    <div className="scheduling-overview__grid">
-                        <Card className="scheduling-overview__details p-5 space-y-4">
-                            <div className="flex items-center gap-2">
-                                <BookOpen className="size-4 text-primary" />
-
-                                <h3 className="text-base font-semibold">
-                                    {inStudentWorkspace ? "Schedule details" : "Student & schedule details"}
-                                </h3>
-                            </div>
-
-                            <dl className="scheduling-overview__facts">
-                                {!inStudentWorkspace && <>
-                                    <div>
-                                        <dt>Student name</dt>
-                                        <dd>{studentDisplayName}</dd>
-                                    </div>
-                                    <div>
-                                        <dt>Student ID</dt>
-                                        <dd>{studentDetails.data?.studentNumber ?? 'Not available'}</dd>
-                                    </div>
-                                </>}
-                                <div>
-                                    <dt>Academic term</dt>
-                                    <dd>
-                                        {terms.find((term) =>
-                                            String(term._id) === selectedTermId
-                                        )?.academicYear ?? 'Not available'}
-                                        {' · '}
-                                        {terms.find((term) =>
-                                            String(term._id) === selectedTermId
-                                        )?.season ?? 'Not available'}
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt>Schedule status</dt>
-                                    <dd>
-                                        {visibleSchedule.data?.state?.replaceAll('_', ' ')
-                                            ?? (
-                                                visibleSchedule.status === 'error'
-                                                    ? 'Unavailable'
-                                                    : 'Loading'
-                                            )}
-                                    </dd>
-                                </div>
-
-                                <div>
-                                    <dt>Courses in schedule</dt>
-                                    <dd>
-                                        {visibleSchedule.status === 'success'
-                                            ? (
-                                                visibleSchedule.data?.courses?.length
-                                                ?? 0
-                                            )
-                                            : 'Not available'}
-                                    </dd>
-                                </div>
-                            </dl>
-
-                            <p className="scheduling-overview__note">
-                                Additional academic-standing and
-                                bachelor-eligibility information will
-                                appear only when provided by the
-                                existing data source.
-                            </p>
-                        </Card>
-
-                        <div className="scheduling-overview__preferences">
-                            <Card className="p-5 space-y-4">
-                                <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                                    <div className="flex items-center gap-2">
-                                        <SlidersHorizontal className="size-4 text-primary" />
-
-                                        <h2 className="text-base font-semibold">
-                                            Submitted Preferences
-                                        </h2>
-                                    </div>
-
-                                    {visiblePreferences.status === 'success' &&
-                                        visiblePreferences.data?.preferences && (
-                                        <Badge
-                                            variant="outline"
-                                            className="text-xs border-primary/30 bg-primary/10 text-primary"
-                                        >
-                                            Submitted
-                                        </Badge>
-                                    )}
-                                </div>
-
-                                {visiblePreferences.status === 'loading' && (
-                                    <p
-                                        role="status"
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        Loading preferences…
-                                    </p>
-                                )}
-
-                                {visiblePreferences.status === 'error' && (
-                                    <p
-                                        role="alert"
-                                        className="text-sm text-destructive"
-                                    >
-                                        {visiblePreferences.error}
-                                    </p>
-                                )}
-
-                                {visiblePreferences.status === 'success' &&
-                                    !visiblePreferences.data?.preferences && (
-                                    <div className="rounded-lg border border-dashed border-border/70 p-6 text-center">
-                                        <p className="text-xs text-muted-foreground">
-                                            The student has not submitted
-                                            preferences for this term.
-                                            Continue schedule planning
-                                            without them.
-                                        </p>
-                                    </div>
-                                )}
-
-                                {visiblePreferences.status === 'success' &&
-                                    visiblePreferences.data?.preferences && (
-                                    <>
-                                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                                            <span>
-                                                Last updated:{' '}
-                                                {formatTimestamp(
-                                                    visiblePreferences.data.preferences.updatedAt
-                                                )}
-                                            </span>
-
-                                            {visiblePreferences.data.preferences.submittedAt && (
-                                                <span>
-                                                    First submitted:{' '}
-                                                    {formatTimestamp(
-                                                        visiblePreferences.data.preferences.submittedAt
-                                                    )}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="space-y-1.5">
-                                            <span className="text-xs font-semibold text-muted-foreground">
-                                                Priority Order:
-                                            </span>
-
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                {visiblePreferences.data.preferences.priorityOrder?.length > 0
-                                                    ? visiblePreferences.data.preferences.priorityOrder.map(
-                                                        (priority, index) => (
-                                                            <Badge
-                                                                key={index}
-                                                                variant="outline"
-                                                                className="text-xs capitalize font-medium"
-                                                            >
-                                                                {index + 1}.{' '}
-                                                                {priority.replaceAll('_', ' ').toLowerCase()}
-                                                            </Badge>
-                                                        )
-                                                    )
-                                                    : (
-                                                        <span className="text-xs text-muted-foreground">
-                                                            No order selected
-                                                        </span>
-                                                    )}
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                                            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
-                                                <span className="font-semibold text-muted-foreground">
-                                                    Preferred Days
-                                                </span>
-
-                                                <p className="font-medium text-foreground">
-                                                    {formatDays(
-                                                        visiblePreferences.data.preferences.preferredDays
-                                                    )}
-                                                </p>
-                                            </div>
-
-                                            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
-                                                <span className="font-semibold text-muted-foreground">
-                                                    Avoided Days
-                                                </span>
-
-                                                <p className="font-medium text-foreground">
-                                                    {formatDays(
-                                                        visiblePreferences.data.preferences.avoidedDays
-                                                    )}
-                                                </p>
-                                            </div>
-
-                                            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
-                                                <span className="font-semibold text-muted-foreground">
-                                                    Desired Days Off
-                                                </span>
-
-                                                <p className="font-medium text-foreground">
-                                                    {formatDays(
-                                                        visiblePreferences.data.preferences.desiredDaysOff
-                                                    )}
-                                                </p>
-                                            </div>
-
-                                            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1">
-                                                <span className="font-semibold text-muted-foreground">
-                                                    Preferred Times
-                                                </span>
-
-                                                <p className="font-medium text-foreground">
-                                                    {formatTimeRanges(
-                                                        visiblePreferences.data.preferences.preferredTimeRanges
-                                                    )}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {visiblePreferences.data.preferences.avoidedTimeRanges?.length > 0 && (
-                                            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1 text-xs">
-                                                <span className="font-semibold text-muted-foreground">
-                                                    Avoided Times
-                                                </span>
-
-                                                <p className="font-medium text-foreground">
-                                                    {formatTimeRanges(
-                                                        visiblePreferences.data.preferences.avoidedTimeRanges
-                                                    )}
-                                                </p>
-                                            </div>
-                                        )}
-
-                                        {visiblePreferences.data.preferences.note && (
-                                            <div className="rounded-lg border border-border/60 bg-muted/20 p-3 space-y-1 text-xs">
-                                                <span className="font-semibold text-muted-foreground">
-                                                    Note from student:
-                                                </span>
-
-                                                <p className="italic text-foreground">
-                                                    {visiblePreferences.data.preferences.note}
-                                                </p>
-                                            </div>
-                                        )}
-
-                                        <div>
-                                            <span className="text-xs font-semibold text-muted-foreground block mb-1.5">
-                                                Preferred course groups:
-                                            </span>
-
-                                            {visiblePreferences.data.preferences.preferredGroups?.length ? (
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {visiblePreferences.data.preferences.preferredGroups.map(
-                                                        (group) => {
-                                                            const details =
-                                                                visiblePreferences.data.availableGroups?.find(
-                                                                    (item) =>
-                                                                        item.courseOfferingId === String(group.courseOfferingId) &&
-                                                                        item.groupNumber === group.groupNumber
-                                                                );
-
-                                                            return (
-                                                                <Badge
-                                                                    key={`${group.courseOfferingId}-${group.groupNumber}`}
-                                                                    variant="secondary"
-                                                                    className="text-xs font-mono"
-                                                                >
-                                                                    {details?.courseCode ?? 'Course'}
-                                                                    {' · Grp '}
-                                                                    {group.groupNumber}
-                                                                </Badge>
-                                                            );
-                                                        }
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground">
-                                                    None
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        <div className="flex items-start gap-2 rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-                                            <Info className="size-4 shrink-0 mt-0.5 text-muted-foreground/70" />
-
-                                            <p>
-                                                Preferences are guidance only.
-                                                They do not override mandatory
-                                                courses, prerequisites,
-                                                offerings, capacity, conflicts
-                                                or credit-hour limits.
-                                            </p>
-                                        </div>
-                                    </>
-                                )}
-                            </Card>
-                        </div>
-                    </div>
-
-                    <div className="scheduling-overview__draft">
-                        <div className="scheduling-overview__draft-title">
-                            <h3>Draft management</h3>
-
-                            <p>
-                                Use the existing draft creation and
-                                persistence controls.
-                            </p>
-                        </div>
-
-                        {selectedTermId &&
-                            ['advisor', 'coordinator'].includes(actor) && (
-                            <AdvisingDraftAction
-                                key={`${studentId}:${selectedTermId}`}
-                                studentId={studentId}
-                                termId={selectedTermId}
-                                scheduleStatus={visibleSchedule.status}
-                                schedule={visibleSchedule.data}
-                                missing={
-                                    visibleSchedule.status === 'error' &&
-                                    visibleSchedule.failureKind === 'missing'
-                                }
-                                preferencesStatus={visiblePreferences.status}
-                                preferences={visiblePreferences.data}
-                                onCreated={() =>
-                                    setRetry((value) => value + 1)}
-                            />
-                        )}
-                    </div>
-                </section>
-            ))}
+            {/* STEP 1 — OVERVIEW: preferences are guidance, never a scheduling constraint */}
+            {activeTab === 'preferences' && ['advisor', 'coordinator'].includes(actor) && (
+                (visibleSchedule.status === 'loading' || visiblePreferences.status === 'loading' || studentDetails.status === 'loading')
+                    ? <SchedulingStepSkeleton step="preferences" />
+                    : <SchedulingOverview
+                        studentId={studentId}
+                        studentName={studentDisplayName}
+                        studentNumber={studentDetails.data?.studentNumber}
+                        inStudentWorkspace={inStudentWorkspace}
+                        term={terms.find((term) => String(term._id) === selectedTermId)}
+                        termId={selectedTermId}
+                        schedule={visibleSchedule}
+                        preferences={visiblePreferences}
+                        onCreated={() => {
+                            setAdvanceAfterDraftCreation(true);
+                            setRetry((value) => value + 1);
+                        }}
+                    />
+            )}
 
             {/* STEP 2 — MANDATORY */}
             {activeTab === 'mandatory' &&
@@ -1617,32 +1283,14 @@ const stepNavigation = useSchedulingStepNavigation({
                 </section>
             ))}
 
-            {/* RELOAD */}
-            {[
-                visibleSchedule.status,
-                visiblePreferences.status,
-                visibleMandatory.status,
-            ].includes('error') && (
-                <div className="pt-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="gap-2"
-                        onClick={() =>
-                            setRetry((value) => value + 1)}
-                    >
-                        <RefreshCw className="h-4 w-4" />
-                        Reload Scheduling Data
-                    </Button>
-                </div>
-            )}
-
             {/* BOTTOM BACK / NEXT NAVIGATION */}
            <SchedulingBottomNavigation
     navigation={stepNavigation}
     onSaveDraft={canSaveDraft ? handleSaveDraft : undefined}
     savingDraft={isSavingDraft}
     draftSaveFeedback={draftSave}
+    schedule={visibleSchedule.data}
+    scheduleStatus={visibleSchedule.status}
 />
 
         </main>

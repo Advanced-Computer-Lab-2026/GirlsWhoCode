@@ -12,9 +12,9 @@ export function SkeletonText({ lines = 2, className = '' }) {
   </div>;
 }
 
-export function SkeletonRows({ count = 3, variant = 'plain', className = '' }) {
-  return <div role="status" aria-label="Loading courses" aria-busy="true" className={`acl-page-skeleton ${className}`}>
-    <span className="sr-only">Loading course information…</span>
+export function SkeletonRows({ count = 3, variant = 'plain', className = '', label = 'Loading courses' }) {
+  return <div role="status" aria-label={label} aria-busy="true" className={`acl-page-skeleton ${className}`}>
+    <span className="sr-only">{label}</span>
     <div className={variant === 'card' ? 'grid gap-4' : 'divide-y divide-border/60'}>
       {Array.from({ length: count }, (_, i) => <div key={i} className={variant === 'card' ? 'rounded-xl border border-border bg-card p-5' : 'py-4'}>
         <div className="flex flex-wrap items-center justify-between gap-3">

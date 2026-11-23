@@ -1,4 +1,5 @@
 import { RequestHeader } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { SkeletonRows } from '../components/shared/ApprovedSkeletons.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -43,7 +44,7 @@ export function DeferredPaymentReview({ requestId }) {
     {data?.postingVerified && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/confirmation`}>View or download deferred confirmation</a>}
     {fictionalDemo && <p role="note">Fictional university demo. All installment amounts and charges are demonstration data.</p>}
     <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/payment-choice`}>Review payment timing</a>
-    {loading ? <p role="status">Loading deferral information...</p>
+    {loading ? <SkeletonRows count={3} label="Loading deferral information" />
       : result.error ? <p role="alert">{result.error}</p>
         : <>
           <p>Confirmed payment timing: {data?.paymentChoice === 'PAY_LATER' ? 'Pay Later' : data?.paymentChoice === 'PAY_NOW' ? 'Pay Now' : 'Not confirmed'}</p>

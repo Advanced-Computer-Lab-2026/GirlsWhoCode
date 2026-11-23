@@ -45,11 +45,6 @@ ADVISING_STUDENT: [
         icon: CalendarDays,
     },
     {
-        to: '/student/registered-courses',
-        label: 'Registered Courses',
-        icon: BookOpen,
-    },
-    {
         to: '/student/scheduling-preferences',
         label: 'Scheduling Preferences',
         icon: ClipboardList,
@@ -58,11 +53,6 @@ ADVISING_STUDENT: [
         to: '/student/graduation-plan',
         label: 'Graduation Plan',
         icon: GraduationCap,
-    },
-    {
-        to: '/student/exit-exams',
-        label: 'Exit Exams',
-        icon: FileCheck2,
     },
     {
         to: '/student/extra-hours',

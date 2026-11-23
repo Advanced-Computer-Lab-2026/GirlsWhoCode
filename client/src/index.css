@@ -2,6 +2,82 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+
+/* Advising Student: exit-exam request history inside Graduation Plan. */
+.graduation-exam-requests {
+  width: 100%;
+  min-width: 0;
+  margin-top: 1rem;
+  padding: clamp(1rem, 1.6vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  color: var(--foreground);
+  background: var(--card);
+  scroll-margin-top: 6rem;
+}
+.graduation-exam-requests__heading,
+.graduation-exam-requests__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.graduation-exam-requests__heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+.graduation-exam-requests__heading p,
+.graduation-exam-requests__count,
+.graduation-exam-requests__empty {
+  color: var(--muted-foreground);
+  font-size: 0.8rem;
+}
+.graduation-exam-requests__heading p { margin-top: 0.2rem; }
+.graduation-exam-requests__empty { padding: 1rem 0 0; }
+.graduation-exam-requests__list { margin-top: 0.9rem; border-top: 1px solid var(--border); }
+.graduation-exam-requests__item { border-bottom: 1px solid var(--border); }
+.graduation-exam-requests__item:last-child { border-bottom: 0; }
+.graduation-exam-requests__item > summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  cursor: pointer;
+  list-style: none;
+  padding: 0.85rem 0;
+}
+.graduation-exam-requests__item > summary::-webkit-details-marker { display: none; }
+.graduation-exam-requests__item > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.graduation-exam-requests__course { min-width: 0; flex: 1; display: grid; gap: 0.2rem; }
+.graduation-exam-requests__course strong { font-size: 0.9rem; font-weight: 600; }
+.graduation-exam-requests__course small,
+.graduation-exam-requests__details small { font-size: 0.75rem; color: var(--muted-foreground); }
+.graduation-exam-requests__state {
+  flex-shrink: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.graduation-exam-requests__state[data-status="APPROVED"] { color: var(--primary); }
+.graduation-exam-requests__chevron { flex-shrink: 0; transition: transform 160ms ease; }
+.graduation-exam-requests__item[open] .graduation-exam-requests__chevron { transform: rotate(180deg); }
+.graduation-exam-requests__details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding: 0 0 1rem;
+}
+.graduation-exam-requests__details > div { min-width: 0; }
+.graduation-exam-requests__details > div > span { color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; }
+.graduation-exam-requests__details p { margin: 0.35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.85rem; }
+.graduation-exam-requests__notice { justify-content: flex-start; flex-wrap: wrap; padding-top: 1rem; font-size: 0.85rem; }
+@media (max-width: 680px) {
+  .graduation-exam-requests__heading { align-items: flex-start; flex-direction: column; gap: 0.35rem; }
+  .graduation-exam-requests__details { grid-template-columns: minmax(0, 1fr); }
+  .graduation-exam-requests__item > summary { gap: 0.5rem; }
+}
 @font-face {
   font-family: "Seb Neue";
   src: url("/fonts/SebneueRegular-eAGm.otf") format("opentype");
@@ -11164,12 +11240,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-profile-section--advising dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .coordinator-profile-section--advising dl > div:first-child dd { color: var(--coordinator-navy); font-size: 23px; line-height: 1.4; }
 .coordinator-profile-section--advising dl > div:first-child .student-details-note { font-size: 12px; }
-.coordinator-draft-hours { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr); align-items: center; gap: 6px 20px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--coordinator-line); font-size: 13px; line-height: 1.6; }
-.coordinator-draft-hours label { grid-column: 1; font-weight: 600; font-size: 12px; }
-.coordinator-draft-hours select { grid-column: 1; min-height: 38px; border: 1px solid #c8d6e3; border-radius: 4px; background: white; padding: 7px 10px; width: 100%; }
-.coordinator-draft-hours > p { grid-column: 2; grid-row: 1 / span 2; color: var(--coordinator-muted); }
-.coordinator-draft-hours strong { color: var(--coordinator-navy); font-size: 18px; }
-.coordinator-draft-hours [role="alert"] { grid-column: 1 / -1; }
 .coordinator-profile .student-details-profile, .coordinator-profile .student-details-grid { border: 0; border-radius: 0; box-shadow: none; }
 /* Pending Work: emphasis on workload, blockers and the next action. */
 .coordinator-work-summary { display: grid; grid-template-columns: 185px 1fr; gap: 14px 24px; align-items: center; background: var(--coordinator-navy); color: #fff; padding: 22px 24px; border-radius: 6px; }
@@ -11284,8 +11354,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section--advising dl { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-profile-section--advising dl > div { padding-left: 12px; border-left: 2px solid var(--coordinator-line); }
   .coordinator-profile-section--advising dl > div:first-child { border-left-color: var(--coordinator-navy); }
-  .coordinator-draft-hours { grid-template-columns: 1fr; gap: 8px; }
-  .coordinator-draft-hours > p { grid-column: 1; grid-row: auto; }
   .coordinator-work-summary { padding: 18px 16px; }
   .coordinator-work-summary dl { gap: 12px; }
   .coordinator-work-summary dd { font-size: 28px; }
@@ -23694,12 +23762,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-profile-section--advising dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .coordinator-profile-section--advising dl > div:first-child dd { color: var(--coordinator-navy); font-size: 23px; line-height: 1.4; }
 .coordinator-profile-section--advising dl > div:first-child .student-details-note { font-size: 12px; }
-.coordinator-draft-hours { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr); align-items: center; gap: 6px 20px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--coordinator-line); font-size: 13px; line-height: 1.6; }
-.coordinator-draft-hours label { grid-column: 1; font-weight: 600; font-size: 12px; }
-.coordinator-draft-hours select { grid-column: 1; min-height: 38px; border: 1px solid #c8d6e3; border-radius: 4px; background: white; padding: 7px 10px; width: 100%; }
-.coordinator-draft-hours > p { grid-column: 2; grid-row: 1 / span 2; color: var(--coordinator-muted); }
-.coordinator-draft-hours strong { color: var(--coordinator-navy); font-size: 18px; }
-.coordinator-draft-hours [role="alert"] { grid-column: 1 / -1; }
 .coordinator-profile .student-details-profile, .coordinator-profile .student-details-grid { border: 0; border-radius: 0; box-shadow: none; }
 /* Pending Work: emphasis on workload, blockers and the next action. */
 .coordinator-work-summary { display: grid; grid-template-columns: 185px 1fr; gap: 14px 24px; align-items: center; background: var(--coordinator-navy); color: #fff; padding: 22px 24px; border-radius: 6px; }
@@ -23814,8 +23876,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .coordinator-profile-section--advising dl { grid-template-columns: 1fr; gap: 18px; }
   .coordinator-profile-section--advising dl > div { padding-left: 12px; border-left: 2px solid var(--coordinator-line); }
   .coordinator-profile-section--advising dl > div:first-child { border-left-color: var(--coordinator-navy); }
-  .coordinator-draft-hours { grid-template-columns: 1fr; gap: 8px; }
-  .coordinator-draft-hours > p { grid-column: 1; grid-row: auto; }
   .coordinator-work-summary { padding: 18px 16px; }
   .coordinator-work-summary dl { gap: 12px; }
   .coordinator-work-summary dd { font-size: 28px; }
@@ -25451,10 +25511,11 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .winter-field-error { font-size: .875rem; line-height: 1.4; }
 .winter-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--winter-control) inset !important; -webkit-text-fill-color: var(--winter-ink) !important; }
 
-/* Coordinator student workspace */
+/* Coordinator student workspace: shared, theme-aware accents for all workspace tabs. */
 .coordinator-profile-workspace {
-  --student-workspace-accent: #2848b8;
-  --student-workspace-accent-hover: #203a96;
+  --student-workspace-accent: var(--acl-navy, #55321a);
+  --student-workspace-accent-hover: var(--acl-navy-deep, #2f160b);
+  --student-workspace-tab-indicator: var(--acl-orange, #93502c);
 }
 .student-workspace-header,
 .student-overview-card,
@@ -25491,7 +25552,7 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   background: color-mix(in srgb, var(--student-workspace-accent, var(--acl-navy)) 6%, transparent);
 }
 .guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab--active {
-  border-bottom-color: var(--student-workspace-accent, var(--acl-navy));
+  border-bottom-color: var(--student-workspace-tab-indicator, var(--student-workspace-accent, var(--acl-navy)));
   color: var(--student-workspace-accent, var(--acl-navy));
 }
 .guc-app-layout .guc-directory-tabs--workspace > .guc-directory-tab:focus-visible {
@@ -25503,6 +25564,29 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   border-top: 1px solid var(--coordinator-line);
   border-bottom: 0;
   border-radius: 0 0 14px 14px;
+}
+/* Coordinator Student Details primary navigation (Option A).
+   Keep the shared DirectoryTabs component and secondary workspace tabs unchanged. */
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace {
+  gap: 4px;
+  padding-inline: clamp(10px, 1.4vw, 18px);
+  scroll-padding-inline: 10px;
+}
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab {
+  min-height: 54px;
+  padding: 11px clamp(12px, 1.15vw, 18px);
+  border-bottom-width: 4px;
+  border-radius: 9px 9px 0 0;
+  font-size: clamp(15px, 1.1vw, 16px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab--active,
+.guc-app-layout .student-workspace-header > .guc-directory-tabs--workspace > .guc-directory-tab--active:hover {
+  background: color-mix(in srgb, var(--student-workspace-tab-indicator, #93502c) 12%, var(--card, #fff));
+  border-bottom-color: var(--student-workspace-tab-indicator, #93502c);
+  color: var(--student-workspace-accent, #55321a);
+  font-weight: 750;
 }
 .student-workspace-identity { padding: 16px 20px 19px; }
 .student-overview-card { padding: clamp(16px, 2vw, 22px); }
@@ -25528,8 +25612,8 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   height: 52px;
   place-items: center;
   border-radius: 11px;
-  background: #e7edfb;
-  color: #284899;
+  background: color-mix(in srgb, var(--acl-orange, #93502c) 14%, var(--card, #fff));
+  color: var(--acl-navy, #55321a);
   font-size: 19px;
   font-weight: 700;
 }
@@ -25551,20 +25635,108 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   font-size: 14px;
 }
 .student-overview, .student-requests { display: grid; gap: 16px; min-width: 0; }
-.student-workspace-heading .student-overview-term {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--coordinator-line);
-  border-radius: 5px;
-  background: var(--card);
-  font-size: 12px;
+.student-overview-progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
 }
-.student-overview-term strong { color: var(--coordinator-ink); }
+.student-overview-progress-term {
+  color: var(--coordinator-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .student-overview-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; }
 .student-overview-profile { grid-column: 2; grid-row: 1 / span 2; }
+/* Coordinator normal-student Overview: compact two-card profile, using shared field markup. */
+.student-overview-grid--normal {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.student-overview-normal-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+}
+.student-overview-normal-card > h2,
+.student-overview-normal-card > .student-overview-progress-header {
+  margin-bottom: 16px;
+}
+.student-overview-normal-card dl { margin: 0; }
+.student-overview-normal-card dl > div { min-width: 0; }
+.student-overview-normal-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acl-orange, #93502c) 6%, var(--card, #fff));
+}
+.student-overview-normal-feature dd { line-height: 1.4; }
+.student-overview-normal-feature > div + div {
+  padding-top: 10px;
+  border-top: 1px solid var(--coordinator-line);
+}
+.student-overview-normal-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  padding-top: 18px;
+}
+.student-overview-normal-card .student-overview-normal-summary {
+  margin-top: 18px;
+  border-top: 1px solid var(--coordinator-line);
+  padding-top: 14px;
+}
+.student-overview-normal-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.student-overview-normal-summary dd { margin-top: 0; }
+.student-overview-normal-card .student-overview-normal-updated {
+  margin-top: 18px;
+  border-top: 1px solid var(--coordinator-line);
+  padding-top: 12px;
+}
+.student-overview-normal-actions {
+  display: flex;
+  margin-top: auto;
+  padding-top: 18px;
+}
+.guc-app-layout .student-overview-manage-button {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 10px 16px;
+  background: var(--acl-navy, #55321a);
+  color: #fff;
+  border: 1px solid var(--acl-navy, #55321a);
+  border-radius: 9px;
+  font-weight: 600;
+  white-space: normal;
+  text-align: center;
+}
+.guc-app-layout .student-overview-manage-button:hover {
+  background: var(--acl-navy-deep, #2f160b);
+  border-color: var(--acl-navy-deep, #2f160b);
+}
+.guc-app-layout .student-overview-manage-button:focus-visible {
+  outline: 2px solid var(--student-workspace-tab-indicator, #93502c);
+  outline-offset: 3px;
+}
+@media (max-width: 950px) {
+  .student-overview-grid--normal { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .student-overview-normal-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .student-overview-normal-actions .student-overview-manage-button { width: 100%; }
+}
+
 .student-overview-card h2, .student-overview-card h3 { font-size: 18px; font-weight: 700; }
 .student-overview-fields, .student-overview-metrics {
   display: grid;
@@ -25666,7 +25838,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   padding: 8px 9px;
 }
 .guc-app-layout .workspace-records-heading h2 { font-size: clamp(22px, 2vw, 28px); }
-.guc-app-layout .workspace-records-yearly { background: var(--card); }
 .workspace-records-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .workspace-records-controls select {
   min-height: 36px;
@@ -25705,22 +25876,6 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="creditHours"] { width: 7rem; }
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="grade"] { width: 7rem; }
 .transcript-records-table.academic-records-table .guc-student-table th[data-column="status"] { width: 10rem; }
-.guc-app-layout .workspace-records-yearly {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.65rem 1.1rem;
-  background: #2d4560;
-  border: 1px solid #2d4560;
-  color: #fff;
-  font-weight: 600;
-  box-shadow: 0 2px 4px rgb(45 69 96 / 15%);
-  cursor: pointer;
-}
-.guc-app-layout .workspace-records-yearly:hover { background: #21364d; border-color: #21364d; color: #fff; }
-.guc-app-layout .workspace-records-yearly:focus-visible { outline: 3px solid #91abc8; outline-offset: 3px; }
-
 /* Bound the degree-progress reading area and explicitly size short-value columns. */
 .workspace-academic-records > .workspace-records-panel {
   width: 100%;
@@ -27760,4 +27915,1325 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
     animation: none;
     background-image: none;
   }
+}
+/* Advising Student Academic Records — one full-width, neutral data workspace.
+   Intentionally scoped: staff records, Normal Student, and My Schedule are unchanged. */
+.academic-records-page--advising-student {
+  --records-paper: var(--card);
+  --records-ink: var(--foreground);
+  --records-line: var(--border);
+  --records-header: color-mix(in srgb, var(--foreground) 7%, var(--card));
+  --records-alternate: color-mix(in srgb, var(--foreground) 2%, var(--card));
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-layout,
+.academic-records-page--advising-student .academic-records-layout > div { min-width: 0; width: 100%; }
+.academic-records-page--advising-student .academic-records-table .guc-student-table thead th,
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table thead th {
+  background: var(--records-header);
+  color: var(--records-ink);
+  border-bottom: 1px solid var(--records-line);
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table tbody td,
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody td {
+  background: var(--records-paper);
+  color: var(--records-ink);
+  border-bottom-color: var(--records-line);
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table tbody tr:nth-child(odd) td {
+  background: var(--records-alternate);
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table tbody tr:hover td,
+.academic-records-page--advising-student .academic-records-table.guc-shared-table .guc-student-table tbody tr[data-clickable="false"]:hover td,
+.academic-records-page--advising-student .academic-records-table.guc-shared-table .guc-student-table tbody tr[data-clickable="false"]:nth-child(odd):hover td {
+  background: var(--records-header) !important;
+}
+.academic-records-page--advising-student .academic-records-table .guc-student-table {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-transcript-controls { align-items: stretch; }
+}
+
+/* The embedded course summary, list, and footer read as one working surface. */
+.academic-records-page--advising-student .academic-records-current-section {
+  overflow: hidden;
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+  padding: clamp(18px, 1.8vw, 28px);
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] [data-slot="card-header"] {
+  padding-top: 0;
+}
+
+/* Advising Student Academic Records loading table: inherit the same neutral
+   material palette as the loaded records, without changing shared skeletons. */
+.guc-app-layout .academic-records-page--advising-student .acl-directory-skeleton {
+  border-color: var(--records-line);
+  background: var(--records-paper);
+  box-shadow: none;
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-table thead th {
+  background: var(--records-header) !important;
+  color: var(--records-ink) !important;
+  border-bottom-color: var(--records-line);
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-table tbody td {
+  background: var(--records-paper);
+  border-bottom-color: var(--records-line);
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-table tbody tr:nth-child(even) td {
+  background: var(--records-alternate);
+}
+.guc-app-layout .academic-records-page--advising-student .acl-skeleton-pagination {
+  background: var(--records-paper);
+}
+
+
+/* Winter workspace table ink and paper — COLOR ONLY. Geometry, column widths,
+   structure, statuses and interaction behavior are deliberately untouched.
+   Covers both real tables and shared loading tables, across stakeholder roles.
+   Classic theme keeps its existing table palette. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --winter-table-head: color-mix(in srgb, var(--foreground) 8%, var(--card));
+  --winter-table-paper: var(--card);
+  --winter-table-alt: color-mix(in srgb, var(--foreground) 2%, var(--card));
+  --winter-table-rule: var(--border);
+  --winter-table-ink: var(--foreground);
+  --winter-table-hover: color-mix(in srgb, var(--foreground) 5%, var(--card));
+}
+@media screen {
+  .guc-app-layout[data-workspace-theme="winter-light"] table thead th {
+    background-color: var(--winter-table-head) !important;
+    color: var(--winter-table-ink) !important;
+    border-color: var(--winter-table-rule) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] table tbody td {
+    background-color: var(--winter-table-paper) !important;
+    color: var(--winter-table-ink);
+    border-color: var(--winter-table-rule) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] table tbody tr:nth-child(even):not([data-state="selected"]):not([aria-selected="true"]) td {
+    background-color: var(--winter-table-alt) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] table tbody tr:hover:not([data-state="selected"]):not([aria-selected="true"]) td {
+    background-color: var(--winter-table-hover) !important;
+  }
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-skeleton-pagination,
+  .guc-app-layout[data-workspace-theme="winter-light"] .acl-directory-skeleton {
+    background-color: var(--winter-table-paper);
+    border-color: var(--winter-table-rule);
+  }
+}
+
+/* Advising Student Academic Records: preserve shared parchment shimmer while
+   mirroring the actual four/five-column tables during loading. */
+.academic-records-page--advising-student .academic-records-loading-table {
+  overflow-x: auto;
+  border: 1px solid var(--records-line, var(--border));
+  border-radius: var(--radius-lg);
+}
+.academic-records-page--advising-student .academic-records-loading-table table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+.academic-records-page--advising-student .academic-records-loading-table th {
+  text-align: left;
+  background: var(--records-header, var(--muted));
+  color: var(--records-ink, var(--foreground));
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.academic-records-page--advising-student .academic-records-loading-table td {
+  padding: 14px;
+  border-top: 1px solid var(--records-line, var(--border));
+  background: var(--records-paper, var(--card));
+}
+.academic-records-page--advising-student .academic-records-loading-table tr:nth-child(even) td {
+  background: var(--records-alternate, var(--muted));
+}
+.academic-records-page--advising-student .academic-records-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  min-height: 156px;
+  padding: 24px;
+  border: 1px dashed var(--records-line, var(--border));
+  border-radius: var(--radius-xl);
+  background: var(--records-paper, var(--card));
+  color: var(--records-ink, var(--foreground));
+}
+.academic-records-page--advising-student .academic-records-empty p {
+  max-width: 54ch;
+  color: var(--muted-foreground);
+}
+.academic-records-page--advising-student .academic-records-semester-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 12px;
+  padding-bottom: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--records-line, var(--border));
+  cursor: pointer;
+}
+.academic-records-page--advising-student .academic-records-semester-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.academic-records-page--advising-student .academic-records-semester-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.academic-records-page--advising-student .academic-records-semester-meta svg { transition: transform 180ms ease; }
+.academic-records-page--advising-student .academic-records-chevron--open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .academic-records-page--advising-student .academic-records-semester-meta svg { transition: none; }
+}
+
+/* Advising Student Current Courses: compact existing controls, not new surfaces. */
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] {
+  gap: 1rem;
+  padding-block: 0;
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] [data-slot="card-header"] {
+  padding-top: 0;
+}
+.academic-records-page--advising-student .academic-records-current-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) max-content;
+  justify-content: start;
+  align-items: end;
+  gap: 1.5rem;
+}
+.academic-records-page--advising-student .academic-records-term-control {
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-review-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.academic-records-page--advising-student .academic-records-review-label {
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--muted);
+  padding: 0.18rem 0.55rem;
+  color: var(--foreground);
+  font-weight: 600;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table {
+  table-layout: fixed;
+  min-width: 36rem;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(1) { width: 17%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(2) { width: 51%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(3) { width: 13%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(4) { width: 19%; }
+/* Advising Student Current Courses: master-detail like the existing admin term viewer.
+   Reuse shared table and course detail content; protect all other roles. */
+.academic-records-page--advising-student .academic-records-current-master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(18rem, 1fr);
+  gap: clamp(0.75rem, 1.5vw, 1.25rem);
+  align-items: start;
+}
+.academic-records-page--advising-student .academic-records-current-master-detail > * {
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table {
+  min-width: 26rem;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(1) { width: 23%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(2) { width: 62%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table th:nth-child(3) { width: 15%; }
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody tr[data-clickable="true"] {
+  cursor: pointer;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody tr.academic-records-course-selected td {
+  background: var(--records-header) !important;
+}
+.academic-records-page--advising-student .academic-records-current-table .guc-student-table tbody tr[data-clickable="true"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.academic-records-page--advising-student .academic-records-current-detail-panel {
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+  min-height: 14rem;
+  overflow: hidden;
+}
+.academic-records-page--advising-student .academic-records-current-detail-panel [data-slot="card"] {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.academic-records-page--advising-student .academic-records-course-detail-empty {
+  display: flex;
+  min-height: 14rem;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+.academic-records-page--advising-student .academic-records-course-detail-loading {
+  display: grid;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+.academic-records-page--advising-student .academic-records-course-detail-error {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.5rem;
+}
+@media (max-width: 1050px) {
+  .academic-records-page--advising-student .academic-records-current-master-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-current-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.8rem;
+  }
+}
+
+/* Advising Student Current Courses — approved heading/term + right-side status/credits. */
+.academic-records-page--advising-student .academic-records-current-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  padding-inline: 0;
+}
+.academic-records-page--advising-student .academic-records-current-heading-main {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 22rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.academic-records-page--advising-student .academic-records-current-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28rem;
+  text-align: right;
+  margin-inline-start: auto;
+}
+.academic-records-page--advising-student .academic-records-current-credit-label {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.academic-records-page--advising-student .academic-records-current-credit-total {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--foreground);
+}
+@media (max-width: 480px) {
+  .academic-records-page--advising-student .academic-records-current-summary {
+    align-items: flex-start;
+    margin-inline-start: 0;
+    text-align: left;
+  }
+}
+
+/* Advising Student only: one consistent vertical rhythm for header, tabs and data. */
+.academic-records-page--advising-student .academic-records-layout {
+  gap: 1.1rem;
+}
+.academic-records-page--advising-student .academic-records-tabs {
+  padding-bottom: 0.2rem;
+}
+.academic-records-page--advising-student .academic-records-current-heading > [data-slot="card-title"] {
+  line-height: 1.35;
+}
+
+/* Advising Student Academic Records: compact progress metrics beside the page title. */
+.academic-records-page--advising-student .academic-records-student-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 3rem;
+  row-gap: 1rem;
+  padding-block: 0.5rem 0.35rem;
+}
+.academic-records-page--advising-student .academic-records-student-heading h1 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.6rem, 2vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.academic-records-page--advising-student .academic-records-student-metrics {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(1.25rem, 2vw, 2rem);
+  margin: 0;
+}
+.academic-records-page--advising-student .academic-records-student-metrics > div {
+  min-width: 0;
+  text-align: right;
+}
+.academic-records-page--advising-student .academic-records-student-metrics > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 1.5rem;
+}
+.academic-records-page--advising-student .academic-records-student-metrics dt {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.academic-records-page--advising-student .academic-records-student-metrics dd {
+  margin: 0.125rem 0 0;
+  color: var(--foreground);
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-student-metrics {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .academic-records-page--advising-student .academic-records-student-metrics > div {
+    text-align: left;
+  }
+}
+
+/* Academic Records — intentional breathing room without artificially tall content.
+   Advising Student only. All three tabs share a single paper-surface rhythm. */
+.academic-records-page--advising-student {
+  padding-top: clamp(1.25rem, 2.2vw, 2rem);
+}
+.academic-records-page--advising-student .academic-records-student-heading {
+  align-items: center;
+  padding-block: 0.3rem 0.5rem;
+}
+.academic-records-page--advising-student .academic-records-layout {
+  margin-top: clamp(0.85rem, 1.4vw, 1.35rem);
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+}
+.academic-records-page--advising-student .academic-records-tabs {
+  padding-bottom: 0.25rem;
+}
+.academic-records-page--advising-student .academic-records-transcript-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--records-line);
+  color: var(--records-ink);
+}
+.academic-records-page--advising-student .academic-records-transcript-prompt > svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--muted-foreground);
+}
+@media (max-width: 640px) {
+  .academic-records-page--advising-student .academic-records-student-heading {
+    align-items: flex-start;
+  }
+}
+
+/* Student Academic Records: original Transcript is the material/spacing reference.
+   Retain the established selector + semester cards, never flatten them. */
+.academic-records-page--advising-student .academic-records-student-heading {
+  justify-content: flex-start;
+  gap: clamp(2rem, 6vw, 7rem);
+  align-items: center;
+}
+.academic-records-page--advising-student .academic-records-student-metrics {
+  flex: 0 1 auto;
+  align-items: center;
+}
+.academic-records-page--advising-student .academic-records-student-metrics dt {
+  color: var(--foreground);
+  opacity: 0.8;
+}
+.academic-records-page--advising-student .academic-records-layout {
+  gap: clamp(1rem, 1.6vw, 1.5rem);
+}
+/* The Current Courses term/status controls and its data have their own
+   connected paper surfaces, matching Transcript's original surface rhythm. */
+.academic-records-page--advising-student .academic-records-current-section {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  gap: 0.85rem;
+}
+.academic-records-page--advising-student .academic-records-current-section > [data-slot="card"] {
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+  padding: clamp(1rem, 1.3vw, 1.5rem);
+}
+.academic-records-page--advising-student .academic-records-current-results {
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  padding: clamp(1rem, 1.3vw, 1.5rem);
+  background: var(--records-paper);
+  min-width: 0;
+}
+.academic-records-page--advising-student .academic-records-remaining-workspace > section {
+  padding: clamp(1rem, 1.3vw, 1.5rem);
+  border: 1px solid var(--records-line);
+  border-radius: var(--radius-xl);
+  background: var(--records-paper);
+}
+@media (max-width: 720px) {
+  .academic-records-page--advising-student .academic-records-student-heading {
+    gap: 0.85rem;
+    align-items: flex-start;
+  }
+  .academic-records-page--advising-student .academic-records-student-metrics {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+}
+
+/* Advising Student Academic Records: restrained final composition. */
+.academic-records-page--advising-student .academic-records-student-heading {
+  gap: clamp(1.25rem, 3vw, 3.25rem);
+}
+.academic-records-page--advising-student .academic-records-student-metrics {
+  gap: clamp(1rem, 2vw, 1.75rem);
+}
+.academic-records-page--advising-student .academic-records-current-heading {
+  gap: 0.75rem;
+}
+.academic-records-page--advising-student .academic-records-current-heading .academic-records-review-status {
+  margin-top: 0.1rem;
+  max-width: 48rem;
+}
+.academic-records-page--advising-student .academic-records-remaining-workspace > section {
+  min-width: 0;
+}
+
+/* Student Directory loading: mirror the real shared table structure and widths.
+   The generic DirectoryResultsSkeleton continues to serve other data tables. */
+.student-management-directory .acl-student-directory-skeleton {
+  width: 100%;
+  min-width: 0;
+}
+.student-management-directory .acl-student-directory-skeleton .guc-student-table tbody tr {
+  height: 76px;
+}
+.student-management-directory .acl-student-directory-skeleton .guc-student-table tbody td > .acl-skeleton-line {
+  margin-inline: auto;
+}
+.student-management-directory .acl-student-directory-skeleton-identity {
+  width: 100%;
+  gap: 9px;
+}
+.student-management-directory .acl-student-directory-skeleton-identity .acl-skeleton-line {
+  flex-shrink: 1;
+}
+.student-management-directory .acl-student-directory-skeleton-workflow {
+  width: min(100%, 165px);
+  min-width: 0 !important;
+  min-height: 39px;
+  gap: 7px;
+  margin-inline: auto;
+}
+.student-management-directory .acl-student-directory-skeleton-workflow .acl-skeleton-line {
+  flex-shrink: 1;
+}
+.student-management-directory .acl-student-directory-skeleton-pagination .guc-advisor-pagination-controls .acl-skeleton-line {
+  height: 34px;
+  border-radius: 8px;
+}
+
+/* Advising Student Graduation Plan — one focused workspace, shared table and theme tokens. */
+.graduation-plan { color: var(--foreground); width: 100%; max-width: none; margin-inline: 0; padding: 1.5rem clamp(1rem, 3.2vw, 3.25rem) 3rem; }
+.graduation-plan__page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.55rem; }
+.graduation-plan__heading { display: flex; align-items: flex-start; gap: .8rem; min-width: 0; }
+.graduation-plan__title-icon { width: 1.55rem; height: 1.55rem; color: var(--primary); flex: none; margin-top: .2rem; }
+.graduation-plan__heading h1 { font-size: clamp(1.6rem, 2.25vw, 2rem); font-weight: 750; letter-spacing: -.035em; line-height: 1.15; }
+.graduation-plan__heading p { margin-top: .35rem; font-size: .85rem; color: var(--muted-foreground); }
+.graduation-plan__accepted { display: inline-flex; gap: .4rem; align-items: center; font-size: .77rem; font-weight: 650; border-radius: 999px; background: var(--card); border: 1px solid var(--border); padding: .35rem .75rem; white-space: nowrap; }
+.graduation-plan__accepted svg { color: var(--primary); }
+.graduation-plan__body { display: grid; gap: 1rem; }
+.graduation-plan__workspace, .graduation-plan__approval, .graduation-plan__support { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: 1rem; box-shadow: 0 7px 22px color-mix(in srgb, var(--foreground) 5%, transparent); }
+.graduation-plan__workspace { padding: 1.35rem; }
+.graduation-plan__toolbar { display: flex; justify-content: space-between; align-items: end; gap: 1.25rem; }
+.graduation-plan__term-picker { display: grid; gap: .5rem; width: min(100%, 27rem); min-width: 0; }
+.graduation-plan__term-picker label, .graduation-plan__credits > span { font-weight: 600; color: var(--muted-foreground); font-size: .78rem; }
+.graduation-plan__select { width: 100%; min-height: 2.65rem; background: var(--background); border-color: var(--border); }
+.graduation-plan__no-terms { font-size: .85rem; color: var(--muted-foreground); }
+.graduation-plan__credits { display: grid; gap: .25rem; text-align: right; white-space: nowrap; }
+.graduation-plan__credits strong { font-size: 1.5rem; font-weight: 750; line-height: 1.1; }
+.graduation-plan__credits small { font-size: .77rem; font-weight: 500; color: var(--muted-foreground); }
+.graduation-plan__table-space { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); min-width: 0; }
+.graduation-plan__table .guc-reference-students-table { border-radius: .75rem; overflow: hidden; }
+.graduation-plan__table .guc-student-table [data-column='credits'] { text-align: right; width: 7rem; }
+.graduation-plan__table .guc-student-table [data-column='code'] { width: 10.5rem; }
+.graduation-plan__course-code { color: var(--muted-foreground); font-size: .78rem; font-weight: 650; }
+.graduation-plan__course-title { font-weight: 600; }
+.graduation-plan__empty-courses { padding: 2.5rem 1rem; text-align: center; font-size: .9rem; color: var(--muted-foreground); }
+.graduation-plan__support { padding: 1rem 1.3rem; }
+.graduation-plan__support-title { display: flex; align-items: center; gap: .5rem; font-size: .94rem; font-weight: 700; }
+.graduation-plan__support-title svg { color: var(--primary); }
+.graduation-plan__support-title > span { margin-left: auto; font-size: .75rem; color: var(--muted-foreground); font-weight: 500; }
+.graduation-plan__support > p { margin: .35rem 0 .85rem; font-size: .78rem; color: var(--muted-foreground); }
+.graduation-plan__exit-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.graduation-plan__exit-list li { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.25rem; min-width: 0; padding: .72rem 0; border-top: 1px solid var(--border); }
+.graduation-plan__exit-course { display: grid; gap: .18rem; flex: 1 1 17rem; min-width: 0; }
+.graduation-plan__exit-course strong { font-size: .85rem; font-weight: 650; }
+.graduation-plan__exit-course > span { font-size: .75rem; color: var(--muted-foreground); }
+.graduation-plan__exit-credits { font-size: .83rem; font-weight: 600; white-space: nowrap; }
+.graduation-plan__exit-status { font-size: .74rem; font-weight: 600; padding: .3rem .6rem; border: 1px solid var(--border); border-radius: 999px; background: var(--background); white-space: nowrap; }
+.graduation-plan__approval summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.3rem; cursor: pointer; list-style: none; font-size: .83rem; font-weight: 650; }
+.graduation-plan__approval summary::-webkit-details-marker { display: none; }
+.graduation-plan__approval summary > span { display: flex; align-items: center; gap: .6rem; }
+.graduation-plan__approval summary svg:first-child { color: var(--primary); }
+.graduation-plan__approval summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: .75rem; }
+.graduation-plan__approval-chevron { transition: transform .2s ease; }
+.graduation-plan__approval[open] .graduation-plan__approval-chevron { transform: rotate(180deg); }
+.graduation-plan__approval-content { padding: 0 1.3rem 1.2rem; }
+.graduation-plan__approval-meta { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.graduation-plan__approval-meta > div { display: grid; gap: .25rem; align-content: start; }
+.graduation-plan__approval-meta span, .graduation-plan__approval-meta small { color: var(--muted-foreground); font-size: .76rem; }
+.graduation-plan__approval-meta strong { font-size: .87rem; }
+.graduation-plan__coordinator-note { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--border); border-radius: .7rem; background: color-mix(in srgb, var(--card) 90%, var(--primary)); }
+.graduation-plan__coordinator-note strong { font-size: .8rem; }
+.graduation-plan__coordinator-note p { margin-top: .25rem; font-size: .82rem; white-space: pre-wrap; line-height: 1.55; }
+.graduation-plan__message { display: grid; justify-items: center; gap: .8rem; padding: 3rem 1.5rem; text-align: center; background: var(--card); border: 1px solid var(--border); border-radius: 1rem; }
+.graduation-plan__message svg { color: var(--primary); }
+.graduation-plan__message h2 { font-size: 1.1rem; font-weight: 700; }
+.graduation-plan__message p { max-width: 33rem; color: var(--muted-foreground); font-size: .85rem; }
+@media (max-width: 640px) {
+  .graduation-plan { padding-block: 1rem 2rem; }
+  .graduation-plan__workspace { padding: .85rem; }
+  .graduation-plan__toolbar { align-items: stretch; flex-direction: column; gap: .85rem; }
+  .graduation-plan__term-picker { width: 100%; }
+  .graduation-plan__credits { text-align: left; }
+  .graduation-plan__credits strong { font-size: 1.25rem; }
+  .graduation-plan__table .guc-student-table [data-column='code'] { width: auto; }
+  .graduation-plan__approval-meta { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .graduation-plan__approval-chevron { transition: none; } }
+
+/* Graduation Plan: one compact approval / request surface, no nested cards. */
+.graduation-plan > .graduation-exam-requests { margin-top: 1rem; }
+.graduation-exam-requests__plan { margin: 0.85rem 0 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; }
+.graduation-exam-requests__plan > summary { padding: 0.9rem 0; }
+.graduation-exam-requests__plan .graduation-plan__approval-content { padding: 0 0 1rem; }
+.graduation-exam-requests__accepted { font-size: 0.76rem; color: var(--primary); margin-left: 0.5rem; font-weight: 600; }
+.graduation-exam-requests__subheading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 0.87rem; font-weight: 600; }
+.graduation-exam-requests__list { margin-top: 0.25rem; border-top: 0; }
+.graduation-exam-requests__unmatched { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: 0.85rem 0; border-bottom: 1px solid var(--border); }
+.graduation-exam-requests__disclaimer { color: var(--muted-foreground); font-size: 0.78rem; padding-top: 0.8rem; }
+@media (max-width: 680px) { .graduation-exam-requests__unmatched { align-items: flex-start; } }
+
+.graduation-exam-requests__plan > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; cursor: pointer; list-style: none; }
+.graduation-exam-requests__plan > summary::-webkit-details-marker { display: none; }
+.graduation-exam-requests__plan > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.graduation-exam-requests__plan > summary > span { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.graduation-exam-requests__plan[open] .graduation-plan__approval-chevron { transform: rotate(180deg); }
+.graduation-exam-requests__plan .graduation-plan__approval-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.graduation-exam-requests__plan .graduation-plan__approval-meta > div { display: grid; gap: 0.25rem; }
+.graduation-exam-requests__plan .graduation-plan__approval-meta span,
+.graduation-exam-requests__plan .graduation-plan__approval-meta small { color: var(--muted-foreground); font-size: 0.78rem; }
+.graduation-exam-requests__plan .graduation-plan__coordinator-note { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+.graduation-exam-requests__plan .graduation-plan__coordinator-note p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.3rem; }
+@media (max-width: 680px) { .graduation-exam-requests__plan .graduation-plan__approval-meta { grid-template-columns: 1fr; } }
+
+/* Scheduling Overview: reference layouts. All colors are sourced from index.css tokens. */
+.so-overview { display:grid; gap:18px; color:var(--color-text); font-family:var(--font-app); }
+.so-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.so-student-strip,.so-preferences,.so-draft-row { background:var(--card); border:1px solid var(--ui-border); border-radius:20px; box-shadow:var(--ui-shadow-control); }
+.so-student-strip { display:flex; align-items:center; flex-wrap:wrap; padding:19px 23px; gap:16px; }
+.so-strip-heading { display:flex; align-items:center; gap:12px; padding-right:20px; border-right:1px solid var(--ui-border); font-size:17px; }
+.so-icon { display:grid; place-items:center; flex-shrink:0; width:42px; height:42px; border-radius:11px; background:var(--color-filter); color:var(--color-sidebar-lower); }
+.so-fact { display:flex; flex:1 1 120px; min-width:115px; flex-direction:column; gap:4px; padding-right:16px; border-right:1px solid var(--ui-border); font-size:12px; }
+.so-fact strong { font-size:13px; overflow-wrap:anywhere; }
+.so-fact span,.so-muted { color:var(--color-muted-text); }
+.so-status,.so-submitted { display:inline-flex; align-items:center; justify-content:center; border-radius:999px; padding:8px 13px; background:var(--color-ready-review); color:var(--color-text); font-size:12px; font-weight:700; white-space:nowrap; }
+.so-preferences { padding:25px 28px 20px; }
+.so-section-heading { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+.so-section-heading h3 { font-size:21px; font-weight:800; line-height:1.2; }
+.so-section-heading p { margin-top:5px; font-size:12px; color:var(--color-muted-text); }
+.so-submitted { margin-left:auto; }
+.so-kicker { font-size:11px; font-weight:700; letter-spacing:.035em; color:var(--color-muted-text); }
+.so-priorities { margin:0 0 23px 56px; }
+.so-priority-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:9px; }
+.so-priority { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--ui-border); border-radius:999px; padding:6px 12px; font-size:12px; background:var(--card); }
+.so-priority:first-child { color:var(--color-on-dark); background:var(--color-sidebar-main); border-color:var(--color-sidebar-main); }
+.so-priority b { font-size:12px; }
+.so-preference-grid { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr); gap:26px; }
+.so-calendar-section { padding-right:26px; border-right:1px solid var(--ui-border); min-width:0; }
+.so-calendar-section h4,.so-groups h4 { font-size:17px; font-weight:750; margin-bottom:15px; }
+.so-calendar-wrap { width:100%; overflow-x:auto; }
+.so-calendar { min-width:515px; }
+.so-calendar-head,.so-calendar-row { display:grid; grid-template-columns:100px repeat(7,minmax(0,1fr)); gap:5px; align-items:center; }
+.so-calendar-head { margin-bottom:9px; text-align:center; font-size:11px; font-weight:700; }
+.so-calendar-row { margin-bottom:5px; }
+.so-calendar-time { font-size:10px; color:var(--color-muted-text); }
+.so-calendar-cell { display:grid; place-items:center; min-height:43px; border-radius:7px; font-size:9px; text-align:center; }
+.so-calendar-cell--preferred { background:var(--guc-preference-preferred-bg); color:var(--guc-preference-preferred-text); }
+.so-calendar-cell--avoid { background:repeating-linear-gradient(45deg,var(--guc-preference-avoid-bg),var(--guc-preference-avoid-bg) 6px,var(--card) 6px,var(--card) 12px); color:var(--guc-preference-avoid-text); }
+.so-calendar-cell--off { background:var(--guc-preference-muted-surface); color:var(--color-muted-text); }
+.so-legend { display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; font-size:11px; }
+.so-legend>span { display:flex; align-items:center; gap:6px; }
+.so-key { display:inline-block; width:24px; height:14px; border-radius:4px; }
+.so-key--preferred { background:var(--guc-preference-preferred-bg); }
+.so-key--avoid { background:repeating-linear-gradient(45deg,var(--guc-preference-avoid-bg),var(--guc-preference-avoid-bg) 5px,var(--card) 5px,var(--card) 10px); }
+.so-key--off { background:var(--guc-preference-muted-surface); }
+.so-calendar-caption { margin-top:11px; font-size:10px; color:var(--color-muted-text); }
+.so-group { display:flex; align-items:center; gap:10px; border:1px solid var(--ui-border); border-radius:10px; padding:9px 10px; margin-bottom:7px; font-size:12px; }
+.so-group svg { color:var(--color-sidebar-main); flex-shrink:0; }
+.so-group span { flex:1; }
+.so-group small { background:var(--color-filter); border-radius:999px; padding:4px 8px; white-space:nowrap; }
+.so-details-line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:7px 0; border-bottom:1px solid var(--ui-border); font-size:11px; }
+.so-details-line strong { flex-shrink:0; }
+.so-details-line span { text-align:right; color:var(--color-muted-text); }
+.so-note { display:flex; align-items:center; gap:15px; background:var(--color-filter); border-radius:12px; margin-top:19px; padding:14px 18px; }
+.so-note svg { flex-shrink:0; }
+.so-note strong { min-width:130px; padding-right:15px; border-right:1px solid var(--ui-border); font-size:14px; }
+.so-note p { font-size:13px; }
+.so-rule-note { display:flex; align-items:flex-start; gap:7px; margin-top:14px; font-size:11px; color:var(--color-muted-text); }
+.so-rule-note svg { flex-shrink:0; }
+.so-empty { display:flex; flex-direction:column; align-items:center; text-align:center; padding:20px 10px 10px; }
+.so-empty-icon { display:grid; place-items:center; width:100px; height:80px; color:var(--guc-preference-avoid); background:var(--color-filter); border-radius:45%; margin-bottom:12px; }
+.so-empty h4 { font-size:22px; font-weight:800; }
+.so-empty>p { margin-top:7px; font-size:13px; }
+.so-empty-info { display:flex; align-items:center; justify-content:center; gap:12px; width:min(100%,800px); margin-top:25px; padding:13px; border-radius:9px; background:var(--color-filter); font-size:12px; text-align:left; }
+.so-empty-info svg { flex-shrink:0; }
+.so-draft-row { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:20px 25px; }
+.so-draft-row h3 { font-size:17px; font-weight:800; }
+.so-draft-row p { font-size:12px; margin-top:5px; color:var(--color-muted-text); }
+.so-draft-action { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.so-create-button { background:var(--color-sidebar-main); color:var(--color-on-dark); min-height:43px; border-radius:10px; padding:0 20px; white-space:nowrap; }
+.so-create-button:hover { background:var(--color-sidebar-lower); }
+.so-create-button span { font-size:19px; margin-left:8px; }
+.so-draft-ready { font-size:12px; font-weight:700; color:var(--guc-preference-preferred-text); }
+.so-error { font-size:12px; color:var(--destructive); }
+@media(max-width:950px) { .so-preference-grid { grid-template-columns:1fr; } .so-calendar-section { padding-right:0; border-right:0; border-bottom:1px solid var(--ui-border); padding-bottom:20px; } }
+@media(max-width:650px) { .so-preferences { padding:18px 14px; } .so-section-heading h3 { font-size:17px; } .so-priorities { margin-left:0; } .so-draft-row { flex-direction:column; align-items:stretch; } .so-draft-action,.so-create-button { width:100%; } .so-note { flex-wrap:wrap; } }
+
+/* Scheduling: contextual explanation for the disabled Next action.
+   Colors use existing index.css tokens; no new palette values. */
+.scheduling-next-gate { position:relative; display:inline-flex; border-radius:var(--radius); }
+.scheduling-next-gate > button:disabled { cursor:not-allowed; }
+.scheduling-next-gate:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
+.scheduling-next-gate__tooltip {
+  position:absolute; right:0; bottom:calc(100% + 13px); z-index:40;
+  display:flex; align-items:flex-start; gap:12px; width:max-content; max-width:min(310px, 80vw);
+  padding:13px 15px; border:1px solid var(--ui-border); border-radius:12px;
+  background:var(--card); color:var(--color-text); box-shadow:var(--ui-shadow-control);
+  opacity:0; visibility:hidden; transform:translateY(5px); pointer-events:none;
+  transition:opacity 150ms ease,transform 150ms ease,visibility 150ms ease;
+}
+.scheduling-next-gate__tooltip::after {
+  content:""; position:absolute; top:100%; right:25px;
+  border:7px solid transparent; border-top-color:var(--card);
+}
+.scheduling-next-gate:hover .scheduling-next-gate__tooltip,
+.scheduling-next-gate:focus-visible .scheduling-next-gate__tooltip,
+.scheduling-next-gate:focus-within .scheduling-next-gate__tooltip {
+  opacity:1; visibility:visible; transform:translateY(0);
+}
+.scheduling-next-gate__icon { color:var(--color-advising); flex-shrink:0; margin-top:2px; }
+.scheduling-next-gate__copy { display:grid; gap:3px; line-height:1.4; }
+.scheduling-next-gate__copy strong { font-size:13px; font-weight:700; }
+.scheduling-next-gate__copy > span { font-size:12px; color:var(--color-muted-text); white-space:normal; }
+@media (prefers-reduced-motion:reduce) { .scheduling-next-gate__tooltip { transition:none; transform:none; } }
+
+/* Overview stepper: no duplicate heading, divider or outer panel. */
+.scheduling-stepper { padding-bottom: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.scheduling-stepper__current { display: none; }
+
+/* Scheduling overview preference illustration — presentation only */
+.so-preference-summary h4 { display:flex; align-items:center; gap:9px; }
+.so-summary-line { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--ui-border); border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:12px; }
+.so-summary-line strong { font-weight:650; }
+.so-summary-line span { text-align:right; border-radius:999px; padding:5px 10px; }
+.so-summary-line--preferred span { background:var(--guc-preference-preferred-bg); color:var(--guc-preference-preferred-text); }
+.so-summary-line--avoid span { background:var(--guc-preference-avoid-bg); color:var(--guc-preference-avoid-text); }
+.so-summary-line--off span { background:var(--guc-preference-muted-surface); color:var(--color-muted-text); }
+.so-summary-groups { margin-top:20px; }
+.so-calendar-cell { border:1px solid var(--ui-border); }
+.so-calendar-cell--preferred,.so-calendar-cell--avoid,.so-calendar-cell--off { border-color:transparent; }
+.so-key--neutral { background:var(--card); border:1px solid var(--ui-border); }
+@media(max-width:900px) { .so-preference-grid { grid-template-columns:minmax(0,1fr); } .so-calendar-section { padding-right:0; border-right:0; } }
+.so-calendar-cell--none {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1;
+    text-align: center;
+}
+/* ==========================================
+   Scheduling Preferences — Priority Order
+   ========================================== */
+
+.so-priority-line,
+.so-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.so-priority,
+.so-priority-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.so-priority-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+
+  background-color: var(--guc-preference-preferred);
+  color: var(--guc-preference-preferred-text);
+}
+
+/* Preferred — same mint green as schedule */
+.so-priority-item--preferred-days .so-priority-number,
+.so-priority-item--preferred-time-ranges .so-priority-number,
+.so-priority-item--preferred-groups .so-priority-number {
+  background-color: var(--guc-preference-preferred);
+  color: var(--guc-preference-preferred-text);
+}
+
+/* Avoided — same palette as avoided schedule cells */
+.so-priority-item--avoided-days .so-priority-number,
+.so-priority-item--avoided-time-ranges .so-priority-number {
+  background-color: var(--guc-preference-avoided);
+  color: var(--guc-preference-avoided-text);
+}
+
+/* Desired Days Off — blue only */
+.so-priority-item--desired-days-off .so-priority-number {
+  background-color: var(--guc-preference-day-off);
+  color: var(--guc-preference-day-off-text);
+}
+
+/* Emphasize the highest priority */
+.so-priority-item:first-child .so-priority-number {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   FINAL PRIORITY ORDER COLORS
+   ========================================== */
+
+/* Keep the existing vertical layout */
+.so-preferences .so-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Keep circles and labels aligned */
+.so-preferences .so-priority-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Base circle styling */
+.so-preferences .so-priority-item .so-priority-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+
+  border-radius: 50%;
+
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+
+  background: var(--guc-preference-preferred-bg);
+  color: var(--guc-preference-preferred-text);
+  border: 2px solid transparent;
+
+  outline: none;
+  box-shadow: none;
+}
+
+/* PREFERRED: mint green */
+.so-preferences
+:is(
+  .so-priority-item--preferred-days,
+  .so-priority-item--preferred-time-ranges,
+  .so-priority-item--preferred-groups
+) .so-priority-number {
+  background: var(--guc-preference-preferred-bg);
+  color: var(--guc-preference-preferred-text);
+}
+
+/* AVOIDED: warm beige */
+.so-preferences
+:is(
+  .so-priority-item--avoided-days,
+  .so-priority-item--avoided-time-ranges
+) .so-priority-number {
+  background: var(--guc-preference-avoid-bg);
+  color: var(--guc-preference-avoid-text);
+}
+
+/* DAYS OFF: muted blue only */
+.so-preferences
+.so-priority-item--desired-days-off
+.so-priority-number {
+  background: var(--guc-preference-off-bg);
+  color: var(--guc-preference-off-text);
+}
+
+/* Append to the existing scheduling stylesheet. Colors come from index.css. */
+.so-calendar-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 4%), 0 12px 28px rgb(0 0 0 / 6%);
+}
+.so-calendar-cell { min-width: 0; overflow-wrap: anywhere; text-align: center; white-space: normal; }
+/* Calendar cell label and exact timing */
+
+.so-calendar-cell:has(.so-cell-exact-time) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.so-cell-label {
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.so-cell-exact-time {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+
+/* ================================================
+   SCHEDULING OVERVIEW — FINAL ALIGNMENT FIXES
+   CSS ONLY — NO LOGIC CHANGES
+   ================================================ */
+
+/* Right-side summary: consistent left alignment */
+.so-preference-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 28px;
+  min-width: 0;
+  text-align: left;
+}
+
+/* Priority section */
+.so-preference-summary .so-priorities {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.so-preference-summary .so-kicker {
+  display: block;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+/* Keep numbers and labels properly aligned */
+.so-preference-summary .so-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+}
+
+.so-preference-summary .so-priority-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+}
+
+/* Preserve existing priority circle colors */
+.so-preference-summary .so-priority-number {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  margin: 0;
+}
+
+/* Preferred course groups section */
+.so-preference-summary .so-summary-groups {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.so-preference-summary .so-summary-groups h4 {
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Empty group message: visually intentional */
+.so-preference-summary .so-summary-groups > .so-muted {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 72px;
+  margin: 0;
+  padding: 18px 20px;
+
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+/* Student note aligned with other sections */
+.so-preference-summary .so-note {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  width: 100%;
+  margin: 0;
+  padding: 18px 0 0;
+
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+
+.so-preference-summary .so-note strong {
+  flex-shrink: 0;
+}
+
+.so-preference-summary .so-note p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ================================================
+   CALENDAR — TIME COLUMN HEADER ALIGNMENT
+   ================================================ */
+
+/* Center Time heading inside its own grid column */
+.so-calendar-head > :first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Center time values under the Time heading */
+.so-calendar-row > .so-calendar-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Preferred Course Groups — Empty State */
+
+.so-preference-summary .so-groups-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 22px 24px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: transparent;
+}
+
+.so-preference-summary .so-groups-empty-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.so-preference-summary .so-groups-empty-heading svg {
+  flex-shrink: 0;
+  color: var(--foreground);
+}
+
+.so-preference-summary .so-groups-empty-heading strong {
+  color: var(--foreground);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.so-preference-summary .so-groups-empty p {
+  margin: 0;
+  padding-left: 34px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Scheduling preferences: accessible hover/focus tooltip */
+.so-calendar-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 185px;
+  max-width: 290px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  z-index: 50;
+}
+.so-tooltip-day { font-size: 15px; font-weight: 700; }
+.so-tooltip-block { color: var(--muted-foreground); }
+.so-tooltip-status { font-weight: 600; }
+.so-tooltip-status--preferred { color: var(--guc-success); }
+.so-tooltip-status--avoid { color: var(--guc-preference-avoided-text, #80502f); }
+.so-tooltip-status--off,
+.so-tooltip-status--none { color: var(--muted-foreground); }
+.so-tooltip-exact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.so-tooltip-exact > span { font-size: 12px; color: var(--muted-foreground); }
+.so-tooltip-exact > strong { font-size: 13px; font-weight: 700; }
+.so-calendar-cell { cursor: default; }
+.so-calendar-cell:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+
+/* Keep the note in the RIGHT summary column, directly below groups. */
+.so-preference-grid > .so-preference-summary {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.so-preference-summary > .so-note--under-groups {
+  position: static;
+  grid-column: auto;
+  grid-row: auto;
+  width: 100%;
+  margin-top: 24px;
+  align-self: stretch;
+}
+/* Compact scheduling preference tooltip */
+
+.so-preference-tooltip {
+  width: max-content;
+  max-width: 260px;
+  min-width: 190px;
+  padding: 10px 12px !important;
+
+  background: #fbf7f0 !important;
+  color: #38271e !important;
+
+  border: 1px solid #e7d8c8 !important;
+  border-radius: 10px !important;
+
+  box-shadow: 0 5px 18px rgba(56, 39, 30, 0.10) !important;
+  font-size: 12px;
+}
+
+.so-tooltip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid #e7d8c8;
+}
+
+.so-tooltip-header strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #38271e;
+}
+
+.so-tooltip-header > span {
+  color: #806b5b;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.so-tooltip-body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.so-tooltip-status {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.so-tooltip-status--preferred {
+  background: #dfefe6;
+  color: #286a4f;
+}
+
+.so-tooltip-status--avoid {
+  background: #f6e8dc;
+  color: #85502f;
+}
+
+.so-tooltip-status--off {
+  background: #e4edf4;
+  color: #365c7a;
+}
+
+.so-tooltip-status--none {
+  background: #eee8df;
+  color: #67594c;
+}
+
+.so-tooltip-times {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #674a36;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.so-tooltip-times strong {
+  font-weight: 700;
+}
+
+/* ==========================================
+   COMPACT BEIGE CALENDAR TOOLTIP
+   ========================================== */
+
+.so-preference-tooltip {
+  background: #f8f0e6 !important;
+  color: #563b2a !important;
+
+  border: 1px solid #e5d3be !important;
+  border-radius: 9px !important;
+
+  padding: 8px 13px !important;
+
+  width: max-content !important;
+  min-width: 0 !important;
+  max-width: 230px !important;
+
+  box-shadow: 0 4px 12px rgba(65, 43, 26, 0.12) !important;
+
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
+.so-tooltip-day {
+  color: #563b2a !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+.so-tooltip-time {
+  color: #76533b !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+
+.so-tooltip-time strong {
+  color: #563b2a !important;
+  font-weight: 700 !important;
+}
+
+/* Override any inherited dark tooltip arrow */
+.so-preference-tooltip svg {
+  fill: #f8f0e6 !important;
+  color: #e5d3be !important;
+}
+
+.so-note--under-groups {
+  margin-top: -15px !important;
 }

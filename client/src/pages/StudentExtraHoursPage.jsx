@@ -1,6 +1,8 @@
+
 import { useEffect, useState } from 'react';
 import { Button } from '../components/ui/button.jsx';
 import { StudentExtraHoursTable } from '../features/extra-hours/StudentExtraHoursTable.jsx';
+import { TableSkeleton } from '../components/shared/ApprovedSkeletons.jsx';
 import { StudentExtraHoursSidePanel } from '../features/extra-hours/StudentExtraHoursSidePanel.jsx';
 import { getStudentExtraHours } from '../api/studentExtraHours.js';
 import '../features/extra-hours/student-extra-hours-ledger.css';
@@ -43,7 +45,7 @@ export default function StudentExtraHoursPage() {
           {data && <span aria-live="polite">{data.total} {data.total === 1 ? 'request' : 'requests'}</span>}
         </div>
 
-        {loading ? <div className="eh-student-workspace-feedback" role="status">Loading your Extra Hours requests…</div>
+        {loading ? <TableSkeleton loadingLabel="Loading your Extra Hours requests" columns={["Request / courses", "Submitted (Cairo)", "Approved total", "Current status"]} rows={3} showPagination={false} />
           : result.error ? <div role="alert" className="eh-student-workspace-feedback">
               <p>{result.error}</p>
               <Button type="button" variant="outline" onClick={() => setAttempt(value => value + 1)}>Try again</Button>

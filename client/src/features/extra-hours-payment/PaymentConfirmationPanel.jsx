@@ -1,4 +1,5 @@
 import { buttonVariants } from '../../components/ui/button-variants.js';
+import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
 const validAmount = value => Number.isFinite(value) && value > 0;
 const validText = value => typeof value === 'string' && value.trim().length > 0
   && value.length <= 200 && Array.from(value).every(character => character.codePointAt(0) >= 32 && character.codePointAt(0) !== 127);
@@ -23,7 +24,7 @@ export default function PaymentConfirmationPanel({ confirmation = null, loading 
     <section aria-label="Extra-hours payment confirmation" className="eh-confirmation-panel space-y-4">
       <h2 className="eh-section-title">Extra-hours payment confirmation</h2>
       <p className="text-sm text-muted-foreground">View your recorded settlement details or download a text document. Downloading does not create a payment or charge.</p>
-      {loading ? <p role="status">Loading confirmation availability…</p>
+      {loading ? <SkeletonRows count={3} label="Loading confirmation availability" />
         : error ? <p role="alert">Unable to load confirmation availability.</p>
           : available ? <>
             <h3 className="text-lg font-semibold">{paid ? 'Paid receipt' : 'Deferred-payment confirmation'}</h3>

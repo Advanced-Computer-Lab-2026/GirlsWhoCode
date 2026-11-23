@@ -1,4 +1,5 @@
 import { RequestHeader, RequestBadge } from '../features/extra-hours/ExtraHoursUI.jsx';
+import { TableSkeleton } from '../components/shared/ApprovedSkeletons.jsx';
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { useEffect, useState } from "react";
 
@@ -82,7 +83,7 @@ export default function ExtraHoursFinancialHistoryPage() {
       >
         <RequestHeader title="Extra-Hours Financial History" subtitle="View your extra-hours payments, deferred charges, refunds, and cancellations." />
 
-        {loading && <p>Loading financial history...</p>}
+        {loading && <TableSkeleton loadingLabel="Loading financial history" columns={["Date", "Request", "Amount", "Settlement status"]} rows={4} showPagination={false} />}
 
         {!loading && error && (
           <div

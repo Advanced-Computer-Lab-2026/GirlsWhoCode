@@ -29250,3 +29250,32 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   color: var(--graduation-mint-text);
   border: 1px solid var(--graduation-mint-border);
 }
+
+
+/* Admin catalogue selection — mirror the Course Offerings peach/copper highlight.
+   Palette stays in index.css; these selectors do not affect other tables. */
+.guc-app-layout {
+  --admin-catalogue-selected-bg: var(--admin-legacy-fff2e7);
+  --admin-catalogue-selected-border: var(--color-advising);
+}
+
+@media screen {
+  .guc-app-layout :is(.admin-courses-table, .admin-terms-table)
+    tbody tr:is([data-state="selected"], [aria-selected="true"]) > :is(th, td) {
+    background-color: var(--admin-catalogue-selected-bg) !important;
+    border-top: 1px solid var(--admin-catalogue-selected-border) !important;
+    border-bottom: 1px solid var(--admin-catalogue-selected-border) !important;
+  }
+
+  .guc-app-layout :is(.admin-courses-table, .admin-terms-table)
+    tbody tr:is([data-state="selected"], [aria-selected="true"]) > :first-child {
+    border-left: 2px solid var(--admin-catalogue-selected-border) !important;
+    border-radius: 12px 0 0 12px;
+  }
+
+  .guc-app-layout :is(.admin-courses-table, .admin-terms-table)
+    tbody tr:is([data-state="selected"], [aria-selected="true"]) > :last-child {
+    border-right: 2px solid var(--admin-catalogue-selected-border) !important;
+    border-radius: 0 12px 12px 0;
+  }
+}

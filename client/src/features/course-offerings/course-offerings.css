@@ -267,3 +267,36 @@
 .course-offerings-workspace .co-field-invalid :is(input,select,[role="combobox"],button[aria-haspopup]) {
   border-color:var(--destructive);
 }
+
+
+/* Keep the offerings list cohesive after the shared winter table theme is applied.
+   The course-code column is a <th>, while the other columns are <td>s;
+   global winter table rules target td only. Style both consistently, and
+   override only this list (not slot tables or other admin tables). */
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table tbody .co-offering-row > :is(th, td) {
+  background-color: var(--winter-table-paper, var(--card)) !important;
+  border-color: var(--winter-table-rule, var(--ui-border)) !important;
+}
+
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table tbody .co-offering-row:nth-child(even):not([aria-selected="true"]) > :is(th, td) {
+  background-color: var(--winter-table-alt, var(--color-filter)) !important;
+}
+
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table tbody .co-offering-row:hover:not([aria-selected="true"]) > :is(th, td) {
+  background-color: var(--winter-table-hover, var(--color-filter)) !important;
+}
+
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table tbody .co-offering-row[aria-selected="true"] > :is(th, td),
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table tbody .co-offering-row[aria-selected="true"]:hover > :is(th, td) {
+  background-color: var(--ui-accent-soft) !important;
+  border-top: 1px solid var(--color-advising) !important;
+  border-bottom: 1px solid var(--color-advising) !important;
+}
+
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table tbody .co-offering-row[aria-selected="true"] > :first-child {
+  border-left: 2px solid var(--color-advising) !important;
+}
+
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table tbody .co-offering-row[aria-selected="true"] > :last-child {
+  border-right: 2px solid var(--color-advising) !important;
+}

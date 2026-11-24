@@ -17,6 +17,7 @@ export function ActionDialog({
     children,
     footer,
     busy = false,
+    className = '',
 }) {
     return (
         <Dialog
@@ -29,12 +30,12 @@ export function ActionDialog({
         >
             <DialogContent
                 showCloseButton={false}
-                className="action-dialog"
+                className={`action-dialog ${className}`.trim()}
             >
                 <header className="action-dialog-header">
                     {Icon && (
                         <div className="action-dialog-icon">
-                            <Icon />
+                            {typeof Icon === 'function' ? <Icon /> : Icon}
                         </div>
                     )}
 
@@ -78,3 +79,5 @@ export function ActionDialog({
         </Dialog>
     );
 }
+
+export default ActionDialog;

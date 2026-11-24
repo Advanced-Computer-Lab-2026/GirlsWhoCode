@@ -1,5 +1,6 @@
 // Isolated real-browser verification. Build first with GWC_LOCAL_API_PORT=59999.
 // Start an isolated headless Chrome on port 9223; no packages or database needed.
+// Pass --directory-scroll-only to run the focused directory layout checks.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -10,7 +11,14 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const artifacts = process.env.GWC_SCREENSHOTS || '/private/tmp/gwc-group-one-navigation';
 await mkdir(artifacts, { recursive: true });
 const advisorId = 'a'.repeat(24);
+const termSelectorsOnly = process.argv.includes('--term-selectors-only');
 const termId = 'b'.repeat(24);
+const winterTerm = { _id: termId, academicYear: '2026/2027', season: 'WINTER', termStartDate: '2000-01-01', termEndDate: '2099-12-31' };
+const springTerm = { ...winterTerm, _id: '1'.padStart(24, 'b'), season: 'SPRING' };
+const termOptions = [winterTerm, springTerm, ...Array.from({ length: 12 }, (_, index) => ({
+  ...winterTerm, _id: String(index + 10).padStart(24, 'a'), academicYear: `${2025 - index}/${2026 - index}`,
+}))];
+const examCourseId = 'e'.repeat(24);
 const students = Array.from({ length: 45 }, (_, index) => ({
   id: (index + 1).toString(16).padStart(24, '0'), studentNumber: `64-${12345 + index}`,
   fullName: index === 0 ? 'Nour Abdelrahman Mohamed El-Sayed — Long Student Name' : `Student ${String(index + 1).padStart(2, '0')}`,
@@ -76,6 +84,31 @@ const server = createServer(async (req, res) => {
       respondedAt: '2026-11-15T11:00:00Z',
     }), submittedAt: '2026-11-15T10:00:00Z' })) });
     if (/^\/extra-hours-requests\/[a-f0-9]{24}$/.test(route)) return send({ data: { id: route.split('/').at(-1), studentName: students[0].fullName, studentNumber: students[0].studentNumber, requestingAdvisor: { name: 'Dr. Mona Hassan' }, termLabel: 'Winter 2026/2027', requestedCourses: [], requestedHours: 3, requestStatus: 'submitted', coordinatorDecision: 'pending', settlementStatus: 'not_started', totalAmountPiasters: 0, history: [] } });
+    if (termSelectorsOnly) {
+      if (route === '/academic-terms') return send({ data: termOptions }, 200, 300);
+      if (route === '/course-offerings' || route === '/standard-schedule-templates') {
+        return send({ data: [], meta: { page: 1, totalPages: 1, total: 0 } });
+      }
+      if (route.endsWith('/academic-history')) {
+        const student = students.find(item => item.id === route.split('/')[2]);
+        return send({ data: {
+          ...student,
+          studentType: student.id === students[2].id ? 'UNKNOWN' : student.studentType,
+          availableTerms: termOptions.map(term => ({ ...term, id: term._id })),
+          selectedTermId: p.get('termId') || termId,
+          availableYears: [], courses: [], remainingCourses: [],
+        } });
+      }
+      if (route.endsWith('/schedule')) return send({ data: { schedule: null } });
+      if (route.endsWith('/mandatory-course-candidates') || route.endsWith('/preferences')) return send({ data: { courses: [] } });
+      if (route.endsWith('/bachelor-project/options')) return send({ data: { terms: termOptions, eligible: false } });
+      if (route.endsWith('/graduation-plan')) return send({ data: {
+        student: students[0],
+        remainingCourses: [{ _id: examCourseId, courseCode: 'CSEN 501', name: 'Database I', creditHours: 6 }],
+        upcomingTerms: [winterTerm, springTerm].map((term, index) => ({ ...term, semesterNumber: index + 9 })),
+        approvedExitExams: [{ _id: 'f'.repeat(24), courseId: examCourseId, status: 'APPROVED' }],
+      } });
+    }
     if (route === '/academic-terms') return send({ data: [{ _id: termId, academicYear: '2026/2027', season: 'Winter', termStartDate: '2000-01-01', termEndDate: '2099-12-31' }] });
     if (/\/advising-credit-hours$/.test(route)) return failures.hours ? send({ error: { message: 'Hours unavailable' } }, 503) : draftState === 'missing' ? send({ error: { message: 'No schedule' } }, 404) : send({ data: { scheduleState: 'DRAFT', remainingHours: 6 } });
     if (/^\/(students|advising-students)\/[a-f0-9]{24}$/.test(route)) {
@@ -150,13 +183,147 @@ try {
   await click('button[type=submit]');
   await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
   check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Home][aria-current=page] svg.lucide-house'))"), 'Coordinator sign-in lands on Pending Work with the house-icon Home item selected');
+  if (termSelectorsOnly) {
+    await verifyTermSelectors();
+  } else {
+    await verifyDirectoryEntry();
+  }
+  check(errors.length === 0, `no uncaught browser exceptions (${errors.join('; ')})`);
+  console.log(JSON.stringify({ checks, screenshots: artifacts, apiCalls: calls.length, mutations: mutations.length }, null, 2));
+} finally {
+  await cdp('Page.close').catch(() => {}); ws.close(); await new Promise(resolve => server.close(resolve));
+}
+
+async function verifyDirectoryEntry() {
   await click('nav[aria-label="Primary navigation"] a[title="Students"]');
   await wait("location.pathname === '/coordinator/students' && document.querySelector('[data-row-id]')", 'directory loaded');
   check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Students][aria-current=page]'))"), 'Students opens the directory directly and is selected');
   check((await text()).includes('Student Directory'), 'directory title and results render');
   check(await evaluate("document.querySelectorAll('[data-row-id]').length === 20"), 'pagination renders twenty navigable student rows');
   check(await evaluate("!document.querySelector('[aria-label=\"Coordinator student workspaces\"], [title=\"Student Affairs\"]')"), 'directory workspace tabs and old Student Affairs menu are absent');
+  check(await evaluate(`(() => {
+    const viewport = document.querySelector('.coordinator-results .guc-reference-table-scroll');
+    const controls = document.querySelector('.coordinator-directory .guc-directory-controls');
+    const pagination = document.querySelector('.coordinator-results .guc-advisor-pagination');
+    const style = getComputedStyle(viewport);
+    return viewport.scrollHeight > viewport.clientHeight && style.overflowY === 'auto'
+      && style.scrollbarWidth === 'none' && viewport.tabIndex === 0
+      && controls.getBoundingClientRect().bottom <= viewport.getBoundingClientRect().top
+      && pagination.getBoundingClientRect().top >= viewport.getBoundingClientRect().bottom
+      && pagination.getBoundingClientRect().bottom <= innerHeight + 1;
+  })()`), 'directory scrolls within the viewport with controls and pagination outside the table');
+  const wheelPoint = await evaluate(`(() => {
+    const bounds = document.querySelector('.coordinator-results .guc-reference-table-scroll').getBoundingClientRect();
+    return { x: Math.round(bounds.left + bounds.width / 2), y: Math.round(bounds.top + bounds.height / 2) };
+  })()`);
+  const documentScroll = await evaluate('scrollY');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', ...wheelPoint, deltaX: 0, deltaY: 240 });
+  await wait("document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop > 0");
+  const headerAfterWheel = await evaluate(`(() => {
+    const viewport = document.querySelector('.coordinator-results .guc-reference-table-scroll');
+    return {
+      documentScroll: scrollY,
+      cells: [...viewport.querySelectorAll('thead th')].map(cell => {
+        const style = getComputedStyle(cell);
+        return { label: cell.textContent, position: style.position, opacity: style.opacity,
+          color: style.backgroundColor, top: cell.getBoundingClientRect().top - viewport.getBoundingClientRect().top };
+      }),
+    };
+  })()`);
+  assert.ok(headerAfterWheel.cells.every(cell => cell.position === 'sticky' && cell.opacity === '1'
+    && cell.color !== 'rgba(0, 0, 0, 0)' && Math.abs(cell.top) <= 1)
+    && headerAfterWheel.documentScroll === documentScroll,
+  JSON.stringify(headerAfterWheel));
+  check(true, 'wheel scrolling leaves every opaque column header pinned and the document stationary');
+  await evaluate("document.querySelector('.coordinator-results .guc-reference-table-scroll').focus()");
+  for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+  await wait(`(() => {
+    const viewport = document.querySelector('.coordinator-results .guc-reference-table-scroll');
+    const lastRow = viewport.querySelector('tbody tr:last-child').getBoundingClientRect();
+    return lastRow.bottom <= viewport.getBoundingClientRect().bottom + 1;
+  })()`);
+  check(true, 'keyboard End reaches the last row');
+  const tablePosition = await evaluate("document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop");
+  const lastStudent = await evaluate("document.querySelector('.coordinator-results tbody tr:last-child').dataset.rowId");
+  await click('.coordinator-results tbody tr:last-child');
+  await wait(`location.pathname.endsWith('${lastStudent}') && document.querySelector('.coordinator-profile-workspace .student-workspace-identity')`);
+  await click('.student-workspace-identity a[href="/coordinator/students"]');
+  await wait(`document.activeElement?.dataset.rowId === '${lastStudent}'`);
+  check(await evaluate(`document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop === ${tablePosition}`),
+    'returning from a profile restores the inner scroll position and row focus');
+  await evaluate("document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop = 0");
   await screenshot('directory-desktop');
+  if (process.argv.includes('--directory-scroll-only')) {
+    await verifyDirectoryLayouts();
+  } else {
+    await verifyCoordinatorJourney();
+  }
+}
+
+async function verifyDirectoryLayouts() {
+  const viewport = '.coordinator-results .guc-reference-table-scroll';
+  await go('/coordinator/students?search=64-12345');
+  await wait("document.querySelectorAll('.coordinator-results [data-row-id]').length === 1");
+  check(await evaluate(`(() => {
+    const table = document.querySelector('${viewport}');
+    return table.scrollHeight === table.clientHeight;
+  })()`), 'a single filtered result fits without vertical scrolling');
+  await go('/coordinator/students?search=not-found');
+  await wait("document.body.innerText.includes('No matching students')");
+  check(await evaluate(`!document.querySelector('${viewport}')`), 'empty results have no table viewport');
+  await go('/coordinator/students?major=CS');
+  await wait("location.search === '?major=CS' && document.querySelector('.coordinator-results [data-row-id]')");
+  await click('button[aria-label="Next page"]');
+  await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelectorAll('.coordinator-results [data-row-id]').length === 10");
+  await click('.guc-directory-sort-button');
+  await click('.guc-directory-sort-menu button:last-child');
+  await wait("new URLSearchParams(location.search).get('sort') === 'name-desc' && document.querySelector('.coordinator-results [data-row-id]')");
+  check(await evaluate("new URLSearchParams(location.search).get('major') === 'CS' && !new URLSearchParams(location.search).has('page')"),
+    'pagination and sorting keep the active major filter');
+  for (const [width, height] of [[1280, 800], [768, 1024], [390, 844], [320, 700]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await go(`/coordinator/students?layout=${width}&pageSize=40`);
+    await wait(`location.search === '?layout=${width}&pageSize=40' && document.querySelectorAll('${viewport} tbody tr').length === 40`);
+    const layout = await evaluate(`(() => {
+      const table = document.querySelector('${viewport}');
+      table.scrollTop = 150;
+      const headings = [...table.querySelectorAll('thead th')];
+      const pagination = document.querySelector('.guc-advisor-pagination');
+      return {
+        scrollTop: table.scrollTop,
+        headingOffsets: headings.map(cell => cell.getBoundingClientRect().top - table.getBoundingClientRect().top),
+        paginationBottom: pagination.getBoundingClientRect().bottom,
+        viewportHeight: innerHeight,
+        tableTop: table.getBoundingClientRect().top,
+        tableBottom: table.getBoundingClientRect().bottom,
+        maxHeight: getComputedStyle(table).maxHeight,
+        minHeight: getComputedStyle(table).minHeight,
+        firstRowHeight: table.querySelector('tbody tr').getBoundingClientRect().height,
+        resultsBottom: table.closest('.coordinator-results').getBoundingClientRect().bottom,
+        scrollY,
+        documentWidth: document.documentElement.scrollWidth,
+        viewportWidth: innerWidth,
+      };
+    })()`);
+    assert.ok(layout.scrollTop > 0 && layout.headingOffsets.length === 7
+      && layout.headingOffsets.every(offset => Math.abs(offset) <= 1)
+      && layout.paginationBottom <= layout.viewportHeight + 1
+      && layout.documentWidth <= layout.viewportWidth + 1, JSON.stringify(layout));
+    check(true, `all seven headers stay pinned and pagination fits at ${width}px`);
+    if (width <= 390) {
+      check(await evaluate(`(() => {
+        const table = document.querySelector('${viewport}');
+        const last = table.querySelector('thead th:last-child');
+        table.scrollLeft = table.scrollWidth;
+        return table.scrollLeft > 0 && last.getBoundingClientRect().right <= table.getBoundingClientRect().right + 1;
+      })()`), `Last Updated is horizontally reachable at ${width}px`);
+    }
+    await screenshot(`directory-scroll-${width}`);
+  }
+  assert.deepEqual(mutations, []);
+}
+
+async function verifyCoordinatorJourney() {
   await evaluate("document.querySelector('tbody tr').focus()");
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
@@ -427,8 +594,97 @@ try {
   await click('.coordinator-exit-exams tbody tr:first-child .guc-directory-student-link');
   check(await evaluate("document.querySelector('[role=dialog]').innerText.includes('Dr. New Reviewer') && document.querySelector('[role=dialog]').innerText.includes('Audited mock rejection.') && !document.querySelector('[role=dialog] textarea')"), 'new Exit Exam audit record shows the decision endpoint reviewer and note');
   check(mutations.length === 0, 'only the explicitly mocked Exit Exam decision was sent');
-  check(errors.length === 0, `no uncaught browser exceptions (${errors.join('; ')})`);
-  console.log(JSON.stringify({ checks, screenshots: artifacts, apiCalls: calls.length, mutations: mutations.length }, null, 2));
-} finally {
-  await cdp('Page.close').catch(() => {}); ws.close(); await new Promise(resolve => server.close(resolve));
+}
+
+async function verifyTermSelectors() {
+  const student = `/coordinator/students/${students[0].id}`;
+  const popup = '.acl-academic-term-dropdown[data-open]';
+  const trigger = '.acl-academic-term-trigger';
+  const press = async key => {
+    const windowsVirtualKeyCode = { Escape: 27, Enter: 13, ArrowDown: 40 }[key];
+    for (const type of ['keyDown', 'keyUp']) {
+      await cdp('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode });
+    }
+  };
+  const visit = async (route, selector) => {
+    await go(route);
+    await wait(`location.pathname === ${JSON.stringify(route.split('?')[0])} && document.querySelector(${JSON.stringify(selector)}) &&
+      !document.querySelector(${JSON.stringify(selector)}).disabled`);
+  };
+  const choose = async (selector, choice = 'Spring 2026/2027') => {
+    await click(selector);
+    await wait(`document.querySelector('${popup}')`);
+    await evaluate(`[...document.querySelectorAll('${popup} [role=option]')].find(item => item.textContent.trim() === ${JSON.stringify(choice)}).click()`);
+    await wait(`!document.querySelector('${popup}')`);
+    await wait(`document.querySelector(${JSON.stringify(selector)})?.textContent.includes(${JSON.stringify(choice)})`);
+  };
+  const verifyRequest = (after, path, label) => check(calls.slice(after).some(call =>
+    call.path === `/api${path}` && call.query.termId === springTerm._id), label);
+
+  await go('/coordinator/student-group-assignment');
+  await wait("document.querySelector('#ga-term:disabled')?.textContent.includes('Loading terms…')");
+  await wait("document.querySelector('#ga-term:not(:disabled)')?.textContent.includes('Winter 2026/2027')");
+  check(true, 'assignment keeps the term trigger disabled while academic terms load');
+
+  await visit('/coordinator/standard-schedule-templates', '#template-term');
+  await click('#template-term');
+  await wait(`document.querySelector('${popup}')`);
+  check(await evaluate(`(() => {
+    const list = document.querySelector('${popup}');
+    const selected = list.querySelector('[aria-selected="true"]');
+    return list.scrollHeight > list.clientHeight && selected?.textContent.includes('Winter 2026/2027')
+      && selected.getAttribute('data-selected') !== null && Boolean(selected.querySelector('svg'));
+  })()`), 'template picker scrolls long lists and highlights the original default with a checkmark');
+  await evaluate(`document.querySelector('${popup}').scrollTop = 1000`);
+  check(await evaluate(`document.querySelector('${popup}').scrollTop > 0`), 'academic term options scroll in the shared popup');
+  await press('Escape');
+  await wait(`!document.querySelector('${popup}')`);
+  await click('#template-term');
+  await wait(`document.querySelector('${popup} [aria-selected="true"]')`);
+  await evaluate(`document.querySelector('${popup} [aria-selected="true"]').focus()`);
+  const templateCalls = calls.length;
+  await press('ArrowDown');
+  await press('Enter');
+  await wait("document.querySelector('#template-term').textContent.includes('Spring 2026/2027')");
+  for (let retry = 0; retry < 30 && !calls.slice(templateCalls).some(call => call.path === '/api/standard-schedule-templates' && call.query.termId === springTerm._id); retry++) await pause(30);
+  verifyRequest(templateCalls, '/standard-schedule-templates', 'keyboard term change reloads schedule templates');
+  await wait("document.querySelector('.schedule-templates-page [role=status] button')?.textContent.includes('Reset Filters')");
+  await click('.schedule-templates-page [role=status] button');
+  await wait("document.querySelector('#template-term').textContent.includes('Winter 2026/2027')");
+  check(await evaluate("document.activeElement.id === 'template-term'"), 'template reset restores the original term and trigger focus');
+
+  for (const [route, selector, path, label] of [
+    [`${student}/academic-records`, '#coordinator-academic-term', `/students/${students[0].id}/schedule`, 'Academic Records current courses'],
+    [`/coordinator/students/${students[2].id}/academic-records`, '#academic-records-term', `/advising-students/${students[2].id}/academic-history`, 'Academic Records fallback'],
+    [`${student}/academic-records?tab=mandatory-courses`, '#candidate-term', `/students/${students[0].id}/mandatory-course-candidates`, 'Mandatory Courses'],
+    [`${student}/schedule`, '#staff-schedule-term', `/students/${students[0].id}/schedule`, 'Student Schedule'],
+    [`${student}/scheduling-review`, '#staff-term', `/students/${students[0].id}/schedule`, 'Scheduling Review'],
+    [`${student}/bachelor-project`, trigger, `/students/${students[0].id}/bachelor-project/options`, 'Bachelor Project'],
+  ]) {
+    await visit(route, selector);
+    const after = calls.length;
+    await choose(selector);
+    await wait("document.querySelector('.acl-academic-term-trigger') && !document.querySelector('.acl-academic-term-dropdown[data-open]')");
+    for (let retry = 0; retry < 30 && !calls.slice(after).some(call => call.path === `/api${path}` && call.query.termId === springTerm._id); retry++) await pause(30);
+    verifyRequest(after, path, label + ' reloads data using the original term ID');
+  }
+
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
+  await visit(`${student}/graduation-plan`, trigger);
+  await evaluate(`document.querySelector('${trigger}').scrollIntoView({ block: 'center', inline: 'center' })`);
+  await click(trigger);
+  await wait(`document.querySelector('${popup}')`);
+  check(await evaluate(`(() => {
+    const list = document.querySelector('${popup}');
+    const bounds = list.getBoundingClientRect();
+    return bounds.top >= 0 && bounds.left >= -1 && bounds.right <= innerWidth + 1
+      && list.textContent.includes('Not Assigned') && list.textContent.includes('Sem 10 - Final')
+      && list.textContent.includes('Fulfill via Approved Exit Exam');
+  })()`), 'graduation popup stays within the mobile viewport and retains special choices and term details');
+  await press('Escape');
+  await wait(`!document.querySelector('${popup}')`);
+  await choose(trigger, 'Spring 2026/2027 (Sem 10 - Final)');
+  await choose(trigger, 'Fulfill via Approved Exit Exam');
+  await choose(trigger, '— Not Assigned —');
+  check(mutations.length === 0, 'all selector changes were read-only or unsaved fixture edits');
 }

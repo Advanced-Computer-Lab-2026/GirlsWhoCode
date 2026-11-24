@@ -15,7 +15,7 @@ import { SkeletonEligibility, SkeletonCourseCounters, SkeletonLine, SkeletonRows
 const offeringId = (offering) =>
   String(offering._id ?? offering.id ?? "");
 
-export function BachelorProjectAssignmentForm({ studentId, embedded = false, initialTermId = "", onChanged, onExtraHoursSubmitted }) {
+export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector = false, embedded = false, initialTermId = "", onChanged, onExtraHoursSubmitted }) {
   const [requestPrefill, setRequestPrefill] = useState(null);
 
   const [data, setData] = useState(null);
@@ -294,6 +294,7 @@ export function BachelorProjectAssignmentForm({ studentId, embedded = false, ini
         </section>
 
         {!embedded && (<BachelorProjectTermSelector
+          useSharedSelector={useSharedTermSelector}
           terms={data.terms ?? []}
           termId={termId}
           onChange={(value) => {

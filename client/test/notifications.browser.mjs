@@ -141,6 +141,14 @@ try {
     }
     throw new Error(`Timed out: ${expression}. Page: ${await evaluate("location.pathname + location.search")}. Body: ${await evaluate("document.body.textContent.slice(0, 400)")}. Drawer: ${await evaluate("document.querySelector('.notice-inbox-drawer')?.innerText")}. Writes: ${mutations.length}. Errors: ${errors.join(', ')}`);
   };
+  const colorToken = (selector, token) => evaluate(`(() => {
+    const sample = document.createElement('span');
+    sample.style.color = 'var(' + ${JSON.stringify(token)} + ')';
+    document.querySelector(${JSON.stringify(selector)}).append(sample);
+    const color = getComputedStyle(sample).color;
+    sample.remove();
+    return color;
+  })()`);
   const click = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const key = async (key, code, windowsVirtualKeyCode, modifiers = 0) => {
     for (const type of ['keyDown', 'keyUp']) {
@@ -151,6 +159,13 @@ try {
     }
   };
   const viewport = (width, height) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  const drawerAligned = `(() => {
+    const firstCard = document.querySelector('.notice-inbox-group > ul > li > .notice-inbox-row');
+    const panel = document.querySelector('.notice-inbox-drawer');
+    const viewport = document.querySelector('.notice-inbox-scroll');
+    return firstCard && panel && Math.abs(panel.getBoundingClientRect().top
+      - firstCard.getBoundingClientRect().top - viewport.scrollTop) < 1;
+  })()`;
   const screenshot = async file => {
     const shot = await cdp('Page.captureScreenshot', { format: 'png' });
     await writeFile(join(output, file), Buffer.from(shot.data, 'base64'));
@@ -189,17 +204,21 @@ try {
     };
     return { unread: styles(true), read: styles(false), dots: document.querySelectorAll('.notice-inbox-unread').length };
   })()`);
-  assert.deepEqual(rowStyles.unread, { background: 'rgb(255, 242, 231)', accent: 'rgb(227, 155, 98)', weight: 750, label: 'Unread' });
+  assert.deepEqual(rowStyles.unread, {
+    background: await colorToken('.notice-inbox', '--notice-accent-wash'),
+    accent: await colorToken('.notice-inbox', '--notice-unread-edge'), weight: 750, label: 'Unread',
+  });
   assert.equal(rowStyles.read.background, 'rgb(255, 255, 255)');
   assert.equal(rowStyles.read.label, 'Read');
   assert.ok(rowStyles.read.weight < rowStyles.unread.weight);
   assert.equal(rowStyles.dots, 0);
+  const iconBackground = await colorToken('.notice-inbox', '--notice-navy');
   assert.ok(await evaluate(`(() => {
-    const rows = [...document.querySelectorAll('.notice-inbox-group > ul > li > .notice-inbox-row')].slice(0, 2);
+    const rows = [...document.querySelectorAll('.notice-inbox-group')].map(group => [...group.querySelectorAll(':scope > ul > li > .notice-inbox-row')]).find(rows => rows.length >= 2);
     const [first, second] = rows.map(row => row.getBoundingClientRect());
     return second.top - first.bottom === 12 &&
       getComputedStyle(rows[1]).borderRadius === '15px' &&
-      getComputedStyle(rows[1].querySelector('.notice-inbox-icon')).backgroundColor === 'rgb(44, 67, 92)' &&
+      getComputedStyle(rows[1].querySelector('.notice-inbox-icon')).backgroundColor === ${JSON.stringify(iconBackground)} &&
       getComputedStyle(document.querySelector('.notice-inbox-surface')).backgroundColor === 'rgba(0, 0, 0, 0)';
   })()`));
   assert.deepEqual(await evaluate("[...document.querySelectorAll('.guc-directory-tab')].map(tab => tab.textContent.trim())"), ['All16', 'Unread9', 'Read7']);
@@ -244,14 +263,15 @@ try {
   const shortHeight = await evaluate("document.querySelector('.notice-inbox-drawer').offsetHeight");
   assert.ok(shortHeight < 370, `Short card height is ${shortHeight}`);
   assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().left - document.querySelector('.notice-inbox-surface').getBoundingClientRect().right >= 21"));
-  assert.ok(await evaluate("Math.abs(document.querySelector('.notice-inbox-drawer').getBoundingClientRect().top - document.querySelector('.notice-inbox-surface').getBoundingClientRect().top) < 2"));
+  assert.ok(await evaluate(drawerAligned));
   assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().right <= innerWidth"));
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true]')).borderInlineStartColor"), 'rgb(244, 119, 27)');
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true][data-unread=false]')).backgroundColor"), 'rgb(244, 248, 252)');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true]')).borderInlineStartColor"), await colorToken('.notice-inbox', '--notice-accent'));
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true][data-unread=false]')).backgroundColor"), await colorToken('.notice-inbox', '--notice-surface'));
   await screenshot('04-desktop-drawer.png');
 
   await item('Additional information is available');
   await wait("document.querySelector('#notification-details-title')?.textContent === 'Update'");
+  assert.ok(await evaluate(drawerAligned));
   await delay(350);
   assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer-body').scrollHeight > document.querySelector('.notice-inbox-drawer-body').clientHeight"));
   assert.ok(await evaluate(`document.querySelector('.notice-inbox-drawer').offsetHeight > ${shortHeight}`));
@@ -271,6 +291,7 @@ try {
   await item('Student 55-1201');
   await wait("document.querySelector('#notification-details-title')?.textContent === 'Advising Deadline Reminder'");
   await wait("document.querySelector('.notice-inbox-filter-count')?.textContent === '6'");
+  await wait(drawerAligned);
   await key('Escape', 'Escape', 27);
   await wait("!document.querySelector('.notice-inbox-drawer')");
   assert.ok(await evaluate("document.activeElement.matches('.notice-inbox-group-toggle')"));
@@ -373,6 +394,52 @@ try {
       document.querySelector('.notice-inbox-filter-count')?.textContent === '10'`);
     assert.ok(await evaluate("document.querySelector('.notice-inbox-scroll').scrollHeight > document.querySelector('.notice-inbox-scroll').clientHeight"));
     assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
+    assert.ok(await evaluate(`(() => {
+      const list = document.querySelector('.notice-inbox-scroll');
+      const styles = getComputedStyle(list);
+      list.focus();
+      return document.activeElement === list && styles.scrollbarWidth === 'none' && styles.overflowY === 'auto';
+    })()`));
+    assert.ok(await evaluate(`(() => {
+      const list = document.querySelector('.notice-inbox-scroll');
+      const first = list.querySelector('.notice-inbox-item').getBoundingClientRect();
+      const bounds = list.getBoundingClientRect();
+      return Math.abs(list.scrollTop) < 1 && first.top >= bounds.top && first.bottom <= bounds.bottom;
+    })()`));
+    const point = await evaluate(`(() => {
+      const bounds = document.querySelector('.notice-inbox-scroll').getBoundingClientRect();
+      return { x: Math.round(bounds.left + bounds.width / 2), y: Math.round(bounds.top + 80) };
+    })()`);
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', ...point, deltaX: 0, deltaY: 180 });
+    await wait("document.querySelector('.notice-inbox-scroll').scrollTop > 0");
+    await key('End', 'End', 35);
+    await wait(`(() => {
+      const list = document.querySelector('.notice-inbox-scroll');
+      const last = [...list.querySelectorAll('.notice-inbox-item')].at(-1).getBoundingClientRect();
+      const bounds = list.getBoundingClientRect();
+      return list.scrollTop > 0 && last.bottom <= bounds.bottom + 1 && last.top >= bounds.top;
+    })()`);
+    if (width === 1440) {
+      await key('Home', 'Home', 36);
+      await wait("document.querySelector('.notice-inbox-scroll').scrollTop < 1");
+      await key('End', 'End', 35);
+      await wait("document.querySelector('.notice-inbox-scroll').scrollTop > 0");
+      await evaluate("[...document.querySelectorAll('.notice-inbox-item[data-unread=false]')].at(-1).click()");
+      await wait(drawerAligned);
+      await key('Escape', 'Escape', 27);
+      await wait("!document.querySelector('.notice-inbox-drawer')");
+      await evaluate("document.querySelector('.notice-inbox-scroll').scrollTop = 0");
+    } else {
+      await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+      await cdp('Input.synthesizeScrollGesture', {
+        ...point, yDistance: 140, speed: 700, gestureSourceType: 'touch',
+      });
+      await wait(`(() => {
+        const list = document.querySelector('.notice-inbox-scroll');
+        return list.scrollTop < list.scrollHeight - list.clientHeight - 20;
+      })()`);
+      await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
+    }
     await screenshot(`populated-coordinator-${device}.png`);
     await pageButton('Next');
     await wait("document.querySelector('.notice-inbox-scroll')?.textContent.includes('update 32.')");
@@ -393,6 +460,7 @@ try {
   await delay(350);
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
   assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().left - document.querySelector('.notice-inbox-surface').getBoundingClientRect().right >= 21"));
+  assert.ok(await evaluate(drawerAligned));
   await screenshot('tablet-with-inspector.png');
   assert.deepEqual(errors, []);
   assert.deepEqual(mutations, [regular[0].id, regular[0].id, regular[1].id, reminders[0].id]);

@@ -1,5 +1,6 @@
 // Isolated real-browser verification. Build first with GWC_LOCAL_API_PORT=59999.
 // Start an isolated headless Chrome on port 9223; no packages or database needed.
+// Pass --directory-scroll-only to run the focused directory layout checks.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -156,7 +157,133 @@ try {
   check((await text()).includes('Student Directory'), 'directory title and results render');
   check(await evaluate("document.querySelectorAll('[data-row-id]').length === 20"), 'pagination renders twenty navigable student rows');
   check(await evaluate("!document.querySelector('[aria-label=\"Coordinator student workspaces\"], [title=\"Student Affairs\"]')"), 'directory workspace tabs and old Student Affairs menu are absent');
+  check(await evaluate(`(() => {
+    const viewport = document.querySelector('.coordinator-results .guc-reference-table-scroll');
+    const controls = document.querySelector('.coordinator-directory .guc-directory-controls');
+    const pagination = document.querySelector('.coordinator-results .guc-advisor-pagination');
+    const style = getComputedStyle(viewport);
+    return viewport.scrollHeight > viewport.clientHeight && style.overflowY === 'auto'
+      && style.scrollbarWidth === 'none' && viewport.tabIndex === 0
+      && controls.getBoundingClientRect().bottom <= viewport.getBoundingClientRect().top
+      && pagination.getBoundingClientRect().top >= viewport.getBoundingClientRect().bottom
+      && pagination.getBoundingClientRect().bottom <= innerHeight + 1;
+  })()`), 'directory scrolls within the viewport with controls and pagination outside the table');
+  const wheelPoint = await evaluate(`(() => {
+    const bounds = document.querySelector('.coordinator-results .guc-reference-table-scroll').getBoundingClientRect();
+    return { x: Math.round(bounds.left + bounds.width / 2), y: Math.round(bounds.top + bounds.height / 2) };
+  })()`);
+  const documentScroll = await evaluate('scrollY');
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', ...wheelPoint, deltaX: 0, deltaY: 240 });
+  await wait("document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop > 0");
+  const headerAfterWheel = await evaluate(`(() => {
+    const viewport = document.querySelector('.coordinator-results .guc-reference-table-scroll');
+    return {
+      documentScroll: scrollY,
+      cells: [...viewport.querySelectorAll('thead th')].map(cell => {
+        const style = getComputedStyle(cell);
+        return { label: cell.textContent, position: style.position, opacity: style.opacity,
+          color: style.backgroundColor, top: cell.getBoundingClientRect().top - viewport.getBoundingClientRect().top };
+      }),
+    };
+  })()`);
+  assert.ok(headerAfterWheel.cells.every(cell => cell.position === 'sticky' && cell.opacity === '1'
+    && cell.color !== 'rgba(0, 0, 0, 0)' && Math.abs(cell.top) <= 1)
+    && headerAfterWheel.documentScroll === documentScroll,
+  JSON.stringify(headerAfterWheel));
+  check(true, 'wheel scrolling leaves every opaque column header pinned and the document stationary');
+  await evaluate("document.querySelector('.coordinator-results .guc-reference-table-scroll').focus()");
+  for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
+  await wait(`(() => {
+    const viewport = document.querySelector('.coordinator-results .guc-reference-table-scroll');
+    const lastRow = viewport.querySelector('tbody tr:last-child').getBoundingClientRect();
+    return lastRow.bottom <= viewport.getBoundingClientRect().bottom + 1;
+  })()`);
+  check(true, 'keyboard End reaches the last row');
+  const tablePosition = await evaluate("document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop");
+  const lastStudent = await evaluate("document.querySelector('.coordinator-results tbody tr:last-child').dataset.rowId");
+  await click('.coordinator-results tbody tr:last-child');
+  await wait(`location.pathname.endsWith('${lastStudent}') && document.querySelector('.coordinator-profile-workspace .student-workspace-identity')`);
+  await click('.student-workspace-identity a[href="/coordinator/students"]');
+  await wait(`document.activeElement?.dataset.rowId === '${lastStudent}'`);
+  check(await evaluate(`document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop === ${tablePosition}`),
+    'returning from a profile restores the inner scroll position and row focus');
+  await evaluate("document.querySelector('.coordinator-results .guc-reference-table-scroll').scrollTop = 0");
   await screenshot('directory-desktop');
+  if (process.argv.includes('--directory-scroll-only')) {
+    await verifyDirectoryLayouts();
+  } else {
+    await verifyCoordinatorJourney();
+  }
+  check(errors.length === 0, `no uncaught browser exceptions (${errors.join('; ')})`);
+  console.log(JSON.stringify({ checks, screenshots: artifacts, apiCalls: calls.length, mutations: mutations.length }, null, 2));
+} finally {
+  await cdp('Page.close').catch(() => {}); ws.close(); await new Promise(resolve => server.close(resolve));
+}
+
+async function verifyDirectoryLayouts() {
+  const viewport = '.coordinator-results .guc-reference-table-scroll';
+  await go('/coordinator/students?search=64-12345');
+  await wait("document.querySelectorAll('.coordinator-results [data-row-id]').length === 1");
+  check(await evaluate(`(() => {
+    const table = document.querySelector('${viewport}');
+    return table.scrollHeight === table.clientHeight;
+  })()`), 'a single filtered result fits without vertical scrolling');
+  await go('/coordinator/students?search=not-found');
+  await wait("document.body.innerText.includes('No matching students')");
+  check(await evaluate(`!document.querySelector('${viewport}')`), 'empty results have no table viewport');
+  await go('/coordinator/students?major=CS');
+  await wait("location.search === '?major=CS' && document.querySelector('.coordinator-results [data-row-id]')");
+  await click('button[aria-label="Next page"]');
+  await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelectorAll('.coordinator-results [data-row-id]').length === 10");
+  await click('.guc-directory-sort-button');
+  await click('.guc-directory-sort-menu button:last-child');
+  await wait("new URLSearchParams(location.search).get('sort') === 'name-desc' && document.querySelector('.coordinator-results [data-row-id]')");
+  check(await evaluate("new URLSearchParams(location.search).get('major') === 'CS' && !new URLSearchParams(location.search).has('page')"),
+    'pagination and sorting keep the active major filter');
+  for (const [width, height] of [[1280, 800], [768, 1024], [390, 844], [320, 700]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await go(`/coordinator/students?layout=${width}&pageSize=40`);
+    await wait(`location.search === '?layout=${width}&pageSize=40' && document.querySelectorAll('${viewport} tbody tr').length === 40`);
+    const layout = await evaluate(`(() => {
+      const table = document.querySelector('${viewport}');
+      table.scrollTop = 150;
+      const headings = [...table.querySelectorAll('thead th')];
+      const pagination = document.querySelector('.guc-advisor-pagination');
+      return {
+        scrollTop: table.scrollTop,
+        headingOffsets: headings.map(cell => cell.getBoundingClientRect().top - table.getBoundingClientRect().top),
+        paginationBottom: pagination.getBoundingClientRect().bottom,
+        viewportHeight: innerHeight,
+        tableTop: table.getBoundingClientRect().top,
+        tableBottom: table.getBoundingClientRect().bottom,
+        maxHeight: getComputedStyle(table).maxHeight,
+        minHeight: getComputedStyle(table).minHeight,
+        firstRowHeight: table.querySelector('tbody tr').getBoundingClientRect().height,
+        resultsBottom: table.closest('.coordinator-results').getBoundingClientRect().bottom,
+        scrollY,
+        documentWidth: document.documentElement.scrollWidth,
+        viewportWidth: innerWidth,
+      };
+    })()`);
+    assert.ok(layout.scrollTop > 0 && layout.headingOffsets.length === 7
+      && layout.headingOffsets.every(offset => Math.abs(offset) <= 1)
+      && layout.paginationBottom <= layout.viewportHeight + 1
+      && layout.documentWidth <= layout.viewportWidth + 1, JSON.stringify(layout));
+    check(true, `all seven headers stay pinned and pagination fits at ${width}px`);
+    if (width <= 390) {
+      check(await evaluate(`(() => {
+        const table = document.querySelector('${viewport}');
+        const last = table.querySelector('thead th:last-child');
+        table.scrollLeft = table.scrollWidth;
+        return table.scrollLeft > 0 && last.getBoundingClientRect().right <= table.getBoundingClientRect().right + 1;
+      })()`), `Last Updated is horizontally reachable at ${width}px`);
+    }
+    await screenshot(`directory-scroll-${width}`);
+  }
+  assert.deepEqual(mutations, []);
+}
+
+async function verifyCoordinatorJourney() {
   await evaluate("document.querySelector('tbody tr').focus()");
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
@@ -427,8 +554,4 @@ try {
   await click('.coordinator-exit-exams tbody tr:first-child .guc-directory-student-link');
   check(await evaluate("document.querySelector('[role=dialog]').innerText.includes('Dr. New Reviewer') && document.querySelector('[role=dialog]').innerText.includes('Audited mock rejection.') && !document.querySelector('[role=dialog] textarea')"), 'new Exit Exam audit record shows the decision endpoint reviewer and note');
   check(mutations.length === 0, 'only the explicitly mocked Exit Exam decision was sent');
-  check(errors.length === 0, `no uncaught browser exceptions (${errors.join('; ')})`);
-  console.log(JSON.stringify({ checks, screenshots: artifacts, apiCalls: calls.length, mutations: mutations.length }, null, 2));
-} finally {
-  await cdp('Page.close').catch(() => {}); ws.close(); await new Promise(resolve => server.close(resolve));
 }

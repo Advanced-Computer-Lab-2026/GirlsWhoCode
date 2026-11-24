@@ -23574,7 +23574,31 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-results { min-width: 0; background: white; border: 1px solid var(--coordinator-line); border-radius: 7px; overflow: hidden; }
 .coordinator-scroll-hint { color: var(--coordinator-muted); font-size: 12px; line-height: 1.6; }
 .coordinator-scroll-hint { padding: 0 18px 10px; }
-.coordinator-directory .guc-reference-table-scroll { overscroll-behavior-x: contain; }
+@media screen {
+  .guc-app-layout .coordinator-directory .acl-admin-student-table .guc-reference-table-scroll {
+    max-block-size: var(--coordinator-table-height, 100dvh);
+    overflow: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-block-start: var(--coordinator-table-header-height, 0px);
+  }
+  .guc-app-layout .coordinator-directory .acl-admin-student-table .guc-reference-table-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .guc-app-layout .coordinator-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    inset-inline-start: auto;
+    z-index: 3;
+    opacity: 1;
+  }
+}
+@media screen and (max-width: 640px) {
+  /* Keep all seven columns readable inside the same two-axis viewport. */
+  .guc-app-layout .coordinator-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table {
+    min-inline-size: 48rem !important;
+  }
+}
 .coordinator-directory .guc-student-table tr[data-clickable="true"]:focus-visible { outline: 2px solid var(--coordinator-navy); outline-offset: -2px; }
 .coordinator-directory.student-management-directory .acl-admin-student-table .guc-student-table :is(td, th) { font-size: 13px; line-height: 1.5; padding-block: 11px; }
 .coordinator-directory.student-management-directory .acl-admin-student-table .guc-directory-student-identity { min-width: 0; max-width: 100%; }

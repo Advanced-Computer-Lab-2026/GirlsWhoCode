@@ -73,25 +73,41 @@ function render(query = {}) {
   }, h(Page)));
 }
 
-test('assignment workspace renders a main landmark, coordinator header, refresh and workflow sections', () => {
+test('shared step toast retains the existing Staff countdown defaults', async () => {
+  const { StepTransitionToast } = await vite.ssrLoadModule('/src/components/shared/StepTransitionToast.jsx');
+  const props = { title: 'All mandatory courses added', nextStep: 'Bachelor Project' };
+  const countdown = renderToStaticMarkup(h(StepTransitionToast, props));
+  assert.match(countdown.replaceAll('<!-- -->', ''), /Continuing to Bachelor Project in 3 seconds/);
+  assert.match(countdown, /Stay here/);
+  assert.match(countdown, /Continue now/);
+  assert.match(countdown, /width:100%/);
+
+  const loading = renderToStaticMarkup(h(StepTransitionToast, { ...props, phase: 'loading' }));
+  assert.match(loading, /Stay here/);
+  assert.doesNotMatch(loading, /Continue now|step-transition-progress/);
+});
+
+test('assignment workspace renders a main landmark, coordinator header and workflow sections', () => {
   const html = render();
   assert.match(html, /<main class="ga-page">/);
   assert.match(html, /COORDINATOR · SCHEDULE OPERATIONS/);
   assert.match(html, /<h1[^>]*>Student Group Assignment<\/h1>/);
-  assert.match(html, /<button[^>]*>[^]*?<\/svg>Refresh<\/button>/);
+  assert.match(html, /<section class="scheduling-stepper" aria-label="Group assignment workflow">/);
+  assert.equal((html.match(/class="scheduling-stepper__connector(?: is-completed)?"/g) ?? []).length, 3);
+  assert.match(html, /<\/section><fieldset[^>]*class="ga-editor"/);
+  assert.match(html, /aria-current="step"[^>]*>.*?Term &amp; Cohort/);
   assert.match(html, /<fieldset[^>]*class="ga-editor"/);
   for (const label of ['Assignment mode', 'Academic context', 'Find and select students', 'Selected students and published group']) {
     assert.ok(html.includes(`aria-label="${label}"`), label);
   }
 });
 
-test('workspace styles define navy and light-blue surfaces and distinct outcome colors', async () => {
-  const css = await readFile(new URL('../src/index.css', import.meta.url), 'utf8');
-  assert.match(css, /\.ga-page, \.ga-confirm-dialog \{[^}]*--ga-navy:#2c435c[^}]*--ga-tint:#f2f7fc/);
-  assert.match(css, /\.ga-editor \{[^}]*background:white/);
-  assert.match(css, /\.ga-mode \{[^}]*background:var\(--ga-tint\)/);
-  for (const [status, color] of [['success', '#226650'], ['failed', '#9b3535'], ['uncertain', '#83591f']]) {
-    assert.ok(css.includes(`.ga-result-status--${status} { color:${color}; }`));
+test('assignment styles consume the workspace surface and semantic theme tokens', async () => {
+  const css = await readFile(new URL('../src/pages/student-group-assignment.css', import.meta.url), 'utf8');
+  assert.match(css, /--ga-paper: var\(--winter-storybook-form-paper, var\(--card\)\)/);
+  assert.match(css, /\.ga-results\) \{[^}]*background: var\(--ga-paper\)/);
+  for (const [status, tone] of [['success', 'success'], ['failed', 'danger'], ['uncertain', 'warning']]) {
+    assert.ok(css.includes(`.ga-result-status--${status} { color: var(--ga-${tone}); }`));
   }
 });
 
@@ -128,7 +144,7 @@ test('curriculum preview shows course, credits, slot timing and full occupancy',
     'LECTURE (G2) · Monday 09:00–10:30', '20/20 occupied']) {
     assert.ok(html.replaceAll('<!-- -->', '').includes(value), value);
   }
-  assert.match(html, /class="text-amber-700">20\/20 occupied/);
+  assert.match(html, /class="ga-occupancy ga-occupancy--full">20\/20 occupied/);
 });
 
 test('assign and reassign have distinct review actions disabled until students are selected', () => {

@@ -1,6 +1,10 @@
+import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
-import { CalendarDays, Check, GraduationCap, Target, UserRound } from 'lucide-react';
+import { CalendarDays, Check, GraduationCap, RefreshCw, Target, UserPlus, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
+import AdvisorAssignmentDialog from '@/components/shared/AdvisorAssignmentDialog.jsx';
+import { getStudentDirectoryOptions } from '@/api/students.js';
+import { notifyStudentWorkflowUpdated } from '@/api/studentWorkflowUpdates.js';
 import {
     displayBlockingStep, displayStatus, displayUpdatedAt, displayValue,
 } from '../advising-directory/presentation.js';
@@ -115,6 +119,15 @@ function NormalStudentOverview({ student, activeTerm, assignmentQuery }) {
 export default function CoordinatorStudentOverview() {
     const { student } = useOutletContext();
     const { terms } = useAcademicTerms();
+    const [advisors, setAdvisors] = useState([]);
+    const [isAssignOpen, setIsAssignOpen] = useState(false);
+
+    useEffect(() => {
+        getStudentDirectoryOptions()
+            .then(res => setAdvisors(res?.data?.advisors || []))
+            .catch(() => {});
+    }, []);
+
     const activeTerm = selectActiveAcademicTerm(terms);
     const assignmentQuery = new URLSearchParams(Object.entries({
         major: student.major, semester: student.currentSemester, search: student.studentNumber, termId: activeTerm?._id,
@@ -122,6 +135,7 @@ export default function CoordinatorStudentOverview() {
     const advising = student.studentType === 'ADVISING';
     const eligibility = student.bachelorProjectEligibility;
     const allowance = student.creditHourAllowance?.allowedHours;
+    const hasAdvisor = Boolean(student.assignedAdvisor?.fullName || student.assignedAdvisor?.gucEmail);
 
     if (!advising) {
         return <div className="student-overview">
@@ -149,8 +163,44 @@ export default function CoordinatorStudentOverview() {
             <section className="student-overview-card student-overview-profile">
                 <OverviewSectionHeading icon={UserRound}>Advising profile</OverviewSectionHeading>
                 <dl className="student-overview-fields student-overview-profile-primary">
-                    <Field label="Assigned advisor" value={student.assignedAdvisor?.fullName ?? 'Not assigned'}
-                        note={student.assignedAdvisor?.gucEmail} />
+                    <div>
+                        <dt>Assigned advisor</dt>
+                        <dd>
+                            {student.assignedAdvisor?.fullName ?? (
+                                <span className="text-slate-400 italic">Not assigned</span>
+                            )}
+                        </dd>
+                        {student.assignedAdvisor?.gucEmail && (
+                            <dd className="student-overview-note">{student.assignedAdvisor.gucEmail}</dd>
+                        )}
+                    </div>
+                    <div className="student-overview-profile-action-col">
+                        <dt className="text-transparent select-none" aria-hidden="true">&nbsp;</dt>
+                        <dd>
+                            <button
+                                type="button"
+                                onClick={() => setIsAssignOpen(true)}
+                                className={`student-overview-advisor-btn ${
+                                    hasAdvisor
+                                        ? 'student-overview-advisor-btn--reassign'
+                                        : 'student-overview-advisor-btn--assign'
+                                }`}
+                                aria-label={`${hasAdvisor ? 'Reassign' : 'Assign'} academic advisor`}
+                            >
+                                {hasAdvisor ? (
+                                    <>
+                                        <RefreshCw size={13} aria-hidden="true" />
+                                        <span>Reassign Advisor</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <UserPlus size={13} aria-hidden="true" />
+                                        <span>Assign Advisor</span>
+                                    </>
+                                )}
+                            </button>
+                        </dd>
+                    </div>
                     <Field label="Advising reason" value={displayStatus(student.advisingReason)} />
                 </dl>
                 <dl className="student-overview-fields student-overview-profile-secondary">
@@ -161,5 +211,15 @@ export default function CoordinatorStudentOverview() {
             </section>
             <ScheduleProgress student={student} advising={advising} activeTerm={activeTerm} />
         </div>
+        <AdvisorAssignmentDialog
+            open={isAssignOpen}
+            student={student}
+            mode={hasAdvisor ? 'reassign' : 'assign'}
+            advisors={advisors}
+            onClose={() => setIsAssignOpen(false)}
+            onSuccess={() => {
+                notifyStudentWorkflowUpdated();
+            }}
+        />
     </div>;
 }

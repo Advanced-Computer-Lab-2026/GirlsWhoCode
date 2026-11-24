@@ -25462,14 +25462,21 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   padding: 16px clamp(16px, 1.8vw, 22px);
 }
 .student-overview-grid--advising .student-overview-academic-card .student-overview-fields {
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
-  margin: 0 clamp(16px, 1.8vw, 22px);
-  padding: 14px 0 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 14px clamp(16px, 1.8vw, 22px) 18px;
   border-top: 1px solid var(--coordinator-line);
 }
+.student-overview-grid--advising .student-overview-academic-card .student-overview-fields > div:first-child {
+  grid-column: span 2;
+}
+.student-overview-grid--advising .student-overview-academic-card .student-overview-fields > div:nth-child(2) {
+  grid-column: span 2;
+}
 .student-overview-grid--advising .student-overview-profile .student-overview-profile-primary {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
   padding: 16px clamp(16px, 1.8vw, 22px);
 }
@@ -25479,6 +25486,53 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   margin: 0 clamp(16px, 1.8vw, 22px);
   padding: 14px 0 18px;
   border-top: 1px solid var(--coordinator-line);
+}
+.student-overview-profile-action-col dt {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.student-overview-profile-action-col dd {
+  margin-top: 3px;
+}
+.student-overview-advisor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.student-overview-advisor-btn:focus-visible {
+  outline: 2px solid var(--coordinator-navy, #2f160b);
+  outline-offset: 2px;
+}
+.student-overview-advisor-btn--assign {
+  background: #059669;
+  color: #ffffff;
+  border: 1px solid #047857;
+  box-shadow: 0 1px 3px rgba(5, 150, 105, 0.25);
+}
+.student-overview-advisor-btn--assign:hover {
+  background: #047857;
+  border-color: #065f46;
+}
+.student-overview-advisor-btn--reassign {
+  background: #d97706;
+  color: #ffffff;
+  border: 1px solid #b45309;
+  box-shadow: 0 1px 3px rgba(217, 119, 6, 0.25);
+}
+.student-overview-advisor-btn--reassign:hover {
+  background: #b45309;
+  border-color: #92400e;
 }
 .student-overview-grid--advising .student-overview-card :is(dt, dd) { min-width: 0; }
 @container student-overview (max-width: 940px) {

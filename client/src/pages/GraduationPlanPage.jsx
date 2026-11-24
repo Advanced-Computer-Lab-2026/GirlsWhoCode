@@ -838,31 +838,47 @@ const graduationCompletedSteps = isPlanAccepted
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         {/* Left: Plan Construction Helpers */}
                         <div className="flex items-center gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={handlePopulateRecommended}
-                                disabled={saving || deleting}
-                                className="text-xs font-semibold gap-1.5 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
-                                title="Auto-assign courses to their curriculum recommended semesters"
-                            >
-                                <Wand2 className="size-3.5" />
-                                Auto-Fill Recommended
-                            </Button>
-                            {assignments.length > 0 && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setAssignments([])}
-                                    disabled={saving || deleting}
-                                    className="text-xs font-medium gap-1.5 text-muted-foreground hover:text-foreground"
-                                    title="Clear all course assignments"
-                                >
-                                    <RotateCcw className="size-3.5" />
-                                    Clear
-                                </Button>
+                            
+{(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 1
+) && (
+  <Button
+    type="button"
+    variant="outline"
+    size="sm"
+    onClick={handlePopulateRecommended}
+    disabled={saving || deleting}
+    className="text-xs font-semibold gap-1.5 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
+    title="Auto-assign courses to their curriculum recommended semesters"
+  >
+    <Wand2 className="size-3.5" />
+    Auto-Fill Recommended
+  </Button>
+)}
+
+                            {assignments.length > 0 &&
+  (inStudentWorkspace ||
+    !location.pathname.startsWith('/advisor/') ||
+    activePlanningStep === 1) && (
+                                
+
+  
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    onClick={() => setAssignments([])}
+    disabled={saving || deleting}
+    className="text-xs font-medium gap-1.5 text-muted-foreground hover:text-foreground"
+    title="Clear all course assignments"
+  >
+    <RotateCcw className="size-3.5" />
+    Clear
+  </Button>
+
+
                             )}
                         </div>
 
@@ -892,16 +908,24 @@ const graduationCompletedSteps = isPlanAccepted
                                 <Save className="size-3.5 text-primary" />
                                 {saving ? 'Saving…' : 'Save Private Draft'}
                             </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => setShowFinalizeConfirm(true)}
-                                disabled={saving || deleting}
-                                className="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
-                            >
-                                <CheckCircle2 className="size-3.5" />
-                                {saving ? 'Validating…' : 'Finalize Plan'}
-                            </Button>
+                           
+{(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 3
+) && (
+  <Button
+    type="button"
+    size="sm"
+    onClick={() => setShowFinalizeConfirm(true)}
+    disabled={saving || deleting}
+    className="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
+  >
+    <CheckCircle2 className="size-3.5" />
+    {saving ? 'Validating…' : 'Finalize Plan'}
+  </Button>
+)}
+
                         </div>
                     </div>
                 )}
@@ -928,7 +952,7 @@ const graduationCompletedSteps = isPlanAccepted
                                 setShowFinalizeConfirm(false);
                                 handleSave(false);
                             }}
-                            disabled={saving}
+                            disabled={saving || validationWarnings.length > 0}
                             className="text-xs font-semibold gap-1.5"
                         >
                             <CheckCircle2 className="size-3.5" />
@@ -1054,7 +1078,205 @@ const graduationCompletedSteps = isPlanAccepted
                     </ul>
                 </div>
             )}
+
+{/* ── Advisor: Review & Submit ── */}
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  !isPlanSubmitted &&
+  activePlanningStep === 3 && (
+    <Card className="p-5 space-y-4">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold text-foreground">
+          Review Graduation Plan
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Review the planned academic terms and course assignments
+          before submitting the plan for Coordinator approval.
+        </p>
+      </div>
+
+      <div className="rounded-lg border border-border p-4">
+        <p className="text-sm text-muted-foreground">
+          Course assignments
+        </p>
+        <p className="text-base font-semibold text-foreground">
+          {remainingCourses.length - unassignedCourses.length} of{' '}
+          {remainingCourses.length} courses assigned
+        </p>
+      </div>
+
+<div className="space-y-3">
+  <h3 className="text-sm font-semibold text-foreground">
+    Planned Academic Terms
+  </h3>
+
+  {upcomingTerms.map((term) => {
+    const termCourses = remainingCourses.filter((course) => {
+      const assignment = assignmentByCourseId.get(String(course._id));
+
+      return (
+        String(assignment?.targetAcademicTermId) === String(term._id) &&
+        assignment?.fulfillmentType !== 'APPROVED_EXIT_EXAM'
+      );
+    });
+
+    const totalCredits = termCourses.reduce(
+      (total, course) => total + Number(course.creditHours || 0),
+      0
+    );
+
+    const limit = termStats.get(String(term._id))?.limit;
+
+    return (
+      <details
+  key={term._id}
+  className="group rounded-lg border border-border bg-card p-4 space-y-3"
+>
+       
+<summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+  <div>
+    <h4 className="text-sm font-semibold text-foreground">
+      {term.academicYear} · {term.season}
+    </h4>
+    <p className="text-xs text-muted-foreground">
+      {termCourses.length} courses
+    </p>
+  </div>
+
+  <div className="flex items-center gap-3">
+    <Badge
+      variant="outline"
+      className={
+        limit != null && totalCredits > limit
+          ? 'border-destructive text-destructive'
+          : ''
+      }
+    >
+      {totalCredits}
+      {limit != null ? ` / ${limit}` : ''} Cr.
+    </Badge>
+
+    <span className="text-xs font-medium text-muted-foreground group-open:hidden">
+      Expand
+    </span>
+    <span className="hidden text-xs font-medium text-muted-foreground group-open:inline">
+      Collapse
+    </span>
+  </div>
+</summary>
+
+
+        {termCourses.length > 0 ? (
+          <div className="divide-y divide-border">
+            {termCourses.map((course) => (
+              <div
+                key={course._id}
+                className="flex items-center justify-between gap-3 py-2 text-sm"
+              >
+                <div className="min-w-0">
+                  <span className="font-semibold text-primary">
+                    {course.courseCode}
+                  </span>
+                  <span className="ml-2 text-foreground">
+                    {course.name}
+                  </span>
+                </div>
+
+                <span className="shrink-0 text-muted-foreground">
+                  {course.creditHours} Cr.
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No courses assigned to this term.
+          </p>
+        )}
+            </details>
+    );
+  })}
+</div>
+
+{/* Approved exit exams included in this plan */}
+{remainingCourses.some((course) => {
+  const assignment = assignmentByCourseId.get(String(course._id));
+  return assignment?.fulfillmentType === 'APPROVED_EXIT_EXAM';
+}) && (
+  <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+    <h3 className="text-sm font-semibold text-foreground">
+      Approved Exit Exams
+    </h3>
+
+    <p className="text-xs text-muted-foreground">
+      These courses are planned through approved exit exams rather
+      than regular academic terms.
+    </p>
+
+    <div className="divide-y divide-border">
+      {remainingCourses
+        .filter((course) => {
+          const assignment = assignmentByCourseId.get(String(course._id));
+          return assignment?.fulfillmentType === 'APPROVED_EXIT_EXAM';
+        })
+        .map((course) => {
+          const approval =
+            approvedExitExamCourseMap.get(String(course._id)) ||
+            approvedExitExamCourseMap.get(String(course.courseCode));
+
+          return (
+            <div
+              key={course._id}
+              className="flex items-center justify-between gap-3 py-3"
+            >
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  {course.courseCode} — {course.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {course.creditHours} Cr. · Exit exam fulfillment
+                </p>
+              </div>
+
+              <Badge
+                variant="outline"
+                className={
+                  approval
+                    ? 'border-primary/40 text-primary'
+                    : 'border-destructive text-destructive'
+                }
+              >
+                {approval ? 'Approved' : 'Approval unavailable'}
+              </Badge>
+            </div>
+          );
+        })}
+    </div>
+
+    <p className="text-xs text-muted-foreground">
+      Exit-exam approval does not mean the exam has been passed
+      or that academic credits have been earned.
+    </p>
+  </div>
+)}
+
+
+      {validationWarnings.length > 0 && (
+  <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+    <p className="text-sm font-semibold text-destructive">
+      This plan is not ready for submission.
+    </p>
+    <p className="mt-1 text-sm text-muted-foreground">
+      {validationWarnings.length} validation issue(s) need attention.
+      Return to Step 3 — Validate Plan to review and correct them.
+    </p>
+  </div>
+)}
+    </Card>
+  )}
+
             {/* ── Advisor: Review Requirements ── */}
+
 {!inStudentWorkspace &&
   location.pathname.startsWith('/advisor/') &&
   !isPlanSubmitted &&

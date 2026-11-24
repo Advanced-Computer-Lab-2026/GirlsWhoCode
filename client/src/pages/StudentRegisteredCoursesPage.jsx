@@ -331,6 +331,7 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
 
     const Wrapper = embedded ? 'section' : 'main';
     const isReviewReady = embedded && (loadedScheduleState ?? scheduleState) === 'READY_FOR_STUDENT_REVIEW';
+    const showCourses = termsStatus === 'success' && !loadingCourses && selectedTermId && !error;
     const embeddedColumns = [
         { key: 'code', label: 'Course Code', render: (course) => course.code ?? '—' },
         { key: 'name', label: 'Course Name', render: (course) => course.name ?? '—' },
@@ -433,10 +434,11 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                         <div className="academic-records-current-heading-main">
                             {termSelector}
                         </div>
-                        {termsStatus === 'success' && !loadingCourses && selectedTermId && !error && (
+                        {showCourses && (
                             <div className="academic-records-current-summary" aria-live="polite">
-                                <span className="academic-records-current-credit-label">
-                                    {isReviewReady ? 'Planned credits' : 'Registered credits'}
+                                <span className="academic-records-current-credit-label flex items-center gap-2">
+                                    <GraduationCap className="size-4 shrink-0" aria-hidden="true" />
+                                    {isReviewReady ? 'Planned credits' : 'Total Registered Credit Hours'}
                                 </span>
                                 <strong className="academic-records-current-credit-total">{totalCreditHours}</strong>
                             </div>
@@ -447,7 +449,7 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                         <CardHeader>
                             <CardTitle className="text-lg">Registration Overview</CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-6 md:grid-cols-2">
+                        <CardContent className={showCourses ? 'grid gap-6 md:grid-cols-3' : 'grid gap-6 md:grid-cols-2'}>
                             <div className="space-y-1">
                                 <p className="text-sm font-medium">Student</p>
                                 <p className="text-sm text-muted-foreground">
@@ -455,6 +457,17 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                                 </p>
                             </div>
                             {termSelector}
+                            {showCourses && (
+                                <div className="flex items-center gap-4">
+                                    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted">
+                                        <GraduationCap className="size-6" aria-hidden="true" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-muted-foreground">Total Registered Credit Hours</p>
+                                        <p className="text-3xl font-semibold tracking-tight">{totalCreditHours}</p>
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </>
                 )}
@@ -477,31 +490,8 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
             ))}
 
 
-            {termsStatus === 'success' && !loadingCourses &&
-                selectedTermId &&
-                !error && (
+            {showCourses && (
                     <>
-                        {!embedded && <Card>
-                            <CardContent className="flex items-center gap-4 p-6">
-                                <div className="flex size-12 items-center justify-center rounded-lg bg-muted">
-                                    <GraduationCap className="size-6" />
-                                </div>
-
-                                <div>
-                                    <p className="text-sm text-muted-foreground">
-                                        {isReviewReady ? 'Planned Credit Hours (Not Yet Registered)' : 'Total Registered Credit Hours'}
-                                    </p>
-
-                                    <p className="text-3xl font-semibold tracking-tight">
-                                        {
-                                            totalCreditHours
-                                        }
-                                    </p>
-                                </div>
-                            </CardContent>
-                        </Card>}
-
-
                         {!embedded && isReviewReady && (
                             <p className="text-sm text-muted-foreground" role="status">
                                 <span>These courses belong to your review-ready advising schedule. Registration is not final until processing.</span>

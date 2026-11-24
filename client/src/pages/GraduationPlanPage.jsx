@@ -770,15 +770,17 @@ const graduationCompletedSteps = isPlanAccepted
           Back
         </Button>
 
-        <Button
-          type="button"
-          disabled={activePlanningStep === 4}
-          onClick={() =>
-            setActivePlanningStep((step) => Math.min(4, step + 1))
-          }
-        >
-          Next Step
-        </Button>
+      
+<Button
+  type="button"
+  disabled={activePlanningStep >= 3}
+  onClick={() =>
+    setActivePlanningStep((step) => Math.min(3, step + 1))
+  }
+>
+  Next Step
+</Button>
+
       </div>
     )}
   </>
@@ -1078,6 +1080,59 @@ const graduationCompletedSteps = isPlanAccepted
                     </ul>
                 </div>
             )}
+
+{/* ── Advisor: Track Status ── */}
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  (isPlanSubmitted
+    ? graduationCurrentStep === 4
+    : activePlanningStep === 4) && (
+    <Card className="p-5 space-y-3">
+      <h2 className="text-lg font-semibold text-foreground">
+        Track Graduation Plan Status
+      </h2>
+
+      <p className="text-sm text-muted-foreground">
+        Follow the Coordinator's review of this graduation plan.
+      </p>
+
+      <div className="rounded-lg border border-border p-4 space-y-1">
+        <p className="text-xs text-muted-foreground">
+          Current status
+        </p>
+
+        <p className="text-base font-semibold text-foreground">
+          {!existingPlan
+            ? 'Not created yet'
+            : isPlanAccepted
+              ? 'Accepted by Coordinator'
+              : existingPlan.coordinatorDecision === 'REJECTED'
+                ? 'Returned for correction'
+                : isPlanSubmitted
+                  ? 'Pending Coordinator review'
+                  : 'Private draft — not submitted'}
+        </p>
+
+{existingPlan?.coordinatorDecision === 'REJECTED' &&
+  existingPlan?.responseNote && (
+    <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+      <p className="text-sm font-semibold text-destructive">
+        Coordinator Feedback
+      </p>
+      <p className="mt-1 text-sm text-foreground">
+        {existingPlan.responseNote}
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Return to Build Plan to correct the course assignments,
+        then validate and resubmit the plan.
+      </p>
+    </div>
+  )}
+
+      </div>
+    </Card>
+  )}
+
 
 {/* ── Advisor: Review & Submit ── */}
 {!inStudentWorkspace &&

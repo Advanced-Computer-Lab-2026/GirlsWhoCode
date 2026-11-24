@@ -1062,6 +1062,52 @@ const graduationCompletedSteps = isPlanAccepted
                 </div>
             )}
 
+
+
+{/* ── Advisor: Validate Plan ── */}
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  !isPlanSubmitted &&
+  activePlanningStep === 2 && (
+    <Card className="p-5 space-y-4">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold text-foreground">
+          Validate Graduation Plan
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Review academic planning issues before submitting
+          the graduation plan for Coordinator approval.
+        </p>
+      </div>
+
+      <div className="rounded-lg border border-border p-4">
+        <p className="text-sm text-muted-foreground">
+          Graduation Plan Validation Summary
+        </p>
+   <div className="space-y-2">
+  <p className="text-sm text-foreground">
+    <strong>{unassignedCourses.length}</strong> courses unassigned
+  </p>
+  <p className="text-sm text-foreground">
+    <strong>{validationWarnings.length}</strong> academic warnings
+  </p>
+</div>
+      </div>
+
+      {validationWarnings.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setActivePlanningStep(1)}
+        >
+          <ArrowLeft className="mr-2 size-4" />
+          Back to Build Plan to Fix Issues
+        </Button>
+      )}
+    </Card>
+  )}
+
+
             {/* ── Live Advising & Prerequisite Validation Alerts ── */}
             {(
   inStudentWorkspace ||
@@ -1073,11 +1119,44 @@ const graduationCompletedSteps = isPlanAccepted
                         <AlertTriangle className="size-4 shrink-0" />
                         <span>Advising Guidance & Prerequisite Alerts:</span>
                     </div>
-                    <ul className="list-disc pl-5 space-y-0.5">
-                        {validationWarnings.map((w, idx) => (
-                            <li key={idx}>{w}</li>
-                        ))}
-                    </ul>
+                   
+{[
+  {
+    title: 'Prerequisite Conflicts',
+    warnings: validationWarnings.filter((w) =>
+      /prerequisite/i.test(w)
+    ),
+  },
+  {
+    title: 'Credit-Limit Violations',
+    warnings: validationWarnings.filter((w) =>
+      /exceeding its limit|credit.hour.*limit/i.test(w)
+    ),
+  },
+  {
+    title: 'Other Academic Warnings',
+    warnings: validationWarnings.filter(
+      (w) =>
+        !/prerequisite/i.test(w) &&
+        !/exceeding its limit|credit.hour.*limit/i.test(w)
+    ),
+  },
+]
+  .filter((group) => group.warnings.length > 0)
+  .map((group) => (
+    <div key={group.title} className="mt-3 space-y-2">
+      <h4 className="text-sm font-semibold">
+        {group.title} ({group.warnings.length})
+      </h4>
+
+      <ul className="list-disc space-y-1 pl-5">
+        {group.warnings.map((warning, index) => (
+          <li key={index}>{warning}</li>
+        ))}
+      </ul>
+    </div>
+  ))}
+
                 </div>
             )}
 

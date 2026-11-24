@@ -33661,3 +33661,367 @@ tbody tr:has(.table-empty-state):hover > td {
         min-width: 0;
     }
 }
+
+/* =========================================
+   STUDENT DETAILS — ESPRESSO & MINT
+   ========================================= */
+
+:root {
+    --student-profile-mint-bg: #D9EAE0;
+    --student-profile-mint-text: #35664E;
+    --student-profile-mint-hover: #C5E0D1;
+}
+
+/* Profile and information cards */
+:root .student-details .student-details-profile,
+:root .student-details .student-details-grid {
+    background: var(--directory-espresso-row-odd) !important;
+    border-color: var(--directory-espresso-border) !important;
+    color: var(--directory-espresso-text) !important;
+}
+
+/* Student initials */
+:root .student-details .student-details-avatar:not(.student-details-skeleton) {
+    background: var(--student-profile-mint-bg) !important;
+    color: var(--student-profile-mint-text) !important;
+}
+
+/* Small line below avatar */
+:root .student-details .student-details-accent {
+    background: var(--directory-espresso-mint) !important;
+}
+
+/* Student name */
+:root .student-details .student-details-name {
+    color: var(--directory-espresso-header) !important;
+}
+
+/* Student number and field labels */
+:root .student-details .student-details-number,
+:root .student-details .student-details-field dt,
+:root .student-details .student-details-note {
+    color: var(--directory-espresso-muted) !important;
+}
+
+/* Field values */
+:root .student-details .student-details-field dd {
+    color: var(--directory-espresso-text) !important;
+}
+
+/* Advising student badge */
+:root .student-details .student-details-type {
+    background: var(--student-profile-mint-bg) !important;
+    color: var(--student-profile-mint-text) !important;
+}
+
+/* Separators */
+:root .student-details .student-details-contact,
+:root .student-details .student-details-grid > .student-details-field {
+    border-color: var(--directory-espresso-border) !important;
+}
+
+
+/* Student details — unified action buttons */
+
+:root .student-details .student-details-actions > a {
+    background: var(--directory-espresso-header) !important;
+    color: var(--directory-espresso-header-text) !important;
+    border: 1px solid var(--directory-espresso-header) !important;
+}
+
+/* Hover */
+
+:root .student-details .student-details-actions > a:hover {
+    background: var(--student-profile-mint-text) !important;
+    border-color: var(--student-profile-mint-text) !important;
+    color: var(--directory-espresso-header-text) !important;
+}
+/* Keyboard focus */
+:root .student-details .student-details-actions > a:focus-visible {
+    outline: 2px solid var(--directory-espresso-mint) !important;
+    outline-offset: 3px;
+}
+
+/* =========================================
+   PROCESSED SCHEDULE — LOCKED STEPPER
+   ========================================= */
+
+:root .scheduling-stepper__button.is-processed-locked {
+    cursor: not-allowed !important;
+    opacity: 0.75;
+}
+
+:root .scheduling-stepper__button.is-processed-locked
+.scheduling-stepper__circle {
+    background: var(--directory-espresso-row-even) !important;
+    border-color: var(--directory-espresso-border) !important;
+    color: var(--directory-espresso-muted) !important;
+}
+
+:root .scheduling-stepper__button.is-processed-locked
+.scheduling-stepper__label {
+    color: var(--directory-espresso-muted) !important;
+}
+
+:root .scheduling-stepper__button.is-processed-locked:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+:root .scheduling-processed-back {
+    display: inline-flex;
+    cursor: not-allowed !important;
+}
+
+:root .scheduling-processed-back button {
+    pointer-events: none;
+}
+
+/* =========================================
+   PROCESSED SCHEDULE — CUSTOM TOOLTIP
+   ========================================= */
+
+:root .scheduling-stepper__button.is-processed-locked,
+:root .scheduling-processed-back {
+    position: relative;
+    overflow: visible !important;
+    cursor: not-allowed !important;
+}
+
+:root .scheduling-stepper__button.is-processed-locked {
+    opacity: 1 !important;
+}
+
+:root .processed-lock-tooltip {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    transform: translate(-50%, -4px);
+
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    width: 260px;
+    padding: 14px;
+
+    background: var(--directory-espresso-row-odd);
+    border: 1px solid var(--directory-espresso-border);
+    border-radius: 12px;
+
+    box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
+
+    text-align: left;
+    white-space: normal;
+
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    z-index: 100;
+
+    transition:
+        opacity 150ms ease,
+        transform 150ms ease,
+        visibility 150ms ease;
+}
+
+/* Tooltip arrow */
+
+:root .processed-lock-tooltip::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: calc(50% - 6px);
+
+    width: 12px;
+    height: 12px;
+
+    background: var(--directory-espresso-row-odd);
+
+    border-top: 1px solid var(--directory-espresso-border);
+    border-left: 1px solid var(--directory-espresso-border);
+
+    transform: rotate(45deg);
+}
+
+/* Mint green icon */
+
+:root .processed-lock-tooltip__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+
+    border-radius: 9px;
+
+    background: color-mix(
+        in srgb,
+        var(--directory-espresso-mint) 28%,
+        var(--directory-espresso-row-odd)
+    );
+
+    color: color-mix(
+        in srgb,
+        var(--directory-espresso-mint) 55%,
+        var(--directory-espresso-header)
+    );
+}
+
+/* Tooltip text */
+
+:root .processed-lock-tooltip__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+:root .processed-lock-tooltip__copy strong {
+    color: var(--directory-espresso-header);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+:root .processed-lock-tooltip__copy > span {
+    color: var(--directory-espresso-muted);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+/* Show on hover or keyboard focus */
+
+:root .is-processed-locked:is(:hover, :focus-visible)
+.processed-lock-tooltip,
+:root .scheduling-processed-back:is(:hover, :focus-visible)
+.processed-lock-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+
+/* Position Back tooltip above the button */
+
+:root .scheduling-processed-back
+.processed-lock-tooltip {
+    top: auto;
+    bottom: calc(100% + 12px);
+    left: 0;
+    transform: translateY(4px);
+}
+
+:root .scheduling-processed-back
+.processed-lock-tooltip::before {
+    top: auto;
+    bottom: -6px;
+    left: 24px;
+    transform: rotate(225deg);
+}
+
+:root .scheduling-processed-back:is(:hover, :focus-visible)
+.processed-lock-tooltip {
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root .processed-lock-tooltip {
+        transition: none;
+    }
+}
+
+:root {
+    --reopening-error-text: #B54747;
+    --reopening-error-border: #C65C54;
+    --reopening-error-ring: #C65C541A;
+    --reopening-focus-ring: #83BFA426;
+}
+
+/* Reopening reason field */
+
+:root .acl-reopening-panel .acl-reopening-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Textarea */
+
+:root .acl-reopening-panel .acl-reopening-textarea {
+    background: var(--directory-espresso-row-odd) !important;
+    color: var(--directory-espresso-text) !important;
+    border: 1px solid var(--directory-espresso-border) !important;
+    border-radius: 10px;
+    padding: 12px;
+    outline: none !important;
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+/* Normal focus — mint green */
+
+:root .acl-reopening-panel
+.acl-reopening-textarea:focus {
+    border-color: var(--directory-espresso-mint) !important;
+    box-shadow: 0 0 0 3px var(--reopening-focus-ring) !important;
+}
+
+/* Invalid textarea */
+
+:root .acl-reopening-panel
+.acl-reopening-textarea[aria-invalid="true"] {
+    border-color: var(--reopening-error-border) !important;
+}
+
+/* Invalid textarea while focused */
+
+:root .acl-reopening-panel
+.acl-reopening-textarea[aria-invalid="true"]:focus {
+    border-color: var(--reopening-error-border) !important;
+    box-shadow: 0 0 0 3px var(--reopening-error-ring) !important;
+}
+
+/* Inline error message */
+
+:root .acl-reopening-panel .acl-reopening-inline-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: var(--reopening-error-text) !important;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    background: transparent !important;
+}
+
+/* Inline error icon */
+
+:root .acl-reopening-panel .acl-reopening-error-icon {
+    width: 14px;
+    height: 14px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    color: var(--reopening-error-text);
+    stroke-width: 1.8;
+}
+
+
+:root {
+    --stepper-completed-bg: #E1F0E7;
+    --stepper-completed-text: #35664E;
+}
+
+.scheduling-stepper
+.scheduling-stepper__button.is-completed
+.scheduling-stepper__circle {
+    background: var(--stepper-completed-bg) !important;
+    border-color: var(--stepper-completed-bg) !important;
+    color: var(--stepper-completed-text) !important;
+}

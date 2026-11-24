@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { showStepTransitionToast } from '../components/shared/StepTransitionToast.jsx';
 import {
   UsersRound,
   ArrowLeft,
@@ -52,6 +54,7 @@ import {
 
 import { getCourseOfferings } from '../api/courseOfferings.js';
 import { weekdayLabel } from '../lib/weekdays.js';
+import './student-group-assignment.css';
 
 const modes = [
   { id: 'assign', label: 'Assign Schedule' },
@@ -84,6 +87,22 @@ const GROUP_STEPS = [
     description: 'Review the selected cohort, run preflight validation, and execute standard schedule assignments.',
   },
 ];
+
+const FORWARD_TRANSITIONS = {
+  1: {
+    loading: 'Preparing study groups',
+    description: 'Loading published study groups for the selected academic cohort…',
+    ready: 'Study groups are ready',
+    error: 'Groups could not be loaded',
+  },
+  2: {
+    loading: 'Preparing student selection',
+    description: 'Loading matching Normal Students for the selected cohort…',
+    ready: 'Student selection is ready',
+    error: 'Students could not be loaded',
+  },
+  3: { ready: 'Selection is ready for review' },
+};
 
 const resultLabels = {
   success: 'Successful assignment',
@@ -143,8 +162,11 @@ async function loadTermOfferings(termId, signal) {
 function CurriculumPreview({ template, offerings, onRetry }) {
   const assignments = template.courseAssignments ?? [];
   return (
-    <section className="rounded-xl border border-border bg-muted p-4" aria-label="Curriculum and slots preview">
-      <h3 className="font-semibold">Curriculum &amp; Slots Preview · Group {template.studyGroupNumber}</h3>
+    <section className="ga-curriculum" aria-label="Curriculum and slots preview">
+      <header>
+        <h3>Curriculum &amp; Slots Preview · Group {template.studyGroupNumber}</h3>
+        <span className="ga-published">Published</span>
+      </header>
       {assignments.length === 0 ? (
         <p className="ga-muted">This template has no course assignments.</p>
       ) : offerings.status === 'loading' ? (
@@ -155,27 +177,27 @@ function CurriculumPreview({ template, offerings, onRetry }) {
         </Feedback>
       ) : offerings.status === 'success' && (
         <>
-          <p className="ga-muted">{assignments.length} courses · Slot occupancy reflects the latest loaded data.</p>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          <p className="ga-muted">{assignments.length} {assignments.length === 1 ? 'course' : 'courses'} · Slot occupancy reflects the latest loaded data.</p>
+          <ul className="ga-courses">
             {assignments.map(assignment => {
               const offering = offerings.value.get(String(assignment.courseOfferingId));
               const course = offering?.courseId;
               const slots = new Map((offering?.slots ?? []).map(slot => [String(slot._id), slot]));
               return (
-                <li key={assignment.courseOfferingId} className="min-w-0 rounded-lg border border-border bg-white p-3 text-sm">
+                <li key={assignment.courseOfferingId} className="ga-course">
                   <strong>{course?.courseCode ?? 'Code unavailable'}</strong>
                   <p>{course?.name ?? 'Course details unavailable'}{course?.creditHours != null && ` · ${course.creditHours} credits`}</p>
-                  <ul className="mt-2 space-y-1">
+                  <ul className="ga-slots">
                     {(assignment.assignedSlotIds ?? []).map(slotId => {
                       const slot = slots.get(String(slotId));
                       if (!slot) return <li key={slotId} className="ga-muted">Slot details unavailable</li>;
                       const capacity = slot.maximumCapacity ?? slot.capacity;
                       const count = slot.assignedStudentCount;
                       return (
-                        <li key={slotId} className="flex flex-wrap justify-between gap-x-2 border-t border-border pt-1">
+                        <li key={slotId} className="ga-slot">
                           <span>{slot.type} (G{slot.groupNumber}) · {weekdayLabel(slot.day)} {slot.startTime}–{slot.endTime}</span>
                           {capacity != null && count != null && (
-                            <span className={count >= capacity ? 'text-amber-700' : 'text-emerald-700'}>
+                            <span className={count >= capacity ? 'ga-occupancy ga-occupancy--full' : 'ga-occupancy'}>
                               {count}/{capacity} occupied
                             </span>
                           )}
@@ -216,9 +238,19 @@ export default function StudentGroupAssignmentPage() {
   const [attempt, setAttempt] = useState(0);
   const [progressText, setProgressText] = useState('');
   const busy = useRef(false);
+  const transition = useRef(null);
+  const readyTransition = useRef(null);
+  const completionToast = useRef(null);
+  const [pending, setPending] = useState(null);
   const mounted = useRef(true);
   const heading = useRef(null);
   const reviewButton = useRef(null);
+  const dialogContainer = useRef(null);
+
+  // Mount the dialog at shell level so its portal inherits the active theme.
+  const attachReview = useCallback(node => {
+    dialogContainer.current = node?.closest('.guc-app-layout') ?? null;
+  }, []);
   const locked = stage === 'checking' || stage === 'processing';
   const ready = Boolean(term && criteria.major && criteria.semester);
   const search = useDebouncedSearch(criteria.search);
@@ -246,7 +278,30 @@ export default function StudentGroupAssignmentPage() {
     ? 'Choose a compatible published group.'
     : incompatible.length
     ? 'Resolve the incompatible selected students before reviewing.'
-    : 'Ready to review. No schedules change until confirmation.';
+    : undefined;
+
+  const transitionScope = JSON.stringify([key, criteria.groupId, criteria.search, criteria.page, activeStep]);
+  const pendingResource = pending?.target === 1 ? templates : directory;
+  const pendingStatus = pending?.target === 2 && loadingStudents ? 'loading' : pendingResource.status;
+  const pendingError = pendingResource.error;
+
+  const releaseTransition = useCallback(request => {
+    if (transition.current !== request) return false;
+    transition.current = null;
+    readyTransition.current = null;
+    if (mounted.current) setPending(null);
+    return true;
+  }, []);
+
+  const cancelTransition = useCallback(request => {
+    if (!request || !releaseTransition(request)) return;
+    toast.dismiss(request.toastId);
+    if (request.controller) {
+      request.controller.abort();
+      busy.current = false;
+      if (mounted.current) setStage('edit');
+    }
+  }, [releaseTransition, setStage]);
 
   useEffect(() => {
     mounted.current = true;
@@ -259,6 +314,7 @@ export default function StudentGroupAssignmentPage() {
     window.addEventListener('beforeunload', protect);
     return () => {
       mounted.current = false;
+      if (completionToast.current !== null) toast.dismiss(completionToast.current);
       window.removeEventListener('beforeunload', protect);
     };
   }, []);
@@ -267,8 +323,75 @@ export default function StudentGroupAssignmentPage() {
     if (stage === 'review' || stage === 'results') heading.current?.focus();
   }, [stage]);
 
+  useEffect(() => () => cancelTransition(transition.current), [transitionScope, cancelTransition]);
+
+  useEffect(() => {
+    if (!pending || transition.current !== pending || readyTransition.current === pending) return;
+    if (pendingStatus !== 'success' && pendingStatus !== 'error') return;
+
+    const messages = FORWARD_TRANSITIONS[pending.target];
+    if (pendingStatus === 'error') {
+      queueMicrotask(() => {
+        if (releaseTransition(pending)) {
+          toast.dismiss(pending.toastId);
+          setError(`${messages.error}. ${assignmentError(pendingError)}`);
+        }
+      });
+      return;
+    }
+
+    readyTransition.current = pending;
+    showStepTransitionToast({
+      id: pending.toastId,
+      title: messages.ready,
+      nextStep: GROUP_STEPS[pending.target].label,
+      duration: 1000,
+      onContinue: () => {
+        if (releaseTransition(pending)) setActiveStep(pending.target);
+      },
+      onCancel: () => cancelTransition(pending),
+    });
+  }, [pending, pendingStatus, pendingError, releaseTransition, cancelTransition]);
+
+  function goToStep(index) {
+    cancelTransition(transition.current);
+    dismissCompletionToast();
+    setActiveStep(index);
+  }
+
+  function dismissCompletionToast() {
+    if (completionToast.current === null) return;
+    toast.dismiss(completionToast.current);
+    completionToast.current = null;
+  }
+
+  function continueTo(target, allowed) {
+    if (!allowed || transition.current || busy.current) return;
+    dismissCompletionToast();
+    setError('');
+    const messages = FORWARD_TRANSITIONS[target];
+    const status = target === 1 ? templates.status : target === 2 && !loadingStudents ? directory.status : 'loading';
+    if (target === 3 || status === 'success') {
+      setActiveStep(target);
+      completionToast.current = showStepTransitionToast({ phase: 'complete', title: messages.ready });
+      return;
+    }
+
+    const request = { target };
+    transition.current = request;
+    if (status === 'error') refresh();
+    request.toastId = showStepTransitionToast({
+      phase: 'loading',
+      title: messages.loading,
+      description: messages.description,
+      onCancel: () => cancelTransition(request),
+    });
+    setPending(request);
+  }
+
   function update(field, value) {
     if (busy.current) return;
+    cancelTransition(transition.current);
     setError('');
     setParams(
       current => {
@@ -286,6 +409,7 @@ export default function StudentGroupAssignmentPage() {
 
   function resetFilters() {
     if (busy.current) return;
+    cancelTransition(transition.current);
     setParams({ mode: criteria.mode, ...(termId ? { termId } : {}) });
     setSelection({ key: '', students: [] });
     setError('');
@@ -303,26 +427,50 @@ export default function StudentGroupAssignmentPage() {
   }
 
   async function review() {
-    if (busy.current || reviewDisabled) return;
+    if (busy.current || transition.current || reviewDisabled) return;
+    dismissCompletionToast();
+    const request = { controller: new AbortController() };
+    transition.current = request;
     busy.current = true;
     setStage('checking');
     setError('');
+    request.toastId = showStepTransitionToast({
+      phase: 'loading',
+      title: 'Checking selection',
+      description: 'Checking the latest published group and student compatibility. No schedules are being changed.',
+      onCancel: () => cancelTransition(request),
+    });
+
+    let operation;
     try {
-      const operation = freezeOperation(context, term, template, selected);
-      await preflightAssignment(operation, AbortSignal.timeout(30000));
-      if (!mounted.current) return;
-      setSnapshot(operation);
-      setAcknowledged(false);
-      setStage('review');
+      operation = freezeOperation(context, term, template, selected);
+      await preflightAssignment(
+        operation,
+        AbortSignal.any([request.controller.signal, AbortSignal.timeout(30000)])
+      );
     } catch (failure) {
-      if (mounted.current) {
+      if (releaseTransition(request)) {
+        busy.current = false;
+        toast.dismiss(request.toastId);
         setError(assignmentError(failure));
         setStage('edit');
-        setAttempt(value => value + 1);
+        refresh();
       }
-    } finally {
-      busy.current = false;
+      return;
     }
+    if (!releaseTransition(request)) return;
+    busy.current = false;
+    setSnapshot(operation);
+    setAcknowledged(false);
+    setStage('review');
+    completionToast.current = showStepTransitionToast({
+      id: request.toastId,
+      phase: 'complete',
+      title: 'Review is ready',
+      description: operation.mode === 'reassign'
+        ? 'No schedules will change until you confirm the reassignment.'
+        : 'No schedules will change until you confirm the assignment.',
+    });
   }
 
   async function confirm() {
@@ -494,6 +642,8 @@ export default function StudentGroupAssignmentPage() {
       ? 'Step 4 of 4'
       : `Step ${activeStep + 1} of ${GROUP_STEPS.length}`;
 
+  const progressStep = stage === 'results' ? GROUP_STEPS.length : activeStep;
+
   return (
     <main className="ga-page">
       <AdvisorPageHeader
@@ -512,14 +662,8 @@ export default function StudentGroupAssignmentPage() {
         <nav aria-label="Scheduling steps">
           <ol className="scheduling-stepper__list">
             {GROUP_STEPS.map((step, index) => {
-              const isActive = (stage === 'edit' && index === activeStep) || (stage === 'review' && index === 3);
-              const isCompleted =
-                stage === 'results' ||
-                stage === 'review' ||
-                index < activeStep ||
-                (index === 0 && ready) ||
-                (index === 1 && Boolean(template)) ||
-                (index === 2 && selected.length > 0);
+              const isActive = index === progressStep;
+              const isCompleted = index < progressStep;
 
               return (
                 <li key={step.id} className="scheduling-stepper__item">
@@ -531,7 +675,7 @@ export default function StudentGroupAssignmentPage() {
                         setStage('edit');
                         setAcknowledged(false);
                       }
-                      setActiveStep(index);
+                      goToStep(index);
                     }}
                     className={[
                       'scheduling-stepper__button',
@@ -580,8 +724,7 @@ export default function StudentGroupAssignmentPage() {
           <div className={activeStep === 0 ? 'ga-step-panel' : 'ga-step-panel is-hidden'}>
             <section className="ga-mode" aria-label="Assignment mode">
               <div>
-                <span className="ga-kicker">01 · Choose the operation</span>
-                <h2>Assign or move a study group</h2>
+                <h3>Schedule operation</h3>
               </div>
               <DirectoryTabs views={modes} selectedId={criteria.mode} onSelect={value => update('mode', value)} label="Assignment mode" />
               <p>
@@ -593,7 +736,7 @@ export default function StudentGroupAssignmentPage() {
 
             <section className="ga-context" aria-label="Academic context">
               <header>
-                <span className="ga-kicker">02 · Academic context</span>
+                <h3>Academic context</h3>
                 <p>Changing mode, term, major or semester clears incompatible selection context.</p>
               </header>
               <div className="ga-context-fields">
@@ -646,7 +789,7 @@ export default function StudentGroupAssignmentPage() {
               <span className="ga-step-footer__info">
                 {ready ? `✓ Cohort selected: ${criteria.major} · Semester ${criteria.semester}` : 'Select an academic term, major, and semester to continue.'}
               </span>
-              <Button type="button" disabled={!ready} onClick={() => setActiveStep(1)}>
+              <Button type="button" disabled={!ready || Boolean(pending)} onClick={() => continueTo(1, ready)}>
                 Continue to Study Group (Step 2) →
               </Button>
             </div>
@@ -657,7 +800,7 @@ export default function StudentGroupAssignmentPage() {
             <section className="ga-group-picker-box" aria-label="Published study group selection">
               <div className="ga-group-action">
                 <div>
-                  <label htmlFor="ga-group">02 · Published study group</label>
+                  <label htmlFor="ga-group">Published study group</label>
                   <select id="ga-group" value={criteria.groupId} onChange={event => update('groupId', event.target.value)} disabled={!ready || templates.status !== 'success'}>
                     <option value="">{templates.status === 'loading' ? 'Loading published groups…' : 'Choose a published group'}</option>
                     {groups.map(item => (
@@ -682,14 +825,14 @@ export default function StudentGroupAssignmentPage() {
             </section>
 
             <div className="ga-step-footer">
-              <Button variant="outline" type="button" onClick={() => setActiveStep(0)}>
+              <Button variant="outline" type="button" onClick={() => goToStep(0)}>
                 ← Back to Cohort
               </Button>
-              <div className="flex items-center gap-3">
+              <div className="ga-footer-actions">
                 <span className="ga-step-footer__info">
                   {template ? `✓ Selected: Group ${template.studyGroupNumber}` : 'Choose a published group template to continue.'}
                 </span>
-                <Button type="button" disabled={!template} onClick={() => setActiveStep(2)}>
+                <Button type="button" disabled={!template || Boolean(pending)} onClick={() => continueTo(2, Boolean(template))}>
                   Continue to Select Students (Step 3) →
                 </Button>
               </div>
@@ -715,8 +858,7 @@ export default function StudentGroupAssignmentPage() {
             <section className="ga-students" aria-label="Find and select students">
               <header>
                 <div>
-                  <span className="ga-kicker">03 · Find students</span>
-                  <h2>Normal Students</h2>
+                  <h3>Normal Students</h3>
                 </div>
                 <span>
                   {meta ? `${meta.total} matching students` : 'Choose academic context'}
@@ -777,14 +919,14 @@ export default function StudentGroupAssignmentPage() {
             </section>
 
             <div className="ga-step-footer">
-              <Button variant="outline" type="button" onClick={() => setActiveStep(1)}>
+              <Button variant="outline" type="button" onClick={() => goToStep(1)}>
                 ← Back to Study Group
               </Button>
-              <div className="flex items-center gap-3">
+              <div className="ga-footer-actions">
                 <span className="ga-step-footer__info">
                   {selected.length > 0 ? `✓ ${selected.length} student${selected.length > 1 ? 's' : ''} selected` : 'Select at least one Normal Student to continue.'}
                 </span>
-                <Button type="button" disabled={!selected.length || incompatible.length > 0} onClick={() => setActiveStep(3)}>
+                <Button type="button" disabled={!selected.length || incompatible.length > 0} onClick={() => continueTo(3, selected.length > 0 && !incompatible.length)}>
                   Continue to Review & Confirm (Step 4) →
                 </Button>
               </div>
@@ -850,50 +992,29 @@ export default function StudentGroupAssignmentPage() {
                   <dd>{selected.length}</dd>
                 </div>
               </dl>
-
-              <div className="ga-group-action mt-6">
-                <div className="ga-review-cta">
-                  <Button ref={reviewButton} disabled={Boolean(reviewDisabled)} onClick={review} aria-describedby="ga-review-guidance">
-                    {stage === 'checking' ? 'Checking selection…' : isReassign ? 'Review Reassignment' : 'Review Assignment'}
-                  </Button>
-                  <p id="ga-review-guidance">{disabledReason}</p>
-                </div>
-              </div>
             </section>
 
-            <div className="ga-step-footer">
-              <Button variant="outline" type="button" onClick={() => setActiveStep(2)}>
+            <div className="ga-step-footer ga-step-footer--review">
+              <Button variant="outline" type="button" onClick={() => goToStep(2)}>
                 ← Back to Select Students
               </Button>
+              <Button
+                ref={reviewButton}
+                disabled={Boolean(reviewDisabled)}
+                onClick={review}
+                aria-describedby={disabledReason ? 'ga-review-guidance' : undefined}
+              >
+                {stage === 'checking' ? 'Checking selection…' : isReassign ? 'Review Reassignment' : 'Review Assignment'}
+              </Button>
             </div>
+            {disabledReason && <span className="sr-only" id="ga-review-guidance">{disabledReason}</span>}
           </div>
         </fieldset>
       )}
 
-      {stage === 'checking' && (
-        <p role="status" className="ga-progress">
-          Checking the latest published group and student compatibility. No schedules are being changed.
-        </p>
-      )}
-
       {stage === 'review' && snapshot && (
-        <section className="ga-review" aria-label="Review assignment">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setStage('edit');
-              setActiveStep(3);
-              setAcknowledged(false);
-              requestAnimationFrame(() => reviewButton.current?.focus());
-            }}
-          >
-            <ArrowLeft size={15} aria-hidden="true" />
-            Back to selection
-          </Button>
-
+        <section className="ga-review" aria-label="Review assignment" ref={attachReview}>
           <header>
-            <span className="ga-kicker">05 · Review before making changes</span>
             <h2 tabIndex={-1} ref={heading}>
               {snapshot.mode === 'reassign' ? 'Review Reassignment' : 'Review Assignment'}
             </h2>
@@ -972,6 +1093,20 @@ export default function StudentGroupAssignmentPage() {
 
           <div className="ga-confirm-row">
             <p>Students are processed individually. This operation is not all-or-nothing.</p>
+            <Button
+              variant="outline"
+              type="button"
+              className="ga-review-back"
+              onClick={() => {
+                setStage('edit');
+                setActiveStep(3);
+                setAcknowledged(false);
+                requestAnimationFrame(() => reviewButton.current?.focus());
+              }}
+            >
+              <ArrowLeft data-icon="inline-start" size={15} aria-hidden="true" />
+              Back to selection summary
+            </Button>
             <AlertDialog
               open={confirmOpen}
               onOpenChange={open => {
@@ -981,7 +1116,7 @@ export default function StudentGroupAssignmentPage() {
               <AlertDialogTrigger disabled={!acknowledged} render={<Button />}>
                 {snapshot.mode === 'reassign' ? 'Confirm Reassignment' : 'Confirm Assignment'}
               </AlertDialogTrigger>
-              <AlertDialogContent className="ga-confirm-dialog">
+              <AlertDialogContent className="ga-confirm-dialog" portalContainer={dialogContainer}>
                 <AlertDialogHeader>
                   <AlertDialogTitle>
                     {snapshot.mode === 'reassign' ? 'Replace these schedule assignments?' : 'Assign these schedules?'}

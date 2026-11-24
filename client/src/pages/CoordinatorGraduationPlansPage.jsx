@@ -17,6 +17,7 @@ import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
+import { ActionDialog } from "../components/shared/ActionDialog.jsx";
 import { useAuth } from "../context/useAuth.js";
 import {
   getSubmittedGraduationPlans,
@@ -633,50 +634,60 @@ const paginatedPlans = useMemo(() => {
 
       {/* PLAN REVIEW & DECISION MODAL */}
       {selectedPlan && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !submitting) {
-              setSelectedPlan(null);
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card shadow-2xl overflow-hidden my-6 animate-in zoom-in-95 duration-150"
-          >
-            {/* ── TOP HEADER ── */}
-            <div className="flex items-start justify-between gap-4 p-5 border-b border-slate-100 dark:border-border bg-slate-50/70 dark:bg-muted/30">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-[#364B62]/10 text-[#364B62] dark:bg-[#364B62]/30 dark:text-blue-300 shadow-2xs">
-                  <GraduationCap className="size-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-muted-foreground block">
-                    Coordinator Graduation Plan Review
-                  </span>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-foreground tracking-tight">
-                    {selectedPlan.student?.fullName || "Student"}
-                    <span className="font-mono text-xs font-normal text-slate-500 ml-2">
-                      ({selectedPlan.student?.studentNumber || "—"})
-                    </span>
-                  </h2>
-                </div>
-              </div>
-              <button
+        <ActionDialog
+          open={Boolean(selectedPlan)}
+          onClose={() => !submitting && setSelectedPlan(null)}
+          title={
+            <span>
+              {selectedPlan.student?.fullName || "Student"}
+              <span className="font-mono text-xs font-normal text-muted-foreground ml-2">
+                ({selectedPlan.student?.studentNumber || "—"})
+              </span>
+            </span>
+          }
+          description="Coordinator Graduation Plan Review"
+          icon={GraduationCap}
+          busy={submitting}
+          className="coordinator-graduation-plan-dialog"
+          footer={
+            <>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setSelectedPlan(null)}
                 disabled={submitting}
-                aria-label="Close dialog"
-                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 dark:hover:bg-muted transition-colors"
+                className="action-dialog-cancel"
               >
-                <X className="size-4" />
-              </button>
-            </div>
+                Close
+              </Button>
 
-            {/* ── SCROLLABLE BODY ── */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+              {isCoordinator &&
+                selectedPlan.status === "SUBMITTED" &&
+                decisionAction && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={submitting || !responseNote.trim()}
+                    onClick={handleConfirmDecision}
+                    className={`action-dialog-submit font-semibold shadow-xs gap-1.5 ${
+                      decisionAction === "ACCEPTED"
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                        : "bg-red-600 hover:bg-red-700 text-white"
+                    }`}
+                  >
+                    {submitting && (
+                      <RefreshCw className="size-3.5 animate-spin" />
+                    )}
+                    {decisionAction === "ACCEPTED"
+                      ? "Confirm Acceptance"
+                      : "Confirm Return to Draft"}
+                  </Button>
+                )}
+            </>
+          }
+        >
+          <div className="space-y-4 text-xs">
               {decisionError && (
                 <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 p-3 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
                   <AlertCircle className="size-4 shrink-0 text-red-600" />
@@ -985,45 +996,7 @@ return (
                 </div>
               )}
             </div>
-
-            {/* ── FOOTER ACTIONS ── */}
-            <div className="p-4 bg-slate-50/80 dark:bg-muted/30 border-t border-slate-100 dark:border-border flex items-center justify-end gap-2.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedPlan(null)}
-                disabled={submitting}
-                className="text-slate-700 hover:bg-slate-100"
-              >
-                Close
-              </Button>
-
-              {isCoordinator &&
-                selectedPlan.status === "SUBMITTED" &&
-                decisionAction && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={submitting || !responseNote.trim()}
-                    onClick={handleConfirmDecision}
-                    className={`font-semibold shadow-xs gap-1.5 ${
-                      decisionAction === "ACCEPTED"
-                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                        : "bg-red-600 hover:bg-red-700 text-white"
-                    }`}
-                  >
-                    {submitting && (
-                      <RefreshCw className="size-3.5 animate-spin" />
-                    )}
-                    {decisionAction === "ACCEPTED"
-                      ? "Confirm Acceptance"
-                      : "Confirm Return to Draft"}
-                  </Button>
-                )}
-            </div>
-          </div>
-        </div>
+        </ActionDialog>
       )}
     </section>
   );

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { CircleCheck, ArrowRight } from 'lucide-react';
+import { CircleCheck, ArrowRight, LoaderCircle } from 'lucide-react';
 
 export function StepTransitionToast({
     title,
+    description,
+    phase = 'countdown',
     nextStep,
     duration = 3000,
     onContinue,
@@ -31,6 +33,7 @@ export function StepTransitionToast({
     }
 
     useEffect(() => {
+        if (phase !== 'countdown') return;
         const startedAt = performance.now();
 
         let frame;
@@ -57,63 +60,73 @@ export function StepTransitionToast({
         frame = requestAnimationFrame(update);
 
         return () => cancelAnimationFrame(frame);
-    }, [duration]);
+    }, [duration, phase]);
 
     const seconds = Math.ceil(remaining / 1000);
+    const loading = phase === 'loading';
 
     return (
-        <div className="step-transition-toast">
+        <div className="step-transition-toast" data-phase={phase}>
             <div className="step-transition-header">
                 <div className="step-transition-icon">
-                    <CircleCheck aria-hidden="true" />
+                    {loading ? <LoaderCircle aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
                 </div>
 
                 <div className="step-transition-copy">
                     <strong role="status">{title}</strong>
 
-                    <p>
-                        Continuing to {nextStep} in{' '}
-                        {seconds} {seconds === 1 ? 'second' : 'seconds'}…
-                    </p>
+                    {description && <p>{description}</p>}
+                    {phase === 'countdown' && (
+                        <p>
+                            Continuing to {nextStep} in{' '}
+                            {seconds} {seconds === 1 ? 'second' : 'seconds'}…
+                        </p>
+                    )}
                 </div>
             </div>
 
-            <div className="step-transition-actions">
-                <button
-                    type="button"
-                    className="step-transition-stay"
-                    onClick={() => finish(false)}
-                >
-                    Stay here
-                </button>
+            {phase !== 'complete' && (
+                <div className="step-transition-actions">
+                    <button
+                        type="button"
+                        className="step-transition-stay"
+                        onClick={() => finish(false)}
+                    >
+                        Stay here
+                    </button>
 
-                <button
-                    type="button"
-                    className="step-transition-continue"
-                    onClick={() => finish(true)}
-                >
-                    Continue now
-                    <ArrowRight aria-hidden="true" />
-                </button>
-            </div>
+                    {!loading && (
+                        <button
+                            type="button"
+                            className="step-transition-continue"
+                            onClick={() => finish(true)}
+                        >
+                            Continue now
+                            <ArrowRight aria-hidden="true" />
+                        </button>
+                    )}
+                </div>
+            )}
 
-            <div
-                className="step-transition-progress"
-                aria-hidden="true"
-            >
-                <div
-                    className="step-transition-progress-fill"
-                    style={{
-                        width: `${(remaining / duration) * 100}%`,
-                    }}
-                />
-            </div>
+            {phase === 'countdown' && (
+                <div className="step-transition-progress" aria-hidden="true">
+                    <div
+                        className="step-transition-progress-fill"
+                        style={{ width: `${(remaining / duration) * 100}%` }}
+                    />
+                </div>
+            )}
         </div>
     );
 }
 
+// The imperative helper shares the component and has no refreshable state.
+// eslint-disable-next-line react-refresh/only-export-components
 export function showStepTransitionToast({
+    id: toastId,
     title,
+    description,
+    phase = 'countdown',
     nextStep,
     duration = 3000,
     onContinue,
@@ -137,7 +150,10 @@ export function showStepTransitionToast({
     return toast.custom(
         (id) => (
             <StepTransitionToast
+                key={phase}
+                phase={phase}
                 title={title}
+                description={description}
                 nextStep={nextStep}
                 duration={duration}
                 onContinue={() => settle(true, id)}
@@ -145,8 +161,9 @@ export function showStepTransitionToast({
             />
         ),
         {
-            duration: Infinity,
-            dismissible: false,
+            id: toastId,
+            duration: phase === 'complete' ? duration : Infinity,
+            dismissible: phase === 'complete',
             closeButton: false,
             onDismiss: (item) => settle(false, item.id),
         }

@@ -158,6 +158,7 @@ export function useSchedulingStepNavigation({
     unavailableMandatoryCourseCodes = [],
 }) {
     const currentIndex = getStepIndex(activeTab);
+    const isProcessed = schedule?.state === 'PROCESSED';
 
     const [state, setState] = useState({
         key: '',
@@ -186,6 +187,7 @@ export function useSchedulingStepNavigation({
             };
 
     function navigateTo(index) {
+        if (isProcessed) return;
         if (
             index < 0 ||
             index >= WORKSPACE_STEPS.length
@@ -204,12 +206,14 @@ export function useSchedulingStepNavigation({
     }
 
     function goBack() {
+        if (isProcessed) return;
         if (currentIndex > 0) {
             navigateTo(currentIndex - 1);
         }
     }
 
     async function goNext() {
+        if (isProcessed) return;
         if (currentIndex >= WORKSPACE_STEPS.length - 1) {
             return;
         }
@@ -300,6 +304,7 @@ export function useSchedulingStepNavigation({
 
     return {
         currentIndex,
+        isProcessed,
         completedThrough: currentState.completedThrough,
         checking: currentState.checking,
         error: currentState.error,
@@ -330,9 +335,12 @@ export default function SchedulingWorkspaceNavigation({
                             index <= navigation.completedThrough &&
                             index < currentIndex;
 
-                        const isAccessible =
+                        const isLocked = navigation.isProcessed &&
+                            index < WORKSPACE_STEPS.length - 1;
+                        const isAccessible = !isLocked && (
                             index <= currentIndex ||
-                            index <= navigation.completedThrough + 1;
+                            index <= navigation.completedThrough + 1
+                        );
 
                         return (
                             <li
@@ -341,11 +349,14 @@ export default function SchedulingWorkspaceNavigation({
                             >
                                 <button
                                     type="button"
-                                    disabled={!isAccessible}
+                                    disabled={!isAccessible && !isLocked}
+                                    aria-disabled={!isAccessible}
+                                    
                                     onClick={() =>
                                         navigation.navigateTo(index)}
                                     className={[
                                         'scheduling-stepper__button',
+                                        isLocked ? 'is-processed-locked' : '',
                                         isActive ? 'is-active' : '',
                                         isCompleted ? 'is-completed' : '',
                                     ]
@@ -358,7 +369,9 @@ export default function SchedulingWorkspaceNavigation({
                                     }
                                 >
                                     <span className="scheduling-stepper__circle">
-                                        {isCompleted ? (
+                                        {isLocked ? (
+                                            <Lock size={16} />
+                                        ) : isCompleted ? (
                                             <Check
                                                 size={17}
                                                 strokeWidth={2.5}
@@ -371,6 +384,10 @@ export default function SchedulingWorkspaceNavigation({
                                     <span className="scheduling-stepper__label">
                                         {step.label}
                                     </span>
+                                    {isLocked && (<span className="processed-lock-tooltip" role="tooltip">
+    <span className="processed-lock-tooltip__icon"><Lock size={16} /></span>
+    <span className="processed-lock-tooltip__copy"><strong>Schedule locked</strong><span>Reopen the schedule to make changes.</span></span>
+</span>)}
                                 </button>
 
                                 {index < WORKSPACE_STEPS.length - 1 && (
@@ -462,11 +479,15 @@ const gateMessage = needsMandatoryCourses
             )}
 
             <div className="scheduling-bottom-navigation__actions">
+                <span className={navigation.isProcessed ? 'scheduling-processed-back' : undefined}
+                    
+                    tabIndex={navigation.isProcessed ? 0 : undefined}>
                 <Button
                     type="button"
                     variant="outline"
                     onClick={navigation.goBack}
                     disabled={
+                        navigation.isProcessed ||
                         currentIndex === 0 ||
                         checking
                     }
@@ -474,6 +495,11 @@ const gateMessage = needsMandatoryCourses
                     <ArrowLeft className="size-4" />
                     Back
                 </Button>
+                {navigation.isProcessed && (<span className="processed-lock-tooltip" role="tooltip">
+    <span className="processed-lock-tooltip__icon"><Lock size={16} /></span>
+    <span className="processed-lock-tooltip__copy"><strong>Schedule locked</strong><span>Reopen the schedule to make changes.</span></span>
+</span>)}
+                </span>
 
                 <span className="scheduling-bottom-navigation__progress">
                     Step {currentIndex + 1} of{' '}

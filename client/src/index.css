@@ -11957,7 +11957,8 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 }
 
 /* Advising directory workflow badge colors */
-.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--not-started {
+.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--not-started,
+.guc-app-layout .coordinator-directory .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--neutral {
   background: #eef0f3;
   color: #374151;
   border-color: #cbd2dc;
@@ -11993,19 +11994,22 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   border-color: #e3ce7e;
 }
 
-.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--payment-deferred {
+.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--payment-deferred,
+.guc-app-layout .coordinator-directory .acl-directory-sheet .acl-workflow-badge[data-workflow-label="Swap Expired" i] {
   background: #eee5da;
   color: #503c2e;
   border-color: #d8c7b6;
 }
 
-.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--progress {
+.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--progress,
+.guc-app-layout .coordinator-directory .acl-directory-sheet .acl-workflow-badge[data-workflow-label="Swap Request Open" i] {
   background: #d9f0f1;
   color: #124a53;
   border-color: #a8d7dc;
 }
 
-.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--complete {
+.guc-app-layout .acl-directory-sheet .acl-workflow-badge.acl-workflow-state--complete,
+.guc-app-layout .coordinator-directory .acl-directory-sheet .acl-workflow-badge:is([data-workflow-label="Schedule Assigned" i], [data-workflow-label="Swap Completed" i]) {
   background: #dbf2df;
   color: #1b4c2d;
   border-color: #afd8b8;
@@ -17186,7 +17190,12 @@ html, body, button, input, select, textarea {
 .guc-app-layout .acl-request-hint { color: #4c6b81; margin: 7px 3px 0; }
 .guc-app-layout :is(.guc-advising-directory-listing, .acl-directory-controls) .guc-directory-filter-panel { margin-top: 8px; background: rgba(255,255,255,.78); border: 1px solid #d7e6f1; box-shadow: 0 6px 24px rgba(42, 84, 111, .065); }
 .guc-app-layout .guc-directory-search-wrap { background: #f4f9fc; }
-.guc-app-layout .guc-directory-results.acl-directory-sheet { border: 1px solid #d2e2ee; background: #fff; box-shadow: 0 16px 36px rgba(41, 78, 108, .10), 0 1px 4px rgba(41,78,108,.035); border-radius: 15px; overflow: visible; }
+.guc-app-layout .guc-directory-results.acl-directory-sheet,
+.guc-app-layout .coordinator-directory .coordinator-results.acl-directory-sheet { border: 1px solid #d2e2ee; background: #fff; box-shadow: 0 16px 36px rgba(41, 78, 108, .10), 0 1px 4px rgba(41,78,108,.035); border-radius: 15px; overflow: visible; }
+.guc-app-layout .coordinator-directory .coordinator-results.acl-directory-sheet {
+  overflow: hidden;
+  box-shadow: var(--ui-shadow-card);
+}
 .guc-app-layout .acl-directory-table-scroll { width: 100%; overflow-x: auto; border-radius: 15px 15px 0 0; }
 .guc-app-layout .guc-advising-directory-listing .acl-directory-sheet .guc-student-table { min-width: 1050px; }
 .guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: #dfeef7; color: #294e68; border-bottom-color: #c9deec; font-weight: 800; font-size: 11px; }
@@ -31159,7 +31168,7 @@ body:has(.guc-app-layout[data-workspace-variant="beige"])
    ========================================= */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet {
     background: var(--directory-espresso-footer) !important;
     border-color: var(--directory-espresso-border) !important;
@@ -31178,7 +31187,7 @@ body:has(.guc-app-layout[data-workspace-variant="beige"])
    ========================================= */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet .guc-student-table thead th {
     background: var(--directory-espresso-header) !important;
     color: var(--directory-espresso-header-text) !important;
@@ -31190,7 +31199,7 @@ body:has(.guc-app-layout[data-workspace-variant="beige"])
    ========================================= */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet .guc-student-table tbody td {
     color: var(--directory-espresso-text) !important;
     border-bottom-color: var(--directory-espresso-border) !important;
@@ -31199,7 +31208,7 @@ body:has(.guc-app-layout[data-workspace-variant="beige"])
 /* Odd rows */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet .guc-student-table
 tbody tr:nth-child(odd) td {
     background: var(--directory-espresso-row-odd) !important;
@@ -31208,7 +31217,7 @@ tbody tr:nth-child(odd) td {
 /* Even rows */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet .guc-student-table
 tbody tr:nth-child(even) td {
     background: var(--directory-espresso-row-even) !important;
@@ -31221,7 +31230,7 @@ tbody tr:nth-child(even) td {
 /* Darker beige background */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet .guc-student-table
 tbody tr:hover td {
     background: var(--directory-espresso-row-hover) !important;
@@ -31230,7 +31239,7 @@ tbody tr:hover td {
 /* Mint green accent instead of orange */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet .guc-student-table
 tbody tr:hover td:first-child {
     box-shadow: inset 3px 0 0
@@ -31244,7 +31253,7 @@ tbody tr:hover td:first-child {
 /* Student name and ID */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet
 :is(
     .guc-directory-student-link,
@@ -31257,7 +31266,7 @@ tbody tr:hover td:first-child {
 /* Student email */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet
 .guc-directory-student-identity small {
     color: var(--directory-espresso-muted) !important;
@@ -31266,7 +31275,7 @@ tbody tr:hover td:first-child {
 /* Student name hover */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .acl-directory-sheet tbody tr:hover
 .guc-directory-student-link {
     color: var(--directory-espresso-header) !important;
@@ -31340,7 +31349,7 @@ tbody tr:hover td:first-child {
    ========================================= */
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .guc-advisor-pagination {
     --pagination-active-bg: var(--directory-espresso-pagination);
     --pagination-text: var(--directory-espresso-text);
@@ -31352,22 +31361,61 @@ tbody tr:hover td:first-child {
 }
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .guc-advisor-pagination-summary {
     color: var(--directory-espresso-text) !important;
 }
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .guc-advisor-pagination-button {
     border-color: var(--directory-espresso-border) !important;
 }
 
 :root .guc-app-layout
-.guc-advising-directory-listing:not(.student-management-directory)
+:is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
 .guc-advisor-pagination-button[aria-current="page"] {
     background: var(--directory-espresso-pagination) !important;
     color: var(--directory-espresso-header-text) !important;
+}
+
+/* Coordinator directory: keep one warm frame around the scroll area and footer. */
+.guc-app-layout .coordinator-directory .acl-directory-sheet .acl-admin-student-table {
+    border-block: 0;
+}
+
+.guc-app-layout .coordinator-directory .coordinator-results.acl-directory-sheet
+.acl-admin-student-table .guc-reference-students-table {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.guc-app-layout .coordinator-directory .acl-directory-sheet
+.acl-admin-student-table .guc-student-table :is(th, td) {
+    padding-inline: 16px;
+    line-height: 1.4;
+}
+
+.guc-app-layout .coordinator-directory .acl-directory-sheet
+.acl-admin-student-table .guc-student-table thead th {
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.guc-app-layout .coordinator-directory .acl-directory-sheet
+.guc-advisor-pagination-button:not([aria-current="page"]) {
+    background-color: var(--directory-espresso-row-odd);
+}
+
+.guc-app-layout .coordinator-directory .acl-directory-sheet
+.guc-advisor-pagination-button:not([aria-current="page"]):hover:not(:disabled) {
+    background-color: var(--directory-espresso-row-hover);
+}
+
+.guc-app-layout .coordinator-directory .acl-directory-sheet
+:is(.guc-advisor-pagination-button, .guc-directory-student-link, .guc-reference-table-scroll, tr[data-clickable="true"]):focus-visible {
+    outline-color: var(--directory-espresso-header);
 }
 
 /* ==========================================

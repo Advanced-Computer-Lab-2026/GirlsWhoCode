@@ -98,7 +98,9 @@ export default function CoordinatorStudentDirectoryPage() {
           resetFilters={resetFilters} retryOptions={retryOptions} />
       </div>
       {optionsStatus === 'error' && <div className="coordinator-feedback" role="alert"><strong>Filters could not be loaded.</strong><p>{optionsError}</p><Button variant="outline" onClick={retryOptions}>Retry filters</Button></div>}
-      <section ref={results} className="coordinator-results" aria-label="Student directory results" aria-busy={status === 'loading'}>
+      <section ref={results}
+        className={status === 'loading' || (status === 'success' && students.length) ? 'coordinator-results acl-directory-sheet' : 'coordinator-results'}
+        aria-label="Student directory results" aria-busy={status === 'loading'}>
         <span className="sr-only" aria-live="polite">{status === 'success' ? `${meta.total.toLocaleString()} students` : ''}</span>
         {status === 'loading' && <StudentDirectorySkeleton />}
         {status === 'error' && <div className="coordinator-feedback" role="alert"><strong>Unable to load students</strong><p>{error}</p><Button variant="outline" onClick={retryStudents}>Retry loading students</Button></div>}

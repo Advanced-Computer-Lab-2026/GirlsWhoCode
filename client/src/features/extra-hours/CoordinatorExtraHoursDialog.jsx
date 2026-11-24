@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../../components/ui/dialog.jsx';
+import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import { Button } from '../../components/ui/button.jsx';
+import { Clock } from 'lucide-react';
 import { getExtraHours } from '../../api/extraHours.js';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
 import { CoordinatorExtraHoursReview } from './CoordinatorExtraHoursReview.jsx';
@@ -26,22 +27,40 @@ export function CoordinatorExtraHoursDialog({ requestId, onClose, onSaved }) {
     resource.retry();
     onSaved?.();
   }
-  return <Dialog open onOpenChange={open => { if (!open) close(); }}>
-    <DialogContent className="extra-hours eh-request-details ceh-coordinator ceh-review-dialog" showCloseButton={false}>
-      <header className="ceh-dialog-heading">
-        <div><DialogTitle>Review extra-hours request</DialogTitle><DialogDescription>Review course charges and eligibility, then record your decision.</DialogDescription></div>
-        <Button type="button" variant="outline" onClick={close} disabled={formState.saving}>Close</Button>
-      </header>
-      {confirmClose && <section className="ceh-discard-confirmation" role="alert" aria-label="Unsaved response note">
-        <p>Your response note has not been saved. Discard it and close?</p>
-        <Button type="button" variant="outline" onClick={() => setConfirmClose(false)}>Keep reviewing</Button>
-        <Button type="button" variant="destructive" onClick={onClose}>Discard note</Button>
-      </section>}
+  return (
+    <ActionDialog
+      open
+      onClose={close}
+      title="Review extra-hours request"
+      description="Review course charges and eligibility, then record your decision."
+      icon={Clock}
+      busy={formState.saving}
+      className="ceh-coordinator-dialog extra-hours ceh-coordinator"
+    >
+      {confirmClose && (
+        <section className="ceh-discard-confirmation mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-3" role="alert" aria-label="Unsaved response note">
+          <p className="text-sm text-amber-900 mb-2">Your response note has not been saved. Discard it and close?</p>
+          <div className="flex gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setConfirmClose(false)}>Keep reviewing</Button>
+            <Button type="button" variant="destructive" size="sm" onClick={onClose}>Discard note</Button>
+          </div>
+        </section>
+      )}
       {saved && <DecisionConfirmation decision={saved} />}
-      {resource.loading ? <p role="status">Loading request...</p> : resource.error ? <div role="alert"><p>{resource.error}</p><Button type="button" onClick={resource.retry}>Try again</Button></div> :
+      {resource.loading ? (
+        <p role="status" className="text-center py-6 text-sm text-muted-foreground">Loading request...</p>
+      ) : resource.error ? (
+        <div role="alert" className="p-4 rounded-xl bg-red-50 text-red-700 text-sm flex flex-col gap-2 items-center">
+          <p>{resource.error}</p>
+          <Button type="button" size="sm" variant="outline" onClick={resource.retry}>Try again</Button>
+        </div>
+      ) : (
         <CoordinatorExtraHoursReview request={request} canDecide={canDecide}>
           {canDecide && <DecisionForm request={request} onSaved={handleSaved} onStateChange={setFormState} />}
-        </CoordinatorExtraHoursReview>}
-    </DialogContent>
-  </Dialog>;
+        </CoordinatorExtraHoursReview>
+      )}
+    </ActionDialog>
+  );
 }
+
+export default CoordinatorExtraHoursDialog;

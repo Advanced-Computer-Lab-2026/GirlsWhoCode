@@ -137,6 +137,26 @@ const checkReviewBack = async (mode) => {
  check(await evaluate("document.querySelectorAll('.ga-students tbody input:checked').length === 2"),
    `${mode}: returning to Select Students retains the checked students`);
 };
+const checkCohortAlignment = async (columns, mode) => {
+ check(await evaluate(`(() => {
+   const fields = [...document.querySelectorAll('.ga-context-fields > div')];
+   const labels = fields.map(field => field.querySelector('label').getBoundingClientRect());
+   const controls = fields.map(field => field.querySelector('select, [role=combobox]').getBoundingClientRect());
+   const close = (a, b) => Math.abs(a - b) <= 1;
+   return fields.length === 4
+     && new Set(controls.map(control => Math.round(control.top))).size === 4 / ${columns}
+     && controls.every((control, index) => {
+       const groupStart = Math.floor(index / ${columns}) * ${columns};
+       return close(control.width, fields[index].getBoundingClientRect().width)
+         && close(control.width, controls[0].width) && close(control.height, controls[0].height)
+         && close(control.top, controls[groupStart].top)
+         && close(control.bottom, controls[groupStart].bottom)
+         && close(control.top - labels[index].bottom, controls[0].top - labels[0].bottom);
+     })
+     && document.querySelector('#ga-term').matches('.acl-academic-term-field-trigger')
+     && Boolean(document.querySelector('#ga-term svg.lucide-calendar-days'));
+ })()`), `${mode}: all four labeled cohort controls align in the ${columns}-column grid`);
+};
 const checkSummaryFooter = async (width) => {
  await cdp('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
  check(await evaluate(`(() => {
@@ -219,6 +239,8 @@ try{
  await wait("document.querySelector('.ga-mode [aria-pressed=true]')?.textContent==='Reassign Schedule'");
  check((await text()).includes('replaces an existing standard schedule'),'Reassign mode is visibly selected');
  await checkProgress(1, 'Reassign mode keeps Step 1 active');
+ await checkCohortAlignment(4, 'Reassign');
+ await screenshot('cohort-reassign-desktop');
  await clickText('Assign Schedule');
  await wait("document.querySelector('.ga-mode [aria-pressed=true]')?.textContent==='Assign Schedule'");
  await checkProgress(1, 'Assign mode keeps Step 1 active');
@@ -241,8 +263,22 @@ try{
      && checkpoints.getBoundingClientRect().bottom < card.getBoundingClientRect().top
      && style.borderRadius === '11px' && style.outlineStyle === 'solid';
  })()`),'original connected checkpoints remain above the card');
+ await checkCohortAlignment(4, 'Assign');
  await screenshot('cohort-desktop');
- check(await evaluate(`document.querySelector('#ga-term').value===${JSON.stringify(termId)}`),'active academic term selected from term dates');
+ await cdp('Emulation.setDeviceMetricsOverride',{width:768,height:950,deviceScaleFactor:1,mobile:false});
+ await checkCohortAlignment(2, 'Assign tablet');
+ await screenshot('cohort-tablet');
+ await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ check(await evaluate(`document.querySelector('#ga-term .acl-academic-term-value').textContent==='Winter 2026/2027'`),'active academic term selected from term dates');
+ await click('#ga-term');
+ await wait("document.querySelector('.acl-academic-term-dropdown [aria-selected=true]')?.textContent.includes('Winter 2026/2027')");
+ await click('.acl-academic-term-option:last-child');
+ await wait(`new URLSearchParams(location.search).get('termId') === '${nextTerm}'`);
+ await click('#ga-term');
+ await wait("document.querySelectorAll('.acl-academic-term-option').length === 3");
+ await click('.acl-academic-term-option:nth-child(2)');
+ await wait(`new URLSearchParams(location.search).get('termId') === '${termId}'`);
+ check(true, 'shared selector highlights the default and updates the existing term query');
  check(await evaluate("document.querySelector('#ga-faculty').disabled"),'unsupported faculty filtering is honestly disabled');
  await changeSelect('#ga-major','CS');await changeSelect('#ga-semester','5');await loaded();
  check(calls.some(call=>call.path==='/api/students'&&call.query.studentType==='NORMAL'&&call.query.currentSemester==='5'&&call.query.major==='CS'),'supported Normal Student context sent to API');
@@ -260,6 +296,7 @@ try{
  await screenshot('group-mobile');
  await step(1);
  check(await evaluate(panelFits),'cohort panel fits at 320px');
+ await checkCohortAlignment(1, 'Assign mobile');
  await screenshot('cohort-mobile');
  await step(2);
  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
@@ -276,7 +313,7 @@ try{
  await checkProgress(2, 'back from Step 3 resets its checkpoint and line');
  await clickText('← Back to Cohort');
  await checkProgress(1, 'back to Step 1 returns every later checkpoint and line to upcoming');
- check(await evaluate(`document.querySelector('#ga-term').value === '${termId}' &&
+ check(await evaluate(`document.querySelector('#ga-term .acl-academic-term-value').textContent === 'Winter 2026/2027' &&
    document.querySelector('#ga-major').value === 'CS' &&
    document.querySelector('#ga-semester').value === '5'`), 'backward navigation retains cohort fields');
  await clickText('Continue to Study Group (Step 2) →');
@@ -414,7 +451,7 @@ try{
  await clickText('← Back to Cohort');
  await checkProgress(1, 'Reassign: Back to Cohort clears later checkpoints');
  check(await evaluate(`document.querySelector('#ga-group').value === '${templateId}'
-   && document.querySelector('#ga-term').value === '${termId}'`),'Reassign: backward navigation retains term and group');
+   && document.querySelector('#ga-term .acl-academic-term-value').textContent === 'Winter 2026/2027'`),'Reassign: backward navigation retains term and group');
  const visualStudents=students.slice(0,3);
  const visualReceipt={snapshot:{operationId:'visual-fixture',mode:'reassign',termId,templateId,termLabel:'2026/2027 · Winter',major:'CS',semester:'5',groupNumber:2,students:visualStudents},inProgress:false,results:visualStudents.map((student,index)=>({student,status:['success','failed','uncertain'][index],message:['Processed schedule confirmed.','Capacity is no longer available.','The response was interrupted; verify the schedule before repeating this assignment.'][index],...(index===0?{version:4}:{})}))};
  await evaluate(`sessionStorage.setItem('guc-standard-assignment:coordinator@guc.edu.eg',${JSON.stringify(JSON.stringify(visualReceipt))})`);

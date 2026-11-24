@@ -1,3 +1,4 @@
+import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import CoordinatorDecisionForm from '@/features/student-management/CoordinatorDecisionForm.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -38,6 +39,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
+    const isCoordinator = location.pathname.startsWith('/coordinator/');
 
     const handleBack = () => {
         if (location.state?.from) {
@@ -1187,6 +1189,26 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                                                                     ? `${termsById.get(String(selectedTermId)).academicYear} · ${termsById.get(String(selectedTermId)).season}`
                                                                     : 'Unassigned'}
                                                             </Badge>
+                                                        ) : isCoordinator ? (
+                                                            <AcademicTermSelect
+                                                                terms={[
+                                                                    { _id: 'UNASSIGNED', label: '— Not Assigned —' },
+                                                                    ...upcomingTerms.map(term => ({
+                                                                        ...term,
+                                                                        _id: String(term._id),
+                                                                        suffix: term.season === 'SUMMER'
+                                                                            ? '(Summer - 10 Cr)'
+                                                                            : term.semesterNumber === 10
+                                                                                ? '(Sem 10 - Final)'
+                                                                                : `(Sem ${term.semesterNumber})`,
+                                                                    })),
+                                                                    ...(hasApprovedExitExam
+                                                                        ? [{ _id: 'APPROVED_EXIT_EXAM', label: 'Fulfill via Approved Exit Exam' }]
+                                                                        : []),
+                                                                ]}
+                                                                value={currentValue}
+                                                                onChange={value => handleSelectTerm(course._id, value)}
+                                                            />
                                                         ) : (
                                                             <select
                                                                 value={currentValue}

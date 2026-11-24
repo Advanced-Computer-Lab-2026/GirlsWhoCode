@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { Card, CardHeader } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails.jsx';
 import { AcademicRecordsError, AcademicRecordsLoading } from '@/features/advising-directory/AcademicRecordsSection.jsx';
@@ -56,7 +56,6 @@ export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, hi
     const selectedCourse = courses.find((course) => String(course.courseOfferingId) === selectedCourseId);
     const totalHours = courses.reduce((sum, course) => sum + (Number(course.creditHours) || 0), 0);
     const planned = schedule?.state !== 'PROCESSED';
-    const selectedTerm = terms.find((term) => term.id === termId);
     const noSchedule = scheduleResult.status === 'error' && scheduleResult.error?.response?.status === 404;
     const normalNotProcessed = history?.studentType === 'NORMAL' && scheduleResult.status === 'error'
         && scheduleResult.error?.response?.data?.error?.code === 'SCHEDULE_NOT_VISIBLE';
@@ -66,18 +65,15 @@ export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, hi
             <CardHeader className="academic-records-current-heading">
                 <div className="academic-records-current-heading-main">
                     <div className="space-y-2 academic-records-term-control">
-                        <label htmlFor="coordinator-academic-term" className="text-sm font-medium">Academic Term</label>
-                        {terms.length ? <Select value={termId || undefined} onValueChange={(id) => {
-                            setSelectedCourseId(null);
-                            onSelectTerm(id);
-                        }}>
-                            <SelectTrigger id="coordinator-academic-term" className="w-full">
-                                <SelectValue>{selectedTerm ? `${selectedTerm.academicYear} · ${selectedTerm.season}` : 'Select an academic term'}</SelectValue>
-                            </SelectTrigger>
-                            <SelectContent>{terms.map((term) => <SelectItem key={term.id} value={term.id}>
-                                {term.academicYear} · {term.season}
-                            </SelectItem>)}</SelectContent>
-                        </Select> : <p className="text-sm text-muted-foreground">No academic terms available.</p>}
+                        {terms.length ? <AcademicTermSelect
+                            id="coordinator-academic-term"
+                            terms={terms.map(term => ({ ...term, _id: term.id }))}
+                            value={termId}
+                            onChange={id => {
+                                setSelectedCourseId(null);
+                                onSelectTerm(id);
+                            }}
+                        /> : <p className="text-sm text-muted-foreground">No academic terms available.</p>}
                     </div>
                 </div>
                 {scheduleResult.status === 'success' && <div className="academic-records-current-summary" aria-live="polite">

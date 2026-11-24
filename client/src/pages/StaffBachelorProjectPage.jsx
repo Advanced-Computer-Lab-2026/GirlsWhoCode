@@ -27,7 +27,7 @@ export function StaffBachelorProjectPage() {
 
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <BachelorProjectAssignmentForm studentId={studentId} />
+      <BachelorProjectAssignmentForm studentId={studentId} useSharedTermSelector={rolePrefix === "/coordinator"} />
     </main>
   );
 }

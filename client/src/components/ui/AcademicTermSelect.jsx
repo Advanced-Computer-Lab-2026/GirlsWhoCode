@@ -9,18 +9,22 @@ import {
 
 export default function AcademicTermSelect({
     id,
+    ref,
     terms = [],
     value,
     onChange,
     disabled = false,
     label = 'Academic term',
+    placeholder = 'Select academic term',
+    variant = 'default',
 }) {
     const selectedTerm = terms.find(
         (term) => term._id === value
     );
 
     const formatTerm = (term) => {
-        if (!term) return 'Select academic term';
+        if (!term) return placeholder;
+        if (term.label != null) return term.label;
 
         const season = String(term.season ?? '');
 
@@ -28,8 +32,10 @@ export default function AcademicTermSelect({
             season.charAt(0).toUpperCase() +
             season.slice(1).toLowerCase();
 
-        return `${formattedSeason} ${term.academicYear}`;
+        return [`${formattedSeason} ${term.academicYear}`, term.suffix].filter(Boolean).join(' ');
     };
+
+    const field = variant === 'field';
 
     return (
         <Select
@@ -43,10 +49,20 @@ export default function AcademicTermSelect({
         >
             <SelectTrigger
                 id={id}
+                ref={ref}
                 aria-label={label}
-                className="acl-academic-term-trigger"
+                className={field
+                    ? 'acl-academic-term-field-trigger h-11 w-full min-w-0'
+                    : 'acl-academic-term-trigger max-w-full'}
             >
-                <div className="acl-academic-term-content">
+                {field ? (
+                    <span className="flex min-w-0 items-center gap-2">
+                        <CalendarDays size={15} aria-hidden="true" />
+                        <span className="acl-academic-term-value truncate" title={formatTerm(selectedTerm)}>
+                            {formatTerm(selectedTerm)}
+                        </span>
+                    </span>
+                ) : <div className="acl-academic-term-content">
                     <div className="acl-academic-term-label">
                         <CalendarDays
                             size={15}
@@ -56,10 +72,10 @@ export default function AcademicTermSelect({
                         <span>{label}</span>
                     </div>
 
-                    <span className="acl-academic-term-value">
+                    <span className="acl-academic-term-value max-w-full truncate" title={formatTerm(selectedTerm)}>
                         {formatTerm(selectedTerm)}
                     </span>
-                </div>
+                </div>}
             </SelectTrigger>
 
             <SelectContent

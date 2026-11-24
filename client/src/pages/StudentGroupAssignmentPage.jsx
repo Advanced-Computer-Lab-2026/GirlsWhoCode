@@ -1,3 +1,4 @@
+import AcademicTermSelect from '../components/ui/AcademicTermSelect.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -742,14 +743,15 @@ export default function StudentGroupAssignmentPage() {
               <div className="ga-context-fields">
                 <div>
                   <label htmlFor="ga-term">Academic term</label>
-                  <select id="ga-term" value={termId} disabled={terms.status !== 'success'} onChange={event => update('termId', event.target.value)}>
-                    <option value="">{terms.status === 'loading' ? 'Loading terms…' : 'Select a term'}</option>
-                    {terms.terms.map(item => (
-                      <option value={item._id} key={item._id}>
-                        {item.academicYear} · {item.season}
-                      </option>
-                    ))}
-                  </select>
+                  <AcademicTermSelect
+                    id="ga-term"
+                    variant="field"
+                    terms={terms.status === 'success' ? [{ _id: '', label: 'Select a term' }, ...terms.terms] : terms.terms}
+                    value={termId}
+                    disabled={terms.status !== 'success'}
+                    placeholder={terms.status === 'loading' ? 'Loading terms…' : 'Select a term'}
+                    onChange={value => update('termId', value)}
+                  />
                 </div>
                 <div>
                   <label htmlFor="ga-faculty">Faculty</label>

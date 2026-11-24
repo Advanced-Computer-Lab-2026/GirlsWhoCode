@@ -1,3 +1,4 @@
+import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
 import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
@@ -18,8 +19,8 @@ import {
     BookOpenCheck,
     RefreshCw,
     BookOpen,
-    
-   
+
+
     Info,
     CircleAlert,
 } from 'lucide-react';
@@ -176,8 +177,8 @@ const selectedTermId = embedded
     setRetry((value) => value + 1);
   }
 
-  function handleTermChange(event) {
-    setTermId(event.target.value);
+  function selectTerm(value) {
+    setTermId(value);
     setActionError('');
     setActionSuccess('');
     setRemovalCourse(null);
@@ -372,7 +373,7 @@ const startedAt = Date.now();
 
 setBulkBusy(true);
 
-   
+
 
     const remaining = [...checked];
     const addedCourseIds = new Set();
@@ -488,29 +489,36 @@ setBulkBusy(true);
 {!embedded && (
   <section className={inDegreeProgress ? "workspace-records-controls" : "rounded-xl border border-border bg-card p-5"}>
         <div className="max-w-sm space-y-2">
-          <label
-            htmlFor="candidate-term"
-            className="text-sm font-medium"
-          >
-            Academic Term
-          </label>
+          {location.pathname.startsWith('/coordinator/') ? (
+            <AcademicTermSelect
+              id="candidate-term"
+              terms={terms}
+              value={selectedTermId}
+              onChange={selectTerm}
+              disabled={termsStatus !== 'success'}
+            />
+          ) : <>
+            <label
+              htmlFor="candidate-term"
+              className="text-sm font-medium"
+            >
+              Academic Term
+            </label>
 
-          <select
-            id="candidate-term"
-            value={selectedTermId}
-            onChange={handleTermChange}
-            disabled={termsStatus !== 'success'}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {terms.map((term, index) => (
-  <option
-    key={`${String(term._id)}-${index}`}
-    value={term._id}
-  >
-    {term.academicYear} · {term.season}
-  </option>
-))}
-          </select>
+            <select
+              id="candidate-term"
+              value={selectedTermId}
+              onChange={event => selectTerm(event.target.value)}
+              disabled={termsStatus !== 'success'}
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {terms.map((term, index) => (
+                <option key={`${String(term._id)}-${index}`} value={term._id}>
+                  {term.academicYear} · {term.season}
+                </option>
+              ))}
+            </select>
+          </>}
         </div>
 
         {termsStatus === 'loading' && (

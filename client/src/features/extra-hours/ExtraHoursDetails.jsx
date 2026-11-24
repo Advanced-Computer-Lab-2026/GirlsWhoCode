@@ -1,3 +1,5 @@
+import { DecisionForm } from './DecisionForm.jsx';
+import { CoordinatorExtraHoursReview } from './CoordinatorExtraHoursReview.jsx';
 import { usePendingWorkReturn } from '../student-management/usePendingWorkReturn.js';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
 import { ExtraHoursWithdrawal } from './ExtraHoursWithdrawal.jsx';
@@ -6,42 +8,17 @@ import { PaymentStatus } from './PaymentStatus.jsx';
 import { CoordinatorResponse, DecisionConfirmation } from './DecisionFeedback.jsx';
 import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
 import { RequestHeader, RequestBadge } from './ExtraHoursUI.jsx';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { decisionFormSchema } from './formSchemas.js';
-import { getExtraHours, decideExtraHours } from '../../api/extraHours.js';
+import { useCallback, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import AdvisorPageHeader from '../../components/advising/AdvisorPageHeader.jsx';
+import { buttonVariants } from '../../components/ui/button-variants.js';
+import { getExtraHours } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
 import { ExtraHoursItems } from './ExtraHoursItems.jsx';
-import { displayStatus, cairoDate, errorMessage, fieldClass, money } from './presentation.js';
+import { displayStatus, cairoDate, money } from './presentation.js';
 
-function DecisionForm({ request, onSaved }) {
-  const [error, setError] = useState('');
-  const controller = useRef(null);
-  useEffect(() => () => controller.current?.abort(), []);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({ resolver: zodResolver(decisionFormSchema), defaultValues: { decision: 'approved', responseNote: '' } });
-  const submit = async values => {
-    if (controller.current) return;
-    setError('');
-    const operation = new AbortController(); controller.current = operation;
-    try { await decideExtraHours(request.id, { ...values, expectedUpdatedAt: request.updatedAt }, { signal: operation.signal }); if (!operation.signal.aborted) onSaved(values.decision); }
-    catch (failure) { if (!operation.signal.aborted) setError(errorMessage(failure)); }
-    finally { if (controller.current === operation) controller.current = null; }
-  };
-  return <form onSubmit={event => { const decision = event.nativeEvent.submitter?.value; if (!['approved', 'rejected'].includes(decision)) { event.preventDefault(); setError('Choose Approve request or Reject request.'); return; } return handleSubmit(values => submit({ ...values, decision }))(event); }} className="eh-decision eh-coordinator-decision" aria-label="Coordinator decision" aria-busy={isSubmitting}>
-    <div className="eh-decision-heading"><h2 className="eh-section-title">Coordinator decision</h2>
-      <p>Review the eligibility checks and itemized costs above before approving or rejecting this request. Approval rechecks eligibility and cost; hours remain inactive until settlement.</p></div>
-    <div className="eh-response-field"><label htmlFor="coordinator-response-note">Response note <span className="eh-required">(required)</span></label>
-      <textarea id="coordinator-response-note" placeholder="Explain your decision to the Advisor and student..." aria-describedby={`response-help${errors.responseNote ? ' response-error' : ''}`} className={fieldClass} rows={4} maxLength={2000} required {...register('responseNote')} aria-invalid={Boolean(errors.responseNote)} disabled={isSubmitting} />
-      <div id="response-help" className="eh-field-help"><span>Visible to the Advisor and student.</span><span>Maximum 2,000 characters</span></div>
-      {errors.responseNote && <p id="response-error" role="alert" className="text-sm text-destructive">{errors.responseNote.message}</p>}
-    </div>
-    {error && <p role="alert" className="text-sm text-destructive">{error} Reload the page before trying another decision.</p>}
-    <div className="eh-decision-actions"><Button disabled={isSubmitting} type="submit" name="decision" value="approved">{isSubmitting ? 'Saving decision…' : 'Approve request'}</Button><Button disabled={isSubmitting} variant="outline" className="eh-reject-button" type="submit" name="decision" value="rejected">Reject request</Button></div>
-  </form>;
-}
 
 export function ExtraHoursDetails({ role }) {
   const { requestId } = useParams();
@@ -53,10 +30,24 @@ export function ExtraHoursDetails({ role }) {
   const request = resource.data?.data;
   const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
-  return <section className="extra-hours eh-request-details space-y-4">
-    <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} />
+  return <>
+    {role === 'coordinator' && <div className="mb-6">
+      <AdvisorPageHeader
+        eyebrow="COORDINATOR PORTAL"
+        title="Extra-hours request"
+        description="Review the student, course charges and Coordinator response."
+        action={<Link to={pendingReturn ?? '/coordinator/extra-hours'} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          <ArrowLeft aria-hidden="true" />
+          {pendingReturn ? 'Back to Pending Work' : 'Back to Extra-Hours Requests'}
+        </Link>}
+      />
+    </div>}
+    <section className={`extra-hours eh-request-details space-y-4 ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
+    {role !== 'coordinator' && <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} />}
     {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
-    {resource.loading ? <p role="status">Loading request…</p> : resource.error ? <div role="alert" className="text-destructive"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : <>
+    {resource.loading ? <p role="status">Loading request...</p> : resource.error ? <div role="alert" className="text-destructive"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : role === 'coordinator' ? <CoordinatorExtraHoursReview key={requestId} request={request} canDecide={canDecide}>
+      {canDecide && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
+    </CoordinatorExtraHoursReview> : <>
       <dl className="eh-metadata">
         {[
           ['Student', `${request.studentName ?? 'Student'} · ${request.studentNumber ?? 'Unavailable'}`], ['Requesting Advisor', request.requestingAdvisor.name ?? 'Unavailable'], ['Term', request.termLabel ?? 'Unavailable'],
@@ -72,5 +63,6 @@ export function ExtraHoursDetails({ role }) {
       <ExtraHoursHistory request={request} />
       {role === 'advisor' && <ExtraHoursWithdrawal key={request.updatedAt} request={request} onSaved={resource.retry} />}
     </>}
-  </section>;
+  </section>
+  </>;
 }

@@ -1,0 +1,411 @@
+/* Coordinator-only review surfaces; shared Advisor/Student layouts stay intact. */
+.guc-app-layout .ceh-coordinator { color: var(--foreground); }
+.ceh-coordinator .ceh-student-link { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; color: var(--foreground); text-decoration: none; }
+.ceh-coordinator .ceh-student-link svg { flex-shrink: 0; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-student-link:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+.ceh-coordinator :is(a, summary):focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 4px; }
+.ceh-coordinator .ceh-secondary { display: block; margin-top: 4px; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; font-weight: 400; }
+.guc-app-layout .ceh-coordinator .eh-badge { background: var(--muted); color: var(--foreground); border: 1px solid var(--border); padding: 4px 10px; font-size: 11px; font-weight: 600; box-shadow: none; white-space: nowrap; }
+.guc-app-layout .ceh-coordinator .eh-badge--pending { background: color-mix(in srgb, var(--primary) 9%, var(--card)); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 20%, var(--border)); }
+.guc-app-layout .ceh-coordinator .eh-badge--danger { color: var(--destructive); background: var(--card); }
+.ceh-coordinator .ceh-review { display: grid; gap: 20px; }
+.ceh-coordinator .ceh-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; padding: 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+.ceh-coordinator .ceh-label { font-size: 10px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 8px; }
+.ceh-coordinator .ceh-summary h2 { font-size: 24px; line-height: 1.25; font-weight: 650; }
+.ceh-coordinator .ceh-summary-numbers { display: flex; flex-wrap: wrap; gap: 32px; }
+.ceh-coordinator .ceh-summary-numbers dt { font-size: 12px; color: var(--muted-foreground); margin-bottom: 6px; }
+.ceh-coordinator .ceh-summary-numbers dd { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ceh-coordinator .ceh-summary-numbers dd span { font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-review-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr); align-items: start; gap: 20px; }
+.ceh-coordinator :is(.ceh-main, .ceh-side) { display: grid; gap: 20px; min-width: 0; }
+.ceh-coordinator .ceh-card { padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); min-width: 0; }
+.ceh-coordinator .ceh-card h2 { font-size: 16px; line-height: 1.4; font-weight: 650; }
+.ceh-coordinator .ceh-card-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.ceh-coordinator .ceh-courses { list-style: none; margin: 0; padding: 0; }
+.ceh-coordinator .ceh-courses li { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 0; border-top: 1px solid var(--border); }
+.ceh-coordinator :is(.ceh-course-identity, .ceh-course-cost) { display: grid; gap: 5px; font-size: 13px; }
+.ceh-coordinator .ceh-course-cost { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.ceh-coordinator .ceh-courses small { font-size: 11px; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-total { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border); padding-top: 18px; font-size: 14px; }
+.ceh-coordinator .ceh-total strong { font-size: 18px; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-eligibility { padding: 0; background: transparent; border: 0; border-radius: 0; }
+.ceh-coordinator .eh-check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.ceh-coordinator .eh-check-grid > div { padding: 12px; border-radius: 8px; background: var(--muted); }
+.ceh-coordinator .eh-check-grid dt { font-size: 11px; color: var(--muted-foreground); }
+.ceh-coordinator .eh-check-grid dd { font-size: 13px; margin-top: 4px; }
+.ceh-coordinator .ceh-facts { display: grid; gap: 16px; margin-top: 18px; }
+.ceh-coordinator .ceh-facts > div { display: grid; gap: 4px; }
+.ceh-coordinator .ceh-facts dt { font-size: 11px; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-facts dd { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.ceh-coordinator .ceh-help { font-size: 12px; line-height: 1.7; color: var(--muted-foreground); margin-top: 16px; }
+.guc-app-layout .ceh-coordinator .eh-coordinator-decision { border: 0; padding: 0; background: transparent; box-shadow: none; }
+.ceh-coordinator .ceh-decision-card { border-top: 3px solid var(--primary); }
+.ceh-coordinator .eh-decision-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.guc-app-layout .ceh-coordinator :is(.eh-response, .eh-payment-status) { background: var(--muted); color: var(--foreground); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.ceh-coordinator .eh-payment-status { margin-top: 18px; font-size: 12px; line-height: 1.7; }
+.ceh-coordinator .ceh-history summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.ceh-coordinator .ceh-history summary span { font-size: 11px; color: var(--muted-foreground); font-weight: 400; margin-left: 10px; }
+.ceh-coordinator .ceh-history[open] > section { margin-top: 20px; }
+@media (max-width: 1050px) { .ceh-coordinator .ceh-review-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .ceh-coordinator :is(.ceh-card, .ceh-summary) { padding: 16px; }
+  .ceh-coordinator .ceh-summary h2 { font-size: 21px; }
+  .ceh-coordinator .ceh-summary-numbers dd { font-size: 20px; }
+  .ceh-coordinator .ceh-courses li { flex-direction: column; align-items: stretch; gap: 12px; }
+  .ceh-coordinator .ceh-course-cost { text-align: left; }
+  .ceh-coordinator .eh-check-grid { grid-template-columns: 1fr; }
+}
+/* Match the shared request queues without imposing directory column widths. */
+.guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table { width: auto; max-width: 100%; min-width: 0; table-layout: auto; margin-inline: auto; }
+.guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table :is(th, td) { padding: 14px 20px; min-width: 0; text-align: left; vertical-align: middle; line-height: 1.5; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="studentName"] { width: auto; white-space: nowrap; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="requestedHours"] { width: auto; white-space: nowrap; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="advisorName"] { width: auto; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="status"] { width: auto; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="settlementStatus"] { width: auto; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="submittedAt"] { width: auto; white-space: nowrap; }
+
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table .ceh-student-link {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 8px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-align: left;
+}
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table .ceh-secondary { margin-top: 3px; text-align: left; }
+
+/* A clear reading order: identity, review evidence, decision, supporting records. */
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary {
+  border-left: 5px solid var(--primary);
+  background: var(--card);
+  padding: 28px;
+}
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary h2 { font-size: clamp(24px, 2.1vw, 32px); font-weight: 700; letter-spacing: -.025em; }
+.ceh-coordinator .ceh-review-organized .ceh-summary-numbers { gap: 24px; }
+.ceh-coordinator .ceh-review-organized .ceh-summary-numbers > div { padding: 14px 20px; border-radius: 12px; background: var(--muted); }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary-numbers dd { font-size: 30px; color: var(--primary); line-height: 1.2; }
+.ceh-coordinator .ceh-context-strip { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr 1fr; gap: 16px; padding: 4px 8px 12px; }
+.ceh-coordinator .ceh-context-strip dt { color: var(--muted-foreground); font-size: 11px; margin-bottom: 5px; }
+.ceh-coordinator .ceh-context-strip dd { font-size: 14px; font-weight: 550; }
+.ceh-coordinator .ceh-review-organized .ceh-label { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--primary); }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-card h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; }
+.ceh-coordinator .ceh-section-description { font-size: 13px; color: var(--muted-foreground); margin-top: 6px; }
+.ceh-coordinator .ceh-review-organized .ceh-course-identity strong { font-size: 14px; color: var(--primary); }
+.ceh-coordinator .ceh-review-organized .ceh-course-identity > span { font-size: 16px; font-weight: 550; }
+.ceh-coordinator .ceh-review-organized .ceh-course-cost strong { font-size: 20px; }
+.ceh-coordinator .ceh-review-organized .ceh-courses small { font-size: 12px; }
+.ceh-coordinator .ceh-review-organized .ceh-total { background: var(--muted); margin: 4px -22px -22px; padding: 18px 22px; border-radius: 0 0 14px 14px; }
+.ceh-coordinator .ceh-review-organized .ceh-evidence { background: color-mix(in srgb, var(--primary) 4%, var(--card)); }
+.ceh-coordinator .ceh-review-organized .eh-check-grid > div { background: var(--card); border: 1px solid var(--border); }
+.ceh-coordinator .ceh-review-organized .eh-check-grid dd { font-size: 16px; font-weight: 600; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-decision-card { border-top: 0; padding: 0; overflow: hidden; }
+.ceh-coordinator .ceh-action-heading { display: flex; align-items: center; gap: 12px; background: var(--primary); color: var(--primary-foreground); padding: 22px; }
+.ceh-coordinator .ceh-action-heading p { font-size: 11px; margin-bottom: 5px; opacity: .85; }
+.guc-app-layout .ceh-coordinator .ceh-action-heading h2 { color: inherit; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-decision-card > .eh-coordinator-decision { padding: 22px; }
+.ceh-coordinator .ceh-decision-card > .eh-response { margin: 20px; }
+.ceh-coordinator .ceh-decision-card > :is(h2, .ceh-help) { margin: 20px; }
+.ceh-coordinator .ceh-review-organized .eh-decision-heading h2 { display: none; }
+.ceh-coordinator .ceh-review-organized .eh-decision-heading p { font-size: 13px; line-height: 1.7; }
+.ceh-coordinator .ceh-supporting { display: grid; gap: 12px; margin-top: 8px; }
+.ceh-coordinator .ceh-supporting > h2 { font-size: 18px; font-weight: 650; }
+.ceh-coordinator .ceh-supporting > p { font-size: 13px; color: var(--muted-foreground); margin-top: -8px; }
+.ceh-coordinator .ceh-settlement-details summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; cursor: pointer; font-size: 15px; font-weight: 600; }
+.ceh-coordinator .ceh-settlement-details summary > span:first-child { display: flex; align-items: center; gap: 10px; }
+.ceh-coordinator .ceh-settlement-details summary::after { content: '+'; color: var(--muted-foreground); font-size: 20px; }
+.ceh-coordinator .ceh-settlement-details[open] summary::after { content: '−'; }
+.ceh-coordinator .ceh-settlement-details .ceh-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) {
+  .ceh-coordinator .ceh-context-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary { padding: 20px; }
+  .ceh-coordinator .ceh-review-organized .ceh-total { margin: 4px -16px -16px; padding: 16px; }
+}
+
+/* Keep the page heading outside the content cards. */
+.guc-app-layout .extra-hours.eh-request-details.ceh-coordinator > .eh-header {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 12px;
+  margin-bottom: 24px;
+}
+.guc-app-layout .ceh-coordinator > .eh-header .eh-back-button { margin-bottom: 16px; }
+.ceh-coordinator .ceh-review-organized .ceh-review-grid > .ceh-supporting { margin-top: 0; align-self: start; min-width: 0; }
+.ceh-coordinator .ceh-review-organized .ceh-review-grid > .ceh-evidence { align-self: start; }
+@media (min-width: 1051px) {
+  .ceh-coordinator .ceh-review-organized .ceh-review-grid > .ceh-evidence { grid-column: 1; grid-row: 2; }
+  .ceh-coordinator .ceh-review-organized .ceh-review-grid > .ceh-supporting { grid-column: 2; grid-row: 2; }
+}
+
+/* Reuse AnimatedStepper for navigation; persistent panels preserve form state. */
+.ceh-coordinator .ceh-review-navigation { padding: 22px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.ceh-coordinator .ceh-review-navigation [role="tabpanel"] { display: none; }
+.ceh-coordinator .ceh-review-navigation > div { gap: 0; }
+.ceh-coordinator .ceh-step-panel[hidden] { display: none; }
+.ceh-coordinator .ceh-step-position { margin: 18px 0 12px; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-step-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.ceh-coordinator .ceh-step-actions > span { font-size: 12px; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-step-panel .ceh-decision-card { max-width: 780px; }
+@media (max-width: 700px) {
+  .ceh-coordinator .ceh-step-actions { flex-wrap: wrap; }
+  .ceh-coordinator .ceh-step-actions > span { order: 3; flex-basis: 100%; }
+  .ceh-coordinator .ceh-review-navigation { padding: 16px; }
+}
+
+.ceh-coordinator .ceh-supporting[hidden] { display: none; }
+.ceh-coordinator .ceh-readonly-navigation { margin-bottom: 18px; }
+.ceh-coordinator .ceh-readonly-navigation .guc-directory-tabs { flex-wrap: wrap; }
+.ceh-coordinator .ceh-readonly-navigation .ceh-help { margin-top: 10px; }
+
+/* Pending requests are reviewed together in a single accessible dialog. */
+.ceh-review-dialog[data-slot="dialog-content"] {
+  width: min(1180px, calc(100vw - 32px));
+  max-width: min(1180px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.ceh-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.ceh-dialog-heading [data-slot="dialog-title"] { font-size: 24px; font-weight: 700; }
+.ceh-dialog-heading [data-slot="dialog-description"] { margin-top: 6px; color: var(--muted-foreground); }
+.ceh-pending-review .ceh-review-workflow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); align-items: start; gap: 18px; }
+.ceh-pending-review .ceh-step-panel { min-width: 0; }
+.ceh-pending-review .ceh-step-panel[aria-label="Decision and response"] { grid-column: 2; grid-row: 1 / span 2; }
+.ceh-pending-review .ceh-step-panel[aria-label="Check eligibility"] { grid-column: 1; grid-row: 2; }
+.ceh-review-dialog .ceh-decision-card { padding: 0; overflow: hidden; }
+.ceh-review-dialog .ceh-decision-card > .eh-coordinator-decision { padding: 20px; border: 0; }
+.ceh-review-dialog .eh-coordinator-decision .eh-decision-heading h2 { display: none; }
+.ceh-review-dialog .ceh-summary h2 { font-size: 26px; }
+.ceh-review-dialog .ceh-card h2 { font-size: 19px; }
+.ceh-review-dialog .ceh-action-heading h2 { color: var(--primary-foreground); }
+.ceh-review-dialog .ceh-supporting .eh-metadata { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ceh-discard-confirmation { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid var(--destructive); padding: 16px; border-radius: 10px; background: var(--card); }
+.ceh-discard-confirmation p { flex: 1 1 100%; }
+@media (max-width: 800px) {
+  .ceh-pending-review .ceh-review-workflow { display: flex; flex-direction: column; }
+  .ceh-pending-review .ceh-step-panel { width: 100%; }
+  .ceh-pending-review .ceh-step-panel[aria-label="Decision and response"] { order: 3; }
+  .ceh-review-dialog[data-slot="dialog-content"] { padding: 16px; }
+  .ceh-review-dialog .ceh-supporting .eh-metadata { grid-template-columns: 1fr; }
+}
+
+/* Required request information: consistent hierarchy in the page and its dialog. */
+.ceh-coordinator .ceh-review-organized { gap: 18px; }
+.ceh-coordinator .ceh-review-organized .ceh-summary { border-left: 4px solid var(--primary); padding: 24px; }
+.ceh-coordinator .ceh-review-organized .ceh-summary h2 { font-size: clamp(23px, 2vw, 30px); font-weight: 700; letter-spacing: -.025em; }
+.ceh-coordinator .ceh-review-organized .ceh-context-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 16px 20px; margin: 0; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.ceh-coordinator .ceh-context-strip > div { min-width: 0; }
+.ceh-coordinator .ceh-context-strip dd { overflow-wrap: anywhere; }
+.ceh-coordinator .ceh-context-strip .eh-badge { white-space: normal; }
+.ceh-coordinator .ceh-review-organized .ceh-card h2 { font-size: 20px; line-height: 1.35; font-weight: 650; }
+.ceh-coordinator .ceh-card-heading { align-items: flex-start; }
+.ceh-coordinator .ceh-course-count { flex-shrink: 0; padding: 4px 9px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 12px; }
+.ceh-coordinator .ceh-courses.ceh-itemized-courses li { display: block; padding: 18px 0; }
+.ceh-coordinator .ceh-course-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.ceh-coordinator .ceh-course-title h3 { font-size: 16px; font-weight: 600; line-height: 1.5; }
+.ceh-coordinator .ceh-course-code { font-size: 12px; font-weight: 650; color: var(--primary); padding: 3px 7px; background: var(--muted); border-radius: 5px; }
+.ceh-coordinator .ceh-course-facts { display: grid; grid-template-columns: .7fr 1fr 1fr 1fr 1.2fr; gap: 12px; margin-top: 16px; }
+.ceh-coordinator .ceh-course-facts dt { font-size: 11px; color: var(--muted-foreground); margin-bottom: 5px; }
+.ceh-coordinator .ceh-course-facts dd { font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ceh-coordinator .ceh-course-subtotal { text-align: right; }
+.ceh-coordinator .ceh-course-subtotal dd { font-size: 16px; font-weight: 700; }
+.ceh-coordinator .ceh-review-organized .ceh-total { background: var(--muted); padding: 16px 22px; border-radius: 0 0 14px 14px; }
+.ceh-coordinator .ceh-review-organized .ceh-evidence .eh-eligibility { border: 0; padding: 0; background: transparent; }
+.ceh-coordinator .ceh-review-organized .ceh-action-heading h2 { color: var(--primary-foreground); }
+.ceh-coordinator .ceh-review-organized .ceh-action-heading { padding: 20px 22px; }
+.ceh-coordinator .ceh-review-organized .ceh-decision-card > .eh-coordinator-decision { padding: 22px; background: var(--card); border: 0; }
+.ceh-coordinator .ceh-review-organized .ceh-decision-card { padding: 0; overflow: hidden; }
+.ceh-coordinator .ceh-supporting .ceh-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ceh-coordinator .ceh-payment-review-notice { border-left: 4px solid var(--primary); border-radius: 8px; padding: 14px 18px; background: var(--muted); color: var(--foreground); font-size: 13px; line-height: 1.6; }
+.ceh-coordinator .ceh-readonly-navigation .guc-directory-tabs { margin-bottom: 0; }
+.ceh-coordinator .ceh-readonly-navigation .guc-directory-tab { min-height: 44px; }
+@media (max-width: 1000px) {
+  .ceh-coordinator .ceh-review-organized .ceh-context-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ceh-coordinator .ceh-course-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ceh-coordinator .ceh-course-subtotal { text-align: left; }
+}
+@media (max-width: 600px) {
+  .ceh-coordinator .ceh-review-organized .ceh-context-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; }
+  .ceh-coordinator .ceh-course-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ceh-coordinator .ceh-review-organized .ceh-summary { padding: 18px; }
+  .ceh-coordinator .ceh-summary-numbers { width: 100%; }
+  .ceh-coordinator .ceh-summary-numbers > div { flex: 1; }
+}
+
+/* Read-only records use a left-hand section menu and a right-hand content area. */
+.ceh-tabbed-review .ceh-review-workflow { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; gap: 24px; }
+.ceh-tabbed-review .ceh-readonly-navigation { grid-column: 1; grid-row: 1; margin: 0; }
+.ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tabs { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tab { width: 100%; justify-content: flex-start; text-align: left; border-radius: 10px; white-space: normal; padding: 14px; }
+.ceh-tabbed-review .ceh-review-workflow > :is(.ceh-step-panel, .ceh-supporting) { grid-column: 2; grid-row: 1; min-width: 0; margin-top: 0; }
+.ceh-tabbed-review .ceh-review-workflow > :is(.ceh-step-panel, .ceh-supporting):not([hidden]) { animation: ceh-content-enter 220ms ease-out; }
+.ceh-tabbed-review .ceh-step-panel .ceh-decision-card { max-width: none; }
+.ceh-pending-review .ceh-review-workflow > .ceh-supporting { grid-column: 1 / -1; }
+@keyframes ceh-content-enter { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
+@media (prefers-reduced-motion: reduce) { .ceh-tabbed-review .ceh-review-workflow > :is(.ceh-step-panel, .ceh-supporting):not([hidden]) { animation: none; } }
+@media (max-width: 700px) {
+  .ceh-tabbed-review .ceh-review-workflow { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ceh-tabbed-review .ceh-review-workflow > :is(.ceh-step-panel, .ceh-supporting) { grid-column: 1; grid-row: 2; }
+}
+
+/* Compact request context and always-visible settlement information. */
+.ceh-coordinator .ceh-summary-context { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 12px; font-size: 12px; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-summary-context > span { margin-left: 8px; }
+.ceh-coordinator .ceh-summary-statuses { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; }
+.ceh-coordinator .ceh-summary-statuses > div { display: flex; align-items: center; gap: 8px; }
+.ceh-coordinator .ceh-summary-statuses dt { font-size: 12px; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-summary-statuses dd { margin: 0; font-size: 12px; }
+.ceh-coordinator .ceh-settlement-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.ceh-coordinator .ceh-settlement-heading h2 { display: flex; align-items: center; gap: 10px; }
+.ceh-coordinator .ceh-payment-note { margin-top: 16px; font-size: 13px; line-height: 1.6; color: var(--muted-foreground); }
+.ceh-coordinator .ceh-payment-note p + p { margin-top: 8px; }
+@media (max-width: 600px) {
+  .ceh-coordinator .ceh-summary-context > span { flex-basis: 100%; margin-left: 0; }
+}
+
+/* Settlement and history enter in sequence within the combined tab. */
+.ceh-coordinator .ceh-tabbed-review .ceh-payment-activity {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.ceh-coordinator .ceh-tabbed-review .ceh-payment-activity:not([hidden]) { animation: none; }
+.ceh-coordinator .ceh-payment-activity:not([hidden]) > .ceh-card {
+  animation: ceh-content-enter 300ms ease-out both;
+}
+.ceh-coordinator .ceh-payment-activity:not([hidden]) > .ceh-history { animation-delay: 120ms; }
+@media (prefers-reduced-motion: reduce) {
+  .ceh-coordinator .ceh-payment-activity:not([hidden]) > .ceh-card { animation: none; }
+}
+
+/* Match the existing Coordinator response surface. */
+.guc-app-layout .ceh-coordinator .ceh-review-organized :is(.ceh-evidence, .ceh-settlement-details, .ceh-history) {
+  background: var(--muted);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+/* Stable column spacing; long secondary text wraps within its own cell. */
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table :is(th, td)[data-column="requestedHours"] { text-align: left; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table :is([data-column="advisorName"], [data-column="status"], [data-column="settlementStatus"]) { overflow-wrap: anywhere; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table .ceh-secondary { line-height: 1.5; margin-top: 6px; }
+
+/* Compact eligibility facts within the Coordinator's available panel width. */
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-evidence { container-type: inline-size; container-name: ceh-eligibility; padding: 20px; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 24px;
+  margin-top: 12px;
+}
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid > div {
+  min-width: 0;
+  padding: 12px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dt { font-size: 12px; line-height: 1.4; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dd { margin-top: 4px; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-result { margin-top: 10px; margin-bottom: 0; font-size: 13px; }
+@container ceh-eligibility (min-width: 480px) {
+  .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container ceh-eligibility (min-width: 800px) {
+  .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Keep supporting information compact without hiding any recorded details. */
+.guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-payment-activity { gap: 14px; }
+.guc-app-layout .ceh-coordinator .ceh-payment-activity > .ceh-card { padding: 18px 20px; }
+.guc-app-layout .ceh-coordinator .ceh-settlement-details .ceh-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin-top: 12px;
+}
+.guc-app-layout .ceh-coordinator .ceh-settlement-details .ceh-facts > div { min-width: 150px; gap: 3px; }
+.guc-app-layout .ceh-coordinator .ceh-settlement-details :is(.ceh-help, .ceh-payment-note) { margin-top: 12px; line-height: 1.5; }
+.guc-app-layout .ceh-coordinator .ceh-history > section { margin: 0; padding: 0; border: 0; }
+.guc-app-layout .ceh-coordinator .ceh-history .eh-section-title { margin: 0 0 12px; padding: 0; border: 0; }
+.guc-app-layout .ceh-coordinator .ceh-history ol { margin: 0; padding: 0; display: grid; gap: 8px; }
+.guc-app-layout .ceh-coordinator .ceh-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 10px 12px;
+}
+.guc-app-layout .ceh-coordinator .ceh-history li > p { margin: 0; line-height: 1.5; }
+.guc-app-layout .ceh-coordinator .ceh-history li > p:nth-child(2) { font-size: 12px; }
+.guc-app-layout .ceh-coordinator .ceh-history li > p:last-child { flex-basis: 100%; }
+
+/* Supporting cards should not stretch across an oversized reading area. */
+.guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-payment-activity {
+  width: 100%;
+  max-width: 900px;
+  justify-self: start;
+}
+.guc-app-layout .ceh-coordinator .ceh-payment-activity > .ceh-card {
+  width: 100%;
+  min-height: 0;
+}
+.guc-app-layout .ceh-coordinator .ceh-settlement-details .ceh-facts > div {
+  min-width: 0;
+}
+
+/* Events share one timeline rather than separate white cards. */
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-history ol {
+  list-style: none;
+  gap: 0;
+  padding: 4px 0 0;
+}
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-history li {
+  position: relative;
+  padding: 0 0 20px 26px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-history li:last-child { padding-bottom: 0; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-history li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-history li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 17px;
+  bottom: -3px;
+  width: 2px;
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-history li > p { overflow-wrap: anywhere; min-width: 0; }
+
+/* Compact content-sized columns, with equal gaps instead of equal empty tracks. */
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table .guc-reference-table-scroll { min-width: 0; }
+@media (max-width: 1200px) {
+  .guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table :is(th, td) { padding-inline: 10px; }
+  .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="submittedAt"] { white-space: normal; }
+}
+@media (max-width: 800px) {
+  .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table .ceh-student-link,
+  .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="studentName"],
+  .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="requestedHours"] { white-space: normal; overflow-wrap: anywhere; }
+  .guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table :is(th, td) { padding-inline: 6px; }
+}

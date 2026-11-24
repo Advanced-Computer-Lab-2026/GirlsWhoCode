@@ -6,10 +6,9 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
-import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
-import { Button } from "../components/ui/button.jsx";
 
-import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
+import { Button } from "../components/ui/button.jsx";
+import TableEmptyState from "../components/shared/TableEmptyState.jsx";import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
 import { StaffSlotChangeRequestDetails } from "../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx";
 
 const COMMON_FILTER_FIELDS = [
@@ -307,11 +306,12 @@ export default function StaffSlotChangeRequestsPage({ role }) {
               getRowId={(request) => request.id}
               emptyMessage={
                 hasCriteria ? (
-                  <FilterResetEmptyState
-                    title="No slot-change requests found"
-                    description="No slot-change requests matched your search query or filter criteria."
-                    onReset={handleClearSearchAndFilters}
-                  />
+                  <TableEmptyState
+  title="No matching slot-change requests"
+  description="No slot-change requests match your current search and filters."
+  actionLabel="Clear search and filters"
+  onClear={handleClearSearchAndFilters}
+/>
                 ) : isCoordinator ? (
                   "No slot-change requests have been submitted."
                 ) : (

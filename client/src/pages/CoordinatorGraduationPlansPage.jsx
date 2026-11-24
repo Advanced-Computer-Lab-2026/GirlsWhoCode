@@ -455,7 +455,7 @@ const paginatedPlans = useMemo(() => {
       <div
   className={
     isCoordinator
-      ? "overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm"
+      ? "grid min-w-0 gap-3"
       : "space-y-3"
   }
 >
@@ -464,12 +464,12 @@ const paginatedPlans = useMemo(() => {
 <div
   className={
     isCoordinator
-      ? "flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4"
+      ? "guc-directory-filter-panel guc-directory-toolbar flex-wrap"
       : "flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm"
   }
 >
 
-          <div className="min-w-[240px] flex-1">
+          <div className={isCoordinator ? "min-w-0 flex-1" : "min-w-[240px] flex-1"}>
             <DirectorySearch
               id="graduation-plans"
               state={{ searchInput }}
@@ -516,6 +516,7 @@ const paginatedPlans = useMemo(() => {
           )}
         </div>
 
+        <div className={isCoordinator ? "overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm" : "space-y-3"}>
         {/* ERROR MESSAGE */}
         
         {error && (
@@ -626,6 +627,7 @@ const paginatedPlans = useMemo(() => {
             </Button>
           </div>
         </footer>
+        </div>
          
       </div>
 

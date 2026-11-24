@@ -295,10 +295,10 @@ export function CoordinatorExitExamsPage() {
       )}
 
       {/* UNIFIED REQUESTS PANEL */}
-      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
+      <div className="grid min-w-0 gap-3">
         {/* SEARCH AND FILTERS */}
-        <div className="flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4">
-          <div className="min-w-[240px] flex-1">
+        <div className="guc-directory-filter-panel guc-directory-toolbar flex-wrap">
+          <div className="min-w-0 flex-1">
             <DirectorySearch
               id="exit-exams"
               state={{ searchInput }}
@@ -330,6 +330,7 @@ export function CoordinatorExitExamsPage() {
           )}
         </div>
 
+        <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
         {/* ERROR MESSAGE */}
         {error && (
           <div
@@ -413,6 +414,7 @@ export function CoordinatorExitExamsPage() {
             </Button>
           </div>
         </footer>
+        </div>
       </div>
 
       {/* REUSABLE DECISION DIALOG MODAL */}

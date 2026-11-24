@@ -495,9 +495,9 @@ export default function CoordinatorPendingWorkPage() {
         </div>
 
         {/* BOTTOM SECTION: ACTIVE ADVISING COMMITTEE ROSTER */}
-        <section className="bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden" aria-label="Active Advising Committee Roster">
+        <section className="grid min-w-0 gap-3" aria-label="Active Advising Committee Roster">
           {/* Header & Filter */}
-          <div className="p-4 border-b border-[#EADACD] bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="guc-directory-filter-panel flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">Active Advising Committee Roster</h3>
               <p className="text-xs text-slate-500">Current faculty serving as academic advisors and their assigned student caseloads.</p>
@@ -505,6 +505,7 @@ export default function CoordinatorPendingWorkPage() {
             <div className="flex items-center gap-2">
               <input
                 type="text"
+                aria-label="Search advisors by name or email"
                 placeholder="Search advisor by name or email..."
                 value={advisorSearch}
                 onChange={e => setAdvisorSearch(e.target.value)}
@@ -523,6 +524,7 @@ export default function CoordinatorPendingWorkPage() {
           </div>
 
           {/* Table */}
+          <div className="overflow-hidden rounded-2xl border border-[#EADACD] bg-white shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
@@ -604,6 +606,7 @@ export default function CoordinatorPendingWorkPage() {
           <div className="p-3.5 border-t border-[#EADACD] bg-slate-50/70 flex items-center justify-between text-xs text-slate-500">
             <span>Showing {filteredRoster.length} of {activeAdvisorCount} active advisors</span>
             <span className="font-medium text-slate-600">All advisors synchronized with staff directory</span>
+          </div>
           </div>
         </section>
       </div>

@@ -30,6 +30,23 @@ const students = Array.from({ length: 45 }, (_, index) => ({
   workflowLastUpdatedAt: '2026-11-15T10:30:00Z', faculty: 'MET', completedHours: 100, gpa: index % 2 ? 2.1 : 3.7,
   enrollmentStatus: 'active',
 }));
+const workflowSamples = [
+  ['ready_for_student_review', 'STUDENT_REVIEW_REQUIRED', 'Student review', 'Student confirmation', 'rgb(228, 240, 255)'],
+  ['not_started', 'ADVISOR_DRAFT_REQUIRED', 'Not started', 'Schedule creation', 'rgb(237, 240, 243)'],
+  ['draft', 'ADVISOR_REVIEW_REQUIRED', 'Draft', 'Draft review', 'rgb(238, 228, 247)'],
+  ['change_request_pending', 'ADVISOR_CHANGE_REVIEW_REQUIRED', 'Changes pending', 'Review changes', 'rgb(255, 235, 213)'],
+  ['pending_approval', 'COORDINATOR_APPROVAL_REQUIRED', 'Awaiting approval', 'Coordinator decision', 'rgb(229, 231, 255)'],
+  ['awaiting_payment_choice', 'PAYMENT_CHOICE_REQUIRED', 'Payment choice', 'Settlement choice', 'rgb(249, 237, 188)'],
+  ['deferred_to_next_installment', null, 'Payment deferred', 'No blocker', 'rgb(238, 229, 218)'],
+  ['ready_to_process', 'PROCESSING_REQUIRED', 'Ready to process', 'Schedule finalization', 'rgb(217, 240, 241)'],
+  ['processed', null, 'Processed', 'No blocker', 'rgb(219, 242, 223)'],
+  ['reopened', 'ADVISOR_DRAFT_REQUIRED', 'Reopened', 'Schedule creation', 'rgb(243, 229, 235)'],
+  ['schedule_assigned', null, 'Schedule Assigned', 'No blocker', 'rgb(219, 242, 223)'],
+  ['swap_request_open', 'SWAP_MATCH_REQUIRED', 'Swap Request Open', 'Swap matching', 'rgb(217, 240, 241)'],
+  ['swap_completed', null, 'Swap Completed', 'No blocker', 'rgb(219, 242, 223)'],
+  ['swap_withdrawn', null, 'Swap Withdrawn', 'No blocker', 'rgb(238, 240, 243)'],
+  ['swap_expired', null, 'Swap Expired', 'No blocker', 'rgb(238, 229, 218)'],
+];
 let noOutstanding = false;
 function requestsFor(student) {
   const index = students.indexOf(student);
@@ -118,6 +135,12 @@ const server = createServer(async (req, res) => {
       return send({ data: route.startsWith('/advising-students') ? { ...student, scheduleStatus: student.workflowStatus, workflowUpdatedAt: student.workflowLastUpdatedAt, advisingReason: 'probation', creditHourAllowance: allowanceAvailable ? { standardHours: 28, allowedHours: 21, probation: true, increaseAllowed: false } : null, bachelorProjectEligibility: { eligible: eligibilityMode, reason: eligibilityMode == null ? 'Curriculum catalogue unavailable.' : eligibilityMode ? 'English requirements are complete.' : 'English requirements remain incomplete.' } } : student });
     }
     if (route === '/students' || route === '/coordinator/pending-work') {
+      if (route === '/students' && p.get('search') === 'workflow-fixtures') {
+        const data = workflowSamples.map(([workflowStatus, blockingStep], index) => ({
+          ...students[index], studentType: index < 10 ? 'ADVISING' : 'NORMAL', workflowStatus, blockingStep,
+        }));
+        return send({ data, meta: { page: 1, pageSize: 20, total: data.length, totalPages: 1 } }, 200, directoryDelay);
+      }
       const failing = route === '/students' ? failures.students : failures.dashboard;
       if (failing) return send({ error: { message: 'Directory temporarily unavailable' } }, 503);
       const search = (p.get('search') || '').toLowerCase();
@@ -262,6 +285,68 @@ async function verifyDirectoryEntry() {
 
 async function verifyDirectoryLayouts() {
   const viewport = '.coordinator-results .guc-reference-table-scroll';
+  directoryDelay = 450;
+  await go('/coordinator/students?search=workflow-fixtures');
+  await wait(`document.querySelector('[aria-label="Loading students"]')`);
+  check(await evaluate("getComputedStyle(document.querySelector('.coordinator-results thead th')).backgroundColor === 'rgb(80, 54, 37)'"),
+    'loading skeleton uses the same brown table header');
+  await wait(`document.querySelectorAll('.coordinator-results [data-row-id]').length === ${workflowSamples.length}`);
+  directoryDelay = 35;
+  const appearance = await evaluate(`(() => {
+    const results = document.querySelector('.coordinator-results');
+    const style = (selector, property) => getComputedStyle(results.querySelector(selector))[property];
+    return {
+      outerRadius: getComputedStyle(results).borderTopLeftRadius,
+      clip: getComputedStyle(results).overflow,
+      headings: [...results.querySelectorAll('thead th')].map(cell => [
+        cell.textContent, getComputedStyle(cell).backgroundColor, getComputedStyle(cell).color,
+      ]),
+      rows: [style('tbody tr:nth-child(1) td', 'backgroundColor'), style('tbody tr:nth-child(2) td', 'backgroundColor')],
+      border: style('tbody td', 'borderBottomColor'),
+      active: style('.guc-advisor-pagination-button[aria-current="page"]', 'backgroundColor'),
+      inactive: style('.guc-advisor-pagination-button:not([aria-current="page"])', 'backgroundColor'),
+      footerBorder: style('.guc-advisor-pagination', 'borderTopColor'),
+      disabled: style('.guc-advisor-pagination-button:disabled', 'opacity'),
+    };
+  })()`);
+  assert.deepEqual(appearance.headings.map(([label]) => label),
+    ['Student ID', 'Student', 'Student Type', 'Major', 'Assigned Advisor', 'Workflow Status', 'Last Updated']);
+  assert.ok(appearance.headings.every(([, background, color]) => background === 'rgb(80, 54, 37)' && color === 'rgb(255, 247, 235)'));
+  assert.deepEqual(appearance.rows, ['rgb(255, 252, 247)', 'rgb(245, 238, 228)']);
+  assert.equal(appearance.border, 'rgb(229, 217, 202)');
+  assert.equal(appearance.outerRadius, '15px');
+  assert.equal(appearance.clip, 'hidden');
+  assert.equal(appearance.active, 'rgb(80, 54, 37)');
+  assert.equal(appearance.inactive, 'rgb(255, 252, 247)');
+  assert.equal(appearance.footerBorder, appearance.border);
+  assert.ok(Number(appearance.disabled) < 1);
+  check(true, 'the clipped seven-column sheet uses the reference header, stripes, borders, and pagination');
+  const badges = await evaluate(`Array.from(document.querySelectorAll('.coordinator-results .acl-workflow-badge'), badge => [
+    badge.querySelector('.acl-workflow-badge-title').textContent.trim(),
+    badge.querySelector('.acl-workflow-badge-subtitle').textContent.trim(),
+    getComputedStyle(badge).backgroundColor,
+  ])`);
+  assert.deepEqual(badges, workflowSamples.map(sample => sample.slice(2)));
+  check(true, 'all Normal and Advising workflow states retain their labels, recorded blockers, and semantic colors');
+  check(await evaluate(`(() => {
+    const channels = rgb => rgb.match(/\\d+/g).slice(0, 3).map(Number);
+    const lightness = components => components
+      .map(value => value / 255)
+      .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+      .reduce((sum, value, i) => sum + value * [.2126, .7152, .0722][i], 0);
+    return [...document.querySelectorAll('.coordinator-results .acl-workflow-badge')].every(badge => {
+      const background = channels(getComputedStyle(badge).backgroundColor);
+      const backLightness = lightness(background);
+      return [...badge.children].every(line => {
+        const style = getComputedStyle(line);
+        const opacity = Number(style.opacity);
+        const foreground = channels(style.color).map((value, i) => value * opacity + background[i] * (1 - opacity));
+        return (backLightness + .05) / (lightness(foreground) + .05) >= 4.5;
+      });
+    });
+  })()`), 'badge titles and blocker lines meet 4.5:1 contrast');
+  await screenshot('directory-workflow-palette');
+
   await go('/coordinator/students?search=64-12345');
   await wait("document.querySelectorAll('.coordinator-results [data-row-id]').length === 1");
   check(await evaluate(`(() => {
@@ -273,6 +358,11 @@ async function verifyDirectoryLayouts() {
   check(await evaluate(`!document.querySelector('${viewport}')`), 'empty results have no table viewport');
   await go('/coordinator/students?major=CS');
   await wait("location.search === '?major=CS' && document.querySelector('.coordinator-results [data-row-id]')");
+  await click('button[aria-label="Next page"]');
+  await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelectorAll('.coordinator-results [data-row-id]').length === 10");
+  await click('button[aria-label="Previous page"]');
+  await wait("!new URLSearchParams(location.search).has('page') && document.querySelectorAll('.coordinator-results [data-row-id]').length === 20");
+  check(true, 'previous and next pagination preserve the server-filtered results');
   await click('button[aria-label="Next page"]');
   await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelectorAll('.coordinator-results [data-row-id]').length === 10");
   await click('.guc-directory-sort-button');

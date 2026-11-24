@@ -32673,3 +32673,991 @@ td[data-column="courseCode"]
     --winter-table-rule: var(--directory-espresso-border);
     --winter-table-ink: var(--directory-espresso-text);
 }
+
+
+/* ==========================================
+   SHARED TABLE EMPTY STATE
+   ESPRESSO & MINT PALETTE
+   ========================================== */
+
+/* Transparent background */
+
+:root .table-empty-state {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Mint green icon container */
+
+:root .table-empty-state .table-empty-state__icon {
+    background-color: var(--slot-change-approved-bg) !important;
+    color: var(--slot-change-approved-text) !important;
+}
+
+/* Search icon */
+
+:root .table-empty-state .table-empty-state__icon svg {
+    color: var(--slot-change-approved-text) !important;
+}
+
+/* Empty state title */
+
+:root .table-empty-state .table-empty-state__title {
+    color: var(--directory-espresso-header) !important;
+}
+
+/* Empty state description */
+
+:root .table-empty-state .table-empty-state__description {
+    color: var(--directory-espresso-muted) !important;
+}
+
+/* Clear search and filters button */
+
+:root .table-empty-state .table-empty-state__button {
+    background: var(--directory-espresso-header) !important;
+    color: var(--directory-espresso-header-text) !important;
+    border-color: var(--directory-espresso-header) !important;
+}
+
+/* Button icon */
+
+:root .table-empty-state .table-empty-state__button svg {
+    color: var(--directory-espresso-header-text) !important;
+}
+
+/* Button hover */
+
+:root .table-empty-state .table-empty-state__button:hover {
+    background: var(--directory-espresso-text) !important;
+}
+
+/* Keyboard focus */
+
+:root .table-empty-state .table-empty-state__button:focus-visible {
+    outline-color: var(--directory-espresso-mint) !important;
+}
+/* ==========================================
+   SLOT CHANGE — TRANSPARENT EMPTY STATE
+   ========================================== */
+
+/* Remove backgrounds from all empty-state ancestors */
+
+:root .guc-app-layout
+[aria-label="Slot-Change Requests"]
+.guc-advising-directory-listing
+.guc-directory-results.acl-directory-sheet.guc-slot-change-requests-table:has(.table-empty-state),
+
+:root .guc-app-layout
+[aria-label="Slot-Change Requests"]
+.guc-advising-directory-listing
+.guc-directory-results.acl-directory-sheet.guc-slot-change-requests-table
+*:has(.table-empty-state),
+
+:root .guc-app-layout
+[aria-label="Slot-Change Requests"]
+.guc-advising-directory-listing
+.guc-directory-results.acl-directory-sheet.guc-slot-change-requests-table
+.table-empty-state {
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Hide table header and pagination */
+
+:root .guc-app-layout
+.guc-slot-change-requests-table:has(.table-empty-state)
+thead,
+
+:root .guc-app-layout
+.guc-slot-change-requests-table:has(.table-empty-state)
+> footer {
+    display: none !important;
+}
+
+/* Hide Clear all beside Filters */
+
+:root .guc-app-layout
+[aria-label="Slot-Change Requests"]
+.guc-advising-directory-listing:has(.table-empty-state)
+.guc-directory-toolbar > button {
+    display: none !important;
+}
+
+/* Disable row hover effects for the empty state only */
+
+:root .guc-app-layout
+.guc-advising-directory-listing:not(.student-management-directory)
+.acl-directory-sheet .guc-student-table
+tbody tr:has(.table-empty-state),
+
+:root .guc-app-layout
+.guc-advising-directory-listing:not(.student-management-directory)
+.acl-directory-sheet .guc-student-table
+tbody tr:has(.table-empty-state) > td,
+
+:root .guc-app-layout
+.guc-advising-directory-listing:not(.student-management-directory)
+.acl-directory-sheet .guc-student-table
+tbody tr:has(.table-empty-state):hover > td:first-child {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-left: none !important;
+    cursor: default !important;
+}
+
+/* ==========================================
+   SHARED SEARCH — MINT GREEN FOCUS
+   ========================================== */
+
+:root .guc-app-layout
+.guc-directory-search-wrap:focus-within {
+    border-color: var(--directory-espresso-mint) !important;
+
+    box-shadow: 0 0 0 3px
+        color-mix(
+            in srgb,
+            var(--directory-espresso-mint) 25%,
+            transparent
+        ) !important;
+
+    outline: none !important;
+}
+
+:root .guc-app-layout
+.guc-directory-search-wrap input:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================
+   SHARED TABLE EMPTY STATE
+   GLOBAL TRANSPARENT BACKGROUND
+   ========================================== */
+
+/* Empty state component */
+
+:root .guc-app-layout .table-empty-state {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* Remove surrounding table surfaces */
+
+:root .guc-app-layout
+:is(
+    .guc-directory-results,
+    .acl-directory-sheet,
+    .guc-shared-table,
+    .guc-student-table-wrapper,
+    .guc-reference-students-table,
+    .guc-reference-table-scroll,
+    .acl-directory-table-scroll,
+    .guc-student-table,
+    tbody,
+    tr,
+    td
+):has(.table-empty-state) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Hide table header */
+
+:root .guc-app-layout
+.guc-student-table:has(.table-empty-state)
+thead {
+    display: none !important;
+}
+
+/* Hide pagination */
+
+:root .guc-app-layout
+.guc-directory-results:has(.table-empty-state)
+> footer {
+    display: none !important;
+}
+
+/* Disable empty row hover indicator */
+
+:root .guc-app-layout
+.guc-student-table
+tbody tr:has(.table-empty-state):hover,
+
+:root .guc-app-layout
+.guc-student-table
+tbody tr:has(.table-empty-state):hover > td {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-left-color: transparent !important;
+    cursor: default !important;
+}
+
+/* Hide Clear all beside the shared search and filters */
+
+:root .guc-app-layout
+.guc-directory-toolbar > button {
+    display: none !important;
+}
+
+
+/* ==========================================
+   NOTIFICATIONS — ESPRESSO & MINT THEME
+   ========================================== */
+
+:root .notice-inbox,
+:root .notice-inbox-drawer {
+    --notice-navy: var(--directory-espresso-header);
+    --notice-ink: var(--directory-espresso-text);
+    --notice-muted: var(--directory-espresso-muted);
+    --notice-line: var(--directory-espresso-border);
+
+    --notice-surface: var(--directory-espresso-row-even);
+
+    --notice-accent: var(--directory-espresso-mint);
+    --notice-accent-ink: var(--directory-espresso-header);
+    --notice-accent-wash: var(--directory-espresso-row-even);
+    --notice-accent-soft: var(--directory-espresso-row-hover);
+
+    --notice-unread-edge: var(--directory-espresso-border);
+    --notice-focus: var(--directory-espresso-mint);
+}
+
+/* ==========================================
+   READ NOTIFICATIONS — OFF-WHITE
+   ========================================== */
+
+:root .notice-inbox
+.notice-inbox-row[data-unread="false"] {
+    background: var(--directory-espresso-row-odd) !important;
+    border-color: var(--directory-espresso-border) !important;
+}
+
+/* ==========================================
+   UNREAD NOTIFICATIONS — BEIGE
+   ========================================== */
+
+:root .notice-inbox
+.notice-inbox-row[data-unread="true"] {
+    background: var(--directory-espresso-row-even) !important;
+    border-color: var(--directory-espresso-border) !important;
+}
+
+/* ==========================================
+   HOVER — MINT GREEN BORDER
+   ========================================== */
+
+:root .notice-inbox
+.notice-inbox-row[data-unread="false"]:hover {
+    background: var(--directory-espresso-row-odd) !important;
+    border-color: var(--directory-espresso-mint) !important;
+}
+
+:root .notice-inbox
+.notice-inbox-row[data-unread="true"]:hover {
+    background: var(--directory-espresso-row-even) !important;
+    border-color: var(--directory-espresso-mint) !important;
+}
+
+/* ==========================================
+   SELECTED NOTIFICATION
+   ========================================== */
+
+:root .notice-inbox
+.notice-inbox-item[aria-expanded="true"],
+
+:root .notice-inbox
+.notice-inbox-group-toggle[data-selected="true"] {
+    border-color: var(--directory-espresso-mint) !important;
+
+    box-shadow: inset 0 0 0 1px
+        var(--directory-espresso-mint) !important;
+}
+
+/* Keep the original read/unread background
+   even when the notification is selected */
+
+:root .notice-inbox
+.notice-inbox-item[aria-expanded="true"][data-unread="false"] {
+    background: var(--directory-espresso-row-odd) !important;
+}
+
+:root .notice-inbox
+.notice-inbox-item[aria-expanded="true"][data-unread="true"] {
+    background: var(--directory-espresso-row-even) !important;
+}
+
+/* ==========================================
+   NOTIFICATION ICONS AND TEXT
+   ========================================== */
+
+:root .notice-inbox .notice-inbox-icon,
+:root .notice-inbox-drawer .notice-inbox-icon {
+    background: var(--directory-espresso-header) !important;
+    color: var(--directory-espresso-header-text) !important;
+}
+
+:root .notice-inbox .notice-inbox-title {
+    color: var(--directory-espresso-text) !important;
+}
+
+:root .notice-inbox .notice-inbox-preview,
+:root .notice-inbox .notice-inbox-meta,
+:root .notice-inbox .notice-inbox-chevron {
+    color: var(--directory-espresso-muted) !important;
+}
+
+/* ==========================================
+   ALL / UNREAD / READ TABS
+   ========================================== */
+
+:root .notice-inbox
+.notice-inbox-toolbar .guc-directory-tabs {
+    background: var(--directory-espresso-row-odd) !important;
+    border-color: var(--directory-espresso-border) !important;
+}
+
+:root .notice-inbox
+.notice-inbox-toolbar .guc-directory-tab {
+    background: transparent !important;
+    color: var(--directory-espresso-muted) !important;
+    box-shadow: none !important;
+}
+
+:root .notice-inbox
+.notice-inbox-toolbar .guc-directory-tab:hover {
+    background: var(--directory-espresso-row-hover) !important;
+}
+
+:root .notice-inbox
+.notice-inbox-toolbar .guc-directory-tab[aria-pressed="true"] {
+    background: var(--directory-espresso-header) !important;
+    color: var(--directory-espresso-header-text) !important;
+    box-shadow: none !important;
+}
+
+/* Tab counts */
+
+:root .notice-inbox
+:is(.notice-inbox-tab-count, .notice-inbox-filter-count) {
+    background: var(--directory-espresso-row-even) !important;
+    color: var(--directory-espresso-header) !important;
+}
+
+/* ==========================================
+   NOTIFICATION DETAILS PANEL
+   ========================================== */
+
+:root .notice-inbox-drawer {
+    background: var(--directory-espresso-row-odd) !important;
+    border-color: var(--directory-espresso-border) !important;
+}
+
+:root .notice-inbox-drawer
+:is(
+    .notice-inbox-drawer-body,
+    .notice-inbox-detail-hero,
+    .notice-inbox-actions
+) {
+    background: var(--directory-espresso-row-odd) !important;
+}
+
+:root .notice-inbox-drawer
+.notice-inbox-drawer-bar {
+    color: var(--directory-espresso-header) !important;
+    border-color: var(--directory-espresso-border) !important;
+    box-shadow: inset 0 2px
+        var(--directory-espresso-mint) !important;
+}
+
+:root .notice-inbox-drawer
+.notice-inbox-detail-facts {
+    background: var(--directory-espresso-row-even) !important;
+}
+
+:root .notice-inbox-drawer h2 {
+    color: var(--directory-espresso-header) !important;
+}
+
+
+/* ==========================================
+   SCHEDULING HEADER — ESPRESSO & MINT
+   ========================================== */
+
+:root {
+    --scheduling-control-width: 230px;
+    --scheduling-control-height: 88px;
+    --scheduling-control-radius: 12px;
+
+    --credit-mint-pale: #C5E5D5;
+    --credit-mint-soft: #A5D4BE;
+    --credit-mint-medium: #83BFA4;
+    --credit-mint-deep: #509B7C;
+    --credit-mint-full: #30664F;
+
+    --credit-mint-surface: #DCEBE1;
+    --credit-mint-text: #35664E;
+}
+
+
+/* ==========================================
+   MATCHING HEADER CONTROLS
+   ========================================== */
+
+:root .scheduling-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+:root .scheduling-header-actions
+:is(.scheduling-header-term, .scheduling-credit) {
+    width: var(--scheduling-control-width);
+    flex: 0 0 var(--scheduling-control-width);
+}
+
+:root .scheduling-header-actions
+:is(
+    .scheduling-header-term,
+    .scheduling-credit__trigger
+) {
+    box-sizing: border-box;
+    width: var(--scheduling-control-width) !important;
+    height: var(--scheduling-control-height) !important;
+    min-height: var(--scheduling-control-height) !important;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 7px;
+
+    padding: 12px 15px !important;
+
+    background: var(--directory-espresso-row-odd) !important;
+    color: var(--directory-espresso-text) !important;
+
+    border: 1px solid
+        var(--directory-espresso-border) !important;
+
+    border-radius:
+        var(--scheduling-control-radius) !important;
+
+    box-shadow: none !important;
+}
+
+
+/* ==========================================
+   SMALL CONTROL LABELS
+   ========================================== */
+
+:root .scheduling-header-control-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+
+    color: var(--directory-espresso-muted);
+}
+
+:root .scheduling-header-control-label svg {
+    flex-shrink: 0;
+}
+
+
+/* ==========================================
+   ACADEMIC TERM
+   ========================================== */
+
+:root .scheduling-header-term
+.scheduling-header-term__select {
+    width: 100% !important;
+    height: 28px !important;
+    min-height: 28px !important;
+
+    margin: 0 !important;
+    padding: 0 20px 0 0 !important;
+
+    background-color: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+
+    color: var(--directory-espresso-text) !important;
+
+    font-size: 15px;
+    font-weight: 650;
+    text-transform: capitalize;
+
+    cursor: pointer;
+}
+
+:root .scheduling-header-term:hover,
+:root .scheduling-header-term:focus-within {
+    border-color:
+        var(--directory-espresso-mint) !important;
+}
+
+
+/* ==========================================
+   CREDIT HOURS TRIGGER
+   ========================================== */
+
+:root .scheduling-credit__trigger-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+
+    color: var(--directory-espresso-muted);
+}
+
+:root .scheduling-credit__trigger-line
+> svg:last-child {
+    margin-left: auto;
+    color: var(--directory-espresso-header);
+}
+
+:root .scheduling-credit__trigger-value {
+    display: block;
+    width: 100%;
+
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 20px;
+    text-align: left;
+
+    color: var(--directory-espresso-text);
+}
+
+:root .scheduling-credit__trigger:hover,
+:root .scheduling-credit__trigger.is-open,
+:root .scheduling-credit__trigger:focus-visible {
+    border-color:
+        var(--directory-espresso-mint) !important;
+}
+
+
+/* ==========================================
+   DYNAMIC MINT SHADES
+   ========================================== */
+
+:root .scheduling-credit {
+    --credit-active: var(--credit-mint-medium);
+    --credit-track: var(--directory-espresso-border);
+}
+
+:root .scheduling-credit[data-credit-tone="pale"] {
+    --credit-active: var(--credit-mint-pale);
+}
+
+:root .scheduling-credit[data-credit-tone="soft"] {
+    --credit-active: var(--credit-mint-soft);
+}
+
+:root .scheduling-credit[data-credit-tone="mint"] {
+    --credit-active: var(--credit-mint-medium);
+}
+
+:root .scheduling-credit[data-credit-tone="deep"] {
+    --credit-active: var(--credit-mint-deep);
+}
+
+:root .scheduling-credit[data-credit-tone="full"] {
+    --credit-active: var(--credit-mint-full);
+}
+
+/* Preserve the existing exceeded-hours color */
+
+:root .scheduling-credit[data-credit-tone="over"] {
+    --credit-active: var(--credit-orange);
+}
+
+
+/* ==========================================
+   HORIZONTAL PROGRESS BAR
+   ========================================== */
+
+:root .scheduling-credit__bar {
+    width: 100%;
+    height: 5px !important;
+    flex-shrink: 0;
+
+    background: var(--credit-track) !important;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+:root .scheduling-credit__bar span {
+    background: var(--credit-active) !important;
+
+    transition:
+        width 200ms ease,
+        background-color 200ms ease;
+}
+
+
+/* ==========================================
+   CREDIT HOURS DROPDOWN
+   ========================================== */
+
+:root .scheduling-credit__popover {
+    background:
+        var(--directory-espresso-row-odd) !important;
+
+    color: var(--directory-espresso-text) !important;
+
+    border: 1px solid
+        var(--directory-espresso-border) !important;
+
+    border-radius: 16px !important;
+    padding: 20px;
+}
+
+:root .scheduling-credit__heading-icon {
+    background: var(--credit-mint-surface) !important;
+    color: var(--credit-mint-text) !important;
+}
+
+:root .scheduling-credit__heading h3 {
+    color: var(--directory-espresso-header);
+}
+
+:root .scheduling-credit__heading,
+:root .scheduling-credit__summary,
+:root .scheduling-credit-row {
+    border-color:
+        var(--directory-espresso-border) !important;
+}
+
+
+/* ==========================================
+   CIRCULAR PROGRESS RING
+   ========================================== */
+
+:root .scheduling-credit__ring {
+    width: 82px !important;
+    height: 82px !important;
+    flex: 0 0 82px !important;
+
+    background: conic-gradient(
+        var(--credit-active) var(--credit-progress),
+        var(--credit-track) var(--credit-progress)
+    ) !important;
+}
+
+:root .scheduling-credit__ring-center {
+    width: 66px !important;
+    height: 66px !important;
+
+    background:
+        var(--directory-espresso-row-odd) !important;
+
+    color: var(--directory-espresso-header);
+
+    font-size: 16px;
+    font-weight: 700;
+}
+
+:root .scheduling-credit__summary-text strong {
+    color: var(--directory-espresso-header);
+}
+
+
+/* ==========================================
+   REMAINING HOURS
+   ========================================== */
+
+:root .scheduling-credit__remaining:not(.is-over) {
+    background: var(--credit-mint-surface) !important;
+    color: var(--credit-mint-text) !important;
+}
+
+
+/* ==========================================
+   BREAKDOWN ROWS
+   ========================================== */
+
+:root .scheduling-credit-row {
+    color: var(--directory-espresso-text);
+}
+
+:root .scheduling-credit-row__label > svg {
+    color: var(--directory-espresso-muted) !important;
+}
+
+:root .scheduling-credit-row strong {
+    color: var(--directory-espresso-header);
+}
+
+:root .scheduling-credit-row.is-emphasized {
+    background: transparent !important;
+}
+
+
+/* ==========================================
+   RESPONSIVE LAYOUT
+   ========================================== */
+
+@media (max-width: 600px) {
+
+    :root .scheduling-header-actions {
+        flex-wrap: wrap;
+        width: 100%;
+    }
+
+    :root .scheduling-header-actions
+    :is(.scheduling-header-term, .scheduling-credit) {
+        flex: 1 1 180px;
+        width: auto;
+        min-width: 0;
+    }
+
+    :root .scheduling-header-actions
+    :is(
+        .scheduling-header-term,
+        .scheduling-credit__trigger
+    ) {
+        width: 100% !important;
+    }
+
+}
+
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+    :root .scheduling-credit__bar span {
+        transition: none;
+    }
+}
+
+/* ==========================================
+   COMPACT SCHEDULING HEADER CONTROLS
+   ========================================== */
+
+:root {
+    --scheduling-control-width: 210px;
+    --scheduling-control-height: 64px;
+    --scheduling-control-radius: 10px;
+}
+
+
+/* ==========================================
+   REUSABLE ACADEMIC TERM SELECT
+   ========================================== */
+
+:root .acl-academic-term-trigger {
+    box-sizing: border-box;
+
+    width: var(--scheduling-control-width) !important;
+    height: var(--scheduling-control-height) !important;
+    min-height: var(--scheduling-control-height) !important;
+
+    position: relative;
+
+    display: flex;
+    align-items: center;
+
+    padding: 9px 12px !important;
+
+    background: var(--directory-espresso-row-odd) !important;
+    border: 1px solid var(--directory-espresso-border) !important;
+    border-radius: var(--scheduling-control-radius) !important;
+
+    color: var(--directory-espresso-text) !important;
+
+    box-shadow: none !important;
+    outline: none !important;
+
+    cursor: pointer;
+}
+
+:root .acl-academic-term-trigger:hover,
+:root .acl-academic-term-trigger:focus-visible,
+:root .acl-academic-term-trigger[data-popup-open] {
+    border-color: var(--directory-espresso-mint) !important;
+}
+
+:root .acl-academic-term-trigger:focus-visible {
+    outline: 2px solid var(--directory-espresso-mint) !important;
+    outline-offset: 2px;
+}
+
+:root .acl-academic-term-trigger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* Label and selected term */
+
+:root .acl-academic-term-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+
+    width: 100%;
+    gap: 5px;
+}
+
+:root .acl-academic-term-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+
+    color: var(--directory-espresso-muted);
+}
+
+:root .acl-academic-term-value {
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 18px;
+
+    color: var(--directory-espresso-text);
+}
+
+
+/* Arrow aligned with the top label */
+
+:root .acl-academic-term-trigger > svg:last-child {
+    position: absolute;
+
+    top: 11px;
+    right: 12px;
+
+    width: 15px;
+    height: 15px;
+
+    color: var(--directory-espresso-header) !important;
+}
+
+:root .acl-academic-term-trigger[data-popup-open]
+> svg:last-child {
+    transform: rotate(180deg);
+}
+
+
+/* ==========================================
+   ACADEMIC TERM DROPDOWN
+   ========================================== */
+
+:root .acl-academic-term-dropdown {
+    max-height: min(240px, var(--available-height, 240px)) !important;
+
+    padding: 5px !important;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    background: var(--directory-espresso-row-odd) !important;
+
+    border: 1px solid var(--directory-espresso-border) !important;
+    border-radius: 10px !important;
+
+    color: var(--directory-espresso-text) !important;
+
+    scrollbar-width: thin;
+    scrollbar-color:
+        var(--directory-espresso-border)
+        transparent;
+}
+
+
+/* Dropdown options */
+
+:root .acl-academic-term-option {
+    min-height: 34px;
+
+    padding: 8px 30px 8px 10px !important;
+
+    border-radius: 6px !important;
+
+    font-size: 13px !important;
+    font-weight: 500;
+
+    color: var(--directory-espresso-text) !important;
+    background: transparent !important;
+
+    cursor: pointer;
+}
+
+:root .acl-academic-term-option:hover,
+:root .acl-academic-term-option[data-highlighted],
+:root .acl-academic-term-option:focus-visible {
+    background: var(--directory-espresso-row-hover) !important;
+}
+
+:root .acl-academic-term-option[data-selected] {
+    background: var(--credit-mint-surface) !important;
+    color: var(--credit-mint-text) !important;
+    font-weight: 600;
+}
+
+:root .acl-academic-term-option svg {
+    color: var(--credit-mint-text) !important;
+}
+
+
+/* ==========================================
+   COMPACT CREDIT HOURS BOX
+   ========================================== */
+
+:root .scheduling-header-actions
+.scheduling-credit__trigger {
+    width: var(--scheduling-control-width) !important;
+    height: var(--scheduling-control-height) !important;
+    min-height: var(--scheduling-control-height) !important;
+
+    padding: 9px 12px !important;
+
+    gap: 4px !important;
+
+    justify-content: center !important;
+}
+
+:root .scheduling-credit__trigger-line {
+    gap: 6px;
+    line-height: 16px;
+}
+
+:root .scheduling-credit__trigger-line svg {
+    width: 15px;
+    height: 15px;
+}
+
+:root .scheduling-credit__trigger-value {
+    font-size: 14px !important;
+    line-height: 18px !important;
+}
+
+:root .scheduling-credit__bar {
+    height: 4px !important;
+}
+
+
+/* ==========================================
+   RESPONSIVE CONTROLS
+   ========================================== */
+
+@media (max-width: 600px) {
+    :root .scheduling-header-actions
+    .acl-academic-term-trigger {
+        flex: 1 1 180px;
+        width: auto !important;
+        min-width: 0;
+    }
+}

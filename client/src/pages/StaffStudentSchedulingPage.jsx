@@ -7,12 +7,12 @@ import {
     ArrowLeft,
     BookOpen,
     Info,
-    SlidersHorizontal,
+    SlidersHorizontal
 } from 'lucide-react';
 import { StudentBreadcrumbs } from
     '../features/advising-directory/StudentBreadcrumbs.jsx';
 import SchedulingHeaderCreditHours from '../features/student-scheduling/SchedulingHeaderCreditHours.jsx';
-
+import AcademicTermSelect from '../components/ui/AcademicTermSelect.jsx';
 import { showStepTransitionToast } from
     '@/components/shared/StepTransitionToast.jsx';
 
@@ -765,28 +765,13 @@ useEffect(() => {
                 action={
                     <div className="scheduling-header-actions">
 
-                        <div className="scheduling-header-term">
-                            <select
-                                id="staff-term"
-                                aria-label="Academic term"
-                                value={selectedTermId}
-                                onChange={(event) =>
-                                    setTermId(event.target.value)
-                                }
-                                disabled={termsStatus !== 'success'}
-                                className="scheduling-header-term__select"
-                            >
-                                {terms.map((term) => (
-                                    <option
-                                        key={term._id}
-                                        value={term._id}
-                                    >
-                                        {term.season} {term.academicYear}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
+                       <AcademicTermSelect
+                            id="staff-term"
+                            terms={terms}
+                            value={selectedTermId}
+                            onChange={setTermId}
+                            disabled={termsStatus !== 'success'}
+                        />
                         <SchedulingHeaderCreditHours
                             studentId={studentId}
                             termId={selectedTermId}

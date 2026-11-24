@@ -6,10 +6,9 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
-import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
-import { Button } from "../components/ui/button.jsx";
 
-import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
+import { Button } from "../components/ui/button.jsx";
+import TableEmptyState from "../components/shared/TableEmptyState.jsx";import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
 import { StaffSlotChangeRequestDetails } from "../features/slot-change-requests/StaffSlotChangeRequestDetails.jsx";
 
 const COMMON_FILTER_FIELDS = [
@@ -58,96 +57,86 @@ export default function StaffSlotChangeRequestsPage({ role }) {
     setSelectedRequestId(request.id);
   }
 
-  const requestColumns = [
-    {
-      key: "studentNumber",
-      label: "Student ID",
-      render: (request) => (
-        <strong className="guc-reference-student-number">
-          {request.studentNumber ?? "—"}
+ const requestColumns = [
+  {
+  key: "studentNumber",
+  label: "Student ID",
+  render: (request) => (
+    <span>{request.studentNumber ?? "—"}</span>
+  ),
+},
+{
+  key: "studentName",
+  label: "Student Name",
+  render: (request) => (
+    <button
+      type="button"
+      className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
+      onClick={(event) => {
+        event.stopPropagation();
+        openDetails(request);
+      }}
+    >
+      {request.studentName ?? "Name unavailable"}
+    </button>
+  ),
+},
+  {
+    key: "advisorName",
+    label: "Advisor",
+    render: (request) => (
+      <span>{request.advisorName ?? "Unassigned"}</span>
+    ),
+  },
+  {
+    key: "courseCode",
+    label: "Course",
+    render: (request) => (
+      <span className="guc-directory-student-identity">
+        <strong>
+          {request.courseCode ?? "Code unavailable"}
         </strong>
-      ),
-    },
-    {
-      key: "studentName",
-      label: "Student",
-      render: (request) => (
-        <span className="guc-directory-student-identity">
-          <button
-            type="button"
-            className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
-            onClick={(event) => {
-              event.stopPropagation();
-              openDetails(request);
-            }}
-          >
-            {request.studentName ?? "Name unavailable"}
-          </button>
-        </span>
-      ),
-    },
-    {
-      key: "advisorName",
-      label: "Advisor",
-      render: (request) => (
-        <span>{request.advisorName ?? "Unassigned"}</span>
-      ),
-    },
-    {
-      key: "courseCode",
-      label: "Course",
-      render: (request) => (
-        <span className="guc-directory-student-identity">
-          <strong>{request.courseCode ?? "Code unavailable"}</strong>
-          <small>{request.courseName ?? "Name unavailable"}</small>
-        </span>
-      ),
-    },
-    {
-      key: "componentType",
-      label: "Component",
-      render: (request) => (
-        <span>
-          {COMPONENT_LABELS[request.componentType] ??
-            request.componentType ??
-            "—"}
-        </span>
-      ),
-    },
-    {
-      key: "submittedAt",
-      label: "Submitted (Cairo)",
-      render: (request) => formatDate(request.submittedAt),
-    },
-    {
-      key: "status",
-      label: "Status",
-      render: (request) => {
-        const isPending = request.status === "PENDING";
-        const isApproved = request.status === "APPROVED";
-        const isRejected = request.status === "REJECTED";
 
-                const pillClass = isPending
-          ? "slot-change-status--pending"
-          : isApproved
-            ? "slot-change-status--approved"
-            : isRejected
-              ? "slot-change-status--rejected"
-              : "slot-change-status--neutral";
-        return (
-          <span
-            className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${pillClass}`}
-          >
-            {request.status
-              ? request.status.charAt(0) +
-                request.status.slice(1).toLowerCase()
-              : "Unknown"}
-          </span>
-        );
-      },
-    },
-  ];
+        <small>
+          {request.courseName ?? "Name unavailable"}
+        </small>
+      </span>
+    ),
+  },
+  {
+    key: "submittedAt",
+    label: "Submitted (Cairo)",
+    render: (request) => formatDate(request.submittedAt),
+  },
+  {
+    key: "status",
+    label: "Status",
+    render: (request) => {
+      const isPending = request.status === "PENDING";
+      const isApproved = request.status === "APPROVED";
+      const isRejected = request.status === "REJECTED";
 
+      const pillClass = isPending
+        ? "slot-change-status--pending"
+        : isApproved
+          ? "slot-change-status--approved"
+          : isRejected
+            ? "slot-change-status--rejected"
+            : "slot-change-status--neutral";
+
+      return (
+        <span
+          className={`slot-change-status-badge inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${pillClass}`}
+        >
+          {request.status
+            ? request.status.charAt(0) +
+              request.status.slice(1).toLowerCase()
+            : "Unknown"}
+        </span>
+      );
+    },
+  },
+];
   const filterFields = isCoordinator
     ? [
         COMMON_FILTER_FIELDS[0],
@@ -317,11 +306,12 @@ export default function StaffSlotChangeRequestsPage({ role }) {
               getRowId={(request) => request.id}
               emptyMessage={
                 hasCriteria ? (
-                  <FilterResetEmptyState
-                    title="No slot-change requests found"
-                    description="No slot-change requests matched your search query or filter criteria."
-                    onReset={handleClearSearchAndFilters}
-                  />
+                  <TableEmptyState
+  title="No matching slot-change requests"
+  description="No slot-change requests match your current search and filters."
+  actionLabel="Clear search and filters"
+  onClear={handleClearSearchAndFilters}
+/>
                 ) : isCoordinator ? (
                   "No slot-change requests have been submitted."
                 ) : (

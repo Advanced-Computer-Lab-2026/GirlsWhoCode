@@ -38,7 +38,13 @@ function environment(user) {
     // The lower border is another ledge; it helps build a reachable series of surfaces.
     if(!el.classList.contains('guc-shell-topbar')&&r.height>width*1.0)add(`${id}-lower`,r.bottom);
   });
-  return {mode:'workspace',width,surfaces,safeLeft};
+  const advisingDetails = document.querySelector('.coordinator-advising-details');
+  const protectedRects = advisingDetails
+    ? Array.from(advisingDetails.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [role="region"]'))
+        .map(node => node.getBoundingClientRect())
+        .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h)
+    : [];
+  return {mode:'workspace',width,surfaces,safeLeft,protectedRects};
 }
 export default function WinterCompanion(){
   const {user}=useAuth();const {pathname}=useLocation();const [paused]=useWinterMotion();
@@ -57,7 +63,15 @@ export default function WinterCompanion(){
 
     const observer=new ResizeObserver(invalidate);observer.observe(document.documentElement);
     window.addEventListener('resize',invalidate);window.addEventListener('scroll',invalidate,true);
-    function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;img.style.transform=`scaleX(${c.dir})`;if(frame!==c.frame){frame=c.frame;img.src=frames[frame];}el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);}
+    function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;img.style.transform=`scaleX(${c.dir})`;if(frame!==c.frame){frame=c.frame;img.src=frames[frame];}el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);
+      // Keep controls legible where the workspace companion crosses a scroll region.
+      const left = c.x - c.width * .4;
+      const right = c.x + c.width * .4;
+      const top = c.y - c.width * .65;
+      const overlapsControl = env?.protectedRects?.some(rect =>
+        left < rect.right && right > rect.left && top < rect.bottom && c.y > rect.top);
+      el.toggleAttribute('data-advising-control-overlap', Boolean(overlapsControl));
+    }
     function tick(now){
       raf=requestAnimationFrame(tick);if(now-last<25)return;const dt=Math.min((now-last)/1000,.05);last=now;
       const current=live.current;const routeChanged=path!==current.pathname;

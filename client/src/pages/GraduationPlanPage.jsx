@@ -2,7 +2,7 @@ import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import CoordinatorDecisionForm from '@/features/student-management/CoordinatorDecisionForm.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import {
     ArrowLeft,
     GraduationCap,
@@ -33,13 +33,42 @@ import {
     saveGraduationPlan,
     deleteGraduationPlan,
 } from '../api/graduationPlan.js';
+import { CreditUtilization } from '@/features/student-management/advisingWorkspacePresentation.jsx';
+import { countWithNoun } from '@/features/advising-directory/presentation.js';
+import { DirectoryResultsSkeleton } from '@/features/advising-directory/DirectorySkeletons.jsx';
 import { requestExitExam } from '../api/exitExam.js';
+import GraduationPlanStepper from '@/components/GraduationPlanStepper.jsx';
+
+const GRADUATION_PLAN_STEPS = [
+  {
+    label: "Review Requirements",
+    description: "Understand remaining courses",
+  },
+  {
+    label: "Build Plan",
+    description: "Assign courses to semesters",
+  },
+  {
+    label: "Validate Plan",
+    description: "Check academic rules",
+  },
+  {
+    label: "Review & Submit",
+    description: "Confirm graduation plan",
+  },
+  {
+    label: "Track Status",
+    description: "Follow Coordinator review",
+  },
+];
 
 export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
     const isCoordinator = location.pathname.startsWith('/coordinator/');
+    const workspace = useOutletContext();
+    const refined = inStudentWorkspace && Boolean(workspace?.coordinatorAdvising);
 
     const handleBack = () => {
         if (location.state?.from) {
@@ -62,6 +91,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
 
     // Local draft assignments: array of { courseId, targetAcademicTermId, fulfillmentType, exitExamRequestId }
     const [assignments, setAssignments] = useState([]);
+    const [activePlanningStep, setActivePlanningStep] = useState(0);
     const [searchTerm, setSearchTerm] = useState('');
     const [feedback, setFeedback] = useState(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -111,8 +141,23 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const defaultAllowance = context?.allowance || 24;
     const remainingCourses = context?.remainingCourses || [];
     const upcomingTerms = context?.upcomingTerms || [];
+    const remainingCountLabel = refined ? countWithNoun(remainingCourses.length, 'course') : `${remainingCourses.length} courses`;
     const approvedExitExams = context?.approvedExitExams || [];
     const existingPlan = context?.plan;
+   const isPlanAccepted =
+  existingPlan?.coordinatorDecision === 'ACCEPTED';
+
+const isPlanSubmitted =
+  existingPlan?.status === 'SUBMITTED' ||
+  isPlanAccepted;
+
+const graduationCurrentStep = isPlanSubmitted ? 4 : 0;
+
+const graduationCompletedSteps = isPlanAccepted
+  ? [0, 1, 2, 3, 4]
+  : isPlanSubmitted
+    ? [0, 1, 2, 3]
+    : [];
 
     const remainingById = useMemo(
         () => new Map(remainingCourses.map((c) => [String(c._id), c])),
@@ -675,6 +720,18 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
         );
     }, [remainingCourses, searchTerm]);
 
+    if (loading && refined) {
+        return <div className="coordinator-advising-plan-loading space-y-4" aria-busy="true">
+            <div className="coordinator-advising-plan-heading"><span className="acl-skeleton-line" aria-hidden="true" /></div>
+            <div className="coordinator-advising-term-grid" aria-hidden="true">
+                {Array.from({ length: 5 }, (_, index) => <Card key={index} className="coordinator-advising-term-card p-3">
+                    <span className="acl-skeleton-line" /><span className="acl-skeleton-line" /><span className="acl-skeleton-line" />
+                </Card>)}
+            </div>
+            <DirectoryResultsSkeleton loadingLabel="Loading graduation plan" columns={['Code', 'Course Name', 'Academic Flags', 'Cr.', 'Rec. Sem', 'Offering Seasons', 'Prerequisites', 'Target Academic Term']} />
+        </div>;
+    }
+
     if (loading) {
         return (
             <div className="p-8">
@@ -709,8 +766,50 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
 
     return (
         <main className="mx-auto max-w-7xl space-y-6 text-foreground p-4 sm:p-6">
+
+
+
+{!inStudentWorkspace && location.pathname.startsWith('/advisor/') && (
+  <>
+    <GraduationPlanStepper
+      steps={GRADUATION_PLAN_STEPS.map((step) => step.label)}
+      currentStep={isPlanSubmitted ? graduationCurrentStep : activePlanningStep}
+      completedSteps={graduationCompletedSteps}
+    />
+
+    {!isPlanSubmitted && (
+      <div className="mt-3 flex items-center justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={activePlanningStep === 0}
+          onClick={() =>
+            setActivePlanningStep((step) => Math.max(0, step - 1))
+          }
+        >
+          Back
+        </Button>
+
+      
+<Button
+  type="button"
+  disabled={activePlanningStep >= 3}
+  onClick={() =>
+    setActivePlanningStep((step) => Math.min(3, step + 1))
+  }
+>
+  Next Step
+</Button>
+
+      </div>
+    )}
+  </>
+)}
+
+
+
             {/* ── Top Header & Actions Card ── */}
-            <div className="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+            <div className="coordinator-advising-plan-heading rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
                 {/* Row 1: Back Navigation, Title, Status & Student Meta */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-4">
                     <div className="flex items-center gap-3">
@@ -761,31 +860,47 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         {/* Left: Plan Construction Helpers */}
                         <div className="flex items-center gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={handlePopulateRecommended}
-                                disabled={saving || deleting}
-                                className="text-xs font-semibold gap-1.5 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
-                                title="Auto-assign courses to their curriculum recommended semesters"
-                            >
-                                <Wand2 className="size-3.5" />
-                                Auto-Fill Recommended
-                            </Button>
-                            {assignments.length > 0 && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setAssignments([])}
-                                    disabled={saving || deleting}
-                                    className="text-xs font-medium gap-1.5 text-muted-foreground hover:text-foreground"
-                                    title="Clear all course assignments"
-                                >
-                                    <RotateCcw className="size-3.5" />
-                                    Clear
-                                </Button>
+                            
+{(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 1
+) && (
+  <Button
+    type="button"
+    variant="outline"
+    size="sm"
+    onClick={handlePopulateRecommended}
+    disabled={saving || deleting}
+    className="text-xs font-semibold gap-1.5 border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
+    title="Auto-assign courses to their curriculum recommended semesters"
+  >
+    <Wand2 className="size-3.5" />
+    Auto-Fill Recommended
+  </Button>
+)}
+
+                            {assignments.length > 0 &&
+  (inStudentWorkspace ||
+    !location.pathname.startsWith('/advisor/') ||
+    activePlanningStep === 1) && (
+                                
+
+  
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    onClick={() => setAssignments([])}
+    disabled={saving || deleting}
+    className="text-xs font-medium gap-1.5 text-muted-foreground hover:text-foreground"
+    title="Clear all course assignments"
+  >
+    <RotateCcw className="size-3.5" />
+    Clear
+  </Button>
+
+
                             )}
                         </div>
 
@@ -815,16 +930,24 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                                 <Save className="size-3.5 text-primary" />
                                 {saving ? 'Saving…' : 'Save Private Draft'}
                             </Button>
-                            <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => setShowFinalizeConfirm(true)}
-                                disabled={saving || deleting}
-                                className="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
-                            >
-                                <CheckCircle2 className="size-3.5" />
-                                {saving ? 'Validating…' : 'Finalize Plan'}
-                            </Button>
+                           
+{(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 3
+) && (
+  <Button
+    type="button"
+    size="sm"
+    onClick={() => setShowFinalizeConfirm(true)}
+    disabled={saving || deleting}
+    className="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
+  >
+    <CheckCircle2 className="size-3.5" />
+    {saving ? 'Validating…' : 'Finalize Plan'}
+  </Button>
+)}
+
                         </div>
                     </div>
                 )}
@@ -851,7 +974,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                                 setShowFinalizeConfirm(false);
                                 handleSave(false);
                             }}
-                            disabled={saving}
+                            disabled={saving || validationWarnings.length > 0}
                             className="text-xs font-semibold gap-1.5"
                         >
                             <CheckCircle2 className="size-3.5" />
@@ -959,22 +1082,421 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                 </div>
             )}
 
+
+
+{/* ── Advisor: Validate Plan ── */}
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  !isPlanSubmitted &&
+  activePlanningStep === 2 && (
+    <Card className="p-5 space-y-4">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold text-foreground">
+          Validate Graduation Plan
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Review academic planning issues before submitting
+          the graduation plan for Coordinator approval.
+        </p>
+      </div>
+
+      <div className="rounded-lg border border-border p-4">
+        <p className="text-sm text-muted-foreground">
+          Graduation Plan Validation Summary
+        </p>
+   <div className="space-y-2">
+  <p className="text-sm text-foreground">
+    <strong>{unassignedCourses.length}</strong> courses unassigned
+  </p>
+  <p className="text-sm text-foreground">
+    <strong>{validationWarnings.length}</strong> academic warnings
+  </p>
+</div>
+      </div>
+
+      {validationWarnings.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setActivePlanningStep(1)}
+        >
+          <ArrowLeft className="mr-2 size-4" />
+          Back to Build Plan to Fix Issues
+        </Button>
+      )}
+    </Card>
+  )}
+
+
             {/* ── Live Advising & Prerequisite Validation Alerts ── */}
-            {validationWarnings.length > 0 && (
+            {(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 2
+) && validationWarnings.length > 0 && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold">
                         <AlertTriangle className="size-4 shrink-0" />
                         <span>Advising Guidance & Prerequisite Alerts:</span>
                     </div>
-                    <ul className="list-disc pl-5 space-y-0.5">
-                        {validationWarnings.map((w, idx) => (
-                            <li key={idx}>{w}</li>
-                        ))}
-                    </ul>
+                   
+{[
+  {
+    title: 'Prerequisite Conflicts',
+    warnings: validationWarnings.filter((w) =>
+      /prerequisite/i.test(w)
+    ),
+  },
+  {
+    title: 'Credit-Limit Violations',
+    warnings: validationWarnings.filter((w) =>
+      /exceeding its limit|credit.hour.*limit/i.test(w)
+    ),
+  },
+  {
+    title: 'Other Academic Warnings',
+    warnings: validationWarnings.filter(
+      (w) =>
+        !/prerequisite/i.test(w) &&
+        !/exceeding its limit|credit.hour.*limit/i.test(w)
+    ),
+  },
+]
+  .filter((group) => group.warnings.length > 0)
+  .map((group) => (
+    <div key={group.title} className="mt-3 space-y-2">
+      <h4 className="text-sm font-semibold">
+        {group.title} ({group.warnings.length})
+      </h4>
+
+      <ul className="list-disc space-y-1 pl-5">
+        {group.warnings.map((warning, index) => (
+          <li key={index}>{warning}</li>
+        ))}
+      </ul>
+    </div>
+  ))}
+
                 </div>
             )}
+
+{/* ── Advisor: Track Status ── */}
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  (isPlanSubmitted
+    ? graduationCurrentStep === 4
+    : activePlanningStep === 4) && (
+    <Card className="p-5 space-y-3">
+      <h2 className="text-lg font-semibold text-foreground">
+        Track Graduation Plan Status
+      </h2>
+
+      <p className="text-sm text-muted-foreground">
+        Follow the Coordinator's review of this graduation plan.
+      </p>
+
+      <div className="rounded-lg border border-border p-4 space-y-1">
+        <p className="text-xs text-muted-foreground">
+          Current status
+        </p>
+
+        <p className="text-base font-semibold text-foreground">
+          {!existingPlan
+            ? 'Not created yet'
+            : isPlanAccepted
+              ? 'Accepted by Coordinator'
+              : existingPlan.coordinatorDecision === 'REJECTED'
+                ? 'Returned for correction'
+                : isPlanSubmitted
+                  ? 'Pending Coordinator review'
+                  : 'Private draft — not submitted'}
+        </p>
+
+{existingPlan?.coordinatorDecision === 'REJECTED' &&
+  existingPlan?.responseNote && (
+    <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+      <p className="text-sm font-semibold text-destructive">
+        Coordinator Feedback
+      </p>
+      <p className="mt-1 text-sm text-foreground">
+        {existingPlan.responseNote}
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Return to Build Plan to correct the course assignments,
+        then validate and resubmit the plan.
+      </p>
+    </div>
+  )}
+
+      </div>
+    </Card>
+  )}
+
+
+{/* ── Advisor: Review & Submit ── */}
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  !isPlanSubmitted &&
+  activePlanningStep === 3 && (
+    <Card className="p-5 space-y-4">
+      <div className="space-y-1">
+        <h2 className="text-lg font-semibold text-foreground">
+          Review Graduation Plan
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Review the planned academic terms and course assignments
+          before submitting the plan for Coordinator approval.
+        </p>
+      </div>
+
+      <div className="rounded-lg border border-border p-4">
+        <p className="text-sm text-muted-foreground">
+          Course assignments
+        </p>
+        <p className="text-base font-semibold text-foreground">
+          {remainingCourses.length - unassignedCourses.length} of{' '}
+          {remainingCourses.length} courses assigned
+        </p>
+      </div>
+
+<div className="space-y-3">
+  <h3 className="text-sm font-semibold text-foreground">
+    Planned Academic Terms
+  </h3>
+
+  {upcomingTerms.map((term) => {
+    const termCourses = remainingCourses.filter((course) => {
+      const assignment = assignmentByCourseId.get(String(course._id));
+
+      return (
+        String(assignment?.targetAcademicTermId) === String(term._id) &&
+        assignment?.fulfillmentType !== 'APPROVED_EXIT_EXAM'
+      );
+    });
+
+    const totalCredits = termCourses.reduce(
+      (total, course) => total + Number(course.creditHours || 0),
+      0
+    );
+
+    const limit = termStats.get(String(term._id))?.limit;
+
+    return (
+      <details
+  key={term._id}
+  className="group rounded-lg border border-border bg-card p-4 space-y-3"
+>
+       
+<summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+  <div>
+    <h4 className="text-sm font-semibold text-foreground">
+      {term.academicYear} · {term.season}
+    </h4>
+    <p className="text-xs text-muted-foreground">
+      {termCourses.length} courses
+    </p>
+  </div>
+
+  <div className="flex items-center gap-3">
+    <Badge
+      variant="outline"
+      className={
+        limit != null && totalCredits > limit
+          ? 'border-destructive text-destructive'
+          : ''
+      }
+    >
+      {totalCredits}
+      {limit != null ? ` / ${limit}` : ''} Cr.
+    </Badge>
+
+    <span className="text-xs font-medium text-muted-foreground group-open:hidden">
+      Expand
+    </span>
+    <span className="hidden text-xs font-medium text-muted-foreground group-open:inline">
+      Collapse
+    </span>
+  </div>
+</summary>
+
+
+        {termCourses.length > 0 ? (
+          <div className="divide-y divide-border">
+            {termCourses.map((course) => (
+              <div
+                key={course._id}
+                className="flex items-center justify-between gap-3 py-2 text-sm"
+              >
+                <div className="min-w-0">
+                  <span className="font-semibold text-primary">
+                    {course.courseCode}
+                  </span>
+                  <span className="ml-2 text-foreground">
+                    {course.name}
+                  </span>
+                </div>
+
+                <span className="shrink-0 text-muted-foreground">
+                  {course.creditHours} Cr.
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            No courses assigned to this term.
+          </p>
+        )}
+            </details>
+    );
+  })}
+</div>
+
+{/* Approved exit exams included in this plan */}
+{remainingCourses.some((course) => {
+  const assignment = assignmentByCourseId.get(String(course._id));
+  return assignment?.fulfillmentType === 'APPROVED_EXIT_EXAM';
+}) && (
+  <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+    <h3 className="text-sm font-semibold text-foreground">
+      Approved Exit Exams
+    </h3>
+
+    <p className="text-xs text-muted-foreground">
+      These courses are planned through approved exit exams rather
+      than regular academic terms.
+    </p>
+
+    <div className="divide-y divide-border">
+      {remainingCourses
+        .filter((course) => {
+          const assignment = assignmentByCourseId.get(String(course._id));
+          return assignment?.fulfillmentType === 'APPROVED_EXIT_EXAM';
+        })
+        .map((course) => {
+          const approval =
+            approvedExitExamCourseMap.get(String(course._id)) ||
+            approvedExitExamCourseMap.get(String(course.courseCode));
+
+          return (
+            <div
+              key={course._id}
+              className="flex items-center justify-between gap-3 py-3"
+            >
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  {course.courseCode} — {course.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {course.creditHours} Cr. · Exit exam fulfillment
+                </p>
+              </div>
+
+              <Badge
+                variant="outline"
+                className={
+                  approval
+                    ? 'border-primary/40 text-primary'
+                    : 'border-destructive text-destructive'
+                }
+              >
+                {approval ? 'Approved' : 'Approval unavailable'}
+              </Badge>
+            </div>
+          );
+        })}
+    </div>
+
+    <p className="text-xs text-muted-foreground">
+      Exit-exam approval does not mean the exam has been passed
+      or that academic credits have been earned.
+    </p>
+  </div>
+)}
+
+
+      {validationWarnings.length > 0 && (
+  <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+    <p className="text-sm font-semibold text-destructive">
+      This plan is not ready for submission.
+    </p>
+    <p className="mt-1 text-sm text-muted-foreground">
+      {validationWarnings.length} validation issue(s) need attention.
+      Return to Step 3 — Validate Plan to review and correct them.
+    </p>
+  </div>
+)}
+    </Card>
+  )}
+
+            {/* ── Advisor: Review Requirements ── */}
+
+{!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  !isPlanSubmitted &&
+  activePlanningStep === 0 && (
+    <Card className="p-5 space-y-3">
+      <h2 className="text-lg font-semibold text-foreground">
+        Review Degree Requirements
+      </h2>
+      <p className="text-sm text-muted-foreground">
+        Review the student's remaining courses and prerequisites before
+        building the graduation plan.
+      </p>
+      <p className="text-sm text-foreground">
+        <strong>{remainingCourses.length}</strong> remaining courses
+      </p>
+<PaginatedRows
+  rows={remainingCourses}
+  itemLabel="courses"
+  ariaLabel="Remaining degree requirements pagination"
+>
+  {(pageCourses) => (
+<div className="overflow-x-auto rounded-lg border border-border">
+  <table className="w-full text-left text-sm">
+    <thead className="bg-muted/50 text-muted-foreground">
+      <tr>
+        <th className="p-3">Course Code</th>
+        <th className="p-3">Course Name</th>
+        <th className="p-3">Credits</th>
+        <th className="p-3">Recommended Semester</th>
+        <th className="p-3">Prerequisites</th>
+      </tr>
+    </thead>
+    <tbody className="divide-y divide-border">
+      {pageCourses.map((course) => (
+        <tr key={course._id}>
+          <td className="p-3 font-medium">{course.courseCode}</td>
+          <td className="p-3">{course.name}</td>
+          <td className="p-3">{course.creditHours}</td>
+          <td className="p-3">
+            {course.recommendedSemester
+              ? `Semester ${course.recommendedSemester}`
+              : '—'}
+          </td>
+          <td className="p-3">
+            {course.prerequisites?.length
+              ? course.prerequisites
+                  .map((prerequisite) => prerequisite.courseCode)
+                  .join(', ')
+              : 'None'}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+ </table>
+</div>
+)}
+</PaginatedRows>
+</Card>
+)}
             {/* ── Curriculum Progress and Course Matrix ── */}
-            <div className="space-y-5">
+{(
+  inStudentWorkspace ||
+  !location.pathname.startsWith('/advisor/') ||
+  activePlanningStep === 1
+) && (
+  <div className="space-y-5">
                     {/* Fixed Upcoming Terms Summary Header */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
@@ -985,23 +1507,24 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                             <span className="text-xs font-semibold">
                                 {unassignedCourses.length === 0 ? (
                                     <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-bold">
-                                        <Check className="size-3.5" /> All {remainingCourses.length} courses assigned
+                                        <Check className="size-3.5" /> {refined && remainingCourses.length === 0 ? "No courses to assign" : `${refined && remainingCourses.length === 1 ? "" : "All "}${remainingCountLabel} assigned`}
                                     </span>
                                 ) : (
                                     <span className="text-amber-600 dark:text-amber-400 font-bold">
-                                        {unassignedCourses.length} of {remainingCourses.length} courses unassigned
+                                        {unassignedCourses.length} of {remainingCountLabel} unassigned
                                     </span>
                                 )}
                             </span>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        <div className={refined ? "coordinator-advising-term-grid" : "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"}>
                             {upcomingTerms.map((term) => {
                                 const stat = termStats.get(String(term._id)) || { totalCredits: 0, courseCount: 0, limit: 24, exceedsLimit: false };
                                 return (
                                     <Card
                                         key={term._id}
-                                        className={`p-3 space-y-2 transition-all ${
+                                        data-over-limit={refined && stat.exceedsLimit || undefined}
+                                        className={`coordinator-advising-term-card p-3 space-y-2 transition-all ${
                                             stat.exceedsLimit
                                                 ? 'border-destructive/60 bg-destructive/5'
                                                 : stat.totalCredits > 0
@@ -1018,7 +1541,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                                                     {term.season === 'SUMMER' ? (
                                                         <span className="text-amber-600 dark:text-amber-400 font-semibold">Summer Session</span>
                                                     ) : term.semesterNumber === 10 ? (
-                                                        <span className="text-blue-600 dark:text-blue-400 font-bold">Semester 10 (Final)</span>
+                                                        <span className={refined ? "coordinator-advising-final-term font-bold" : "text-blue-600 dark:text-blue-400 font-bold"}>Semester 10 (Final)</span>
                                                     ) : (
                                                         `Semester ${term.semesterNumber}`
                                                     )}
@@ -1030,7 +1553,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                                                     stat.exceedsLimit
                                                         ? 'border-destructive text-destructive font-bold'
                                                         : stat.totalCredits > 0
-                                                        ? 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 font-semibold'
+                                                        ? refined ? 'coordinator-advising-credit-badge font-semibold' : 'border-emerald-500/40 text-emerald-700 dark:text-emerald-400 font-semibold'
                                                 : 'text-muted-foreground'
                                                 }`}
                                             >
@@ -1038,8 +1561,9 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                                             </Badge>
                                         </div>
                                         <div className="text-[10px] text-muted-foreground">
-                                            <span>{stat.courseCount} course(s) placed</span>
+                                            <span>{refined ? `${countWithNoun(stat.courseCount, 'course')} placed` : `${stat.courseCount} course(s) placed`}</span>
                                         </div>
+                                        {refined && <CreditUtilization assigned={stat.totalCredits} limit={stat.limit} exceeded={stat.exceedsLimit} />}
                                     </Card>
                                 );
                             })}
@@ -1055,7 +1579,9 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                                     Remaining Degree Requirements ({remainingCourses.length} Total)
                                 </h2>
                                 <p className="text-xs text-muted-foreground">
-                                    Select a target academic term for each required course to complete the degree by Semester 10.
+                                    {refined && (isSubmitted || isCoordinator)
+                                        ? 'Review the target academic terms for courses required by Semester 10.'
+                                        : 'Select a target academic term for each required course to complete the degree by Semester 10.'}
                                 </p>
                             </div>
 
@@ -1071,24 +1597,51 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                             </div>
                         </div>
 
-                        <PaginatedRows key={`${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel="courses" ariaLabel="Graduation plan course pagination">
-                          {pageCourses => <div className="overflow-x-auto">
+                        <PaginatedRows integrated={refined} key={`${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel={refined && filteredCourses.length === 1 ? "course" : "courses"} ariaLabel="Graduation plan course pagination">
+                          {pageCourses => <div className={refined
+  ? "coordinator-advising-plan-table overflow-x-auto"
+  : "overflow-x-auto rounded-lg border border-border"
+}
+                            role={refined ? "region" : undefined} aria-label={refined ? "Remaining degree requirements table" : undefined}
+                            tabIndex={refined ? 0 : undefined}>
                             <table className="w-full text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-border text-[11px] text-muted-foreground uppercase font-semibold">
-                                        <th className="pb-3 pr-3">Code</th>
-                                        <th className="pb-3 pr-4">Course Name</th>
-                                        <th className="pb-3 pr-3 text-center">Cr.</th>
-                                        <th className="pb-3 pr-3 text-center">Rec. Sem</th>
-                                        <th className="pb-3 pr-3">Offering Seasons</th>
-                                        <th className="pb-3 pr-4">Prerequisites</th>
-                                        <th className="pb-3 min-w-[220px]">Target Academic Term</th>
-                                    </tr>
-                                </thead>
+                               <thead className={refined ? undefined : "bg-muted/50 text-foreground"}>
+  <tr className={refined
+    ? "border-b border-border text-[11px] text-muted-foreground uppercase font-semibold"
+    : "text-sm font-semibold"
+  }>
+    <th className={refined ? "pb-3 pr-3" : "p-3 text-center"}>
+      {refined ? "Code" : "Course Code"}
+    </th>
+    <th className={refined ? "pb-3 pr-4" : "p-3 text-center"}>
+      Course Name
+    </th>
+    {refined && (
+      <th scope="col" className="coordinator-advising-course-status">
+        Academic Flags
+      </th>
+    )}
+    <th className={refined ? "pb-3 pr-3 text-center" : "p-3 text-center"}>
+      {refined ? "Cr." : "Credits"}
+    </th>
+    <th className={refined ? "pb-3 pr-3 text-center" : "p-3 text-center"}>
+      {refined ? "Rec. Sem" : "Recommended Semester"}
+    </th>
+    <th className={refined ? "pb-3 pr-3" : "p-3 text-center"}>
+      Offering Seasons
+    </th>
+    <th className={refined ? "pb-3 pr-4" : "p-3 text-center"}>
+      Prerequisites
+    </th>
+    <th className={refined ? "coordinator-advising-target-term" : "p-3 text-center min-w-[220px]"}>
+      Target Academic Term
+    </th>
+  </tr>
+</thead>
                                 <tbody className="divide-y divide-border/60">
                                     {filteredCourses.length === 0 ? (
                                         <tr>
-                                            <td colSpan={7} className="py-8 text-center text-muted-foreground">
+                                            <td colSpan={refined ? 8 : 7} className="py-8 text-center text-muted-foreground">
                                                 No remaining courses match your search.
                                             </td>
                                         </tr>
@@ -1101,69 +1654,77 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
 
                                             const currentValue = isExitExam ? 'APPROVED_EXIT_EXAM' : (selectedTermId || 'UNASSIGNED');
 
+                                            const courseStatus = course.isFailed ? (
+                                                <div className={refined ? "coordinator-advising-course-status-items" : "mt-1 flex items-center gap-1.5 flex-wrap"}>
+                                                    <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30 bg-destructive/5 py-0 px-1">
+                                                        Failed Course
+                                                    </Badge>
+                                                    {(exitExamRequestByCourseId.has(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.has(course.courseCode))) ? (
+                                                        (() => {
+                                                            const req = exitExamRequestByCourseId.get(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.get(course.courseCode));
+                                                            if (req.status === 'APPROVED') {
+                                                                return (
+                                                                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                        <CheckCircle2 className="size-2.5" />
+                                                                        Exit Exam Approved
+                                                                    </Badge>
+                                                                );
+                                                            }
+                                                            if (req.status === 'REJECTED') {
+                                                                return (
+                                                                    <Badge
+                                                                        className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 text-[10px] py-0 px-1 gap-1 cursor-help"
+                                                                        title={req.responseNote ? `Coordinator Note: ${req.responseNote}` : 'Rejected by Coordinator'}
+                                                                    >
+                                                                        <AlertTriangle className="size-2.5" />
+                                                                        Exit Exam Rejected
+                                                                    </Badge>
+                                                                );
+                                                            }
+                                                            return (
+                                                                <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                    <Clock className="size-2.5" />
+                                                                    Exit Exam Requested (Pending)
+                                                                </Badge>
+                                                            );
+                                                        })()
+                                                    ) : (
+                                                        !isSubmitted && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="xs"
+                                                                onClick={() => handleOpenExitExamModal(course)}
+                                                                className="h-5 text-[10px] px-1.5 gap-1 border-primary/30 text-primary hover:bg-primary/5"
+                                                            >
+                                                                <FileCheck2 className="size-2.5" />
+                                                                Request Exit Exam
+                                                            </Button>
+                                                        )
+                                                    )}
+                                                </div>
+                                            ) : null;
+
                                             return (
-                                                <tr
-                                                    key={course._id}
-                                                    className={`transition-colors hover:bg-muted/30 ${
-                                                        currentValue !== 'UNASSIGNED' ? 'bg-primary/[0.02]' : ''
-                                                    }`}
-                                                >
+                                               <tr
+  key={course._id}
+  className={refined
+    ? `transition-colors hover:bg-muted/30 ${
+        currentValue !== 'UNASSIGNED' ? 'bg-primary/[0.02]' : ''
+      }`
+    : "border-b border-border even:bg-muted/30 transition-colors hover:bg-muted/50"
+  }
+>
                                                     <td className="py-2.5 pr-3 font-mono font-bold text-primary">
                                                         {course.courseCode}
                                                     </td>
                                                     <td className="py-2.5 pr-4">
                                                         <div className="font-medium text-foreground">{course.name}</div>
-                                                        {course.isFailed && (
-                                                            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-                                                                <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30 bg-destructive/5 py-0 px-1">
-                                                                    Failed Course
-                                                                </Badge>
-                                                                {(exitExamRequestByCourseId.has(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.has(course.courseCode))) ? (
-                                                                    (() => {
-                                                                        const req = exitExamRequestByCourseId.get(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.get(course.courseCode));
-                                                                        if (req.status === 'APPROVED') {
-                                                                            return (
-                                                                                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] py-0 px-1 gap-1">
-                                                                                    <CheckCircle2 className="size-2.5" />
-                                                                                    Exit Exam Approved
-                                                                                </Badge>
-                                                                            );
-                                                                        }
-                                                                        if (req.status === 'REJECTED') {
-                                                                            return (
-                                                                                <Badge
-                                                                                    className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 text-[10px] py-0 px-1 gap-1 cursor-help"
-                                                                                    title={req.responseNote ? `Coordinator Note: ${req.responseNote}` : 'Rejected by Coordinator'}
-                                                                                >
-                                                                                    <AlertTriangle className="size-2.5" />
-                                                                                    Exit Exam Rejected
-                                                                                </Badge>
-                                                                            );
-                                                                        }
-                                                                        return (
-                                                                            <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] py-0 px-1 gap-1">
-                                                                                <Clock className="size-2.5" />
-                                                                                Exit Exam Requested (Pending)
-                                                                            </Badge>
-                                                                        );
-                                                                    })()
-                                                                ) : (
-                                                                    !isSubmitted && (
-                                                                        <Button
-                                                                            type="button"
-                                                                            variant="outline"
-                                                                            size="xs"
-                                                                            onClick={() => handleOpenExitExamModal(course)}
-                                                                            className="h-5 text-[10px] px-1.5 gap-1 border-primary/30 text-primary hover:bg-primary/5"
-                                                                        >
-                                                                            <FileCheck2 className="size-2.5" />
-                                                                            Request Exit Exam
-                                                                        </Button>
-                                                                    )
-                                                                )}
-                                                            </div>
-                                                        )}
+                                                        {!refined && courseStatus}
                                                     </td>
+                                                    {refined && <td className="coordinator-advising-course-status">
+                                                        {courseStatus ?? <span className="text-muted-foreground">No flags</span>}
+                                                    </td>}
                                                     <td className="py-2.5 pr-3 text-center font-mono text-muted-foreground font-semibold">
                                                         {course.creditHours}
                                                     </td>
@@ -1248,7 +1809,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                         </PaginatedRows>
                     </Card>
                 </div>
-
+)}
                 {/* Exit Exam Request Dialog Modal (Req 108) */}
                 {exitExamModalCourse && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">

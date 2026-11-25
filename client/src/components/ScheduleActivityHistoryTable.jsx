@@ -58,11 +58,12 @@ const columns = [
   },
 ];
 
-export default function ScheduleActivityHistoryTable({ entries = [] }) {
+export default function ScheduleActivityHistoryTable({ entries = [], scrollLabel }) {
   return (
     <TableWithoutCheckboxes
       columns={columns}
       rows={entries}
+      scrollLabel={scrollLabel}
       emptyMessage="No schedule processing or reopening history found."
     />
   );

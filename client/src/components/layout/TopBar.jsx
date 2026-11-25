@@ -29,6 +29,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import ProfilePicture from "@/features/profile/ProfilePicture.jsx";
 import { getUnreadNotificationCount } from "@/api/notifications";
 
 export default function TopBar({ user, onLogout }) {
@@ -125,6 +126,8 @@ export default function TopBar({ user, onLogout }) {
   const initial = (
     user?.fullName?.trim()?.[0] ?? "U"
   ).toUpperCase();
+
+  const picture = user?.profilePicture;
 
   function openLogoutDialog() {
     setLogoutError("");
@@ -228,8 +231,8 @@ export default function TopBar({ user, onLogout }) {
             className="guc-shell-profile"
             aria-label="Account menu"
           >
-            <span className="guc-shell-avatar">
-              {initial}
+            <span className="guc-shell-avatar" data-profile-picture={picture ? true : undefined}>
+              <ProfilePicture picture={picture}>{initial}</ProfilePicture>
             </span>
 
             <span className="guc-shell-profile-label">
@@ -251,8 +254,8 @@ export default function TopBar({ user, onLogout }) {
           >
             {/* Account identity */}
             <div className="flex items-center gap-4 border-b border-slate-200 px-3 py-3 pb-5">
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xl font-bold text-amber-700">
-                {initial}
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-orange-50 text-xl font-bold text-amber-700" data-profile-picture={picture ? true : undefined}>
+                <ProfilePicture picture={picture}>{initial}</ProfilePicture>
               </span>
 
               <div className="min-w-0">

@@ -32,6 +32,8 @@ const userSchema = new mongoose.Schema({
     role: {type: String,required: true,enum: ['STUDENT', 'ADVISOR', 'COORDINATOR', 'ADMINISTRATOR'],},
     accountStatus: {type: String,required: true,enum: ['ACTIVE', 'INACTIVE'],},
 
+    profilePicture: { type: String, select: false },
+
     advisorMembership: {type: advisorMembershipSchema,default: undefined,required: function () {return this.role === 'ADVISOR';},
     //to ensure students and other roles do not have advisorMembership
     validate: {validator: function (value) {

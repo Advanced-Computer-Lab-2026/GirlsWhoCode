@@ -1,3 +1,6 @@
+import { Tabs } from "@base-ui/react/tabs";
+import { BookOpen, FlaskConical, Users } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -6,11 +9,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+const SLOT_TABS = [
+  { type: "LECTURE", label: "Lecture", Icon: BookOpen },
+  { type: "TUTORIAL", label: "Tutorial", Icon: Users },
+  { type: "LAB", label: "Lab", Icon: FlaskConical },
+];
+
 export default function RegisteredCourseDetails({
   courseDetails,
   loading,
   onClose,
   inline = false,
+  showSlotTabs = false,
 }) {
   if (loading) {
     return (
@@ -51,58 +61,86 @@ export default function RegisteredCourseDetails({
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {courseDetails.assignedSlots?.length ? (
-          courseDetails.assignedSlots.map((slot) => (
-            <div
-              key={slot._id}
-              className="rounded-md border p-4"
-            >
-              <div className="font-medium">
-                {slot.type
-                  ? String(slot.type)
-                      .split(/[_\s]+/)
-                      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-                      .join(' ')
-                  : 'Slot'}
-              </div>
-
-              <div className="mt-2 grid gap-2 text-sm md:grid-cols-2">
-                <p>
-                  <span className="font-medium">
-                    Group:
-                  </span>{" "}
-                  {slot.groupNumber}
-                </p>
-
-                <p>
-                  <span className="font-medium">
-                    Day:
-                  </span>{" "}
-                  {slot.day}
-                </p>
-
-                <p>
-                  <span className="font-medium">
-                    Time:
-                  </span>{" "}
-                  {slot.startTime} - {slot.endTime}
-                </p>
-
-                <p>
-                  <span className="font-medium">
-                    Room:
-                  </span>{" "}
-                  {slot.room}
-                </p>
-              </div>
-            </div>
-          ))
+        {showSlotTabs ? (
+          <Tabs.Root defaultValue={SLOT_TABS[0].type} className="space-y-4">
+            <Tabs.List className="academic-records-tabs pb-1" aria-label="Assigned session types">
+              {SLOT_TABS.map(({ type, label, Icon }) => (
+                <Tabs.Tab
+                  key={type}
+                  value={type}
+                  className={({ active }) => `academic-records-tab${active ? " academic-records-tab--active" : ""}`}
+                >
+                  <Icon size={16} aria-hidden="true" />
+                  <span>{label}</span>
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+            {SLOT_TABS.map(({ type }) => (
+              <Tabs.Panel key={type} value={type} className="space-y-4">
+                <AssignedSlots slots={courseDetails.assignedSlots?.filter((slot) => slot.type === type)} />
+              </Tabs.Panel>
+            ))}
+          </Tabs.Root>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            No assigned lecture, tutorial, or lab slots found.
-          </p>
+          <AssignedSlots slots={courseDetails.assignedSlots} />
         )}
       </CardContent>
     </Card>
   );
+}
+
+function AssignedSlots({ slots }) {
+  if (!slots?.length) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No assigned lecture, tutorial, or lab slots found.
+      </p>
+    );
+  }
+
+  return slots.map((slot) => (
+    <div
+      key={slot._id}
+      className="rounded-md border p-4"
+    >
+      <div className="font-medium">
+        {slot.type
+          ? String(slot.type)
+              .split(/[_\s]+/)
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+              .join(' ')
+          : 'Slot'}
+      </div>
+
+      <div className="mt-2 grid gap-2 text-sm md:grid-cols-2">
+        <p>
+          <span className="font-medium">
+            Group:
+          </span>{" "}
+          {slot.groupNumber}
+        </p>
+
+        <p>
+          <span className="font-medium">
+            Day:
+          </span>{" "}
+          {slot.day}
+        </p>
+
+        <p>
+          <span className="font-medium">
+            Time:
+          </span>{" "}
+          {slot.startTime} - {slot.endTime}
+        </p>
+
+        <p>
+          <span className="font-medium">
+            Room:
+          </span>{" "}
+          {slot.room}
+        </p>
+      </div>
+    </div>
+  ));
 }

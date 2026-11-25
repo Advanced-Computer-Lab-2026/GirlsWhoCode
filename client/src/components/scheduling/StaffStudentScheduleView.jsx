@@ -13,6 +13,7 @@ import { ScheduleControlSkeleton, WeeklyTimetableSkeleton } from './WeeklyTimeta
 export function StaffStudentScheduleView({
   actor,
   inStudentWorkspace = false,
+  refined = false,
   studentId,
   terms,
   termsStatus,
@@ -57,6 +58,7 @@ export function StaffStudentScheduleView({
 
       <ScheduleHeader
         title="Student Schedule"
+        className={refined ? "staff-schedule-header" : undefined}
         context={
           <>
             {actor === 'coordinator' ? (
@@ -149,6 +151,7 @@ export function StaffStudentScheduleView({
 
       {schedule && (
         <WeeklyTimetable
+          refined={refined}
           schedule={schedule}
           title="Weekly timetable"
           onRetry={onRetrySchedule}

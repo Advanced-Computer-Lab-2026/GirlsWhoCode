@@ -6,7 +6,7 @@ import { ChevronDown, FileText } from 'lucide-react';
 import { Download } from 'lucide-react';
 import { downloadTranscript } from '../../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AcademicRecordsSelectField from './AcademicRecordsSelectField.jsx';
 import { AcademicRecordsError, AcademicRecordsLoading } from './AcademicRecordsSection.jsx';
 import { displayValue } from './presentation.js';
 
@@ -97,17 +97,20 @@ function TranscriptLoading() {
     </section>;
 }
 
-function TranscriptTable({ season, rows, pageSize, collapsible = false }) {
+function TranscriptTable({ season, rows, pageSize, collapsible = false, refined = false }) {
     const [expanded, setExpanded] = useState(true);
     if (!rows?.length) return null;
     const totalCredits = rows.reduce((total, course) => total + (Number(course.creditHours) || 0), 0);
+    const totals = refined ? `${rows.length} ${rows.length === 1 ? 'Course' : 'Courses'} · ${totalCredits} ${totalCredits === 1 ? 'Credit' : 'Credits'}` : `${rows.length} Courses · ${totalCredits} Credits`;
     const semesterId = `transcript-${season.toLowerCase()}`;
     const table = collapsible ?
         <TableWithoutCheckboxes className="academic-records-table transcript-records-table"
+            scrollLabel={refined ? `${BUCKET_LABELS[season]} courses table` : undefined}
             columns={columns} rows={rows.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
             getRowId={course => course.rowId} /> :
-        <PaginatedTable itemLabel="courses" pageSize={pageSize}
+        <PaginatedTable integrated={refined} itemLabel="courses" pageSize={pageSize}
             className="academic-records-table transcript-records-table"
+            scrollLabel={refined ? `${BUCKET_LABELS[season]} courses table` : undefined}
             columns={columns} rows={rows.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
             getRowId={course => course.rowId} />;
 
@@ -117,14 +120,14 @@ function TranscriptTable({ season, rows, pageSize, collapsible = false }) {
                 aria-controls={semesterId} onClick={() => setExpanded(open => !open)}>
                 <span className="text-base font-semibold text-foreground">{BUCKET_LABELS[season]}</span>
                 <span className="academic-records-semester-meta">
-                    <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{rows.length} Courses · {totalCredits} Credits</span>
+                    <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{totals}</span>
                     <ChevronDown size={18} aria-hidden="true" className={expanded ? 'academic-records-chevron--open' : ''}/>
                 </span>
             </button>
         ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <h3 className="text-base font-semibold text-foreground">{BUCKET_LABELS[season]}</h3>
-                <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{rows.length} Courses · {totalCredits} Credits</span>
+                <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{totals}</span>
             </div>
         )}
         <div id={collapsible ? semesterId : undefined} hidden={collapsible && !expanded}>{table}</div>
@@ -143,6 +146,7 @@ export function Transcript({
     onRetry,
     pageSize,
     studentConsolidated = false,
+    refined = false,
 }) {
     const [download, setDownload] = useState({ pending: false, error: null });
 
@@ -173,22 +177,16 @@ export function Transcript({
         <section aria-label="Official Academic Transcript" className="transcript-content space-y-3">
             {/* ── Control Bar: Academic Year Selector & Download Action ── */}
             <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className={studentConsolidated ? "space-y-2 w-full sm:max-w-sm" : "space-y-2"}>
-                    <label htmlFor={studentConsolidated ? "advising-transcript-year" : undefined} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
-                        Select Academic Year
-                    </label>
-                    {studentConsolidated ? (
-                        availableYears?.length ? (
-                            <Select value={selectedYear || undefined} onValueChange={onSelectYear}>
-                                <SelectTrigger id="advising-transcript-year" aria-label="Academic year" className="w-full">
-                                    <SelectValue>{selectedYear || 'Select an academic year'}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableYears.map((y) => <SelectItem key={y} value={y}>{y}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        ) : <p className="text-sm text-muted-foreground">No academic year records on file.</p>
-                    ) : (
+                {studentConsolidated ? <AcademicRecordsSelectField
+                    id="advising-transcript-year"
+                    label="Select Academic Year"
+                    value={selectedYear}
+                    onChange={onSelectYear}
+                    options={(availableYears ?? []).map(year => ({ value: year, label: year }))}
+                    placeholder="Select an academic year"
+                    emptyMessage="No academic year records on file."
+                /> : <div className="space-y-2">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">Select Academic Year</label>
                     <div className="flex flex-wrap items-center gap-2">
                         {availableYears?.length > 0 ? (
                             availableYears.map((y) => (
@@ -210,8 +208,7 @@ export function Transcript({
                             <p className="text-sm text-muted-foreground">No academic year records on file.</p>
                         )}
                     </div>
-                    )}
-                </div>
+                </div>}
 
                 {studentConsolidated && !loading && !error && !selectedYear && (
                     <div className="academic-records-transcript-prompt" role="status">
@@ -269,7 +266,7 @@ export function Transcript({
                         </div>
                     ) : (
                         Object.keys(BUCKET_LABELS).map((bucket) => (
-                            <TranscriptTable key={bucket} season={bucket} rows={transcript.results[bucket]} pageSize={pageSize} collapsible={studentConsolidated} />
+                            <TranscriptTable key={bucket} season={bucket} rows={transcript.results[bucket]} pageSize={pageSize} collapsible={studentConsolidated} refined={refined} />
                         ))
                     )}
                 </div>

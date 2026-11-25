@@ -17,6 +17,7 @@ import {
 import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
@@ -44,10 +45,6 @@ const ResetPassword = lazy(() =>
 
 
 // Shared pages
-const ProfilePage = lazy(() =>
-    import('./pages/ProfilePage.jsx')
-);
-
 const NotificationsPage = lazy(() =>
     import('./pages/NotificationsPage.jsx')
 );
@@ -598,8 +595,7 @@ export default function App() {
                                     <Route path="academic-records" element={<AcademicRecordsPage inStudentWorkspace />} />
                                     <Route path="transcript" element={<AcademicRecordsPage inStudentWorkspace workspaceSection="transcript" />} />
                                     <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
-                                    <Route path="requests" element={<CoordinatorStudentRequests />} />
-                                    <Route path="graduation-plan" element={<GraduationPlanPage inStudentWorkspace />} />
+                                    <Route path="requests" element={<Navigate to=".." replace />} />                                    <Route path="graduation-plan" element={<GraduationPlanPage inStudentWorkspace />} />
                                     <Route path="scheduling-review" element={<StaffStudentSchedulingPage inStudentWorkspace />} />
                                     <Route path="mandatory-courses" element={<></>} />
                                     <Route path="schedule-activity-history" element={<ScheduleActivityHistoryPage inStudentWorkspace />} />

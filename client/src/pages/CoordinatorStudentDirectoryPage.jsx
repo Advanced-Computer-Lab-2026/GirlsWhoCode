@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
@@ -26,42 +26,6 @@ export default function CoordinatorStudentDirectoryPage() {
   const results = useRef(null);
   const activeParams = directoryParams(criteria);
   const returnTo = `/coordinator/students${activeParams.size ? `?${activeParams}` : ''}`;
-
-  useLayoutEffect(() => {
-    if (status !== 'success' || !students.length) return;
-    const section = results.current;
-    const viewport = section?.querySelector('.guc-reference-table-scroll');
-    const header = viewport?.querySelector('thead');
-    const firstRow = viewport?.querySelector('tbody tr');
-    if (!header || !firstRow) return;
-
-    const shellPage = section.closest('.guc-shell-page');
-    function fitTable() {
-      const viewportBounds = viewport.getBoundingClientRect();
-      const footerSpace = section.getBoundingClientRect().bottom - viewportBounds.bottom;
-      const shellPadding = shellPage ? parseFloat(getComputedStyle(shellPage).paddingBlockEnd) : 0;
-      const headerHeight = header.getBoundingClientRect().height;
-      const available = window.innerHeight - viewportBounds.top - window.scrollY - footerSpace - shellPadding;
-      // On unusually short viewports, leave enough room to read a full row.
-      const minimum = headerHeight + firstRow.getBoundingClientRect().height;
-      viewport.style.setProperty('--coordinator-table-height', `${Math.max(minimum, available)}px`);
-      viewport.style.setProperty('--coordinator-table-header-height', `${headerHeight}px`);
-    }
-
-    fitTable();
-    const observer = new ResizeObserver(fitTable);
-    for (const element of section.parentElement.children) {
-      if (element !== section) observer.observe(element);
-    }
-    const pagination = section.querySelector('.guc-advisor-pagination');
-    const topbar = shellPage?.closest('.guc-shell-content')?.querySelector('.guc-shell-topbar');
-    [header, firstRow, pagination, topbar].filter(Boolean).forEach(element => observer.observe(element));
-    window.addEventListener('resize', fitTable);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', fitTable);
-    };
-  }, [status, students, optionsStatus]);
 
   useEffect(() => {
     if (restored.current || status !== 'success' || !location.state?.focusStudentId) return;
@@ -92,7 +56,7 @@ export default function CoordinatorStudentDirectoryPage() {
   if (params.has('studentId')) return <Navigate replace to={studentProfilePath(params.get('studentId'), activeParams.size ? returnTo : legacyReturn.returnTo)} />;
 
   return (
-    <main className="coordinator-group-one coordinator-directory advisor-directory-page guc-redesigned-directory student-management-directory">
+    <main className="coordinator-directory advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory">
       <AdvisorPageHeader eyebrow="STUDENT RECORDS" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
       <div className="guc-directory-controls acl-directory-controls">
         <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
@@ -104,7 +68,7 @@ export default function CoordinatorStudentDirectoryPage() {
         className={status === 'loading' || (status === 'success' && students.length) ? 'coordinator-results acl-directory-sheet' : 'coordinator-results'}
         aria-label="Student directory results" aria-busy={status === 'loading'}>
         <span className="sr-only" aria-live="polite">{status === 'success' ? `${meta.total.toLocaleString()} students` : ''}</span>
-        {status === 'loading' && <StudentDirectorySkeleton />}
+        {status === 'loading' && <StudentDirectorySkeleton rows={Math.min(criteria.pageSize, 10)} />}
         {status === 'error' && <div className="coordinator-feedback" role="alert"><strong>Unable to load students</strong><p>{error}</p><Button variant="outline" onClick={retryStudents}>Retry loading students</Button></div>}
         {status === 'success' && (students.length ? <>
           <StudentDirectoryTable

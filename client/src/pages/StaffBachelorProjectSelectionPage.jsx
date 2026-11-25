@@ -122,7 +122,26 @@ export function StaffBachelorProjectSelectionPage() {
           />
         </div>
 
-        {loading && <p>Loading students...</p>}
+        {loading && (
+          <div
+            className="space-y-3 py-2"
+            role="status"
+            aria-label="Loading advising students"
+            aria-busy="true"
+          >
+            <span className="sr-only">Loading advising students</span>
+            <div className="space-y-2">
+              <span
+                className="acl-skeleton-line"
+                style={{ width: "130px", height: "14px" }}
+              />
+              <span
+                className="acl-skeleton-line"
+                style={{ width: "100%", height: "40px", borderRadius: "8px" }}
+              />
+            </div>
+          </div>
+        )}
 
         {error && (
           <p role="alert" className="text-red-600">

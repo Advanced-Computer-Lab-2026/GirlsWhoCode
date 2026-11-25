@@ -25451,9 +25451,24 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   padding: 0;
   overflow: hidden;
 }
-.student-overview-grid--advising > :is(.student-overview-academic-card, .student-overview-profile) > .student-overview-section-title {
-  padding: 15px clamp(16px, 1.8vw, 22px);
+.student-overview-grid--advising > .student-overview-academic-card > .student-overview-section-title,
+.student-overview-grid--advising > .student-overview-profile > .student-overview-profile-header {
+  min-height: 56px;
+  padding: 11px clamp(16px, 1.8vw, 22px);
   background: color-mix(in srgb, var(--coordinator-navy) 6%, var(--card));
+  box-sizing: border-box;
+}
+.student-overview-profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.student-overview-profile-header > .student-overview-section-title {
+  margin: 0;
+  padding: 0;
+  background: transparent;
 }
 .student-overview-grid--advising .student-overview-academic-card .student-overview-metrics {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -25487,21 +25502,19 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   padding: 14px 0 18px;
   border-top: 1px solid var(--coordinator-line);
 }
-.student-overview-profile-action-col dt {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
+.student-overview-profile-advisor-col {
+  grid-column: 1;
 }
-.student-overview-profile-action-col dd {
-  margin-top: 3px;
+.student-overview-profile-reason-col {
+  grid-column: 3;
 }
 .student-overview-advisor-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 36px;
-  padding: 8px 16px;
+  min-height: 34px;
+  padding: 6px 14px;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 600;
@@ -25549,8 +25562,12 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   .student-overview-grid--advising .student-overview-academic-card .student-overview-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .student-overview-grid--advising .student-overview-profile .student-overview-profile-primary,
   .student-overview-grid--advising .student-overview-profile .student-overview-profile-secondary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .student-overview-profile-reason-col {
+    grid-column: auto;
   }
 }
 @container student-overview (max-width: 400px) {

@@ -539,7 +539,11 @@ const paginatedPlans = useMemo(() => {
 
         {/* TABLE CONTENT */}
         {loading ? (
-          <DirectoryResultsSkeleton rows={6} />
+          <DirectoryResultsSkeleton
+            rows={6}
+            columns={planColumns.map((c) => c.label)}
+            loadingLabel="Loading graduation plans"
+          />
         ) : (
           <TableWithoutCheckboxes
             columns={planColumns}

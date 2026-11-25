@@ -84,7 +84,7 @@ export function DirectoryResultsSkeleton({
           <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{Array.from({ length: rows }, (_, row) => (
             <tr key={row}>{columns.map((label, index) => (
-              <td key={label}>{columns === headerLabels ? <CellContent index={index} row={row} /> : <Line width="70%" />}</td>
+              <td key={label}>{columns === headerLabels ? <CellContent index={index} row={row} /> : <Line width={['65%', '82%', '50%', '75%', '60%', '45%'][(index + row) % 6]} />}</td>
             ))}</tr>
           ))}</tbody>
         </table>

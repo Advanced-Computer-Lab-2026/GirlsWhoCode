@@ -432,7 +432,11 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         {/* REUSABLE TABLE */}
 
         {loading ? (
-          <DirectoryResultsSkeleton rows={6} />
+          <DirectoryResultsSkeleton
+            rows={6}
+            columns={requestColumns.map((c) => c.label)}
+            loadingLabel="Loading mandatory-course removal requests"
+          />
         ) : (
           <TableWithoutCheckboxes
             className="coordinator-removal-requests-table"

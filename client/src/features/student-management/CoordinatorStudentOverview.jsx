@@ -11,8 +11,8 @@ import {
 import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
 import { selectActiveAcademicTerm } from '../student-scheduling/selectActiveAcademicTerm.js';
 
-function Field({ label, value, note }) {
-    return <div>
+function Field({ label, value, note, className }) {
+    return <div className={className}>
         <dt>{label}</dt>
         <dd>{displayValue(value)}</dd>
         {note && <dd className="student-overview-note">{note}</dd>}
@@ -161,9 +161,33 @@ export default function CoordinatorStudentOverview() {
                 </dl>
             </section>
             <section className="student-overview-card student-overview-profile">
-                <OverviewSectionHeading icon={UserRound}>Advising profile</OverviewSectionHeading>
+                <header className="student-overview-profile-header">
+                    <OverviewSectionHeading icon={UserRound}>Advising profile</OverviewSectionHeading>
+                    <button
+                        type="button"
+                        onClick={() => setIsAssignOpen(true)}
+                        className={`student-overview-advisor-btn ${
+                            hasAdvisor
+                                ? 'student-overview-advisor-btn--reassign'
+                                : 'student-overview-advisor-btn--assign'
+                        }`}
+                        aria-label={`${hasAdvisor ? 'Reassign' : 'Assign'} academic advisor`}
+                    >
+                        {hasAdvisor ? (
+                            <>
+                                <RefreshCw size={13} aria-hidden="true" />
+                                <span>Reassign Advisor</span>
+                            </>
+                        ) : (
+                            <>
+                                <UserPlus size={13} aria-hidden="true" />
+                                <span>Assign Advisor</span>
+                            </>
+                        )}
+                    </button>
+                </header>
                 <dl className="student-overview-fields student-overview-profile-primary">
-                    <div>
+                    <div className="student-overview-profile-advisor-col">
                         <dt>Assigned advisor</dt>
                         <dd>
                             {student.assignedAdvisor?.fullName ?? (
@@ -174,34 +198,11 @@ export default function CoordinatorStudentOverview() {
                             <dd className="student-overview-note">{student.assignedAdvisor.gucEmail}</dd>
                         )}
                     </div>
-                    <div className="student-overview-profile-action-col">
-                        <dt className="text-transparent select-none" aria-hidden="true">&nbsp;</dt>
-                        <dd>
-                            <button
-                                type="button"
-                                onClick={() => setIsAssignOpen(true)}
-                                className={`student-overview-advisor-btn ${
-                                    hasAdvisor
-                                        ? 'student-overview-advisor-btn--reassign'
-                                        : 'student-overview-advisor-btn--assign'
-                                }`}
-                                aria-label={`${hasAdvisor ? 'Reassign' : 'Assign'} academic advisor`}
-                            >
-                                {hasAdvisor ? (
-                                    <>
-                                        <RefreshCw size={13} aria-hidden="true" />
-                                        <span>Reassign Advisor</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <UserPlus size={13} aria-hidden="true" />
-                                        <span>Assign Advisor</span>
-                                    </>
-                                )}
-                            </button>
-                        </dd>
-                    </div>
-                    <Field label="Advising reason" value={displayStatus(student.advisingReason)} />
+                    <Field
+                        className="student-overview-profile-reason-col"
+                        label="Advising reason"
+                        value={displayStatus(student.advisingReason)}
+                    />
                 </dl>
                 <dl className="student-overview-fields student-overview-profile-secondary">
                     <Field label="Calculated credit-hour allowance" value={allowance == null ? null : `${allowance} hours`} />

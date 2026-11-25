@@ -38,7 +38,7 @@ function requestStatus(request) {
     if (request.requestType === 'extra_hours' && request.status === 'APPROVED' && request.settlementStatus && request.settlementStatus !== 'NOT_STARTED') {
         return displayStatus(request.settlementStatus);
     }
-    return displayStatus(request.status);
+    return <span data-request-status={request.status} className="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold">{displayStatus(request.status)}</span>;
 }
 
 function RequestDetails({ request, studentId, toSchedule, returnState, onClose, onChanged }) {

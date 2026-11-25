@@ -243,6 +243,7 @@ export function StaffSlotChangeRequestDetails({
                     {formatDate(data.submittedAt)}
                   </span>
                   <Badge
+                    data-request-status={data.status}
                     className={
                       data.status === 'PENDING'
                         ? 'bg-amber-500/10 text-amber-700 border-amber-500/30'

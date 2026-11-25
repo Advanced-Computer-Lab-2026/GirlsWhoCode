@@ -34,7 +34,7 @@ async function setup(t, kind) {
     },
     transform(code, id) {
       if (id.endsWith('/usePendingWorkReturn.js')) return code.replace("from 'react-router-dom';", "from 'virtual:eh-router';");
-      if (id.endsWith('/ExtraHoursDetails.jsx') || id.endsWith('/ExtraHoursCreate.jsx')) return code
+      if (id.endsWith('/ExtraHoursDetails.jsx') || id.endsWith('/ExtraHoursCreate.jsx') || id.endsWith('/DecisionForm.jsx')) return code
         .replace("from 'react';", "from 'virtual:eh-hooks';")
         .replace("from 'react-hook-form';", "from 'virtual:eh-form';")
         .replace("from 'react-router-dom';", "from 'virtual:eh-router';")

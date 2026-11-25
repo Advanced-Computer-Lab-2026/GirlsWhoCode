@@ -126,6 +126,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
       return (
         <span
+          data-request-status={request.status}
           className={`slot-change-status-badge inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${pillClass}`}
         >
           {request.status

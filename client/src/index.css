@@ -34172,3 +34172,33 @@ tbody tr:has(.table-empty-state):hover > td {
     border-color: var(--stepper-completed-bg) !important;
     color: var(--stepper-completed-text) !important;
 }
+/* Shared request outcome palette across all stakeholder pages.
+   Explicit status attributes avoid recoloring unrelated workflow/payment states.
+   Important declarations take precedence over legacy winter/table overrides. */
+:root [data-request-status="PENDING"] { --request-status-bg: #FFF3D7; --request-status-ink: #B45309; }
+:root [data-request-status="APPROVED"] { --request-status-bg: #EAF3ED; --request-status-ink: #2D5A43; }
+:root [data-request-status="REJECTED"] { --request-status-bg: #FDE8E8; --request-status-ink: #9B2226; }
+:root [data-request-status="WITHDRAWN"] { --request-status-bg: #E5E7EB; --request-status-ink: #4B5563; }
+:root :is(.guc-app-layout, body) [data-request-status][data-request-status]:is([data-request-status="PENDING"], [data-request-status="APPROVED"], [data-request-status="REJECTED"], [data-request-status="WITHDRAWN"]) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: fit-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 4px 10px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  background: var(--request-status-bg) !important;
+  color: var(--request-status-ink) !important;
+  box-shadow: none !important;
+}

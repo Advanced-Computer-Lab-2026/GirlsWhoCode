@@ -54,6 +54,7 @@ function Status({ value }) {
 
   return (
     <span
+      data-request-status={String(value ?? "").toUpperCase()}
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
         styles[value] ?? "bg-[#EADACD] text-[#52494B]"
       }`}
@@ -436,6 +437,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             rows={6}
             columns={requestColumns.map((c) => c.label)}
             loadingLabel="Loading mandatory-course removal requests"
+            showPagination={false}
           />
         ) : (
           <TableWithoutCheckboxes

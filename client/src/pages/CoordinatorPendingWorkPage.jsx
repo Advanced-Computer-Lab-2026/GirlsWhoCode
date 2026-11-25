@@ -412,7 +412,7 @@ export default function CoordinatorPendingWorkPage() {
                 {!(student.requests ?? []).length ? <p>No recorded requests.</p> : [...student.requests].sort((a, b) => Number(b.isPending) - Number(a.isPending)).map(request => {
                   const destination = requestDestination(request, student.id);
                   return <div className="coordinator-request-record" key={`${request.requestType}-${request.id}`} data-pending={request.isPending}>
-                    <strong>{formatLabel(request.requestType)}</strong><span className={request.isPending ? 'coordinator-request-pending' : 'coordinator-work-clear'}>{request.isPending ? 'Outstanding' : 'Completed/closed'} · {formatLabel(request.status)}</span>
+                    <strong>{formatLabel(request.requestType)}</strong><span data-request-status={String(request.status ?? '').toUpperCase()} className={request.isPending ? 'coordinator-request-pending' : 'coordinator-work-clear'}>{request.isPending ? 'Outstanding' : 'Completed/closed'} · {formatLabel(request.status)}</span>
                     {request.submittedAt && <time dateTime={request.submittedAt}>{new Date(request.submittedAt).toLocaleString('en-EG', { timeZone: 'Africa/Cairo' })}</time>}
                     {destination && <Link className="coordinator-text-link" to={requestTo(request, student.id)}>{request.isPending ? destination.label : request.requestType === 'group_swap' ? 'View student schedule' : 'View request workflow'} →</Link>}
                   </div>;

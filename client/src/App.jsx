@@ -396,7 +396,11 @@ export default function App() {
 
                                 <Route
                                     path="/advisor/extra-hours"
-                                    element={<ExtraHoursListPage role="advisor" />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <ExtraHoursListPage role="advisor" />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
@@ -462,10 +466,12 @@ export default function App() {
                             <Route
                                 path="/advisor/slot-change-requests"
                                 element={
-                                    <StaffSlotChangeRequestsPage
-                                        key="advisor-slot-change-requests"
-                                        role="advisor"
-                                    />
+                                    <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <StaffSlotChangeRequestsPage
+                                            key="advisor-slot-change-requests"
+                                            role="advisor"
+                                        />
+                                    </Suspense>
                                 }
                             />
 

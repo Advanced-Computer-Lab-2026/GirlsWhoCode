@@ -78,6 +78,7 @@ export default function MandatoryCourseCandidatesPage({
   const studentId = providedStudentId ?? routeStudentId;
   const location = useLocation();
   const workspace = useOutletContext();
+  const consolidated = inDegreeProgress && workspace?.coordinatorAdvising;
   const standardStudent = inStudentWorkspace && workspace?.student?.studentType === 'NORMAL';
   const {
     status: termsStatus,
@@ -445,14 +446,16 @@ setBulkBusy(true);
         setBulkBusy(false);
     }
 }
-  return (
-  <div className={inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
-    {/* PAGE HEADER */}
-
-    {inDegreeProgress && <header>
+  const CandidateHeading = consolidated ? "header" : "div";
+  const mandatoryHeading = <header>
       <h3>Mandatory courses</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">Failed and unattended courses that remain mandatory for the selected term.</p>
-    </header>}
+    </header>;
+  return (
+  <div className={consolidated ? "workspace-course-section coordinator-advising-mandatory" : inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
+    {/* PAGE HEADER */}
+
+    {inDegreeProgress && !consolidated && mandatoryHeading}
 
     {!embedded && !inDegreeProgress && (
       <header className="space-y-3">
@@ -487,7 +490,8 @@ setBulkBusy(true);
       {/* ACADEMIC TERM */}
 
 {!embedded && (
-  <section className={inDegreeProgress ? "workspace-records-controls" : "rounded-xl border border-border bg-card p-5"}>
+  <section className={consolidated ? "workspace-records-controls coordinator-advising-mandatory-controls" : inDegreeProgress ? "workspace-records-controls" : "rounded-xl border border-border bg-card p-5"}>
+        {consolidated && mandatoryHeading}
         <div className="max-w-sm space-y-2">
           {location.pathname.startsWith('/coordinator/') ? (
             <AcademicTermSelect
@@ -569,7 +573,7 @@ setBulkBusy(true);
       {/* LOADING */}
 
       {visibleResult.status === 'loading' && (
-<AcademicRecordsLoading studentSection="mandatory-courses" includeControls={false} />
+        <AcademicRecordsLoading studentSection="mandatory-courses" includeControls={false} refined={consolidated} />
       )}
 
       {/* ERROR */}
@@ -690,8 +694,8 @@ setBulkBusy(true);
 
       {(!embedded || offeredCourses.length === 0) && visibleResult.status === 'success' &&
         courses.length > 0 && (
-          <section className="space-y-4">
-            <div className={embedded ? "mc-list-heading" : undefined}>
+          <section className={consolidated ? "coordinator-advising-candidates" : "space-y-4"}>
+            <CandidateHeading className={embedded ? "mc-list-heading" : undefined}>
               {embedded ? (
                 <header className="mc-step-heading">
                   <BookOpen aria-hidden="true" />
@@ -707,7 +711,7 @@ setBulkBusy(true);
                   ? `${offeredCourses.filter(course => course.selected).length} of ${offeredCourses.length} available courses selected`
                   : `${courses.length} course${courses.length === 1 ? '' : 's'} found.`}
               </p>
-            </div>
+            </CandidateHeading>
 
             {courses.every(course => (course.offerings ?? []).length === 0) && (
               <SchedulingEmptyState kind="mandatory" title="No mandatory courses offered this term">
@@ -717,7 +721,8 @@ setBulkBusy(true);
             )}
 
             {!draftEditable && !standardStudent && (
-              <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+              <div className="coordinator-mandatory-draft-notice rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+                {consolidated && <Info size={17} aria-hidden="true" />}
                 Mandatory courses can only be selected when
                 the student has an editable advising draft.
                 Create or open an advising draft first.
@@ -725,7 +730,7 @@ setBulkBusy(true);
             )}
 
             {(() => {
-              const renderCourses = pageCourses => embedded && pageCourses.length === 0 ? null : <div className={embedded ? "mc-table" : "grid gap-4"}>
+              const renderCourses = pageCourses => embedded && pageCourses.length === 0 ? null : <div className={embedded ? "mc-table" : consolidated ? "coordinator-advising-mandatory-grid" : "grid gap-4"}>
               {embedded && <div className="mc-table-header" aria-hidden="true"><span>Course</span><span>Credits</span><span>Status / Action</span></div>}
               {pageCourses.map((course, courseIndex) => {
                 const isRemovalPending =
@@ -804,7 +809,7 @@ setBulkBusy(true);
                     {/* REQUIREMENTS 63 AND 64: ACTION BUTTONS */}
 
                     {offerings.length > 0 && !standardStudent && (
-                    <div className={embedded ? "mc-action-stack" : "mt-4 flex flex-wrap gap-3 border-t border-border pt-4"}>
+                    <div className={embedded ? "mc-action-stack" : consolidated ? "coordinator-advising-mandatory-actions" : "mt-4 flex flex-wrap gap-3 border-t border-border pt-4"}>
                       {course.selected ? (
                         <span className={embedded ? "mc-selected" : "rounded-md bg-green-100 px-3 py-2 text-sm font-medium text-green-800"}>
                           {embedded && <CircleCheck aria-hidden="true" />}
@@ -864,7 +869,7 @@ setBulkBusy(true);
               })}
             </div>;
               return embedded ? renderCourses(displayedCourses) : (
-                <PaginatedRows key={selectedTermId} rows={displayedCourses} pageSize={inDegreeProgress ? 10 : undefined} itemLabel="courses" ariaLabel="Mandatory course pagination">
+                <PaginatedRows integrated={inDegreeProgress && workspace?.coordinatorNormal} key={selectedTermId} rows={displayedCourses} pageSize={inDegreeProgress ? 10 : undefined} itemLabel={consolidated && displayedCourses.length === 1 ? "course" : "courses"} ariaLabel="Mandatory course pagination">
                   {renderCourses}
                 </PaginatedRows>
               );

@@ -97,17 +97,20 @@ function TranscriptLoading() {
     </section>;
 }
 
-function TranscriptTable({ season, rows, pageSize, collapsible = false }) {
+function TranscriptTable({ season, rows, pageSize, collapsible = false, refined = false }) {
     const [expanded, setExpanded] = useState(true);
     if (!rows?.length) return null;
     const totalCredits = rows.reduce((total, course) => total + (Number(course.creditHours) || 0), 0);
+    const totals = refined ? `${rows.length} ${rows.length === 1 ? 'Course' : 'Courses'} · ${totalCredits} ${totalCredits === 1 ? 'Credit' : 'Credits'}` : `${rows.length} Courses · ${totalCredits} Credits`;
     const semesterId = `transcript-${season.toLowerCase()}`;
     const table = collapsible ?
         <TableWithoutCheckboxes className="academic-records-table transcript-records-table"
+            scrollLabel={refined ? `${BUCKET_LABELS[season]} courses table` : undefined}
             columns={columns} rows={rows.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
             getRowId={course => course.rowId} /> :
-        <PaginatedTable itemLabel="courses" pageSize={pageSize}
+        <PaginatedTable integrated={refined} itemLabel="courses" pageSize={pageSize}
             className="academic-records-table transcript-records-table"
+            scrollLabel={refined ? `${BUCKET_LABELS[season]} courses table` : undefined}
             columns={columns} rows={rows.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
             getRowId={course => course.rowId} />;
 
@@ -117,14 +120,14 @@ function TranscriptTable({ season, rows, pageSize, collapsible = false }) {
                 aria-controls={semesterId} onClick={() => setExpanded(open => !open)}>
                 <span className="text-base font-semibold text-foreground">{BUCKET_LABELS[season]}</span>
                 <span className="academic-records-semester-meta">
-                    <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{rows.length} Courses · {totalCredits} Credits</span>
+                    <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{totals}</span>
                     <ChevronDown size={18} aria-hidden="true" className={expanded ? 'academic-records-chevron--open' : ''}/>
                 </span>
             </button>
         ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                 <h3 className="text-base font-semibold text-foreground">{BUCKET_LABELS[season]}</h3>
-                <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{rows.length} Courses · {totalCredits} Credits</span>
+                <span className="rounded-full bg-muted border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground">{totals}</span>
             </div>
         )}
         <div id={collapsible ? semesterId : undefined} hidden={collapsible && !expanded}>{table}</div>
@@ -143,6 +146,7 @@ export function Transcript({
     onRetry,
     pageSize,
     studentConsolidated = false,
+    refined = false,
 }) {
     const [download, setDownload] = useState({ pending: false, error: null });
 
@@ -269,7 +273,7 @@ export function Transcript({
                         </div>
                     ) : (
                         Object.keys(BUCKET_LABELS).map((bucket) => (
-                            <TranscriptTable key={bucket} season={bucket} rows={transcript.results[bucket]} pageSize={pageSize} collapsible={studentConsolidated} />
+                            <TranscriptTable key={bucket} season={bucket} rows={transcript.results[bucket]} pageSize={pageSize} collapsible={studentConsolidated} refined={refined} />
                         ))
                     )}
                 </div>

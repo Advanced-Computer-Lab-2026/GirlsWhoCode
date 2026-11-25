@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import DirectoryFilters from "@/components/advising/DirectoryFilters.jsx";
@@ -35,6 +35,8 @@ const SEARCH_DELAY_MS = 220;
 
 export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false }) {
   const { studentId } = useParams();
+  const workspace = useOutletContext();
+  const refined = inStudentWorkspace && workspace?.coordinatorAdvising;
   const isStudentHistory = Boolean(studentId);
   const { state, pathname } = useLocation();
   const isAdminHistory = /^\/admin\/(?:students\/[^/]+\/)?schedule-activity-history\/?$/.test(pathname);
@@ -213,12 +215,12 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
       )}
 
       {currentStatus === "success" && (
-        <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Schedule activity records">
+        <section ref={resultsRef} className={`guc-directory-results acl-directory-sheet${refined ? " coordinator-advising-results-frame" : ""}`} aria-label="Schedule activity records">
           {isAdminHistory ? (
             <div className="admin-schedule-history-table-region" role="region" aria-label="Schedule activity history table" tabIndex={0}>
               <ScheduleActivityHistoryTable entries={entries} />
             </div>
-          ) : <ScheduleActivityHistoryTable entries={entries} />}
+          ) : <ScheduleActivityHistoryTable entries={entries} scrollLabel={refined ? "Schedule activity history table" : undefined} />}
 
           <div className="schedule-history-footer">
 
@@ -227,7 +229,7 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
               page={meta?.page ?? page}
               pageSize={pageSize}
               total={meta?.total ?? 0}
-              itemLabel="history entries"
+              itemLabel={refined && meta?.total === 1 ? "history entry" : "history entries"}
               ariaLabel="Schedule activity history pages"
               onPageChange={setPage}
             />

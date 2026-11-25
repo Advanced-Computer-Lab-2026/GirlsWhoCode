@@ -20,7 +20,7 @@ function SkeletonTable({ columns, rows = 4 }) {
 
 // This shared loader follows the actual layout of each Advising Academic Records tab.
 // The current-courses loader can omit the term selector when it is already on screen.
-export function AcademicRecordsLoading({ studentSection = null, includeControls = true }) {
+export function AcademicRecordsLoading({ studentSection = null, includeControls = true, refined = false }) {
     if (studentSection === 'registration') {
         return <div className="academic-records-current-section space-y-4 academic-records-skeleton" role="status"
             aria-label="Loading current courses" aria-busy="true">
@@ -51,6 +51,21 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
                 </aside>
             </div>
         </div>;
+    }
+
+    if (studentSection === 'mandatory-courses' && refined) {
+        const rows = <div className="coordinator-advising-mandatory-grid" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => <article key={index}>
+                <SkeletonLine width="45%" /><SkeletonLine width="28%" />
+            </article>)}
+        </div>;
+        return <section role="status" aria-label="Loading mandatory courses" aria-busy="true"
+            className={includeControls ? "coordinator-advising-mandatory" : undefined}>
+            {includeControls && <header className="coordinator-advising-mandatory-controls" aria-hidden="true">
+                <h3>Mandatory courses</h3><SkeletonLine width="12rem" height={36} />
+            </header>}
+            {rows}
+        </section>;
     }
 
     if (studentSection === 'mandatory-courses') {

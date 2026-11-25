@@ -6,15 +6,16 @@ import AdvisorAssignmentDialog from '@/components/shared/AdvisorAssignmentDialog
 import { getStudentDirectoryOptions } from '@/api/students.js';
 import { notifyStudentWorkflowUpdated } from '@/api/studentWorkflowUpdates.js';
 import {
-    displayBlockingStep, displayStatus, displayUpdatedAt, displayValue,
+    countWithNoun, displayBlockingStep, displayStatus, displayUpdatedAt, displayValue,
 } from '../advising-directory/presentation.js';
 import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
+import { WorkspaceStatus } from './advisingWorkspacePresentation.jsx';
 import { selectActiveAcademicTerm } from '../student-scheduling/selectActiveAcademicTerm.js';
 
-function Field({ label, value, note, className }) {
+function Field({ label, value, note, className, status }) {
     return <div className={className}>
         <dt>{label}</dt>
-        <dd>{displayValue(value)}</dd>
+        <dd>{status ? <WorkspaceStatus value={status} label={value} /> : displayValue(value)}</dd>
         {note && <dd className="student-overview-note">{note}</dd>}
     </div>;
 }
@@ -154,9 +155,10 @@ export default function CoordinatorStudentOverview() {
                     <Field label="Completed hours" value={student.completedHours} />
                 </dl>
                 <dl className="student-overview-fields">
-                    <Field label="Academic standing" value={displayStatus(student.academicStanding)} />
+                    <Field label="Academic standing" value={displayStatus(student.academicStanding)} status={student.academicStanding} />
                     <Field label="Bachelor project"
                         value={eligibility?.eligible == null ? null : eligibility.eligible ? 'Eligible' : 'Ineligible'}
+                        status={eligibility?.eligible == null ? null : eligibility.eligible ? 'ELIGIBLE' : 'INELIGIBLE'}
                         note={eligibility?.reason} />
                 </dl>
             </section>
@@ -205,9 +207,9 @@ export default function CoordinatorStudentOverview() {
                     />
                 </dl>
                 <dl className="student-overview-fields student-overview-profile-secondary">
-                    <Field label="Calculated credit-hour allowance" value={allowance == null ? null : `${allowance} hours`} />
-                    <Field label="Enrollment status" value={displayStatus(student.enrollmentStatus)} />
-                    <Field label="Account status" value={displayStatus(student.accountStatus)} />
+                    <Field label="Calculated credit-hour allowance" value={allowance == null ? null : countWithNoun(allowance, 'hour')} />
+                    <Field label="Enrollment status" value={displayStatus(student.enrollmentStatus)} status={student.enrollmentStatus} />
+                    <Field label="Account status" value={displayStatus(student.accountStatus)} status={student.accountStatus} />
                 </dl>
             </section>
             <ScheduleProgress student={student} advising={advising} activeTerm={activeTerm} />

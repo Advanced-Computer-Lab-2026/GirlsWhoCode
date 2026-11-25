@@ -2,7 +2,7 @@ import { toast } from 'sonner';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams,useLocation } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams,useLocation, useOutletContext } from 'react-router-dom';
 import {
     ArrowLeft,
     BookOpen,
@@ -94,6 +94,7 @@ function formatTimeRanges(ranges = []) {
 
 export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
+    const workspace = useOutletContext();
     const navigate = useNavigate();
 const { search } = useLocation();
 const [draftSave, setDraftSave] = useState({ status: 'idle' });
@@ -160,6 +161,7 @@ useEffect(() => {
         ADVISOR: 'advisor',
         COORDINATOR: 'coordinator',
     }[profileState.profile?.role] ?? null;
+    const opensPreferences = inStudentWorkspace && actor === 'coordinator' && workspace?.coordinatorAdvising === true;
 
     const {
         status: termsStatus,
@@ -492,7 +494,7 @@ async function handleSaveDraft() {
             setResolvedOpeningStepKey(openingStepKey);
         }
 
-        if (!openingSchedule) {
+        if (opensPreferences || !openingSchedule) {
             openTab('preferences');
             return undefined;
         }
@@ -546,6 +548,7 @@ async function handleSaveDraft() {
         isDefaultTerm,
         openingSchedule,
         openingStepKey,
+        opensPreferences,
         selectedTermId,
         studentDetails.status,
         studentId,
@@ -920,7 +923,7 @@ useEffect(() => {
             </div>
 
             {/* STEP 1 — OVERVIEW: preferences are guidance, never a scheduling constraint */}
-            {activeTab === 'preferences' && ['advisor', 'coordinator'].includes(actor) && (
+            {activeTab === 'preferences' && ['advisor', 'coordinator'].includes(actor) && (!opensPreferences || selectedTermId) && (
                 (visibleSchedule.status === 'loading' || visiblePreferences.status === 'loading' || studentDetails.status === 'loading')
                     ? <SchedulingStepSkeleton step="preferences" />
                     : <SchedulingOverview

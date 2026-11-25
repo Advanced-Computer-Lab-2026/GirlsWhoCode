@@ -74,7 +74,7 @@ function ScheduleProgress({ student, advising, activeTerm }) {
     </section>;
 }
 
-function NormalStudentOverview({ student, activeTerm, assignmentQuery }) {
+function NormalStudentOverview({ student, activeTerm, assignmentQuery, isAdmin }) {
     return <div className="student-overview-grid student-overview-grid--normal">
         <section className="student-overview-card student-overview-normal-card student-overview-normal-academic">
             <OverviewSectionHeading icon={GraduationCap}>Academic snapshot</OverviewSectionHeading>
@@ -107,27 +107,29 @@ function NormalStudentOverview({ student, activeTerm, assignmentQuery }) {
             <dl className="student-overview-fields student-overview-normal-updated">
                 <Field label="Last updated (Cairo time)" value={displayUpdatedAt(student.workflowLastUpdatedAt)} />
             </dl>
-            <div className="student-overview-normal-actions">
+            {!isAdmin && <div className="student-overview-normal-actions">
                 <Button className="student-overview-manage-button" nativeButton={false}
                     render={<Link to={`/coordinator/student-group-assignment?${assignmentQuery}`} />}>
                     Manage group assignment
                 </Button>
-            </div>
+            </div>}
         </section>
     </div>;
 }
 
-export default function CoordinatorStudentOverview() {
-    const { student } = useOutletContext();
+export default function CoordinatorStudentOverview({ studentOverride, isAdmin = false } = {}) {
+    const outletContext = useOutletContext();
+    const student = studentOverride ?? outletContext?.student;
     const { terms } = useAcademicTerms();
     const [advisors, setAdvisors] = useState([]);
     const [isAssignOpen, setIsAssignOpen] = useState(false);
 
     useEffect(() => {
+        if (isAdmin) return;
         getStudentDirectoryOptions()
             .then(res => setAdvisors(res?.data?.advisors || []))
             .catch(() => {});
-    }, []);
+    }, [isAdmin]);
 
     const activeTerm = selectActiveAcademicTerm(terms);
     const assignmentQuery = new URLSearchParams(Object.entries({
@@ -140,7 +142,7 @@ export default function CoordinatorStudentOverview() {
 
     if (!advising) {
         return <div className="student-overview">
-            <NormalStudentOverview student={student} activeTerm={activeTerm} assignmentQuery={assignmentQuery} />
+            <NormalStudentOverview student={student} activeTerm={activeTerm} assignmentQuery={assignmentQuery} isAdmin={isAdmin} />
         </div>;
     }
 
@@ -165,7 +167,7 @@ export default function CoordinatorStudentOverview() {
             <section className="student-overview-card student-overview-profile">
                 <header className="student-overview-profile-header">
                     <OverviewSectionHeading icon={UserRound}>Advising profile</OverviewSectionHeading>
-                    <button
+                    {!isAdmin && <button
                         type="button"
                         onClick={() => setIsAssignOpen(true)}
                         className={`student-overview-advisor-btn ${
@@ -186,7 +188,7 @@ export default function CoordinatorStudentOverview() {
                                 <span>Assign Advisor</span>
                             </>
                         )}
-                    </button>
+                    </button>}
                 </header>
                 <dl className="student-overview-fields student-overview-profile-primary">
                     <div className="student-overview-profile-advisor-col">
@@ -214,7 +216,7 @@ export default function CoordinatorStudentOverview() {
             </section>
             <ScheduleProgress student={student} advising={advising} activeTerm={activeTerm} />
         </div>
-        <AdvisorAssignmentDialog
+        {!isAdmin && <AdvisorAssignmentDialog
             open={isAssignOpen}
             student={student}
             mode={hasAdvisor ? 'reassign' : 'assign'}
@@ -223,6 +225,6 @@ export default function CoordinatorStudentOverview() {
             onSuccess={() => {
                 notifyStudentWorkflowUpdated();
             }}
-        />
+        />}
     </div>;
 }

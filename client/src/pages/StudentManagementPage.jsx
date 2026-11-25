@@ -13,6 +13,13 @@ import {
 } from "react-router-dom";
 
 import { ArrowLeft } from "lucide-react";
+import { getAdvisingStudent, toDirectoryView } from "../api/advisingStudents.js";
+import CoordinatorStudentOverview from "../features/student-management/CoordinatorStudentOverview.jsx";
+import AccountStatusAction from "../features/student-management/AccountStatusAction.jsx";
+import DirectoryTabs from "../components/advising/DirectoryTabs.jsx";
+import ScheduleStatusBadge from "../components/advising/ScheduleStatusBadge.jsx";
+import { displayStatus } from "../features/advising-directory/presentation.js";
+import "./coordinator-advising-details.css";
 import { Button } from "@/components/ui/button";
 
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
@@ -51,6 +58,11 @@ export default function StudentManagementPage() {
     location.pathname.startsWith("/coordinator/");
 
   const profileStudentId = searchParams.get("studentId");
+  useEffect(() => {
+    if (isAdministratorView && profileStudentId) {
+      navigate(`/admin/students/${encodeURIComponent(profileStudentId)}`, { replace: true });
+    }
+  }, [isAdministratorView, profileStudentId, navigate]);
 
   const {
     criteria,
@@ -133,7 +145,15 @@ export default function StudentManagementPage() {
 
         if (requestSignal.aborted) return;
 
-        setSelectedStudent(result.data);
+        let record = result.data;
+        if (isAdministratorView && record.studentType === "ADVISING") {
+          const advisingResponse = await getAdvisingStudent(studentId, { signal: requestSignal });
+          if (requestSignal.aborted) return;
+          const advising = toDirectoryView(advisingResponse.data);
+          record = { ...record, ...advising, studentType: "ADVISING",
+            assignedAdvisor: record.assignedAdvisor ?? advising.assignedAdvisor };
+        }
+        setSelectedStudent(record);
         setDetailsStatus("success");
       } catch (requestError) {
         if (requestSignal.aborted) return;
@@ -146,7 +166,7 @@ export default function StudentManagementPage() {
         setDetailsStatus("error");
       }
     },
-    []
+    [isAdministratorView]
   );
 
   useEffect(() => {
@@ -231,6 +251,61 @@ export default function StudentManagementPage() {
           to: `/coordinator/students/${encodeURIComponent(studentId)}/scheduling-review`,
         });
       }
+    }
+
+    if (isAdministratorView) {
+      const initials = (selectedStudent.fullName ?? "").trim().split(/\s+/)
+        .slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+      const backToStudents = () => {
+        requestedStudentId.current = null;
+        detailsRequest.current?.abort();
+        setSelectedStudent(null);
+        setDetailsStatus("idle");
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("studentId");
+        setSearchParams(nextParams, { replace: true });
+      };
+      return (
+        <main className={`coordinator-group-one coordinator-profile-workspace admin-student-profile ${
+          selectedStudent.studentType === "ADVISING" ? "coordinator-advising-details" : "coordinator-normal-details"
+        }`}>
+          <header className="student-workspace-header">
+            <div className="student-workspace-identity">
+              <button type="button" className="admin-student-back-link" onClick={backToStudents}>
+                <ArrowLeft size={16} aria-hidden="true" /> Back to students
+              </button>
+              <div className="student-workspace-person">
+                <span className="student-workspace-avatar" aria-hidden="true">{initials || "—"}</span>
+                <div>
+                  <h1>{selectedStudent.fullName ?? "Student details"}</h1>
+                  <p>{[selectedStudent.studentNumber, selectedStudent.gucEmail].filter(Boolean).join(" · ")}</p>
+                </div>
+                <div className="student-workspace-status">
+                  <ScheduleStatusBadge status={selectedStudent.workflowStatus} />
+                  <p>{displayStatus(selectedStudent.studentType)} student</p>
+                </div>
+              </div>
+            </div>
+            <div className="coordinator-student-nav-row">
+              <DirectoryTabs variant="workspace" selectedId="overview" label="Student details sections"
+                views={[
+                  { id: "overview", label: "Overview", to: `${location.pathname}?studentId=${encodeURIComponent(studentId)}` },
+                  { id: "schedule", label: "Schedule", to: `/admin/students/${encodeURIComponent(studentId)}/schedule` },
+                ]} />
+            </div>
+          </header>
+          <section className="coordinator-profile-content" aria-label="Student overview">
+            <CoordinatorStudentOverview studentOverride={selectedStudent} isAdmin />
+            <section className="admin-student-account-card" aria-label="Account management">
+              <h2>Account management</h2>
+              <p>Activate or deactivate this student's account without deleting their academic or scheduling history.</p>
+              <AccountStatusAction userId={selectedStudent.userId}
+                accountStatus={selectedStudent.accountStatus}
+                onUpdated={handleAccountStatusUpdated} />
+            </section>
+          </section>
+        </main>
+      );
     }
 
     return (
@@ -371,10 +446,7 @@ export default function StudentManagementPage() {
                     (item) => String(item.id) === String(studentId)
                   );
 
-                  if (
-                    (isAdministratorView || isCoordinatorView) &&
-                    student?.studentType === "ADVISING"
-                  ) {
+                  if (isAdministratorView || (isCoordinatorView && student?.studentType === "ADVISING")) {
                     navigate(
                       `/${isCoordinatorView ? "coordinator" : "admin"}/students/${encodeURIComponent(studentId)}`
                     );

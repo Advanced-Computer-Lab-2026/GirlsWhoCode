@@ -29,6 +29,8 @@ import ExtraHoursFinancialRecordDetailsPage from "./pages/ExtraHoursFinancialRec
 // Public pages
 const CoordinatorStudentDirectoryPage = lazy(() => import('./pages/CoordinatorStudentDirectoryPage.jsx'));
 const CoordinatorStudentProfilePage = lazy(() => import('./pages/CoordinatorStudentProfilePage.jsx'));
+const AdminStudentProfilePage = lazy(() => import('./pages/AdminStudentProfilePage.jsx'));
+const AdminStudentOverviewRoute = lazy(() => import('./pages/AdminStudentProfilePage.jsx').then(m => ({ default: m.AdminStudentOverviewRoute })));
 const CoordinatorStudentOverviewRoute = lazy(() => import('./pages/CoordinatorStudentProfilePage.jsx')
     .then(module => ({ default: module.CoordinatorStudentOverviewRoute })));
 const CoordinatorStudentRequests = lazy(() => import('./features/student-management/CoordinatorStudentRequests.jsx'));
@@ -667,12 +669,10 @@ export default function App() {
                                     element={<ScheduleActivityHistoryPage />}
                                 />
 
-                                <Route
-                                    path="/admin/students/:studentId"
-                                    element={
-                                        <StaffAdvisingStudentDetailsPage />
-                                    }
-                                />
+                                <Route path="/admin/students/:studentId" element={<AdminStudentProfilePage />}>
+                                    <Route index element={<AdminStudentOverviewRoute />} />
+                                    <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
+                                </Route>
 
                                 <Route
                                     path="/admin/academic-terms"
@@ -704,10 +704,7 @@ export default function App() {
                                     element={<StudentManagementPage />}
                                 />
 
-                                <Route
-                                    path="/admin/students/:studentId/schedule"
-                                    element={<StudentSchedulePage />}
-                                />
+
                             </Route>
                         </Route>
 

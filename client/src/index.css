@@ -3,6 +3,38 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+
+/* Administrator student overview: shared Coordinator workspace, administrator-only actions. */
+.guc-app-layout .admin-student-profile .admin-student-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-bottom: 1rem;
+  color: var(--details-muted, var(--muted-foreground));
+  text-decoration: underline;
+  text-underline-offset: .2rem;
+}
+.guc-app-layout .admin-student-profile .admin-student-back-link:hover {
+  color: var(--details-ink, var(--foreground));
+}
+.guc-app-layout .admin-student-profile .admin-student-account-card {
+  margin-top: 1rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  background: var(--details-paper, var(--card));
+  border: 1px solid var(--details-line, var(--border));
+  border-radius: .875rem;
+  box-shadow: var(--ui-shadow-card);
+}
+.guc-app-layout .admin-student-profile .admin-student-account-card h2 {
+  color: var(--details-ink, var(--foreground));
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.guc-app-layout .admin-student-profile .admin-student-account-card p {
+  margin: .35rem 0 1rem;
+  color: var(--details-muted, var(--muted-foreground));
+}
+
 /* Advising Student: exit-exam request history inside Graduation Plan. */
 .graduation-exam-requests {
   width: 100%;

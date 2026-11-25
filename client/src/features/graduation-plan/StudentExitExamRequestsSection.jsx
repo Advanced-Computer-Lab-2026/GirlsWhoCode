@@ -144,7 +144,7 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
                                         <strong>{title}</strong>
                                         <small>{code}{request.course?.creditHours != null ? ` · ${request.course.creditHours} Cr` : ''}{included ? ' · Included in accepted plan' : ''}</small>
                                     </span>
-                                    <span className="graduation-exam-requests__state" data-status={request.status}>{status}</span>
+                                    <span className="graduation-exam-requests__state" data-status={request.status} data-request-status={request.status}>{status}</span>
                                     <ChevronDown size={16} className="graduation-exam-requests__chevron" aria-hidden="true" />
                                 </summary>
                                 <div className="graduation-exam-requests__details">

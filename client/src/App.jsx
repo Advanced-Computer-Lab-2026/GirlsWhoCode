@@ -133,6 +133,10 @@ const GraduationPlanPage = lazy(() =>
 
 
 // Coordinator pages
+const CoordinatorAdvisorManagementPage = lazy(() =>
+    import('./pages/CoordinatorAdvisorManagementPage.jsx')
+);
+
 const AddAdvisorPage = lazy(() =>
     import('./pages/AddAdvisorPage.jsx').then((module) => ({
         default: module.AddAdvisorPage,
@@ -393,7 +397,11 @@ export default function App() {
 
                                 <Route
                                     path="/advisor/extra-hours"
-                                    element={<ExtraHoursListPage role="advisor" />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <ExtraHoursListPage role="advisor" />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
@@ -459,10 +467,12 @@ export default function App() {
                             <Route
                                 path="/advisor/slot-change-requests"
                                 element={
-                                    <StaffSlotChangeRequestsPage
-                                        key="advisor-slot-change-requests"
-                                        role="advisor"
-                                    />
+                                    <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <StaffSlotChangeRequestsPage
+                                            key="advisor-slot-change-requests"
+                                            role="advisor"
+                                        />
+                                    </Suspense>
                                 }
                             />
 
@@ -478,7 +488,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/extra-hours"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student", "Extra hours", "Advisor", "Request / decision", "Settlement", "Submitted (Cairo)"]} loadingLabel="Loading extra-hours requests" />}>
                                             <ExtraHoursListPage role="coordinator" />
                                         </Suspense>
                                     }
@@ -500,18 +510,13 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/advisors"
-                                    element={
-                                        <Navigate
-                                            to="/coordinator/advisors/add"
-                                            replace
-                                        />
-                                    }
+                                    element={<CoordinatorAdvisorManagementPage />}
                                 />
 
                                 <Route
                                     path="/coordinator/slot-change-requests"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Advisor", "Course", "Submitted (Cairo)", "Status"]} loadingLabel="Loading slot-change requests" />}>
                                             <StaffSlotChangeRequestsPage
                                                 key="coordinator-slot-change-requests"
                                                 role="coordinator"
@@ -522,12 +527,12 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/advisors/add"
-                                    element={<AddAdvisorPage />}
+                                    element={<CoordinatorAdvisorManagementPage initialTask="add" initialExpanded={true} />}
                                 />
 
                                 <Route
                                     path="/coordinator/advisors/remove"
-                                    element={<RemoveAdvisorPage />}
+                                    element={<CoordinatorAdvisorManagementPage initialTask="remove" initialExpanded={true} />}
                                 />
 
                                 <Route
@@ -557,7 +562,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/mandatory-course-removals"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading mandatory-course removal requests" />}>
                                             <CoordinatorMandatoryRemovalRequestsPage />
                                         </Suspense>
                                     }
@@ -622,7 +627,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/exit-exams"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading exit-exam requests" />}>
                                             <CoordinatorExitExamsPage />
                                         </Suspense>
                                     }

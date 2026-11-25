@@ -48,6 +48,7 @@ function Status({ value }) {
 
   return (
     <span
+      data-request-status={String(value ?? "").toUpperCase()}
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
         styles[value] ?? "bg-[#EADACD] text-[#52494B]"
       }`}
@@ -126,11 +127,9 @@ export function CoordinatorExitExamsPage() {
       key: "courseCode",
       label: "Course",
       render: (item) => (
-        <span className="guc-directory-student-identity">
+        <span className="whitespace-nowrap" title={item.course?.name ?? undefined}>
           <strong>{item.course?.courseCode ?? "—"}</strong>
-          <small>
-            {item.course?.name ?? ""} ({item.course?.creditHours ?? 0} Cr.)
-          </small>
+          {" · "}{item.course?.creditHours ?? "—"} Cr.
         </span>
       ),
     },
@@ -261,7 +260,7 @@ export function CoordinatorExitExamsPage() {
 
   return (
     <section
-      className="coordinator-exit-exams space-y-6 [&_.guc-reference-advisor-copy_h1]:text-primary!"
+      className="coordinator-exit-exams space-y-6"
       aria-label="Exit-Exam Requests"
     >
       {/* PAGE HEADER */}
@@ -352,9 +351,11 @@ export function CoordinatorExitExamsPage() {
         {/* TABLE CONTENT */}
         {loading ? (
           <DirectoryResultsSkeleton
+              requestTable
             rows={6}
             columns={requestColumns.map((c) => c.label)}
             loadingLabel="Loading exit-exam requests"
+            showPagination={false}
           />
         ) : (
           <TableWithoutCheckboxes

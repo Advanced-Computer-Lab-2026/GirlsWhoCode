@@ -38,7 +38,8 @@ const columns = [
     key: 'outcome', label: 'Current status',
     render: item => {
       const [title, detail] = headline(item);
-      return <div className="eh-student-ledger-main"><strong>{title}</strong><span className="eh-student-ledger-secondary">{detail}</span></div>;
+      const badgeStatus = { 'Awaiting decision': 'PENDING', 'Not approved': 'REJECTED', Withdrawn: 'WITHDRAWN' }[title];
+      return <div className="eh-student-ledger-main"><strong data-request-status={badgeStatus} className={badgeStatus ? 'inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-semibold' : undefined}>{title}</strong><span className="eh-student-ledger-secondary">{detail}</span></div>;
     },
   },
 ];

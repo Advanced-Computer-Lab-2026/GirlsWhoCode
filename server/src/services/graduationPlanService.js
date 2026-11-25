@@ -6,6 +6,9 @@ import { Course } from '../models/Course.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
 import { User } from '../models/User.js';
+import { Schedule } from '../models/Schedule.js';
+import { getExitExamEligibility } from './exitExamEligibility.js';
+import { buildPlanningTerms, validatePlanTermChanges, validatePlanCompletionWindow } from './graduationPlanTermRules.js';
 import { notifyGraduationPlanSubmitted } from './coordinatorNotificationService.js';
 
 /**
@@ -168,74 +171,14 @@ export async function getRemainingCoursesForStudent(student, session = null) {
 /**
  * Pure calculation of upcoming academic terms up to the 10th semester hard cap.
  */
-export function computeUpcomingTerms({ terms = [], student = null, minChronoKey = 20261 }) {
-    const isProbation =
-        student?.academicStanding === 'probation' ||
-        student?.advisingReason === 'PROBATION' ||
-        (typeof student?.gpa === 'number' && student.gpa >= 3.7);
-
-    const studentSem = Number(student?.currentSemester) || 7;
-
-    const sortedTerms = terms
-        .map((t) => ({
-            ...t,
-            _id: String(t._id),
-            chronoKey: t.chronoKey || getTermChronologicalKey(t.academicYear, t.season),
-        }))
-        .filter((t) => t.chronoKey >= minChronoKey)
-        .sort((a, b) => a.chronoKey - b.chronoKey);
-
-    const result = [];
-    let currentSemNumber = studentSem;
-
-    for (const t of sortedTerms) {
-        // Hard cap: In the MET & DMET curriculum sheet, Semester 10 is the last semester of the degree.
-        if (currentSemNumber > 10) {
-            break;
-        }
-
-        const isSummer = t.season === 'SUMMER';
-
-        if (isSummer) {
-            // Summer term allowance is strictly 10 credit hours
-            result.push({
-                ...t,
-                semesterNumber: null,
-                allowance: 10,
-            });
-        } else {
-            // Regular term (WINTER or SPRING)
-            const semNum = currentSemNumber;
-
-            const termAllowance =
-                semNum >= 8
-                    ? (isProbation ? 18 : 24)
-                    : semNum === 7
-                    ? (isProbation ? 21 : 28)
-                    : semNum >= 5
-                    ? (isProbation ? 23 : 30)
-                    : (isProbation ? 26 : 34);
-
-            result.push({
-                ...t,
-                semesterNumber: semNum,
-                allowance: termAllowance,
-            });
-
-            // Increment the regular semester progression
-            currentSemNumber += 1;
-        }
-    }
-
-    return result;
+export function computeUpcomingTerms(options) {
+    return buildPlanningTerms(options).map((term) => ({
+        ...term, allowance: calculateCreditHourLimit(options.student, term),
+    }));
 }
 
-/**
- * Gets upcoming academic terms (Winter, Spring, Summer).
- * Applies a strict hard cap at degree completion: Semester 10 is the final semester in the curriculum sheet.
- * No terms beyond Semester 10 are generated.
- * Annotates each term with its semester number and credit allowance (Summer = 10, Sem 7 = 28, Sem 8+ = 24).
- */
+// Include real current/past terms for read-only records and future terms for
+// extended private drafts. Submission has a separate one-year completion gate.
 export async function getUpcomingAcademicTerms(student = null, session = null) {
     const terms = await AcademicTerm.find({})
         .select('_id academicYear season termStartDate termEndDate registrationStartDate advisingDeadline')
@@ -478,7 +421,19 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
 
     const plan = isPlanVisibleToViewer(rawPlan, currentUserId, currentUserActor) ? rawPlan : null;
 
+    const currentTerm = upcomingTerms.find((term) => term.isCurrent);
+    const schedule = currentTerm ? await Schedule.findOne({ studentId: student._id, academicTermId: currentTerm._id })
+        .populate({ path: 'courseAssignments.courseOfferingId', select: 'courseId',
+            populate: { path: 'courseId', select: 'courseCode name creditHours' } }).lean() : null;
+    const currentSemesterRecord = {
+        term: currentTerm || null, semesterNumber: student.currentSemester,
+        scheduleState: schedule?.state || null,
+        courses: schedule?.state === 'PROCESSED'
+            ? schedule.courseAssignments.map((a) => a.courseOfferingId?.courseId).filter(Boolean) : [],
+    };
     return {
+        currentSemesterRecord,
+        exitExamEligibility: getExitExamEligibility(student),
         student: {
             _id: String(student._id),
             studentNumber: student.studentNumber,
@@ -600,9 +555,15 @@ async function persistGraduationPlan({ studentId, advisorUserId, courseAssignmen
         ]).filter(Boolean)
     );
 
+    const termErrors = validatePlanTermChanges({ previous: existingPlan?.courseAssignments || [], next: courseAssignments, termsById });
+    if (!isDraft) termErrors.push(...validatePlanCompletionWindow({ assignments: courseAssignments, termsById }));
+    if (termErrors.length) return { plan: existingPlan, failed: true,
+        validation: { isValid: false, errors: termErrors, warnings: [] } };
+    // Keep history in storage, but only current/future placements satisfy the
+    // remaining-course plan. Failed historical courses may be planned again.
     const validation = validateAssignments({
         remainingCourses,
-        courseAssignments,
+        courseAssignments: courseAssignments.filter((a) => !termsById.get(String(a.targetAcademicTermId))?.isPast),
         termsById,
         allowance,
         completedCodes,
@@ -975,6 +936,13 @@ export async function reviewSubmittedGraduationPlan({
             throw error;
         }
 
+        if (dec === 'ACCEPTED') {
+            const termIds = plan.courseAssignments.filter((a) => a.fulfillmentType !== 'APPROVED_EXIT_EXAM').map((a) => a.targetAcademicTermId);
+            const terms = await AcademicTerm.find({ _id: { $in: termIds } }).session(session).lean();
+            const errors = validatePlanCompletionWindow({ assignments: plan.courseAssignments,
+                termsById: new Map(terms.map((term) => [String(term._id), term])), referenceDate: plan.submittedAt });
+            if (errors.length) throw Object.assign(new Error(errors.join(' ')), { status: 400, code: 'PLAN_OUTSIDE_ONE_YEAR' });
+        }
         const now = new Date();
         const cleanNote = responseNote.trim();
 

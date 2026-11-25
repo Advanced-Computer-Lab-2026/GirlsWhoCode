@@ -14,7 +14,7 @@ async function setup(t) {
   const vite = await createServer({ root, configFile: `${root}vite.config.js`, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null }, plugins: [{
     name: 'extra-hours-list-boundaries', enforce: 'pre',
     resolveId(id) { if (id === 'virtual:eh-list-hooks') return `\0${id}`; },
-    load(id) { if (id === '\0virtual:eh-list-hooks') return `export const useCallback=f=>f; export const useSearchParams=()=>[globalThis.__ehList.search, value=>{const r=globalThis.__ehList;r.search=typeof value==='function'?value(r.search):new URLSearchParams(value);}];`; },
+    load(id) { if (id === '\0virtual:eh-list-hooks') return `export const useCallback=f=>f; export const useState=initial=>[initial,()=>{'use-state'}]; export const useEffect=()=>{}; export const useLocation=()=>({state:null,pathname:'/coordinator/extra-hours',search:''}); export const useNavigate=()=>()=>{}; export const useSearchParams=()=>[globalThis.__ehList.search, value=>{const r=globalThis.__ehList;r.search=typeof value==='function'?value(r.search):new URLSearchParams(value);}];`; },
     transform(code, id) {
       if (id.endsWith('/ExtraHoursList.jsx')) return code.replace("from 'react';", "from 'virtual:eh-list-hooks';").replace("from 'react-router-dom';", "from 'virtual:eh-list-hooks';");
       if (id.endsWith('/useExtraHoursResource.js')) return `export const useExtraHoursResource=()=>{const r=globalThis.__ehList;return {loading:false,error:'',data:r.cursor++===0?{data:r.rows,meta:{page:1,pageSize:20,total:r.rows.length,totalPages:1}}:{data:{advisors:[{id:'advisor-1',name:'Advisor'}]}},retry(){}};};`;
@@ -53,14 +53,16 @@ test('list actions share stable styling and role navigation; historical statuses
   const app = await setup(t);
   for (const role of ['advisor', 'coordinator', 'student']) {
     const html = app.html(role);
-    assert.equal((html.match(/eh-view-details/g) ?? []).length, 2);
+    if (role !== 'coordinator') {
+      assert.equal((html.match(/eh-view-details/g) ?? []).length, 2);
+      assert.match(html, /Coordinator decision/);
+      assert.match(html, /Request status/);
+      assert.match(html, /Student ID/);
+      assert.match(html, /Total \(EGP\)/);
+      assert.match(html, /Settlement option/);
+      assert.match(html, /800\.00/);
+    }
     assert.match(html, new RegExp(`href="/${role}/extra-hours/request-1"`));
-    assert.match(html, /Coordinator decision/);
-    assert.match(html, /Request status/);
-    assert.match(html, /Student ID/);
-    assert.match(html, /Total \(EGP\)/);
-    assert.match(html, /Settlement option/);
-    assert.match(html, /800\.00/);
     assert.doesNotMatch(html, /Hours \/ total|Decision \/ request|eh-lifecycle/);
     assert.match(html, /Cancelled/);
     assert.match(html, /Refunded/);

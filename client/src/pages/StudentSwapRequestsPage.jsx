@@ -30,7 +30,7 @@ const dateFormatter = new Intl.DateTimeFormat('en', {
 
 function statusBadge(status) {
   const [label, classes] = statusLabels[status] ?? [status, 'border-slate-200 bg-slate-100'];
-  return <span className={`w-fit rounded-full border px-3 py-1 text-xs font-semibold ${classes}`}>{label}</span>;
+  return <span data-request-status={status} className={`w-fit rounded-full border px-3 py-1 text-xs font-semibold ${classes}`}>{label}</span>;
 }
 
 function groupLabel(group) {

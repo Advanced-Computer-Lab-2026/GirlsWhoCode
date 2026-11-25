@@ -34146,6 +34146,36 @@ tbody tr:has(.table-empty-state):hover > td {
     border-color: var(--stepper-completed-bg) !important;
     color: var(--stepper-completed-text) !important;
 }
+/* Shared request outcome palette across all stakeholder pages.
+   Explicit status attributes avoid recoloring unrelated workflow/payment states.
+   Important declarations take precedence over legacy winter/table overrides. */
+:root [data-request-status="PENDING"] { --request-status-bg: #FFF3D7; --request-status-ink: #B45309; }
+:root [data-request-status="APPROVED"] { --request-status-bg: #EAF3ED; --request-status-ink: #2D5A43; }
+:root [data-request-status="REJECTED"] { --request-status-bg: #FDE8E8; --request-status-ink: #9B2226; }
+:root [data-request-status="WITHDRAWN"] { --request-status-bg: #E5E7EB; --request-status-ink: #4B5563; }
+:root :is(.guc-app-layout, body) [data-request-status][data-request-status]:is([data-request-status="PENDING"], [data-request-status="APPROVED"], [data-request-status="REJECTED"], [data-request-status="WITHDRAWN"]) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: fit-content !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 4px 10px !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 16px !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  background: var(--request-status-bg) !important;
+  color: var(--request-status-ink) !important;
+  box-shadow: none !important;
+}
 /* Coordinator current courses: use the transcript control bar and a compact credit metric. */
 .academic-records-current-section .acl-records-credit-metric {
   display: inline-flex;
@@ -34418,4 +34448,33 @@ tbody tr:has(.table-empty-state):hover > td {
     .acl-mandatory-controls .acl-mandatory-metrics > div {
         padding-inline: .5rem;
     }
+}
+
+/* Request queues share an explicit loading-header palette. Page-specific and
+   winter theme rules must not recolor the same skeleton blue or beige. */
+:root .guc-app-layout .acl-directory-skeleton[data-request-table-skeleton="true"]
+.acl-skeleton-table :is(thead, thead tr, thead th) {
+  background: var(--directory-espresso-header, #513827) !important;
+  color: var(--directory-espresso-header-text, #fffaf3) !important;
+  border-color: var(--directory-espresso-border, #eadacd) !important;
+}
+
+/* Locked graduation terms stay legible without resembling editable cards. */
+:root .guc-app-layout .graduation-plan-locked-card {
+  background: #f0f1f2 !important;
+  border-color: #d5d8dc !important;
+  color: #505964 !important;
+  box-shadow: none !important;
+}
+:root .guc-app-layout .graduation-plan-locked-card :is(h4, strong, .text-foreground, .text-muted-foreground) {
+  color: #505964 !important;
+}
+:root .guc-app-layout .graduation-plan-lock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 8px;
+  background: #e0e3e7;
+  color: #505964;
 }

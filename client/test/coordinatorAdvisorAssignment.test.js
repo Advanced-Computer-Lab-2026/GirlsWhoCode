@@ -58,3 +58,21 @@ test('Advisor filter matching and active membership selection', () => {
   assert.equal(filtered.length, 1);
   assert.equal(filtered[0].gucEmail, 'amr.salem@guc.edu.eg');
 });
+
+test('Coordinator advisor management page action labels', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const filePath = path.resolve('client/src/pages/CoordinatorAdvisorManagementPage.jsx');
+  const content = fs.readFileSync(filePath, 'utf8');
+
+  // Verify Quick Actions buttons use the updated labels
+  assert.match(content, /\+ Add Advisor/, 'Table quick action includes + Add Advisor');
+  assert.match(content, /[−-] Remove Advisor/, 'Table quick action includes Remove Advisor');
+
+  // Verify toolbar actions
+  assert.match(content, /home-advisor-toolbar[\s\S]*?\+ Add Advisor/, 'Toolbar includes + Add Advisor');
+  assert.match(content, /home-advisor-toolbar[\s\S]*?[−-] Remove Advisor/, 'Toolbar includes Remove Advisor');
+
+  // Verify form title casing
+  assert.match(content, /advisorTask === 'remove' \? 'Remove Advisor' : 'Add Advisor'/, 'Form title uses Title Case for Add/Remove Advisor');
+});

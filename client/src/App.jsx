@@ -17,6 +17,7 @@ import {
 import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 
@@ -43,10 +44,6 @@ const ResetPassword = lazy(() =>
 
 
 // Shared pages
-const ProfilePage = lazy(() =>
-    import('./pages/ProfilePage.jsx')
-);
-
 const NotificationsPage = lazy(() =>
     import('./pages/NotificationsPage.jsx')
 );

@@ -1,6 +1,6 @@
 // Isolated real-browser verification. Build first with GWC_LOCAL_API_PORT=59999.
 // Start an isolated headless Chrome on port 9223; no packages or database needed.
-// Pass --directory-scroll-only to run the focused directory layout checks.
+// Use --directory-scroll-only, --term-selectors-only, or --profile-only for focused checks.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
@@ -11,6 +11,11 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const artifacts = process.env.GWC_SCREENSHOTS || '/private/tmp/gwc-group-one-navigation';
 await mkdir(artifacts, { recursive: true });
 const advisorId = 'a'.repeat(24);
+const profileOnly = process.argv.includes('--profile-only');
+const coordinatorProfile = { fullName: 'Salma Nabil', gucEmail: 'salma.nabil@guc.edu.eg', role: 'COORDINATOR' };
+let profileFixture = coordinatorProfile;
+let profileAuthRole = 'COORDINATOR';
+let profileFailure = false;
 const termSelectorsOnly = process.argv.includes('--term-selectors-only');
 const termId = 'b'.repeat(24);
 const winterTerm = { _id: termId, academicYear: '2026/2027', season: 'WINTER', termStartDate: '2000-01-01', termEndDate: '2099-12-31' };
@@ -84,9 +89,17 @@ const server = createServer(async (req, res) => {
         studentId: { studentNumber: students[0].studentNumber }, courseId: { courseCode: 'CSEN 501' },
       } });
     }
-    if (req.method === 'POST' && route === '/auth/login') return send({ data: { role: 'COORDINATOR' } });
+    if (req.method === 'POST' && route === '/auth/login') return send({ data: { role: profileOnly ? profileAuthRole : 'COORDINATOR' } });
     if (req.method !== 'GET') { mutations.push(req.url); return send({ error: { message: 'Mutations forbidden in isolated UI verification' } }, 405); }
     if (route === '/auth/csrf-token') return send({ data: { csrfToken: 'mock-exit-decision' } });
+    if (profileOnly && route === '/auth/me') {
+      return send({ data: { user: { ...profileFixture, role: profileAuthRole } } }, 200, 300);
+    }
+    if (profileOnly && route === '/profile/me') {
+      return profileFailure
+        ? send({ error: { message: 'Profile unavailable' } }, 503)
+        : send({ data: profileFixture }, 200, 900);
+    }
     if (route === '/auth/me') return send({ data: { user: { fullName: 'Coordinator Test', gucEmail: 'coordinator@guc.edu.eg', role: 'COORDINATOR' } } });
     if (route === '/profile/me') return send({ data: { fullName: 'Coordinator Test', gucEmail: 'coordinator@guc.edu.eg', role: 'COORDINATOR' } });
     if (route === '/notifications/unread-count') return send({ data: { count: 0 } });
@@ -206,7 +219,9 @@ try {
   await click('button[type=submit]');
   await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
   check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Home][aria-current=page] svg.lucide-house'))"), 'Coordinator sign-in lands on Pending Work with the house-icon Home item selected');
-  if (termSelectorsOnly) {
+  if (profileOnly) {
+    await verifyAccountProfile();
+  } else if (termSelectorsOnly) {
     await verifyTermSelectors();
   } else {
     await verifyDirectoryEntry();
@@ -777,4 +792,171 @@ async function verifyTermSelectors() {
   await choose(trigger, 'Fulfill via Approved Exit Exam');
   await choose(trigger, '— Not Assigned —');
   check(mutations.length === 0, 'all selector changes were read-only or unsaved fixture edits');
+}
+
+async function verifyAccountProfile() {
+  const profile = '.professional-profile';
+  await cdp('Page.bringToFront');
+  await cdp('Browser.grantPermissions', { origin: base, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+  const bounds = `Array.from(document.querySelectorAll(
+    '${profile}__heading, ${profile}__cover, ${profile}__avatar, ${profile}__identity-copy, ${profile}__info-card, ${profile}__academic, ${profile}__academic-tile, ${profile}__about'
+  ), (element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return [x, y, width, height];
+  })`;
+
+  const openFromMenu = async () => {
+    await wait(`document.querySelector('[aria-label="Account menu"]')`);
+    await click('[aria-label="Account menu"]');
+    await wait("Array.from(document.querySelectorAll('[role=menuitem]')).some(item => item.textContent.includes('My profile'))");
+    await evaluate("Array.from(document.querySelectorAll('[role=menuitem]')).find(item => item.textContent.includes('My profile')).click()");
+  };
+
+  for (const [width, height, entry, open] of [
+    [1440, 1000, 'account menu', openFromMenu],
+    [390, 844, 'direct entry', () => go('/profile')],
+    [390, 844, 'refresh', () => cdp('Page.reload')],
+  ]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await open();
+    await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
+    check(await evaluate(`!document.querySelector('.acl-profile') &&
+      document.querySelector('${profile}__heading').textContent.includes('View your personal and university account details.') &&
+      document.querySelectorAll('${profile}__info-card').length === 2 &&
+      !document.querySelector('${profile}__cover img') &&
+      getComputedStyle(document.querySelector('${profile}__cover')).animationName === 'professional-profile-shimmer'`),
+    `Coordinator skeleton appears for ${entry} at ${width}px`);
+    const loadingBounds = await evaluate(bounds);
+    await screenshot(`account-profile-loading-${entry.replaceAll(' ', '-')}`);
+    await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0 &&
+      document.querySelector('${profile}').getAnimations({ subtree: true }).every(animation => animation.playState === 'finished')`);
+    const loadedBounds = await evaluate(bounds);
+    check(loadingBounds.length === 7 && loadingBounds.every((rect, i) =>
+      rect.every((value, j) => Math.abs(value - loadedBounds[i][j]) < 1)),
+    `Coordinator profile geometry is stable after ${entry} at ${width}px`);
+  }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0`);
+  check(await evaluate(`(() => {
+    const page = document.querySelector('${profile}');
+    const name = page.querySelector('#professional-profile-name');
+    const banner = page.querySelector('${profile}__cover').getBoundingClientRect();
+    const avatar = page.querySelector('${profile}__avatar');
+    const avatarBounds = avatar.getBoundingClientRect();
+    return name.textContent === ${JSON.stringify(coordinatorProfile.fullName)}
+      && page.textContent.includes(${JSON.stringify(coordinatorProfile.gucEmail)})
+      && avatar.textContent === 'SN' && page.querySelector('${profile}__role').textContent === 'Coordinator'
+      && banner.height >= 220 && banner.height <= 260
+      && avatarBounds.top < banner.bottom && avatarBounds.bottom > banner.bottom;
+  })()`), 'authenticated name, initials, email, and role appear with the overlapping avatar and local cover');
+
+  await wait(`document.querySelector('[aria-label="Copy GUC email"]')`);
+  await click('[aria-label="Copy GUC email"]');
+  await wait("document.querySelector('.professional-profile__copy-status')?.textContent === 'Email copied.'");
+  await wait(`document.querySelector('${profile}').getAnimations({ subtree: true }).every((animation) => animation.playState === 'finished')`);
+  const clipboard = await cdp('Runtime.evaluate', { expression: 'navigator.clipboard.readText()', awaitPromise: true, returnByValue: true });
+  check(clipboard.result.value === coordinatorProfile.gucEmail, 'Copy writes the exact email and announces success');
+
+  for (const [width, height] of [[1440, 1000], [768, 1000], [390, 844], [320, 700]]) {
+    await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await wait(`innerWidth === ${width}`);
+    check(await evaluate(`document.documentElement.scrollWidth <= innerWidth + 1 &&
+      document.querySelector('${profile}__about').textContent.includes('Responsible for managing academic scheduling')`),
+    `profile and About content fit at ${width}px`);
+    await screenshot(`account-profile-${width}`);
+  }
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  check(await evaluate(`getComputedStyle(document.querySelector('${profile}__hero')).animationName === 'none'`),
+    'profile entrance motion respects reduced motion');
+
+  await go('/profile?fixture=reduced-motion');
+  await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
+  check(await evaluate(`getComputedStyle(document.querySelector('${profile}__cover')).animationName === 'none'`),
+    'Coordinator skeleton shimmer respects reduced motion');
+
+  profileFailure = true;
+  await go('/profile?fixture=error');
+  await wait("location.search === '?fixture=error' && document.querySelector('.acl-profile__state [role=alert]')");
+  check((await text()).includes('Try Again'), 'profile request errors retain the existing retry state');
+  profileFailure = false;
+
+  await cdp('Emulation.setEmulatedMedia', { features: [] });
+  for (const [role, label, home, studentType] of [
+    ['ADVISOR', 'Advisor', '/advisor/students'],
+    ['ADMINISTRATOR', 'Administrator', '/admin/academic-terms'],
+    ['NORMAL_STUDENT', 'Normal Student', '/student/schedule', 'NORMAL'],
+    ['ADVISING_STUDENT', 'Advising Student', '/student/academic-records', 'ADVISING'],
+  ]) {
+    const advising = studentType === 'ADVISING';
+    profileAuthRole = role;
+    profileFixture = {
+      fullName: `${label} Fixture`, gucEmail: `${role.toLowerCase()}@guc.edu.eg`,
+      role: studentType ? 'STUDENT' : role, studentType, studentNumber: '64-12345',
+      major: 'CS', currentSemester: 6, academicStanding: advising ? 'probation' : 'good_academic_standing',
+      scheduleStatus: advising ? 'draft' : 'schedule_assigned',
+      assignedAdvisor: advising ? { fullName: 'Dr. Mona Hassan', gucEmail: 'mona@guc.edu.eg' } : null,
+    };
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await go('/login');
+    await wait("document.querySelector('#login-email')");
+    await changeInput('#login-email', profileFixture.gucEmail);
+    await changeInput('#login-password', 'local-fixture-password');
+    await click('button[type=submit]');
+    await wait(`location.pathname === ${JSON.stringify(home)}`);
+    await openFromMenu();
+    await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
+    const tiles = advising ? 8 : studentType ? 7 : 0;
+    check(await evaluate(`!document.querySelector('.acl-profile') &&
+      document.querySelectorAll('${profile}__academic-tile').length === ${tiles} &&
+      getComputedStyle(document.querySelector('${profile}__cover')).animationName === 'professional-profile-shimmer'`),
+    `${label} shows the approved skeleton with ${tiles} academic tiles`);
+    await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0`);
+    const initials = profileFixture.fullName.split(' ').slice(0, 2).map(part => part[0]).join('');
+    check(await evaluate(`document.querySelector('#professional-profile-name').textContent === ${JSON.stringify(profileFixture.fullName)} &&
+      document.querySelector('${profile}__role').textContent === ${JSON.stringify(label)} &&
+      document.querySelector('${profile}__avatar').textContent === ${JSON.stringify(initials)} &&
+      document.querySelectorAll('${profile}__academic-tile').length === ${tiles}`),
+    `${label} displays fixture identity and expected academic section`);
+
+    if (studentType) {
+      const actual = await evaluate(`Array.from(document.querySelectorAll('${profile}__academic-tile'),
+        tile => [tile.querySelector('dt').textContent, tile.querySelector('dd').textContent])`);
+      assert.deepEqual(actual, [
+        ['Student ID', '64-12345'], ['Student Type', advising ? 'Advising' : 'Normal'],
+        ['Major', 'CS'], ['Current Semester', '6'], ['Academic Standing', advising ? 'Probation' : 'Good Academic Standing'],
+        ['Schedule Status', advising ? 'Draft' : 'Schedule Assigned'], ['Assigned Advisor', advising ? 'Dr. Mona Hassan' : 'Not Assigned'],
+        ...(advising ? [['Advisor GUC Email', 'mona@guc.edu.eg']] : []),
+      ]);
+      check(await evaluate(`document.querySelectorAll('${profile}__academic-tile .guc-workflow-badge').length === 2 &&
+        ${advising ? `Boolean(document.querySelector('a[href="mailto:mona@guc.edu.eg"]'))` : 'true'}`),
+      `${label} retains all academic values, semantic badges and applicable advisor email`);
+    }
+
+    await click('[aria-label="Copy GUC email"]');
+    await wait("document.querySelector('.professional-profile__copy-status')?.textContent === 'Email copied.'");
+    const copied = await cdp('Runtime.evaluate', { expression: 'navigator.clipboard.readText()', awaitPromise: true, returnByValue: true });
+    check(copied.result.value === profileFixture.gucEmail, `${label} copies the exact authenticated email`);
+    for (const [width, height] of [[768, 1000], [390, 844]]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await wait(`innerWidth === ${width}`);
+      check(await evaluate(`document.documentElement.scrollWidth <= innerWidth + 1 &&
+        Boolean(document.querySelector('${profile}__about'))`), `${label} profile fits at ${width}px`);
+    }
+    await wait(`document.querySelector('${profile}').getAnimations({ subtree: true }).every(animation => animation.playState === 'finished')`);
+    await screenshot(`account-profile-${role.toLowerCase()}-mobile`);
+    await cdp('Page.reload');
+    await wait(`document.querySelector('${profile}[data-loading]') &&
+      !document.querySelector('.guc-shell-content')`);
+    check(await evaluate(`!document.querySelector('.acl-profile') &&
+      !document.querySelector('${profile}__academic')`), `${label} refresh uses the neutral skeleton before session restoration`);
+    await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
+    const loadingBounds = await evaluate(bounds);
+    await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0 &&
+      document.querySelector('${profile}').getAnimations({ subtree: true }).every(animation => animation.playState === 'finished')`);
+    const loadedBounds = await evaluate(bounds);
+    check(loadingBounds.length === loadedBounds.length && loadingBounds.every((rect, i) =>
+      rect.every((value, j) => Math.abs(value - loadedBounds[i][j]) < 1)),
+    `${label} skeleton and loaded layout align on mobile after refresh`);
+  }
+  assert.deepEqual(mutations, []);
 }

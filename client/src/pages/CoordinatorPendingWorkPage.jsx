@@ -429,6 +429,27 @@ export default function CoordinatorPendingWorkPage() {
         <section ref={advisorWorkspaceRef} tabIndex={-1} className="home-advisor-management overflow-hidden rounded-2xl border border-border bg-card shadow-xs" aria-label="Advisor management workspace">
           <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <h2 className="m-0 text-base font-bold">Advisor management</h2>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant={advisorFormExpanded && advisorTask === 'add' ? 'secondary' : 'outline'}
+                size="sm"
+                aria-controls="home-advisor-action-form"
+                aria-expanded={advisorFormExpanded && advisorTask === 'add'}
+                onClick={() => handleSelectAdvisorForAction('add', '')}
+              >
+                + Add Advisor
+              </Button>
+              <button
+                type="button"
+                onClick={() => handleSelectAdvisorForAction('remove', '')}
+                className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors"
+                aria-controls="home-advisor-action-form"
+                aria-expanded={advisorFormExpanded && advisorTask === 'remove'}
+              >
+                − Remove Advisor
+              </button>
+            </div>
           </div>
           <div className="grid gap-5 p-4 lg:grid-cols-2">
             <section aria-labelledby="home-committee-heading">
@@ -453,7 +474,7 @@ export default function CoordinatorPendingWorkPage() {
             initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }} style={{ overflow: 'hidden' }}>
             <div className="flex items-center justify-between gap-3 px-4 pt-4">
-              <h3 className="text-sm font-semibold">{advisorTask === 'remove' ? 'Remove advisor' : 'Add advisor'}</h3>
+              <h3 className="text-sm font-semibold">{advisorTask === 'remove' ? 'Remove Advisor' : 'Add Advisor'}</h3>
               <button
                 type="button"
                 aria-label="Collapse advisor form"
@@ -562,14 +583,23 @@ export default function CoordinatorPendingWorkPage() {
                           </span>
                         </td>
                         <td className="p-3.5 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button type="button" variant="outline" size="sm" aria-controls="home-advisor-action-form" aria-expanded={advisorFormExpanded && advisorTask === 'add'} onClick={() => handleSelectAdvisorForAction('add', advisorItem.gucEmail || email)}>Add advisor</Button>
+                          <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              aria-controls="home-advisor-action-form"
+                              aria-expanded={advisorFormExpanded && advisorTask === 'add'}
+                              onClick={() => handleSelectAdvisorForAction('add', advisorItem.gucEmail || email)}
+                            >
+                              + Add Advisor
+                            </Button>
                             <button
                               type="button"
                               onClick={() => handleSelectAdvisorForAction('remove', advisorItem.gucEmail || email)}
                               className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors"
                             >
-                              − Remove
+                              − Remove Advisor
                             </button>
                           </div>
                         </td>

@@ -16,6 +16,10 @@ const coordinatorProfile = { fullName: 'Salma Nabil', gucEmail: 'salma.nabil@guc
 let profileFixture = coordinatorProfile;
 let profileAuthRole = 'COORDINATOR';
 let profileFailure = false;
+let profileSignedOut = false;
+const savedPictures = new Map();
+const fixturePictureChanges = new Map();
+const pictureTools = profileOnly ? await import('../../server/src/services/profilePicture.js') : null;
 const termSelectorsOnly = process.argv.includes('--term-selectors-only');
 const termId = 'b'.repeat(24);
 const winterTerm = { _id: termId, academicYear: '2026/2027', season: 'WINTER', termStartDate: '2000-01-01', termEndDate: '2099-12-31' };
@@ -89,16 +93,51 @@ const server = createServer(async (req, res) => {
         studentId: { studentNumber: students[0].studentNumber }, courseId: { courseCode: 'CSEN 501' },
       } });
     }
-    if (req.method === 'POST' && route === '/auth/login') return send({ data: { role: profileOnly ? profileAuthRole : 'COORDINATOR' } });
+    if (req.method === 'POST' && route === '/auth/login') {
+      profileSignedOut = false;
+      return send({ data: { role: profileOnly ? profileAuthRole : 'COORDINATOR' } });
+    }
+    if (profileOnly && req.method === 'POST' && route === '/auth/logout') {
+      profileSignedOut = true;
+      return send({ data: {} });
+    }
+    if (profileOnly && ['PUT', 'DELETE'].includes(req.method) && route === '/profile/me/picture') {
+      if (profileSignedOut || req.headers['x-profile-account'] !== profileFixture.gucEmail || req.headers['x-csrf-token'] !== 'mock-exit-decision') {
+        return send({ error: { message: 'Forbidden' } }, 403);
+      }
+      const email = profileFixture.gucEmail;
+      const changes = fixturePictureChanges.get(email) ?? [];
+      fixturePictureChanges.set(email, changes);
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const bytes = Buffer.concat(chunks);
+      if (req.method === 'DELETE') {
+        savedPictures.delete(email);
+        changes.push('remove');
+      } else if (req.headers['content-type'] === 'application/json') {
+        savedPictures.set(email, JSON.parse(bytes).preset);
+        changes.push('preset');
+      } else {
+        const crop = pictureTools.readPictureCrop(Object.fromEntries(p));
+        if (!crop) return send({ error: { message: 'Invalid crop' } }, 400);
+        const photo = await pictureTools.normalizeProfilePhoto(bytes, req.headers['content-type'], crop);
+        if (!photo) return send({ error: { message: 'Unreadable image' } }, 422);
+        savedPictures.set(email, photo);
+        changes.push('photo');
+      }
+      return send({ data: { profilePicture: savedPictures.get(email) ?? null } }, 200, 250);
+    }
     if (req.method !== 'GET') { mutations.push(req.url); return send({ error: { message: 'Mutations forbidden in isolated UI verification' } }, 405); }
     if (route === '/auth/csrf-token') return send({ data: { csrfToken: 'mock-exit-decision' } });
     if (profileOnly && route === '/auth/me') {
-      return send({ data: { user: { ...profileFixture, role: profileAuthRole } } }, 200, 300);
+      if (profileSignedOut) return send({ error: { message: 'Signed out' } }, 401);
+      const profilePicture = savedPictures.get(profileFixture.gucEmail) ?? null;
+      return send({ data: { user: { ...profileFixture, role: profileAuthRole, profilePicture } } }, 200, 300);
     }
     if (profileOnly && route === '/profile/me') {
       return profileFailure
         ? send({ error: { message: 'Profile unavailable' } }, 503)
-        : send({ data: profileFixture }, 200, 900);
+        : send({ data: { ...profileFixture, profilePicture: savedPictures.get(profileFixture.gucEmail) ?? null } }, 200, 900);
     }
     if (route === '/auth/me') return send({ data: { user: { fullName: 'Coordinator Test', gucEmail: 'coordinator@guc.edu.eg', role: 'COORDINATOR' } } });
     if (route === '/profile/me') return send({ data: { fullName: 'Coordinator Test', gucEmail: 'coordinator@guc.edu.eg', role: 'COORDINATOR' } });
@@ -805,6 +844,26 @@ async function verifyAccountProfile() {
     return [x, y, width, height];
   })`;
 
+  const centered = `(() => {
+    const page = document.querySelector('${profile}');
+    const boundsOf = (part) => page.querySelector('${profile}__' + part).getBoundingClientRect();
+    const [hero, cover, avatar, badge, university] =
+      ['hero', 'cover', 'avatar', 'role', 'university'].map(boundsOf);
+    const name = page.querySelector('#professional-profile-name').getBoundingClientRect();
+    const corners = getComputedStyle(page.querySelector('${profile}__avatar'));
+    const center = rect => rect.left + rect.width / 2;
+    return page.querySelector('h1.sr-only')?.textContent === 'My Profile' &&
+      page.querySelectorAll('${profile}__heading p').length === 1 &&
+      page.querySelector('${profile}__heading p').textContent === 'Your workspace' &&
+      Math.abs(avatar.width - avatar.height) < 1 &&
+      [corners.borderTopLeftRadius, corners.borderTopRightRadius,
+        corners.borderBottomRightRadius, corners.borderBottomLeftRadius].every(radius => radius === '25%') &&
+      [avatar, name, badge, university].every(rect => Math.abs(center(rect) - center(hero)) < 1) &&
+      Math.abs(avatar.top + avatar.height / 2 - cover.bottom) < 1 &&
+      (innerWidth < 1200 || (avatar.width >= 150 && avatar.width <= 170)) &&
+      avatar.bottom < name.top && name.bottom <= badge.top && badge.bottom <= university.top;
+  })()`;
+
   const openFromMenu = async () => {
     await wait(`document.querySelector('[aria-label="Account menu"]')`);
     await click('[aria-label="Account menu"]');
@@ -814,6 +873,7 @@ async function verifyAccountProfile() {
 
   for (const [width, height, entry, open] of [
     [1440, 1000, 'account menu', openFromMenu],
+    [768, 1000, 'tablet direct entry', () => go('/profile')],
     [390, 844, 'direct entry', () => go('/profile')],
     [390, 844, 'refresh', () => cdp('Page.reload')],
   ]) {
@@ -821,15 +881,24 @@ async function verifyAccountProfile() {
     await open();
     await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
     check(await evaluate(`!document.querySelector('.acl-profile') &&
-      document.querySelector('${profile}__heading').textContent.includes('View your personal and university account details.') &&
+      document.querySelector('${profile}__heading h1.sr-only')?.textContent === 'My Profile' &&
+      document.querySelector('${profile}__heading p').textContent === 'Your workspace' &&
+      document.querySelector('${profile}__heading').querySelectorAll('p').length === 1 &&
+      document.querySelector('.profile-picture-camera--placeholder') &&
+      !document.querySelector('[aria-label="Edit profile picture"]') &&
       document.querySelectorAll('${profile}__info-card').length === 2 &&
       !document.querySelector('${profile}__cover img') &&
       getComputedStyle(document.querySelector('${profile}__cover')).animationName === 'professional-profile-shimmer'`),
     `Coordinator skeleton appears for ${entry} at ${width}px`);
+    check(await evaluate(centered), `Coordinator skeleton centers the rounded-square avatar and identity at ${width}px`);
     const loadingBounds = await evaluate(bounds);
     await screenshot(`account-profile-loading-${entry.replaceAll(' ', '-')}`);
     await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0 &&
       document.querySelector('${profile}').getAnimations({ subtree: true }).every(animation => animation.playState === 'finished')`);
+    check(await evaluate(centered), `Coordinator profile centers the rounded-square avatar and identity at ${width}px`);
+    check(await evaluate(`document.querySelector('${profile}__heading h1.sr-only') &&
+      document.querySelector('${profile}__heading').querySelectorAll('p').length === 1 &&
+      Boolean(document.querySelector('[aria-label="Edit profile picture"]'))`), `Coordinator compact heading and camera appear at ${width}px`);
     const loadedBounds = await evaluate(bounds);
     check(loadingBounds.length === 7 && loadingBounds.every((rect, i) =>
       rect.every((value, j) => Math.abs(value - loadedBounds[i][j]) < 1)),
@@ -865,6 +934,20 @@ async function verifyAccountProfile() {
     `profile and About content fit at ${width}px`);
     await screenshot(`account-profile-${width}`);
   }
+  await verifyProfilePicture(openFromMenu, centered, '/coordinator/pending-work');
+  savedPictures.set(coordinatorProfile.gucEmail, 'winter-cat');
+  profileFixture = { ...coordinatorProfile, fullName: 'Nour Abdelrahman Mohamed El-Sayed — Long Coordinator Name' };
+  await go('/profile?fixture=long-name');
+  await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
+  const longNameLoadingBounds = await evaluate(bounds);
+  await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0 &&
+    document.querySelector('${profile}').getAnimations({ subtree: true }).every(animation => animation.playState === 'finished')`);
+  check(await evaluate(centered), 'long Coordinator name wraps below the avatar with the badge and university centered');
+  const longNameLoadedBounds = await evaluate(bounds);
+  check(longNameLoadingBounds.every((rect, i) => rect.every((value, j) =>
+    Math.abs(value - longNameLoadedBounds[i][j]) < 1)), 'long Coordinator name retains the same skeleton geometry at 320px');
+  profileFixture = coordinatorProfile;
+
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   check(await evaluate(`getComputedStyle(document.querySelector('${profile}__hero')).animationName === 'none'`),
     'profile entrance motion respects reduced motion');
@@ -906,11 +989,16 @@ async function verifyAccountProfile() {
     await openFromMenu();
     await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
     const tiles = advising ? 8 : studentType ? 7 : 0;
+    check(await evaluate(centered), `${label} skeleton uses the shared centered profile`);
     check(await evaluate(`!document.querySelector('.acl-profile') &&
       document.querySelectorAll('${profile}__academic-tile').length === ${tiles} &&
       getComputedStyle(document.querySelector('${profile}__cover')).animationName === 'professional-profile-shimmer'`),
     `${label} shows the approved skeleton with ${tiles} academic tiles`);
     await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0`);
+    check(await evaluate(centered), `${label} profile uses the shared centered layout`);
+    check(await evaluate(`!document.querySelector('.guc-shell-avatar [data-preset], .guc-shell-avatar img') &&
+      Boolean(document.querySelector('[aria-label="Edit profile picture"]'))`),
+    `${label} has its own avatar and editor after switching accounts`);
     const initials = profileFixture.fullName.split(' ').slice(0, 2).map(part => part[0]).join('');
     check(await evaluate(`document.querySelector('#professional-profile-name').textContent === ${JSON.stringify(profileFixture.fullName)} &&
       document.querySelector('${profile}__role').textContent === ${JSON.stringify(label)} &&
@@ -947,8 +1035,9 @@ async function verifyAccountProfile() {
     await cdp('Page.reload');
     await wait(`document.querySelector('${profile}[data-loading]') &&
       !document.querySelector('.guc-shell-content')`);
-    check(await evaluate(`!document.querySelector('.acl-profile') &&
-      !document.querySelector('${profile}__academic')`), `${label} refresh uses the neutral skeleton before session restoration`);
+    check(await evaluate(centered) && await evaluate(`!document.querySelector('${profile}__academic') &&
+      !document.querySelector('[aria-label="Edit profile picture"]')`),
+    `${label} refresh uses the centered neutral skeleton before session restoration`);
     await wait(`document.querySelector('.guc-shell-content ${profile}[data-loading]')`);
     const loadingBounds = await evaluate(bounds);
     await wait(`document.querySelector('${profile}__cover img')?.naturalWidth > 0 &&
@@ -957,6 +1046,120 @@ async function verifyAccountProfile() {
     check(loadingBounds.length === loadedBounds.length && loadingBounds.every((rect, i) =>
       rect.every((value, j) => Math.abs(value - loadedBounds[i][j]) < 1)),
     `${label} skeleton and loaded layout align on mobile after refresh`);
+    await verifyProfilePicture(openFromMenu, centered, home);
+    assert.equal(savedPictures.get(coordinatorProfile.gucEmail), 'winter-cat');
   }
   assert.deepEqual(mutations, []);
+}
+
+
+async function verifyProfilePicture(openFromMenu, centered, home) {
+  const { fullName, gucEmail } = profileFixture;
+  const initials = fullName.split(' ').slice(0, 2).map(part => part[0]).join('');
+  const changes = () => fixturePictureChanges.get(gucEmail) ?? [];
+  const button = async (region, name) => {
+    const selector = JSON.stringify(region);
+    const label = JSON.stringify(name);
+    const expression = `Array.from(document.querySelectorAll(${selector})).find(node => node.textContent.trim() === ${label})`;
+    await wait(expression, name);
+    await evaluate(`${expression}.click()`);
+  };
+  const edit = async name => {
+    await wait("document.querySelector('[aria-label=\"Edit profile picture\"]')");
+    await click('[aria-label="Edit profile picture"]');
+    await button('[role=menuitem]', name);
+    await wait("document.querySelector('.profile-picture-dialog')");
+  };
+  const picker = "document.querySelector('.profile-picture-dialog input[type=file]')";
+  const dialogButton = name => button('.profile-picture-dialog button', name);
+
+  await edit('Upload a photo');
+  await evaluate(`(() => {
+    const files = new DataTransfer();
+    files.items.add(new File(['invalid'], 'invalid.png', { type: 'image/png' }));
+    const picker = ${picker};
+    picker.files = files.files;
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await wait("document.querySelector('.profile-picture-error')?.textContent.includes('JPEG, PNG, or WebP')");
+  check(changes().length === 0, 'invalid photo is rejected before an upload request');
+
+  await evaluate(`(async () => {
+    const image = document.createElement('canvas');
+    image.width = 300;
+    image.height = 180;
+    const context = image.getContext('2d');
+    context.fillStyle = '#a46c44';
+    context.fillRect(0, 0, 300, 180);
+    context.fillStyle = '#f0dec4';
+    context.fillRect(0, 0, 150, 180);
+    const blob = await new Promise(resolve => image.toBlob(resolve, 'image/png'));
+    const files = new DataTransfer();
+    files.items.add(new File([blob], 'photo.png', { type: blob.type }));
+    const picker = ${picker};
+    picker.files = files.files;
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await wait("document.querySelector('.profile-picture-preview')");
+  const cropSample = "document.querySelector('.profile-picture-preview').getContext('2d').getImageData(100, 100, 1, 1).data[0]";
+  const originalSample = await evaluate(cropSample);
+  await evaluate(`(() => {
+    const controls = document.querySelectorAll('.profile-picture-crop-controls input');
+    for (const [input, value] of [[controls[0], '2'], [controls[1], '100']]) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  })()`);
+  await wait(`${cropSample} !== ${originalSample}`, 'zoom and positioning update the crop');
+  const previewSample = await evaluate(cropSample);
+  await screenshot('account-profile-photo-crop-mobile');
+  await dialogButton('Save');
+  await wait("document.querySelector('.profile-picture-dialog')?.textContent.includes('Saving…')");
+  await wait("document.querySelector('.professional-profile__avatar img')?.naturalWidth === 384 && document.querySelector('.guc-shell-avatar img')?.naturalWidth === 384");
+  check(await evaluate(centered), `${profileAuthRole} crop preserves the frame and synchronizes the header`);
+  check(await evaluate(`(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 384;
+    const context = canvas.getContext('2d');
+    context.drawImage(document.querySelector('.professional-profile__avatar img'), 0, 0);
+    return Math.abs(context.getImageData(100, 100, 1, 1).data[0] - ${previewSample}) < 10;
+  })()`), 'saved photo matches the selected zoom and crop');
+  assert.deepEqual(changes(), ['photo']);
+
+  await edit('Choose an avatar');
+  await click('input[value="evergreen"]');
+  await dialogButton('Cancel');
+  await wait("!document.querySelector('.profile-picture-dialog')");
+  check(changes().length === 1, 'cancel leaves the photo in place');
+  await edit('Choose an avatar');
+  await click('input[value="campus"]');
+  await dialogButton('Save');
+  const presetInBoth = "document.querySelector('.professional-profile__avatar [data-preset=campus]') && document.querySelector('.guc-shell-avatar [data-preset=campus]')";
+  await wait(presetInBoth);
+  check(changes()[1] === 'preset', 'choosing a preset replaces the uploaded photo in both avatars');
+  await click('[aria-label="Account menu"]');
+  await wait("document.querySelector('.wallet-account-menu [data-preset=campus]')");
+  check(true, 'account dropdown immediately displays the saved preset');
+  await cdp('Page.reload');
+  await wait(presetInBoth);
+  check(true, 'saved preset survives a profile refresh');
+
+  await click('[aria-label="Account menu"]');
+  await button('[role=menuitem]', 'Sign out');
+  await button('[role=alertdialog] button', 'Logout');
+  await wait("location.pathname === '/login' && document.querySelector('#login-email')");
+  await changeInput('#login-email', gucEmail);
+  await changeInput('#login-password', 'local-fixture-password');
+  await click('button[type=submit]');
+  await wait(`location.pathname === ${JSON.stringify(home)}`);
+  await openFromMenu();
+  await wait(presetInBoth);
+  check(true, 'saved preset survives sign-out and re-login');
+
+  await edit('Remove profile picture');
+  await dialogButton('Remove');
+  await wait(`document.querySelector('.professional-profile__avatar')?.textContent === ${JSON.stringify(initials)} &&
+    document.querySelector('.guc-shell-avatar')?.textContent.trim() === ${JSON.stringify(initials[0])}`);
+  assert.deepEqual(changes(), ['photo', 'preset', 'remove']);
+  check(true, 'removal restores initials in the profile and header');
 }

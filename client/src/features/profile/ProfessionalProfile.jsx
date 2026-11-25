@@ -6,6 +6,8 @@ import { formatProfileValue } from './profilePresentation.js';
 import { Button } from '@/components/ui/button';
 import campusCover from '../../assets/winter/profile-campus.jpg';
 import winterSprig from '../../assets/winter/profile-sprig.png';
+import ProfilePicture from './ProfilePicture.jsx';
+import ProfilePictureEditor from './ProfilePictureEditor.jsx';
 import './professional-profile.css';
 
 function ProfilePlaceholder({ loading, children }) {
@@ -18,12 +20,18 @@ function ProfileCover({ image }) {
   </div>;
 }
 
-function ProfileIdentity({ name, initials, role, roleIcon: RoleIcon, cover, loading }) {
+function ProfileIdentity({ name, initials, role, roleIcon: RoleIcon, cover, loading, picture, pictureAccount, onPictureSaved }) {
+  const avatar = <div className="professional-profile__avatar" aria-hidden="true">
+    {!loading && <ProfilePicture picture={picture}><span>{initials}</span></ProfilePicture>}
+  </div>;
+
   return <section className="professional-profile__hero" aria-labelledby="professional-profile-name">
     <ProfileCover image={loading ? null : cover} />
     <div className="professional-profile__identity">
-      <div className="professional-profile__avatar" aria-hidden="true">
-        {!loading && <span>{initials}</span>}
+      <div className="professional-profile__avatar-frame">
+        {avatar}
+        {loading ? <span className="profile-picture-camera profile-picture-camera--placeholder" /> :
+          onPictureSaved && <ProfilePictureEditor picture={picture} account={pictureAccount} onSaved={onPictureSaved} />}
       </div>
 
       <div className="professional-profile__identity-copy">
@@ -174,19 +182,19 @@ function ProfileAbout({ description, loading }) {
   </section>;
 }
 
-export default function ProfessionalProfile({ name, initials, email, role, roleKey, about, academic, loading = false, cover = campusCover }) {
+export default function ProfessionalProfile({ name, initials, email, role, roleKey, about, academic, loading = false, cover = campusCover, picture, pictureAccount, onPictureSaved }) {
   const roleIcon = roleIcons.get(roleKey) ?? UserRound;
   return <div className="professional-profile" data-loading={loading || undefined}>
     <header className="professional-profile__heading">
       <p>Your workspace</p>
-      <h1>My Profile</h1>
-      <p>View your personal and university account details.</p>
+      <h1 className="sr-only">My Profile</h1>
     </header>
 
     {loading && <span className="sr-only" role="status" aria-label="Loading your profile">Loading your profile…</span>}
 
     <div aria-hidden={loading || undefined}>
-      <ProfileIdentity name={name} initials={initials} role={role} roleIcon={roleIcon} cover={cover} loading={loading} />
+      <ProfileIdentity name={name} initials={initials} role={role} roleIcon={roleIcon} cover={cover} loading={loading}
+        picture={picture} pictureAccount={pictureAccount} onPictureSaved={onPictureSaved} />
 
       <section className="professional-profile__info" aria-label="Account information">
         <EmailCard key={email} email={email} loading={loading} />

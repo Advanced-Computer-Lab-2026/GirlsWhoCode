@@ -136,6 +136,10 @@ const GraduationPlanPage = lazy(() =>
 
 
 // Coordinator pages
+const CoordinatorAdvisorManagementPage = lazy(() =>
+    import('./pages/CoordinatorAdvisorManagementPage.jsx')
+);
+
 const AddAdvisorPage = lazy(() =>
     import('./pages/AddAdvisorPage.jsx').then((module) => ({
         default: module.AddAdvisorPage,
@@ -509,12 +513,7 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/advisors"
-                                    element={
-                                        <Navigate
-                                            to="/coordinator/advisors/add"
-                                            replace
-                                        />
-                                    }
+                                    element={<CoordinatorAdvisorManagementPage />}
                                 />
 
                                 <Route
@@ -531,12 +530,12 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/advisors/add"
-                                    element={<AddAdvisorPage />}
+                                    element={<CoordinatorAdvisorManagementPage initialTask="add" initialExpanded={true} />}
                                 />
 
                                 <Route
                                     path="/coordinator/advisors/remove"
-                                    element={<RemoveAdvisorPage />}
+                                    element={<CoordinatorAdvisorManagementPage initialTask="remove" initialExpanded={true} />}
                                 />
 
                                 <Route

@@ -59,10 +59,10 @@ test('Advisor filter matching and active membership selection', () => {
   assert.equal(filtered[0].gucEmail, 'amr.salem@guc.edu.eg');
 });
 
-test('Coordinator pending work page advisor management action labels', async () => {
+test('Coordinator advisor management page action labels', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
-  const filePath = path.resolve('client/src/pages/CoordinatorPendingWorkPage.jsx');
+  const filePath = path.resolve('client/src/pages/CoordinatorAdvisorManagementPage.jsx');
   const content = fs.readFileSync(filePath, 'utf8');
 
   // Verify Quick Actions buttons use the updated labels

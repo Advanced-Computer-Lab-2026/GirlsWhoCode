@@ -29272,6 +29272,13 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 }
 
 
+/* Graduation Plan: reuse the original Schedule Progress styling */
+.student-overview-card[aria-label="Graduation planning progress"] {
+  --coordinator-navy: var(--primary);
+  --coordinator-line: var(--border);
+  --coordinator-muted: var(--muted-foreground);
+}
+
 /* Shared selected-row colors for Admin Courses, Academic Terms, and Course Offerings.
    Change only these two tokens to update all three tables. */
 .guc-app-layout {

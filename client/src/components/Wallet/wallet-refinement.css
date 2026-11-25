@@ -1,32 +1,71 @@
 /* Wallet refinements: scoped to this page; the shared Administrator table remains unchanged. */
-.wallet-page .wallet-balance--refined { padding: 4px 0 22px; }
-.wallet-page .wallet-balance__label { margin: 0 0 7px; color: var(--color-muted-text, #657b91); font-size: 11px; font-weight: 700; letter-spacing: .085em; text-transform: uppercase; }
-.wallet-page .wallet-balance__value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 9px; margin: 0; color: var(--acl-navy, #293f57); font-size: clamp(31px, 3vw, 42px); font-weight: 750; line-height: 1.17; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-.wallet-page .wallet-balance__currency { font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--color-muted-text, #657b91); }
-.wallet-page .wallet-directory-controls--refined .guc-directory-sort-button { background: #fff; color: var(--acl-navy, #293f57); border: 1px solid var(--ui-border, #dae4ed); box-shadow: none; }
-.wallet-page .wallet-directory-controls--refined .guc-directory-sort-button:hover { background: var(--color-filter, #f2f6fa); }
-.wallet-page .wallet-ledger-results .guc-student-table th[data-column="amount"],
-.wallet-page .wallet-ledger-results .guc-student-table td[data-column="amount"],
-.wallet-page .wallet-ledger-results .guc-student-table th[data-column="balanceAfter"],
-.wallet-page .wallet-ledger-results .guc-student-table td[data-column="balanceAfter"] { text-align: right; font-variant-numeric: tabular-nums; }
-.wallet-page .wallet-ledger-results .guc-student-table th[data-column="recordType"] { min-width: 175px; }
-.wallet-page .wallet-ledger-results .guc-student-table th[data-column="reference"] { min-width: 145px; }
-.wallet-page .wallet-ledger-results .guc-student-table th[data-column="amount"],
-.wallet-page .wallet-ledger-results .guc-student-table th[data-column="balanceAfter"] { min-width: 125px; }
-.wallet-page .wallet-ledger__transaction, .wallet-page .wallet-ledger__amount, .wallet-page .wallet-ledger__reference { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.wallet-page .wallet-ledger__transaction-name { color: var(--acl-navy, #293f57); font-weight: 700; }
+.wallet-page .wallet-directory-controls--refined {
+  margin-bottom: 0.75rem;
+}
+.wallet-page .wallet-directory-controls--refined .guc-directory-search-form {
+  flex: 1 1 0;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+}
+.wallet-page .wallet-directory-controls--refined :is(.guc-directory-search-wrap, .guc-directory-filters-button, .guc-directory-sort-button) {
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid var(--directory-espresso-border);
+  border-radius: 12px;
+  font-size: 0.875rem;
+  box-shadow: none;
+}
+.wallet-page .wallet-directory-controls--refined .guc-directory-sort-button {
+  background: var(--directory-espresso-search-input);
+  color: var(--directory-espresso-header);
+}
+.wallet-page .wallet-directory-controls--refined .guc-directory-sort-button:hover {
+  background: var(--directory-espresso-row-hover);
+}
+@media (max-width: 640px) {
+  .wallet-page .wallet-directory-controls--refined { flex-wrap: wrap; }
+  .wallet-page .wallet-directory-controls--refined .guc-directory-search-form { flex-basis: 100%; }
+}
+
+.wallet-page .wallet-financial-history-table,
+.wallet-page .wallet-financial-history-table .guc-reference-students-table {
+  border-color: var(--directory-espresso-border);
+}
+.wallet-page .wallet-financial-history-table .guc-student-table {
+  min-width: 62rem;
+}
+:root .guc-app-layout .wallet-page .wallet-financial-history-table .guc-student-table thead th {
+  background-color: var(--directory-espresso-header) !important;
+  color: var(--directory-espresso-header-text) !important;
+}
+.wallet-page .wallet-financial-history-table .guc-student-table :is(th, td) {
+  padding: 0.5rem 0.75rem !important;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.wallet-page .wallet-financial-history-table .guc-student-table th[data-column="occurredAt"] { width: 10rem; }
+.wallet-page .wallet-financial-history-table .guc-student-table th:is([data-column="amount"], [data-column="balanceAfter"]) { width: 7rem; }
+.wallet-page .wallet-financial-history-table .guc-student-table th[data-column="status"] { width: 6.5rem; }
+.wallet-page .wallet-financial-history-table .guc-student-table th[data-column="document"] { width: 8.5rem; }
+.wallet-page .wallet-financial-history-table .guc-student-table th:is([data-column="recordType"], [data-column="reference"]) { width: auto; }
+@media (min-width: 1051px) {
+  .wallet-page .wallet-financial-history-table .guc-reference-table-scroll { container-type: inline-size; }
+  .wallet-page .wallet-financial-history-table .guc-student-table th[data-column="status"] { width: 9rem; }
+  /* Keep Reference at its original share so Transaction absorbs the difference. */
+  .wallet-page .wallet-financial-history-table .guc-student-table th[data-column="reference"] { width: calc((max(100cqw, 62rem) - 39rem) / 2); }
+}
+.wallet-page .wallet-ledger__date { white-space: nowrap; }
+.wallet-page .wallet-ledger__transaction, .wallet-page .wallet-ledger__amount, .wallet-page .wallet-ledger__reference { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wallet-page .wallet-ledger__transaction-name { font-weight: 700; }
 .wallet-page .wallet-ledger__muted, .wallet-page .wallet-ledger__not-applicable { display: block; color: var(--color-muted-text, #6c8298); font-size: 11px; line-height: 1.45; font-weight: 400; }
-.wallet-page .wallet-ledger__amount { align-items: flex-end; }
-.wallet-page .wallet-ledger__amount-number, .wallet-page .wallet-ledger__balance-after { white-space: nowrap; font-weight: 650; font-variant-numeric: tabular-nums; }
+.wallet-page .wallet-ledger__amount-number, .wallet-page .wallet-ledger__balance-after { font-weight: 650; font-variant-numeric: tabular-nums; }
 .wallet-page .wallet-ledger__amount--credit .wallet-ledger__amount-number { color: #21735a; }
 .wallet-page .wallet-ledger__amount--debit .wallet-ledger__amount-number { color: #864b3d; }
-.wallet-page .wallet-ledger__date { white-space: nowrap; }
 .wallet-page .wallet-ledger__reference > span:first-child { overflow-wrap: anywhere; font-size: 11px; }
-.wallet-page .wallet-ledger__status { white-space: nowrap; font-weight: 600; }
-@media (max-width: 720px) { .wallet-page .wallet-balance--refined { padding-bottom: 18px; } .wallet-page .wallet-ledger-results .guc-reference-table-scroll { overflow-x: auto; } }
+.wallet-page .wallet-ledger__status { font-weight: 600; }
 
 /* Wallet request-history links and document state are local to the student ledger. */
 .wallet-page .wallet-ledger__request-link { color: var(--acl-navy, #293f57); font-weight: 650; text-decoration: underline; text-decoration-color: #a8bed0; text-underline-offset: 3px; }
 .wallet-page .wallet-ledger__request-link:hover { text-decoration-color: currentColor; }
 .wallet-page .wallet-ledger__request-link:focus-visible { outline: 2px solid var(--acl-orange, #f4771b); outline-offset: 3px; border-radius: 2px; }
-.wallet-page .wallet-ledger__reference { min-width: 170px; }

@@ -260,7 +260,7 @@ export function CoordinatorExitExamsPage() {
 
   return (
     <section
-      className="coordinator-exit-exams space-y-6 [&_.guc-reference-advisor-copy_h1]:text-primary!"
+      className="coordinator-exit-exams space-y-6"
       aria-label="Exit-Exam Requests"
     >
       {/* PAGE HEADER */}

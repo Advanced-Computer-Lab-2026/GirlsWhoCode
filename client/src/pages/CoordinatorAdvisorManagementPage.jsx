@@ -142,7 +142,7 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
   }, [activeAdvisors, advisorSearch]);
 
   return (
-    <main className="coordinator-advisor-management space-y-6 guc-redesigned-directory [&_.guc-reference-advisor-copy_h1]:text-primary!">
+    <main className="coordinator-advisor-management space-y-6">
       <AdvisorPageHeader
         eyebrow="COORDINATOR PORTAL"
         title="Advisor Management"
@@ -170,7 +170,7 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
       >
         <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
           <div>
-            <h2 className="m-0 text-base font-bold text-slate-900">Advisor management</h2>
+            <h2 className="m-0 text-base font-bold text-[var(--color-sidebar-main)]">Advisor management</h2>
             <p className="text-xs text-muted-foreground mt-0.5">Quickly provision new advisors or remove faculty from active advising duties.</p>
           </div>
           <div className="flex items-center gap-2">
@@ -274,7 +274,7 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
         {/* Header & Filter */}
         <div className="guc-directory-filter-panel flex flex-wrap items-center justify-between gap-3 text-xs">
           <div>
-            <h3 className="font-bold text-slate-900 text-sm">Active Advising Committee Roster</h3>
+            <h3 className="font-bold text-[var(--color-sidebar-main)] text-sm">Active Advising Committee Roster</h3>
             <p className="text-xs text-slate-500">Current faculty serving as academic advisors and their assigned student caseloads.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

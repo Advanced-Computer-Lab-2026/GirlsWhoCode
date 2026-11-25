@@ -556,9 +556,11 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                                     >
                                         {selectedCourse ? (
                                             <RegisteredCourseDetails
+                                                key={selectedCourse.courseOfferingId}
                                                 courseDetails={courseDetails}
                                                 loading={loadingDetails}
                                                 onClose={handleCloseDetails}
+                                                showSlotTabs
                                             />
                                         ) : (
                                             <div className="flex min-h-56 flex-col items-center justify-center gap-[0.6rem] p-6 text-center">

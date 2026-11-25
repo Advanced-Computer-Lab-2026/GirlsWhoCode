@@ -1,3 +1,4 @@
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
@@ -5,7 +6,7 @@ import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEm
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
-import { CircleCheck, Plus } from 'lucide-react';
+import { CircleCheck, Plus, Layers, Clock } from 'lucide-react';
 import { ActionDialog } from '@/components/shared/ActionDialog.jsx';
 import { Button } from '../components/ui/button.jsx';
 import {
@@ -79,6 +80,7 @@ export default function MandatoryCourseCandidatesPage({
   const location = useLocation();
   const workspace = useOutletContext();
   const consolidated = inDegreeProgress && workspace?.coordinatorAdvising;
+  const compactRecords = !embedded && inDegreeProgress && location.pathname.startsWith('/coordinator/');
   const standardStudent = inStudentWorkspace && workspace?.student?.studentType === 'NORMAL';
   const {
     status: termsStatus,
@@ -343,6 +345,7 @@ setRemovalValidationAttempted(false);
   const courses = visibleResult.data?.courses ?? [];
   const offeredCourses = courses.filter(course => (course.offerings ?? []).length > 0);
   const displayedCourses = embedded ? offeredCourses : courses;
+  const totalCredits = courses.reduce((sum, course) => sum + (Number(course.creditHours) || 0), 0);
   const draftEditable = visibleResult.data?.draftEditable === true;
 
   const canManageMandatoryCourses =
@@ -452,10 +455,10 @@ setBulkBusy(true);
       <p className="mt-0.5 text-xs text-muted-foreground">Failed and unattended courses that remain mandatory for the selected term.</p>
     </header>;
   return (
-  <div className={consolidated ? "workspace-course-section coordinator-advising-mandatory" : inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
+  <div className={compactRecords ? "workspace-course-section acl-mandatory-records" : consolidated ? "workspace-course-section coordinator-advising-mandatory" : inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
     {/* PAGE HEADER */}
 
-    {inDegreeProgress && !consolidated && mandatoryHeading}
+    {inDegreeProgress && !consolidated && !compactRecords && mandatoryHeading}
 
     {!embedded && !inDegreeProgress && (
       <header className="space-y-3">
@@ -490,16 +493,18 @@ setBulkBusy(true);
       {/* ACADEMIC TERM */}
 
 {!embedded && (
-  <section className={consolidated ? "workspace-records-controls coordinator-advising-mandatory-controls" : inDegreeProgress ? "workspace-records-controls" : "rounded-xl border border-border bg-card p-5"}>
-        {consolidated && mandatoryHeading}
-        <div className="max-w-sm space-y-2">
+  <section className={compactRecords ? "acl-mandatory-controls rounded-xl border border-border bg-card" : consolidated ? "workspace-records-controls coordinator-advising-mandatory-controls" : inDegreeProgress ? "workspace-records-controls" : "rounded-xl border border-border bg-card p-5"}>
+        {compactRecords ? <header className="acl-mandatory-summary-line">
+          <div><h3><BookOpenCheck aria-hidden="true" size={22} /> Mandatory courses</h3><p>Failed and unattended courses that remain mandatory for the selected term.</p></div>
+        </header> : consolidated && mandatoryHeading}
+        <div className={compactRecords ? "acl-mandatory-term" : "max-w-sm space-y-2"}>
           {location.pathname.startsWith('/coordinator/') ? (
             <AcademicTermSelect
               id="candidate-term"
               terms={terms}
               value={selectedTermId}
               onChange={selectTerm}
-              disabled={termsStatus !== 'success'}
+              disabled={termsStatus !== 'success' || !terms.length}
             />
           ) : <>
             <label
@@ -524,6 +529,11 @@ setBulkBusy(true);
             </select>
           </>}
         </div>
+
+        {compactRecords && <div className="acl-mandatory-metrics" aria-live="polite">
+          <div><Layers aria-hidden="true" size={20} /><span>Courses</span><strong>{visibleResult.status === 'success' ? courses.length : '—'}</strong></div>
+          <div><Clock aria-hidden="true" size={20} /><span>Credit hours</span><strong>{visibleResult.status === 'success' ? `${totalCredits} Cr` : '—'}</strong></div>
+        </div>}
 
         {termsStatus === 'loading' && (
           <p
@@ -573,7 +583,7 @@ setBulkBusy(true);
       {/* LOADING */}
 
       {visibleResult.status === 'loading' && (
-        <AcademicRecordsLoading studentSection="mandatory-courses" includeControls={false} refined={consolidated} />
+        <AcademicRecordsLoading studentSection="mandatory-courses" includeControls={false} refined={consolidated} mandatoryTable={compactRecords} />
       )}
 
       {/* ERROR */}
@@ -694,8 +704,8 @@ setBulkBusy(true);
 
       {(!embedded || offeredCourses.length === 0) && visibleResult.status === 'success' &&
         courses.length > 0 && (
-          <section className={consolidated ? "coordinator-advising-candidates" : "space-y-4"}>
-            <CandidateHeading className={embedded ? "mc-list-heading" : undefined}>
+          <section className={compactRecords ? "acl-mandatory-results" : consolidated ? "coordinator-advising-candidates" : "space-y-4"}>
+            {!compactRecords && <CandidateHeading className={embedded ? "mc-list-heading" : undefined}>
               {embedded ? (
                 <header className="mc-step-heading">
                   <BookOpen aria-hidden="true" />
@@ -711,7 +721,7 @@ setBulkBusy(true);
                   ? `${offeredCourses.filter(course => course.selected).length} of ${offeredCourses.length} available courses selected`
                   : `${courses.length} course${courses.length === 1 ? '' : 's'} found.`}
               </p>
-            </CandidateHeading>
+            </CandidateHeading>}
 
             {courses.every(course => (course.offerings ?? []).length === 0) && (
               <SchedulingEmptyState kind="mandatory" title="No mandatory courses offered this term">
@@ -730,9 +740,13 @@ setBulkBusy(true);
             )}
 
             {(() => {
-              const renderCourses = pageCourses => embedded && pageCourses.length === 0 ? null : <div className={embedded ? "mc-table" : consolidated ? "coordinator-advising-mandatory-grid" : "grid gap-4"}>
-              {embedded && <div className="mc-table-header" aria-hidden="true"><span>Course</span><span>Credits</span><span>Status / Action</span></div>}
-              {pageCourses.map((course, courseIndex) => {
+              const renderCourseStatus = course => {
+                const available = (course.offerings ?? []).length > 0;
+                const label = course.selected ? 'Selected in Draft' : available ? 'Available' : 'No published course offering';
+                const tone = course.selected ? 'success' : available ? 'neutral' : 'warning';
+                return <span className={`acl-mandatory-status acl-status-tone--${tone}`}>{label}</span>;
+              };
+              const renderCourseActions = course => {
                 const isRemovalPending =
                   course.removalRequestPending === true ||
                   pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`);
@@ -740,34 +754,18 @@ setBulkBusy(true);
                 const selectedOfferingId =
                   getOfferingId(course) ?? '';
 
+                if (compactRecords && (standardStudent || !offerings.length ||
+                    (course.selected || !draftEditable || !canManageMandatoryCourses) && !isAdvisor)) {
+                  return <span aria-label="No action available">—</span>;
+                }
                 return (
-                  <article className={embedded ? `mc-course-row${course.selected ? " mc-course-row--selected" : ""}` : "rounded-xl border border-border bg-card p-4"}
-                    key={`${course.courseId}-${courseIndex}`}>
-                    {/* COURSE INFORMATION */}
-
-                    <div className={embedded ? "mc-course-info" : "flex flex-wrap items-start justify-between gap-3"}>
-                      <div>
-                        <h3 className="font-semibold">
-                          {embedded ? course.name : course.courseCode}
-                        </h3>
-
-                        <p className="text-sm text-muted-foreground">
-                          {embedded ? course.courseCode : course.name}
-                        </p>
-                      </div>
-
-                      <span className={embedded ? "mc-course-credits" : "rounded-md bg-muted px-2 py-1 text-xs font-medium"}>
-                        {course.creditHours}{embedded ? " h" : " credit hours"}
-                      </span>
-                    </div>
-
-                    <div className={embedded ? "mc-course-actions" : "contents"}>
+                    <div className={compactRecords ? "acl-mandatory-row-actions" : embedded ? "mc-course-actions" : "contents"}>
                     {/* REQUIREMENT 63: OFFERING SELECTION */}
 
                     {!course.selected &&
                       draftEditable &&
                       offerings.length > 1 && (
-                        <div className="mt-4 space-y-2">
+                        <div className={compactRecords ? "acl-mandatory-offering" : "mt-4 space-y-2"}>
                           <label
                             htmlFor={`offering-${course.courseId}`}
                             className="block text-sm font-medium"
@@ -809,13 +807,13 @@ setBulkBusy(true);
                     {/* REQUIREMENTS 63 AND 64: ACTION BUTTONS */}
 
                     {offerings.length > 0 && !standardStudent && (
-                    <div className={embedded ? "mc-action-stack" : consolidated ? "coordinator-advising-mandatory-actions" : "mt-4 flex flex-wrap gap-3 border-t border-border pt-4"}>
-                      {course.selected ? (
-                        <span className={embedded ? "mc-selected" : "rounded-md bg-green-100 px-3 py-2 text-sm font-medium text-green-800"}>
+                    <div className={compactRecords ? "acl-mandatory-action-buttons" : embedded ? "mc-action-stack" : consolidated ? "coordinator-advising-mandatory-actions" : "mt-4 flex flex-wrap gap-3 border-t border-border pt-4"}>
+                      {course.selected ? (compactRecords ? null : (
+                        <span className={compactRecords ? "acl-mandatory-status acl-status-tone--success" : embedded ? "mc-selected" : "rounded-md bg-green-100 px-3 py-2 text-sm font-medium text-green-800"}>
                           {embedded && <CircleCheck aria-hidden="true" />}
                           {embedded ? "Selected in draft" : "Selected in Draft"}
                         </span>
-                      ) : (
+                      )) : (
                         <Button
                           type="button"
                           disabled={
@@ -825,7 +823,7 @@ setBulkBusy(true);
   offerings.length === 0 ||
   (offerings.length > 1 && !selectedOfferingId)
 }
-                          className={embedded ? "mc-select-button" : undefined}
+                          className={compactRecords ? "acl-mandatory-select-button" : embedded ? "mc-select-button" : undefined}
                           onClick={() => handleSelect(course)}
                         >
                           {busyCourseId === course.courseId
@@ -858,18 +856,59 @@ setBulkBusy(true);
                     </div>
                     )}
 
-                    {offerings.length === 0 && (
-                      <span className="mt-3 inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800">
+                    {!compactRecords && offerings.length === 0 && (
+                      <span className={compactRecords ? "acl-mandatory-status acl-status-tone--warning" : "mt-3 inline-flex rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800"}>
                         No published course offering
                       </span>
                     )}
                     </div>
+                );
+              };
+              const renderCourses = pageCourses => {
+                if (compactRecords) return <TableWithoutCheckboxes
+                  className="acl-mandatory-table"
+                  columns={[
+                    { key: 'mandatoryCode', label: 'Course Code', render: course => course.courseCode },
+                    { key: 'mandatoryName', label: 'Course Name', render: course => course.name },
+                    { key: 'mandatoryCredits', label: 'Credit Hours', render: course => course.creditHours },
+                    { key: 'mandatoryStatus', label: 'Status', render: renderCourseStatus },
+                    { key: 'mandatoryAction', label: 'Action', render: renderCourseActions },
+                  ]}
+                  rows={pageCourses} getRowId={course => course.courseId}
+                />;
+                const content = <div className={embedded ? "mc-table" : consolidated ? "coordinator-advising-mandatory-grid" : "grid gap-4"}>
+                  {embedded && <div className="mc-table-header" aria-hidden="true"><span>Course</span><span>Credits</span><span>Status / Action</span></div>}
+                  {pageCourses.map((course, courseIndex) => {
+                return (
+                  <article className={embedded ? `mc-course-row${course.selected ? " mc-course-row--selected" : ""}` : "rounded-xl border border-border bg-card p-4"}
+                    key={`${course.courseId}-${courseIndex}`}>
+                    {/* COURSE INFORMATION */}
+
+                    <div className={embedded ? "mc-course-info" : "flex flex-wrap items-start justify-between gap-3"}>
+                      <div>
+                        <h3 className="font-semibold">
+                          {embedded ? course.name : course.courseCode}
+                        </h3>
+
+                        <p className="text-sm text-muted-foreground">
+                          {embedded ? course.courseCode : course.name}
+                        </p>
+                      </div>
+
+                      <span className={embedded ? "mc-course-credits" : "rounded-md bg-muted px-2 py-1 text-xs font-medium"}>
+                        {course.creditHours}{embedded ? " h" : " credit hours"}
+                      </span>
+                    </div>
+
+                    {renderCourseActions(course)}
                   </article>
                 );
               })}
             </div>;
+                return embedded && pageCourses.length === 0 ? null : content;
+              };
               return embedded ? renderCourses(displayedCourses) : (
-                <PaginatedRows integrated={inDegreeProgress && workspace?.coordinatorNormal} key={selectedTermId} rows={displayedCourses} pageSize={inDegreeProgress ? 10 : undefined} itemLabel={consolidated && displayedCourses.length === 1 ? "course" : "courses"} ariaLabel="Mandatory course pagination">
+                <PaginatedRows integrated={compactRecords || (inDegreeProgress && workspace?.coordinatorNormal)} key={selectedTermId} rows={displayedCourses} pageSize={inDegreeProgress ? 10 : undefined} itemLabel={consolidated && displayedCourses.length === 1 ? "course" : "courses"} ariaLabel="Mandatory course pagination">
                   {renderCourses}
                 </PaginatedRows>
               );

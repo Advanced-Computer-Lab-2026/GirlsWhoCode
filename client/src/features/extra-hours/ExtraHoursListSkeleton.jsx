@@ -1,10 +1,39 @@
-import { ExtraHoursRequestsTable } from './ExtraHoursRequestsTable.jsx';
+import { DirectoryResultsSkeleton } from '../advising-directory/DirectorySkeletons.jsx';
+
+const coordinatorColumns = [
+  'Student',
+  'Extra hours',
+  'Advisor',
+  'Request / decision',
+  'Settlement',
+  'Submitted (Cairo)',
+];
+
+const generalColumns = [
+  'Student ID',
+  'Student',
+  'Requesting Advisor',
+  'Extra hours',
+  'Total (EGP)',
+  'Coordinator decision',
+  'Request status',
+  'Settlement option',
+  'Settlement status',
+  'Submitted',
+  'Action',
+];
 
 export function ExtraHoursListSkeleton({ role }) {
+  const columns = role === 'coordinator' ? coordinatorColumns : generalColumns;
   return (
-    <section className="guc-directory-results acl-directory-sheet" role="status" aria-busy="true">
-      <span className="sr-only">Loading extra-hours requests...</span>
-      <div aria-hidden="true"><ExtraHoursRequestsTable loading role={role} /></div>
-    </section>
+    <DirectoryResultsSkeleton
+      requestTable={role === 'coordinator'}
+      rows={6}
+      columns={columns}
+      loadingLabel="Loading extra-hours requests"
+      showPagination={false}
+    />
   );
 }
+
+export default ExtraHoursListSkeleton;

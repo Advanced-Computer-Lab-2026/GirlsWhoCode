@@ -20,7 +20,7 @@ export function RequestHeader({ title, subtitle, back, action, backButton = fals
 
 export function RequestBadge({ value }) {
   const tone = ['approved', 'paid', 'succeeded'].includes(value) ? 'success' : ['rejected', 'failed'].includes(value) ? 'danger' : ['pending', 'submitted', 'awaiting_payment_choice', 'payment_pending'].includes(value) ? 'pending' : 'neutral';
-  return <span className={`eh-badge eh-badge--${tone}`}>{displayStatus(value)}</span>;
+  return <span data-request-status={String(value ?? "").toUpperCase()} className={`eh-badge eh-badge--${tone}`}>{displayStatus(value)}</span>;
 }
 
 export function RequestEmpty({ title, children }) {

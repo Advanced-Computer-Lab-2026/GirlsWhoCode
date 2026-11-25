@@ -63,6 +63,7 @@ function PlanStatus({ value }) {
 
   return (
     <span
+      data-request-status={String(value ?? "").toUpperCase()}
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
         styles[value] ?? "bg-[#EADACD] text-[#52494B]"
       }`}
@@ -98,12 +99,14 @@ export function CoordinatorGraduationPlansPage() {
   const [decisionAction, setDecisionAction] = useState(null);
   const [responseNote, setResponseNote] = useState("");
   const [decisionError, setDecisionError] = useState(null);
+  const [noteError, setNoteError] = useState("");
 
   const handleOpenReview = (plan) => {
     setSelectedPlan(plan);
     setDecisionAction(null);
     setResponseNote("");
     setDecisionError(null);
+    setNoteError("");
   };
 
   const planColumns = [
@@ -358,16 +361,16 @@ const paginatedPlans = useMemo(() => {
         : "Plan returned for correction. Please adjust course placements to avoid credit overloads in the final terms."
     );
     setDecisionError(null);
+    setNoteError("");
   };
 
   const handleConfirmDecision = async () => {
     if (!selectedPlan || !decisionAction) return;
     if (!responseNote.trim()) {
-      setDecisionError(
-        "A response note is required when accepting or rejecting a graduation plan."
-      );
+      setNoteError("Please fill in this note to proceed.");
       return;
     }
+    setNoteError("");
 
     try {
       setSubmitting(true);
@@ -672,7 +675,7 @@ const paginatedPlans = useMemo(() => {
                   <Button
                     type="button"
                     size="sm"
-                    disabled={submitting || !responseNote.trim()}
+                    disabled={submitting}
                     onClick={handleConfirmDecision}
                     className={`action-dialog-submit font-semibold shadow-xs gap-1.5 ${
                       decisionAction === "ACCEPTED"
@@ -987,14 +990,33 @@ return (
                       <textarea
                         rows={3}
                         value={responseNote}
-                        onChange={(e) => setResponseNote(e.target.value)}
+                        onChange={(e) => {
+                          setResponseNote(e.target.value);
+                          if (noteError) setNoteError("");
+                        }}
                         placeholder={
                           decisionAction === "ACCEPTED"
                             ? "Enter confirmation note confirming 1-year graduation viability..."
                             : "Enter required corrections explaining needed changes to the advisor..."
                         }
-                        className="w-full rounded-xl border border-slate-300 dark:border-input bg-white dark:bg-background px-3 py-2.5 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#364B62] focus:border-transparent transition-all shadow-2xs"
+                        aria-invalid={Boolean(noteError)}
+                        aria-describedby={noteError ? "plan-note-error" : undefined}
+                        className={`w-full rounded-xl border ${
+                          noteError
+                            ? "border-red-500 bg-red-50/20 ring-1 ring-red-500/30"
+                            : "border-slate-300 dark:border-input bg-white dark:bg-background"
+                        } px-3 py-2.5 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#364B62] focus:border-transparent transition-all shadow-2xs`}
                       />
+                      {noteError && (
+                        <p
+                          id="plan-note-error"
+                          role="alert"
+                          className="flex items-center gap-1.5 text-xs text-red-600 font-medium mt-1"
+                        >
+                          <AlertCircle className="size-3.5 shrink-0 text-red-600" aria-hidden="true" />
+                          <span>{noteError}</span>
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>

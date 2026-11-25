@@ -13,6 +13,8 @@ export function CoordinatorTablePageSkeleton({
   showToolbar = true,
   rows = 6,
   columns,
+  showPagination = true,
+  requestTable = false,
   loadingLabel = 'Loading coordinator page',
 }) {
   return (
@@ -62,6 +64,8 @@ export function CoordinatorTablePageSkeleton({
         rows={rows}
         columns={columns}
         loadingLabel={loadingLabel}
+        showPagination={showPagination}
+        requestTable={requestTable}
       />
     </main>
   );

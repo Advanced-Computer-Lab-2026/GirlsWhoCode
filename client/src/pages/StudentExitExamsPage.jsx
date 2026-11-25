@@ -251,7 +251,7 @@ export function StudentExitExamsPage() {
                                         </div>
                                     </div>
 
-                                    <Badge className={statusInfo.className}>
+                                    <Badge data-request-status={req.status} className={statusInfo.className}>
                                         <StatusIcon className="size-3.5 mr-1" />
                                         {statusInfo.label}
                                     </Badge>

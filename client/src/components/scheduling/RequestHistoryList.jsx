@@ -28,7 +28,7 @@ export function RequestHistoryList({ requests = [], canWithdraw, onWithdraw, wit
       <p className="text-xs text-[color:var(--guc-schedule-muted)]">{requests.length} {requests.length === 1 ? 'request' : 'requests'} for the selected term</p>
       {requests.map(request => <article key={request.id} className="space-y-2 rounded-xl border border-[color:var(--guc-schedule-line)] bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-sm font-semibold">{request.courseCode || 'Course'} · {String(request.componentType||'Class').toLowerCase()}</h3>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${BADGES[request.status]||'bg-[color:var(--guc-schedule-other-bg)] text-muted-foreground'}`}>{LABELS[request.status]||request.status}</span></div>
+          <span data-request-status={request.status} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${BADGES[request.status]||'bg-[color:var(--guc-schedule-other-bg)] text-muted-foreground'}`}>{LABELS[request.status]||request.status}</span></div>
         {request.currentSlot && <p className="text-xs text-[color:var(--guc-schedule-muted)]">Current: {readableSlot(request.currentSlot)}</p>}
         {request.preferenceNote && <p className="text-sm">Preference: {request.preferenceNote}</p>}
         {request.status==='APPROVED' && request.replacementSlot && <p className="flex gap-2 text-sm text-[color:var(--guc-schedule-success-text)]"><CheckCircle2 className="mt-0.5 size-4 shrink-0"/> Approved replacement: {readableSlot(request.replacementSlot)}</p>}

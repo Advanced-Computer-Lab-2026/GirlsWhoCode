@@ -1,14 +1,12 @@
-import { Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useLayoutEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { getStudent, getStudentRequests } from '../api/students.js';
 import { getAdvisingStudent, toDirectoryView } from '../api/advisingStudents.js';
 import { Button } from '../components/ui/button.jsx';
 import PageLoadingFallback from '../components/shared/PageLoadingFallback.jsx';
-import { StudentDetailsSkeleton } from '../features/student-management/StudentDetails.jsx';
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
 import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import { displayStatus } from '../features/advising-directory/presentation.js';
-import DirectoryTabs from '../components/advising/DirectoryTabs.jsx';
 import ScheduleStatusBadge from '../components/advising/ScheduleStatusBadge.jsx';
 import { Breadcrumbs } from '../components/Breadcrumbs.jsx';
 import CoordinatorStudentSchedule from '../features/student-management/CoordinatorStudentSchedule.jsx';
@@ -63,26 +61,14 @@ export default function CoordinatorStudentProfilePage() {
         window.scrollTo({ top: 0, behavior: 'instant' });
     }, [studentId, activeTab]);
 
-    const tabs = [
-        { id: 'overview', label: 'Overview' },
-        { id: 'academic-records', label: 'Academic records' },
-        { id: 'schedule', label: 'Schedule' },
-        { id: 'requests', label: 'Requests' },
-        ...(advising ? [{ id: 'graduation-plan', label: 'Graduation plan' }] : []),
-    ].map(tab => ({ ...tab, to: toTab(tab.id), state: returnState }));
+    const pageLabels = {
+        'academic-records': 'Academic Records', schedule: 'Schedule',
+        'scheduling-review': 'Schedule & preferences', 'graduation-plan': 'Graduation Plan',
+        'schedule-activity-history': 'Schedule Activity History',
+    };
+    const overview = activeTab === 'overview';
     const context = { student, coordinatorAdvising: advising, coordinatorNormal: normal, requests, retryRequests: () => setRequestAttempt(value => value + 1), toTab, returnState };
     const initials = student?.fullName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
-
-    const identityRef = useRef(null);
-    useLayoutEffect(() => {
-        const identity = identityRef.current;
-        if (!advising || !identity) return;
-        const measure = () => identity.parentElement.style.setProperty('--advising-identity-height', `${identity.offsetHeight}px`);
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(identity);
-        return () => observer.disconnect();
-    }, [advising, studentId]);
 
     if (activeTab === 'mandatory-courses') {
         return <Navigate to={toTab('mandatory-courses')} state={returnState} replace />;
@@ -97,21 +83,53 @@ export default function CoordinatorStudentProfilePage() {
         return <Navigate to={`${path}/academic-records?${query}`} state={returnState} replace />;
     }
 
-    const navigation = <DirectoryTabs variant="workspace" views={tabs} selectedId={visibleTab} label="Student details sections" />;
-
-    return <div className={`coordinator-group-one coordinator-profile-workspace${advising ? ' coordinator-advising-details' : normal ? ' coordinator-normal-details' : ''}`}>
-        {detail.status === 'loading' && <StudentDetailsSkeleton compact />}
+    return <div className={`coordinator-group-one coordinator-profile-workspace coordinator-profile-redesign${advising ? ' coordinator-advising-details' : normal ? ' coordinator-normal-details' : ''}`}>
+        {detail.status === 'loading' && <section className="student-workspace-header coordinator-profile-identity-card coordinator-profile-new-skeleton" role="status" aria-busy="true">
+            <span className="sr-only">Loading student details...</span>
+            <div className="student-workspace-identity" aria-hidden="true">
+                <span className="acl-skeleton-line coordinator-profile-skeleton-crumb" />
+                <div className="student-workspace-person">
+                    <span className="student-workspace-avatar acl-skeleton-line" />
+                    <div className="coordinator-profile-skeleton-person">
+                        <span className="acl-skeleton-line coordinator-profile-skeleton-name" />
+                        <span className="acl-skeleton-line coordinator-profile-skeleton-email" />
+                    </div>
+                    <div className="student-workspace-status">
+                        <span className="acl-skeleton-line coordinator-profile-skeleton-status" />
+                        <span className="acl-skeleton-line coordinator-profile-skeleton-type" />
+                    </div>
+                </div>
+            </div>
+            {overview && <div className="coordinator-profile-landing-body" aria-hidden="true">
+                <div className="coordinator-profile-field-grid coordinator-profile-independent-columns">
+                    {[4, 4, 3].map((count, column) => <div key={column} className="coordinator-profile-field-column">
+                        {Array.from({ length: count }, (_, field) => <div key={field} className="coordinator-profile-field coordinator-profile-skeleton-field">
+                            <span className="acl-skeleton-line coordinator-profile-skeleton-icon" />
+                            <div>
+                                <span className="acl-skeleton-line coordinator-profile-skeleton-label" />
+                                <span className="acl-skeleton-line coordinator-profile-skeleton-value" />
+                            </div>
+                        </div>)}
+                    </div>)}
+                </div>
+                <span className="acl-skeleton-line coordinator-profile-skeleton-term" />
+                <div className="coordinator-profile-actions">
+                    {Array.from({ length: 3 }, (_, i) => <span key={i} className="acl-skeleton-line" />)}
+                </div>
+            </div>}
+        </section>}
         {detail.status === 'error' && <div className="coordinator-feedback" role="alert">
             <h1>Student profile could not be loaded</h1>
             <p>{detail.error?.response?.data?.error?.message ?? detail.error?.message ?? 'Please try again.'}</p>
             <Button variant="outline" onClick={() => setAttempt(value => value + 1)}>Retry student profile</Button>
         </div>}
         {student && <>
-            <header className={`student-workspace-header print:hidden${advising ? ' coordinator-advising-unified-header' : ''}`}>
-                <div className="student-workspace-identity" ref={identityRef}>
+            <div className="student-workspace-header coordinator-profile-identity-card print:hidden">
+                <div className="student-workspace-identity">
                     <Breadcrumbs items={[
                         { label: returnTo.startsWith('/coordinator/pending-work') ? 'Home' : 'Students', to: returnTo, state: returnState },
-                        { label: student.studentNumber ?? 'Student details' },
+                        { label: student.studentNumber ?? 'Student details', ...(!overview ? { to: toTab('overview'), state: returnState } : {}) },
+                        ...(!overview ? [{ label: pageLabels[activeTab] ?? 'Student records' }] : []),
                     ]} />
                     <div className="student-workspace-person">
                         <span className="student-workspace-avatar" aria-hidden="true">{initials}</span>
@@ -125,15 +143,15 @@ export default function CoordinatorStudentProfilePage() {
                         </div>
                     </div>
                 </div>
-                <div className="coordinator-student-nav-row">{navigation}</div>
-            </header>
-            <section className="coordinator-profile-content" aria-label={tabs.find(tab => tab.id === visibleTab)?.label ?? 'Student records'}>
+                {overview && <Suspense fallback={<PageLoadingFallback />}><Outlet context={context} /></Suspense>}
+            </div>
+            {!overview && <section className="coordinator-profile-content" aria-label={pageLabels[activeTab] ?? 'Student records'}>
                 <Suspense fallback={<PageLoadingFallback />}>
                     {visibleTab === 'schedule' && <CoordinatorStudentSchedule view={activeTab}
                         advising={advising} toTab={toTab} returnState={returnState} />}
                     <Outlet context={context} />
                 </Suspense>
-            </section>
+            </section>}
         </>}
     </div>;
 }

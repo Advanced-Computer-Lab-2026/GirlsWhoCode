@@ -19,18 +19,6 @@ export const WORKSPACE_STEPS = [
         tab: 'preferences',
     },
     {
-        id: 'mandatory',
-        label: 'Mandatory',
-        description: 'Required courses',
-        tab: 'mandatory',
-    },
-    {
-        id: 'bachelor',
-        label: 'Bachelor Project',
-        description: 'Eligibility and extra hours',
-        tab: 'bachelor',
-    },
-    {
         id: 'courses',
         label: 'Courses',
         description: 'Build the draft',
@@ -50,16 +38,7 @@ export const WORKSPACE_STEPS = [
     },
 ];
 
-const TAB_TO_STEP = {
-    preferences: 0,
-    mandatory: 1,
-    bachelor: 2,
-    eligible: 3,
-    'credit-hours': 3,
-    slots: 4,
-    'assign-slots': 4,
-    schedule: 5,
-};
+const TAB_TO_STEP = { preferences: 0, mandatory: 1, bachelor: 1, eligible: 1, 'credit-hours': 1, slots: 2, 'assign-slots': 2, schedule: 3 };
 
 // Slot-specific validation issues.
 // These are allowed while navigating toward the Slots step.
@@ -133,7 +112,7 @@ export function getDraftOpeningTab(
     unavailableMandatoryCourseCodes
 ) {
     if (getStepError(1, validation, schedule, unavailableMandatoryCourseCodes)) {
-        return 'mandatory';
+        return 'eligible';
     }
 
     if (getStepError(3, validation, schedule)) {
@@ -156,6 +135,7 @@ export function useSchedulingStepNavigation({
     scheduleStatus,
     refreshKey,
     unavailableMandatoryCourseCodes = [],
+    pendingMandatoryRemoval = false,
 }) {
     const currentIndex = getStepIndex(activeTab);
     const isProcessed = schedule?.state === 'PROCESSED';
@@ -187,7 +167,7 @@ export function useSchedulingStepNavigation({
             };
 
     function navigateTo(index) {
-        if (isProcessed) return;
+        if (isProcessed || (pendingMandatoryRemoval && index > 1)) return;
         if (
             index < 0 ||
             index >= WORKSPACE_STEPS.length
@@ -213,7 +193,7 @@ export function useSchedulingStepNavigation({
     }
 
     async function goNext() {
-        if (isProcessed) return;
+        if (isProcessed || (pendingMandatoryRemoval && currentIndex === 1)) return;
         if (currentIndex >= WORKSPACE_STEPS.length - 1) {
             return;
         }
@@ -267,14 +247,15 @@ export function useSchedulingStepNavigation({
             }
 
             const error = getStepError(
-                currentIndex,
+                [0, 1, 4][currentIndex],
                 result,
                 schedule,
                 unavailableMandatoryCourseCodes
             );
 
-            if (error) {
-                throw new Error(error);
+            const courseError = currentIndex === 1 ? getStepError(3, result, schedule, unavailableMandatoryCourseCodes) : "";
+            if (error || courseError) {
+                throw new Error(error || courseError);
             }
 
             setState({
@@ -423,6 +404,7 @@ export function SchedulingBottomNavigation({
     scheduleStatus,
     mandatoryCoursesLoading = false,
     hasMissingMandatoryCourses = false,
+    pendingMandatoryRemoval = false,
 }) {
     const {
         currentIndex,
@@ -444,9 +426,9 @@ const needsMandatoryCourses =
     (mandatoryCoursesLoading || hasMissingMandatoryCourses);
 
 const nextBlocked =
-    needsDraft || needsMandatoryCourses;
+    needsDraft || needsMandatoryCourses || (currentIndex === 1 && pendingMandatoryRemoval);
 
-const gateTitle = needsMandatoryCourses
+const gateTitle = pendingMandatoryRemoval && currentIndex === 1 ? "Awaiting Coordinator decision" : needsMandatoryCourses
     ? mandatoryCoursesLoading
         ? 'Mandatory courses unavailable'
         : 'Mandatory courses required'
@@ -454,7 +436,7 @@ const gateTitle = needsMandatoryCourses
         ? 'Schedule unavailable'
         : 'Create a draft first';
 
-const gateMessage = needsMandatoryCourses
+const gateMessage = pendingMandatoryRemoval && currentIndex === 1 ? "A mandatory course removal request is pending." : needsMandatoryCourses
     ? mandatoryCoursesLoading
         ? 'Wait until mandatory courses are loaded, or retry if loading failed.'
         : 'Please select and add all mandatory courses before continuing.'

@@ -75,11 +75,6 @@ ADVISING_STUDENT: [
             icon: GraduationCap,
         },
         {
-            to: '/advisor/bachelor-project',
-            label: 'Bachelor Project',
-            icon: BookOpen,
-        },
-        {
             to: '/advisor/slot-change-requests',
             label: 'Slot-Change Requests',
             icon: ArrowRightLeft,

@@ -67,9 +67,14 @@ export default function CoordinatorStudentProfilePage() {
         { id: 'overview', label: 'Overview' },
         { id: 'academic-records', label: 'Academic records' },
         { id: 'schedule', label: 'Schedule' },
-        { id: 'requests', label: 'Requests' },
-        ...(advising ? [{ id: 'graduation-plan', label: 'Graduation plan' }] : []),
-    ].map(tab => ({ ...tab, to: toTab(tab.id), state: returnState }));
+        ...(advising ? [
+            { id: 'graduation-plan', label: 'Graduation plan' }
+        ] : []),
+    ].map(tab => ({
+        ...tab,
+        to: toTab(tab.id),
+        state: returnState
+    }));
     const context = { student, coordinatorAdvising: advising, coordinatorNormal: normal, requests, retryRequests: () => setRequestAttempt(value => value + 1), toTab, returnState };
     const initials = student?.fullName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 

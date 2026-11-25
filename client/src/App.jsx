@@ -590,8 +590,7 @@ export default function App() {
                                     <Route path="academic-records" element={<AcademicRecordsPage inStudentWorkspace />} />
                                     <Route path="transcript" element={<AcademicRecordsPage inStudentWorkspace workspaceSection="transcript" />} />
                                     <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
-                                    <Route path="requests" element={<CoordinatorStudentRequests />} />
-                                    <Route path="graduation-plan" element={<GraduationPlanPage inStudentWorkspace />} />
+                                    <Route path="requests" element={<Navigate to=".." replace />} />                                    <Route path="graduation-plan" element={<GraduationPlanPage inStudentWorkspace />} />
                                     <Route path="scheduling-review" element={<StaffStudentSchedulingPage inStudentWorkspace />} />
                                     <Route path="mandatory-courses" element={<></>} />
                                     <Route path="schedule-activity-history" element={<ScheduleActivityHistoryPage inStudentWorkspace />} />

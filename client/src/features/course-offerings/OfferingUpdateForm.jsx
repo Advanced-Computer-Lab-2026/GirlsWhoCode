@@ -104,6 +104,10 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
   const [newSlots, setNewSlots] = useState([]);
   // Existing slot removals are drafts until the one Save button is pressed.
   const [removedSlotIds, setRemovedSlotIds] = useState([]);
+  const [slotToRemove, setSlotToRemove] = useState(null);
+  const selectedSlot = slotToRemove?.kind === 'existing'
+    ? baselineOffering.slots.find((slot) => slot._id === slotToRemove.id)
+    : newSlots.find((slot) => slot.key === slotToRemove?.id);
   const [pending, setPending] = useState(null);
   const [offeringError, setOfferingError] = useState(null);
   const [slotError, setSlotError] = useState(null);
@@ -333,7 +337,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
                   <Button type="button" variant="destructive" size="icon" className="co-slot-trash"
                     disabled={baselineOffering.slots.length - removedSlotIds.length + newSlots.length <= 1}
                     aria-label={`Remove slot ${index + 1}`} title={`Remove slot ${index + 1}`}
-                    onClick={() => removeExistingSlot(item._id)}><Trash2 className="size-4" aria-hidden="true" /></Button>
+                    onClick={() => setSlotToRemove({ kind: 'existing', id: item._id })}><Trash2 className="size-4" aria-hidden="true" /></Button>
                   <button className="co-slot-chevron" type="button" aria-label={`Edit slot ${index + 1}`} onClick={() => selectSlot(item._id)}>
                     {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                   </button></div>
@@ -368,7 +372,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
                   <Button type="button" variant="destructive" size="icon" className="co-slot-trash"
                     aria-label={`Remove slot ${slotNumber}`} title={`Remove slot ${slotNumber}`}
                     disabled={baselineOffering.slots.length - removedSlotIds.length + newSlots.length <= 1}
-                    onClick={() => removeDraftSlot(item.key)}><Trash2 className="size-4" aria-hidden="true" /></Button>
+                    onClick={() => setSlotToRemove({ kind: 'draft', id: item.key })}><Trash2 className="size-4" aria-hidden="true" /></Button>
                   <button type="button" className="co-slot-chevron" aria-label={`${expanded ? 'Collapse' : 'Expand'} slot ${slotNumber}`} onClick={() => selectSlot(item.key)}>
                     {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
                   </button>
@@ -404,6 +408,30 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
         {pending === 'all' ? 'Saving…' : 'Save Offering Changes'}
       </Button>
     </div>
+
+    <AlertDialog open={Boolean(slotToRemove)} onOpenChange={(open) => { if (!open && !pending && !busy) setSlotToRemove(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove teaching slot?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Remove {selectedSlot?.type?.toLowerCase() ?? 'this'} group {selectedSlot?.groupNumber ?? ''} from this offering?
+            {' '}The removal will only be saved when you click Save Offering Changes.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel type="button" disabled={Boolean(pending) || busy}>Cancel</AlertDialogCancel>
+          <AlertDialogAction type="button" variant="destructive"
+            disabled={Boolean(pending) || busy || !selectedSlot || baselineOffering.slots.length - removedSlotIds.length + newSlots.length <= 1}
+            onClick={() => {
+              if (slotToRemove.kind === 'existing') removeExistingSlot(slotToRemove.id);
+              else removeDraftSlot(slotToRemove.id);
+              setSlotToRemove(null);
+            }}>
+            <Trash2 className="size-4" aria-hidden="true" />Remove slot
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     <AlertDialog open={confirmUnpublish} onOpenChange={(open) => { if (!open && !pending) setConfirmUnpublish(false); }}>
       <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Unpublish this offering?</AlertDialogTitle>

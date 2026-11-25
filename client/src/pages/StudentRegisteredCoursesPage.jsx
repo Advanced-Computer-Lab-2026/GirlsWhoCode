@@ -543,7 +543,10 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                                     </aside>
                                 </div>
                             ) : (
-                                <div className="grid items-start gap-[clamp(0.75rem,1.5vw,1.25rem)] min-[1051px]:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)]">
+                                <div
+                                    className="grid items-start gap-[clamp(0.75rem,1.5vw,1.25rem)] min-[1051px]:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)] min-[1051px]:data-[course-selected=true]:items-stretch"
+                                    data-course-selected={Boolean(selectedCourse)}
+                                >
                                     <RegisteredCoursesTable
                                         courses={courses}
                                         onViewDetails={handleViewDetails}

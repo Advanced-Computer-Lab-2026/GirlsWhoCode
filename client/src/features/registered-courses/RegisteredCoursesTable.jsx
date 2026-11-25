@@ -21,7 +21,10 @@ export default function RegisteredCoursesTable({
   }
 
   return (
-    <div className="min-w-0 overflow-hidden rounded-md border border-border">
+    <div
+      className="min-w-0 overflow-hidden rounded-md border border-border min-[1051px]:data-[course-selected=true]:[&_[data-slot=table-container]]:h-full min-[1051px]:data-[course-selected=true]:[&_[data-slot=table]]:h-full min-[1051px]:data-[course-selected=true]:[&_[data-slot=table-body]]:h-full"
+      data-course-selected={selectedCourseOfferingId != null}
+    >
       <Table className="min-w-104 table-fixed [&_:is(th,td)]:whitespace-normal [&_:is(th,td)]:[overflow-wrap:anywhere]">
         <TableHeader>
           <TableRow>

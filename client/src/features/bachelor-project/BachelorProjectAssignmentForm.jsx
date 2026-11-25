@@ -1,3 +1,5 @@
+import { Info, GraduationCap } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip.jsx";
 import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 
 import { useEffect, useState } from "react";
@@ -15,7 +17,7 @@ import { SkeletonEligibility, SkeletonCourseCounters, SkeletonLine, SkeletonRows
 const offeringId = (offering) =>
   String(offering._id ?? offering.id ?? "");
 
-export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector = false, embedded = false, initialTermId = "", onChanged, onExtraHoursSubmitted }) {
+export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector = false, embedded = false, unified = false, initialTermId = "", onChanged, onExtraHoursSubmitted }) {
   const [requestPrefill, setRequestPrefill] = useState(null);
 
   const [data, setData] = useState(null);
@@ -262,7 +264,35 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-6">
-        <section className="space-y-2">
+        {unified ? (!data.eligible ? (
+          <div className="bachelor-eligibility-empty">
+            <div className="bachelor-eligibility-icon" aria-hidden="true">
+              <GraduationCap size={32} strokeWidth={1.5} />
+            </div>
+            <h3>Bachelor Project unavailable</h3>
+            <p>This student is not currently eligible for project assignment.</p>
+            <TooltipProvider delay={150}>
+              <Tooltip>
+                <TooltipTrigger type="button" className="bachelor-eligibility-trigger">
+                  <Info size={15} aria-hidden="true" />
+                  <span>Why not eligible?</span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={10} className="bachelor-eligibility-tooltip">
+                  <div className="bachelor-eligibility-tooltip-body">
+                    <strong>Eligibility requirements</strong>
+                    {data.eligibilityReason && <p>{data.eligibilityReason}</p>}
+                    {data.missingEnglishCourses?.length > 0 && (
+                      <p><strong>Missing English / RPW courses</strong>{data.missingEnglishCourses.join(", ")}</p>
+                    )}
+                    {data.missingOtherCourses?.length > 0 && (
+                      <p><strong>Missing required courses</strong>{data.missingOtherCourses.join(", ")}</p>
+                    )}
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        ) : (<div className="unified-row"><input type="checkbox" checked={Boolean(success)} disabled={!data.eligible || saving || loading || !selectedTermId || !validCounts || Boolean(success)} onChange={handleSubmit} aria-label="Bachelor Project" /> <div className="flex-1"><strong>Bachelor Project</strong><p>{data.eligible ? 'Eligible' : 'Not eligible'}</p></div></div>)) : (<section className="space-y-2">
           <h2 className="text-xl font-semibold">
             Bachelor Project Assignment
           </h2>
@@ -291,8 +321,7 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
               {data.missingOtherCourses.join(", ")}
             </p>
           )}
-        </section>
-
+        </section>)}
         {!embedded && (<BachelorProjectTermSelector
           useSharedSelector={useSharedTermSelector}
           terms={data.terms ?? []}
@@ -350,17 +379,18 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
                     {additionalOfferings.map((offering) => {
                       const id = offeringId(offering);
                       const checked = selectedCourses.includes(id);
+                      const restriction = !checked && (offering.courseType === 'CORE' && coreCount >= 2 ? 'You cannot add more than 2 core courses.' : ['HUMA','HUMANITIES'].includes(offering.courseType) && humanitiesCount >= 2 ? 'You cannot add more than 2 humanities courses.' : selectedCourses.length >= 4 ? 'You cannot add more than 4 additional courses.' : '');
 
                       return (
                         <label
                           key={id}
-                          className="flex items-center gap-3 rounded border p-3"
+                          className={unified ? "unified-row" : "flex items-center gap-3 rounded border p-3"}
                         >
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleCourse(offering)}
-                            disabled={saving}
+                            disabled={saving || Boolean(unified && restriction)}
                           />
 
                           <span>
@@ -375,6 +405,7 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
                             {offering.creditHours} credit hours
                             {")"}
                           </span>
+                          {unified && restriction && <span className="unified-tip" tabIndex={0}><Info size={16}/><span role="tooltip">{restriction}</span></span>}
                         </label>
                       );
                     })}
@@ -446,7 +477,7 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
         </p>
       )}
 
-      <button
+      {(!unified || data.eligible) && <button
         type="submit"
         disabled={
           saving ||
@@ -459,7 +490,7 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
         className="rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
       >
         {saving ? "Assigning..." : "Add Bachelor Project"}
-      </button>
+      </button>}
     </form>
     {requestPrefill && (
       <ExtraHoursGuidedCreate

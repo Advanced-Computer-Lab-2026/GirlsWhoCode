@@ -91,7 +91,7 @@ export function StaffSlotChangeRequestsTable({
             </TableCell>
 
             <TableCell>
-              <Badge variant="outline">
+              <Badge variant="outline" data-request-status={request.status}>
                 {labels[request.status] ?? request.status}
               </Badge>
             </TableCell>

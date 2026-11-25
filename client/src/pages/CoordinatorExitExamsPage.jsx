@@ -1,10 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button.jsx";
-import { buttonVariants } from "@/components/ui/button-variants.js";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
+import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
@@ -41,15 +39,16 @@ function dateInCairo(value) {
 
 function Status({ value }) {
   const styles = {
-    PENDING: "bg-[#FFF3D7] text-amber-700",
-    APPROVED: "bg-[#EAF3ED] text-[#2D5A43]",
-    REJECTED: "bg-[#FDE8E8] text-[#9B2226]",
+    PENDING: "acl-status-tone--warning",
+    APPROVED: "acl-status-tone--success",
+    REJECTED: "acl-status-tone--danger",
   };
 
   return (
     <span
+      data-request-status={String(value ?? "").toUpperCase()}
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-        styles[value] ?? "bg-[#EADACD] text-[#52494B]"
+        styles[value] ?? "acl-status-tone--neutral"
       }`}
     >
       {value
@@ -60,11 +59,6 @@ function Status({ value }) {
 }
 
 export function CoordinatorExitExamsPage() {
-  const location = useLocation();
-  const from = location.state?.from;
-  const previousPage = typeof from === "string" && /^\/coordinator(?:\/|[?#]|$)/.test(from)
-    && !/[\\\s]/.test(from) ? from : null;
-
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -105,7 +99,7 @@ export function CoordinatorExitExamsPage() {
         <span className="guc-directory-student-identity">
           <button
             type="button"
-            className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
+            className="guc-directory-student-link hover:underline cursor-pointer font-semibold"
             onClick={(event) => {
               event.stopPropagation();
               handleOpenDecision(
@@ -126,11 +120,9 @@ export function CoordinatorExitExamsPage() {
       key: "courseCode",
       label: "Course",
       render: (item) => (
-        <span className="guc-directory-student-identity">
+        <span className="whitespace-nowrap" title={item.course?.name ?? undefined}>
           <strong>{item.course?.courseCode ?? "—"}</strong>
-          <small>
-            {item.course?.name ?? ""} ({item.course?.creditHours ?? 0} Cr.)
-          </small>
+          {" · "}{item.course?.creditHours ?? "—"} Cr.
         </span>
       ),
     },
@@ -252,7 +244,6 @@ export function CoordinatorExitExamsPage() {
   }, [requests, criteria]);
 
   const total = filteredRequests.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const paginatedRequests = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE;
@@ -261,7 +252,7 @@ export function CoordinatorExitExamsPage() {
 
   return (
     <section
-      className="coordinator-exit-exams space-y-6 [&_.guc-reference-advisor-copy_h1]:text-primary!"
+      className="coordinator-exit-exams space-y-6"
       aria-label="Exit-Exam Requests"
     >
       {/* PAGE HEADER */}
@@ -269,26 +260,14 @@ export function CoordinatorExitExamsPage() {
         eyebrow="COORDINATOR PORTAL"
         title="Exit-Exam Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
-        action={
-          <div className="flex items-center gap-2">
-            <PendingWorkBackLink fallback={(
-              <Link
-                to={previousPage || "/coordinator/students"}
-                className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5" })}
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                {previousPage ? "Back" : "Back to Students"}
-              </Link>
-            )} />
-          </div>
-        }
+        action={<PendingWorkBackLink />}
       />
 
       {/* FEEDBACK ALERT */}
       {feedback && (
         <div
           role="status"
-          className="rounded-lg border border-[#2D5A43]/20 bg-[#EAF3ED] p-4 text-sm text-[#2D5A43]"
+          className="exit-exam-feedback exit-exam-feedback--success"
         >
           {feedback}
         </div>
@@ -330,12 +309,12 @@ export function CoordinatorExitExamsPage() {
           )}
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
+        <div className="exit-exam-results">
         {/* ERROR MESSAGE */}
         {error && (
           <div
             role="alert"
-            className="m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
+            className="exit-exam-feedback exit-exam-feedback--error"
           >
             <span>{error}</span>
             <Button
@@ -352,9 +331,11 @@ export function CoordinatorExitExamsPage() {
         {/* TABLE CONTENT */}
         {loading ? (
           <DirectoryResultsSkeleton
+              requestTable
             rows={6}
             columns={requestColumns.map((c) => c.label)}
             loadingLabel="Loading exit-exam requests"
+            showPagination={false}
           />
         ) : (
           <TableWithoutCheckboxes
@@ -384,40 +365,16 @@ export function CoordinatorExitExamsPage() {
         )}
 
         {/* PAGINATION FOOTER */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
-          <span>
-            {total
-              ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(
-                  page * PAGE_SIZE,
-                  total
-                )} of ${total}`
-              : "0 requests"}
-          </span>
-
-          <div className="flex items-center gap-3">
-            <span>
-              Page {page} of {totalPages}
-            </span>
-
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loading || page <= 1}
-              onClick={() => setPage((v) => v - 1)}
-            >
-              Previous
-            </Button>
-
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loading || page >= totalPages}
-              onClick={() => setPage((v) => v + 1)}
-            >
-              Next
-            </Button>
-          </div>
-        </footer>
+        {!loading && total > 0 && (
+          <AdvisorDirectoryPagination
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            onPageChange={setPage}
+            itemLabel="requests"
+            ariaLabel="Exit-exam requests pagination"
+          />
+        )}
         </div>
       </div>
 
@@ -462,19 +419,19 @@ export function CoordinatorExitExamsPage() {
                   label: "Student",
                   value: (
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-foreground">
+                      <div className="font-bold text-foreground">
                         {activeDecision.request.student?.fullName || "Student"}
                       </div>
                       <div className="text-xs text-muted-foreground font-mono">
                         ID:{" "}
-                        <strong className="text-slate-700 dark:text-slate-300">
+                        <strong className="text-foreground">
                           {activeDecision.request.student?.studentNumber || "—"}
                         </strong>
                         {" · "}
                         {activeDecision.request.student?.major} Sem{" "}
                         {activeDecision.request.student?.currentSemester}
                         {activeDecision.request.student?.studentEmail && (
-                          <span className="ml-2 font-sans text-slate-400">
+                          <span className="ml-2 font-sans text-muted-foreground">
                             · {activeDecision.request.student.studentEmail}
                           </span>
                         )}
@@ -486,7 +443,7 @@ export function CoordinatorExitExamsPage() {
                   label: "Course to Replace",
                   value: (
                     <div>
-                      <span className="font-bold text-[#364B62] dark:text-blue-300">
+                      <span className="font-bold text-foreground">
                         {activeDecision.request.course?.courseCode}
                       </span>
                       {activeDecision.request.course?.name && (

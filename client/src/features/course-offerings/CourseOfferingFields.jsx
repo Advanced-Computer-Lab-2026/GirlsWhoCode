@@ -1,6 +1,10 @@
 import { AlertCircle, Plus, Trash2 } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 import { DAYS, FIELD_CLASS } from './offeringPresentation';
 
@@ -37,6 +41,13 @@ export function OfferingError({ error, inlineCreateFields = false }) {
 }
 
 export function EligibleGroupsFields({ groups, setGroups, error, onFieldChange }) {
+  const [groupToRemove, setGroupToRemove] = useState(null);
+  const selectedGroup = groups.find((item) => item.key === groupToRemove);
+  const confirmRemoval = () => {
+    if (!selectedGroup || groups.length <= 1) return;
+    setGroups((items) => items.length <= 1 ? items : items.filter((item) => item.key !== groupToRemove));
+    setGroupToRemove(null);
+  };
   const update = (key, field, value, index) => {
     onFieldChange?.(`body.eligibleGroups.${index}.${field}`);
     setGroups((items) => items.map((item) => item.key === key ? { ...item, [field]: value } : item));
@@ -48,9 +59,26 @@ export function EligibleGroupsFields({ groups, setGroups, error, onFieldChange }
         <input {...props} required value={group.major} onChange={(event) => update(group.key, 'major', event.target.value, index)} />}</OfferingField>
       <OfferingField required label={`Semester for group ${index + 1}`} field={`body.eligibleGroups.${index}.semester`} error={error}>{(props) =>
         <input {...props} required type="number" min="1" step="1" value={group.semester} onChange={(event) => update(group.key, 'semester', event.target.value, index)} />}</OfferingField>
-      <Button className="co-remove-group" type="button" variant="destructive" size="icon" title={`Remove eligible group ${index + 1}`} aria-label={`Remove eligible group ${index + 1}`} disabled={groups.length <= 1} onClick={() => setGroups((items) => items.filter((item) => item.key !== group.key))}><Trash2 className="size-4" aria-hidden="true" /></Button>
+      <Button className="co-remove-group" type="button" variant="destructive" size="icon" title={`Remove eligible group ${index + 1}`} aria-label={`Remove eligible group ${index + 1}`} disabled={groups.length <= 1} onClick={() => setGroupToRemove(group.key)}><Trash2 className="size-4" aria-hidden="true" /></Button>
     </div>)}
     <Button type="button" variant="outline" onClick={() => setGroups((items) => [...items, { key: crypto.randomUUID(), major: '', semester: 1 }])}><Plus className="size-4" aria-hidden="true" />Add eligible group</Button>
+    <AlertDialog open={Boolean(groupToRemove)} onOpenChange={(open) => { if (!open) setGroupToRemove(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove eligible group?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Remove {selectedGroup?.major?.trim() || 'this major'} semester {selectedGroup?.semester || 'group'} from this offering?
+            {' '}This change will only be saved when you save the offering.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+          <AlertDialogAction type="button" variant="destructive" disabled={!selectedGroup || groups.length <= 1} onClick={confirmRemoval}>
+            <Trash2 className="size-4" aria-hidden="true" />Remove group
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </section>;
 }
 

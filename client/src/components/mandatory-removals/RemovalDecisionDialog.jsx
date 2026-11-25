@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { AlertCircle, X } from "lucide-react";
 
 import { Button } from "../ui/button.jsx";
 
@@ -15,6 +15,7 @@ export default function RemovalDecisionDialog({
   onSuccess,
 }) {
   const [responseNote, setResponseNote] = useState("");
+  const [noteError, setNoteError] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,12 +39,13 @@ export default function RemovalDecisionDialog({
     event.preventDefault();
 
     if (!responseNote.trim()) {
-      setError("A response note is required.");
+      setNoteError("Please fill in this note to proceed.");
       return;
     }
 
     setLoading(true);
     setError("");
+    setNoteError("");
 
     try {
       await decideMandatoryCourseRemovalRequest(
@@ -159,16 +161,32 @@ export default function RemovalDecisionDialog({
             <textarea
               id="removal-response-note"
               value={responseNote}
-              onChange={(event) =>
-                setResponseNote(event.target.value)
-              }
+              onChange={(event) => {
+                setResponseNote(event.target.value);
+                if (noteError) setNoteError("");
+              }}
               placeholder="Explain your decision..."
               rows={4}
               maxLength={2000}
               required
               disabled={loading}
-              className="w-full resize-y rounded-lg border border-[#EADACD] bg-white p-3 text-sm text-[#2D1E20] outline-none focus:border-[#7A1C19] focus:ring-2 focus:ring-[#7A1C19]/15"
+              aria-invalid={Boolean(noteError)}
+              aria-describedby={noteError ? "removal-note-error" : undefined}
+              className={`w-full resize-y rounded-lg border ${
+                noteError ? "border-[#9B2226] bg-red-50/20" : "border-[#EADACD] bg-white"
+              } p-3 text-sm text-[#2D1E20] outline-none focus:border-[#7A1C19] focus:ring-2 focus:ring-[#7A1C19]/15`}
             />
+
+            {noteError && (
+              <p
+                id="removal-note-error"
+                role="alert"
+                className="flex items-center gap-1.5 text-xs text-[#9B2226] font-medium"
+              >
+                <AlertCircle className="size-3.5 shrink-0 text-[#9B2226]" aria-hidden="true" />
+                <span>{noteError}</span>
+              </p>
+            )}
 
             <p className="text-right text-xs text-[#52494B]">
               {responseNote.length}/2000
@@ -193,7 +211,7 @@ export default function RemovalDecisionDialog({
 
             <Button
               type="submit"
-              disabled={loading || !responseNote.trim()}
+              disabled={loading}
               className={
                 isApproval
                   ? "bg-[#2D5A43] text-white hover:bg-[#244A37]"

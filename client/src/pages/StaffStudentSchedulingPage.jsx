@@ -1,7 +1,8 @@
 import { toast } from 'sonner';
+import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams,useLocation, useOutletContext } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -171,6 +172,29 @@ useEffect(() => {
 
     const [termId, setTermId] = useState(() => new URLSearchParams(search).get('termId') ?? '');
     const [retry, setRetry] = useState(0);
+    const refreshUnified = useCallback(() => setRetry(value => value + 1), []);
+    const mandatoryControls = useRef(null);
+    const optionalControls = useRef(null);
+    const [mandatorySummary, setMandatorySummary] = useState({count:0,hours:0,ready:false});
+    const [optionalSummary, setOptionalSummary] = useState({count:0,hours:0,ready:false,available:0});
+    const [savingUnified, setSavingUnified] = useState(false);
+    const [courseCategory, setCourseCategory] = useState('mandatory');
+    const savingUnifiedRef = useRef(false);
+    async function saveUnifiedCourses() {
+        if (savingUnifiedRef.current || !mandatorySummary.ready || !optionalSummary.ready) return;
+        savingUnifiedRef.current = true;
+        setSavingUnified(true);
+        try {
+            const optional = optionalControls.current;
+            if (await mandatoryControls.current?.save()) {
+                if (await optional?.save() === false) toast.error("Some selected courses could not be added. Review the draft and try again.");
+            } else toast.error("Mandatory courses could not be added. Review the draft and try again.");
+        } finally {
+            savingUnifiedRef.current = false;
+            setSavingUnified(false);
+            setRetry(v => v + 1);
+        }
+    }
     const [activeTab, setActiveTab] = useState('preferences');
     const stepperAnchorRef = useRef(null);
     const [advanceAfterDraftCreation, setAdvanceAfterDraftCreation] = useState(false);
@@ -490,7 +514,7 @@ async function handleSaveDraft() {
             }
 
                         opening.settled = true;
-            setActiveTab(tab);
+            setActiveTab(['mandatory', 'bachelor'].includes(tab) ? 'eligible' : tab);
             setResolvedOpeningStepKey(openingStepKey);
         }
 
@@ -558,7 +582,7 @@ async function handleSaveDraft() {
 
     function handleSchedulingTabChange(tab) {
         openingStepRef.current = { key: openingStepKey, settled: true };
-        setActiveTab(tab);
+        setActiveTab(['mandatory', 'bachelor'].includes(tab) ? 'eligible' : tab);
     }
 
    const mandatoryCandidates =
@@ -590,6 +614,7 @@ const stepNavigation = useSchedulingStepNavigation({
     schedule: visibleSchedule.data,
     scheduleStatus: visibleSchedule.status,
     refreshKey: retry,
+    pendingMandatoryRemoval: mandatoryCandidates.some(c => c.removalRequestPending),
     unavailableMandatoryCourseCodes: unavailableMandatoryCourses.map(
         (course) => course.courseCode
     ),
@@ -942,90 +967,41 @@ useEffect(() => {
                     />
             )}
 
-            {/* STEP 2 — MANDATORY */}
-            {activeTab === 'mandatory' &&
-                ['advisor', 'coordinator'].includes(actor) &&
-                selectedTermId && (
-                <MandatoryCourseCandidatesPage
-    key={`${studentId}:${selectedTermId}`}
-    embedded
-    studentId={studentId}
-    initialTermId={selectedTermId}
-    onChanged={() => {
-        setRetry((value) => value + 1);
-    }}
-    onMandatoryCompleted={() => {
-        setMandatoryTransitionRequest({
-            scope: `${studentId}:${selectedTermId}`,
-            advance: false,
-        });
-
-        setRetry((value) => value + 1);
-    }}
-/>
-            )}
-
-            {/* STEP 3 — BACHELOR PROJECT */}
-            {activeTab === 'bachelor' &&
-                ['advisor', 'coordinator'].includes(actor) && (
-                <section className="mx-auto max-w-5xl space-y-4">
-                    
-                    <BachelorProjectAssignmentForm
-                        key={`${studentId}:${selectedTermId}`}
-                        studentId={studentId}
-                        embedded
-                        initialTermId={selectedTermId}
-                        onChanged={() => setRetry((value) => value + 1)}
-                        onExtraHoursSubmitted={() => handleSchedulingTabChange('eligible')}
-                    />
-                </section>
-            )}
-
             {/* STEP 4 — COURSES */}
             {activeTab === 'eligible' && (visibleSchedule.status === 'loading' ? <SchedulingStepSkeleton step="eligible" /> : (
                 <section
                     className="scheduling-courses"
                     aria-labelledby="scheduling-courses-title"
                 >
-                    <header className="scheduling-courses__header">
-                        <div>
-                            <p className="scheduling-courses__eyebrow">
-                                Step 4 of 6
-                            </p>
-
-                            <h2 id="scheduling-courses-title">
-                                Build Draft
-                            </h2>
-
-                            <p>
-                                Review eligible courses and the courses
-                                already in the draft.
-                            </p>
+                    <div className="unified-course-list">
+                        <header className="unified-course-heading"><BookOpen aria-hidden="true" size={24} /><div><h3 id="scheduling-courses-title">Course Selection</h3><p>Review mandatory courses and select additional courses.</p></div></header>
+                        <div className="scheduling-category-tabs">
+                            <DirectoryTabs label="Course categories" selectedId={courseCategory} onSelect={setCourseCategory} views={[
+                                { id: 'mandatory', label: 'Mandatory', count: visibleMandatory.status === 'success' ? mandatoryCandidates.length : null },
+                                { id: 'optional', label: 'Non-mandatory', count: optionalSummary.ready ? optionalSummary.available : null },
+                                { id: 'bachelor', label: 'Bachelor Project' },
+                            ]} />
                         </div>
-
-                        <Badge variant="outline">
-                            {visibleSchedule.data?.state?.replaceAll('_', ' ')
-                                ?? (
-                                    visibleSchedule.status === 'loading'
-                                        ? 'Loading'
-                                        : 'No schedule loaded'
-                                )}
-                        </Badge>
-                    </header>
-
-                    <div className="scheduling-courses__grid">
+                        <div className="unified-course-scroll" tabIndex={0} role="region" aria-label="Scrollable course list">
+                        <div className="scheduling-category-panel" hidden={courseCategory !== 'mandatory'}>
+                        <MandatoryCourseCandidatesPage key={`${studentId}:${selectedTermId}`} embedded unified unifiedControls={mandatoryControls} onUnifiedSummary={setMandatorySummary} studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
+                        </div>
+                        <div className="scheduling-category-panel" hidden={courseCategory !== 'bachelor'}>
+                        <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
+                        </div>
+                        <div className="scheduling-category-panel" hidden={courseCategory !== 'optional'}>
+                            <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><button type="button" disabled={savingUnified || !optionalSummary.ready || !optionalSummary.available} onClick={() => optionalControls.current?.selectAll()}>Select all</button><button type="button" disabled={savingUnified || !optionalSummary.count} onClick={() => optionalControls.current?.clear()}>Deselect all</button></div></div>
                         <section
                             className="scheduling-courses__panel"
                             aria-label="Eligible courses"
                         >
                             {visibleSchedule.status === 'success' ? (
-                                <EligibleCoursesPanel
+                                <EligibleCoursesPanel unified unifiedControls={optionalControls} onUnifiedSummary={setOptionalSummary} unifiedBusy={savingUnified}
                                     key={`${studentId}:${selectedTermId}:${retry}`}
                                     studentId={studentId}
                                     termId={selectedTermId}
                                     schedule={visibleSchedule.data}
-                                    onRefresh={() =>
-                                        setRetry((value) => value + 1)}
+                                    onRefresh={refreshUnified}
                                     onCourseAdded={(courseLabel) =>
                                         setCourseAddNotice({
                                             key: `${studentId}:${selectedTermId}`,
@@ -1046,7 +1022,7 @@ useEffect(() => {
                         >
                             {visibleSchedule.status === 'success' &&
                                 visibleSchedule.data ? (
-                                <DraftCoursesPanel
+                                <DraftCoursesPanel unified hiddenCourseCodes={mandatoryCandidates.map(c => c.courseCode)}
                                     schedule={visibleSchedule.data}
                                     studentId={studentId}
                                     termId={selectedTermId}
@@ -1067,22 +1043,12 @@ useEffect(() => {
                                 </Card>
                             )}
                         </section>
+                        </div>
+                        </div>
+                      <Button type="button" className="mc-guided-add" disabled={savingUnified || mandatorySummary.busy || !mandatorySummary.ready || !optionalSummary.ready || !(mandatorySummary.count + optionalSummary.count)} onClick={saveUnifiedCourses}>{savingUnified ? 'Adding courses…' : 'Add selected courses'}</Button>
                     </div>
 
-                    <section
-                        className="scheduling-courses__hours"
-                        aria-label="Credit hours"
-                    >
-                        {actor && (
-                            <AdvisingCreditHoursPanel
-                                key={`${studentId}:${selectedTermId}`}
-                                studentId={studentId}
-                                termId={selectedTermId}
-                                scheduleStatus={visibleSchedule.status}
-                                refreshKey={retry}
-                            />
-                        )}
-                    </section>
+                    
                 </section>
             ))}
 
@@ -1105,7 +1071,7 @@ useEffect(() => {
                     <header className="scheduling-slots__header">
                         <div>
                             <p className="scheduling-slots__eyebrow">
-                                Step 5 of 6
+                                Step 3 of 4
                             </p>
 
                             <h2 id="scheduling-slots-title">
@@ -1371,6 +1337,7 @@ useEffect(() => {
     scheduleStatus={visibleSchedule.status}
     mandatoryCoursesLoading={mandatoryCoursesLoading}
     hasMissingMandatoryCourses={hasMissingMandatoryCourses}
+    pendingMandatoryRemoval={mandatoryCandidates.some(c => c.removalRequestPending)}
 />
 
         </main>

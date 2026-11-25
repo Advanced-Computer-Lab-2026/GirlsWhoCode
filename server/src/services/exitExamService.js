@@ -4,12 +4,13 @@ import { ExitExamRequest } from '../models/ExitExamRequest.js';
 import { Student } from '../models/Student.js';
 import { Course } from '../models/Course.js';
 import { User } from '../models/User.js';
+import { assertExitExamEligibility } from './exitExamEligibility.js';
 
 /**
  * Validates whether a student is eligible for an exit exam on a given course (Req 108).
  * Criteria:
  * - Student must be an ADVISING student.
- * - The student has failed the course in their academic record.
+ * - Exactly one distinct failed course remains uncompleted, and it is the requested course.
  * - The request identifies why the course cannot be repeated before graduation.
  */
 export async function createExitExamRequest({
@@ -79,6 +80,8 @@ export async function createExitExamRequest({
             error.code = 'COURSE_NOT_FAILED';
             throw error;
         }
+
+        assertExitExamEligibility(student, course._id);
 
         // Check if an exit exam request already exists for this student and course
         const existing = await ExitExamRequest.findOne({
@@ -249,6 +252,11 @@ export async function reviewExitExamRequest({
 
         if (request.status !== 'PENDING') {
             throw Object.assign(new Error('This exit-exam request has already been decided.'), { status: 409, code: 'REQUEST_ALREADY_DECIDED' });
+        }
+        if (dec === 'APPROVED') {
+            const student = await Student.findOne({ _id: request.studentId, studentType: 'ADVISING' })
+                .populate('courseRecords.courseId', 'courseCode').session(session).lean();
+            assertExitExamEligibility(student, request.courseId);
         }
         request.status = dec;
         request.responseNote = responseNote.trim();

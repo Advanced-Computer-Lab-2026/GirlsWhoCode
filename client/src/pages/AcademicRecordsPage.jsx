@@ -147,8 +147,10 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         && ['NORMAL', 'ADVISING'].includes(student?.studentType ?? studentWorkspace?.student?.studentType);
     const consolidatedRecords = consolidatedStudent || coordinatorStudentRecords;
     const advisingTabs = ['registration', 'completed', 'audit', mandatoryTab, 'transcript'];
-    const activeTab = consolidatedRecords && !advisingTabs.includes(requestedActiveTab)
-        ? 'registration' : requestedActiveTab;
+    const activeTab = coordinatorAcademicRecords && requestedActiveTab === 'completed'
+        ? 'transcript'
+        : consolidatedRecords && !advisingTabs.includes(requestedActiveTab)
+            ? 'registration' : requestedActiveTab;
     const availableYears = student?.availableYears ?? [];
     const year = resolveTranscriptYear(requestedYear, availableYears, inStudentWorkspace || consolidatedStudent);
     const canSelectRegistrationTerm = isCoordinator && Boolean(student);
@@ -338,7 +340,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
 
     if (coordinatorStudentRecords) {
         const coordinatorTabs = [
-            ...studentViews.filter(view => view.id !== 'transcript'),
+            ...studentViews.filter(view => !['completed', 'transcript'].includes(view.id)),
             { id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap },
             studentViews.find(view => view.id === 'transcript'),
         ];

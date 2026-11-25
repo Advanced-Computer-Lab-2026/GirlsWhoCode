@@ -75,9 +75,10 @@ export function DirectoryResultsSkeleton({
   columns = headerLabels,
   loadingLabel = 'Loading advising students',
   showPagination = true,
+  requestTable = false,
 }) {
   return (
-    <section className="guc-directory-results acl-directory-sheet acl-directory-skeleton" role="status" aria-label={loadingLabel} aria-busy="true">
+    <section data-request-table-skeleton={requestTable || undefined} className="guc-directory-results acl-directory-sheet acl-directory-skeleton" role="status" aria-label={loadingLabel} aria-busy="true">
       <span className="sr-only">{loadingLabel}</span>
       <div className="acl-directory-table-scroll" aria-hidden="true">
         <table className="guc-student-table acl-skeleton-table">

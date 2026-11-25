@@ -63,14 +63,84 @@
     white-space: normal;
 }
 
-/* Center the workflow column */
+/* Universal workflow state color tones */
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--complete {
+    background: #dbf2df;
+    color: #1b4c2d;
+    border: 1px solid #afd8b8;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--awaiting-approval {
+    background: #e5e7ff;
+    color: #39357e;
+    border: 1px solid #c4c8f5;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--reopened {
+    background: #f3e5eb;
+    color: #64384c;
+    border: 1px solid #dfbecd;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--neutral {
+    background: #eef0f3;
+    color: #374151;
+    border: 1px solid #cbd2dc;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--payment-choice {
+    background: #f9edbc;
+    color: #594005;
+    border: 1px solid #e3ce7e;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--payment-deferred {
+    background: #eee5da;
+    color: #503c2e;
+    border: 1px solid #d8c7b6;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--changes-pending {
+    background: #ffebd5;
+    color: #773508;
+    border: 1px solid #f1bd88;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--student-review {
+    background: #e1efff;
+    color: #164879;
+    border: 1px solid #b9d7f6;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--draft {
+    background: #ebe3f6;
+    color: #50366c;
+    border: 1px solid #d8c5ec;
+}
+
+.guc-app-layout .acl-workflow-badge.acl-workflow-state--progress {
+    background: #d9f0f1;
+    color: #124a53;
+    border: 1px solid #a8d7dc;
+}
+
+/* Center the workflow / status column */
 
 .guc-app-layout .acl-directory-sheet
-.guc-student-table [data-column="workflowStatus"] {
+.guc-student-table [data-column="workflowStatus"],
+.guc-app-layout .coordinator-extra-hours-table [data-column="status"] {
     text-align: center;
     vertical-align: middle;
     text-indent: 0;
 }
+
+.guc-app-layout .coordinator-extra-hours-table [data-column="status"] .acl-workflow-badge {
+    margin: 0 auto;
+    height: auto;
+    min-height: 42px;
+}
+
 
 /* Responsive badge dimensions */
 

@@ -1,23 +1,16 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import './coordinator-advisor-workspace.css';
 import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
-import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
 import ScheduleStatusBadge from '../components/advising/ScheduleStatusBadge.jsx';
 import { pendingRequestPath, requestDestination, safePendingWorkReturn, studentProfilePath } from '../features/student-management/coordinatorNavigation.js';
 
-import { ClipboardList, Users, UserCog, ChevronUp } from "lucide-react";
+import { ClipboardList, Users } from "lucide-react";
 import DirectoryTabs from "@/components/advising/DirectoryTabs.jsx";
 import { orderWorkloadGroups, canDrillIntoGroup, nextWorkflowAction } from '../features/student-management/pendingWorkPresentation.js';
 import { Button } from "@/components/ui/button";
-import { AdvisorManagementFormSkeleton } from "../components/Advisors/AdvisorManagementStates.jsx";
-import { setAdvisorDraft } from "../components/Advisors/advisorDraftStore.js";
-
-const AdvisorLookupForm = lazy(() => import('../components/Advisors/AdvisorLookupForm.jsx').then(module => ({ default: module.AdvisorLookupForm })));
-const RemoveAdvisorForm = lazy(() => import('../components/Advisors/RemoveAdvisorForm.jsx').then(module => ({ default: module.RemoveAdvisorForm })));
 
 import { getPendingWork } from "../api/pendingWork.js";
 import { getStudentDirectoryOptions } from "../api/students.js";
@@ -43,7 +36,6 @@ const requestTypes = [
 const dashboardViews = [
   { id: "workflows", label: "Student Workflows", icon: Users },
   { id: "summary", label: "Grouped Summary", icon: ClipboardList },
-  { id: "advisors", label: "Advisor Management", icon: UserCog },
 ];
 
 const workflowColumns = ['Student & Advisor', 'Workflow status', 'Blocking step', 'Next action'];
@@ -118,21 +110,16 @@ function WorkloadGroup({ title, description, dimension, items, advisorNames, onS
 
 export default function CoordinatorPendingWorkPage() {
   const workflowRevision = useStudentWorkflowRevision();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const view = ['summary', 'advisors'].includes(params.get('view')) ? params.get('view') : 'workflows';
-  const advisorTask = params.get('advisorTask') === 'remove' ? params.get('advisorTask') : 'add';
-  const [advisorFormExpanded, setAdvisorFormExpanded] = useState(false);
-  const advisorWorkspaceRef = useRef(null);
-  const reduceMotion = useReducedMotion();
-  function setAdvisorTask(task) {
-    setAdvisorFormExpanded(true);
-    setParams(current => {
-      const next = new URLSearchParams(current);
-      next.set('view', 'advisors');
-      next.set('advisorTask', task);
-      return next;
-    });
-  }
+  const view = params.get('view') === 'summary' ? 'summary' : 'workflows';
+
+  useEffect(() => {
+    if (params.get('view') === 'advisors') {
+      navigate('/coordinator/advisors', { replace: true });
+    }
+  }, [params, navigate]);
+
   const filters = useMemo(() => ({
     ...initialFilters,
     studentType: ['NORMAL', 'ADVISING'].includes(params.get('studentType')) ? params.get('studentType') : '',
@@ -140,9 +127,11 @@ export default function CoordinatorPendingWorkPage() {
     requestType: requestTypes.some(([key]) => key === params.get('requestType')) ? params.get('requestType') : '',
     page: /^[1-9]\d{0,5}$/.test(params.get('page') ?? '') ? Number(params.get('page')) : 1,
   }), [params]);
+
   function setView(value) {
     setParams(current => { const next = new URLSearchParams(current); next.set('view', value); if (value === 'summary') next.delete('summaryReturnTo'); return next; });
   }
+
   function setFilters(value) {
     setParams(current => {
       const next = new URLSearchParams(current);
@@ -154,6 +143,7 @@ export default function CoordinatorPendingWorkPage() {
       return next;
     });
   }
+
   const returnTo = `/coordinator/pending-work${params.size ? `?${params}` : ''}`;
 
   const [students, setStudents] = useState([]);
@@ -165,13 +155,11 @@ export default function CoordinatorPendingWorkPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [advisors, setAdvisors] = useState([]);
-  const [advisorsLoading, setAdvisorsLoading] =
-    useState(true);
+  const [advisorsLoading, setAdvisorsLoading] = useState(true);
   const [advisorsError, setAdvisorsError] = useState("");
   const [advisorRetry, setAdvisorRetry] = useState(0);
 
-  const [expandedStudent, setExpandedStudent] =
-    useState(null);
+  const [expandedStudent, setExpandedStudent] = useState(null);
 
   const advisorNames = useMemo(
     () =>
@@ -183,52 +171,6 @@ export default function CoordinatorPendingWorkPage() {
       ),
     [advisors],
   );
-
-  const [advisorSearch, setAdvisorSearch] = useState('');
-  const [advisorPrefillKey, setAdvisorPrefillKey] = useState(0);
-
-  function handleSelectAdvisorForAction(task, email) {
-    if (task === 'remove') {
-      setAdvisorDraft('remove', { gucEmail: email, error: '', advisor: null });
-    } else if (task === 'add') {
-      setAdvisorDraft('add', { gucEmail: email ?? '', advisor: null, error: '', success: '' });
-    }
-    setAdvisorPrefillKey((k) => k + 1);
-    setAdvisorTask(task);
-    requestAnimationFrame(() => {
-      advisorWorkspaceRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-      advisorWorkspaceRef.current?.focus({ preventScroll: true });
-    });
-  }
-
-  const activeAdvisors = useMemo(() => {
-    return advisors.filter((a) => a.advisorMembershipActive !== false);
-  }, [advisors]);
-
-  const activeAdvisorCount = activeAdvisors.length;
-
-  const assignedStudentCount = useMemo(() => {
-    if (!groups?.byAdvisor) return 0;
-    return groups.byAdvisor
-      .filter((g) => g.key !== 'unassigned')
-      .reduce((sum, g) => sum + (g.studentCount || 0), 0);
-  }, [groups]);
-
-  const unassignedStudentCount = useMemo(() => {
-    if (!groups?.byAdvisor) return 0;
-    const unassigned = groups.byAdvisor.find((g) => g.key === 'unassigned');
-    return unassigned?.studentCount ?? 0;
-  }, [groups]);
-
-  const filteredRoster = useMemo(() => {
-    const q = advisorSearch.trim().toLowerCase();
-    if (!q) return activeAdvisors;
-    return activeAdvisors.filter((a) => {
-      const name = a.label?.toLowerCase() || '';
-      const email = (a.gucEmail || '').toLowerCase();
-      return name.includes(q) || email.includes(q);
-    });
-  }, [activeAdvisors, advisorSearch]);
 
   const inputClass =
     "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -348,8 +290,8 @@ export default function CoordinatorPendingWorkPage() {
   const summaryReturn = summaryOrigin && new URL(summaryOrigin, 'https://portal.invalid').searchParams.get('view') === 'summary' ? summaryOrigin : null;
 
   return <main className="coordinator-group-one coordinator-pending guc-redesigned-directory">
-    <AdvisorPageHeader eyebrow="COORDINATOR WORKSPACE" title="Home" description="Review pending work and manage advisor membership and student assignments." />
-    {view !== 'advisors' && <section className="coordinator-work-summary" aria-label="Matching workflow totals" aria-busy={status === 'loading'}>
+    <AdvisorPageHeader eyebrow="COORDINATOR WORKSPACE" title="Home" description="Review pending work and track student workflow progress." />
+    <section className="coordinator-work-summary" aria-label="Matching workflow totals" aria-busy={status === 'loading'}>
       <div className="coordinator-overview-title"><span className="coordinator-section-kicker">Workload overview</span><p>Across the current filters</p></div>
       <dl>
         <div><dt>Outstanding requests</dt><dd>{status === 'success' ? totalRequests ?? 'Unavailable' : '—'}</dd></div>
@@ -357,11 +299,11 @@ export default function CoordinatorPendingWorkPage() {
         <div><dt>Request categories with work</dt><dd>{status === 'success' ? categoryCount ?? 'Unavailable' : '—'}</dd></div>
       </dl>
       <p className="coordinator-overview-note">Requests and students are counted separately. A student may have more than one request.{filters.requestType && filters.requestType !== 'any' && ' The request-type filter selects students; totals include all their outstanding requests.'}</p>
-    </section>}
+    </section>
     <div className="coordinator-work-view-heading"><DirectoryTabs views={dashboardViews} selectedId={view} onSelect={setView} label="Home views" />
     </div>
     {view === 'workflows' && summaryReturn && <Link className="coordinator-text-link" to={summaryReturn}>← Back to Grouped Summary</Link>}
-    {view !== 'advisors' && <section className="coordinator-pending-filters" aria-label="Pending work filters">
+    <section className="coordinator-pending-filters" aria-label="Pending work filters">
       <div><label htmlFor="pending-student-type">Student type</label><select id="pending-student-type" className={inputClass} value={filters.studentType} onChange={event => updateFilter('studentType', event.target.value)}>
         <option value="">All students</option><option value="NORMAL">Normal</option><option value="ADVISING">Advising</option>
       </select></div>
@@ -373,9 +315,9 @@ export default function CoordinatorPendingWorkPage() {
       </select></div>
       <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>Reset Filters</Button>
       {advisorsError && <p role="alert">{advisorsError} <button type="button" className="coordinator-text-link" onClick={() => setAdvisorRetry(value => value + 1)}>Retry Advisors</button></p>}
-    </section>}
-    {view !== 'advisors' && status === 'loading' && <PendingWorkSkeleton view={view} />}
-    {view !== 'advisors' && status === 'error' && <div className="coordinator-feedback" role="alert"><h2>Workload could not be loaded</h2><p>{error}</p><Button variant="outline" onClick={retryDashboard}>Try Again</Button></div>}
+    </section>
+    {status === 'loading' && <PendingWorkSkeleton view={view} />}
+    {status === 'error' && <div className="coordinator-feedback" role="alert"><h2>Workload could not be loaded</h2><p>{error}</p><Button variant="outline" onClick={retryDashboard}>Try Again</Button></div>}
     {status === 'success' && view === 'summary' && <div className="coordinator-workload-analysis">
       <header className="coordinator-analysis-heading"><h2>Where is the workload concentrated?</h2><p>Groups are ordered by outstanding requests. Each section describes the same matching population; do not add totals across sections.</p></header>
       {!meta?.total ? <FilterResetEmptyState title="No matching workflows" onReset={resetFilters} /> : <>
@@ -412,7 +354,7 @@ export default function CoordinatorPendingWorkPage() {
                 {!(student.requests ?? []).length ? <p>No recorded requests.</p> : [...student.requests].sort((a, b) => Number(b.isPending) - Number(a.isPending)).map(request => {
                   const destination = requestDestination(request, student.id);
                   return <div className="coordinator-request-record" key={`${request.requestType}-${request.id}`} data-pending={request.isPending}>
-                    <strong>{formatLabel(request.requestType)}</strong><span className={request.isPending ? 'coordinator-request-pending' : 'coordinator-work-clear'}>{request.isPending ? 'Outstanding' : 'Completed/closed'} · {formatLabel(request.status)}</span>
+                    <strong>{formatLabel(request.requestType)}</strong><span data-request-status={String(request.status ?? '').toUpperCase()} className={request.isPending ? 'coordinator-request-pending' : 'coordinator-work-clear'}>{request.isPending ? 'Outstanding' : 'Completed/closed'} · {formatLabel(request.status)}</span>
                     {request.submittedAt && <time dateTime={request.submittedAt}>{new Date(request.submittedAt).toLocaleString('en-EG', { timeZone: 'Africa/Cairo' })}</time>}
                     {destination && <Link className="coordinator-text-link" to={requestTo(request, student.id)}>{request.isPending ? destination.label : request.requestType === 'group_swap' ? 'View student schedule' : 'View request workflow'} →</Link>}
                   </div>;
@@ -424,171 +366,5 @@ export default function CoordinatorPendingWorkPage() {
       </>}
       <AdvisorDirectoryPagination page={meta?.page ?? filters.page} pageSize={meta?.pageSize ?? filters.pageSize} total={meta?.total ?? 0} onPageChange={page => { setExpandedStudent(null); setFilters(current => ({ ...current, page })); }} />
     </section>}
-    {view === 'advisors' && (
-      <div className="space-y-6 pt-1" aria-label="Advisor management">
-        <section ref={advisorWorkspaceRef} tabIndex={-1} className="home-advisor-management overflow-hidden rounded-2xl border border-border bg-card shadow-xs" aria-label="Advisor management workspace">
-          <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
-            <h2 className="m-0 text-base font-bold">Advisor management</h2>
-          </div>
-          <div className="grid gap-5 p-4 lg:grid-cols-2">
-            <section aria-labelledby="home-committee-heading">
-              <h3 id="home-committee-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Committee snapshot</h3>
-              <dl className="grid grid-cols-3 gap-4">
-                <div><dt className="text-xs text-muted-foreground">Active advisors</dt><dd className="mt-1 text-xl font-semibold">{activeAdvisorCount}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Assigned students</dt><dd className="mt-1 text-xl font-semibold">{assignedStudentCount}</dd><p className="mt-1 text-xs text-muted-foreground">{activeAdvisorCount ? `~${(assignedStudentCount / activeAdvisorCount).toFixed(1)} per advisor` : '—'}</p></div>
-                <div><dt className="text-xs text-muted-foreground">Unassigned advising students</dt><dd className="mt-1 text-xl font-semibold">{unassignedStudentCount}</dd></div>
-              </dl>
-            </section>
-            <section aria-labelledby="home-advisor-policy-heading" className="lg:border-l lg:border-border lg:pl-5">
-              <h3 id="home-advisor-policy-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Coordinator policy</h3>
-              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-                <li>Advisors must be active academic staff holding an official <code>@guc.edu.eg</code> email.</li>
-                <li>Adding an advisor grants them immediate access to review schedule petitions and view student graduation plans.</li>
-                <li>When removing an advisor, any assigned students must be transferred to prevent workflow lockouts.</li>
-              </ul>
-            </section>
-          </div>
-          <AnimatePresence initial={false}>
-          {advisorFormExpanded && <motion.div key="advisor-action-form" id="home-advisor-action-form" className="border-t border-border"
-            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }} style={{ overflow: 'hidden' }}>
-            <div className="flex items-center justify-between gap-3 px-4 pt-4">
-              <h3 className="text-sm font-semibold">{advisorTask === 'remove' ? 'Remove advisor' : 'Add advisor'}</h3>
-              <button
-                type="button"
-                aria-label="Collapse advisor form"
-                aria-expanded={advisorFormExpanded}
-                aria-controls="home-advisor-action-form"
-                title="Collapse form"
-                className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                onClick={() => {
-                  setAdvisorFormExpanded(false);
-                  advisorWorkspaceRef.current?.focus({ preventScroll: true });
-                }}
-              >
-                <ChevronUp size={20} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="advisor-management-content p-4">
-              <Suspense fallback={<AdvisorManagementFormSkeleton />}>
-                {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} sideBySide />}
-                {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
-              </Suspense>
-            </div>
-          </motion.div>}
-          </AnimatePresence>
-        </section>
-
-        {/* BOTTOM SECTION: ACTIVE ADVISING COMMITTEE ROSTER */}
-        <section className="grid min-w-0 gap-3" aria-label="Active Advising Committee Roster">
-          {/* Header & Filter */}
-          <div className="guc-directory-filter-panel flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div>
-              <h3 className="font-bold text-slate-900 text-sm">Active Advising Committee Roster</h3>
-              <p className="text-xs text-slate-500">Current faculty serving as academic advisors and their assigned student caseloads.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                aria-label="Search advisors by name or email"
-                placeholder="Search advisor by name or email..."
-                value={advisorSearch}
-                onChange={e => setAdvisorSearch(e.target.value)}
-                className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white min-w-[240px] focus:outline-none focus:ring-2 focus:ring-[#364B62]/20 focus:border-[#364B62]"
-              />
-              {advisorSearch && (
-                <button
-                  type="button"
-                  onClick={() => setAdvisorSearch('')}
-                  className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-300 rounded-xl bg-white"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Table */}
-          <div className="overflow-hidden rounded-2xl border border-[#EADACD] bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
-                <tr>
-                  <th className="p-3.5">Advisor Name</th>
-                  <th className="p-3.5">GUC Email</th>
-                  <th className="p-3.5">Assigned Students</th>
-                  <th className="p-3.5">Outstanding Requests</th>
-                  <th className="p-3.5">Committee Status</th>
-                  <th className="p-3.5 text-right">Quick Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredRoster.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
-                      {advisorsLoading ? 'Loading advising committee roster...' : 'No advisors found matching your search.'}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRoster.map(advisorItem => {
-                    const advisorStats = groups?.byAdvisor?.find(g => g.key === advisorItem.value);
-                    const studentCount = advisorStats?.studentCount ?? 0;
-                    const pendingRequests = advisorStats?.pendingRequestCount ?? 0;
-                    const email = advisorItem.gucEmail || `${advisorItem.label.toLowerCase().replace(/[^a-z0-9]/g, '.')}@guc.edu.eg`;
-
-                    return (
-                      <tr key={advisorItem.value} className="hover:bg-slate-50 transition-colors">
-                        <td className="p-3.5 font-bold text-slate-900">
-                          {advisorItem.label}
-                        </td>
-                        <td className="p-3.5 font-mono text-slate-600">
-                          {advisorItem.gucEmail || email}
-                        </td>
-                        <td className="p-3.5">
-                          <span className="font-semibold text-slate-900">{studentCount} students</span>
-                        </td>
-                        <td className="p-3.5">
-                          {pendingRequests > 0 ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF3D7] text-[#B45309] border border-amber-200">
-                              {pendingRequests} pending
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">No pending</span>
-                          )}
-                        </td>
-                        <td className="p-3.5">
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#EAF3ED] text-[#2D5A43] border border-emerald-200">
-                            ● Active Advisor
-                          </span>
-                        </td>
-                        <td className="p-3.5 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button type="button" variant="outline" size="sm" aria-controls="home-advisor-action-form" aria-expanded={advisorFormExpanded && advisorTask === 'add'} onClick={() => handleSelectAdvisorForAction('add', advisorItem.gucEmail || email)}>Add advisor</Button>
-                            <button
-                              type="button"
-                              onClick={() => handleSelectAdvisorForAction('remove', advisorItem.gucEmail || email)}
-                              className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors"
-                            >
-                              − Remove
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Attached Footer */}
-          <div className="p-3.5 border-t border-[#EADACD] bg-slate-50/70 flex items-center justify-between text-xs text-slate-500">
-            <span>Showing {filteredRoster.length} of {activeAdvisorCount} active advisors</span>
-            <span className="font-medium text-slate-600">All advisors synchronized with staff directory</span>
-          </div>
-          </div>
-        </section>
-      </div>
-    )}
   </main>;
 }

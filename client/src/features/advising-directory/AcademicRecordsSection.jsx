@@ -30,10 +30,16 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
                     <div className="academic-records-current-heading-main academic-records-term-control space-y-2">
                         <div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div>
                     </div>
-                    <div className="academic-records-current-summary">
+                    {mandatoryTable ? <dl className="academic-records-student-metrics acl-records-credit-metric">
+                        <div>
+                            <Clock size={20} aria-hidden="true" />
+                            <dt><SkeletonLine width="7rem" height={14} /></dt>
+                            <dd><SkeletonLine width="2.8rem" height={20} /></dd>
+                        </div>
+                    </dl> : <div className="academic-records-current-summary">
                         <SkeletonLine width="7rem" height={14} />
                         <SkeletonLine width="2.8rem" height={24} />
-                    </div>
+                    </div>}
                 </div>
             </div>}
             <div className="academic-records-current-master-detail">

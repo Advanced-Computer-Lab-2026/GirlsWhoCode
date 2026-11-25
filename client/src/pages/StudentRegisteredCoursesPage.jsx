@@ -543,20 +543,41 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                                     </aside>
                                 </div>
                             ) : (
-                                <RegisteredCoursesTable courses={courses} onViewDetails={handleViewDetails} />
+                                <div
+                                    className="grid items-start gap-[clamp(0.75rem,1.5vw,1.25rem)] min-[1051px]:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)] min-[1051px]:data-[course-selected=true]:items-stretch"
+                                    data-course-selected={Boolean(selectedCourse)}
+                                >
+                                    <RegisteredCoursesTable
+                                        courses={courses}
+                                        onViewDetails={handleViewDetails}
+                                        selectedCourseOfferingId={selectedCourse?.courseOfferingId}
+                                    />
+                                    <aside
+                                        className="min-h-56 min-w-0 overflow-hidden rounded-xl border border-border bg-card [&_[data-slot=card]]:ring-0"
+                                        aria-label="Selected course details"
+                                        aria-live="polite"
+                                    >
+                                        {selectedCourse ? (
+                                            <RegisteredCourseDetails
+                                                key={selectedCourse.courseOfferingId}
+                                                courseDetails={courseDetails}
+                                                loading={loadingDetails}
+                                                onClose={handleCloseDetails}
+                                                showSlotTabs
+                                            />
+                                        ) : (
+                                            <div className="flex min-h-56 flex-col items-center justify-center gap-[0.6rem] p-6 text-center">
+                                                <BookOpen size={22} aria-hidden="true" />
+                                                <p className="font-medium">Course details</p>
+                                                <p className="text-sm text-muted-foreground">Select a course to view its assigned lecture, tutorial and lab sessions.</p>
+                                            </div>
+                                        )}
+                                    </aside>
+                                </div>
                             )
                         )}
                     </>
                 )}
-
-
-            {!embedded && selectedCourse && (
-                <RegisteredCourseDetails
-                    courseDetails={courseDetails}
-                    loading={loadingDetails}
-                    onClose={handleCloseDetails}
-                />
-            )}
         </Wrapper>
     );
 }

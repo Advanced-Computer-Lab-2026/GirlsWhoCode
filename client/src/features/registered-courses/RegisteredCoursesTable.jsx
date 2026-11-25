@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,6 +10,7 @@ import {
 export default function RegisteredCoursesTable({
   courses,
   onViewDetails,
+  selectedCourseOfferingId,
 }) {
   if (!courses.length) {
     return (
@@ -21,22 +21,37 @@ export default function RegisteredCoursesTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-md border border-border">
-      <Table>
+    <div
+      className="min-w-0 overflow-hidden rounded-md border border-border min-[1051px]:data-[course-selected=true]:[&_[data-slot=table-container]]:h-full min-[1051px]:data-[course-selected=true]:[&_[data-slot=table]]:h-full min-[1051px]:data-[course-selected=true]:[&_[data-slot=table-body]]:h-full"
+      data-course-selected={selectedCourseOfferingId != null}
+    >
+      <Table className="min-w-104 table-fixed [&_:is(th,td)]:whitespace-normal [&_:is(th,td)]:[overflow-wrap:anywhere]">
         <TableHeader>
           <TableRow>
-            <TableHead>Course Code</TableHead>
-            <TableHead>Course Name</TableHead>
-            <TableHead>Credit Hours</TableHead>
-            <TableHead className="text-right">
-              Action
-            </TableHead>
+            <TableHead className="w-[23%]">Course Code</TableHead>
+            <TableHead className="w-[62%]">Course Name</TableHead>
+            <TableHead className="w-[15%]">Credit Hours</TableHead>
           </TableRow>
         </TableHeader>
 
         <TableBody>
           {courses.map((course) => (
-            <TableRow key={course.courseOfferingId}>
+            <TableRow
+              key={course.courseOfferingId}
+              className="h-12 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=true]:[&>td]:bg-[color-mix(in_srgb,var(--foreground)_7%,var(--card))] aria-[current=true]:[&>td:first-child]:shadow-[inset_3px_0_0_#f47735]"
+              tabIndex={0}
+              aria-label={`View ${course.name ?? course.code} details`}
+              aria-current={selectedCourseOfferingId != null && String(course.courseOfferingId) === String(selectedCourseOfferingId) ? true : undefined}
+              onClick={() => onViewDetails(course)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onViewDetails(course);
+                }
+              }}
+            >
               <TableCell className="font-medium">
                 {course.code ?? "—"}
               </TableCell>
@@ -47,16 +62,6 @@ export default function RegisteredCoursesTable({
 
               <TableCell>
                 {course.creditHours ?? "—"}
-              </TableCell>
-
-              <TableCell className="text-right">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onViewDetails(course)}
-                >
-                  View Details
-                </Button>
               </TableCell>
             </TableRow>
           ))}

@@ -289,12 +289,6 @@
     padding: 0;
     margin: 0;
 }
-:is(.coordinator-advising-details, .coordinator-normal-details) .academic-records-student-metrics > div {
-    padding: .35rem .65rem;
-    border: 1px solid var(--details-line);
-    border-radius: .55rem;
-    background: var(--details-beige);
-}
 :is(.coordinator-advising-details, .coordinator-normal-details) .academic-records-current-heading { align-items: center; }
 :is(.coordinator-advising-details, .coordinator-normal-details) .academic-records-current-summary {
     background: var(--details-beige);

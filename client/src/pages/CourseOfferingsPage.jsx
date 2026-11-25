@@ -418,6 +418,7 @@ export function CourseOfferingsPage() {
       csrfToken={csrfToken}
       setCsrfToken={setCsrfToken}
       onBusyChange={setMutating}
+      onCancel={() => setEditing(false)}
       onUnauthorized={() => { cancel(); clearProtectedData(); setMutationError({ message: 'Your session expired. Please sign in again.' }); }}
       onUpdated={(updated, { returnToDetails = false } = {}) => {
         pageCache.current.clear();

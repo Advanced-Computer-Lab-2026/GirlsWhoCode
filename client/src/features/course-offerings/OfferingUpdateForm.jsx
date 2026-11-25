@@ -89,7 +89,7 @@ function InlineError({ error }) {
   return <p role="alert" className="text-sm text-destructive">{error.message}</p>;
 }
 
-export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyChange, csrfToken, onUnauthorized }) {
+export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel, onBusyChange, csrfToken, onUnauthorized }) {
   const lookups = useOfferingLookups({ instructorsOnly: true });
   // Preserve legacy empty eligibility lists: do not invent a group when editing.
   // A publication-only update must not send an invalid placeholder group.
@@ -398,6 +398,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onBusyCh
 
     {/* One save applies offering and all edited slots. */}
     <div className="co-form-footer">
+      <Button type="button" variant="outline" onClick={onCancel} disabled={Boolean(pending) || busy}>Cancel</Button>
       <Button form="co-edit-offering-form" className="co-primary-action" type="submit" disabled={Boolean(pending) || busy}>
         {pending === 'all' ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
         {pending === 'all' ? 'Saving…' : 'Save Offering Changes'}

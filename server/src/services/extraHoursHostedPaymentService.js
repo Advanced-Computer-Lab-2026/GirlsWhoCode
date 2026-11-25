@@ -194,11 +194,11 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
           && same(existing.academicTermId, request.academicTermId);
         if (existing && !retry) fail(409, 'PAYMENT_STATE_CONFLICT', 'Existing checkout must be reconciled before retry.');
         if (!(retry ? ['PAYMENT_PENDING', 'FAILED', 'CANCELLED'].includes(request.settlementStatus) : request.settlementStatus === 'PAYMENT_PENDING')
-            || (retry ? request.settlementOption !== 'PAYMENT_GATEWAY' : request.settlementOption != null)
+            || (retry ? ![null, 'PAYMENT_GATEWAY'].includes(request.settlementOption) : request.settlementOption != null)
             || await ExtraHoursFinancialRecord.exists({ extraHoursRequestId: requestId, studentId: actor.studentId,
               recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'] }, status: { $in: ['PENDING', 'SUCCEEDED'] } }).session(session)) fail(409, 'PAYMENT_STATE_CONFLICT', 'An existing settlement prevents checkout.');
         const at = now(), attemptId = new mongoose.Types.ObjectId(), recordId = new mongoose.Types.ObjectId();
-        const claim = await ExtraHoursRequest.updateOne({ _id: request._id, updatedAt: request.updatedAt, settlementStatus: request.settlementStatus, settlementOption: retry ? 'PAYMENT_GATEWAY' : null },
+        const claim = await ExtraHoursRequest.updateOne({ _id: request._id, updatedAt: request.updatedAt, settlementStatus: request.settlementStatus, settlementOption: request.settlementOption ?? null },
           { $set: { settlementStatus: 'PAYMENT_PENDING', settlementOption: 'PAYMENT_GATEWAY' } }, { session });
         if (claim.modifiedCount !== 1) fail(409, 'PAYMENT_STATE_CONFLICT', 'The request changed.');
         await ExtraHoursFinancialRecord.create([{ _id: recordId, studentId: actor.studentId, extraHoursRequestId: requestId,
@@ -251,7 +251,7 @@ export function createExtraHoursHostedPaymentService({ provider = null, runTrans
       const request = await ExtraHoursRequest.findOne({ _id: requestId, studentId: actor.studentId }).lean();
       const due = eligible(request);
       if (!['PAYMENT_PENDING', 'FAILED', 'CANCELLED'].includes(request.settlementStatus)
-          || request.settlementOption !== 'PAYMENT_GATEWAY' || due !== attempt.amountPiasters
+          || ![null, 'PAYMENT_GATEWAY'].includes(request.settlementOption) || due !== attempt.amountPiasters
           || !same(request.academicTermId, attempt.academicTermId))
         fail(409, 'PAYMENT_STATE_CONFLICT', 'The request is not eligible for another gateway checkout.');
       if (['PENDING', 'FAILED', 'CANCELLED', 'EXPIRED'].includes(attempt.status)) {

@@ -3,6 +3,175 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Shared winter confirmations. Palette is centralized here, not in JSX. */
+[data-slot="alert-dialog-content"].winter-confirmation {
+  --confirm-paper: #FFF9F1;
+  --confirm-ink: #362117;
+  --confirm-muted: #765D4D;
+  --confirm-line: #E5D4C1;
+  --confirm-mint: #BFE5D5;
+  --confirm-mint-ink: #225642;
+  --confirm-danger: #B4232F;
+  --confirm-danger-ink: #FFFFFF;
+  --confirm-icon-surface: #E3F1E8;
+  --confirm-danger-surface: #F9E4E3;
+  box-sizing: border-box;
+  width: min(92vw, 480px);
+  max-width: 480px;
+  padding: clamp(20px, 2.4vw, 26px);
+  gap: 14px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--confirm-line);
+  border-radius: 22px;
+  background: var(--confirm-paper);
+  color: var(--confirm-ink);
+  box-shadow: 0 26px 68px color-mix(in srgb, var(--confirm-ink) 24%, transparent);
+}
+[data-slot="alert-dialog-content"].winter-confirmation .winter-confirmation__pine {
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  z-index: 0;
+  width: clamp(135px, 34%, 175px);
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+[data-slot="alert-dialog-content"].winter-confirmation > :not(.winter-confirmation__pine) {
+  position: relative;
+  z-index: 1;
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-header"] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 7px;
+  padding: 0;
+  padding-top: 4px;
+  padding-right: min(29%, 115px);
+}
+[data-slot="alert-dialog-content"].winter-confirmation .winter-confirmation__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--confirm-icon-surface);
+  color: var(--confirm-mint-ink);
+}
+[data-slot="alert-dialog-content"].winter-confirmation .winter-confirmation__icon svg { width: 21px; height: 21px; }
+[data-slot="alert-dialog-content"].winter-confirmation .winter-confirmation__danger-icon { display: none; }
+[data-slot="alert-dialog-content"].winter-confirmation:has([data-confirm-tone="danger"]) .winter-confirmation__icon {
+  background: var(--confirm-danger-surface);
+  color: var(--confirm-danger);
+}
+[data-slot="alert-dialog-content"].winter-confirmation:has([data-confirm-tone="danger"]) .winter-confirmation__logout-icon { display: none; }
+[data-slot="alert-dialog-content"].winter-confirmation:has([data-confirm-tone="danger"]) .winter-confirmation__danger-icon { display: block; }
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-title"] {
+  color: var(--confirm-ink);
+  font-size: clamp(1.3rem, 2.3vw, 1.6rem);
+  font-weight: 750;
+  line-height: 1.22;
+  letter-spacing: -.025em;
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-description"] {
+  color: var(--confirm-muted);
+  font-size: .9rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-footer"] {
+  margin: 2px 0 0;
+  padding: 14px 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--confirm-line);
+  border-radius: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-footer"] :is([data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"]) {
+  min-height: 38px;
+  padding-inline: 21px;
+  border-radius: 999px;
+  font-weight: 650;
+  box-shadow: none;
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-cancel"] {
+  border: 1px solid var(--confirm-line);
+  background: var(--confirm-paper);
+  color: var(--confirm-ink);
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-cancel"]:hover {
+  background: color-mix(in srgb, var(--confirm-line) 28%, var(--confirm-paper));
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="mint"] {
+  background: var(--confirm-mint);
+  border-color: var(--confirm-mint);
+  color: var(--confirm-mint-ink);
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="mint"]:hover {
+  background: color-mix(in srgb, var(--confirm-mint) 80%, var(--confirm-mint-ink));
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="danger"] {
+  background: var(--confirm-danger);
+  border-color: var(--confirm-danger);
+  color: var(--confirm-danger-ink);
+}
+[data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="danger"]:hover {
+  background: color-mix(in srgb, var(--confirm-danger) 85%, var(--confirm-ink));
+}
+[data-slot="alert-dialog-content"].winter-confirmation :is([data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"]):focus-visible {
+  outline: 2px solid var(--confirm-muted);
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  [data-slot="alert-dialog-content"].winter-confirmation { padding: 18px; gap: 12px; }
+  [data-slot="alert-dialog-content"].winter-confirmation .winter-confirmation__pine { width: 125px; }
+  [data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-header"] { padding-right: 75px; }
+  [data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-footer"] :is([data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"]) { flex: 1 1 auto; }
+}
+
+
+
+/* Administrator student overview: shared Coordinator workspace, administrator-only actions. */
+.guc-app-layout .admin-student-profile .admin-student-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-bottom: 1rem;
+  color: var(--details-muted, var(--muted-foreground));
+  text-decoration: underline;
+  text-underline-offset: .2rem;
+}
+.guc-app-layout .admin-student-profile .admin-student-back-link:hover {
+  color: var(--details-ink, var(--foreground));
+}
+.guc-app-layout .admin-student-profile .admin-student-account-card {
+  margin-top: 1rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  background: var(--details-paper, var(--card));
+  border: 1px solid var(--details-line, var(--border));
+  border-radius: .875rem;
+  box-shadow: var(--ui-shadow-card);
+}
+.guc-app-layout .admin-student-profile .admin-student-account-card h2 {
+  color: var(--details-ink, var(--foreground));
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.guc-app-layout .admin-student-profile .admin-student-account-card p {
+  margin: .35rem 0 1rem;
+  color: var(--details-muted, var(--muted-foreground));
+}
+
 /* Advising Student: exit-exam request history inside Graduation Plan. */
 .graduation-exam-requests {
   width: 100%;
@@ -34745,4 +34914,124 @@ tbody tr:has(.table-empty-state):hover > td {
   border-radius: 8px;
   background: #e0e3e7;
   color: #505964;
+}
+
+
+
+
+/* Admin Courses CSV import — winter parchment + mint accents (Option C).
+   All palette controls live here; the legacy component stylesheet stays unchanged. */
+.guc-app-layout .admin-courses-import-redesign {
+  --admin-csv-paper: var(--winter-beige-paper, var(--card));
+  --admin-csv-parchment: var(--winter-beige-paper-muted, var(--muted));
+  --admin-csv-line: var(--winter-beige-line, var(--border));
+  --admin-csv-ink: var(--winter-beige-ink, var(--foreground));
+  --admin-csv-muted: var(--winter-beige-soft-ink, var(--muted-foreground));
+  --admin-csv-mocha: var(--winter-beige-soft-ink, var(--color-sidebar-main));
+  --admin-csv-mint: var(--winter-beige-mint, var(--admin-section-label-mint));
+  --admin-csv-mint-ink: var(--credit-mint-text, var(--admin-csv-ink));
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-upload-zone {
+  background: var(--admin-csv-paper);
+  border-color: var(--admin-csv-mocha);
+  color: var(--admin-csv-ink);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-upload-zone > svg,
+.guc-app-layout .admin-courses-import-redesign .admin-courses-accepted-format svg {
+  color: var(--admin-csv-mocha);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-upload-zone p button {
+  color: var(--admin-csv-mocha);
+  text-underline-offset: 3px;
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-upload-zone:is(.is-dragging, :has(.admin-courses-file)) {
+  background: color-mix(in srgb, var(--admin-csv-mint) 18%, var(--admin-csv-paper));
+  border-color: var(--admin-csv-mint-ink);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-file {
+  background: var(--admin-csv-parchment);
+  border-color: var(--admin-csv-line);
+  color: var(--admin-csv-ink);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-accepted-format {
+  color: var(--admin-csv-muted);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-card {
+  background: var(--admin-csv-parchment);
+  border-color: var(--admin-csv-line);
+  color: var(--admin-csv-ink);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-icon {
+  background: var(--admin-csv-mint);
+  color: var(--admin-csv-ink);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-column-list {
+  background: color-mix(in srgb, var(--admin-csv-line) 40%, var(--admin-csv-paper));
+  color: var(--admin-csv-ink);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-card .admin-courses-guide-note {
+  color: var(--admin-csv-muted);
+}
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-card li::marker {
+  color: var(--admin-csv-mocha);
+}
+.guc-app-layout .admin-courses-page .admin-courses-import-redesign .admin-courses-import-left-footer .admin-courses-orange-button {
+  background: var(--admin-csv-ink);
+  border-color: var(--admin-csv-ink);
+  color: var(--admin-csv-paper);
+}
+.guc-app-layout .admin-courses-page .admin-courses-import-redesign .admin-courses-import-left-footer .admin-courses-orange-button:disabled {
+  opacity: .5;
+}
+
+/* CSV import information panel — borderless mocha/cream treatment.
+   Scoped to the import view; palette tokens remain in index.css. */
+.guc-app-layout .admin-courses-import-redesign {
+  --admin-csv-mocha-subtle: color-mix(in srgb, var(--admin-csv-mocha) 55%, var(--admin-csv-paper));
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-import-guide {
+  gap: 0;
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 16px 0;
+  color: var(--admin-csv-ink);
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-card:first-child {
+  padding-top: 0;
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-card:last-child {
+  padding-bottom: 0;
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-card:not(:last-child) {
+  border-bottom: 1px solid var(--admin-csv-line);
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-guide-icon {
+  background: transparent;
+  color: var(--admin-csv-mocha);
+  border-radius: 0;
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-column-list {
+  background: color-mix(in srgb, var(--admin-csv-line) 22%, var(--admin-csv-paper));
+  border: 1px solid var(--admin-csv-line);
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-upload-zone {
+  border-color: var(--admin-csv-mocha-subtle);
+}
+
+.guc-app-layout .admin-courses-import-redesign .admin-courses-upload-zone:is(.is-dragging, :has(.admin-courses-file)) {
+  background: color-mix(in srgb, var(--admin-csv-line) 18%, var(--admin-csv-paper));
+  border-color: var(--admin-csv-mocha);
 }

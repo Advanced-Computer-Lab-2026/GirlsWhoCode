@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../../components/advising/AdvisorPageHeader.jsx';
+import PendingWorkBackLink from '../student-management/PendingWorkBackLink.jsx';
 import { ExtraHoursGuidedCreate } from './ExtraHoursGuidedCreate.jsx';
 import { RequestEmpty } from './ExtraHoursUI.jsx';
 import { listExtraHours, getExtraHoursOptions } from '../../api/extraHours.js';
@@ -102,7 +103,8 @@ export function ExtraHoursList({ role }) {
   );
 
   return (
-    <section className={`advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
+    <section className={`space-y-6 advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
+      {role === 'coordinator' && <PendingWorkBackLink />}
       <AdvisorPageHeader
         eyebrow={`${role.toUpperCase()} PORTAL`}
         title={title}
@@ -130,40 +132,79 @@ export function ExtraHoursList({ role }) {
         />
       )}
 
-      {resource.loading ? <ExtraHoursListSkeleton role={role} /> : resource.error ? (
-        <div className="eh-list-feedback" role="alert">
-          <p>{resource.error}</p>
-          <div className="eh-list-feedback-actions">
-            <Button onClick={resource.retry}>Try again</Button>
-            {query && <Button variant="outline" onClick={() => setSearch({})}>Clear Filters</Button>}
+      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm min-w-0">
+        {resource.error && (
+          <div className="eh-list-feedback m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]" role="alert">
+            <p>{resource.error}</p>
+            <div className="eh-list-feedback-actions flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={resource.retry}>Try again</Button>
+              {query && <Button type="button" variant="outline" size="sm" onClick={() => setSearch({})}>Clear Filters</Button>}
+            </div>
           </div>
-        </div>
-      ) : (
-        <>
-          {!rows.length ? (
-            <RequestEmpty title={active ? 'No requests match these filters' : role === 'student' ? 'No approved requests yet' : 'No requests yet'}>
-              <p className="text-sm text-muted-foreground">
-                {active ? 'Try a different student ID or clear the filters to see all requests.'
-                  : role === 'student' ? 'Only requests approved by the Coordinator for your student account appear here, including cancelled or refunded history. Pending and rejected requests are not shown.'
-                    : role === 'advisor' ? 'Choose New request to select an assigned advising student and get started.'
-                      : 'Advisor submissions will appear here for review.'}
-              </p>
-              {active && <Button variant="outline" onClick={() => setSearch({})}>Clear Filters</Button>}
-              {!active && total > 0 && <Button variant="outline" onClick={() => setSearch({})}>Return to first page</Button>}
-            </RequestEmpty>
-          ) : (
-            <section className="guc-directory-results acl-directory-sheet eh-request-list" aria-label="Extra-hours requests">
-              {role !== 'coordinator' && <div className="eh-list-table-heading">
+        )}
+
+        {resource.loading ? (
+          <ExtraHoursListSkeleton role={role} />
+        ) : !rows.length ? (
+          <RequestEmpty title={active ? 'No requests match these filters' : role === 'student' ? 'No approved requests yet' : 'No requests yet'}>
+            <p className="text-sm text-muted-foreground">
+              {active ? 'Try a different student ID or clear the filters to see all requests.'
+                : role === 'student' ? 'Only requests approved by the Coordinator for your student account appear here, including cancelled or refunded history. Pending and rejected requests are not shown.'
+                  : role === 'advisor' ? 'Choose New request to select an assigned advising student and get started.'
+                    : 'Advisor submissions will appear here for review.'}
+            </p>
+            {active && <Button variant="outline" onClick={() => setSearch({})}>Clear Filters</Button>}
+            {!active && total > 0 && <Button variant="outline" onClick={() => setSearch({})}>Return to first page</Button>}
+          </RequestEmpty>
+        ) : (
+          <section className="eh-request-list" aria-label="Extra-hours requests">
+            {role !== 'coordinator' && (
+              <div className="eh-list-table-heading">
                 <h2>Requests ({total})</h2>
                 <span>Submitted times are in Cairo</span>
-              </div>}
-              <ExtraHoursRequestsTable rows={rows} role={role} onChanged={resource.retry} />
-              {pagination}
-            </section>
-          )}
-          {!rows.length && pagination}
-        </>
-      )}
+              </div>
+            )}
+            <ExtraHoursRequestsTable rows={rows} role={role} onChanged={resource.retry} />
+          </section>
+        )}
+
+        <footer className="eh-list-pagination flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
+          <span>
+            {total
+              ? `${(page - 1) * 20 + 1}–${Math.min(
+                  page * 20,
+                  total
+                )} of ${total}`
+              : '0 requests'}
+          </span>
+
+          <nav aria-label="Request pages" className="flex items-center gap-3">
+            <span>
+              Page {page} of {totalPages}
+            </span>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={resource.loading || page <= 1}
+              onClick={() => changePage(page - 1)}
+            >
+              Previous
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={resource.loading || page >= totalPages}
+              onClick={() => changePage(page + 1)}
+            >
+              Next
+            </Button>
+          </nav>
+        </footer>
+      </div>
     </section>
   );
 }

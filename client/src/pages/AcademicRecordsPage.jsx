@@ -7,6 +7,7 @@ import {
     CheckCircle2,
     FileText,
     GraduationCap,
+    Layers,
     ListFilter,
     Mail,
 } from 'lucide-react';
@@ -146,8 +147,10 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         && ['NORMAL', 'ADVISING'].includes(student?.studentType ?? studentWorkspace?.student?.studentType);
     const consolidatedRecords = consolidatedStudent || coordinatorStudentRecords;
     const advisingTabs = ['registration', 'completed', 'audit', mandatoryTab, 'transcript'];
-    const activeTab = consolidatedRecords && !advisingTabs.includes(requestedActiveTab)
-        ? 'registration' : requestedActiveTab;
+    const activeTab = coordinatorAcademicRecords && requestedActiveTab === 'completed'
+        ? 'transcript'
+        : consolidatedRecords && !advisingTabs.includes(requestedActiveTab)
+            ? 'registration' : requestedActiveTab;
     const availableYears = student?.availableYears ?? [];
     const year = resolveTranscriptYear(requestedYear, availableYears, inStudentWorkspace || consolidatedStudent);
     const canSelectRegistrationTerm = isCoordinator && Boolean(student);
@@ -258,7 +261,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
             </div>
         )}
 
-        <Suspense fallback={<AcademicRecordsLoading studentSection={consolidatedRecords ? activeTab : null} refined={refined} />}>
+        <Suspense fallback={<AcademicRecordsLoading studentSection={consolidatedRecords ? activeTab : null} refined={refined} mandatoryTable={coordinatorStudentRecords} />}>
             {activeTab === mandatoryTab && <MandatoryCourseCandidatesPage key={studentId} inStudentWorkspace inDegreeProgress />}
             {consolidatedStudent && activeTab === 'registration' && (
                 <StudentRegisteredCoursesPage embedded scheduleState={student?.scheduleState} embeddedStudentId={student?.studentId} />
@@ -337,11 +340,11 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
 
     if (coordinatorStudentRecords) {
         const coordinatorTabs = [
-            ...studentViews.filter(view => view.id !== 'transcript'),
+            ...studentViews.filter(view => !['completed', 'transcript'].includes(view.id)),
             { id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap },
             studentViews.find(view => view.id === 'transcript'),
         ];
-        const heading = <AdvisingStudentRecordsHeading student={student ?? (sharedPresentation ? studentWorkspace.student : undefined)} />;
+        const heading = <AdvisingStudentRecordsHeading inlineMetrics student={student ?? (sharedPresentation ? studentWorkspace.student : undefined)} />;
         const tabs = <DirectoryTabs views={coordinatorTabs} selectedId={activeTab} onSelect={switchTab}
             label="Academic records sections" variant="academic" />;
         return <div className="academic-records-page academic-records-page--advising-student academic-records-page--coordinator-advising space-y-3">
@@ -355,7 +358,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
                 {!sharedPresentation && tabs}
                 <div className="min-w-0 space-y-3">
                     {history.status === 'loading'
-                        ? <AcademicRecordsLoading studentSection={activeTab} refined={refined} />
+                        ? <AcademicRecordsLoading studentSection={activeTab} refined={refined} mandatoryTable={coordinatorStudentRecords} />
                         : recordContent}
                 </div>
             </div>}
@@ -468,17 +471,19 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     );
 }
 
-function AdvisingStudentRecordsHeading({ student }) {
+function AdvisingStudentRecordsHeading({ student, inlineMetrics = false }) {
     return (
         <header className="academic-records-student-heading">
             <h1>Academic Records</h1>
             {student && (
                 <dl className="academic-records-student-metrics" aria-label="Academic progress summary">
                     <div>
+                        {inlineMetrics && <GraduationCap size={20} aria-hidden="true" />}
                         <dt>Cumulative GPA</dt>
                         <dd>{displayValue(student.gpa)}</dd>
                     </div>
                     <div>
+                        {inlineMetrics && <Layers size={20} aria-hidden="true" />}
                         <dt>Completed Hours</dt>
                         <dd>{student.completedHours == null
                             ? displayValue(student.completedHours)

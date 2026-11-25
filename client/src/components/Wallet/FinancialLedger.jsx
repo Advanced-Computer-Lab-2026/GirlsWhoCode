@@ -222,7 +222,7 @@ export default function FinancialLedger({ records = [] }) {
 
   return (
     <TableWithoutCheckboxes
-      className="wallet-ledger-results"
+      className="academic-records-table wallet-financial-history-table"
       columns={columns}
       rows={records}
       getRowId={(record) => record.id}

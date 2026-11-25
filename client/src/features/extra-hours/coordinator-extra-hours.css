@@ -56,12 +56,13 @@
   .ceh-coordinator .eh-check-grid { grid-template-columns: 1fr; }
 }
 /* Match the shared request queues without imposing directory column widths. */
-.guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table { width: auto; max-width: 100%; min-width: 0; table-layout: auto; margin-inline: auto; }
+.guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table { width: 100%; max-width: 100%; min-width: 0; table-layout: auto; margin-inline: 0; }
 .guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table :is(th, td) { padding: 14px 20px; min-width: 0; text-align: left; vertical-align: middle; line-height: 1.5; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="studentName"] { width: auto; white-space: nowrap; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="requestedHours"] { width: auto; white-space: nowrap; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="advisorName"] { width: auto; }
-.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="status"] { width: auto; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="status"] { width: auto; text-align: center; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="status"] .acl-workflow-badge { margin: 0 auto; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="settlementStatus"] { width: auto; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="submittedAt"] { width: auto; white-space: nowrap; }
 

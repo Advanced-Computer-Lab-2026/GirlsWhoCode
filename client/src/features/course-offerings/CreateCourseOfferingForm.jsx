@@ -2,6 +2,10 @@ import { ChevronDown, ChevronUp, LoaderCircle, Plus, Save, Trash2 } from 'lucide
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { createOffering } from '@/api/courseOfferingsApi';
 import { EligibleGroupsFields, OfferingError, SlotFields } from './CourseOfferingFields';
 import { OfferingLookupSelect } from './OfferingLookupSelect';
@@ -52,6 +56,8 @@ export function CreateCourseOfferingForm() {
   const [groups, setGroups] = useState(() => [{ key: crypto.randomUUID(), major: '', semester: 1 }]);
   const [slots, setSlots] = useState(() => [newSlot()]);
   const [expandedSlotKey, setExpandedSlotKey] = useState(() => null);
+  const [slotToRemove, setSlotToRemove] = useState(null);
+  const selectedSlot = slots.find((slot) => slot.key === slotToRemove);
   const [isPublished, setIsPublished] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(null);
@@ -151,7 +157,7 @@ export function CreateCourseOfferingForm() {
                   </button>
                   <div className="co-slot-actions">
                     <span className="co-slot-number">Slot {index + 1}</span>
-                    <Button type="button" variant="destructive" size="icon" className="co-slot-trash" disabled={slots.length <= 1} aria-label={`Remove ${slotLabel}`} title={`Remove ${slotLabel}`} onClick={() => removeSlot(slot.key)}><Trash2 className="size-4" aria-hidden="true" /></Button>
+                    <Button type="button" variant="destructive" size="icon" className="co-slot-trash" disabled={slots.length <= 1} aria-label={`Remove ${slotLabel}`} title={`Remove ${slotLabel}`} onClick={() => setSlotToRemove(slot.key)}><Trash2 className="size-4" aria-hidden="true" /></Button>
                     <button type="button" className="co-slot-chevron" aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${slotLabel}`} aria-expanded={isExpanded} aria-controls={panelId} onClick={() => setExpandedSlotKey(isExpanded ? '' : slot.key)}>{isExpanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}</button>
                   </div>
                 </div>
@@ -176,6 +182,24 @@ export function CreateCourseOfferingForm() {
         <div className="co-form-footer"><Button type="button" variant="outline" onClick={() => navigate('/admin/course-offerings/view')}>Cancel</Button><Button className="co-primary-action co-create-submit" type="submit" disabled={!lookupsReady || pending}>{pending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{pending ? 'Creating…' : 'Create Offering'}</Button></div>
       </fieldset>
     </form>
+    <AlertDialog open={Boolean(slotToRemove)} onOpenChange={(open) => { if (!open && !pending) setSlotToRemove(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove teaching slot?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Remove {selectedSlot?.type?.toLowerCase() ?? 'this'} group {selectedSlot?.groupNumber ?? ''} from the new offering?
+            {' '}This slot will not be included when you create the offering.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel type="button" disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogAction type="button" variant="destructive" disabled={pending || !selectedSlot || slots.length <= 1}
+            onClick={() => { removeSlot(slotToRemove); setSlotToRemove(null); }}>
+            <Trash2 className="size-4" aria-hidden="true" />Remove slot
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <OfferingError error={error?.code === 'CLIENT_VALIDATION' ? null : error} inlineCreateFields />
 
   </section>;

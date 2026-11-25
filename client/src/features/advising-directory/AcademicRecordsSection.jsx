@@ -1,4 +1,4 @@
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Layers, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
 import { SkeletonLine } from '../student-scheduling/SchedulingContentSkeleton.jsx';
@@ -20,7 +20,7 @@ function SkeletonTable({ columns, rows = 4 }) {
 
 // This shared loader follows the actual layout of each Advising Academic Records tab.
 // The current-courses loader can omit the term selector when it is already on screen.
-export function AcademicRecordsLoading({ studentSection = null, includeControls = true, refined = false }) {
+export function AcademicRecordsLoading({ studentSection = null, includeControls = true, refined = false, mandatoryTable = false }) {
     if (studentSection === 'registration') {
         return <div className="academic-records-current-section space-y-4 academic-records-skeleton" role="status"
             aria-label="Loading current courses" aria-busy="true">
@@ -28,13 +28,18 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
             {includeControls && <div className="rounded-xl border border-border bg-card" aria-hidden="true">
                 <div className="academic-records-current-heading academic-records-skeleton-heading">
                     <div className="academic-records-current-heading-main academic-records-term-control space-y-2">
-                        <span className="text-sm font-medium">Academic Term</span>
-                        <div className="academic-records-skeleton-select"><SkeletonLine width="75%" /></div>
+                        <div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div>
                     </div>
-                    <div className="academic-records-current-summary">
+                    {mandatoryTable ? <dl className="academic-records-student-metrics acl-records-credit-metric">
+                        <div>
+                            <Clock size={20} aria-hidden="true" />
+                            <dt><SkeletonLine width="7rem" height={14} /></dt>
+                            <dd><SkeletonLine width="2.8rem" height={20} /></dd>
+                        </div>
+                    </dl> : <div className="academic-records-current-summary">
                         <SkeletonLine width="7rem" height={14} />
                         <SkeletonLine width="2.8rem" height={24} />
-                    </div>
+                    </div>}
                 </div>
             </div>}
             <div className="academic-records-current-master-detail">
@@ -51,6 +56,17 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
                 </aside>
             </div>
         </div>;
+    }
+
+    if (studentSection === 'mandatory-courses' && mandatoryTable) {
+        return <section className="acl-mandatory-records" role="status" aria-label="Loading mandatory courses" aria-busy="true">
+            {includeControls && <div className="acl-mandatory-controls rounded-xl border border-border bg-card" aria-hidden="true">
+                <header className="acl-mandatory-summary-line"><div><h3><BookOpen size={22} /> Mandatory courses</h3><SkeletonLine width="min(16rem, 100%)" /></div></header>
+                <div className="acl-mandatory-term"><div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div></div>
+                <div className="acl-mandatory-metrics"><div><Layers size={20} /><span>Courses</span><SkeletonLine width="2rem" /></div><div><Clock size={20} /><span>Credit hours</span><SkeletonLine width="3rem" /></div></div>
+            </div>}
+            <div className="guc-shared-table acl-mandatory-table"><SkeletonTable columns={['Course Code', 'Course Name', 'Credit Hours', 'Status', 'Action']} /></div>
+        </section>;
     }
 
     if (studentSection === 'mandatory-courses' && refined) {
@@ -74,7 +90,7 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
             <span className="sr-only">Loading mandatory courses</span>
             {includeControls && <div className="workspace-records-controls rounded-xl border border-border bg-card p-4 space-y-2" aria-hidden="true">
                 <span className="text-sm font-medium">Academic Term</span>
-                <div className="academic-records-skeleton-select"><SkeletonLine width="75%" /></div>
+                <div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div>
             </div>}
             <div className="space-y-2" aria-hidden="true">
                 <span className="font-semibold">Candidate Courses</span>
@@ -99,7 +115,7 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
             {includeControls && <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-wrap items-end justify-between gap-4" aria-hidden="true">
                 <div className="space-y-2 academic-records-skeleton-year">
                     <span className="text-xs font-semibold uppercase tracking-wider">Select Academic Year</span>
-                    <div className="academic-records-skeleton-select"><SkeletonLine width="75%" /></div>
+                    <div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div>
                 </div>
                 <SkeletonLine width="8rem" height={34} />
             </div>}

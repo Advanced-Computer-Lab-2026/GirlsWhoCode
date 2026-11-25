@@ -45,6 +45,13 @@ export default function RequestDecisionDialog({
 
   const isApproval = decision === "APPROVED";
 
+  useEffect(() => {
+    if (open) {
+      setNote("");
+      setValidationError("");
+    }
+  }, [open]);
+
   if (!open) return null;
 
   async function handleSubmit(event) {
@@ -56,7 +63,7 @@ export default function RequestDecisionDialog({
 
     const trimmed = note.trim();
     if (noteRequired && !trimmed) {
-      setValidationError("A response note is required for the audit record.");
+      setValidationError("Please fill in this note to proceed.");
       return;
     }
 
@@ -297,7 +304,7 @@ export default function RequestDecisionDialog({
             )}
 
             {/* 5. Audited Response Note Input */}
-            <form onSubmit={handleSubmit} id="decision-dialog-form" className="space-y-3 pt-1">
+            <form onSubmit={handleSubmit} id="decision-dialog-form" className="space-y-3 pt-1" noValidate>
               <div className="space-y-1.5 action-dialog-field">
                 <div className="flex items-center justify-between">
                   <label
@@ -323,17 +330,33 @@ export default function RequestDecisionDialog({
                   }}
                   placeholder={notePlaceholder || defaultPlaceholder}
                   disabled={loading}
-                  className="action-dialog-field textarea"
+                  aria-invalid={Boolean(validationError)}
+                  aria-describedby={validationError ? "decision-note-error" : undefined}
+                  className={`action-dialog-field textarea ${
+                    validationError
+                      ? "border-red-500 focus:border-red-500 focus:ring-1 focus:ring-red-500/30"
+                      : ""
+                  }`}
                 />
+                {validationError && (
+                  <p
+                    id="decision-note-error"
+                    role="alert"
+                    className="flex items-center gap-1.5 text-xs text-red-600 font-medium mt-1"
+                  >
+                    <AlertCircle className="size-3.5 shrink-0 text-red-600" aria-hidden="true" />
+                    <span>{validationError}</span>
+                  </p>
+                )}
               </div>
 
-              {activeError && (
+              {error && (
                 <div
                   role="alert"
-                  className="action-dialog-field-error p-3 rounded-xl bg-red-50 border border-red-200 text-xs"
+                  className="action-dialog-field-error p-3 rounded-xl bg-red-50 border border-red-200 text-xs flex items-center gap-2"
                 >
                   <AlertCircle className="size-4 shrink-0 text-red-600" />
-                  <span>{activeError}</span>
+                  <span>{error}</span>
                 </div>
               )}
             </form>
@@ -364,7 +387,7 @@ export default function RequestDecisionDialog({
               <button
                 type="submit"
                 form="decision-dialog-form"
-                disabled={loading || (noteRequired && !note.trim())}
+                disabled={loading}
                 className={`action-dialog-submit flex items-center gap-1.5 ${
                   isApproval ? "bg-emerald-700 hover:bg-emerald-800" : "bg-red-700 hover:bg-red-800"
                 }`}

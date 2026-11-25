@@ -126,6 +126,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
       return (
         <span
+          data-request-status={request.status}
           className={`slot-change-status-badge inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${pillClass}`}
         >
           {request.status
@@ -293,6 +294,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
         <div className="guc-directory-results acl-directory-sheet guc-slot-change-requests-table min-w-0">
           {loading && !filterError ? (
             <DirectoryResultsSkeleton
+              requestTable
               rows={6}
               columns={requestColumns.map(({ label }) => label)}
               loadingLabel="Loading slot-change requests"

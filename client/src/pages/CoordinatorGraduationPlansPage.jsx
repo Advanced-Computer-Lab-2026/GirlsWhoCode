@@ -17,7 +17,6 @@ import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
-import { ActionDialog } from "../components/shared/ActionDialog.jsx";
 import { useAuth } from "../context/useAuth.js";
 import {
   getSubmittedGraduationPlans,
@@ -63,7 +62,6 @@ function PlanStatus({ value }) {
 
   return (
     <span
-      data-request-status={String(value ?? "").toUpperCase()}
       className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
         styles[value] ?? "bg-[#EADACD] text-[#52494B]"
       }`}
@@ -99,14 +97,12 @@ export function CoordinatorGraduationPlansPage() {
   const [decisionAction, setDecisionAction] = useState(null);
   const [responseNote, setResponseNote] = useState("");
   const [decisionError, setDecisionError] = useState(null);
-  const [noteError, setNoteError] = useState("");
 
   const handleOpenReview = (plan) => {
     setSelectedPlan(plan);
     setDecisionAction(null);
     setResponseNote("");
     setDecisionError(null);
-    setNoteError("");
   };
 
   const planColumns = [
@@ -361,16 +357,16 @@ const paginatedPlans = useMemo(() => {
         : "Plan returned for correction. Please adjust course placements to avoid credit overloads in the final terms."
     );
     setDecisionError(null);
-    setNoteError("");
   };
 
   const handleConfirmDecision = async () => {
     if (!selectedPlan || !decisionAction) return;
     if (!responseNote.trim()) {
-      setNoteError("Please fill in this note to proceed.");
+      setDecisionError(
+        "A response note is required when accepting or rejecting a graduation plan."
+      );
       return;
     }
-    setNoteError("");
 
     try {
       setSubmitting(true);
@@ -459,7 +455,7 @@ const paginatedPlans = useMemo(() => {
       <div
   className={
     isCoordinator
-      ? "grid min-w-0 gap-3"
+      ? "overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm"
       : "space-y-3"
   }
 >
@@ -468,12 +464,12 @@ const paginatedPlans = useMemo(() => {
 <div
   className={
     isCoordinator
-      ? "guc-directory-filter-panel guc-directory-toolbar flex-wrap"
+      ? "flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4"
       : "flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm"
   }
 >
 
-          <div className={isCoordinator ? "min-w-0 flex-1" : "min-w-[240px] flex-1"}>
+          <div className="min-w-[240px] flex-1">
             <DirectorySearch
               id="graduation-plans"
               state={{ searchInput }}
@@ -520,7 +516,6 @@ const paginatedPlans = useMemo(() => {
           )}
         </div>
 
-        <div className={isCoordinator ? "overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm" : "space-y-3"}>
         {/* ERROR MESSAGE */}
         
         {error && (
@@ -542,11 +537,7 @@ const paginatedPlans = useMemo(() => {
 
         {/* TABLE CONTENT */}
         {loading ? (
-          <DirectoryResultsSkeleton
-            rows={6}
-            columns={planColumns.map((c) => c.label)}
-            loadingLabel="Loading graduation plans"
-          />
+          <DirectoryResultsSkeleton rows={6} />
         ) : (
           <TableWithoutCheckboxes
             columns={planColumns}
@@ -635,66 +626,55 @@ const paginatedPlans = useMemo(() => {
             </Button>
           </div>
         </footer>
-        </div>
          
       </div>
 
       {/* PLAN REVIEW & DECISION MODAL */}
       {selectedPlan && (
-        <ActionDialog
-          open={Boolean(selectedPlan)}
-          onClose={() => !submitting && setSelectedPlan(null)}
-          title={
-            <span>
-              {selectedPlan.student?.fullName || "Student"}
-              <span className="font-mono text-xs font-normal text-muted-foreground ml-2">
-                ({selectedPlan.student?.studentNumber || "—"})
-              </span>
-            </span>
-          }
-          description="Coordinator Graduation Plan Review"
-          icon={GraduationCap}
-          busy={submitting}
-          className="coordinator-graduation-plan-dialog"
-          footer={
-            <>
-              <Button
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !submitting) {
+              setSelectedPlan(null);
+            }
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 dark:border-border bg-white dark:bg-card shadow-2xl overflow-hidden my-6 animate-in zoom-in-95 duration-150"
+          >
+            {/* ── TOP HEADER ── */}
+            <div className="flex items-start justify-between gap-4 p-5 border-b border-slate-100 dark:border-border bg-slate-50/70 dark:bg-muted/30">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-[#364B62]/10 text-[#364B62] dark:bg-[#364B62]/30 dark:text-blue-300 shadow-2xs">
+                  <GraduationCap className="size-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-muted-foreground block">
+                    Coordinator Graduation Plan Review
+                  </span>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-foreground tracking-tight">
+                    {selectedPlan.student?.fullName || "Student"}
+                    <span className="font-mono text-xs font-normal text-slate-500 ml-2">
+                      ({selectedPlan.student?.studentNumber || "—"})
+                    </span>
+                  </h2>
+                </div>
+              </div>
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => setSelectedPlan(null)}
                 disabled={submitting}
-                className="action-dialog-cancel"
+                aria-label="Close dialog"
+                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 dark:hover:bg-muted transition-colors"
               >
-                Close
-              </Button>
+                <X className="size-4" />
+              </button>
+            </div>
 
-              {isCoordinator &&
-                selectedPlan.status === "SUBMITTED" &&
-                decisionAction && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={submitting}
-                    onClick={handleConfirmDecision}
-                    className={`action-dialog-submit font-semibold shadow-xs gap-1.5 ${
-                      decisionAction === "ACCEPTED"
-                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                        : "bg-red-600 hover:bg-red-700 text-white"
-                    }`}
-                  >
-                    {submitting && (
-                      <RefreshCw className="size-3.5 animate-spin" />
-                    )}
-                    {decisionAction === "ACCEPTED"
-                      ? "Confirm Acceptance"
-                      : "Confirm Return to Draft"}
-                  </Button>
-                )}
-            </>
-          }
-        >
-          <div className="space-y-4 text-xs">
+            {/* ── SCROLLABLE BODY ── */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
               {decisionError && (
                 <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 p-3 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
                   <AlertCircle className="size-4 shrink-0 text-red-600" />
@@ -990,39 +970,58 @@ return (
                       <textarea
                         rows={3}
                         value={responseNote}
-                        onChange={(e) => {
-                          setResponseNote(e.target.value);
-                          if (noteError) setNoteError("");
-                        }}
+                        onChange={(e) => setResponseNote(e.target.value)}
                         placeholder={
                           decisionAction === "ACCEPTED"
                             ? "Enter confirmation note confirming 1-year graduation viability..."
                             : "Enter required corrections explaining needed changes to the advisor..."
                         }
-                        aria-invalid={Boolean(noteError)}
-                        aria-describedby={noteError ? "plan-note-error" : undefined}
-                        className={`w-full rounded-xl border ${
-                          noteError
-                            ? "border-red-500 bg-red-50/20 ring-1 ring-red-500/30"
-                            : "border-slate-300 dark:border-input bg-white dark:bg-background"
-                        } px-3 py-2.5 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#364B62] focus:border-transparent transition-all shadow-2xs`}
+                        className="w-full rounded-xl border border-slate-300 dark:border-input bg-white dark:bg-background px-3 py-2.5 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#364B62] focus:border-transparent transition-all shadow-2xs"
                       />
-                      {noteError && (
-                        <p
-                          id="plan-note-error"
-                          role="alert"
-                          className="flex items-center gap-1.5 text-xs text-red-600 font-medium mt-1"
-                        >
-                          <AlertCircle className="size-3.5 shrink-0 text-red-600" aria-hidden="true" />
-                          <span>{noteError}</span>
-                        </p>
-                      )}
                     </div>
                   )}
                 </div>
               )}
             </div>
-        </ActionDialog>
+
+            {/* ── FOOTER ACTIONS ── */}
+            <div className="p-4 bg-slate-50/80 dark:bg-muted/30 border-t border-slate-100 dark:border-border flex items-center justify-end gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedPlan(null)}
+                disabled={submitting}
+                className="text-slate-700 hover:bg-slate-100"
+              >
+                Close
+              </Button>
+
+              {isCoordinator &&
+                selectedPlan.status === "SUBMITTED" &&
+                decisionAction && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={submitting || !responseNote.trim()}
+                    onClick={handleConfirmDecision}
+                    className={`font-semibold shadow-xs gap-1.5 ${
+                      decisionAction === "ACCEPTED"
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                        : "bg-red-600 hover:bg-red-700 text-white"
+                    }`}
+                  >
+                    {submitting && (
+                      <RefreshCw className="size-3.5 animate-spin" />
+                    )}
+                    {decisionAction === "ACCEPTED"
+                      ? "Confirm Acceptance"
+                      : "Confirm Return to Draft"}
+                  </Button>
+                )}
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

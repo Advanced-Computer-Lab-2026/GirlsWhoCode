@@ -93,7 +93,7 @@ export function ExtraHoursList({ role }) {
   const totalPages = Math.max(1, resource.data?.meta.totalPages ?? 1);
   const pagination = (
     <div className="eh-list-pagination">
-                <span>{total} requests · Page {page} of {totalPages}</span>
+                <span>{total} requests | Page {page} of {totalPages}</span>
                 <nav aria-label="Request pages">
                   <Button variant="outline" disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</Button>
                   <Button variant="outline" disabled={page >= totalPages} onClick={() => changePage(page + 1)}>Next</Button>
@@ -102,7 +102,7 @@ export function ExtraHoursList({ role }) {
   );
 
   return (
-    <section className="advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list">
+    <section className={`advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
       <AdvisorPageHeader
         eyebrow={`${role.toUpperCase()} PORTAL`}
         title={title}
@@ -130,7 +130,7 @@ export function ExtraHoursList({ role }) {
         />
       )}
 
-      {resource.loading ? <ExtraHoursListSkeleton /> : resource.error ? (
+      {resource.loading ? <ExtraHoursListSkeleton role={role} /> : resource.error ? (
         <div className="eh-list-feedback" role="alert">
           <p>{resource.error}</p>
           <div className="eh-list-feedback-actions">
@@ -153,11 +153,11 @@ export function ExtraHoursList({ role }) {
             </RequestEmpty>
           ) : (
             <section className="guc-directory-results acl-directory-sheet eh-request-list" aria-label="Extra-hours requests">
-              <div className="eh-list-table-heading">
+              {role !== 'coordinator' && <div className="eh-list-table-heading">
                 <h2>Requests ({total})</h2>
                 <span>Submitted times are in Cairo</span>
-              </div>
-              <ExtraHoursRequestsTable rows={rows} role={role} />
+              </div>}
+              <ExtraHoursRequestsTable rows={rows} role={role} onChanged={resource.retry} />
               {pagination}
             </section>
           )}

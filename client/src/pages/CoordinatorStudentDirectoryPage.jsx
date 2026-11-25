@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
+import AdvisorAssignmentDialog from '../components/shared/AdvisorAssignmentDialog.jsx';
 import { Button } from '../components/ui/button.jsx';
 import { StudentDirectoryControls } from '../features/student-management/StudentDirectoryControls.jsx';
 import { StudentDirectoryTable } from '../features/student-management/StudentDirectoryTable.jsx';
@@ -77,6 +78,7 @@ export default function CoordinatorStudentDirectoryPage() {
   }
   function resetFilters() { setParams(directoryParams(directoryDefaults)); }
   const hasCriteria = [...activeParams.keys()].some(key => !['sort', 'page', 'pageSize'].includes(key));
+  const [assignmentTarget, setAssignmentTarget] = useState(null);
   function navigationState(id) {
     const viewport = results.current?.querySelector('.guc-reference-table-scroll');
     return {
@@ -105,11 +107,25 @@ export default function CoordinatorStudentDirectoryPage() {
         {status === 'loading' && <StudentDirectorySkeleton />}
         {status === 'error' && <div className="coordinator-feedback" role="alert"><strong>Unable to load students</strong><p>{error}</p><Button variant="outline" onClick={retryStudents}>Retry loading students</Button></div>}
         {status === 'success' && (students.length ? <>
-          <StudentDirectoryTable students={students} scrollLabel="Student directory table. Scroll to see more rows or columns."
-            onViewStudent={id => navigate(studentProfilePath(id, returnTo), { state: navigationState(id) })} />
+          <StudentDirectoryTable
+            students={students}
+            scrollLabel="Student directory table. Scroll horizontally to see every column."
+            onViewStudent={id => navigate(studentProfilePath(id, returnTo), { state: navigationState(id) })}
+            onAssignAdvisor={(student, mode) => setAssignmentTarget({ student, mode })}
+          />
           <AdvisorDirectoryPagination page={meta.page} pageSize={meta.pageSize ?? criteria.pageSize} total={meta.total} onPageChange={page => updateCriterion('page', page)} />
         </> : <FilterResetEmptyState title={hasCriteria ? 'No matching students' : 'No students to display'} description={hasCriteria ? 'Try a different name, ID or email, or reset your filters.' : 'Student records will appear here when they are available. You can retry the directory.'} onReset={hasCriteria ? resetFilters : retryStudents} resetLabel={hasCriteria ? 'Reset Filters' : 'Retry directory'} />)}
       </section>
+      <AdvisorAssignmentDialog
+        open={Boolean(assignmentTarget)}
+        student={assignmentTarget?.student}
+        mode={assignmentTarget?.mode || 'assign'}
+        advisors={options.advisors}
+        onClose={() => setAssignmentTarget(null)}
+        onSuccess={() => {
+          retryStudents();
+        }}
+      />
     </main>
   );
 }

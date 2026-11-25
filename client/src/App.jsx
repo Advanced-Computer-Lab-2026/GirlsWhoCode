@@ -20,6 +20,7 @@ import RoleGuard from './components/RoleGuard.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
+import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
 
 import { StaffBachelorProjectPage } from './pages/StaffBachelorProjectPage.jsx';
 import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPage.jsx";
@@ -476,7 +477,11 @@ export default function App() {
                             >
                                 <Route
                                     path="/coordinator/extra-hours"
-                                    element={<ExtraHoursListPage role="coordinator" />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <ExtraHoursListPage role="coordinator" />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
@@ -486,7 +491,11 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/extra-hours-financial-records"
-                                    element={<ExtraHoursFinancialRecordsPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <ExtraHoursFinancialRecordsPage />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
@@ -502,10 +511,12 @@ export default function App() {
                                 <Route
                                     path="/coordinator/slot-change-requests"
                                     element={
-                                        <StaffSlotChangeRequestsPage
-                                            key="coordinator-slot-change-requests"
-                                            role="coordinator"
-                                        />
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <StaffSlotChangeRequestsPage
+                                                key="coordinator-slot-change-requests"
+                                                role="coordinator"
+                                            />
+                                        </Suspense>
                                     }
                                 />
 
@@ -526,18 +537,30 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/students"
-                                    element={<CoordinatorStudentDirectoryPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <CoordinatorStudentDirectoryPage />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
                                     path="/coordinator/pending-work"
-                                    element={<CoordinatorPendingWorkPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <CoordinatorPendingWorkPage />
+                                        </Suspense>
+                                    }
                                 />
 
 
                                 <Route
                                     path="/coordinator/mandatory-course-removals"
-                                    element={<CoordinatorMandatoryRemovalRequestsPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <CoordinatorMandatoryRemovalRequestsPage />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
@@ -555,7 +578,11 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/schedule-activity-history"
-                                    element={<ScheduleActivityHistoryPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <ScheduleActivityHistoryPage />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route path="/coordinator/students/:studentId" element={<CoordinatorStudentProfilePage />}>
@@ -578,25 +605,37 @@ export default function App() {
                                 <Route
                                     path="/coordinator/student-group-assignment"
                                     element={
-                                        <StudentGroupAssignmentPage />
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <StudentGroupAssignmentPage />
+                                        </Suspense>
                                     }
                                 />
 
                                 <Route
                                     path="/coordinator/standard-schedule-templates"
                                     element={
-                                        <CoordinatorStandardScheduleTemplatesPage />
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <CoordinatorStandardScheduleTemplatesPage />
+                                        </Suspense>
                                     }
                                 />
 
                                 <Route
                                     path="/coordinator/exit-exams"
-                                    element={<CoordinatorExitExamsPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <CoordinatorExitExamsPage />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
                                     path="/coordinator/graduation-plans"
-                                    element={<CoordinatorGraduationPlansPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                            <CoordinatorGraduationPlansPage />
+                                        </Suspense>
+                                    }
                                 />
                             </Route>
 

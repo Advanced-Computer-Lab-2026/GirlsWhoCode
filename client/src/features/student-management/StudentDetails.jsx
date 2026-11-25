@@ -32,7 +32,7 @@ function DetailField({ label, value, note }) {
   );
 }
 
-function CoordinatorProfileDetails({ student, sections, summaryFields }) {
+function CoordinatorProfileDetails({ student, sections = [], summaryFields = [] }) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   return <section className="coordinator-compact-profile" aria-label="Student details">
@@ -49,18 +49,18 @@ function CoordinatorProfileDetails({ student, sections, summaryFields }) {
       {student.workflowStatus && <ScheduleStatusBadge status={student.workflowStatus} />}
     </header>
     <div className="coordinator-profile-summary">
-      <dl>{summaryFields.map(field => <DetailField key={field.label} {...field} />)}</dl>
+      <dl>{(summaryFields || []).map(field => <DetailField key={field.label} {...field} />)}</dl>
       <button type="button" aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded(value => !value)}>
         {expanded ? 'Fewer details' : 'More details'}
       </button>
     </div>
     <div id={detailsId} className="coordinator-profile-extra" hidden={!expanded}>
       {expanded && <>
-        {sections.map(({ title, description, fields, content, kind }) => (
+        {(sections || []).map(({ title, description, fields = [], content, kind }) => (
           <section key={title} className={`coordinator-profile-section coordinator-profile-section--${kind}`} aria-label={title}>
             <header><h2>{title}</h2>{description && <p className="coordinator-section-description">{description}</p>}</header>
             <div className="coordinator-profile-section-body">
-              <dl>{fields.map(field => <DetailField key={field.label} {...field} />)}</dl>
+              <dl>{(fields || []).map(field => <DetailField key={field.label} {...field} />)}</dl>
               {content}
             </div>
           </section>

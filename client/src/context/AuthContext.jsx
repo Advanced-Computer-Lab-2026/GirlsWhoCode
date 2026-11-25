@@ -74,6 +74,12 @@ export function AuthProvider({ children }) {
     setLoading(false);
   };
 
+  const updateProfilePicture = useCallback((email, picture) => {
+    setUser(account => account && account.gucEmail === email && account.profilePicture !== picture
+      ? { ...account, profilePicture: picture }
+      : account);
+  }, []);
+
   const logout = () => {
     if (logoutRequest.current) return logoutRequest.current;
     const current = ++version.current;
@@ -101,6 +107,7 @@ export function AuthProvider({ children }) {
         login,
         logout,
         initAuth,
+        updateProfilePicture,
       }}
     >
       {children}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/useAuth';
@@ -8,22 +8,36 @@ import ProfessionalProfile from '../features/profile/ProfessionalProfile.jsx';
 import { profilePresentation } from '../features/profile/profilePresentation.js';
 
 export default function ProfilePage() {
-    const workflowRevision = useStudentWorkflowRevision();
     const { user } = useAuth();
+    return <OwnProfile key={user?.gucEmail} user={user} />;
+}
+
+function OwnProfile({ user }) {
+    const workflowRevision = useStudentWorkflowRevision();
+    const { updateProfilePicture } = useAuth();
 
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const pictureVersion = useRef(0);
+    const email = user?.gucEmail;
 
     useEffect(() => {
         const controller = new AbortController();
+        const requestPictureVersion = pictureVersion.current;
         async function fetchProfile() {
             setLoading(true);
             setError(null);
             try {
                 const response = await api.get('/profile/me', { signal: controller.signal });
                 if (controller.signal.aborted) return;
-                setProfile(response.data.data);
+                const nextProfile = response.data.data;
+                setProfile(current => requestPictureVersion === pictureVersion.current
+                    ? nextProfile
+                    : { ...nextProfile, profilePicture: current?.profilePicture });
+                if (requestPictureVersion === pictureVersion.current && nextProfile?.gucEmail === email) {
+                    updateProfilePicture(email, nextProfile.profilePicture);
+                }
             } catch (err) {
                 if (controller.signal.aborted) return;
                 if (err.response?.status === 401) {
@@ -42,9 +56,9 @@ export default function ProfilePage() {
 
         fetchProfile();
         return () => controller.abort();
-    }, [workflowRevision]);
+    }, [workflowRevision, email, updateProfilePicture]);
 
-    if (loading) {
+    if (loading && !profile) {
         return <ProfessionalProfile {...profilePresentation(user)} loading />;
     }
 
@@ -80,5 +94,16 @@ export default function ProfilePage() {
         );
     }
 
-    return <ProfessionalProfile {...profilePresentation(profile)} />;
+    function pictureSaved(picture) {
+        pictureVersion.current += 1;
+        setProfile(current => ({ ...current, profilePicture: picture }));
+        updateProfilePicture(email, picture);
+    }
+
+    return <ProfessionalProfile
+        {...profilePresentation(profile)}
+        picture={profile.profilePicture}
+        pictureAccount={email}
+        onPictureSaved={pictureSaved}
+    />;
 }

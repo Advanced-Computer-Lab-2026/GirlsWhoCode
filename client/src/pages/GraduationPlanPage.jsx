@@ -1598,22 +1598,46 @@ const graduationCompletedSteps = isPlanAccepted
                         </div>
 
                         <PaginatedRows integrated={refined} key={`${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel={refined && filteredCourses.length === 1 ? "course" : "courses"} ariaLabel="Graduation plan course pagination">
-                          {pageCourses => <div className={refined ? "coordinator-advising-plan-table overflow-x-auto" : "overflow-x-auto"}
+                          {pageCourses => <div className={refined
+  ? "coordinator-advising-plan-table overflow-x-auto"
+  : "overflow-x-auto rounded-lg border border-border"
+}
                             role={refined ? "region" : undefined} aria-label={refined ? "Remaining degree requirements table" : undefined}
                             tabIndex={refined ? 0 : undefined}>
                             <table className="w-full text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-border text-[11px] text-muted-foreground uppercase font-semibold">
-                                        <th className="pb-3 pr-3">Code</th>
-                                        <th className="pb-3 pr-4">Course Name</th>
-                                        {refined && <th scope="col" className="coordinator-advising-course-status">Academic Flags</th>}
-                                        <th className="pb-3 pr-3 text-center">Cr.</th>
-                                        <th className="pb-3 pr-3 text-center">Rec. Sem</th>
-                                        <th className="pb-3 pr-3">Offering Seasons</th>
-                                        <th className="pb-3 pr-4">Prerequisites</th>
-                                        <th className={refined ? "coordinator-advising-target-term" : "pb-3 min-w-[220px]"}>Target Academic Term</th>
-                                    </tr>
-                                </thead>
+                               <thead className={refined ? undefined : "bg-muted/50 text-foreground"}>
+  <tr className={refined
+    ? "border-b border-border text-[11px] text-muted-foreground uppercase font-semibold"
+    : "text-sm font-semibold"
+  }>
+    <th className={refined ? "pb-3 pr-3" : "p-3 text-center"}>
+      {refined ? "Code" : "Course Code"}
+    </th>
+    <th className={refined ? "pb-3 pr-4" : "p-3 text-center"}>
+      Course Name
+    </th>
+    {refined && (
+      <th scope="col" className="coordinator-advising-course-status">
+        Academic Flags
+      </th>
+    )}
+    <th className={refined ? "pb-3 pr-3 text-center" : "p-3 text-center"}>
+      {refined ? "Cr." : "Credits"}
+    </th>
+    <th className={refined ? "pb-3 pr-3 text-center" : "p-3 text-center"}>
+      {refined ? "Rec. Sem" : "Recommended Semester"}
+    </th>
+    <th className={refined ? "pb-3 pr-3" : "p-3 text-center"}>
+      Offering Seasons
+    </th>
+    <th className={refined ? "pb-3 pr-4" : "p-3 text-center"}>
+      Prerequisites
+    </th>
+    <th className={refined ? "coordinator-advising-target-term" : "p-3 text-center min-w-[220px]"}>
+      Target Academic Term
+    </th>
+  </tr>
+</thead>
                                 <tbody className="divide-y divide-border/60">
                                     {filteredCourses.length === 0 ? (
                                         <tr>
@@ -1682,12 +1706,15 @@ const graduationCompletedSteps = isPlanAccepted
                                             ) : null;
 
                                             return (
-                                                <tr
-                                                    key={course._id}
-                                                    className={`transition-colors hover:bg-muted/30 ${
-                                                        currentValue !== 'UNASSIGNED' ? 'bg-primary/[0.02]' : ''
-                                                    }`}
-                                                >
+                                               <tr
+  key={course._id}
+  className={refined
+    ? `transition-colors hover:bg-muted/30 ${
+        currentValue !== 'UNASSIGNED' ? 'bg-primary/[0.02]' : ''
+      }`
+    : "border-b border-border even:bg-muted/30 transition-colors hover:bg-muted/50"
+  }
+>
                                                     <td className="py-2.5 pr-3 font-mono font-bold text-primary">
                                                         {course.courseCode}
                                                     </td>

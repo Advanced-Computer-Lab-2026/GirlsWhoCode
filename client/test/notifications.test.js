@@ -250,7 +250,48 @@ test('groups by Cairo calendar date and handles invalid timestamps', () => {
         notice('UPDATE', { createdAt: 'unknown' }),
     ];
     assert.deepEqual(presentation.groupNotifications(rows, new Date('2026-11-11T22:30:00Z')).map(([name]) => name),
-        ['Today', 'Yesterday', 'Earlier']);
+        ['Today', 'Yesterday', 'Date unavailable']);
+});
+
+test('date sections apply Cairo day, Monday week and month precedence to unsorted notifications', () => {
+    const rows = [
+        ['older', '2026-09-30T23:30:00+03:00'],
+        ['last-month', '2026-10-31T21:30:00Z'],
+        ['earlier-this-month', '2026-11-15T20:00:00Z'],
+        ['last-week', '2026-11-22T20:00:00Z'],
+        ['tuesday', '2026-11-24T19:00:00Z'],
+        ['monday', '2026-11-22T22:30:00Z'],
+        ['yesterday', '2026-11-25T15:00:00Z'],
+        ['today', '2026-11-25T22:05:00Z'],
+        ['newest', '2026-11-26T05:00:00Z'],
+    ].map(([id, createdAt]) => notice('UPDATE', { id, createdAt }));
+    const sections = presentation.groupNotifications(rows, new Date('2026-11-26T10:00:00Z'));
+    assert.deepEqual(sections.map(([label, items]) => [label, items.map(item => item.id)]), [
+        ['Today', ['newest', 'today']],
+        ['Yesterday', ['yesterday']],
+        ['This Week', ['tuesday', 'monday']],
+        ['Last Week', ['last-week']],
+        ['Earlier This Month', ['earlier-this-month']],
+        ['Last Month', ['last-month']],
+        ['September 2026', ['older']],
+    ]);
+});
+
+test('weeks and yesterday take precedence across a Cairo month and year boundary', () => {
+    const rows = [
+        notice('UPDATE', { id: 'today', createdAt: '2026-01-05T10:00:00Z' }),
+        notice('UPDATE', { id: 'sunday', createdAt: '2026-01-04T21:59:00Z' }),
+        notice('UPDATE', { id: 'december', createdAt: '2025-12-31T18:00:00Z' }),
+        notice('UPDATE', { id: 'previous-month', createdAt: '2025-12-28T21:59:00Z' }),
+        notice('UPDATE', { id: 'older', createdAt: '2025-11-30T21:59:00Z' }),
+    ];
+    const now = new Date('2026-01-05T12:00:00Z');
+    const sections = presentation.notificationSections(rows, rows.filter(item => item.id !== 'sunday'), now);
+    assert.deepEqual(sections.map(([label, entries]) => [label, entries.map(item => item.id)]), [
+        ['Today', ['today']], ['Last Week', ['december']],
+        ['Last Month', ['previous-month']], ['November 2025', ['older']],
+    ]);
+    assert.equal(presentation.groupNotifications(rows, now)[1][0], 'Yesterday');
 });
 
 const deadlineReminder = (number, deadline = '2026-11-21', overrides = {}) =>
@@ -277,6 +318,21 @@ test('only compatible same-deadline reminders on the supplied page are grouped a
     assert.deepEqual(entries[0].items.map(item => item.id), rows.slice(0, 2).map(item => item.id));
     assert.equal(entries.slice(1).every(item => !item.items), true);
     assert.equal(presentation.notificationSections([rows[0]], [rows[0]])[0][1][0].item, rows[0]);
+});
+
+test('same-deadline reminders keep their own date sections when filtering', () => {
+    const rows = [
+        deadlineReminder(11, '2026-11-29', { createdAt: '2026-11-25T13:00:00Z' }),
+        deadlineReminder(12, '2026-11-29', { createdAt: '2026-11-26T09:00:00Z' }),
+        deadlineReminder(13, '2026-11-29', { createdAt: '2026-11-26T07:00:00Z', isRead: true }),
+    ];
+    const now = new Date('2026-11-26T10:00:00Z');
+    const sections = presentation.notificationSections(rows, rows, now);
+    assert.deepEqual(sections.map(([title]) => title), ['Today', 'Yesterday']);
+    assert.deepEqual(sections[0][1][0].items, [rows[1], rows[2]]);
+    assert.equal(sections[1][1][0].item, rows[0]);
+    assert.deepEqual(presentation.notificationSections(rows, [rows[2]], now)
+        .map(([title, entries]) => [title, entries[0].items]), [['Today', [rows[2]]]]);
 });
 
 test('expanding a reminder bundle does not mark it read; individual selection updates only that record and respects filters', async () => {

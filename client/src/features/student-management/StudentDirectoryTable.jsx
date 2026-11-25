@@ -16,7 +16,7 @@ const label = (value) =>
         .replace(/\b\w/g, (character) => character.toUpperCase())
     : "—";
 
-const columns = (onViewStudent) => [
+const columns = (onViewStudent, onAssignAdvisor) => [
   {
     key: "studentNumber",
     label: "Student ID",
@@ -66,8 +66,23 @@ const columns = (onViewStudent) => [
   {
     key: "assignedAdvisor",
     label: "Assigned Advisor",
-    render: (student) =>
-      student.assignedAdvisor?.fullName ?? "—",
+    render: (student) => {
+      const isAdvising =
+        student.studentType === "ADVISING" ||
+        student.studentType === "ADVISING_STUDENT";
+      const advisorName =
+        student.assignedAdvisor?.fullName ?? student.assignedAdvisor?.gucEmail;
+
+      if (advisorName) {
+        return advisorName;
+      }
+
+      if (isAdvising) {
+        return <span className="text-slate-400 italic">Unassigned</span>;
+      }
+
+      return "—";
+    },
   },
   {
     key: "workflowStatus",
@@ -94,6 +109,7 @@ export const studentDirectoryColumnLabels = studentDirectoryColumnMetadata.map((
 export function StudentDirectoryTable({
   students = [],
   onViewStudent,
+  onAssignAdvisor,
   scrollLabel,
 }) {
   const [hasScrolledRight, setHasScrolledRight] = useState(false);
@@ -110,7 +126,7 @@ export function StudentDirectoryTable({
     >
       <TableWithoutCheckboxes
         className="acl-admin-student-table acl-compact-student-directory"
-        columns={columns(onViewStudent)}
+        columns={columns(onViewStudent, onAssignAdvisor)}
         getRowClassName={studentDirectoryRowClassName}
         rows={students}
         scrollLabel={scrollLabel}

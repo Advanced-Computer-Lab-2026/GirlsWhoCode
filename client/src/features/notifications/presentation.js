@@ -49,18 +49,49 @@ export function notificationRowTime(value, now = new Date()) {
     ? clock.format(date) : notificationTime(value);
 }
 
+const cairoMonth = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Cairo', month: 'long', year: 'numeric',
+});
+const millisecondsPerDay = 86_400_000;
+
+function cairoCalendarDay(date) {
+  const parts = Object.fromEntries(cairoDay.formatToParts(date).map(part => [part.type, Number(part.value)]));
+  // Use UTC only to represent Cairo calendar dates so DST does not affect day arithmetic.
+  return new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+}
+
 export function groupNotifications(notifications, now = new Date()) {
-  const today = cairoDay.format(now);
-  const parts = Object.fromEntries(cairoDay.formatToParts(now).map(part => [part.type, Number(part.value)]));
-  // Anchor to noon UTC on the previous calendar day so offset changes do not skip a Cairo date.
-  const yesterday = cairoDay.format(new Date(Date.UTC(parts.year, parts.month - 1, parts.day - 1, 12)));
+  const calendar = cairoCalendarDay(toDate(now) ?? new Date());
+  const today = calendar.getTime();
+  const yesterday = today - millisecondsPerDay;
+  const thisWeek = today - ((calendar.getUTCDay() + 6) % 7) * millisecondsPerDay;
+  const lastWeek = thisWeek - 7 * millisecondsPerDay;
+  const year = calendar.getUTCFullYear();
+  const month = calendar.getUTCMonth();
+  const thisMonth = Date.UTC(year, month, 1);
+  const lastMonth = Date.UTC(year, month - 1, 1);
+
+  function sectionTitle(date) {
+    if (!date) return 'Date unavailable';
+    const day = cairoCalendarDay(date).getTime();
+    if (day === today) return 'Today';
+    if (day === yesterday) return 'Yesterday';
+    if (day < today) {
+      if (day >= thisWeek) return 'This Week';
+      if (day >= lastWeek) return 'Last Week';
+      if (day >= thisMonth) return 'Earlier This Month';
+      if (day >= lastMonth) return 'Last Month';
+    }
+    return cairoMonth.format(date);
+  }
+
+  const sorted = notifications.map(item => ({ item, date: toDate(item.createdAt) }))
+    .sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity));
   const groups = new Map();
-  for (const notification of notifications) {
-    const date = toDate(notification.createdAt);
-    const key = date && cairoDay.format(date);
-    const title = key === today ? 'Today' : key === yesterday ? 'Yesterday' : 'Earlier';
+  for (const { item, date } of sorted) {
+    const title = sectionTitle(date);
     if (!groups.has(title)) groups.set(title, []);
-    groups.get(title).push(notification);
+    groups.get(title).push(item);
   }
   return [...groups];
 }
@@ -114,30 +145,36 @@ export function advisingReminder(notification) {
 }
 
 export function notificationSections(page, visible, now) {
-  const groups = new Map();
-  const reminders = new Map();
-  for (const item of page) {
-    const reminder = advisingReminder(item);
-    if (!reminder) continue;
-    reminders.set(item.id, reminder);
-    groups.set(reminder.deadline, (groups.get(reminder.deadline) ?? 0) + 1);
-  }
+  const visibleById = new Map(visible.map(item => [item.id, item]));
 
-  const entries = [];
-  const bundles = new Map();
-  for (const item of visible) {
-    const deadline = reminders.get(item.id)?.deadline;
-    if (!deadline || groups.get(deadline) < 2) {
-      entries.push({ id: item.id, createdAt: item.createdAt, item });
-      continue;
+  return groupNotifications(page, now).flatMap(([title, items]) => {
+    const deadlines = new Map();
+    const counts = new Map();
+    for (const item of items) {
+      const deadline = advisingReminder(item)?.deadline;
+      if (!deadline) continue;
+      deadlines.set(item.id, deadline);
+      counts.set(deadline, (counts.get(deadline) ?? 0) + 1);
     }
-    let bundle = bundles.get(deadline);
-    if (!bundle) {
-      bundle = { id: `advising:${deadline}`, createdAt: item.createdAt, deadline, items: [] };
-      bundles.set(deadline, bundle);
-      entries.push(bundle);
+
+    const entries = [];
+    const bundles = new Map();
+    for (const { id } of items) {
+      const item = visibleById.get(id);
+      if (!item) continue;
+      const deadline = deadlines.get(id);
+      if (!deadline || counts.get(deadline) < 2) {
+        entries.push({ id, createdAt: item.createdAt, item });
+        continue;
+      }
+      let bundle = bundles.get(deadline);
+      if (!bundle) {
+        bundle = { id: `advising:${deadline}:${title}`, createdAt: item.createdAt, deadline, items: [] };
+        bundles.set(deadline, bundle);
+        entries.push(bundle);
+      }
+      bundle.items.push(item);
     }
-    bundle.items.push(item);
-  }
-  return groupNotifications(entries, now);
+    return entries.length ? [[title, entries]] : [];
+  });
 }

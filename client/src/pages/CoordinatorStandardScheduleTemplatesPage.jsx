@@ -23,13 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DirectoryResultsSkeleton } from "@/features/advising-directory/DirectorySkeletons";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import AcademicTermSelect from "@/components/ui/AcademicTermSelect.jsx";
 
 
 const templateColumns = ["Major", "Semester", "Study Group", "Status", "Courses"];
@@ -546,23 +540,14 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
           />
           {terms.length > 0 && (
             <div className="schedule-templates-toolbar">
-              <label htmlFor="template-term">Academic Term</label>
-              <Select
+              <AcademicTermSelect
+                id="template-term"
+                ref={termTrigger}
+                terms={terms}
                 value={selectedTermId}
-                onValueChange={handleTermChange}
+                onChange={handleTermChange}
                 disabled={changingPublication}
-              >
-                <SelectTrigger id="template-term" ref={termTrigger}>
-                  <SelectValue>{termLabel}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {terms.map((term) => (
-                    <SelectItem key={term._id} value={String(term._id)}>
-                      {term.academicYear} · {term.season}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </div>
           )}
         </>

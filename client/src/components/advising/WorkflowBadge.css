@@ -1,0 +1,103 @@
+/* Workflow badge dimensions and alignment */
+
+.guc-app-layout .guc-student-table .acl-workflow-badge {
+    box-sizing: border-box;
+
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 118px;
+    min-width: 118px;
+    max-width: 118px;
+
+    height: 42px;
+    min-height: 42px;
+
+    padding: 4px 5px;
+    gap: 2px;
+
+    border-radius: 14px;
+
+    text-align: center;
+    vertical-align: middle;
+
+    position: static;
+    margin: 0;
+    translate: none;
+    transform: none;
+
+    box-shadow: none;
+}
+
+/* Status title */
+
+.guc-app-layout .guc-student-table
+.acl-workflow-badge-title {
+    display: block;
+    width: 100%;
+
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+
+    text-align: center;
+    white-space: normal;
+}
+
+/* Blocking step */
+
+.guc-app-layout .guc-student-table
+.acl-workflow-badge-subtitle {
+    display: block;
+    width: 100%;
+
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.3;
+
+    opacity: 0.85;
+
+    text-align: center;
+    white-space: normal;
+}
+
+/* Center the workflow column */
+
+.guc-app-layout .acl-directory-sheet
+.guc-student-table [data-column="workflowStatus"] {
+    text-align: center;
+    vertical-align: middle;
+    text-indent: 0;
+}
+
+/* Responsive badge dimensions */
+
+@media (max-width: 768px) {
+    .guc-app-layout .guc-student-table
+    .acl-workflow-badge {
+        width: 80px;
+        min-width: 80%;
+        max-width: 80px;
+
+        height: 42px;
+        min-height: 42px;
+
+        padding: 4px 5px;
+    }
+}
+
+/* Compact badge when there is no blocking step */
+
+.guc-app-layout .guc-student-table
+.acl-workflow-badge:not(:has(.acl-workflow-badge-subtitle)) {
+    height: 28px;
+    min-height: 28px;
+
+    padding: 4px 5px;
+    gap: 0;
+
+    justify-content: center;
+    align-items: center;
+}

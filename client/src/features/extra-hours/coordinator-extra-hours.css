@@ -409,3 +409,34 @@
   .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="requestedHours"] { white-space: normal; overflow-wrap: anywhere; }
   .guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table :is(th, td) { padding-inline: 6px; }
 }
+
+/* Make an available decision action distinct from informational sections. */
+.guc-app-layout .ceh-coordinator .ceh-decision-required {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  background: var(--muted);
+  color: var(--foreground);
+}
+.ceh-coordinator .ceh-decision-required > svg { flex-shrink: 0; color: var(--primary); }
+.ceh-coordinator .ceh-decision-required > div { flex: 1; min-width: 0; }
+.guc-app-layout .ceh-coordinator .ceh-decision-required h2 { margin: 0; font-size: 16px; font-weight: 650; }
+.ceh-coordinator .ceh-decision-required p { margin: 4px 0 0; font-size: 13px; color: var(--muted-foreground); }
+@media (max-width: 600px) {
+  .guc-app-layout .ceh-coordinator .ceh-decision-required { flex-wrap: wrap; }
+  .ceh-coordinator .ceh-decision-required > button { width: 100%; }
+}
+
+.ceh-decision-notice-slot:empty { display: none; }
+.ceh-decision-notice-slot:not(:empty) { margin-bottom: 20px; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 8px 0 18px;
+}

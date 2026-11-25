@@ -27,6 +27,7 @@ export function ExtraHoursDetails({ role }) {
   const loader = useCallback(signal => getExtraHours(requestId, { signal }), [requestId]);
   const resource = useExtraHoursResource(loader);
   const [saved, setSaved] = useState(null);
+  const [noticeContainer, setNoticeContainer] = useState(null);
   const request = resource.data?.data;
   const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
@@ -42,10 +43,11 @@ export function ExtraHoursDetails({ role }) {
         </Link>}
       />
     </div>}
+    {role === 'coordinator' && <div ref={setNoticeContainer} className="ceh-coordinator ceh-decision-notice-slot" />}
     <section className={`extra-hours eh-request-details space-y-4 ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
     {role !== 'coordinator' && <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} />}
     {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
-    {resource.loading ? <p role="status">Loading request...</p> : resource.error ? <div role="alert" className="text-destructive"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : role === 'coordinator' ? <CoordinatorExtraHoursReview key={requestId} request={request} canDecide={canDecide}>
+    {resource.loading ? <p role="status">Loading request...</p> : resource.error ? <div role="alert" className="text-destructive"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : role === 'coordinator' ? <CoordinatorExtraHoursReview key={requestId} request={request} canDecide={canDecide} noticeContainer={noticeContainer}>
       {canDecide && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
     </CoordinatorExtraHoursReview> : <>
       <dl className="eh-metadata">

@@ -19,7 +19,7 @@ import {
   setAdvisorDraft,
 } from "./advisorDraftStore.js";
 
-export function AdvisorLookupForm() {
+export function AdvisorLookupForm({ sideBySide = false }) {
   const id = useId();
   const draft = getAdvisorDraft("add");
 
@@ -150,7 +150,7 @@ export function AdvisorLookupForm() {
 
   return (
     <section
-      className="advisor-lookup-workspace"
+      className={`advisor-lookup-workspace${sideBySide ? " advisor-lookup-workspace--split" : ""}${sideBySide && advisor ? " advisor-lookup-workspace--has-result" : ""}`}
       aria-label="Add advisor"
     >
       <form
@@ -200,6 +200,7 @@ export function AdvisorLookupForm() {
         </button>
       </form>
 
+      <div className="advisor-lookup-feedback">
       {loading && (
         <AdvisorManagementResultSkeleton message="Searching for advisor..." />
       )}
@@ -276,6 +277,7 @@ export function AdvisorLookupForm() {
           {success}
         </div>
       )}
+      </div>
     </section>
   );
 }

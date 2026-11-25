@@ -1,3 +1,4 @@
+import { CoordinatorExtraHoursTable } from './CoordinatorExtraHoursTable.jsx';
 import { Eye } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table.jsx';
 import { RequestBadge, RequestLink } from './ExtraHoursUI.jsx';
@@ -9,9 +10,10 @@ const columnWidths = [8, 13, 11, 5, 7, 9, 9, 10, 10, 9, 9];
 const emptyRows = [];
 const placeholderRows = Array.from({ length: 5 }, (_, index) => ({ id: `loading-${index}` }));
 const amountFormatter = new Intl.NumberFormat('en-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const formatAmount = value => value == null ? '—' : amountFormatter.format(value / 100);
+const formatAmount = value => value == null ? 'â€”' : amountFormatter.format(value / 100);
 
-export function ExtraHoursRequestsTable({ rows = emptyRows, role, loading = false }) {
+export function ExtraHoursRequestsTable({ rows = emptyRows, role, loading = false, onChanged }) {
+  if (role === 'coordinator') return <CoordinatorExtraHoursTable rows={rows} loading={loading} onChanged={onChanged} />;
   const visibleRows = loading ? placeholderRows : rows;
   return (
     <Table className="guc-student-table eh-list-table" aria-label="Extra-hours requests">

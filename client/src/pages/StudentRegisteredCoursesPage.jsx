@@ -18,6 +18,7 @@ import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms
 import RegisteredCoursesTable from '@/features/registered-courses/RegisteredCoursesTable';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { SkeletonLine } from '@/features/student-scheduling/SchedulingContentSkeleton.jsx';
+import { AcademicRecordsLoading } from '@/features/advising-directory/AcademicRecordsSection.jsx';
 import { Button } from '@/components/ui/button';
 import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails';
 
@@ -38,20 +39,7 @@ import {
 
 
 function CurrentCoursesLoading() {
-    const labels = ['Course Code', 'Course Name', 'Credit Hours'];
-    return <div role="status" aria-label="Loading current courses" aria-busy="true" className="academic-records-courses-loading">
-        <span className="sr-only">Loading current courses</span>
-        <div className="academic-records-loading-table" aria-hidden="true">
-            <table className="guc-student-table">
-                <thead><tr>{labels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-                <tbody>{Array.from({ length: 3 }, (_, index) => <tr key={index}>
-                    <td><SkeletonLine width="6rem" /></td>
-                    <td><SkeletonLine width="min(18rem, 85%)" /></td>
-                    <td><SkeletonLine width="3rem" /></td>
-                </tr>)}</tbody>
-            </table>
-        </div>
-    </div>;
+    return <AcademicRecordsLoading studentSection="registration" includeControls={false} />;
 }
 
 function getErrorMessage(error, fallback) {
@@ -343,6 +331,7 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
 
     const Wrapper = embedded ? 'section' : 'main';
     const isReviewReady = embedded && (loadedScheduleState ?? scheduleState) === 'READY_FOR_STUDENT_REVIEW';
+    const showCourses = termsStatus === 'success' && !loadingCourses && selectedTermId && !error;
     const embeddedColumns = [
         { key: 'code', label: 'Course Code', render: (course) => course.code ?? '—' },
         { key: 'name', label: 'Course Name', render: (course) => course.name ?? '—' },
@@ -445,10 +434,11 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                         <div className="academic-records-current-heading-main">
                             {termSelector}
                         </div>
-                        {termsStatus === 'success' && !loadingCourses && selectedTermId && !error && (
+                        {showCourses && (
                             <div className="academic-records-current-summary" aria-live="polite">
-                                <span className="academic-records-current-credit-label">
-                                    {isReviewReady ? 'Planned credits' : 'Registered credits'}
+                                <span className="academic-records-current-credit-label flex items-center gap-2">
+                                    <GraduationCap className="size-4 shrink-0" aria-hidden="true" />
+                                    {isReviewReady ? 'Planned credits' : 'Total Registered Credit Hours'}
                                 </span>
                                 <strong className="academic-records-current-credit-total">{totalCreditHours}</strong>
                             </div>
@@ -459,7 +449,7 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                         <CardHeader>
                             <CardTitle className="text-lg">Registration Overview</CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-6 md:grid-cols-2">
+                        <CardContent className={showCourses ? 'grid gap-6 md:grid-cols-3' : 'grid gap-6 md:grid-cols-2'}>
                             <div className="space-y-1">
                                 <p className="text-sm font-medium">Student</p>
                                 <p className="text-sm text-muted-foreground">
@@ -467,6 +457,17 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                                 </p>
                             </div>
                             {termSelector}
+                            {showCourses && (
+                                <div className="flex items-center gap-4">
+                                    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-muted">
+                                        <GraduationCap className="size-6" aria-hidden="true" />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm text-muted-foreground">Total Registered Credit Hours</p>
+                                        <p className="text-3xl font-semibold tracking-tight">{totalCreditHours}</p>
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </>
                 )}
@@ -489,31 +490,8 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
             ))}
 
 
-            {termsStatus === 'success' && !loadingCourses &&
-                selectedTermId &&
-                !error && (
+            {showCourses && (
                     <>
-                        {!embedded && <Card>
-                            <CardContent className="flex items-center gap-4 p-6">
-                                <div className="flex size-12 items-center justify-center rounded-lg bg-muted">
-                                    <GraduationCap className="size-6" />
-                                </div>
-
-                                <div>
-                                    <p className="text-sm text-muted-foreground">
-                                        {isReviewReady ? 'Planned Credit Hours (Not Yet Registered)' : 'Total Registered Credit Hours'}
-                                    </p>
-
-                                    <p className="text-3xl font-semibold tracking-tight">
-                                        {
-                                            totalCreditHours
-                                        }
-                                    </p>
-                                </div>
-                            </CardContent>
-                        </Card>}
-
-
                         {!embedded && isReviewReady && (
                             <p className="text-sm text-muted-foreground" role="status">
                                 <span>These courses belong to your review-ready advising schedule. Registration is not final until processing.</span>
@@ -565,20 +543,41 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                                     </aside>
                                 </div>
                             ) : (
-                                <RegisteredCoursesTable courses={courses} onViewDetails={handleViewDetails} />
+                                <div
+                                    className="grid items-start gap-[clamp(0.75rem,1.5vw,1.25rem)] min-[1051px]:grid-cols-[minmax(0,1.75fr)_minmax(18rem,1fr)] min-[1051px]:data-[course-selected=true]:items-stretch"
+                                    data-course-selected={Boolean(selectedCourse)}
+                                >
+                                    <RegisteredCoursesTable
+                                        courses={courses}
+                                        onViewDetails={handleViewDetails}
+                                        selectedCourseOfferingId={selectedCourse?.courseOfferingId}
+                                    />
+                                    <aside
+                                        className="min-h-56 min-w-0 overflow-hidden rounded-xl border border-border bg-card [&_[data-slot=card]]:ring-0"
+                                        aria-label="Selected course details"
+                                        aria-live="polite"
+                                    >
+                                        {selectedCourse ? (
+                                            <RegisteredCourseDetails
+                                                key={selectedCourse.courseOfferingId}
+                                                courseDetails={courseDetails}
+                                                loading={loadingDetails}
+                                                onClose={handleCloseDetails}
+                                                showSlotTabs
+                                            />
+                                        ) : (
+                                            <div className="flex min-h-56 flex-col items-center justify-center gap-[0.6rem] p-6 text-center">
+                                                <BookOpen size={22} aria-hidden="true" />
+                                                <p className="font-medium">Course details</p>
+                                                <p className="text-sm text-muted-foreground">Select a course to view its assigned lecture, tutorial and lab sessions.</p>
+                                            </div>
+                                        )}
+                                    </aside>
+                                </div>
                             )
                         )}
                     </>
                 )}
-
-
-            {!embedded && selectedCourse && (
-                <RegisteredCourseDetails
-                    courseDetails={courseDetails}
-                    loading={loadingDetails}
-                    onClose={handleCloseDetails}
-                />
-            )}
         </Wrapper>
     );
 }

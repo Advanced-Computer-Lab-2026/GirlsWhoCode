@@ -6,6 +6,8 @@ import { loginSchema, forgotPasswordSchema, resetPasswordSchema } from '../valid
 import { isAuthenticated } from '../middleware/isAuthenticated.js';
 import { Student } from '../models/Student.js';
 
+import { readProfilePicture } from '../controllers/profile.controller.js';
+
 const router = express.Router();
 
 router.post('/login', validateRequest(loginSchema), login);
@@ -32,6 +34,7 @@ router.get('/me', isAuthenticated, async (req, res, next) => {
                     fullName: req.user.fullName,
                     gucEmail: req.user.gucEmail,
                     role: effectiveRole,
+                    ...await readProfilePicture(req.user, res),
                 },
             },
         });

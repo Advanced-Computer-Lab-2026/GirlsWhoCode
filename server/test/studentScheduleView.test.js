@@ -80,3 +80,26 @@ test('weekly view and available-slot API preserve identical raw Monday/Friday we
   assert.deepEqual(weekly.schedule.courses[0].slots.map(slot=>slot.day),[1,2,5]);
   assert.deepEqual(available.map(slot=>slot.day),[1,2,5]);assert.deepEqual(raw,before);
 });
+
+// Coordinator directory can display Normal academic records without widening Advisor or student access.
+test('coordinator can read a Normal Student standard schedule with session details', async t => {
+    fixture(t, 'NORMAL', 'PROCESSED', 'STANDARD');
+    const result = await getStudentScheduleView({actor:'coordinator',studentId,academicTermId});
+    assert.equal(result.schedule.scheduleType, 'STANDARD');
+    assert.deepEqual(result.schedule.courses[0].slots.map(s => s.type), ['LECTURE','TUTORIAL','LAB']);
+});
+
+test('advisor cannot read a Normal Student standard schedule', async t => {
+    fixture(t, 'NORMAL', 'PROCESSED', 'STANDARD');
+    await assert.rejects(getStudentScheduleView({actor:'advisor',studentId,academicTermId}), {code:'SCHEDULE_NOT_FOUND'});
+});
+
+test('coordinator cannot view an Advising schedule on a Normal Student profile', async t => {
+    fixture(t, 'NORMAL', 'PROCESSED', 'ADVISING');
+    await assert.rejects(getStudentScheduleView({actor:'coordinator',studentId,academicTermId}), {code:'SCHEDULE_NOT_FOUND'});
+});
+
+test('coordinator does not expose an unprocessed Normal Student standard schedule', async t => {
+    fixture(t, 'NORMAL', 'DRAFT', 'STANDARD');
+    await assert.rejects(getStudentScheduleView({actor:'coordinator',studentId,academicTermId}), {code:'SCHEDULE_NOT_VISIBLE'});
+});

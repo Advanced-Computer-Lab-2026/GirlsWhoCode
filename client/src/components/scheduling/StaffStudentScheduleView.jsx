@@ -1,3 +1,4 @@
+import AcademicTermSelect from '../ui/AcademicTermSelect.jsx';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 
@@ -12,6 +13,7 @@ import { ScheduleControlSkeleton, WeeklyTimetableSkeleton } from './WeeklyTimeta
 export function StaffStudentScheduleView({
   actor,
   inStudentWorkspace = false,
+  refined = false,
   studentId,
   terms,
   termsStatus,
@@ -56,25 +58,36 @@ export function StaffStudentScheduleView({
 
       <ScheduleHeader
         title="Student Schedule"
+        className={refined ? "staff-schedule-header" : undefined}
         context={
           <>
-            <label className="sr-only" htmlFor="staff-schedule-term">
-              Academic term
-            </label>
-            {termsStatus === 'loading' ? <ScheduleControlSkeleton width={220} /> : <select
-              id="staff-schedule-term"
-              value={selectedTermId}
-              onChange={(event) => onTermChange(event.target.value)}
-              disabled={termsStatus !== 'success' || !terms.length}
-              className="h-11 min-w-[220px] rounded-xl border border-[color:var(--guc-schedule-line)] bg-card px-4 text-sm font-semibold text-[color:var(--guc-schedule-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--guc-schedule-focus)]"
-            >
-              {!selectedTermId && <option value="">Select academic term</option>}
-              {terms.map((term) => (
-                <option key={term._id} value={String(term._id)}>
-                  {term.academicYear} · {term.season}
-                </option>
-              ))}
-            </select>}
+            {actor === 'coordinator' ? (
+              termsStatus === 'loading' ? <ScheduleControlSkeleton width={220} /> : <AcademicTermSelect
+                id="staff-schedule-term"
+                terms={terms}
+                value={selectedTermId}
+                onChange={onTermChange}
+                disabled={termsStatus !== 'success' || !terms.length}
+              />
+            ) : <>
+              <label className="sr-only" htmlFor="staff-schedule-term">
+                Academic term
+              </label>
+              {termsStatus === 'loading' ? <ScheduleControlSkeleton width={220} /> : <select
+                id="staff-schedule-term"
+                value={selectedTermId}
+                onChange={(event) => onTermChange(event.target.value)}
+                disabled={termsStatus !== 'success' || !terms.length}
+                className="h-11 min-w-[220px] rounded-xl border border-[color:var(--guc-schedule-line)] bg-card px-4 text-sm font-semibold text-[color:var(--guc-schedule-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--guc-schedule-focus)]"
+              >
+                {!selectedTermId && <option value="">Select academic term</option>}
+                {terms.map((term) => (
+                  <option key={term._id} value={String(term._id)}>
+                    {term.academicYear} · {term.season}
+                  </option>
+                ))}
+              </select>}
+            </>}
 
             <ScheduleStatusIndicator
               state={schedule?.state}
@@ -138,6 +151,7 @@ export function StaffStudentScheduleView({
 
       {schedule && (
         <WeeklyTimetable
+          refined={refined}
           schedule={schedule}
           title="Weekly timetable"
           onRetry={onRetrySchedule}

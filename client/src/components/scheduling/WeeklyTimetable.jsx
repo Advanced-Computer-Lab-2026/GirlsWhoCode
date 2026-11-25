@@ -19,7 +19,7 @@ const countLabel = (value, singular, plural) => `${value} ${value === 1 ? singul
 /** Role-neutral, read-only timetable. Container pages own access control and actions.
  * All seven days are visible; no nested scrollbars. No backend calls live here.
  */
-export function WeeklyTimetable({ schedule, toolbar, onSelectEvent, onRetry, title = 'Weekly timetable' }) {
+export function WeeklyTimetable({ schedule, toolbar, onSelectEvent, onRetry, title = 'Weekly timetable', refined = false }) {
   const [view, setView] = useState('week');
   const layout = useMemo(() => buildStudentTimetable(schedule), [schedule]);
   const dayColumns = `58px ${layout.days.map(day => day.events.length ? 'minmax(0,1.6fr)' : 'minmax(0,1fr)').join(' ')}`;
@@ -85,7 +85,8 @@ export function WeeklyTimetable({ schedule, toolbar, onSelectEvent, onRetry, tit
         <>
           {/* Preserve the user's Week selection at every viewport width.
               Narrow screens may scroll the calendar horizontally; only the List control switches views. */}
-          <div className="overflow-x-auto print:hidden" aria-label="Weekly calendar, Monday through Sunday">
+          <div className={refined ? "overflow-x-auto print:hidden coordinator-advising-week-grid" : "overflow-x-auto print:hidden"}
+            aria-label="Weekly calendar, Monday through Sunday" role={refined ? "region" : undefined} tabIndex={refined ? 0 : undefined}>
             <div className="grid min-w-[720px] border-b border-[color:var(--guc-schedule-line)] bg-[color:var(--guc-schedule-day-header)]" style={{gridTemplateColumns:dayColumns}}>
               <div className="border-r border-[color:var(--guc-schedule-line)] py-3 text-center text-[10px] font-bold uppercase tracking-wider text-[color:var(--guc-schedule-muted)]">Time</div>
               {layout.days.map(day => <div key={day.value} className={`border-r border-[color:var(--guc-schedule-line)] px-1 py-2.5 text-center last:border-r-0 ${day.events.length ? 'bg-[color:var(--guc-schedule-day-header-active)]' : ''}`}>
@@ -107,11 +108,14 @@ export function WeeklyTimetable({ schedule, toolbar, onSelectEvent, onRetry, tit
                   return (
                     <Selectable key={slot.key} {...(onSelectEvent ? { type: 'button' } : {})} onClick={onSelectEvent ? () => onSelectEvent(slot) : undefined}
                       aria-label={`${slot.courseCode} ${style.label}, ${day.label}, ${timeRange(slot)}, group ${slot.groupNumber ?? 'unknown'}`}
-                      className={`absolute overflow-hidden rounded-lg border-l-[3px] p-2 text-left ${onSelectEvent ? 'transition hover:brightness-[0.97] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--guc-schedule-focus)]' : ''} ${style.className}`}
+                      title={refined ? `${slot.courseCode} · ${style.label} · ${timeRange(slot)}` : undefined}
+                      className={`absolute overflow-hidden rounded-lg border-l-[3px] p-2 text-left ${refined ? 'coordinator-advising-week-event' : ''} ${onSelectEvent ? 'transition hover:brightness-[0.97] focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--guc-schedule-focus)]' : ''} ${style.className}`}
                       style={{top:(slot.startMinute-layout.startMinute)/60*TIMETABLE_PIXELS_PER_HOUR+2,height,left:`calc(${slot.lane*width}% + 3px)`,width:`calc(${width}% - 6px)`}}>
                       <span className="block truncate text-xs font-bold leading-snug">{slot.courseCode}</span>
                       {height>=49 && <span className="mt-0.5 block truncate text-[11px]">{style.label} · G{slot.groupNumber ?? '—'}</span>}
-                      {height>=75 && <span className="mt-1 block truncate text-[11px] tabular-nums">{timeRange(slot)}</span>}
+                      {(refined ? height >= 32 : height >= 75) && <span className={refined ? "coordinator-advising-short-time" : "mt-1 block truncate text-[11px] tabular-nums"}>
+                        {timeRange(slot)}
+                      </span>}
                     </Selectable>
                   );
                 })}

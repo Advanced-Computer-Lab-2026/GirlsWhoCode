@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { Plus, Copy, Eye, Trash2 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
+import { Pencil } from "lucide-react";
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 import { Breadcrumbs } from "@/components/Breadcrumbs.jsx";
 
@@ -519,7 +520,8 @@ export function CourseOfferingsPage() {
               <Button variant="destructive" type="button" onClick={onDeleteOffering} disabled={deleteDisabled}>
                 <Trash2 className="size-4" aria-hidden="true" />Delete Offering
               </Button>
-              <Button type="button" onClick={() => setEditing(true)} disabled={mutating} className="co-primary-action">Edit Offering</Button>
+              <Button type="button" onClick={() => setEditing(true)} disabled={mutating} className="co-primary-action"><Pencil className="h-4 w-4" />
+<span>Edit Offering</span></Button>
             </div>
           </CourseOfferingDetails>}
         </OfferingDeleteActions>

@@ -2,16 +2,20 @@ import { toast } from 'sonner';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { DAY_NAMES } from '@/lib/weekdays';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams,useLocation } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams,useLocation, useOutletContext } from 'react-router-dom';
 import {
     ArrowLeft,
     BookOpen,
     Info,
-    SlidersHorizontal,
+    SlidersHorizontal
 } from 'lucide-react';
 import { StudentBreadcrumbs } from
     '../features/advising-directory/StudentBreadcrumbs.jsx';
 import SchedulingHeaderCreditHours from '../features/student-scheduling/SchedulingHeaderCreditHours.jsx';
+import AcademicTermSelect from '../components/ui/AcademicTermSelect.jsx';
+import { showStepTransitionToast } from
+    '@/components/shared/StepTransitionToast.jsx';
+
 
 import SchedulingWorkspaceNavigation, {
     SchedulingBottomNavigation,
@@ -90,10 +94,17 @@ function formatTimeRanges(ranges = []) {
 
 export function StaffStudentSchedulingPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
+    const workspace = useOutletContext();
     const navigate = useNavigate();
 const { search } = useLocation();
 const [draftSave, setDraftSave] = useState({ status: 'idle' });
 
+const [mandatoryTransitionRequest, setMandatoryTransitionRequest] =
+    useState(null);
+
+const mandatoryTransitionToastRef = useRef(null);
+
+const latestStepNavigation = useRef(null);
 useEffect(() => {
     if (draftSave.status !== 'success') return;
 
@@ -150,6 +161,7 @@ useEffect(() => {
         ADVISOR: 'advisor',
         COORDINATOR: 'coordinator',
     }[profileState.profile?.role] ?? null;
+    const opensPreferences = inStudentWorkspace && actor === 'coordinator' && workspace?.coordinatorAdvising === true;
 
     const {
         status: termsStatus,
@@ -482,7 +494,7 @@ async function handleSaveDraft() {
             setResolvedOpeningStepKey(openingStepKey);
         }
 
-        if (!openingSchedule) {
+        if (opensPreferences || !openingSchedule) {
             openTab('preferences');
             return undefined;
         }
@@ -536,6 +548,7 @@ async function handleSaveDraft() {
         isDefaultTerm,
         openingSchedule,
         openingStepKey,
+        opensPreferences,
         selectedTermId,
         studentDetails.status,
         studentId,
@@ -560,6 +573,15 @@ const unavailableMandatoryCourses = mandatoryCandidates.filter(
         !course.selected && (course.offerings ?? []).length === 0
 );
 
+const mandatoryCoursesLoading =
+    visibleMandatory.status !== 'success';
+
+const hasMissingMandatoryCourses = mandatoryCandidates.some(
+    (course) =>
+        !course.selected &&
+        (course.offerings ?? []).length > 0
+);
+
 const stepNavigation = useSchedulingStepNavigation({
     activeTab,
     onTabChange: handleSchedulingTabChange,
@@ -572,7 +594,85 @@ const stepNavigation = useSchedulingStepNavigation({
         (course) => course.courseCode
     ),
 });
+useEffect(() => {
+    latestStepNavigation.current = stepNavigation;
+});
 
+const mandatoryTransitionScope =
+    `${studentId}:${selectedTermId}`;
+
+// Show the countdown after the add operation succeeds, without waiting for refresh.
+useEffect(() => {
+    if (!mandatoryTransitionRequest) return;
+    if (mandatoryTransitionRequest.scope !== mandatoryTransitionScope ||
+        activeTab !== 'mandatory') {
+        setMandatoryTransitionRequest(null);
+        return;
+    }
+    if (mandatoryTransitionRequest.advance ||
+        mandatoryTransitionToastRef.current !== null) return;
+
+    const request = mandatoryTransitionRequest;
+    mandatoryTransitionToastRef.current = showStepTransitionToast({
+        title: 'All mandatory courses added',
+        nextStep: 'Bachelor Project',
+        duration: 3000,
+        onContinue: () => {
+            mandatoryTransitionToastRef.current = null;
+            setMandatoryTransitionRequest(previous =>
+                previous === request ? { ...request, advance: true } : previous
+            );
+        },
+        onCancel: () => {
+            mandatoryTransitionToastRef.current = null;
+            setMandatoryTransitionRequest(previous =>
+                previous === request ? null : previous
+            );
+        },
+    });
+}, [mandatoryTransitionRequest, mandatoryTransitionScope, activeTab]);
+
+// Preserve the existing refresh and validation gates before advancing.
+useEffect(() => {
+    if (!mandatoryTransitionRequest?.advance ||
+        mandatoryTransitionRequest.scope !== mandatoryTransitionScope ||
+        activeTab !== 'mandatory') return;
+
+    if (visibleMandatory.status === 'error' ||
+        visibleSchedule.status === 'error') {
+        setMandatoryTransitionRequest(null);
+        return;
+    }
+    if (visibleMandatory.status !== 'success' ||
+        visibleSchedule.status !== 'success') return;
+
+    if (visibleSchedule.data?.state !== 'DRAFT' ||
+        hasMissingMandatoryCourses) {
+        setMandatoryTransitionRequest(null);
+        return;
+    }
+
+    setMandatoryTransitionRequest(null);
+    latestStepNavigation.current?.goNext();
+}, [
+    mandatoryTransitionRequest,
+    mandatoryTransitionScope,
+    activeTab,
+    visibleMandatory.status,
+    visibleSchedule.status,
+    visibleSchedule.data,
+    hasMissingMandatoryCourses,
+]);
+
+useEffect(() => {
+    return () => {
+        const toastId = mandatoryTransitionToastRef.current;
+        if (toastId !== null) {
+            mandatoryTransitionToastRef.current = null;
+            toast.dismiss(toastId);
+        }
+    };
+}, [mandatoryTransitionScope, activeTab]);
     // Advance only after the existing refresh confirms the new draft.
     // The original Next handler continues to enforce all step rules.
     useEffect(() => {
@@ -668,28 +768,13 @@ const stepNavigation = useSchedulingStepNavigation({
                 action={
                     <div className="scheduling-header-actions">
 
-                        <div className="scheduling-header-term">
-                            <select
-                                id="staff-term"
-                                aria-label="Academic term"
-                                value={selectedTermId}
-                                onChange={(event) =>
-                                    setTermId(event.target.value)
-                                }
-                                disabled={termsStatus !== 'success'}
-                                className="scheduling-header-term__select"
-                            >
-                                {terms.map((term) => (
-                                    <option
-                                        key={term._id}
-                                        value={term._id}
-                                    >
-                                        {term.season} {term.academicYear}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
+                       <AcademicTermSelect
+                            id="staff-term"
+                            terms={terms}
+                            value={selectedTermId}
+                            onChange={setTermId}
+                            disabled={termsStatus !== 'success'}
+                        />
                         <SchedulingHeaderCreditHours
                             studentId={studentId}
                             termId={selectedTermId}
@@ -772,26 +857,7 @@ const stepNavigation = useSchedulingStepNavigation({
                 </div>
             )}
 
-            {reopenedNotice?.key === `${studentId}:${selectedTermId}` && (
-                <div className="flex items-start gap-2">
-                    <div className="flex-1">
-                        <OfferingFeedback kind="success">
-                            Advising schedule reopened successfully.
-                            It is now a draft and hidden from the
-                            student until marked ready again.
-                        </OfferingFeedback>
-                    </div>
-
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setReopenedNotice(null)}
-                    >
-                        Dismiss
-                    </Button>
-                </div>
-            )}
+            
 
             {assignmentNotice === `${studentId}:${selectedTermId}` && (
                 <OfferingFeedback kind="success">
@@ -857,7 +923,7 @@ const stepNavigation = useSchedulingStepNavigation({
             </div>
 
             {/* STEP 1 — OVERVIEW: preferences are guidance, never a scheduling constraint */}
-            {activeTab === 'preferences' && ['advisor', 'coordinator'].includes(actor) && (
+            {activeTab === 'preferences' && ['advisor', 'coordinator'].includes(actor) && (!opensPreferences || selectedTermId) && (
                 (visibleSchedule.status === 'loading' || visiblePreferences.status === 'loading' || studentDetails.status === 'loading')
                     ? <SchedulingStepSkeleton step="preferences" />
                     : <SchedulingOverview
@@ -881,14 +947,22 @@ const stepNavigation = useSchedulingStepNavigation({
                 ['advisor', 'coordinator'].includes(actor) &&
                 selectedTermId && (
                 <MandatoryCourseCandidatesPage
-                    key={`${studentId}:${selectedTermId}`}
-                    embedded
-                    studentId={studentId}
-                    initialTermId={selectedTermId}
-                    onChanged={() => {
-                        setRetry((value) => value + 1);
-                    }}
-                />
+    key={`${studentId}:${selectedTermId}`}
+    embedded
+    studentId={studentId}
+    initialTermId={selectedTermId}
+    onChanged={() => {
+        setRetry((value) => value + 1);
+    }}
+    onMandatoryCompleted={() => {
+        setMandatoryTransitionRequest({
+            scope: `${studentId}:${selectedTermId}`,
+            advance: false,
+        });
+
+        setRetry((value) => value + 1);
+    }}
+/>
             )}
 
             {/* STEP 3 — BACHELOR PROJECT */}
@@ -1251,17 +1325,21 @@ const stepNavigation = useSchedulingStepNavigation({
                             {visibleSchedule.data.state === 'PROCESSED' &&
                                 actor && (
                                 <AdvisingReopeningPanel
-                                    studentId={studentId}
-                                    termId={selectedTermId}
-                                    onReopened={() => {
-                                        toast.success('Schedule reopened as a draft.');
-                                        setReopenedNotice({
-                                            key: `${studentId}:${selectedTermId}`,
-                                        });
+    studentId={studentId}
+    termId={selectedTermId}
+    onReopened={() => {
+        toast.success(
+            'Advising schedule reopened successfully.',
+            {
+                description:
+                    'The schedule is now a draft and hidden from the student until marked ready again.',
+                duration: 5000,
+            }
+        );
 
-                                        setRetry((value) => value + 1);
-                                    }}
-                                />
+        setRetry((value) => value + 1);
+    }}
+/>
                             )}
 
                             <EditableScheduleCalendar
@@ -1291,6 +1369,8 @@ const stepNavigation = useSchedulingStepNavigation({
     draftSaveFeedback={draftSave}
     schedule={visibleSchedule.data}
     scheduleStatus={visibleSchedule.status}
+    mandatoryCoursesLoading={mandatoryCoursesLoading}
+    hasMissingMandatoryCourses={hasMissingMandatoryCourses}
 />
 
         </main>

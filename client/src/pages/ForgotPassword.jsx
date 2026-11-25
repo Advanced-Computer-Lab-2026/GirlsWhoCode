@@ -1,74 +1,80 @@
 import { useState } from 'react';
+import { ArrowLeft, Mail } from 'lucide-react';
+import { toast } from 'sonner';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../lib/api';
-import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import WinterLoginScene from '../components/winter/WinterLoginScene';
 
-const ForgotPassword = () => {
+export default function ForgotPassword() {
     const [email, setEmail] = useState('');
-    const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [emailError, setEmailError] = useState('');
+    const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setMessage('');
+    function validateEmail(value) {
+        const trimmed = value.trim();
+        if (!trimmed) return 'Please enter your email address.';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return 'Enter a valid email address.';
+        return '';
+    }
+
+    function handleEmailChange(value) {
+        setEmail(value);
+        setError('');
+        if (submitted) setEmailError(validateEmail(value));
+    }
+
+    async function handleSubmit(event) {
+        event.preventDefault();
+        if (loading) return;
+        const submittedEmail = String(new FormData(event.currentTarget).get('email') ?? '');
+        setEmail(submittedEmail);
+        setSubmitted(true);
+        const validationError = validateEmail(submittedEmail);
+        setEmailError(validationError);
+        if (validationError) return;
         setError('');
         setLoading(true);
-
         try {
-            await api.post('/auth/forgot-password', { email });
-            setMessage('If an account exists with this email, a reset code has been sent.');
-        } catch (err) {
-            setError(err.response?.data?.error?.message || 'An unexpected error occurred.');
+            await api.post('/auth/forgot-password', { email: submittedEmail.trim() });
+            toast.success('If an account exists with this email, a reset code has been sent.');
+            navigate(`/reset-password?email=${encodeURIComponent(submittedEmail.trim())}`);
+        } catch {
+            // Do not expose API error details or account existence.
+            setError('We could not send your request right now. Please try again.');
         } finally {
             setLoading(false);
         }
-    };
+    }
 
     return (
-        <div className="flex items-center justify-center min-h-screen bg-gray-50">
-            <form onSubmit={handleSubmit} className="p-8 bg-white rounded-lg shadow-md w-full max-w-md">
-                <h2 className="text-2xl font-bold mb-6 text-center">Reset Password</h2>
-                <p className="text-gray-600 mb-6 text-center">
-                    Enter your GUC email to receive a one-time password.
-                </p>
-                {error && <p className="text-red-500 mb-4 text-sm">{error}</p>}
-                {message && <p className="text-green-600 mb-4 text-sm text-center">{message}</p>}
-                <div className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium mb-1">GUC Email</label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            className="w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 outline-none"
-                            placeholder="email@guc.edu.eg"
-                            required
-                        />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={loading}>
-                        {loading ? 'Sending...' : 'Send Reset Code'}
-                    </Button>
-                    <div className="text-center mt-4">
-                        <a href="/login" className="text-sm text-blue-600 hover:underline">
-                            Back to Login
-                        </a>
-                    </div>
-                    {message && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full mt-2"
-                            onClick={() => navigate(`/reset-password?email=${encodeURIComponent(email)}`)}
-                        >
-                            Enter OTP
-                        </Button>
-                    )}
+        <WinterLoginScene title="Find your way back." intro="A little help getting back to your account." variant="recovery" busy={loading}>
+            <div className="winter-recovery-chapter" role="group" aria-label="Password recovery, step 1 of 2">
+                <div className="winter-recovery-chapter-heading">
+                    <span className="winter-recovery-chapter-index"><Mail size={15} aria-hidden="true" /> Chapter 01 <span> / 02</span></span>
+                    <span className="winter-recovery-chapter-caption">Get a reset code</span>
                 </div>
+                <div className="winter-recovery-progress" aria-hidden="true">
+                    <span className="winter-recovery-progress-filled" />
+                    <span />
+                </div>
+            </div>
+            <form className="winter-form" onSubmit={handleSubmit} aria-busy={loading} noValidate>
+                {error && <p className="winter-error" role="alert">{error}</p>}
+                <div className="winter-field">
+                    <label htmlFor="recovery-email">GUC email address</label>
+                    <input id="recovery-email" name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false}
+                        placeholder="email@guc.edu.eg" value={email} onChange={event => handleEmailChange(event.target.value)}
+                        aria-required="true" aria-invalid={Boolean(emailError)} aria-describedby={emailError ? "recovery-email-error" : undefined} disabled={loading}/>
+                    {emailError && <p id="recovery-email-error" className="winter-field-error" role="alert">{emailError}</p>}
+                </div>
+                <button type="submit" className="winter-submit" disabled={loading}>
+                    {loading ? 'Sending your code…' : 'Send reset code'}
+                </button>
+                <Link className="winter-recovery-back" to="/login"><ArrowLeft size={15} aria-hidden="true" /> Back to sign in</Link>
             </form>
-        </div>
+        </WinterLoginScene>
     );
-};
-
-export default ForgotPassword;
+}

@@ -54,6 +54,7 @@ export default function NotificationsPage() {
   const detailsTitle = useRef(null);
   const inbox = useRef(null);
   const listViewport = useRef(null);
+  const drawerSlot = useRef(null);
   const trigger = useRef(null);
   const restoreFocus = useRef(false);
 
@@ -77,6 +78,8 @@ export default function NotificationsPage() {
   const now = new Date();
   const sections = notificationSections(result.data, visible, now);
   const listTotal = result.meta?.total ?? result.data.length;
+  const firstSectionTitle = sections[0]?.[0];
+  const detailsId = selected?.id;
 
   useEffect(() => {
     if (listViewport.current) listViewport.current.scrollTop = 0;
@@ -139,6 +142,33 @@ export default function NotificationsPage() {
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+
+  useEffect(() => {
+    const slot = drawerSlot.current;
+    const viewport = listViewport.current;
+    const firstCard = viewport?.querySelector('.notice-inbox-group > ul > li > .notice-inbox-row');
+    if (mobile || !detailsId || !slot || !firstCard) return;
+
+    const workspace = slot.parentElement;
+    function alignDrawer() {
+      // Measure the start of the list in its unscrolled position.
+      const top = firstCard.getBoundingClientRect().top + viewport.scrollTop
+        - workspace.getBoundingClientRect().top;
+      slot.style.setProperty('--notice-drawer-offset', `${top}px`);
+    }
+
+    alignDrawer();
+    const observer = new ResizeObserver(alignDrawer);
+    observer.observe(viewport.previousElementSibling);
+    observer.observe(firstCard.closest('.notice-inbox-group').firstElementChild);
+    if (viewport.firstElementChild?.matches('.notice-inbox-feedback')) {
+      observer.observe(viewport.firstElementChild);
+    }
+    return () => {
+      observer.disconnect();
+      slot.style.removeProperty('--notice-drawer-offset');
+    };
+  }, [mobile, detailsId, result, firstSectionTitle]);
 
   useEffect(() => {
     let resize;
@@ -394,7 +424,7 @@ export default function NotificationsPage() {
               <DirectoryTabs views={filters} selectedId={filter} onSelect={selectFilter} label="Notification filters" />
             </div>
 
-            <div className="notice-inbox-scroll" ref={listViewport}>
+            <div className="notice-inbox-scroll" ref={listViewport} role="region" aria-label="Notification list" tabIndex={0}>
               {(authLoading || result.status === 'loading' || (active && result.status === 'success' && visible.length === 0 && listTotal > 0)) && <NotificationSkeleton />}
               {active && result.error && (!selected || result.errorId !== selected.id) && (
                 <div className="notice-inbox-feedback" role="alert">
@@ -435,7 +465,7 @@ export default function NotificationsPage() {
               </footer>
             )}
           </div>
-          <div className="notice-inbox-drawer-slot">{!mobile && details}</div>
+          <div className="notice-inbox-drawer-slot" ref={drawerSlot}>{!mobile && details}</div>
         </div>
       </div>
 

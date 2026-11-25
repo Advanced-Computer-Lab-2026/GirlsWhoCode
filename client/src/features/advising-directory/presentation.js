@@ -47,3 +47,7 @@ export function displayUpdatedAt(value) {
         dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Cairo',
     }).format(date);
 }
+
+export function countWithNoun(count, noun) {
+    return `${count} ${noun}${Number(count) === 1 ? '' : 's'}`;
+}

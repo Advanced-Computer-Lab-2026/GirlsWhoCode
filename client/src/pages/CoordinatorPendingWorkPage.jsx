@@ -1,5 +1,7 @@
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import './coordinator-advisor-workspace.css';
 import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
-import { Fragment, Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
@@ -7,7 +9,7 @@ import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.js
 import ScheduleStatusBadge from '../components/advising/ScheduleStatusBadge.jsx';
 import { pendingRequestPath, requestDestination, safePendingWorkReturn, studentProfilePath } from '../features/student-management/coordinatorNavigation.js';
 
-import { ClipboardList, Users, UserCog } from "lucide-react";
+import { ClipboardList, Users, UserCog, ChevronUp } from "lucide-react";
 import DirectoryTabs from "@/components/advising/DirectoryTabs.jsx";
 import { orderWorkloadGroups, canDrillIntoGroup, nextWorkflowAction } from '../features/student-management/pendingWorkPresentation.js';
 import { Button } from "@/components/ui/button";
@@ -16,12 +18,7 @@ import { setAdvisorDraft } from "../components/Advisors/advisorDraftStore.js";
 
 const AdvisorLookupForm = lazy(() => import('../components/Advisors/AdvisorLookupForm.jsx').then(module => ({ default: module.AdvisorLookupForm })));
 const RemoveAdvisorForm = lazy(() => import('../components/Advisors/RemoveAdvisorForm.jsx').then(module => ({ default: module.RemoveAdvisorForm })));
-const AdvisorAssignmentForm = lazy(() => import('../components/Advisors/AdvisorAssignmentForm.jsx').then(module => ({ default: module.AdvisorAssignmentForm })));
-const advisorTasks = [
-  { id: 'add', label: 'Add advisor' },
-  { id: 'remove', label: 'Remove advisor' },
-  { id: 'assign', label: 'Assign / reassign' },
-];
+
 import { getPendingWork } from "../api/pendingWork.js";
 import { getStudentDirectoryOptions } from "../api/students.js";
 
@@ -123,8 +120,12 @@ export default function CoordinatorPendingWorkPage() {
   const workflowRevision = useStudentWorkflowRevision();
   const [params, setParams] = useSearchParams();
   const view = ['summary', 'advisors'].includes(params.get('view')) ? params.get('view') : 'workflows';
-  const advisorTask = ['remove', 'assign'].includes(params.get('advisorTask')) ? params.get('advisorTask') : 'add';
+  const advisorTask = params.get('advisorTask') === 'remove' ? params.get('advisorTask') : 'add';
+  const [advisorFormExpanded, setAdvisorFormExpanded] = useState(false);
+  const advisorWorkspaceRef = useRef(null);
+  const reduceMotion = useReducedMotion();
   function setAdvisorTask(task) {
+    setAdvisorFormExpanded(true);
     setParams(current => {
       const next = new URLSearchParams(current);
       next.set('view', 'advisors');
@@ -189,12 +190,15 @@ export default function CoordinatorPendingWorkPage() {
   function handleSelectAdvisorForAction(task, email) {
     if (task === 'remove') {
       setAdvisorDraft('remove', { gucEmail: email, error: '', advisor: null });
-    } else if (task === 'assign') {
-      setAdvisorDraft('assign', { advisorGucEmail: email, error: '', result: null });
+    } else if (task === 'add') {
+      setAdvisorDraft('add', { gucEmail: email ?? '', advisor: null, error: '', success: '' });
     }
     setAdvisorPrefillKey((k) => k + 1);
     setAdvisorTask(task);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    requestAnimationFrame(() => {
+      advisorWorkspaceRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      advisorWorkspaceRef.current?.focus({ preventScroll: true });
+    });
   }
 
   const activeAdvisors = useMemo(() => {
@@ -422,89 +426,71 @@ export default function CoordinatorPendingWorkPage() {
     </section>}
     {view === 'advisors' && (
       <div className="space-y-6 pt-1" aria-label="Advisor management">
-        {/* TOP SECTION: 2-COLUMN BALANCED WORKSPACE */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          
-          {/* LEFT COLUMN: ACTION WORKSPACE CARD (7 cols) */}
-          <section className="lg:col-span-7 bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden home-advisor-management flex flex-col justify-between w-full">
-            <div className="home-advisor-toolbar w-full flex flex-wrap items-center justify-between gap-3 p-4 border-b border-[#EADACD] bg-slate-50/60">
-              <h2 className="text-base font-bold text-slate-900 m-0">Advisor management</h2>
-              <div className="home-advisor-task-switch flex items-center gap-1.5" role="group" aria-label="Advisor management tasks">
-                {advisorTasks.map(task => (
-                  <button
-                    key={task.id}
-                    type="button"
-                    aria-pressed={advisorTask === task.id}
-                    onClick={() => setAdvisorTask(task.id)}
-                  >
-                    {task.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="advisor-management-content w-full p-6 flex-1 flex flex-col justify-center">
-              <Suspense fallback={<AdvisorManagementFormSkeleton assignment={advisorTask === 'assign'} />}>
-                {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} />}
-                {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
-                {advisorTask === 'assign' && <AdvisorAssignmentForm key={advisorPrefillKey} />}
-              </Suspense>
-            </div>
-          </section>
-
-          {/* RIGHT COLUMN: COMMITTEE SNAPSHOT & GUIDELINES (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-4">
-            
-            {/* Committee Quick Stats */}
-            <div className="bg-white rounded-2xl border border-[#EADACD] p-5 shadow-xs space-y-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COMMITTEE SNAPSHOT</span>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 text-xs block font-medium">Active Advisors</span>
-                  <span className="text-2xl font-bold text-slate-900">{activeAdvisorCount}</span>
-                  <span className="text-[11px] text-[#2D5A43] font-semibold block mt-0.5">● On Committee</span>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-slate-500 text-xs block font-medium">Assigned Students</span>
-                  <span className="text-2xl font-bold text-slate-900">{assignedStudentCount}</span>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">
-                    {activeAdvisorCount ? `~${(assignedStudentCount / activeAdvisorCount).toFixed(1)} per advisor` : '—'}
-                  </span>
-                </div>
-              </div>
-              <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                <span>Unassigned Advising Students:</span>
-                <span className={`font-bold px-2 py-0.5 rounded border ${unassignedStudentCount > 0 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
-                  {unassignedStudentCount} unassigned
-                </span>
-              </div>
-            </div>
-
-            {/* Guidelines Card */}
-            <div className="bg-white rounded-2xl border border-[#EADACD] p-5 shadow-xs space-y-2.5 text-xs text-slate-600">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">COORDINATOR POLICY</span>
-              <h3 className="font-bold text-slate-900 text-sm">Advisor Assignment Guidelines</h3>
-              <ul className="space-y-2 list-disc pl-4 text-xs text-slate-600 leading-relaxed">
+        <section ref={advisorWorkspaceRef} tabIndex={-1} className="home-advisor-management overflow-hidden rounded-2xl border border-border bg-card shadow-xs" aria-label="Advisor management workspace">
+          <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+            <h2 className="m-0 text-base font-bold">Advisor management</h2>
+          </div>
+          <div className="grid gap-5 p-4 lg:grid-cols-2">
+            <section aria-labelledby="home-committee-heading">
+              <h3 id="home-committee-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Committee snapshot</h3>
+              <dl className="grid grid-cols-3 gap-4">
+                <div><dt className="text-xs text-muted-foreground">Active advisors</dt><dd className="mt-1 text-xl font-semibold">{activeAdvisorCount}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Assigned students</dt><dd className="mt-1 text-xl font-semibold">{assignedStudentCount}</dd><p className="mt-1 text-xs text-muted-foreground">{activeAdvisorCount ? `~${(assignedStudentCount / activeAdvisorCount).toFixed(1)} per advisor` : '—'}</p></div>
+                <div><dt className="text-xs text-muted-foreground">Unassigned advising students</dt><dd className="mt-1 text-xl font-semibold">{unassignedStudentCount}</dd></div>
+              </dl>
+            </section>
+            <section aria-labelledby="home-advisor-policy-heading" className="lg:border-l lg:border-border lg:pl-5">
+              <h3 id="home-advisor-policy-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Coordinator policy</h3>
+              <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
                 <li>Advisors must be active academic staff holding an official <code>@guc.edu.eg</code> email.</li>
                 <li>Adding an advisor grants them immediate access to review schedule petitions and view student graduation plans.</li>
                 <li>When removing an advisor, any assigned students must be transferred to prevent workflow lockouts.</li>
               </ul>
-            </div>
-
+            </section>
           </div>
-        </div>
+          <AnimatePresence initial={false}>
+          {advisorFormExpanded && <motion.div key="advisor-action-form" id="home-advisor-action-form" className="border-t border-border"
+            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }} style={{ overflow: 'hidden' }}>
+            <div className="flex items-center justify-between gap-3 px-4 pt-4">
+              <h3 className="text-sm font-semibold">{advisorTask === 'remove' ? 'Remove advisor' : 'Add advisor'}</h3>
+              <button
+                type="button"
+                aria-label="Collapse advisor form"
+                aria-expanded={advisorFormExpanded}
+                aria-controls="home-advisor-action-form"
+                title="Collapse form"
+                className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                onClick={() => {
+                  setAdvisorFormExpanded(false);
+                  advisorWorkspaceRef.current?.focus({ preventScroll: true });
+                }}
+              >
+                <ChevronUp size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="advisor-management-content p-4">
+              <Suspense fallback={<AdvisorManagementFormSkeleton />}>
+                {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} sideBySide />}
+                {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
+              </Suspense>
+            </div>
+          </motion.div>}
+          </AnimatePresence>
+        </section>
 
         {/* BOTTOM SECTION: ACTIVE ADVISING COMMITTEE ROSTER */}
-        <section className="bg-white rounded-2xl border border-[#EADACD] shadow-xs overflow-hidden" aria-label="Active Advising Committee Roster">
+        <section className="grid min-w-0 gap-3" aria-label="Active Advising Committee Roster">
           {/* Header & Filter */}
-          <div className="p-4 border-b border-[#EADACD] bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="guc-directory-filter-panel flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">Active Advising Committee Roster</h3>
               <p className="text-xs text-slate-500">Current faculty serving as academic advisors and their assigned student caseloads.</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
+                aria-label="Search advisors by name or email"
                 placeholder="Search advisor by name or email..."
                 value={advisorSearch}
                 onChange={e => setAdvisorSearch(e.target.value)}
@@ -523,6 +509,7 @@ export default function CoordinatorPendingWorkPage() {
           </div>
 
           {/* Table */}
+          <div className="overflow-hidden rounded-2xl border border-[#EADACD] bg-white shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
@@ -576,13 +563,7 @@ export default function CoordinatorPendingWorkPage() {
                         </td>
                         <td className="p-3.5 text-right">
                           <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleSelectAdvisorForAction('assign', advisorItem.gucEmail || email)}
-                              className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50 text-slate-700 transition-colors"
-                            >
-                              ⇄ Assign
-                            </button>
+                            <Button type="button" variant="outline" size="sm" aria-controls="home-advisor-action-form" aria-expanded={advisorFormExpanded && advisorTask === 'add'} onClick={() => handleSelectAdvisorForAction('add', advisorItem.gucEmail || email)}>Add advisor</Button>
                             <button
                               type="button"
                               onClick={() => handleSelectAdvisorForAction('remove', advisorItem.gucEmail || email)}
@@ -604,6 +585,7 @@ export default function CoordinatorPendingWorkPage() {
           <div className="p-3.5 border-t border-[#EADACD] bg-slate-50/70 flex items-center justify-between text-xs text-slate-500">
             <span>Showing {filteredRoster.length} of {activeAdvisorCount} active advisors</span>
             <span className="font-medium text-slate-600">All advisors synchronized with staff directory</span>
+          </div>
           </div>
         </section>
       </div>

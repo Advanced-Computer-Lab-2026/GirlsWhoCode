@@ -1,0 +1,581 @@
+/* Shared visual rules apply only to the two Coordinator Student Details workspaces. */
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) {
+    --details-ink: var(--directory-espresso-header, var(--winter-ink));
+    --details-text: var(--directory-espresso-text, var(--winter-ink));
+    --details-muted: var(--directory-espresso-muted, var(--winter-muted));
+    --details-paper: var(--winter-card-face, var(--directory-espresso-row-odd));
+    --details-beige: var(--directory-espresso-row-even, var(--winter-wheat));
+    --details-line: var(--directory-espresso-border, var(--winter-material-border));
+    --details-accent: var(--winter-action, var(--winter-wood));
+    --details-focus: var(--details-accent);
+    --coordinator-navy: var(--details-ink);
+    --coordinator-muted: var(--details-muted);
+    --coordinator-line: var(--details-line);
+    --student-workspace-accent: var(--details-ink);
+    --student-workspace-tab-indicator: var(--details-accent);
+    --guc-schedule-ink: var(--details-ink);
+    --guc-schedule-muted: var(--details-muted);
+    --guc-schedule-line: var(--details-line);
+    --guc-schedule-divider: var(--details-line);
+    --guc-schedule-surface-soft: var(--details-paper);
+    --guc-schedule-surface-muted: var(--details-beige);
+    --guc-schedule-day-header: var(--details-paper);
+    --guc-schedule-day-header-active: var(--details-beige);
+    --guc-schedule-focus: var(--details-focus);
+    --guc-schedule-hover-border: var(--details-accent);
+    --guc-schedule-grid-line: var(--details-line);
+    --scheduling-empty-icon-surface: var(--details-beige);
+    --scheduling-empty-icon: var(--details-accent);
+    --scheduling-empty-page: var(--details-paper);
+    --ring: var(--details-focus);
+    --primary: var(--details-ink);
+    --primary-foreground: var(--directory-espresso-header-text, white);
+    --border: var(--details-line);
+    --card: var(--details-paper);
+    --muted: var(--details-beige);
+    --muted-foreground: var(--details-muted);
+    --accent: var(--details-beige);
+    --accent-foreground: var(--details-ink);
+    min-width: 0;
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(
+    .student-workspace-header, .coordinator-advising-records-header,
+    .student-requests > .student-workspace-heading, .coordinator-advising-plan-heading,
+    .coordinator-advising-term-card, .coordinator-advising-mandatory,
+    .staff-schedule-header, .student-schedule-navigation
+) {
+    background: var(--details-paper);
+    border: 1px solid var(--details-line);
+    border-radius: .875rem;
+    box-shadow: var(--ui-shadow-card);
+}
+
+/* The identity scrolls off as part of the same sticky card, leaving a single tab row. */
+.coordinator-advising-details .coordinator-advising-unified-header {
+    position: sticky;
+    top: calc(-1 * var(--advising-identity-height, 0px));
+    z-index: 12;
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .coordinator-student-nav-row {
+    padding: .5rem clamp(.65rem, 1.5vw, 1rem);
+    border-top: 1px solid var(--details-line);
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tabs--workspace, .academic-records-tabs) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab, .academic-records-tab) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 1 auto;
+    min-height: 2.25rem;
+    max-width: 100%;
+    padding: .35rem .65rem;
+    border: 1px solid var(--details-line);
+    border-radius: .55rem;
+    background: var(--details-paper);
+    color: var(--details-text);
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab, .academic-records-tab):hover {
+    background: var(--details-beige);
+    color: var(--details-ink);
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active, [aria-label="Timetable view"] [aria-pressed="true"]) {
+    background: var(--details-ink);
+    border-color: var(--details-ink);
+    color: var(--directory-espresso-header-text, white);
+}
+
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active) :is(svg, .guc-directory-tab-count, span.rounded-full) {
+    color: inherit;
+}
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active) :is(.guc-directory-tab-count, span.rounded-full) {
+    background: color-mix(in srgb, white 18%, transparent);
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(a, button, input, select, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--details-focus);
+    outline-offset: 2px;
+}
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region):focus-visible {
+    outline-offset: -3px;
+}
+
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .guc-advisor-pagination {
+    --pagination-active-bg: var(--details-ink);
+    --pagination-text: var(--details-text);
+    --pagination-border: var(--details-line);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .55rem;
+    padding: .65rem clamp(.5rem, 1.5vw, 1rem);
+    background: var(--details-paper) !important;
+    border-color: var(--details-line) !important;
+    color: var(--details-text) !important;
+}
+
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .guc-advisor-pagination-summary {
+    color: var(--details-text) !important;
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .guc-advisor-pagination-controls { flex-wrap: wrap; }
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .guc-advisor-pagination-button {
+    background: var(--details-paper) !important;
+    border-color: var(--details-line) !important;
+    color: var(--details-ink) !important;
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .guc-advisor-pagination-button:hover:not(:disabled) {
+    background: var(--details-beige) !important;
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .guc-advisor-pagination-button[aria-current="page"] {
+    background: var(--details-ink) !important;
+    color: var(--directory-espresso-header-text, white) !important;
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .guc-advisor-pagination-button:disabled {
+    color: var(--details-muted) !important;
+    opacity: .55;
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(
+    .guc-reference-students-table, .coordinator-advising-plan-table, .admin-schedule-history-table-region
+) {
+    min-width: 0;
+    border: 1px solid var(--details-line);
+    border-radius: .875rem;
+    background: var(--details-paper);
+}
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(
+    .guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region
+) {
+    max-height: clamp(15rem, 52svh, 34rem);
+    overflow: auto;
+    border-radius: .875rem;
+    scrollbar-width: none;
+}
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region)::-webkit-scrollbar {
+    display: none;
+}
+
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region) table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region) thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: .65rem .85rem;
+    background: var(--details-ink) !important;
+    color: var(--directory-espresso-header-text, white) !important;
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region) tbody td {
+    padding: .6rem .85rem;
+    border-bottom: 1px solid var(--details-line);
+    background: var(--details-paper);
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region) tbody tr:nth-child(even) > td {
+    background: var(--details-beige);
+}
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region) tbody tr:is(:hover, .student-request-selected, .academic-records-course-selected) > td {
+    background: color-mix(in srgb, var(--details-beige) 85%, var(--details-accent));
+}
+
+.coordinator-advising-details .coordinator-advising-plan-table table { min-width: 48rem; }
+
+.coordinator-advising-plan-table th:nth-child(2) { width: 23%; }
+.coordinator-advising-plan-table .coordinator-advising-course-status {
+    width: 16%;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.coordinator-advising-plan-table .coordinator-advising-target-term { min-width: 9.5rem; }
+
+.coordinator-advising-course-status-items {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+}
+
+.coordinator-advising-course-status-items [data-slot="badge"] {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+}
+
+.guc-app-layout .coordinator-advising-details .student-overview-grid--advising .student-overview-next-action,
+.guc-app-layout .coordinator-advising-details .coordinator-mandatory-draft-notice {
+    background: var(--details-beige);
+    border-color: var(--details-line);
+    color: var(--details-text);
+}
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.student-overview-next-action-icon, .table-empty-state__icon, .academic-records-course-detail-empty > svg) {
+    background: var(--details-beige);
+    color: var(--details-accent);
+}
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .academic-records-course-detail-empty > svg {
+    box-sizing: content-box;
+    padding: .65rem;
+    border-radius: .75rem;
+}
+.coordinator-advising-details .student-overview-next-action-copy { border-color: var(--details-line); }
+.coordinator-advising-details .student-overview-progress li > span {
+    background: var(--details-beige);
+    color: var(--details-text);
+}
+.coordinator-advising-details .student-overview-progress li:is([data-state="current"], [data-state="complete"]) > span {
+    background: var(--details-ink);
+    color: white;
+}
+.coordinator-advising-details .student-overview-progress li[data-state="current"] > span { outline-color: var(--details-accent); }
+.coordinator-advising-details .student-overview-progress li[data-state="complete"]::after { background: var(--details-ink); }
+.guc-app-layout .coordinator-advising-details .student-overview-advisor-btn {
+    background: var(--details-ink);
+    color: white;
+    border-color: var(--details-ink);
+}
+.guc-app-layout .coordinator-advising-details .student-overview-advisor-btn:hover { background: var(--details-accent); }
+
+.coordinator-advising-details .coordinator-advising-status {
+    display: inline-flex;
+    max-width: 100%;
+    padding: .22rem .6rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 650;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.coordinator-advising-details .coordinator-advising-status[data-tone="deferred"] {
+    background: var(--workflow-draft-bg);
+    color: var(--directory-espresso-purple, #624282);
+}
+.coordinator-advising-details .coordinator-advising-status[data-tone="refunded"] {
+    background: var(--workflow-not-started-bg);
+    color: #42617f;
+}
+
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.coordinator-advising-records-header, .student-requests > .student-workspace-heading, .staff-schedule-header, .student-schedule-navigation) {
+    display: grid;
+    gap: .65rem;
+    padding: clamp(.75rem, 1.45vw, 1rem);
+}
+:is(.coordinator-advising-details, .coordinator-normal-details) .coordinator-advising-records-header .academic-records-student-heading {
+    padding: 0;
+    margin: 0;
+}
+:is(.coordinator-advising-details, .coordinator-normal-details) .academic-records-current-heading { align-items: center; }
+:is(.coordinator-advising-details, .coordinator-normal-details) .academic-records-current-summary {
+    background: var(--details-beige);
+    border-color: var(--details-line);
+}
+.coordinator-advising-details .academic-records-current-detail-panel { align-self: start; }
+.coordinator-advising-details :is(.academic-records-remaining-workspace, .coordinator-advising-plan-table) :is([data-slot="badge"], .academic-prerequisite-chip):not([class*="text-destructive"], [class*="text-emerald"], [class*="text-red"], [class*="text-amber"]) {
+    background: var(--details-beige);
+    border-color: var(--details-line);
+    color: var(--details-text);
+}
+:is(.coordinator-advising-details, .coordinator-normal-details) #advising-transcript-year {
+    background: var(--details-paper);
+    border-color: var(--details-line);
+    color: var(--details-ink);
+}
+.coordinator-advising-details .coordinator-advising-mandatory-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-block-start: 1px solid var(--details-line);
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory-grid > article {
+    display: grid;
+    gap: .5rem .8rem;
+    min-width: 0;
+    padding: .7rem clamp(.75rem, 1.8vw, 1.25rem);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory-grid > article + article {
+    border-top: 1px solid var(--details-line);
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory-grid > article > div:first-child > span {
+    flex: none;
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+}
+
+@media (min-width: 701px) {
+    .coordinator-advising-details .coordinator-advising-mandatory-grid:not([aria-busy]) > article {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+}
+
+:is(.coordinator-advising-details, .coordinator-normal-details) .staff-schedule-header > div { margin-top: 0; }
+.coordinator-advising-details .coordinator-advising-week-grid > :first-child { position: sticky; top: 0; z-index: 4; }
+.coordinator-advising-details .coordinator-advising-week-grid > div > :first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 3;
+    background: var(--details-paper);
+}
+.coordinator-advising-details .coordinator-advising-week-grid {
+    max-height: clamp(17rem, 63svh, 42rem);
+    overflow: auto;
+}
+.coordinator-advising-details .coordinator-advising-week-event { padding: .22rem .35rem; }
+.coordinator-advising-details .coordinator-advising-short-time {
+    display: block;
+    font-size: .625rem;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.coordinator-advising-details .coordinator-advising-term-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .65rem;
+}
+.coordinator-advising-details .coordinator-advising-term-card { min-width: 0; }
+.coordinator-advising-details .coordinator-advising-final-term { color: var(--details-accent); }
+.coordinator-advising-details .coordinator-advising-credit-badge {
+    background: var(--details-beige);
+    color: var(--details-text);
+    border-color: var(--details-line);
+    white-space: nowrap;
+}
+.coordinator-advising-details .coordinator-advising-credit-track {
+    display: block;
+    width: 100%;
+    height: .375rem;
+    overflow: hidden;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: var(--details-beige);
+    color: var(--details-accent);
+}
+.coordinator-advising-details .coordinator-advising-credit-track[data-over-limit] { color: var(--ui-error-text); }
+.coordinator-advising-details .coordinator-advising-credit-track::-webkit-progress-bar { background: var(--details-beige); }
+.coordinator-advising-details .coordinator-advising-credit-track::-webkit-progress-value { background: currentColor; border-radius: 999px; }
+.coordinator-advising-details .coordinator-advising-credit-track::-moz-progress-bar { background: currentColor; border-radius: 999px; }
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .acl-skeleton-line {
+    background-color: var(--details-beige);
+    background-image: linear-gradient(100deg, var(--details-beige), var(--details-paper), var(--details-beige));
+}
+.coordinator-advising-details .coordinator-advising-tab-skeleton { display: flex; flex-wrap: wrap; gap: .5rem; }
+.coordinator-advising-details .coordinator-advising-tab-skeleton > span { width: 6rem; height: 2.25rem; }
+.coordinator-advising-details .coordinator-advising-plan-loading .coordinator-advising-plan-heading { padding: 1rem; }
+:is(.coordinator-advising-details, .coordinator-normal-details) .coordinator-advising-plan-loading .acl-skeleton-line { display: block; margin-bottom: .4rem; }
+
+body:has(.coordinator-advising-details) .winter-persistent-cat { pointer-events: none; }
+body:has(.coordinator-advising-details) .winter-persistent-cat[data-advising-control-overlap] { opacity: .18; }
+
+@media (max-width: 1150px) {
+    .coordinator-advising-details .coordinator-advising-term-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .coordinator-advising-details .coordinator-advising-term-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .acl-skeleton-line { animation: none; background-image: none; }
+}
+@media print {
+    .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-reference-table-scroll, .coordinator-advising-plan-table, .admin-schedule-history-table-region) {
+        max-height: none;
+        overflow: visible;
+    }
+}
+
+.guc-app-layout .coordinator-advising-details .coordinator-advising-term-card[data-over-limit] {
+    border-color: var(--ui-error-text);
+}
+
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.academic-records-loading-table, .acl-directory-skeleton .acl-directory-table-scroll) {
+    border-color: var(--details-line);
+    border-radius: .875rem;
+    background: var(--details-paper);
+}
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.academic-records-loading-table, .acl-directory-skeleton) thead th {
+    background: var(--details-ink) !important;
+    color: var(--directory-espresso-header-text, white) !important;
+}
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.workspace-records-controls, .table-empty-state) {
+    background: var(--details-paper);
+    border-color: var(--details-line);
+}
+.coordinator-advising-details .coordinator-advising-short-time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(
+    .student-requests .guc-directory-tab:not(.guc-directory-tab--active) .guc-directory-tab-count,
+    .academic-records-tab:not(.academic-records-tab--active) span.rounded-full,
+    .acl-academic-term-option[aria-selected="true"],
+    .acl-academic-term-option:hover,
+    [aria-labelledby="student-schedule-waiting-title"] > div > div:first-child
+) {
+    background: var(--details-beige);
+    color: var(--details-ink);
+}
+
+.guc-app-layout .coordinator-advising-details :is(
+    .schedule-history .guc-reference-advisor-header,
+    .guc-reference-advisor-header:has(.scheduling-header-actions)
+) {
+    padding: clamp(.75rem, 1.45vw, 1rem);
+    border: 1px solid var(--details-line);
+    border-radius: .875rem;
+    background: var(--details-paper);
+    box-shadow: var(--ui-shadow-card);
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .65rem 1rem;
+}
+
+/* Embedded petition chrome uses warm neutrals while placement and decision colors retain their meaning. */
+.guc-app-layout .coordinator-advising-details .student-request-inline {
+    background: var(--details-paper);
+    border-color: var(--details-line);
+}
+.guc-app-layout .coordinator-advising-details .student-request-inline > :first-child {
+    background: var(--details-beige);
+    border-color: var(--details-line);
+    border-radius: .875rem .875rem 0 0;
+}
+.guc-app-layout .coordinator-advising-details .student-request-inline > div:first-child > div > div:first-child {
+    background: var(--details-paper);
+    color: var(--details-accent);
+}
+.guc-app-layout .coordinator-advising-details .student-request-inline :is(.text-slate-900, .text-slate-800, .text-slate-600, .text-slate-500, .text-slate-400) {
+    color: var(--details-muted);
+}
+
+.coordinator-advising-details .coordinator-advising-week-event > span:not(.coordinator-advising-short-time) {
+    line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    body:has(.coordinator-advising-details) .winter-persistent-cat { transition: opacity 150ms ease; }
+}
+
+
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .coordinator-advising-results-frame {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: clip;
+    border: 1px solid var(--details-line);
+    border-radius: .875rem;
+    background: var(--details-paper);
+}
+
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .coordinator-advising-results-frame :is(
+    .guc-shared-table, .guc-reference-students-table, .guc-reference-table-scroll, .coordinator-advising-plan-table
+) {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) .coordinator-advising-results-frame .schedule-history-footer {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+:root .guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(
+    .coordinator-advising-results-frame, .coordinator-advising-mandatory
+) .guc-advisor-pagination {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--details-line);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.guc-app-layout .coordinator-advising-details .coordinator-advising-mandatory {
+    overflow: clip;
+    gap: 0;
+}
+
+.guc-app-layout .coordinator-advising-details .coordinator-advising-mandatory > .coordinator-advising-mandatory-controls {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: .85rem clamp(.75rem, 1.8vw, 1.25rem);
+    border: 0;
+    border-bottom: 1px solid var(--details-line);
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory .coordinator-advising-candidates {
+    min-width: 0;
+    margin: 0;
+}
+
+.coordinator-advising-details .coordinator-advising-candidates > :is(header, .coordinator-mandatory-draft-notice, .scheduling-empty-state) {
+    margin: .75rem clamp(.75rem, 1.8vw, 1.25rem);
+}
+
+.coordinator-advising-details .coordinator-mandatory-draft-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: .65rem .75rem;
+}
+
+.coordinator-advising-details .coordinator-mandatory-draft-notice svg {
+    flex: none;
+    color: var(--details-accent);
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory > :is([role="alert"], .scheduling-empty-state) {
+    margin: .75rem clamp(.75rem, 1.8vw, 1.25rem);
+}
+
+.coordinator-advising-details .coordinator-advising-mandatory > .mc-empty-state {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--details-paper);
+}
+

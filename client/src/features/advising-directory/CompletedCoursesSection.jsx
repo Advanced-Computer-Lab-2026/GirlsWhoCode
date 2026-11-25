@@ -58,8 +58,9 @@ export function CompletedCoursesSection({
     onRetry,
     showCount = true,
     embedded = false,
+    refined = false,
 }) {
-    if (loading) return <AcademicRecordsLoading />;
+    if (loading) return <AcademicRecordsLoading studentSection="completed" />;
     if (error) {
         return <AcademicRecordsError onRetry={onRetry}>Unable to load completed courses.</AcademicRecordsError>;
     }
@@ -80,7 +81,8 @@ export function CompletedCoursesSection({
                     No completed courses on record.
                 </div>
             ) : (
-                <PaginatedTable itemLabel="courses" pageSize={embedded ? 10 : undefined}
+                <PaginatedTable integrated={refined} itemLabel={refined && completedCourses.length === 1 ? "course" : "courses"}
+                    scrollLabel={refined ? "Completed courses table" : undefined} pageSize={embedded ? 10 : undefined}
                     className="academic-records-table"
                     columns={columns}
                     rows={completedCourses.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}

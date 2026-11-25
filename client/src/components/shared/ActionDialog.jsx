@@ -1,3 +1,4 @@
+import { isValidElement } from 'react';
 import {
     Dialog,
     DialogContent,
@@ -35,7 +36,7 @@ export function ActionDialog({
                 <header className="action-dialog-header">
                     {Icon && (
                         <div className="action-dialog-icon">
-                            {typeof Icon === 'function' ? <Icon /> : Icon}
+                            {isValidElement(Icon) ? Icon : <Icon />}
                         </div>
                     )}
 

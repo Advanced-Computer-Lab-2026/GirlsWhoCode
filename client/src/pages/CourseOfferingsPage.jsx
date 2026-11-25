@@ -9,13 +9,7 @@ import { Pencil } from "lucide-react";
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader.jsx";
 import { Breadcrumbs } from "@/components/Breadcrumbs.jsx";
 
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { AcademicTermSelector } from "@/components/scheduling/AcademicTermSelector.jsx";
 
 import {
   getOffering,
@@ -492,12 +486,15 @@ export function CourseOfferingsPage() {
             <div className="co-term-picker">
               <label htmlFor="course-offering-term">Academic Term</label>
               {termsStatus === 'error' && <p role="alert">{termsError}</p>}
-              {termsStatus === 'loading' ? <span className="co-skeleton co-skeleton-term" aria-label="Loading academic terms" /> : (
-                <Select value={selectedTermId} onValueChange={handleTermChange} disabled={mutating || termsStatus !== 'success'}>
-                  <SelectTrigger id="course-offering-term"><SelectValue>{selectedTerm ? `${selectedTerm.season} ${selectedTerm.academicYear}` : 'Select an academic term'}</SelectValue></SelectTrigger>
-                  <SelectContent>{terms.map(value => <SelectItem key={value._id} value={String(value._id)}>{value.season} {value.academicYear}</SelectItem>)}</SelectContent>
-                </Select>
-              )}
+              <AcademicTermSelector
+                id="course-offering-term"
+                variant="dropdown"
+                terms={terms}
+                value={selectedTermId}
+                onChange={handleTermChange}
+                disabled={mutating || termsStatus !== 'success'}
+                loading={termsStatus === 'loading'}
+              />
             </div>
           </div>
           {(loading || termsStatus === 'loading') && <CourseOfferingsList loading pageSize={pageSize} />}

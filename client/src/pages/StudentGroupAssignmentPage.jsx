@@ -10,7 +10,6 @@ import {
   AlertCircle,
   ShieldCheck,
   Check,
-  RefreshCw,
 } from 'lucide-react';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import DirectoryTabs from '../components/advising/DirectoryTabs.jsx';
@@ -652,22 +651,7 @@ export default function StudentGroupAssignmentPage() {
         eyebrow="COORDINATOR · SCHEDULE OPERATIONS"
         title="Student Group Assignment"
         description="Select Normal Students, choose a published group, and review every schedule change before confirming."
-        action={
-          <button
-            type="button"
-            onClick={refresh}
-            className="group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted text-sm font-medium h-8 px-2.5 gap-1.5"
-          >
-            <RefreshCw size={15} />
-            Refresh
-          </button>
-        }
       />
-
-      <nav className="ga-workspace-links" aria-label="Coordinator workspace">
-        <Link to="/coordinator/pending-work">← Coordinator workspace</Link>
-        <Link to="/coordinator/students">Student Directory</Link>
-      </nav>
 
       {/* TOP STEPPER WORKFLOW COMPONENT */}
       <section className="scheduling-stepper" aria-label="Group assignment workflow">

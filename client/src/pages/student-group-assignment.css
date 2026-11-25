@@ -1,3 +1,7 @@
+.ga-page > .scheduling-stepper {
+  margin-block-start: .5rem;
+}
+
 .ga-editor,
 .ga-review,
 .ga-results,

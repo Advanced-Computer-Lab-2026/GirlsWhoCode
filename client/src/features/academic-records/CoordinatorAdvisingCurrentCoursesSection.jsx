@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Clock } from 'lucide-react';
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails.jsx';
@@ -72,10 +72,13 @@ export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, hi
                 disabled={!terms.length}
                 placeholder={terms.length ? 'Select academic term' : 'No academic terms available'}
             />
-            {scheduleResult.status === 'success' && <div className="acl-records-credit-metric" aria-live="polite">
-                <span>{planned ? 'Planned credits' : 'Registered credits'}</span>
-                <strong>{totalHours} <small>Cr</small></strong>
-            </div>}
+            {scheduleResult.status === 'success' && <dl className="academic-records-student-metrics acl-records-credit-metric" aria-live="polite">
+                <div>
+                    <Clock size={20} aria-hidden="true" />
+                    <dt>{planned ? 'Planned credits' : 'Registered credits'}</dt>
+                    <dd>{totalHours} Cr</dd>
+                </div>
+            </dl>}
         </div>
 
         {scheduleResult.status === 'loading' && <AcademicRecordsLoading studentSection="registration" includeControls={false} />}

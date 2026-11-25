@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './extra-hours-payment-polish.css';
-import { ArrowLeft, CreditCard, LoaderCircle, X } from 'lucide-react';
+import { ArrowLeft, CreditCard, X } from 'lucide-react';
 import { PaymentChoiceForm } from '../../pages/ExtraHoursPaymentChoicePage.jsx';
 import { ImmediatePaymentReview } from '../../pages/ExtraHoursImmediatePaymentPage.jsx';
 import { DeferredPaymentReview } from '../../pages/ExtraHoursDeferredPaymentPage.jsx';
-import { getExtraHours } from '../../api/extraHours.js';
+import { getExtraHours, getExtraHoursHistory } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
-import { RequestLink } from './ExtraHoursUI.jsx';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
 import { ExtraHoursConfirmationDownload } from './ExtraHoursConfirmationDownload.jsx';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
@@ -37,6 +36,45 @@ function CompactCourseCharges({ courses, total }) {
   </div>;
 }
 
+function RequestTabs({ tab, onTabChange }) {
+  return <nav className="eh-drawer-tabs" aria-label="Request detail views">
+    <button type="button" aria-current={tab === 'overview' ? 'page' : undefined}
+      className={tab === 'overview' ? 'is-active' : ''} onClick={() => onTabChange('overview')}>Overview</button>
+    <button type="button" aria-current={tab === 'history' ? 'page' : undefined}
+      className={tab === 'history' ? 'is-active' : ''} onClick={() => onTabChange('history')}>History</button>
+  </nav>;
+}
+
+function HistoryContent({ requestId, request }) {
+  const loader = useCallback(signal => getExtraHoursHistory(requestId, { signal }), [requestId]);
+  const resource = useExtraHoursResource(loader);
+  const history = resource.data?.data;
+
+  if (resource.loading) return <p className="eh-sidepanel-feedback" role="status">Loading history…</p>;
+  if (resource.error) return <div className="eh-sidepanel-feedback" role="alert">
+    <p>{resource.error}</p>
+    <Button variant="outline" type="button" onClick={resource.retry}>Try again</Button>
+  </div>;
+  if (!history) return <p className="eh-sidepanel-feedback" role="status">History is unavailable.</p>;
+
+  const coordinatorNote = studentCoordinatorNote(request?.responseNote)?.trim();
+  return <section className="eh-drawer-history-view min-w-0 [overflow-wrap:anywhere]" aria-label="Decision and payment history">
+    <h3>Decision &amp; payment history</h3>
+    <dl className="eh-drawer-history-facts">
+      {request && <div><dt>Requesting advisor</dt><dd>{request.requestingAdvisor?.name ?? 'Unavailable'}</dd></div>}
+      <div><dt>Request status</dt><dd>{displayStatus(history.requestStatus)}</dd></div>
+      <div><dt>Coordinator decision</dt><dd>{displayStatus(history.coordinatorDecision)}</dd></div>
+      {request && <div><dt>Settlement method</dt><dd>{displayStatus(request.settlementOption)}</dd></div>}
+      <div><dt>Settlement status</dt><dd>{displayStatus(history.settlementStatus)}</dd></div>
+    </dl>
+    <ExtraHoursHistory request={history} hideStatusSummary />
+    {coordinatorNote && <section className="eh-drawer-coordinator-note" aria-label="Coordinator note">
+      <h4>Coordinator note</h4>
+      <p>{coordinatorNote}</p>
+    </section>}
+  </section>;
+}
+
 function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'details' }) {
   const [tab, setTab] = useState('overview');
   const [paymentStep, setPaymentStep] = useState(initialPaymentStep);
@@ -46,10 +84,22 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
   const paymentActive = paymentStep !== 'details';
 
   if (resource.loading) return <ExtraHoursPaymentSkeleton embedded={false} variant={initialPaymentStep === 'receipt' ? 'receipt' : initialPaymentStep === 'wallet' ? 'method' : initialPaymentStep === 'choice' ? 'timing' : initialPaymentStep === 'deferral' ? 'deferral' : 'request'} />;
-  if (resource.error) return <div className="eh-sidepanel-feedback" role="alert">
-    <p>{resource.error}</p>
-    <Button variant="outline" type="button" onClick={resource.retry}>Try again</Button>
-  </div>;
+  if (resource.error) {
+    const detailError = <div className="eh-sidepanel-feedback" role="alert">
+      <p>{resource.error}</p>
+      <Button variant="outline" type="button" onClick={resource.retry}>Try again</Button>
+    </div>;
+    // Details require approval. The history endpoint separately checks ownership.
+    if (paymentActive || resource.errorCode !== 'REQUEST_NOT_FOUND' || resource.error !== 'Approved request not found.') return detailError;
+
+    return <>
+      <div className="eh-drawer-identity"><h2 id="eh-sidepanel-title">Extra Hours request</h2></div>
+      <RequestTabs tab={tab} onTabChange={setTab} />
+      <div className="eh-sidepanel-body" key={tab}>
+        {tab === 'overview' ? detailError : <HistoryContent requestId={requestId} />}
+      </div>
+    </>;
+  }
   if (!request) return <div className="eh-sidepanel-feedback" role="status">Request is unavailable.</div>;
 
   const eligible = request.requestStatus === 'submitted' && request.coordinatorDecision === 'approved';
@@ -62,7 +112,6 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
     request.requestStatus, request.coordinatorDecision,
     request.settlementStatus, request.paymentReviewRequired,
   );
-  const coordinatorNote = studentCoordinatorNote(request.responseNote)?.trim();
   const message = studentRequestMessage({
     requestStatus: request.requestStatus?.toUpperCase(),
     coordinatorDecision: request.coordinatorDecision?.toUpperCase(),
@@ -107,12 +156,7 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
       <h2 id="eh-sidepanel-title">{requestTitle}</h2>
       <p>{studentTerm(request.termLabel)} · Submitted {cairoDate(request.submittedAt)} (Cairo)</p>
     </div>
-    <nav className="eh-drawer-tabs" aria-label="Request detail views">
-      <button type="button" aria-current={tab === 'overview' ? 'page' : undefined}
-        className={tab === 'overview' ? 'is-active' : ''} onClick={() => setTab('overview')}>Overview</button>
-      <button type="button" aria-current={tab === 'history' ? 'page' : undefined}
-        className={tab === 'history' ? 'is-active' : ''} onClick={() => setTab('history')}>History</button>
-    </nav>
+    <RequestTabs tab={tab} onTabChange={setTab} />
     <div className="eh-sidepanel-body" key={tab}>
       {tab === 'overview' ? <>
         <section className="eh-sidepanel-state" aria-label="Current request outcome">
@@ -131,20 +175,7 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
           </div>
           <CompactCourseCharges courses={request.requestedCourses ?? []} total={request.totalAmountPiasters} />
         </section>
-      </> : <section className="eh-drawer-history-view" aria-label="Decision and payment history">
-        <h3>Decision &amp; payment history</h3>
-        <dl className="eh-drawer-history-facts">
-          <div><dt>Requesting advisor</dt><dd>{request.requestingAdvisor?.name ?? 'Unavailable'}</dd></div>
-          <div><dt>Coordinator decision</dt><dd>{displayStatus(request.coordinatorDecision)}</dd></div>
-          <div><dt>Settlement method</dt><dd>{displayStatus(request.settlementOption)}</dd></div>
-          <div><dt>Current settlement</dt><dd>{currentSettlement}</dd></div>
-        </dl>
-        <ExtraHoursHistory request={request} />
-        {coordinatorNote && <section className="eh-drawer-coordinator-note" aria-label="Coordinator note">
-          <h4>Coordinator note</h4>
-          <p>{coordinatorNote}</p>
-        </section>}
-      </section>}
+      </> : <HistoryContent requestId={requestId} request={request} />}
     </div>
     {hasAction && <footer className="eh-drawer-actions" aria-label="Available payment and document actions">
       {canChoose && <>

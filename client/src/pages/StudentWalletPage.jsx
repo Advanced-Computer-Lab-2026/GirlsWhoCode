@@ -1,10 +1,9 @@
 import "../components/Wallet/wallet-refinement.css";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertCircle, RotateCcw } from "lucide-react";
+import { AlertCircle, RotateCcw, WalletCards } from "lucide-react";
 import { getMyWallet } from "../api/wallets.js";
 import { getMyExtraHoursFinancialHistory } from "../api/extraHours.js";
-import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySort from "../components/advising/DirectorySort.jsx";
@@ -160,16 +159,24 @@ export function StudentWalletPage() {
 
   return (
     <main className="advisor-directory-page guc-redesigned-directory wallet-page">
-      <AdvisorPageHeader
-        eyebrow="MY ACCOUNT"
-        title="Wallet & Payments"
-        description="Your available balance and Extra Hours financial records."
-      />
+      <header className="space-y-2 text-foreground">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
+            <WalletCards className="size-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight">Wallet &amp; Payments</h1>
+            <p className="text-sm text-muted-foreground">
+              Your available balance and Extra Hours financial records.
+            </p>
+          </div>
+        </div>
+      </header>
 
-      <section className="wallet-balance wallet-balance--refined border-b border-border" aria-label="Wallet balance">
-        <p className="wallet-balance__label">Available balance</p>
+      <section className="mt-4 border-b border-border pb-3 text-foreground" aria-label="Wallet balance">
+        <p className="text-sm text-muted-foreground">Available balance</p>
         {walletLoading ? (
-          <p role="status" className="mt-2 text-lg text-muted-foreground">Loading balance…</p>
+          <p role="status" className="text-sm text-muted-foreground">Loading balance…</p>
         ) : walletError ? (
           <div role="alert" className="mt-2 flex flex-wrap items-center gap-3 text-destructive">
             <AlertCircle className="size-4" aria-hidden="true" />
@@ -180,42 +187,39 @@ export function StudentWalletPage() {
           </div>
         ) : (
           wallet?.balance == null || !Number.isFinite(Number(wallet.balance)) ? (
-            <p role="status" className="mt-2 text-sm text-muted-foreground">Balance unavailable</p>
+            <p role="status" className="text-sm text-muted-foreground">Balance unavailable</p>
           ) : (
-            <p className="wallet-balance__value">
-              <span>{formatMoney(wallet.balance)}</span>
-              <span className="wallet-balance__currency">EGP</span>
+            <p className="text-3xl font-semibold tracking-tight tabular-nums">
+              {formatMoney(wallet.balance)} <span className="text-sm text-muted-foreground">EGP</span>
             </p>
           )
         )}
       </section>
 
-      <section className="wallet-history--refined mt-6" aria-labelledby="wallet-ledger-title">
+      <section className="wallet-history--refined mt-4" aria-labelledby="wallet-ledger-title">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="wallet-ledger-title" className="text-lg font-semibold text-foreground">Financial history</h2>
           {!loading && !ledgerError && <p className="text-sm text-muted-foreground">{pagination?.total ?? 0} records</p>}
         </div>
 
-        <div className="guc-directory-controls guc-directory-filter-panel wallet-directory-controls wallet-directory-controls--refined" aria-label="Search and filter Wallet records">
-          <div className="guc-directory-toolbar flex-wrap">
-            <DirectorySearch
-              id="wallet-history"
-              state={{ searchInput: search }}
-              dispatch={updateCriteria}
-              maxLength={100}
-              placeholder="Search transaction or request reference"
-              ariaLabel="Search your financial records"
-            />
-            <DirectoryFilters
-              id="wallet-history"
-              state={{ criteria }}
-              dispatch={updateCriteria}
-              fields={filterFields}
-              options={filterOptions}
-              restrictDateRange={false}
-            />
-            <DirectorySort value={sortSelection} onChange={changeSort} options={sortOptions} />
-          </div>
+        <div className="guc-directory-toolbar wallet-directory-controls--refined" role="group" aria-label="Search and filter Wallet records">
+          <DirectorySearch
+            id="wallet-history"
+            state={{ searchInput: search }}
+            dispatch={updateCriteria}
+            maxLength={100}
+            placeholder="Search transaction or request reference"
+            ariaLabel="Search your financial records"
+          />
+          <DirectoryFilters
+            id="wallet-history"
+            state={{ criteria }}
+            dispatch={updateCriteria}
+            fields={filterFields}
+            options={filterOptions}
+            restrictDateRange={false}
+          />
+          <DirectorySort value={sortSelection} onChange={changeSort} options={sortOptions} />
         </div>
 
         {loading && (
@@ -230,8 +234,10 @@ export function StudentWalletPage() {
           </div>
         )}
         {!loading && !ledgerError && (
-          <div className="guc-directory-results acl-directory-sheet wallet-ledger-results">
-            <TableFinancialLedger records={records} />
+          <>
+            <div className="academic-records-page--advising-student contents">
+              <TableFinancialLedger records={records} />
+            </div>
             {pagination?.totalPages > 1 && (
               <AdvisorDirectoryPagination
                 page={pagination.page}
@@ -242,7 +248,7 @@ export function StudentWalletPage() {
                 onPageChange={changePage}
               />
             )}
-          </div>
+          </>
         )}
       </section>
     </main>

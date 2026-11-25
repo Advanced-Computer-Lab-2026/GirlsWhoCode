@@ -113,7 +113,9 @@ test('assignment styles consume the workspace surface and semantic theme tokens'
 
 test('filters have associated labels and search restores the URL criterion', () => {
   const html = render({ search: 'nour@guc.edu.eg' });
-  for (const id of ['ga-term', 'ga-major', 'ga-semester', 'ga-group']) {
+  assert.match(html, /<button(?=[^>]*id="ga-term")(?=[^>]*aria-label="Academic term")(?=[^>]*role="combobox")[^>]*>/);
+  assert.match(html, /Winter 2026\/2027/);
+  for (const id of ['ga-major', 'ga-semester', 'ga-group']) {
     assert.ok(html.includes(`<label for="${id}"`), id);
     assert.ok(html.includes(`<select id="${id}"`), id);
   }

@@ -120,9 +120,26 @@
 }
 
 .ga-context-fields {
+  --ga-context-trigger-height: 2.75rem;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
   gap: 1rem;
+}
+.ga-context-fields :is(select, .acl-academic-term-field-trigger) {
+  height: var(--ga-context-trigger-height);
+}
+.ga-context-fields .acl-academic-term-field-trigger {
+  padding-inline: .625rem;
+  border-color: var(--ga-line);
+  border-radius: var(--radius-lg);
+  background: var(--ga-raised);
+  color: var(--foreground);
+}
+.ga-context-fields .acl-academic-term-field-trigger:disabled {
+  background: var(--ga-tint);
+  color: var(--ga-secondary);
+  opacity: 1;
 }
 :is(.ga-editor, .ga-review, .ga-results) label:not(.ga-acknowledgement) {
   display: block;

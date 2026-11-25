@@ -1,3 +1,4 @@
+import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import { lazy, Suspense, useState } from 'react';
 import { Navigate, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -243,20 +244,15 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     const recordContent = <>
         {activeTab === 'registration' && !coordinatorStudentRecords && canSelectRegistrationTerm && student.availableTerms?.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
-                <label htmlFor="academic-records-term" className="font-medium">Academic term</label>
-                <select
+                <AcademicTermSelect
                     id="academic-records-term"
-                    className="rounded-md border border-input bg-background px-3 py-2"
+                    terms={[
+                        { _id: '', label: 'Current term' },
+                        ...student.availableTerms.map(term => ({ ...term, _id: String(term.id) })),
+                    ]}
                     value={termId || student.selectedTermId || ''}
-                    onChange={(event) => select('termId', event.target.value)}
-                >
-                    <option value="">Current term</option>
-                    {student.availableTerms.map((term) => (
-                        <option key={term.id} value={term.id}>
-                            {term.academicYear} · {displayStatus(term.season)}
-                        </option>
-                    ))}
-                </select>
+                    onChange={id => select('termId', id)}
+                />
             </div>
         )}
 

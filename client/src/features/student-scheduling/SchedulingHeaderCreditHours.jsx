@@ -178,7 +178,23 @@ export default function SchedulingHeaderCreditHours({
                     : 'Hours unavailable';
 
     return (
-        <div className="scheduling-credit" ref={rootRef}>
+        <div
+    className="scheduling-credit"
+    ref={rootRef}
+    data-credit-tone={
+        remaining < 0
+            ? 'over'
+            : percentage <= 25
+                ? 'pale'
+                : percentage <= 50
+                    ? 'soft'
+                    : percentage <= 75
+                        ? 'mint'
+                        : percentage < 100
+                            ? 'deep'
+                            : 'full'
+    }
+>
 
             {/* CREDIT HOURS BUTTON */}
             <button
@@ -193,15 +209,23 @@ export default function SchedulingHeaderCreditHours({
                 aria-haspopup="dialog"
             >
                 <div className="scheduling-credit__trigger-line">
-                    <Clock3 size={19} />
 
-                    <strong>{label}</strong>
+    <Clock3 size={16} aria-hidden="true" />
 
-                    <ChevronDown
-                        size={18}
-                        className={open ? 'is-rotated' : ''}
-                    />
-                </div>
+    <span className="scheduling-header-control-label">
+        Credit hours
+    </span>
+
+    <ChevronDown
+        size={18}
+        className={open ? 'is-rotated' : ''}
+    />
+
+</div>
+
+<strong className="scheduling-credit__trigger-value">
+    {label}
+</strong>
 
                 <div className="scheduling-credit__bar">
                     <span

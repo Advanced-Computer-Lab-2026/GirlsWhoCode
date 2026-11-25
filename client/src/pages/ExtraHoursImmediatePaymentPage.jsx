@@ -17,6 +17,7 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
   const [attempt, setAttempt] = useState(0), [result, setResult] = useState(null), [busy, setBusy] = useState(false);
   const [error, setError] = useState(''), [method, setMethod] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [verificationError, setVerificationError] = useState(false);
   // A wallet submission is not safe to offer again while its result is being refreshed.
   const [walletSubmitted, setWalletSubmitted] = useState(false);
   const pending = useRef(null);
@@ -61,11 +62,13 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
       lastChecked = Date.now();
       inFlight = true;
       setVerifying(true);
+      setVerificationError(false);
       try {
         await reconcileExtraHoursGateway(requestId);
         if (active) setAttempt(value => value + 1);
       } catch {
-        // Keep the existing outcome and offer an explicit manual status check.
+        // The outcome is unknown, not unpaid; keep the previous attempt protected.
+        if (active) setVerificationError(true);
       } finally {
         inFlight = false;
         if (active) setVerifying(false);
@@ -96,14 +99,26 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
     if (pending.current || loading || busy || data?.paymentVerified) return;
     if (walletSubmitted && kind !== 'reconcile') return;
     if (kind === 'wallet' && (walletSubmitted || data?.paymentVerified || !data?.walletEnabled || !enough)) return;
-    if (kind === 'gateway' && !data?.gatewayEnabled) return;
+    if (kind === 'gateway' && !data?.gatewayEnabled && !(data?.attempt?.canRetry && data?.walletEnabled)) return;
     const operation = new AbortController(); pending.current = operation; setBusy(true); setError('');
+    if (kind === 'reconcile' || kind === 'continue') setVerificationError(false);
     try {
       if (kind === 'wallet') {
         // Keep the submit action locked across the POST and any stale GET responses.
         setWalletSubmitted(true);
         await payExtraHoursWallet(requestId, { signal: operation.signal });
       } else if (kind === 'gateway') {
+        if (data?.attempt && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(data.attempt.status)) {
+          const renewed = await retryExtraHoursGateway(requestId, { signal: operation.signal });
+          const current = await getImmediatePayment(requestId, { signal: operation.signal });
+          setResult({ attempt, data: current });
+          if (stripeResumeDecision(current) === 'checkout' && current.attempt?.attemptId === renewed?.attemptId) {
+            openVerifiedCheckout(current.attempt.checkoutUrl);
+          } else if (stripeResumeDecision(current) !== 'receipt') {
+            setError('No new unpaid checkout could be verified.');
+          }
+          return;
+        }
         await startExtraHoursGateway(requestId, { signal: operation.signal });
         // Redirect straight to Checkout, instead of requiring another click.
         const current = await getImmediatePayment(requestId, { signal: operation.signal });
@@ -192,17 +207,33 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
         <h2>Payment needs review</h2>
         <p>The payment outcome cannot be verified yet. Please don't start another payment.</p>
         <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={busy || verifying} onClick={() => act('reconcile')}>Check status again</button>
-      </div> : data.attempt ? <div className="eh-immediate-outcome" aria-live="polite">
+      </div> : data.attempt && data.walletEnabled && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(data.attempt.status) ? <fieldset className="eh-immediate-method" disabled={busy || walletSubmitted}>
+        <legend>Choose how to pay this time</legend>
+        <p className="eh-immediate-hint">Your previous Stripe checkout ended without a verified payment. Choose a new method.</p>
+        <label className={method === 'WALLET' ? 'is-selected' : ''}><input type="radio" name="method" value="WALLET" checked={method === 'WALLET'} onChange={() => setMethod('WALLET')} /><span><strong>Wallet</strong><small>Use your available balance</small></span><span className="eh-method-radio-visual" aria-hidden="true">{method === 'WALLET' && <Check size={13} />}</span></label>
+        <label className={method === 'PAYMENT_GATEWAY' ? 'is-selected' : ''}><input type="radio" name="method" value="PAYMENT_GATEWAY" checked={method === 'PAYMENT_GATEWAY'} onChange={() => setMethod('PAYMENT_GATEWAY')} /><span><strong>Stripe</strong><small>Start a new secure test checkout</small></span><span className="eh-method-radio-visual" aria-hidden="true">{method === 'PAYMENT_GATEWAY' && <Check size={13} />}</span></label>
+        <button className={`${buttonVariants()} w-full`} type="button" disabled={!method || busy || walletSubmitted || (method === 'PAYMENT_GATEWAY' && !data.attempt.canRetry)} onClick={() => void act(method === 'WALLET' ? 'wallet' : 'gateway')}>{busy ? 'Checking payment…' : !method ? 'Choose a payment method' : method === 'WALLET' ? 'Pay with wallet' : 'Start fresh Stripe checkout'}</button>
+      </fieldset>  : data.attempt ? <div className="eh-immediate-outcome" aria-live="polite" aria-busy={verifying || busy}>
         <div className="eh-immediate-heading">
-          <div><h2>{gatewayExpired ? 'Checkout expired' : gatewayPending ? 'Checkout in progress' : ['FAILED', 'CANCELLED'].includes(data.attempt.status) ? 'Payment not completed' : 'Checking payment outcome'}</h2>
-          <p>{gatewayPending ? 'Only a confirmed Stripe payment will activate your extra hours.' : data.attempt.canRetry ? 'You can safely start a new checkout after we verify the old one was unpaid.' : 'No new payment has been started.'}</p></div>
-          {verifying && <span className="eh-immediate-checking" role="status">Checking…</span>}
+          <div><h2>{gatewayExpired ? 'Checkout expired' : gatewayPending ? 'Previous checkout' : ['FAILED', 'CANCELLED'].includes(data.attempt.status) ? 'Payment not completed' : 'Checking payment outcome'}</h2>
+          <p>{gatewayPending ? 'We must confirm whether your previous Stripe checkout was paid before starting another one.' : data.attempt.canRetry ? 'You can safely start a new checkout after the old one is verified unpaid.' : 'No new payment has been started.'}</p></div>
         </div>
+        {(verifying || busy) ? <div className="eh-verification-feedback" role="status">
+          <LoaderCircle size={22} className="eh-verification-spinner" aria-hidden="true" />
+          <div><strong>{busy ? 'Processing your request…' : 'Verifying your previous checkout…'}</strong><p>Checking the payment outcome securely. Do not start another payment while this is in progress.</p></div>
+        </div> : verificationError ? <div className="eh-verification-feedback is-error" role="alert">
+          <div><strong>Payment status could not be verified</strong><p>We could not complete the status check. The outcome is unknown; please check again before trying another payment method.</p></div>
+        </div> : gatewayPending ? <div className="eh-verification-feedback" role="status">
+          <div><strong>Checkout status not yet confirmed</strong><p>Resume your previous checkout or check its status. Another charge must not start until the previous attempt is confirmed unpaid.</p></div>
+        </div> : null}
         <div className="eh-immediate-actions">
-          {data.attempt.canRetry ? <button className={buttonVariants()} type="button" disabled={busy || verifying} onClick={() => act('retry')}>{busy ? 'Preparing checkout…' : gatewayPending ? 'Cancel checkout and retry' : 'Try payment again'}</button>
-            : gatewayPending && data.attempt.checkoutUrl ? <button className={buttonVariants()} type="button" disabled={busy || verifying} onClick={() => act('continue')}>Continue checkout</button>
-              : <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={busy || verifying} onClick={() => act('reconcile')}>{verifying || busy ? 'Checking…' : 'Check payment status'}</button>}
+          {data.attempt.canRetry && !verificationError ? <button className={buttonVariants()} type="button" disabled={busy || verifying} onClick={() => act('retry')}>{busy ? <><LoaderCircle size={17} className="eh-verification-spinner" aria-hidden="true" /> Preparing checkout…</> : gatewayPending ? 'Close previous checkout and retry' : 'Try payment again'}</button>
+            : gatewayPending && data.attempt.checkoutUrl && !verificationError ? <button className={buttonVariants()} type="button" disabled={busy || verifying} onClick={() => act('continue')}>{busy ? <><LoaderCircle size={17} className="eh-verification-spinner" aria-hidden="true" /> Checking payment…</> : 'Continue existing checkout'}</button>
+              : null}
+          {(verificationError || (!data.attempt.canRetry && !(gatewayPending && data.attempt.checkoutUrl))) && <button className={buttonVariants({ variant: 'outline' })} type="button" disabled={busy || verifying} onClick={() => act('reconcile')}>{busy || verifying ? 'Checking…' : 'Check payment status again'}</button>}
+          {gatewayPending && !verificationError && !busy && !verifying && <button type="button" className="eh-verification-refresh" onClick={() => act('reconcile')}>Recheck payment status</button>}
         </div>
+        {gatewayPending && <p className="eh-verification-safety">Retry first requires the server to confirm the old checkout is unpaid and close it safely.</p>}
       </div> : <fieldset className="eh-immediate-method" disabled={busy || walletSubmitted}>
         <legend>Payment method</legend>
         <label className={method === 'WALLET' ? 'is-selected' : ''}><input type="radio" name="method" value="WALLET" checked={method === 'WALLET'} onChange={() => setMethod('WALLET')} /><span><strong>Wallet</strong><small>Use your available balance</small></span><span className="eh-method-radio-visual" aria-hidden="true">{method === 'WALLET' && <Check size={13} />}</span></label>

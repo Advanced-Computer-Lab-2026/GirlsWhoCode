@@ -42,6 +42,7 @@ async function setup(t, role, studentType) {
             load(id) {
                 if (id === '\0virtual:schedule-router') return `
                     export { Link } from 'react-router-dom';
+                    export const useOutletContext = () => undefined;
                     export const useParams = () => globalThis.__scheduleLoadingTest.params;
                     export const useLocation = () => ({pathname:'/student/schedule'});`;
                 if (id === '\0virtual:schedule-hooks') return `

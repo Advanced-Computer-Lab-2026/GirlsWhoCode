@@ -77,6 +77,7 @@ async function setup(t, { pathname = '/admin/students', search = '', role = 'ADM
           const runtime = () => globalThis.__studentNavigationTest;
           export const useState = (...args) => runtime().useState(...args);
           export const useEffect = (...args) => runtime().useEffect(...args);
+          export const useLayoutEffect = () => {};
           export const useCallback = (...args) => runtime().useCallback(...args);
           export const useRef = (...args) => runtime().useRef(...args);
           export const useMemo = (calculate) => calculate();`;
@@ -84,6 +85,7 @@ async function setup(t, { pathname = '/admin/students', search = '', role = 'ADM
           export { Link, Navigate } from 'react-router-dom';
           const runtime = () => globalThis.__studentNavigationTest;
           export const useLocation = () => runtime().location;
+          export const useOutletContext = () => undefined;
           export const useParams = () => runtime().params;
           export const useNavigate = () => (path) => { throw new Error('Unexpected imperative navigation: ' + path); };
           export const useSearchParams = () => [new URLSearchParams(runtime().location.search), runtime().setSearchParams];`;

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
     Link,
     useLocation,
+    useOutletContext,
     useParams,
 } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, Printer, RefreshCw } from 'lucide-react';
@@ -57,6 +58,7 @@ function messageFrom(error, fallback) {
 }
 
 export default function StudentSchedulePage({ inStudentWorkspace = false }) {
+    const workspace = useOutletContext();
     const { studentId: routeStudentId } =
         useParams();
 
@@ -526,6 +528,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false }) {
         return (
             <StaffStudentScheduleView
                 inStudentWorkspace={inStudentWorkspace}
+                refined={inStudentWorkspace && workspace?.coordinatorAdvising}
                 actor={actor}
                 studentId={routeStudentId}
                 terms={terms}

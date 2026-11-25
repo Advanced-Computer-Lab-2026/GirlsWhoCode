@@ -434,6 +434,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
 
         {loading ? (
           <DirectoryResultsSkeleton
+              requestTable
             rows={6}
             columns={requestColumns.map((c) => c.label)}
             loadingLabel="Loading mandatory-course removal requests"

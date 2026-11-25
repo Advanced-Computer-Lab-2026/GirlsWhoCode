@@ -294,6 +294,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
         <div className="guc-directory-results acl-directory-sheet guc-slot-change-requests-table min-w-0">
           {loading && !filterError ? (
             <DirectoryResultsSkeleton
+              requestTable
               rows={6}
               columns={requestColumns.map(({ label }) => label)}
               loadingLabel="Loading slot-change requests"

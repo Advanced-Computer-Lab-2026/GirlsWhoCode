@@ -488,7 +488,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/extra-hours"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student", "Extra hours", "Advisor", "Request / decision", "Settlement", "Submitted (Cairo)"]} loadingLabel="Loading extra-hours requests" />}>
                                             <ExtraHoursListPage role="coordinator" />
                                         </Suspense>
                                     }
@@ -516,7 +516,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/slot-change-requests"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Advisor", "Course", "Submitted (Cairo)", "Status"]} loadingLabel="Loading slot-change requests" />}>
                                             <StaffSlotChangeRequestsPage
                                                 key="coordinator-slot-change-requests"
                                                 role="coordinator"
@@ -562,7 +562,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/mandatory-course-removals"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading mandatory-course removal requests" />}>
                                             <CoordinatorMandatoryRemovalRequestsPage />
                                         </Suspense>
                                     }
@@ -627,7 +627,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/exit-exams"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading exit-exam requests" />}>
                                             <CoordinatorExitExamsPage />
                                         </Suspense>
                                     }

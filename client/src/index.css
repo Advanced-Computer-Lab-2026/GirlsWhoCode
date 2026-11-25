@@ -34449,3 +34449,32 @@ tbody tr:has(.table-empty-state):hover > td {
         padding-inline: .5rem;
     }
 }
+
+/* Request queues share an explicit loading-header palette. Page-specific and
+   winter theme rules must not recolor the same skeleton blue or beige. */
+:root .guc-app-layout .acl-directory-skeleton[data-request-table-skeleton="true"]
+.acl-skeleton-table :is(thead, thead tr, thead th) {
+  background: var(--directory-espresso-header, #513827) !important;
+  color: var(--directory-espresso-header-text, #fffaf3) !important;
+  border-color: var(--directory-espresso-border, #eadacd) !important;
+}
+
+/* Locked graduation terms stay legible without resembling editable cards. */
+:root .guc-app-layout .graduation-plan-locked-card {
+  background: #f0f1f2 !important;
+  border-color: #d5d8dc !important;
+  color: #505964 !important;
+  box-shadow: none !important;
+}
+:root .guc-app-layout .graduation-plan-locked-card :is(h4, strong, .text-foreground, .text-muted-foreground) {
+  color: #505964 !important;
+}
+:root .guc-app-layout .graduation-plan-lock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 8px;
+  background: #e0e3e7;
+  color: #505964;
+}

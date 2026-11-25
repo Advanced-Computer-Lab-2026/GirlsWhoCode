@@ -45,3 +45,31 @@
   .home-advisor-management .advisor-lookup-workspace--split { transition: none; }
   .home-advisor-management .advisor-lookup-workspace--has-result > .advisor-lookup-feedback { animation: none; }
 }
+
+/* Active Advising Committee Roster Table - Coordinator Brown Header / Espresso Theme */
+.guc-app-layout .coordinator-advisors-table.guc-shared-table {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.guc-app-layout .coordinator-advisors-table .guc-student-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.guc-app-layout .coordinator-advisors-table .guc-student-table :is(th, td) {
+  padding: 14px 18px;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.guc-app-layout .coordinator-advisors-table [data-column="quickActions"] {
+  text-align: right;
+}
+
+.guc-app-layout .coordinator-advisors-table [data-column="quickActions"] > div {
+  justify-content: flex-end;
+}
+

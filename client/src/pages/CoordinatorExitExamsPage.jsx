@@ -351,6 +351,7 @@ export function CoordinatorExitExamsPage() {
         {/* TABLE CONTENT */}
         {loading ? (
           <DirectoryResultsSkeleton
+              requestTable
             rows={6}
             columns={requestColumns.map((c) => c.label)}
             loadingLabel="Loading exit-exam requests"

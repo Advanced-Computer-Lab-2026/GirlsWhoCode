@@ -62,6 +62,8 @@ const GRADUATION_PLAN_STEPS = [
   },
 ];
 
+const EMPTY_LIST = [];
+
 export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
     const navigate = useNavigate();
@@ -88,6 +90,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const [error, setError] = useState(null);
     const [context, setContext] = useState(null);
     const [retry, setRetry] = useState(0);
+    const [extraTerms, setExtraTerms] = useState(0);
 
     // Local draft assignments: array of { courseId, targetAcademicTermId, fulfillmentType, exitExamRequestId }
     const [assignments, setAssignments] = useState([]);
@@ -108,6 +111,7 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
                 if (controller.signal.aborted) return;
                 const data = res?.data ?? res;
                 setContext(data);
+                setExtraTerms(0);
 
                 if (data?.plan && Array.isArray(data.plan.courseAssignments)) {
                     setAssignments(
@@ -139,10 +143,21 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
     // Student & Context
     const student = context?.student;
     const defaultAllowance = context?.allowance || 24;
-    const remainingCourses = context?.remainingCourses || [];
-    const upcomingTerms = context?.upcomingTerms || [];
+    const remainingCourses = context?.remainingCourses || EMPTY_LIST;
+    const allTerms = context?.upcomingTerms || EMPTY_LIST;
+    const { upcomingTerms, hasMoreTerms } = useMemo(() => {
+        const savedIds = new Set((context?.plan?.courseAssignments || []).map((a) => String(a.targetAcademicTermId?._id || a.targetAcademicTermId)));
+        const baseSemester = Math.max(10, Number(student?.currentSemester) || 10);
+        const baseEnd = allTerms.reduce((last, term, index) =>
+            (term.planningSemester != null && term.planningSemester <= baseSemester) || savedIds.has(String(term._id)) ? index : last, -1);
+        return {
+            upcomingTerms: allTerms.slice(0, baseEnd + 1 + extraTerms).filter((term) => !term.isPast || savedIds.has(String(term._id))),
+            hasMoreTerms: baseEnd + 1 + extraTerms < allTerms.length,
+        };
+    }, [allTerms, context?.plan?.courseAssignments, student?.currentSemester, extraTerms]);
+    const editableTerms = useMemo(() => upcomingTerms.filter((term) => !term.isLocked), [upcomingTerms]);
+    const approvedExitExams = context?.approvedExitExams || EMPTY_LIST;
     const remainingCountLabel = refined ? countWithNoun(remainingCourses.length, 'course') : `${remainingCourses.length} courses`;
-    const approvedExitExams = context?.approvedExitExams || [];
     const existingPlan = context?.plan;
    const isPlanAccepted =
   existingPlan?.coordinatorDecision === 'ACCEPTED';
@@ -165,9 +180,14 @@ const graduationCompletedSteps = isPlanAccepted
     );
 
     const termsById = useMemo(
-        () => new Map(upcomingTerms.map((t) => [String(t._id), t])),
-        [upcomingTerms]
+        () => new Map(allTerms.map((t) => [String(t._id), t])),
+        [allTerms]
     );
+
+    const lockedAssignments = useMemo(() => assignments.filter((a) => a.fulfillmentType !== 'APPROVED_EXIT_EXAM'
+        && (!termsById.has(String(a.targetAcademicTermId)) || termsById.get(String(a.targetAcademicTermId)).isLocked)), [assignments, termsById]);
+    const lockedCourseIds = useMemo(() => new Set(lockedAssignments.filter((a) => !termsById.get(String(a.targetAcademicTermId))?.isPast)
+        .map((a) => String(a.courseId))), [lockedAssignments, termsById]);
 
     const approvedExitExamCourseMap = useMemo(() => {
         const map = new Map();
@@ -180,7 +200,7 @@ const graduationCompletedSteps = isPlanAccepted
         return map;
     }, [approvedExitExams]);
 
-    const exitExamRequests = context?.exitExamRequests || [];
+    const exitExamRequests = context?.exitExamRequests || EMPTY_LIST;
     const exitExamRequestByCourseId = useMemo(() => {
         const map = new Map();
         for (const r of exitExamRequests) {
@@ -192,12 +212,17 @@ const graduationCompletedSteps = isPlanAccepted
         return map;
     }, [exitExamRequests]);
 
+    const exitExamEligibility = context?.exitExamEligibility;
+    const canRequestExitExam = (course) => exitExamEligibility?.canRequest === true
+        && String(exitExamEligibility.eligibleCourseId) === String(course?._id);
+
     const [exitExamModalCourse, setExitExamModalCourse] = useState(null);
     const [exitExamReason, setExitExamReason] = useState('');
     const [exitExamSubmitting, setExitExamSubmitting] = useState(false);
     const [exitExamError, setExitExamError] = useState(null);
 
     const handleOpenExitExamModal = (course) => {
+        if (!canRequestExitExam(course)) return;
         setExitExamModalCourse(course);
         setExitExamReason('');
         setExitExamError(null);
@@ -205,6 +230,10 @@ const graduationCompletedSteps = isPlanAccepted
 
     const handleSubmitExitExam = async () => {
         if (!exitExamModalCourse) return;
+        if (!canRequestExitExam(exitExamModalCourse)) {
+            setExitExamError(exitExamEligibility?.reason || 'Refresh the page to check exit-exam eligibility.');
+            return;
+        }
         if (!exitExamReason.trim()) {
             setExitExamError('A justification reason is required.');
             return;
@@ -256,10 +285,10 @@ const graduationCompletedSteps = isPlanAccepted
     const assignmentByCourseId = useMemo(() => {
         const map = new Map();
         for (const a of assignments) {
-            map.set(String(a.courseId), a);
+            if (!termsById.get(String(a.targetAcademicTermId))?.isPast) map.set(String(a.courseId), a);
         }
         return map;
-    }, [assignments]);
+    }, [assignments, termsById]);
 
     // Live statistics per upcoming term
     const termStats = useMemo(() => {
@@ -358,8 +387,13 @@ const graduationCompletedSteps = isPlanAccepted
 
     // Handle course assignment change
     const handleSelectTerm = (courseId, value) => {
+        if (value === 'ADD_TERM') {
+            if (hasMoreTerms && unassignedCourses.length > 0) setExtraTerms((count) => count + 1);
+            return;
+        }
+        if (lockedCourseIds.has(String(courseId)) || termsById.get(String(value))?.isLocked) return;
         setAssignments((prev) => {
-            const filtered = prev.filter((a) => String(a.courseId) !== String(courseId));
+            const filtered = prev.filter((a) => String(a.courseId) !== String(courseId) || termsById.get(String(a.targetAcademicTermId))?.isPast);
             if (!value || value === 'UNASSIGNED') {
                 return filtered;
             }
@@ -393,7 +427,8 @@ const graduationCompletedSteps = isPlanAccepted
     const handlePopulateRecommended = useCallback(() => {
         if (upcomingTerms.length === 0 || remainingCourses.length === 0) return;
 
-        const termsSorted = [...upcomingTerms].sort((a, b) => a.chronoKey - b.chronoKey);
+        const termsSorted = [...editableTerms].sort((a, b) => a.chronoKey - b.chronoKey);
+        if (!termsSorted.length) return;
         const approvedExitExamSet = new Set(
             approvedExitExams.flatMap((e) => [
                 String(e.courseId?._id || e.courseId),
@@ -401,9 +436,10 @@ const graduationCompletedSteps = isPlanAccepted
             ]).filter(Boolean)
         );
 
-        const newAssignments = [];
+        const newAssignments = [...lockedAssignments];
         const toSchedule = [];
         for (const c of remainingCourses) {
+            if (lockedCourseIds.has(String(c._id))) continue;
             const isApprovedExitExam =
                 approvedExitExamSet.has(String(c._id)) ||
                 approvedExitExamSet.has(c.courseCode);
@@ -448,8 +484,8 @@ const graduationCompletedSteps = isPlanAccepted
             const bSeasonsCount = (b.offeringSeasons || []).length || 99;
             if (aSeasonsCount !== bSeasonsCount) return aSeasonsCount - bSeasonsCount;
 
-            const semA = a.recommendedSemester ?? 7;
-            const semB = b.recommendedSemester ?? 7;
+            const semA = a.recommendedSemester ?? 0;
+            const semB = b.recommendedSemester ?? 0;
             if (semA !== semB) return semA - semB;
 
             return (b.creditHours || 0) - (a.creditHours || 0);
@@ -479,7 +515,7 @@ const graduationCompletedSteps = isPlanAccepted
                     indices.push(i);
                 }
             }
-            const recSem = course.recommendedSemester || 7;
+            const recSem = course.recommendedSemester ?? termsSorted[0]?.semesterNumber;
             indices.sort((i1, i2) => {
                 const t1 = termsSorted[i1];
                 const t2 = termsSorted[i2];
@@ -578,7 +614,7 @@ const graduationCompletedSteps = isPlanAccepted
                 });
 
                 let chosen = null;
-                const recSem = course.recommendedSemester || 7;
+                const recSem = course.recommendedSemester ?? termsSorted[0]?.semesterNumber;
 
                 if (candidatesWithRoom.length > 0) {
                     candidatesWithRoom.sort((a, b) => {
@@ -638,7 +674,7 @@ const graduationCompletedSteps = isPlanAccepted
                 message: `Populated ${newAssignments.length} course(s) respecting prerequisite order, offering seasons, and credit limits.`,
             });
         }
-    }, [upcomingTerms, remainingCourses, approvedExitExams, defaultAllowance]);
+    }, [upcomingTerms, editableTerms, lockedAssignments, lockedCourseIds, remainingCourses, approvedExitExams, defaultAllowance]);
 
     // Save action: draft vs finalized
     const handleSave = async (isDraft) => {
@@ -891,7 +927,7 @@ const graduationCompletedSteps = isPlanAccepted
     type="button"
     variant="ghost"
     size="sm"
-    onClick={() => setAssignments([])}
+    onClick={() => setAssignments(lockedAssignments)}
     disabled={saving || deleting}
     className="text-xs font-medium gap-1.5 text-muted-foreground hover:text-foreground"
     title="Clear all course assignments"
@@ -1502,7 +1538,7 @@ const graduationCompletedSteps = isPlanAccepted
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                                 <GraduationCap className="size-3.5 text-primary" />
-                                Curriculum Term Progress (Hard Cap: Semester 10)
+                                Graduation planning timeline
                             </span>
                             <span className="text-xs font-semibold">
                                 {unassignedCourses.length === 0 ? (
@@ -1695,6 +1731,8 @@ const graduationCompletedSteps = isPlanAccepted
                                                                 variant="outline"
                                                                 size="xs"
                                                                 onClick={() => handleOpenExitExamModal(course)}
+                                                                disabled={!canRequestExitExam(course)}
+                                                                title={!canRequestExitExam(course) ? exitExamEligibility?.reason || 'Refresh to check eligibility.' : undefined}
                                                                 className="h-5 text-[10px] px-1.5 gap-1 border-primary/30 text-primary hover:bg-primary/5"
                                                             >
                                                                 <FileCheck2 className="size-2.5" />
@@ -1752,17 +1790,19 @@ const graduationCompletedSteps = isPlanAccepted
                                                             </Badge>
                                                         ) : isCoordinator ? (
                                                             <AcademicTermSelect
+                                                                disabled={lockedCourseIds.has(String(course._id))}
                                                                 terms={[
                                                                     { _id: 'UNASSIGNED', label: '— Not Assigned —' },
-                                                                    ...upcomingTerms.map(term => ({
+                                                                    ...(lockedCourseIds.has(String(course._id)) ? upcomingTerms : editableTerms).map(term => ({
                                                                         ...term,
                                                                         _id: String(term._id),
                                                                         suffix: term.season === 'SUMMER'
                                                                             ? '(Summer - 10 Cr)'
                                                                             : term.semesterNumber === 10
-                                                                                ? '(Sem 10 - Final)'
+                                                                                ? '(Sem 10)'
                                                                                 : `(Sem ${term.semesterNumber})`,
                                                                     })),
+                                                                    ...(hasMoreTerms && unassignedCourses.length > 0 ? [{ _id: 'ADD_TERM', label: 'Add another academic term…' }] : []),
                                                                     ...(hasApprovedExitExam
                                                                         ? [{ _id: 'APPROVED_EXIT_EXAM', label: 'Fulfill via Approved Exit Exam' }]
                                                                         : []),
@@ -1772,6 +1812,8 @@ const graduationCompletedSteps = isPlanAccepted
                                                             />
                                                         ) : (
                                                             <select
+                                                                disabled={lockedCourseIds.has(String(course._id))}
+                                                                title={lockedCourseIds.has(String(course._id)) ? 'Current semester is locked' : undefined}
                                                                 value={currentValue}
                                                                 onChange={(e) => handleSelectTerm(course._id, e.target.value)}
                                                                 className={`w-full rounded-md border text-xs px-2.5 py-1.5 shadow-xs focus-visible:outline-none focus-visible:ring-1 transition-all ${
@@ -1781,16 +1823,17 @@ const graduationCompletedSteps = isPlanAccepted
                                                                 }`}
                                                             >
                                                                 <option value="UNASSIGNED">— Not Assigned —</option>
-                                                                {upcomingTerms.map((term) => (
+                                                                {(lockedCourseIds.has(String(course._id)) ? upcomingTerms : editableTerms).map((term) => (
                                                                     <option key={term._id} value={term._id}>
                                                                         {term.academicYear} · {term.season}
                                                                         {term.season === 'SUMMER'
                                                                             ? ' (Summer - 10 Cr)'
                                                                             : term.semesterNumber === 10
-                                                                            ? ' (Sem 10 - Final)'
+                                                                            ? ' (Sem 10)'
                                                                             : ` (Sem ${term.semesterNumber})`}
                                                                     </option>
                                                                 ))}
+                                                                {hasMoreTerms && unassignedCourses.length > 0 && <option value="ADD_TERM">Add another academic term…</option>}
                                                                 {hasApprovedExitExam && (
                                                                     <option value="APPROVED_EXIT_EXAM">
                                                                         Fulfill via Approved Exit Exam

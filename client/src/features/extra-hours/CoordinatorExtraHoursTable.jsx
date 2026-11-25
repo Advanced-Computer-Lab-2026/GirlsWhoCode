@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import TableWithoutCheckboxes from '../../components/advising/TableWithoutCheckboxes.jsx';
-import RequestStatusBadge from '../../components/shared/RequestStatusBadge.jsx';
+import WorkflowBadge from '../../components/advising/WorkflowBadge.jsx';
 import { cairoDate, displayStatus } from './presentation.js';
 import './coordinator-extra-hours.css';
 
@@ -10,9 +10,7 @@ const columns = openRequest => [
   </Link> },
   { key: 'requestedHours', label: 'Extra hours', render: item => <strong>{item.requestedHours} {item.requestedHours === 1 ? 'hour' : 'hours'}</strong> },
   { key: 'advisorName', label: 'Advisor', render: item => item.requestingAdvisor?.name ?? 'Advisor unavailable' },
-  { key: 'status', label: 'Request / decision', render: item => item.requestStatus && item.requestStatus !== 'submitted'
-    ? <><RequestStatusBadge value={item.requestStatus.toUpperCase()} /><span className="ceh-secondary">Coordinator decision: {displayStatus(item.coordinatorDecision)}</span></>
-    : <RequestStatusBadge value={item.coordinatorDecision?.toUpperCase()} /> },
+  { key: 'status', label: 'Request / decision', render: item => <WorkflowBadge request={item} /> },
   { key: 'settlementStatus', label: 'Settlement', render: item => displayStatus(item.settlementStatus) },
   { key: 'submittedAt', label: 'Submitted (Cairo)', render: item => <time dateTime={item.submittedAt}>{cairoDate(item.submittedAt)}</time> },
 ];

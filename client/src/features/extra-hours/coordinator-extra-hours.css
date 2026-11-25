@@ -61,7 +61,8 @@
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="studentName"] { width: auto; white-space: nowrap; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="requestedHours"] { width: auto; white-space: nowrap; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="advisorName"] { width: auto; }
-.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="status"] { width: auto; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="status"] { width: auto; text-align: center; }
+.guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="status"] .acl-workflow-badge { margin: 0 auto; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="settlementStatus"] { width: auto; }
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table [data-column="submittedAt"] { width: auto; white-space: nowrap; }
 

@@ -4,6 +4,7 @@ import { useStudentWorkflowRevision } from '../features/advising-directory/useSt
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import TableWithoutCheckboxes from '../components/advising/TableWithoutCheckboxes.jsx';
 import { Button } from "@/components/ui/button";
 import { ChevronUp } from "lucide-react";
 import { AdvisorManagementFormSkeleton } from "../components/Advisors/AdvisorManagementStates.jsx";
@@ -140,6 +141,102 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
       return name.includes(q) || email.includes(q);
     });
   }, [activeAdvisors, advisorSearch]);
+
+  const advisorColumns = useMemo(
+    () => [
+      {
+        key: 'advisorName',
+        label: 'Advisor Name',
+        render: (item) => (
+          <strong className="font-bold text-slate-900">{item.label}</strong>
+        ),
+      },
+      {
+        key: 'gucEmail',
+        label: 'GUC Email',
+        render: (item) => {
+          const email =
+            item.gucEmail ||
+            `${item.label.toLowerCase().replace(/[^a-z0-9]/g, '.')}@guc.edu.eg`;
+          return <span className="font-mono text-slate-600 text-xs">{email}</span>;
+        },
+      },
+      {
+        key: 'assignedStudents',
+        label: 'Assigned Students',
+        render: (item) => {
+          const advisorStats = groups?.byAdvisor?.find((g) => g.key === item.value);
+          const studentCount = advisorStats?.studentCount ?? 0;
+          return (
+            <span className="font-semibold text-slate-900">
+              {studentCount} {studentCount === 1 ? 'student' : 'students'}
+            </span>
+          );
+        },
+      },
+      {
+        key: 'outstandingRequests',
+        label: 'Outstanding Requests',
+        render: (item) => {
+          const advisorStats = groups?.byAdvisor?.find((g) => g.key === item.value);
+          const pendingRequests = advisorStats?.pendingRequestCount ?? 0;
+          return pendingRequests > 0 ? (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF3D7] text-[#B45309] border border-amber-200">
+              {pendingRequests} pending
+            </span>
+          ) : (
+            <span className="text-slate-400">No pending</span>
+          );
+        },
+      },
+      {
+        key: 'committeeStatus',
+        label: 'Committee Status',
+        render: () => (
+          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#EAF3ED] text-[#2D5A43] border border-emerald-200">
+            ● Active Advisor
+          </span>
+        ),
+      },
+      {
+        key: 'quickActions',
+        label: 'Quick Actions',
+        render: (item) => {
+          const email =
+            item.gucEmail ||
+            `${item.label.toLowerCase().replace(/[^a-z0-9]/g, '.')}@guc.edu.eg`;
+          return (
+            <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-controls="home-advisor-action-form"
+                aria-expanded={advisorFormExpanded && advisorTask === 'add'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSelectAdvisorForAction('add', item.gucEmail || email);
+                }}
+              >
+                + Add Advisor
+              </Button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSelectAdvisorForAction('remove', item.gucEmail || email);
+                }}
+                className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors"
+              >
+                − Remove Advisor
+              </button>
+            </div>
+          );
+        },
+      },
+    ],
+    [advisorFormExpanded, advisorTask, groups]
+  );
 
   return (
     <main className="coordinator-advisor-management space-y-6">
@@ -300,85 +397,20 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
 
         {/* Table */}
         <div className="overflow-hidden rounded-2xl border border-[#EADACD] bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-700">
-              <thead className="bg-slate-50 text-[10px] font-bold text-slate-500 uppercase border-b border-slate-200">
-                <tr>
-                  <th className="p-3.5">Advisor Name</th>
-                  <th className="p-3.5">GUC Email</th>
-                  <th className="p-3.5">Assigned Students</th>
-                  <th className="p-3.5">Outstanding Requests</th>
-                  <th className="p-3.5">Committee Status</th>
-                  <th className="p-3.5 text-right">Quick Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredRoster.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400">
-                      {advisorsLoading ? 'Loading advising committee roster...' : 'No advisors found matching your search.'}
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRoster.map((advisorItem) => {
-                    const advisorStats = groups?.byAdvisor?.find((g) => g.key === advisorItem.value);
-                    const studentCount = advisorStats?.studentCount ?? 0;
-                    const pendingRequests = advisorStats?.pendingRequestCount ?? 0;
-                    const email = advisorItem.gucEmail || `${advisorItem.label.toLowerCase().replace(/[^a-z0-9]/g, '.')}@guc.edu.eg`;
-
-                    return (
-                      <tr key={advisorItem.value} className="hover:bg-slate-50 transition-colors">
-                        <td className="p-3.5 font-bold text-slate-900">
-                          {advisorItem.label}
-                        </td>
-                        <td className="p-3.5 font-mono text-slate-600">
-                          {advisorItem.gucEmail || email}
-                        </td>
-                        <td className="p-3.5">
-                          <span className="font-semibold text-slate-900">{studentCount} students</span>
-                        </td>
-                        <td className="p-3.5">
-                          {pendingRequests > 0 ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF3D7] text-[#B45309] border border-amber-200">
-                              {pendingRequests} pending
-                            </span>
-                          ) : (
-                            <span className="text-slate-400">No pending</span>
-                          )}
-                        </td>
-                        <td className="p-3.5">
-                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#EAF3ED] text-[#2D5A43] border border-emerald-200">
-                            ● Active Advisor
-                          </span>
-                        </td>
-                        <td className="p-3.5 text-right">
-                          <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              aria-controls="home-advisor-action-form"
-                              aria-expanded={advisorFormExpanded && advisorTask === 'add'}
-                              onClick={() => handleSelectAdvisorForAction('add', advisorItem.gucEmail || email)}
-                            >
-                              + Add Advisor
-                            </Button>
-                            <button
-                              type="button"
-                              onClick={() => handleSelectAdvisorForAction('remove', advisorItem.gucEmail || email)}
-                              className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors"
-                            >
-                              − Remove Advisor
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+          <TableWithoutCheckboxes
+            className="coordinator-advisors-table"
+            scrollLabel="Active Advising Committee Roster"
+            columns={advisorColumns}
+            rows={filteredRoster}
+            getRowId={(advisorItem) => advisorItem.value || advisorItem.gucEmail || advisorItem.label}
+            emptyMessage={
+              advisorsLoading
+                ? 'Loading advising committee roster...'
+                : advisorSearch
+                  ? 'No advisors found matching your search.'
+                  : 'No active advisors found.'
+            }
+          />
 
           {/* Attached Footer */}
           <div className="p-3.5 border-t border-[#EADACD] bg-slate-50/70 flex items-center justify-between text-xs text-slate-500">

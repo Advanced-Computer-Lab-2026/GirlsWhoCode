@@ -423,45 +423,38 @@ describe('Graduation Plan Service - Unit & Business Logic Tests (Req 103, 104, 1
         });
     });
 
-    describe('Curriculum Hard Cap: 10th Semester is the Last', () => {
-        const termsPool = [
-            { _id: 't1', academicYear: '2026/2027', season: 'WINTER', chronoKey: 20261 },
-            { _id: 't2', academicYear: '2026/2027', season: 'SPRING', chronoKey: 20262 },
-            { _id: 't3', academicYear: '2026/2027', season: 'SUMMER', chronoKey: 20263 },
-            { _id: 't4', academicYear: '2027/2028', season: 'WINTER', chronoKey: 20271 },
-            { _id: 't5', academicYear: '2027/2028', season: 'SPRING', chronoKey: 20272 },
-            { _id: 't6', academicYear: '2027/2028', season: 'SUMMER', chronoKey: 20273 },
-            { _id: 't7', academicYear: '2028/2029', season: 'WINTER', chronoKey: 20281 },
-            { _id: 't8', academicYear: '2028/2029', season: 'SPRING', chronoKey: 20282 },
+    describe('Student-specific planning timeline', () => {
+        const terms = [
+            { _id: 'past', academicYear: '2025/2026', season: 'SPRING', termStartDate: '2026-02-01', termEndDate: '2026-06-30' },
+            { _id: 'current', academicYear: '2026/2027', season: 'WINTER', termStartDate: '2026-09-01', termEndDate: '2027-01-31' },
+            { _id: 'spring', academicYear: '2026/2027', season: 'SPRING', termStartDate: '2027-02-01', termEndDate: '2027-06-30' },
+            { _id: 'summer', academicYear: '2026/2027', season: 'SUMMER', termStartDate: '2027-07-01', termEndDate: '2027-08-31' },
+            { _id: 'winter', academicYear: '2027/2028', season: 'WINTER', termStartDate: '2027-09-01', termEndDate: '2028-01-31' },
         ];
-
-        it('strictly stops upcoming terms at Semester 10 for a Semester 7 student', () => {
-            const student = { currentSemester: 7 };
-            const upcoming = computeUpcomingTerms({ terms: termsPool, student });
-
-            assert.equal(upcoming.length, 5);
-            assert.equal(upcoming[0].semesterNumber, 7); // 2026/2027 WINTER
-            assert.equal(upcoming[1].semesterNumber, 8); // 2026/2027 SPRING
-            assert.equal(upcoming[2].semesterNumber, null); // 2026/2027 SUMMER (summer)
-            assert.equal(upcoming[2].allowance, 10);
-            assert.equal(upcoming[3].semesterNumber, 9); // 2027/2028 WINTER
-            assert.equal(upcoming[4].semesterNumber, 10); // 2027/2028 SPRING (Semester 10: final!)
-
-            // Terms after 2027/2028 Spring must NOT be included
-            assert.ok(!upcoming.some((t) => t.chronoKey > 20272));
+        const now = new Date('2026-11-25T12:00:00Z');
+        it('uses semester five, locks history/current, and does not advance for summer', () => {
+            const result = computeUpcomingTerms({ terms, student: { currentSemester: 5 }, now });
+            assert.deepEqual(result.map((t) => t.semesterNumber), [4, 5, 6, null, 7]);
+            assert.equal(result[0].isPast, true);
+            assert.equal(result[1].isCurrent, true);
+            assert.equal(result[1].isLocked, true);
+            assert.equal(result[2].isLocked, false);
+            assert.equal(result[3].allowance, 10);
+            assert.equal(result[4].withinSubmissionWindow, false);
         });
-
-        it('strictly stops upcoming terms at Semester 10 for a Semester 8 student', () => {
-            const student = { currentSemester: 8 };
-            const upcoming = computeUpcomingTerms({ terms: termsPool, student });
-
-            assert.equal(upcoming.length, 4);
-            assert.equal(upcoming[0].semesterNumber, 8);
-            assert.equal(upcoming[1].semesterNumber, 9);
-            assert.equal(upcoming[2].semesterNumber, null); // summer
-            assert.equal(upcoming[3].semesterNumber, 10); // Semester 10 final
-
-            assert.ok(!upcoming.some((t) => t.chronoKey > 20271));
+        it('allows configured terms beyond semester ten', () => {
+            assert.deepEqual(computeUpcomingTerms({ terms, student: { currentSemester: 9 }, now }).map((t) => t.semesterNumber), [8, 9, 10, null, 11]);
+        });
+        it('does not invent semester seven when data is missing', () => {
+            assert.ok(computeUpcomingTerms({ terms, student: {}, now }).every((t) => t.isLocked && t.semesterNumber === null));
+        });
+        it('anchors summer to the preceding regular semester', () => {
+            const result = computeUpcomingTerms({ terms, student: { currentSemester: 6 }, now: new Date('2027-07-10') });
+            assert.equal(result[3].isCurrent, true);
+            assert.equal(result[4].semesterNumber, 7);
+        });
+        it('does not permit edits when current term dates overlap', () => {
+            assert.ok(computeUpcomingTerms({ terms: [...terms, { ...terms[1], _id: 'duplicate' }], student: { currentSemester: 5 }, now }).every((t) => t.isLocked));
         });
     });
 

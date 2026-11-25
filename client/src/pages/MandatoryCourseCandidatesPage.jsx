@@ -3,7 +3,7 @@ import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
 import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useImperativeHandle } from 'react';
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import { CircleCheck, Plus } from 'lucide-react';
 import { ActionDialog } from '@/components/shared/ActionDialog.jsx';
@@ -67,6 +67,9 @@ const REMOVAL_REASONS = [
 
 export default function MandatoryCourseCandidatesPage({
     embedded = false,
+    unified = false,
+    unifiedControls,
+    onUnifiedSummary,
     inStudentWorkspace = false,
     inDegreeProgress = false,
     studentId: providedStudentId,
@@ -236,12 +239,11 @@ const selectedTermId = embedded
     toast.success(`${course.courseCode} added to draft.`);
 }
 
-refreshCourses();
-onChanged?.();
+if (!(unified && silent)) { refreshCourses(); onChanged?.(); }
 
 
 
-      refreshCourses();
+      if (!(unified && silent)) refreshCourses();
       return true;
     } catch (error) {
       setActionError(getErrorMessage(error));
@@ -314,6 +316,7 @@ setRemovalValidationAttempted(false);
       setRemovalExplanation('');
 
       refreshCourses();
+      if (unified) onChanged?.();
     } catch (error) {
       const code = error.response?.data?.error?.code;
       if (code === 'REQUEST_ALREADY_PENDING') {
@@ -348,10 +351,10 @@ setRemovalValidationAttempted(false);
   const canManageMandatoryCourses =
   visibleResult.data?.canManageMandatoryCourses === true;
   const selectionScope = `${studentId}:${selectedTermId}`;
-  const checked = checkedCourses[selectionScope] ?? [];
+  const checked = checkedCourses[selectionScope] ?? (unified ? offeredCourses.filter(c => !c.selected && canManageMandatoryCourses && draftEditable && !standardStudent && getOfferingId(c)).map(c => c.courseId) : []);
   const selectable = offeredCourses.filter(course => !course.selected &&
     canManageMandatoryCourses && draftEditable && !standardStudent && getOfferingId(course));
-  const queued = selectable.filter(course => checked.includes(course.courseId));
+  const queued = unified ? selectable : selectable.filter(course => checked.includes(course.courseId));
 const willCompleteMandatoryStep =
     embedded &&
     typeof onMandatoryCompleted === 'function' &&
@@ -368,7 +371,7 @@ const willCompleteMandatoryStep =
     setCheckedCourses(previous => ({ ...previous, [selectionScope]: ids }));
   }
   async function addCheckedCourses() {
-    if (locked || !queued.length) return;
+    if (locked || !queued.length) return !locked;
 
 const startedAt = Date.now();
 
@@ -376,7 +379,7 @@ setBulkBusy(true);
 
 
 
-    const remaining = [...checked];
+    const remaining = unified ? queued.map(c => c.courseId) : [...checked];
     const addedCourseIds = new Set();
 
     const missingCourses = offeredCourses.filter(
@@ -442,17 +445,25 @@ setBulkBusy(true);
                 } added to draft.`
             );
         }
+        return !failed;
     } finally {
+        if (unified) refreshCourses();
         setBulkBusy(false);
     }
 }
+  const unifiedHours = queued.reduce((sum, c) => sum + Number(c.creditHours || 0), 0);
+  const unifiedReady = visibleResult.status === 'success' && draftEditable && offeredCourses.every(c => c.selected || selectable.includes(c));
+  useImperativeHandle(unifiedControls, () => ({ save: addCheckedCourses }));
+  useEffect(() => {
+    if (unified) onUnifiedSummary?.({ count: queued.length, hours: unifiedHours, ready: unifiedReady, busy: locked });
+  }, [unified, onUnifiedSummary, queued.length, unifiedHours, unifiedReady, locked]);
   const CandidateHeading = consolidated ? "header" : "div";
   const mandatoryHeading = <header>
       <h3>Mandatory courses</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">Failed and unattended courses that remain mandatory for the selected term.</p>
     </header>;
   return (
-  <div className={consolidated ? "workspace-course-section coordinator-advising-mandatory" : inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
+  <div className={unified ? "unified-mandatory" : consolidated ? "workspace-course-section coordinator-advising-mandatory" : inDegreeProgress ? "workspace-course-section" : "mx-auto max-w-5xl space-y-6 text-foreground"}>
     {/* PAGE HEADER */}
 
     {inDegreeProgress && !consolidated && mandatoryHeading}
@@ -620,26 +631,26 @@ setBulkBusy(true);
 
       {embedded && visibleResult.status === 'success' && offeredCourses.length > 0 && (
         <section className="mc-guided">
-          <header className="mc-guided-heading">
+          {!unified && <header className="mc-guided-heading">
             <BookOpen aria-hidden="true" />
             <div><h2>Mandatory Courses</h2><p>Select required courses before adding other courses to the schedule.</p></div>
-          </header>
-          {!draftEditable && !standardStudent && <p className="mc-guided-muted">Create or open an editable advising draft first.</p>}
+          </header>}
+          
           {isAdvisor && !canManageMandatoryCourses && <p className="mc-guided-muted">Only the assigned advisor can add or request removal of mandatory courses for this student.</p>}
-          <div className="mc-guided-toolbar">
+          {!unified && <div className="mc-guided-toolbar">
             <span>{queued.length} selected to add · {offeredCourses.filter(c => c.selected).length} in draft</span>
             <div><button type="button" disabled={locked || !selectable.length} onClick={() => setChecked(selectable.map(c => c.courseId))}>Select all</button><button type="button" disabled={locked || !checked.length} onClick={() => setChecked([])}>Deselect all</button></div>
-          </div>
+          </div>}
           <div className="mc-guided-list">
             {offeredCourses.map(course => {
               const offerings = course.offerings ?? [];
               const pending = course.removalRequestPending === true || pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`);
               const eligible = selectable.includes(course);
               return <article className="mc-guided-row" key={course.courseId}>
-                <input type="checkbox" aria-label={`Select ${course.name}`} checked={course.selected || (eligible && checked.includes(course.courseId))} disabled={locked || !eligible} onChange={event => setChecked(event.target.checked ? [...checked, course.courseId] : checked.filter(id => id !== course.courseId))} />
+                <input type="checkbox" aria-label={`Select ${course.name}`} checked={unified || course.selected || (eligible && checked.includes(course.courseId))} disabled={unified || locked || !eligible} onChange={event => setChecked(event.target.checked ? [...checked, course.courseId] : checked.filter(id => id !== course.courseId))} />
                 <div className="mc-guided-course">
     <div className="mandatory-course-title-line">
-        <h3>{course.name}</h3>
+        <h3>{course.name}</h3>{unified && <span className="unified-badge">Mandatory</span>}
 
         {course.selected && (
             <span className="mandatory-draft-status">
@@ -658,7 +669,7 @@ setBulkBusy(true);
               </article>;
             })}
           </div>
-          <footer className="mc-guided-footer">
+          {!unified && <footer className="mc-guided-footer">
     <span>
         {queued.reduce(
             (sum, course) =>
@@ -686,7 +697,7 @@ setBulkBusy(true);
             </span>
         )}
     </div>
-</footer>
+</footer>}
         </section>
       )}
 

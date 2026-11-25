@@ -25,6 +25,8 @@ export function DraftCoursesPanel({
   termId,
   actor,
   onRemoved,
+  unified = false,
+  hiddenCourseCodes = [],
 }) {
   const [courseToRemove, setCourseToRemove] = useState(null);
   const [pendingId, setPendingId] = useState(null);
@@ -32,7 +34,7 @@ export function DraftCoursesPanel({
 
   if (!schedule) return null;
 
-  const courses = schedule.courses ?? [];
+  const courses = (schedule.courses ?? []).filter(c => !unified || !hiddenCourseCodes.includes(c.courseCode));
   const isDraft = schedule.state === 'DRAFT';
 
   const editable =
@@ -93,8 +95,8 @@ export function DraftCoursesPanel({
 
   return (
     <>
-      <Card className="space-y-4 p-5">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3">
+      <Card className={unified ? "unified-flat unified-draft" : "space-y-4 p-5"}>
+        {!unified && <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3">
           <BookOpenCheck
             className="size-4 text-primary"
             aria-hidden="true"
@@ -107,13 +109,13 @@ export function DraftCoursesPanel({
           <Badge variant="outline">
             {courses.length} courses
           </Badge>
-        </div>
+        </div>}
 
-        <p className="text-xs text-muted-foreground">
+        {!unified && <p className="text-xs text-muted-foreground">
           {description}
-        </p>
+        </p>}
 
-        {courses.length === 0 ? (
+        {courses.length === 0 ? (unified ? null :
           <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
             No courses have been added to this schedule yet.
           </p>
@@ -131,13 +133,13 @@ export function DraftCoursesPanel({
                   key={course.courseOfferingId}
                   className="flex flex-wrap items-center justify-between gap-3 py-3"
                 >
-                  <div className="min-w-0 space-y-1">
+                  {unified && <input type="checkbox" checked disabled aria-label="In draft" />}<div className="min-w-0 space-y-1 flex-1">
                     <p className="text-sm font-semibold">
-                      {course.courseCode} — {course.courseName}
+                      {unified ? course.courseName : `${course.courseCode} — ${course.courseName}`} 
                     </p>
 
                     <p className="text-xs text-muted-foreground">
-                      {course.creditHours} credit hours ·{' '}
+                      {unified && `${course.courseCode} · `}{course.creditHours} credit hours ·{' '}
                       {course.selectionType === 'MANDATORY'
                         ? 'Mandatory'
                         : course.selectionType === 'NON_MANDATORY'

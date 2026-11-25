@@ -1,9 +1,10 @@
 import React from 'react';
+import { SkeletonLine, SkeletonRows } from './SchedulingContentSkeleton.jsx';
 
-const STEPS = ['Overview', 'Mandatory', 'Bachelor Project', 'Courses', 'Slots', 'Review'];
+const STEPS = ['Overview', 'Courses', 'Slots', 'Review'];
 
 function Line({ width = '100%', height = 16, radius = 7 }) {
-    return <span aria-hidden="true" className="acl-skeleton-line" style={{ display: 'block', width, maxWidth: '100%', height, borderRadius: radius, flexShrink: 0 }} />;
+    return <SkeletonLine width={width} height={height} style={{borderRadius: radius, flexShrink: 0}} />;
 }
 
 function Panel({ children, className = '' }) {
@@ -45,9 +46,7 @@ function Bachelor() {
     return <section className="mx-auto w-full max-w-5xl space-y-5"><Panel className="space-y-5"><div className="flex justify-between gap-4"><Heading width={230} /><Line width={100} height={27} radius={15} /></div><Line height={100} /></Panel><Panel className="space-y-5"><Heading width={205} /><div className="grid grid-cols-3 gap-3">{[1,2,3].map(i => <Line key={i} height={80} />)}</div><Rows count={3} /><Line width={180} height={39} /></Panel></section>;
 }
 
-function Courses() {
-    return <section className="scheduling-courses space-y-5"><header className="scheduling-courses__header"><Heading width={165} /><Line width={105} height={27} radius={14} /></header><div className="scheduling-courses__grid"><section className="scheduling-courses__panel"><Panel className="space-y-4"><Heading width={190} /><Line height={40} /><Rows count={4} /></Panel></section><section className="scheduling-courses__panel"><Panel className="space-y-4"><Heading width={180} /><Rows count={4} /></Panel></section></div><Panel className="space-y-3"><Heading width={160} /><Line height={35} /></Panel></section>;
-}
+function Courses() { return <section className="unified-course-list"><Heading width={180}/><SkeletonRows count={7}/><Line width={180} height={40}/></section>; }
 
 function Slots() {
     return <section className="scheduling-slots space-y-5">

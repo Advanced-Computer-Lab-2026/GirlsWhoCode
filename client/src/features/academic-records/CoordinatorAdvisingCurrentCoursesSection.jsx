@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
-import { Card, CardHeader } from '@/components/ui/card';
-import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
+import AcademicRecordsSelectField from '@/features/advising-directory/AcademicRecordsSelectField.jsx';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails.jsx';
 import { AcademicRecordsError, AcademicRecordsLoading } from '@/features/advising-directory/AcademicRecordsSection.jsx';
@@ -61,27 +60,27 @@ export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, hi
         && scheduleResult.error?.response?.data?.error?.code === 'SCHEDULE_NOT_VISIBLE';
 
     return <section className="academic-records-current-section space-y-4" aria-label="Current courses">
-        <Card>
-            <CardHeader className="academic-records-current-heading">
-                <div className="academic-records-current-heading-main">
-                    <div className="space-y-2 academic-records-term-control">
-                        {terms.length ? <AcademicTermSelect
-                            id="coordinator-academic-term"
-                            terms={terms.map(term => ({ ...term, _id: term.id }))}
-                            value={termId}
-                            onChange={id => {
-                                setSelectedCourseId(null);
-                                onSelectTerm(id);
-                            }}
-                        /> : <p className="text-sm text-muted-foreground">No academic terms available.</p>}
-                    </div>
-                </div>
-                {scheduleResult.status === 'success' && <div className="academic-records-current-summary" aria-live="polite">
-                    <span className="academic-records-current-credit-label">{planned ? 'Planned credits' : 'Registered credits'}</span>
-                    <strong className="academic-records-current-credit-total">{totalHours}</strong>
-                </div>}
-            </CardHeader>
-        </Card>
+        <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <AcademicRecordsSelectField
+                id="coordinator-academic-term"
+                label="Select Academic Term"
+                options={terms.map(term => ({
+                    value: term.id,
+                    label: term.label ?? [`${String(term.season ?? '').charAt(0).toUpperCase()}${String(term.season ?? '').slice(1).toLowerCase()} ${term.academicYear}`, term.suffix].filter(Boolean).join(' '),
+                }))}
+                value={termId}
+                onChange={id => {
+                    setSelectedCourseId(null);
+                    onSelectTerm(id);
+                }}
+                placeholder="Select an academic term"
+                emptyMessage="No academic terms available."
+            />
+            {scheduleResult.status === 'success' && <div className="acl-records-credit-metric" aria-live="polite">
+                <span>{planned ? 'Planned credits' : 'Registered credits'}</span>
+                <strong>{totalHours} <small>Cr</small></strong>
+            </div>}
+        </div>
 
         {scheduleResult.status === 'loading' && <AcademicRecordsLoading studentSection="registration" includeControls={false} />}
         {scheduleResult.status === 'error' && !noSchedule && !normalNotProcessed && <AcademicRecordsError onRetry={() => setRetry((n) => n + 1)}>

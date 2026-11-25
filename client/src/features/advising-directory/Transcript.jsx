@@ -6,7 +6,7 @@ import { ChevronDown, FileText } from 'lucide-react';
 import { Download } from 'lucide-react';
 import { downloadTranscript } from '../../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import AcademicRecordsSelectField from './AcademicRecordsSelectField.jsx';
 import { AcademicRecordsError, AcademicRecordsLoading } from './AcademicRecordsSection.jsx';
 import { displayValue } from './presentation.js';
 
@@ -177,22 +177,16 @@ export function Transcript({
         <section aria-label="Official Academic Transcript" className="transcript-content space-y-3">
             {/* ── Control Bar: Academic Year Selector & Download Action ── */}
             <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className={studentConsolidated ? "space-y-2 w-full sm:max-w-sm" : "space-y-2"}>
-                    <label htmlFor={studentConsolidated ? "advising-transcript-year" : undefined} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
-                        Select Academic Year
-                    </label>
-                    {studentConsolidated ? (
-                        availableYears?.length ? (
-                            <Select value={selectedYear || undefined} onValueChange={onSelectYear}>
-                                <SelectTrigger id="advising-transcript-year" aria-label="Academic year" className="w-full">
-                                    <SelectValue>{selectedYear || 'Select an academic year'}</SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableYears.map((y) => <SelectItem key={y} value={y}>{y}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        ) : <p className="text-sm text-muted-foreground">No academic year records on file.</p>
-                    ) : (
+                {studentConsolidated ? <AcademicRecordsSelectField
+                    id="advising-transcript-year"
+                    label="Select Academic Year"
+                    value={selectedYear}
+                    onChange={onSelectYear}
+                    options={(availableYears ?? []).map(year => ({ value: year, label: year }))}
+                    placeholder="Select an academic year"
+                    emptyMessage="No academic year records on file."
+                /> : <div className="space-y-2">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">Select Academic Year</label>
                     <div className="flex flex-wrap items-center gap-2">
                         {availableYears?.length > 0 ? (
                             availableYears.map((y) => (
@@ -214,8 +208,7 @@ export function Transcript({
                             <p className="text-sm text-muted-foreground">No academic year records on file.</p>
                         )}
                     </div>
-                    )}
-                </div>
+                </div>}
 
                 {studentConsolidated && !loading && !error && !selectedYear && (
                     <div className="academic-records-transcript-prompt" role="status">

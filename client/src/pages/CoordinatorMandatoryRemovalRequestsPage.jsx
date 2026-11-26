@@ -1,3 +1,4 @@
+import "../components/mandatory-removals/mandatory-removal-table.css";
 import PendingWorkBackLink from '../features/student-management/PendingWorkBackLink.jsx';
 
 import { useEffect, useMemo, useState } from "react";

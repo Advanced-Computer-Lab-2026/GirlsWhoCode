@@ -1,0 +1,7 @@
+/* Loading rows inherit the same mint accent as the populated request table. */
+:root .guc-app-layout .acl-matched-skeleton
+.guc-shared-table:is(.coordinator-removal-requests-table, .coordinator-exit-requests-table)
+.guc-student-table tbody tr:hover > td:first-child {
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint, #C4E2D3) !important;
+  border-left-color: var(--directory-espresso-mint, #C4E2D3) !important;
+}

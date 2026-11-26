@@ -1,3 +1,4 @@
+import '@/features/student-scheduling/CourseSelectionCheckbox.css';
 import { ExtraHoursGuidedCreate } from "../features/extra-hours/ExtraHoursGuidedCreate.jsx";
 import { toast } from 'sonner';
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
@@ -212,7 +213,6 @@ useEffect(() => {
         return () => cancelAnimationFrame(frame);
     }, [activeTab]);
 
-    const [assignmentNotice, setAssignmentNotice] = useState(null);
     const [readyNotice, setReadyNotice] = useState(null);
     const [processedNotice, setProcessedNotice] = useState(null);
     const [reopenedNotice, setReopenedNotice] = useState(null);
@@ -895,13 +895,6 @@ useEffect(() => {
 
             
 
-            {assignmentNotice === `${studentId}:${selectedTermId}` && (
-                <OfferingFeedback kind="success">
-                    Slots assigned successfully. The weekly schedule
-                    has been refreshed.
-                </OfferingFeedback>
-            )}
-
             {slotRemovalNotice?.key === `${studentId}:${selectedTermId}` && (
                 <OfferingFeedback kind="success">
                     {slotRemovalNotice.message}
@@ -999,7 +992,7 @@ useEffect(() => {
                         </div>
 
                         <div className="scheduling-category-panel" hidden={courseCategory !== 'optional'}>
-                            {(!optionalSummary.ready || optionalSummary.available > 0) && <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><button type="button" disabled={bachelorMode || savingUnified || !optionalSummary.ready || !optionalSummary.available} onClick={() => optionalControls.current?.selectAll()}>Select all</button><button type="button" disabled={savingUnified || !optionalSummary.count} onClick={() => optionalControls.current?.clear()}>Deselect all</button></div></div>}
+                            {(!optionalSummary.ready || optionalSummary.available > 0) && <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><label className="inline-flex items-center gap-2"><input type="checkbox" className="mai-course-checkbox" aria-label="Select all non-mandatory courses" checked={optionalSummary.available > 0 && optionalSummary.count === optionalSummary.available} ref={node => { if (node) node.indeterminate = optionalSummary.count > 0 && optionalSummary.count < optionalSummary.available; }} disabled={bachelorMode || savingUnified || !optionalSummary.ready || !optionalSummary.available} onChange={event => event.target.checked ? optionalControls.current?.selectAll() : optionalControls.current?.clear()} />Select all</label></div></div>}
                         <section
                             className="scheduling-courses__panel"
                             aria-label="Eligible courses"
@@ -1078,33 +1071,21 @@ useEffect(() => {
                     className="scheduling-slots"
                     aria-labelledby="scheduling-slots-title"
                 >
-                    <header className="scheduling-slots__header">
+                    <AdvisingSlotAssignmentPanel
+                        key={`${studentId}:${selectedTermId}`}
+                        studentId={studentId}
+                        termId={selectedTermId}
+                        schedule={visibleSchedule.data}
+                        preferences={visiblePreferences}
+                        actor={actor}
+                        pageHeader={<header className="scheduling-slots__header">
                         <div>
-                            <p className="scheduling-slots__eyebrow">
-                                Step 3 of 4
-                            </p>
-
-                            <h2 id="scheduling-slots-title">
-                                Slot Assignment
-                            </h2>
-
-                            <p>
-                                Review available slots, assign class
-                                sessions, and inspect the weekly timetable.
-                            </p>
+                            
                         </div>
 
-                        <Badge variant="outline">
-                            {visibleSchedule.data?.state?.replaceAll('_', ' ')
-                                ?? (
-                                    visibleSchedule.status === 'loading'
-                                        ? 'Loading'
-                                        : 'No schedule loaded'
-                                )}
-                        </Badge>
-                    </header>
-
-                    {unavailableMandatoryCourses.length > 0 && (
+                        
+                    </header>}
+                        pageNotice={unavailableMandatoryCourses.length > 0 && (
                         <Card className="space-y-1 p-4 text-sm">
                             <p className="font-medium">Mandatory courses unavailable this term</p>
                             <p className="text-muted-foreground">
@@ -1114,107 +1095,25 @@ useEffect(() => {
                             </p>
                         </Card>
                     )}
-
-                    <div className="scheduling-slots__grid">
-                        <section
-                            className="scheduling-slots__panel"
-                            aria-label="Available slots"
-                        >
-                            {['advisor', 'coordinator'].includes(actor) &&
-                                visibleSchedule.status === 'success' ? (
-                                <AdvisingAvailableSlotsPanel
-                                    key={`${studentId}:${selectedTermId}:${retry}`}
-                                    studentId={studentId}
-                                    termId={selectedTermId}
-                                    schedule={visibleSchedule.data}
-                                    onRefresh={() =>
-                                        setRetry((value) => value + 1)}
-                                />
-                            ) : (
-                                <Card className="p-5 text-sm text-muted-foreground">
-                                    Create or load an advising draft
-                                    before viewing available slots.
-                                </Card>
-                            )}
-                        </section>
-
-                        <section
-                            className="scheduling-slots__panel"
-                            aria-label="Assign slots"
-                        >
-                            {actor && (
-                                <AdvisingSlotAssignmentPanel
-                                    key={`${studentId}:${selectedTermId}:${retry}`}
-                                    studentId={studentId}
-                                    termId={selectedTermId}
-                                    onAssigned={() => {
-                                        setAssignmentNotice(
-                                            `${studentId}:${selectedTermId}`
-                                        );
-
-                                        setRetry((value) => value + 1);
-
-                                        handleSchedulingTabChange('schedule');
-                                    }}
-                                />
-                            )}
-                        </section>
-                    </div>
-
-                    <section
-                        className="scheduling-slots__calendar"
-                        aria-label="Weekly timetable"
-                    >
-                        {visibleSchedule.status === 'loading' && (
-                            <Card
-                                role="status"
-                                className="p-8 text-center text-sm text-muted-foreground"
-                            >
-                                Loading schedule…
-                            </Card>
-                        )}
-
-                        {visibleSchedule.status === 'error' && (
-                            <Card className="p-5 text-sm text-muted-foreground">
-                                {visibleSchedule.error}
-                            </Card>
-                        )}
-
-                        {visibleSchedule.status === 'success' &&
-                            visibleSchedule.data && (
-                            <EditableScheduleCalendar
-                                schedule={visibleSchedule.data}
-                                studentId={studentId}
-                                termId={selectedTermId}
-                                actor={actor}
-                                onRemoved={(message) => {
-                                    setSlotRemovalNotice({
-                                        key: `${studentId}:${selectedTermId}`,
-                                        message,
-                                    });
-
-                                    setRetry((value) => value + 1);
-                                }}
-                            />
-                        )}
-                    </section>
+                        onAssigned={() => setRetry(value => value + 1)}
+                    />
+                    {visibleSchedule.data?.state === 'DRAFT' && ['advisor', 'coordinator'].includes(actor) && (
+                        <details className="mai-slot-eligible"><summary>View slots for other eligible courses</summary>
+                            <AdvisingAvailableSlotsPanel key={`${studentId}:${selectedTermId}:${retry}`} studentId={studentId} termId={selectedTermId} schedule={visibleSchedule.data} />
+                        </details>
+                    )}
                 </section>
             ))}
 
             {activeTab === 'assign-slots' && actor && (
                 <AdvisingSlotAssignmentPanel
-                    key={`${studentId}:${selectedTermId}:${retry}`}
+                    key={`${studentId}:${selectedTermId}`}
                     studentId={studentId}
                     termId={selectedTermId}
-                    onAssigned={() => {
-                        setAssignmentNotice(
-                            `${studentId}:${selectedTermId}`
-                        );
-
-                        setRetry((value) => value + 1);
-
-                        handleSchedulingTabChange('schedule');
-                    }}
+                    schedule={visibleSchedule.data}
+                    preferences={visiblePreferences}
+                    actor={actor}
+                    onAssigned={() => setRetry(value => value + 1)}
                 />
             )}
 

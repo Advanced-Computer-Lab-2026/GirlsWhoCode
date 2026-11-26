@@ -1,11 +1,13 @@
 import { useEffect, useState, useMemo } from 'react';
 import { GraduationCap, CheckCircle2, AlertCircle, Clock3 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { SkeletonRows } from '@/components/shared/ApprovedSkeletons.jsx';
 import { getGraduationPlan } from '../api/graduationPlan.js';
 import { StudentExitExamRequestsSection } from '../features/graduation-plan/StudentExitExamRequestsSection.jsx';
+import './student-graduation-plan.css';
 
 function formatDate(dateVal) {
     if (!dateVal) return '—';
@@ -159,7 +161,7 @@ export function StudentGraduationPlanPage() {
     ];
 
     return (
-        <main className="graduation-plan">
+        <main className="graduation-plan student-graduation-plan" data-winter-protect-controls="">
             <header className="graduation-plan__page-header">
                 <div className="graduation-plan__heading">
                     <GraduationCap aria-hidden="true" className="graduation-plan__title-icon" />
@@ -169,7 +171,7 @@ export function StudentGraduationPlanPage() {
                     </div>
                 </div>
                 {plan?.status === 'ACCEPTED' && (
-                    <span className="graduation-plan__accepted"><CheckCircle2 size={15} aria-hidden="true" /> Accepted</span>
+                    <Badge variant="outline" className="graduation-plan__accepted"><CheckCircle2 aria-hidden="true" /> Accepted</Badge>
                 )}
             </header>
 
@@ -182,15 +184,15 @@ export function StudentGraduationPlanPage() {
                     <Button type="button" variant="outline" size="sm" onClick={fetchPlan}>Try Again</Button>
                 </div>
             ) : !plan || plan.status !== 'ACCEPTED' ? (
-                <div className="graduation-plan__message">
-                    <Clock3 aria-hidden="true" size={28} />
-                    <h2>No accepted graduation plan available yet</h2>
+                <section className="graduation-plan__message graduation-plan__no-plan" role="region" aria-labelledby="graduation-plan-empty-title">
+                    <Clock3 aria-hidden="true" size={24} />
+                    <h2 id="graduation-plan-empty-title">No accepted graduation plan available yet</h2>
                     <p>Your advisor will prepare your plan, and it will appear here once the advising coordinator accepts it.</p>
-                    {student?.assignedAdvisor && <p>Assigned advisor: {student.assignedAdvisor.fullName}</p>}
-                </div>
+                    {student?.assignedAdvisor && <p className="graduation-plan__advisor-info">Assigned advisor: <strong>{student.assignedAdvisor.fullName}</strong></p>}
+                </section>
             ) : (
                 <div className="graduation-plan__body">
-                    <section className="graduation-plan__workspace" aria-label="Accepted graduation plan">
+                    <section className="graduation-plan__workspace" role="region" aria-label="Accepted graduation plan">
                         <div className="graduation-plan__toolbar">
                             <div className="graduation-plan__term-picker">
                                 <label htmlFor="graduation-plan-term">Academic term</label>

@@ -202,10 +202,10 @@
 
 /* Reuse the short, selection-triggered summary entrance used by Courses. */
 .course-offerings-workspace .co-summary-transition {
-  animation: co-summary-fade-in 240ms ease-out both;
+  animation: co-summary-fade-in 520ms ease-in-out both;
 }
 @keyframes co-summary-fade-in {
-  from { opacity:0; transform:translateY(6px); }
+  from { opacity:0.12; transform:translateY(8px); }
   to { opacity:1; transform:translateY(0); }
 }
 @media (prefers-reduced-motion:reduce) {

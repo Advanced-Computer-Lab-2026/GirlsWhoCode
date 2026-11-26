@@ -69885,6 +69885,13 @@ tbody tr:has(.table-empty-state):hover > td {
   justify-content: flex-end;
 }
 
+/* Winter admin catalogue selection: shared soft mocha palette. */
+.guc-app-layout[data-workspace-theme="winter-light"] {
+  --admin-table-selected-bg: #E5D5C3;
+  --admin-table-hover-bg: #F0E7DA;
+  --admin-table-selected-border: #8B6245;
+}
+
 /* Admin catalogue tables: reuse the Students table's espresso palette.
    Keep selected rows, status badges, layout and pagination unchanged. */
 @media screen {
@@ -69918,11 +69925,31 @@ tbody tr:has(.table-empty-state):hover > td {
   :root .guc-app-layout[data-workspace-theme="winter-light"]
     :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
     tbody tr:hover:not([aria-selected="true"]):not([data-state="selected"]) > :is(th, td) {
-    background-color: var(--directory-espresso-row-hover) !important;
+    background-color: var(--admin-table-hover-bg) !important;
   }
 
   :root .guc-app-layout[data-workspace-theme="winter-light"]
     .course-offerings-workspace .co-table :is(.co-course-code, .co-course-name) {
     color: var(--directory-espresso-text) !important;
+  }
+}
+
+/* Match Course Offerings' more specific winter selection rules. */
+@media screen {
+  :root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table
+    tbody .co-offering-row[aria-selected="true"] > :is(th, td),
+  :root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table
+    tbody .co-offering-row[aria-selected="true"]:hover > :is(th, td) {
+    background-color: var(--admin-table-selected-bg) !important;
+    border-top-color: var(--admin-table-selected-border) !important;
+    border-bottom-color: var(--admin-table-selected-border) !important;
+  }
+  :root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table
+    tbody .co-offering-row[aria-selected="true"] > :first-child {
+    border-left-color: var(--admin-table-selected-border) !important;
+  }
+  :root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-table
+    tbody .co-offering-row[aria-selected="true"] > :last-child {
+    border-right-color: var(--admin-table-selected-border) !important;
   }
 }

@@ -1,7 +1,7 @@
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import './student-academic-records-pagination.css';
 import { lazy, Suspense, useState } from 'react';
-import { Navigate, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useMatch, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import {
     BookOpen,
     Calendar,
@@ -123,7 +123,8 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         : inStudentWorkspace ? 'registration' : defaultTab;
     const previousDegreeTab = params.get('degreeTab');
 
-    const ownAdvisingRecords = !inStudentWorkspace && pathname === '/student/academic-records';
+    const studentRecordsRoute = useMatch('/student/academic-records');
+    const ownAdvisingRecords = !inStudentWorkspace && Boolean(studentRecordsRoute);
     // Fetch only student identity and attended years on initial load. The full
     // curriculum/history query is needed only when viewing Remaining Courses.
     const history = useDirectoryResource(
@@ -140,8 +141,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
 
     const student = history.value?.data;
     // Consolidation is only for advising students in their own student portal.
-    const consolidatedStudent = !inStudentWorkspace && pathname === '/student/academic-records'
-        && student?.studentType === 'ADVISING';
+    const consolidatedStudent = ownAdvisingRecords && student?.studentType === 'ADVISING';
     // Reuse the same layout and sections for Coordinator Normal and Advising students.
     // Parent workspace data resolves the type during the academic-history skeleton.
     const coordinatorStudentRecords = coordinatorAcademicRecords
@@ -324,13 +324,9 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     </>;
 
     // Preserve the same Advising Student tab structure during initial loading.
-    if (pathname === '/student/academic-records' && history.status === 'loading') {
+    if (ownAdvisingRecords && history.status === 'loading') {
         return <div className="academic-records-page academic-records-page--advising-student space-y-3 px-4 pb-4 text-foreground sm:px-8">
-            {ownAdvisingRecords ? (
-                <AdvisingStudentRecordsHeading student={student} />
-            ) : (
-                <AdvisorPageHeader eyebrow="" title="Academic Records" description="" />
-            )}
+            <AdvisingStudentRecordsHeading student={student} />
             <div className="academic-records-layout">
                 <DirectoryTabs views={studentViews} selectedId={activeTab} onSelect={switchTab}
                     label="Academic records sections" variant="academic" />

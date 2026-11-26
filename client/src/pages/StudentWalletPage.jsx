@@ -1,5 +1,5 @@
 import "../components/Wallet/wallet-refinement.css";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AlertCircle, RotateCcw, WalletCards } from "lucide-react";
 import { getMyWallet } from "../api/wallets.js";
@@ -8,11 +8,11 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySort from "../components/advising/DirectorySort.jsx";
 import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
-import TableFinancialLedger from "../components/Wallet/FinancialLedger.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import TableFinancialLedger, { walletLedgerColumns } from "../components/Wallet/FinancialLedger.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
+import useViewportPageSize, { initialViewportPageSize } from "../features/shared/useViewportPageSize.js";
 import { Button } from "../components/ui/button.jsx";
 
-const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 250;
 
 const filterFields = [
@@ -69,6 +69,8 @@ export function StudentWalletPage() {
   const [walletLoading, setWalletLoading] = useState(true);
   const [walletError, setWalletError] = useState("");
   const [walletReload, setWalletReload] = useState(0);
+  const resultsRef = useRef(null);
+  const [pageSize, setPageSize] = useState(initialViewportPageSize);
   const [records, setRecords] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [ledgerError, setLedgerError] = useState("");
@@ -78,7 +80,7 @@ export function StudentWalletPage() {
   const criteria = useMemo(() => ({ recordType, status, settlementOption, dateFrom: fromDate, dateTo: toDate }),
     [recordType, status, settlementOption, fromDate, toDate]);
 
-  const queryKey = JSON.stringify([page, search.trim(), recordType, status, settlementOption,
+  const queryKey = JSON.stringify([page, pageSize, search.trim(), recordType, status, settlementOption,
     fromDate, toDate, sortSelection, ledgerReload]);
   const loading = loadedKey !== queryKey;
 
@@ -105,7 +107,7 @@ export function StudentWalletPage() {
       try {
         const [sortBy, sortOrder] = sortSelection.split("-");
         const response = await getMyExtraHoursFinancialHistory({
-          page, pageSize: PAGE_SIZE, search: search.trim(), recordType,
+          page, pageSize, search: search.trim(), recordType,
           settlementOption, status, fromDate, toDate, sortBy, sortOrder,
         }, { signal: controller.signal });
         if (controller.signal.aborted) return;
@@ -121,7 +123,7 @@ export function StudentWalletPage() {
       }
     }, SEARCH_DELAY_MS);
     return () => { window.clearTimeout(timeout); controller.abort(); };
-  }, [queryKey, page, search, recordType, settlementOption, status, fromDate, toDate, sortSelection]);
+  }, [queryKey, page, pageSize, search, recordType, settlementOption, status, fromDate, toDate, sortSelection]);
 
   function updateCriteria(action) {
     const next = new URLSearchParams(params);
@@ -151,11 +153,18 @@ export function StudentWalletPage() {
     setParams(next, { replace: true });
   }
 
-  function changePage(nextPage) {
-    const next = new URLSearchParams(params);
-    next.set("page", String(nextPage));
-    setParams(next, { replace: true });
-  }
+  const changePage = useCallback((nextPage) => {
+    setParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set("page", String(nextPage));
+      return next;
+    }, { replace: true });
+  }, [setParams]);
+
+  // Calibrate on the first page only: measuring different multiline rows on
+  // later pages must not send the student back to page one.
+  useViewportPageSize({ resultsRef, enabled: page === 1 && !loading && !ledgerError && records.length > 0,
+    pageSize, setPageSize, setPage: changePage });
 
   return (
     <main className="advisor-directory-page guc-redesigned-directory wallet-page">
@@ -221,11 +230,9 @@ export function StudentWalletPage() {
           <DirectorySort value={sortSelection} onChange={changeSort} options={sortOptions} />
         </div>
 
-        {loading && (
-          <DirectoryResultsSkeleton loadingLabel="Loading Wallet financial history" columns={[
-            "Date", "Transaction", "Amount", "Status", "Method", "Reference", "Balance after", "Document",
-          ]} />
-        )}
+        {loading && <MatchedTableSkeleton columns={walletLedgerColumns} rows={pageSize}
+          loadingLabel="Loading Wallet financial history" tableClassName="wallet-financial-history-table"
+          scrollClassName="acl-directory-table-scroll" />}
         {!loading && ledgerError && (
           <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-destructive/40 p-4">
             <span className="text-destructive">{ledgerError}</span>
@@ -233,11 +240,11 @@ export function StudentWalletPage() {
           </div>
         )}
         {!loading && !ledgerError && (
-          <>
-            <div className="academic-records-page--advising-student contents">
+          <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Wallet financial records">
+            <div className="acl-directory-table-scroll">
               <TableFinancialLedger records={records} />
             </div>
-            {pagination?.totalPages > 1 && (
+            {pagination?.total > 0 && (
               <AdvisorDirectoryPagination
                 page={pagination.page}
                 pageSize={pagination.pageSize}
@@ -247,7 +254,7 @@ export function StudentWalletPage() {
                 onPageChange={changePage}
               />
             )}
-          </>
+          </section>
         )}
       </section>
     </main>

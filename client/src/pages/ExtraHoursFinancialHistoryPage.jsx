@@ -1,6 +1,7 @@
 import { RequestHeader, RequestBadge } from '../features/extra-hours/ExtraHoursUI.jsx';
-import { TableSkeleton } from '../components/shared/ApprovedSkeletons.jsx';
-import { buttonVariants } from '../components/ui/button-variants.js';
+import MatchedTableSkeleton from '../components/shared/MatchedTableSkeleton.jsx';
+import TableWithoutCheckboxes from '../components/advising/TableWithoutCheckboxes.jsx';
+import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import { useEffect, useState } from "react";
 
 import { getMyExtraHoursFinancialHistory } from "../api/extraHours.js";
@@ -73,6 +74,16 @@ export default function ExtraHoursFinancialHistoryPage() {
     return `${Number(value).toLocaleString()} EGP`;
   };
 
+  const columns = [
+    { key: "occurredAt", label: "Date", render: record => formatDate(record.occurredAt) },
+    { key: "recordType", label: "Type", render: record => record.recordType },
+    { key: "status", label: "Status", render: record => <RequestBadge value={record.status?.toLowerCase()} /> },
+    { key: "settlementOption", label: "Settlement", render: record => record.settlementOption ?? "—" },
+    { key: "amount", label: "Amount", render: record => formatMoney(record.amount) },
+    { key: "transactionReference", label: "Transaction Reference", render: record => record.transactionReference ?? "—" },
+    { key: "deferredChargeReference", label: "Deferred Charge Reference", render: record => record.deferredChargeReference ?? "—" },
+  ];
+
   return (
     <main className="extra-hours eh-financial space-y-4">
       <div
@@ -83,7 +94,7 @@ export default function ExtraHoursFinancialHistoryPage() {
       >
         <RequestHeader title="Extra-Hours Financial History" subtitle="View your extra-hours payments, deferred charges, refunds, and cancellations." />
 
-        {loading && <TableSkeleton loadingLabel="Loading financial history" columns={["Date", "Request", "Amount", "Settlement status"]} rows={4} showPagination={false} />}
+        {loading && <MatchedTableSkeleton loadingLabel="Loading financial history" columns={columns} rows={6} scrollClassName="acl-directory-table-scroll" />}
 
         {!loading && error && (
           <div
@@ -97,140 +108,20 @@ export default function ExtraHoursFinancialHistoryPage() {
           </div>
         )}
 
-        {!loading &&
-          !error &&
-          records.length === 0 && (
-            <p>No extra-hours financial records found.</p>
-          )}
-
-        {!loading &&
-          !error &&
-          records.length > 0 && (
-            <div className="eh-financial-table"
-              style={{
-                overflowX: "auto",
-                marginTop: "1.5rem",
-              }}
-            >
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                }}
-              >
-                <thead>
-                  <tr>
-                    <th style={headerStyle}>Date</th>
-                    <th style={headerStyle}>Type</th>
-                    <th style={headerStyle}>Status</th>
-                    <th style={headerStyle}>
-                      Settlement
-                    </th>
-                    <th style={headerStyle}>Amount</th>
-                    <th style={headerStyle}>
-                      Transaction Reference
-                    </th>
-                    <th style={headerStyle}>
-                      Deferred Charge Reference
-                    </th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {records.map((record) => (
-                    <tr key={record.id}>
-                      <td style={cellStyle}>
-                        {formatDate(record.occurredAt)}
-                      </td>
-
-                      <td style={cellStyle}>
-                        {record.recordType}
-                      </td>
-
-                      <td style={cellStyle}>
-                        <RequestBadge value={record.status?.toLowerCase()} />
-                      </td>
-
-                      <td style={cellStyle}>
-                        {record.settlementOption ?? "—"}
-                      </td>
-
-                      <td style={cellStyle}>
-                        {formatMoney(record.amount)}
-                      </td>
-
-                      <td style={cellStyle}>
-                        {record.transactionReference ??
-                          "—"}
-                      </td>
-
-                      <td style={cellStyle}>
-                        {record.deferredChargeReference ??
-                          "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {pagination &&
-                pagination.totalPages > 1 && (
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "1rem",
-                      alignItems: "center",
-                      marginTop: "1.5rem",
-                    }}
-                  >
-                    <button className={buttonVariants({ variant: 'outline' })}
-                      type="button"
-                      disabled={page <= 1}
-                      onClick={() =>
-                        setPage((current) =>
-                          Math.max(1, current - 1),
-                        )
-                      }
-                    >
-                      Previous
-                    </button>
-
-                    <span>
-                      Page {pagination.page} of{" "}
-                      {pagination.totalPages}
-                    </span>
-
-                    <button className={buttonVariants({ variant: 'outline' })}
-                      type="button"
-                      disabled={
-                        page >= pagination.totalPages
-                      }
-                      onClick={() =>
-                        setPage((current) =>
-                          current + 1,
-                        )
-                      }
-                    >
-                      Next
-                    </button>
-                  </div>
-                )}
+        {!loading && !error && (
+          <section className="guc-directory-results acl-directory-sheet" aria-label="Extra Hours financial history">
+            <div className="acl-directory-table-scroll">
+              <TableWithoutCheckboxes columns={columns} rows={records}
+                emptyMessage="No extra-hours financial records found."
+                scrollLabel="Financial history — scroll horizontally to see all columns" />
             </div>
-          )}
+            {pagination?.total > 0 && <AdvisorDirectoryPagination
+              page={pagination.page} pageSize={pagination.pageSize ?? 10}
+              total={pagination.total} itemLabel="records"
+              ariaLabel="Financial history pages" onPageChange={setPage} />}
+          </section>
+        )}
       </div>
     </main>
   );
 }
-
-const headerStyle = {
-  textAlign: "left",
-  padding: "0.75rem",
-  borderBottom: "1px solid var(--border)",
-};
-
-const cellStyle = {
-  padding: "0.75rem",
-  borderBottom: "1px solid var(--border)",
-  verticalAlign: "top",
-  color: "var(--foreground)",
-};

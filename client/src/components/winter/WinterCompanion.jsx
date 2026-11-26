@@ -38,12 +38,12 @@ function environment(user) {
     // The lower border is another ledge; it helps build a reachable series of surfaces.
     if(!el.classList.contains('guc-shell-topbar')&&r.height>width*1.0)add(`${id}-lower`,r.bottom);
   });
-  const advisingDetails = document.querySelector('.coordinator-advising-details');
-  const protectedRects = advisingDetails
-    ? Array.from(advisingDetails.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [role="region"]'))
-        .map(node => node.getBoundingClientRect())
-        .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h)
-    : [];
+  const protectedRoots = document.querySelectorAll('.coordinator-advising-details, [data-winter-protect-controls]');
+  const protectedRects = Array.from(protectedRoots).flatMap(root =>
+    Array.from(root.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [data-winter-protect-controls] a[href], [role="region"]'))
+      .map(node => node.getBoundingClientRect())
+      .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h),
+  );
   return {mode:'workspace',width,surfaces,safeLeft,protectedRects};
 }
 export default function WinterCompanion(){

@@ -135,8 +135,15 @@ const getRegisteredCourseDetailsSchema = z
       .object({
         termId: objectIdSchema,
         templateId: objectIdSchema,
+        mode: z.enum(["assign", "reassign"]).optional(),
+        templateUpdatedAt: z.iso.datetime().optional(),
+        expectedRevision: z.string().regex(/^[a-fA-F0-9]{24}:\d+$/).optional(),
       })
-      .strict(),
+      .strict()
+      .refine(body => (body.mode === "reassign") === Boolean(body.expectedRevision), {
+        message: "Reassignment requires the current schedule revision.",
+        path: ["expectedRevision"],
+      }),
   })
   .strict();
 

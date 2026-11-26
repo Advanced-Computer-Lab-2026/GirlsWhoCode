@@ -4,6 +4,7 @@ export default function StudentTable({
   rows = [],
   selectable = false,
   selectedIds = [],
+  isRowSelectable,
   onSelectionChange,
   getRowId = (row) => row.id,
   renderActions,
@@ -15,7 +16,7 @@ export default function StudentTable({
 }) {
   const selectedSet = new Set(selectedIds);
 
-  const rowIds = rows.map(getRowId);
+  const rowIds = (isRowSelectable ? rows.filter(isRowSelectable) : rows).map(getRowId);
 
   const allSelected =
     rowIds.length > 0 &&
@@ -96,6 +97,7 @@ export default function StudentTable({
                     type="checkbox"
                     aria-label="Select all students on this page"
                     checked={allSelected}
+                    disabled={isRowSelectable ? rowIds.length === 0 : undefined}
                     ref={(node) => {
                       if (node) {
                         node.indeterminate =
@@ -183,6 +185,7 @@ export default function StudentTable({
                           type="checkbox"
                           aria-label={`Select student ${id}`}
                           checked={selectedSet.has(id)}
+                          disabled={isRowSelectable ? !isRowSelectable(row) && !selectedSet.has(id) : undefined}
                           onChange={() => toggleRow(id)}
                         />
                       </td>

@@ -35,6 +35,8 @@ import {
   getEligibleSwapGroupsController,
   getMandatoryCourseCandidatesController,
   assignStandardScheduleController,
+  readStandardScheduleStatusesController,
+  readStandardScheduleAvailabilityController,
   getStudentPreferencesController,
   updateStudentPreferencesController,
 } from "../controllers/studentScheduleController.js";
@@ -286,6 +288,34 @@ router.post(
       next(error);
     }
   }
+);
+
+router.get(
+  "/standard-schedule-availability",
+  requireFeatureUser,
+  requireFeatureActors("coordinator"),
+  validateRequest(z.object({
+    query: z.object({
+      termId: z.string().regex(/^[a-f0-9]{24}$/i),
+      groupId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+      major: z.string().trim().min(1).max(100),
+      semester: z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().min(1)),
+    }).strict(),
+  })),
+  readStandardScheduleAvailabilityController,
+);
+
+router.get(
+  "/standard-schedule-status",
+  requireFeatureUser,
+  requireFeatureActors("coordinator"),
+  validateRequest(z.object({
+    query: z.object({
+      termId: z.string().regex(/^[a-f0-9]{24}$/i),
+      studentIds: z.string().regex(/^[a-f0-9]{24}(?:,[a-f0-9]{24}){0,99}$/i),
+    }).strict(),
+  })),
+  readStandardScheduleStatusesController,
 );
 
 // Req 30:

@@ -514,3 +514,170 @@
   .ga-confirm-dialog * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .guc-app-layout:has(.ga-confirm-dialog) [data-slot="alert-dialog-overlay"] { animation: none; }
 }
+
+.ga-page .ga-context-fields [aria-invalid="true"],
+.ga-page #ga-group[aria-invalid="true"] {
+  border-color: var(--ga-warning);
+}
+
+.ga-page :is(.ga-feedback, .ga-selection-notice) .ga-footer-actions,
+.ga-policy-note button,
+.ga-start-state button {
+  margin-top: .625rem;
+}
+
+.ga-page .scheduling-stepper__button {
+  cursor: default;
+  pointer-events: none;
+  text-align: center;
+}
+
+.ga-page .scheduling-stepper .scheduling-stepper__button.is-completed .scheduling-stepper__circle {
+  background: var(--color-sidebar-main) !important;
+  border-color: var(--color-sidebar-main) !important;
+  color: var(--color-on-dark) !important;
+}
+
+.ga-page .scheduling-stepper__button:not(.is-active, .is-completed) .scheduling-stepper__circle {
+  background: #fff;
+}
+
+.ga-page :is(.ga-selection-notice, .ga-feedback) .ga-template-toggle {
+  background: #855e43;
+  color: #fff;
+}
+
+.ga-page :is(.ga-selection-notice, .ga-feedback) .ga-template-toggle:hover {
+  background: #704c35;
+}
+
+.ga-page .ga-selection-notice .ga-template-primary {
+  background: var(--color-sidebar-main);
+  color: #fff;
+}
+
+.ga-page .ga-selection-notice .ga-template-primary:hover {
+  background: color-mix(in srgb, var(--color-sidebar-main) 85%, #000);
+}
+
+.ga-template-guidance {
+  margin-top: .875rem;
+  padding: clamp(.75rem, 2vw, 1rem);
+  border: 1px solid var(--ga-line);
+  border-radius: var(--radius-lg);
+  background: var(--ga-paper);
+  color: var(--foreground);
+}
+
+.ga-template-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-block: .625rem;
+}
+
+.ga-template-context > div {
+  padding: .25rem .625rem;
+  border-radius: var(--radius-md);
+  background: var(--ga-tint);
+}
+
+.ga-template-context dd {
+  margin-top: 0;
+}
+
+.ga-template-steps {
+  display: grid;
+  gap: .625rem;
+  margin: .25rem 0 .75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ga-template-steps li,
+:is(.ga-template-published, .ga-availability-success) {
+  display: flex;
+  align-items: flex-start;
+  gap: .625rem;
+}
+
+.ga-template-steps li > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--ga-tint);
+  color: var(--ga-heading);
+  font-weight: 700;
+}
+
+.ga-template-draft {
+  max-width: 16rem;
+}
+
+:is(.ga-template-published, .ga-availability-success) {
+  padding: .75rem 1rem;
+  border-inline-start: 3px solid #226650;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ga-paper) 88%, #a5d5be);
+  color: #226650;
+}
+
+:is(.ga-template-published, .ga-availability-success) svg {
+  flex-shrink: 0;
+}
+
+.ga-group-action,
+.ga-group-action > div {
+  min-width: 0;
+}
+
+.ga-page .ga-select-trigger {
+  width: 100%;
+  overflow: hidden;
+  height: 2.75rem;
+  min-width: 0;
+  padding-inline: .625rem;
+  border-color: var(--ga-line);
+  border-radius: var(--radius-lg);
+  background: var(--ga-raised);
+  color: var(--foreground);
+}
+
+.ga-page .ga-select-trigger:disabled {
+  background: var(--ga-tint);
+  opacity: 1;
+}
+
+.ga-page :is(.ga-context-fields, .ga-group-picker-box) [aria-invalid="true"] {
+  border-color: var(--ga-warning);
+}
+
+.ga-page .acl-academic-term-field-trigger[data-popup-open] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+:root .ga-winter-options .acl-academic-term-option > span:first-child {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+:root .ga-winter-options .acl-academic-term-option[data-selected] {
+  background: var(--directory-espresso-row-hover, #efe0d0) !important;
+  color: var(--directory-espresso-header, #513827) !important;
+}
+
+:root .ga-winter-options .acl-academic-term-option svg {
+  color: var(--directory-espresso-header, #513827) !important;
+}
+
+:root .ga-winter-options :is([data-slot="select-scroll-up-button"], [data-slot="select-scroll-down-button"]) {
+  background: var(--directory-espresso-row-odd, #fffaf3);
+}
+
+.ga-availability-loading {
+  color: var(--ga-secondary);
+  font-size: .875rem;
+}

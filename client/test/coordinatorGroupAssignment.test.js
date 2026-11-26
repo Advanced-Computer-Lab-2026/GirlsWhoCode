@@ -13,7 +13,7 @@ const templateId = 'c'.repeat(24);
 const student = {
   id: '1'.repeat(24), studentNumber: '64-12345', fullName: 'Nour Hassan',
   gucEmail: 'nour@guc.edu.eg', studentType: 'NORMAL', major: 'CS',
-  currentSemester: 5, academicStanding: 'GOOD_STANDING',
+  currentSemester: 5, termAssignment: { type: null }, academicStanding: 'GOOD_STANDING',
 };
 const template = {
   _id: templateId, academicTermId: termId, publicationStatus: 'PUBLISHED',
@@ -23,6 +23,7 @@ const template = {
 const term = { _id: termId, academicYear: '2026/2027', season: 'Winter' };
 const resources = {
   options: { data: { majors: [{ value: 'CS', label: 'CS' }], semesters: [{ value: '5', label: '5' }] } },
+  availability: { matching: 1, assign: 1, reassign: 0, blocked: 0 },
   templates: [template,
     { ...template, _id: 'd'.repeat(24), studyGroupNumber: 3, publicationStatus: 'DRAFT' },
     { ...template, _id: 'e'.repeat(24), studyGroupNumber: 4, major: 'DMET' },
@@ -51,6 +52,7 @@ test.before(async () => {
             if (key === null) return { status: 'idle' };
             const value = {
               loadAssignmentOptions: fixtures.options,
+              loadAssignmentAvailability: fixtures.availability,
               loadAssignmentTemplates: fixtures.templates,
               loadAssignmentStudents: fixtures.students,
               loadTermOfferings: new Map([['offering', fixtures.offerings]]),
@@ -89,15 +91,20 @@ test('shared step toast retains the existing Staff countdown defaults', async ()
 
 test('assignment workspace renders a main landmark, coordinator header and workflow sections', () => {
   const html = render();
-  assert.match(html, /<main class="ga-page">/);
+  assert.match(html, /<main class="ga-page" data-winter-protect-controls="">/);
   assert.match(html, /COORDINATOR · SCHEDULE OPERATIONS/);
   assert.match(html, /<h1[^>]*>Student Group Assignment<\/h1>/);
   assert.match(html, /<section class="scheduling-stepper" aria-label="Group assignment workflow">/);
   assert.equal((html.match(/class="scheduling-stepper__connector(?: is-completed)?"/g) ?? []).length, 3);
+  const stepper = html.match(/<section class="scheduling-stepper"[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(stepper, /<(?:a|button|nav)\b|role="button"|tabindex=/);
+  assert.equal((stepper.match(/<div class="scheduling-stepper__button(?: is-active)?"/g) ?? []).length, 4);
+  assert.equal((stepper.match(/aria-current="step"/g) ?? []).length, 1);
+
   assert.match(html, /<\/section><fieldset[^>]*class="ga-editor"/);
-  assert.match(html, /aria-current="step"[^>]*>.*?Term &amp; Cohort/);
+  assert.match(html, /aria-current="step"[^>]*>.*?Academic Details/);
   assert.match(html, /<fieldset[^>]*class="ga-editor"/);
-  for (const label of ['Assignment mode', 'Academic context', 'Find and select students', 'Selected students and published group']) {
+  for (const label of ['Assignment mode', 'Academic Details', 'Find and select students', 'Selected students and published group']) {
     assert.ok(html.includes(`aria-label="${label}"`), label);
   }
 });
@@ -117,7 +124,7 @@ test('filters have associated labels and search restores the URL criterion', () 
   assert.match(html, /Winter 2026\/2027/);
   for (const id of ['ga-major', 'ga-semester', 'ga-group']) {
     assert.ok(html.includes(`<label for="${id}"`), id);
-    assert.ok(html.includes(`<select id="${id}"`), id);
+    assert.match(html, new RegExp(`<button(?=[^>]*id="${id}")(?=[^>]*role="combobox")[^>]*>`));
   }
   assert.match(html, /type="search"[^>]*aria-label="Search students"[^>]*value="nour@guc.edu.eg"/);
   assert.match(html, /Search by student ID, full name, or GUC email/);
@@ -127,17 +134,16 @@ test('Normal Student rows show an individual checkbox, identity, academic fields
   const html = render();
   assert.match(html, new RegExp(`<input(?=[^>]*type="checkbox")(?=[^>]*aria-label="Select student ${student.id}")[^>]*>`));
   assert.match(html, /aria-label="Select all students on this page"/);
-  for (const value of ['64-12345', 'Nour Hassan', 'nour@guc.edu.eg', 'GOOD STANDING', 'Requires verification', 'Current group unavailable']) {
+  for (const value of ['64-12345', 'Nour Hassan', 'nour@guc.edu.eg', 'GOOD STANDING', 'No schedule', 'Eligible for review']) {
     assert.ok(html.includes(value), value);
   }
   assert.match(html, /data-column="major"[^>]*>CS<\/td>/);
   assert.match(html, /data-column="currentSemester"[^>]*>5<\/td>/);
 });
 
-test('only published groups in the selected term, major and semester are offered', () => {
-  const groupOptions = render().match(/<select id="ga-group"[^>]*>(.*?)<\/select>/)[1];
-  assert.match(groupOptions, /Group 2 · CS · Semester 5 · Published/);
-  assert.equal((groupOptions.match(/<option /g) ?? []).length, 2);
+test('published group combobox displays only a compatible selected group', () => {
+  assert.match(render(), /Group 2 · CS · Semester 5 · Published/);
+  assert.match(render({ groupId: 'd'.repeat(24) }), /Choose a published group/);
 });
 
 test('curriculum preview shows course, credits, slot timing and full occupancy', () => {

@@ -4,6 +4,8 @@ import {
   getRegisteredCourseDetails,
   getStudentScheduleView,
   assignStandardSchedule,
+  readStandardScheduleStatuses,
+  readStandardScheduleAvailability,
 } from "../services/studentScheduleService.js";
 
 import {
@@ -154,6 +156,26 @@ export async function getEligibleSwapGroupsController(req, res, next) {
   }
 }
 
+export async function readStandardScheduleAvailabilityController(req, res, next) {
+  try {
+    return res.json({ data: await readStandardScheduleAvailability(req.validated.query) });
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ error: { code: error.code, message: error.message } });
+    }
+    next(error);
+  }
+}
+
+export async function readStandardScheduleStatusesController(req, res, next) {
+  try {
+    const { termId, studentIds } = req.validated.query;
+    return res.json({ data: await readStandardScheduleStatuses(termId, studentIds.split(",")) });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // Requirement 30:
 // Coordinator assigns/reassigns a Normal Student
 // to a published standard schedule template.
@@ -167,6 +189,9 @@ export async function assignStandardScheduleController(
       studentId: req.validated.params.studentId,
       academicTermId: req.validated.body.termId,
       templateId: req.validated.body.templateId,
+      mode: req.validated.body.mode,
+      expectedRevision: req.validated.body.expectedRevision,
+      templateUpdatedAt: req.validated.body.templateUpdatedAt,
     });
 
     return res.status(200).json({

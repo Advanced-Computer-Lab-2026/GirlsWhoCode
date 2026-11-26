@@ -519,14 +519,28 @@
   background: var(--ga-paper);
   box-shadow: var(--ui-shadow-card);
 }
-.ga-confirm-dialog [data-slot="alert-dialog-header"] { place-items: start; text-align: start; }
-.ga-confirm-dialog [data-slot="alert-dialog-title"] { color: var(--ga-heading); font-size: 1.125rem; font-weight: 650; }
+.ga-confirm-dialog.winter-confirmation :is(.winter-confirmation__pine, .winter-confirmation__icon) {
+  display: none;
+}
+.ga-confirm-dialog.winter-confirmation [data-slot="alert-dialog-header"] { padding-inline-end: 0; }
+.ga-confirm-dialog.winter-confirmation [data-slot="alert-dialog-title"] { color: var(--ga-heading); }
 .ga-confirm-dialog [data-slot="alert-dialog-description"] { line-height: 1.65; overflow-wrap: anywhere; }
-.ga-confirm-dialog [data-slot="alert-dialog-footer"] {
-  margin: 0 -1.25rem -1.25rem;
-  padding: .875rem 1.25rem;
-  border-color: var(--ga-line);
-  background: var(--ga-tint);
+
+.ga-confirm-dialog.winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="mint"] {
+  background: #60402c;
+  border-color: #60402c;
+  color: #fff;
+}
+.ga-confirm-dialog.winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="mint"]:hover {
+  background: #4c3020;
+  border-color: #4c3020;
+}
+.ga-confirm-dialog.winter-confirmation [data-slot="alert-dialog-cancel"] {
+  background: #f4e9da;
+  color: #513827;
+}
+.ga-confirm-dialog.winter-confirmation [data-slot="alert-dialog-cancel"]:hover {
+  background: #ebdac6;
 }
 
 @container (max-width: 46rem) {

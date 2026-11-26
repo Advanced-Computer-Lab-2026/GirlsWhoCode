@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ export function AdvisingSlotChangePanel({ studentId, termId, onChanged }) {
         componentType, newSlotIds: group.meetings.map(s => s.slotId), expectedUpdatedAt: data.updatedAt,
       });
       setSuccess(`${componentType} group changed successfully.`);
+      toast.success(`${componentType} group changed successfully.`);
       onChanged?.();
       setRevision(v => v + 1);
     } catch (err) {
@@ -55,7 +57,7 @@ export function AdvisingSlotChangePanel({ studentId, termId, onChanged }) {
       <p className="text-sm text-muted-foreground">Replace one existing lecture, tutorial, or lab group. All other assignments are preserved.</p></div>
     {loading && <SchedulingInlineSkeleton count={2} />}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {success && <p role="status" className="text-sm text-green-700">{success}</p>}
+
     {!loading && !data && <Button type="button" variant="outline" onClick={() => { setLoading(true); setRevision(v => v + 1); }}>Retry</Button>}
     {data && <form className="space-y-4" onSubmit={submit}>
       <label className="block space-y-1 text-sm font-medium">Course

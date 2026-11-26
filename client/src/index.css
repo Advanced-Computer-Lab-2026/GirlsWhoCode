@@ -30704,7 +30704,7 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 
 /* Sonner — Warm beige theme */
 
-body:has(.guc-app-layout[data-workspace-variant="beige"]) {
+:root  {
     --sonner-surface: #FFFCF6;
     --sonner-text: #2F160B;
     --sonner-muted: #725B4B;

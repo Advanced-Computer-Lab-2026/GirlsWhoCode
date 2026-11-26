@@ -6,7 +6,7 @@ import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryP
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { getExitExamRequests, decideExitExamRequest } from "../api/exitExam.js";
@@ -330,12 +330,12 @@ export function CoordinatorExitExamsPage() {
 
         {/* TABLE CONTENT */}
         {loading ? (
-          <DirectoryResultsSkeleton
-              requestTable
+          <MatchedTableSkeleton
+              embedded
             rows={6}
-            columns={requestColumns.map((c) => c.label)}
+            columns={requestColumns}
             loadingLabel="Loading exit-exam requests"
-            showPagination={false}
+            pageButtons={total ? Math.min(5, Math.ceil(total / PAGE_SIZE)) + 2 : 7}
           />
         ) : (
           <TableWithoutCheckboxes

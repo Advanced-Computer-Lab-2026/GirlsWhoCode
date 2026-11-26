@@ -115,7 +115,13 @@ export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, hi
                     <BookOpen size={22} aria-hidden="true" />
                     <p className="font-medium">Course details</p>
                     <p className="text-sm text-muted-foreground">Select a course to view its assigned lecture, tutorial and lab sessions.</p>
-                </div> : <RegisteredCourseDetails courseDetails={toCourseDetails(selectedCourse)} loading={false} inline />}
+                </div> : <RegisteredCourseDetails
+                    key={String(selectedCourse.courseOfferingId)}
+                    courseDetails={toCourseDetails(selectedCourse)}
+                    loading={false}
+                    inline
+                    showSlotTabs
+                />}
             </aside>
         </div>}
     </section>;

@@ -12,7 +12,7 @@ import {
 import { getCourseOfferings } from "@/api/courseOfferings";
 import { weekdayLabel } from "@/lib/weekdays";
 
-import StandardScheduleTemplatesTable from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
+import StandardScheduleTemplatesTable, { StandardScheduleTemplatesSkeleton } from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
 import MasterDetailLayout from "@/components/shared/MasterDetailLayout.jsx";
 import StandardScheduleTemplateDetailsPanel from "@/features/standard-schedule-templates/StandardScheduleTemplateDetailsPanel.jsx";
 import SelectedTemplateCourses from "@/features/standard-schedule-templates/SelectedTemplateCourses";
@@ -22,7 +22,6 @@ import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
 import FilterResetEmptyState from "@/components/shared/FilterResetEmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DirectoryResultsSkeleton } from "@/features/advising-directory/DirectorySkeletons";
 
 import AcademicTermSelect from "@/components/ui/AcademicTermSelect.jsx";
 import { useAuth } from "@/context/useAuth.js";
@@ -31,7 +30,6 @@ import { assignmentRecoveryParams, compatibleTemplateDrafts, matchesAssignmentCo
 import "./schedule-template-recovery.css";
 
 
-const templateColumns = ["Major", "Semester", "Study Group", "Status", "Courses"];
 
 const emptyForm = {
   major: "",
@@ -865,12 +863,7 @@ function ScheduleTemplates({ recovery, draftId }) {
         <MasterDetailLayout
           className="schedule-templates-master-detail"
           master={
-            <DirectoryResultsSkeleton
-              rows={5}
-              columns={templateColumns}
-              loadingLabel="Loading standard schedule templates"
-              showPagination={false}
-            />
+            <StandardScheduleTemplatesSkeleton />
           }
           detail={<StandardScheduleTemplateDetailsPanel loading />}
         />

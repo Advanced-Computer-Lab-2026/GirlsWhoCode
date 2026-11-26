@@ -12,7 +12,7 @@ import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { Button } from "../components/ui/button.jsx";
@@ -433,10 +433,11 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         {/* REUSABLE TABLE */}
 
         {loading ? (
-          <DirectoryResultsSkeleton
-              requestTable
+          <MatchedTableSkeleton
+              embedded
             rows={6}
-            columns={requestColumns.map((c) => c.label)}
+            columns={requestColumns}
+            tableClassName="coordinator-removal-requests-table"
             loadingLabel="Loading mandatory-course removal requests"
             showPagination={false}
           />

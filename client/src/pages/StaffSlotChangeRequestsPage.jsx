@@ -5,7 +5,7 @@ import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 
 import { Button } from "../components/ui/button.jsx";
 import TableEmptyState from "../components/shared/TableEmptyState.jsx";import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
@@ -293,10 +293,10 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
         <div className="guc-directory-results acl-directory-sheet guc-slot-change-requests-table min-w-0">
           {loading && !filterError ? (
-            <DirectoryResultsSkeleton
-              requestTable
+            <MatchedTableSkeleton
+              embedded
               rows={6}
-              columns={requestColumns.map(({ label }) => label)}
+              columns={requestColumns}
               loadingLabel="Loading slot-change requests"
               showPagination={false}
             />

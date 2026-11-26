@@ -69834,3 +69834,234 @@ tbody tr:has(.table-empty-state):hover > td {
 
 
 
+
+/* Compact contextual notes: shared opt-in presentation for reference values. */
+.acl-context-note__trigger.acl-context-note__trigger--compact {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--directory-espresso-muted);
+}
+.acl-context-note__trigger--compact:is(:hover, [aria-expanded="true"]) {
+  background: var(--directory-espresso-row-hover);
+  color: var(--directory-espresso-header);
+}
+.acl-context-note.acl-context-note--compact {
+  width: min(320px, calc(100vw - 32px));
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--directory-espresso-row-odd);
+  border-color: var(--directory-espresso-border);
+  color: var(--directory-espresso-text);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 12%);
+  text-align: left;
+}
+.acl-context-note--compact .acl-context-note__heading { gap: 6px; margin-bottom: 2px; }
+.acl-context-note--compact .acl-context-note__heading strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--directory-espresso-muted);
+}
+.acl-context-note--compact .acl-context-note__close,
+.acl-reference-value__copy {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--directory-espresso-muted);
+  cursor: pointer;
+}
+.acl-context-note--compact .acl-context-note__close:hover,
+.acl-reference-value__copy:hover { background: var(--directory-espresso-row-hover); }
+.acl-context-note__trigger--compact:focus-visible,
+.acl-context-note--compact :is(button):focus-visible {
+  outline: 2px solid var(--directory-espresso-header);
+  outline-offset: 2px;
+}
+.acl-reference-list { display: grid; gap: 8px; white-space: normal; }
+.acl-reference-value { min-width: 0; }
+.acl-reference-value__label { font-size: 11px; color: var(--directory-espresso-muted); }
+.acl-reference-value__row { display: flex; align-items: center; gap: 6px; }
+.acl-reference-value__row code {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.acl-reference-value__error:empty { display: none; }
+.acl-reference-value__error { font-size: 11px; }
+
+/* Matched loading states: retain the actual table and card geometry. */
+.guc-app-layout .acl-matched-cell {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.85em;
+  vertical-align: middle;
+  border-radius: 999px;
+}
+.guc-app-layout .acl-matched-skeleton .guc-student-table td {
+  min-height: 0;
+}
+.guc-app-layout :is(.eh-financial-records, .schedule-history) .acl-matched-skeleton .guc-student-table td {
+  height: 3.5rem;
+}
+.guc-app-layout .acl-matched-skeleton .acl-matched-pill {
+  height: 1.85rem;
+}
+.guc-app-layout .acl-matched-page-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.guc-app-layout .acl-matched-detail-skeleton .student-details-field dd {
+  min-height: 1.5em;
+}
+
+
+/* Coordinator student overview: respond to available workspace width and height.
+   Keep natural vertical scrolling when content cannot fit without clipping. */
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-identity-card {
+  container-type: inline-size;
+  container-name: coordinator-profile;
+}
+.guc-app-layout .coordinator-profile-redesign .student-workspace-identity {
+  padding: clamp(10px, 1.8vh, 19px) clamp(12px, 1.7vw, 24px);
+}
+.guc-app-layout .coordinator-profile-redesign .student-workspace-person {
+  flex-wrap: wrap;
+  gap: clamp(8px, 1.3vh, 16px);
+  margin-top: clamp(8px, 1.5vh, 14px);
+}
+.guc-app-layout .coordinator-profile-redesign .student-workspace-person > div:not(.student-workspace-status) {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guc-app-layout .coordinator-profile-redesign .student-workspace-status {
+  max-width: 100%;
+}
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-landing-body {
+  gap: clamp(6px, 1.2vh, 10px);
+  padding: 0 clamp(12px, 1.7vw, 24px) clamp(10px, 1.6vh, 16px);
+}
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-independent-columns {
+  padding-block: clamp(8px, 1.5vh, 14px) 4px;
+}
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-field-column {
+  gap: clamp(7px, 1.5vh, 14px);
+}
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-field-column > .coordinator-profile-field {
+  grid-template-columns: 21px minmax(0, 1fr);
+  gap: clamp(6px, 1vw, 10px);
+}
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  padding-top: clamp(8px, 1.3vh, 12px);
+  gap: 8px;
+}
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-action,
+.guc-app-layout .coordinator-profile-new-skeleton .coordinator-profile-actions .acl-skeleton-line {
+  min-height: clamp(44px, 6vh, 52px);
+}
+.guc-app-layout .coordinator-profile-new-skeleton .coordinator-profile-actions .acl-skeleton-line {
+  height: clamp(44px, 6vh, 52px);
+}
+@container coordinator-profile (max-width: 820px) {
+  .guc-app-layout .coordinator-profile-redesign .student-workspace-status {
+    align-items: flex-start;
+    text-align: start;
+    margin-inline-start: 0;
+  }
+}
+@container (max-width: 820px) {
+  .guc-app-layout .coordinator-profile-redesign .coordinator-profile-independent-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 0;
+  }
+  .guc-app-layout .coordinator-profile-redesign .coordinator-profile-field-column:last-child {
+    border-inline-start: 0;
+    padding-inline-start: 10px;
+  }
+}
+@container (max-width: 500px) {
+  .guc-app-layout .coordinator-profile-redesign .coordinator-profile-independent-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guc-app-layout .coordinator-profile-redesign .coordinator-profile-field-column {
+    padding-inline: 8px;
+  }
+  .guc-app-layout .coordinator-profile-redesign .coordinator-profile-field-column + .coordinator-profile-field-column {
+    border-inline-start: 0;
+    border-top: 1px solid var(--directory-espresso-border);
+    padding-top: 10px;
+  }
+}
+
+/* Mandatory-course empty/loading content belongs inside the summary card. */
+.academic-records-page .acl-mandatory-card-body {
+    flex: 1 0 100%;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: clamp(10rem, 23vh, 13rem);
+    padding: clamp(.75rem, 2vh, 1.5rem) .75rem;
+    border-top: 1px solid var(--directory-espresso-border);
+}
+.academic-records-page .acl-mandatory-card-body .mc-empty-content {
+    width: 100%;
+    min-width: 0;
+    gap: .75rem;
+}
+.academic-records-page .acl-mandatory-card-body .mc-empty-icon {
+    width: 4rem;
+    height: 4rem;
+    margin: 0;
+}
+.academic-records-page .acl-mandatory-card-body h2 {
+    color: var(--directory-espresso-header);
+}
+.academic-records-page .acl-mandatory-card-body p {
+    color: var(--directory-espresso-muted);
+}
+
+/* Mandatory-course loading uses the same integrated results frame as the live table. */
+.academic-records-page .acl-mandatory-results {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 100%;
+}
+.academic-records-page .acl-mandatory-loading-frame,
+.academic-records-page .acl-mandatory-loading-frame > div,
+.academic-records-page .acl-mandatory-loading-frame :is(.guc-shared-table, .guc-reference-students-table, .guc-reference-table-scroll) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+.academic-records-page .acl-mandatory-loading-frame {
+    overflow: hidden;
+    border-radius: .875rem;
+}
+:root .guc-app-layout .acl-mandatory-loading-frame .guc-student-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    table-layout: fixed;
+}
+.academic-records-page .acl-mandatory-loading-frame .guc-advisor-pagination {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+.academic-records-page .acl-mandatory-loading-frame .guc-advisor-pagination-controls {
+    flex-wrap: wrap;
+    min-width: 0;
+}

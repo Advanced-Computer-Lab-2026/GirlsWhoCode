@@ -15,7 +15,8 @@ import {
   submitMandatoryRemovalRequest,
 } from '../api/studentFeatures.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
-import { AcademicRecordsLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
+import { SkeletonLine } from '../features/student-scheduling/SchedulingContentSkeleton.jsx';
+import { AcademicRecordsLoading, MandatoryCoursesCardBody, MandatoryCoursesPendingBody, MandatoryCoursesTableLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
 import {
     BookOpenCheck,
     RefreshCw,
@@ -94,6 +95,7 @@ export default function MandatoryCourseCandidatesPage({
   const [pendingRemovalCourseIds, setPendingRemovalCourseIds] = useState(() => new Set());
 const [termId, setTermId] = useState('');
   const [retry, setRetry] = useState(0);
+  const [loadingShapes, setLoadingShapes] = useState({});
 
   const [busyCourseId, setBusyCourseId] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -158,6 +160,10 @@ const selectedTermId = embedded
       .then((data) => {
         if (controller.signal.aborted) return;
 
+        setLoadingShapes(previous => ({ ...previous, [JSON.stringify([studentId, selectedTermId])]: {
+          count: data.courses?.length ?? 0,
+          draftEditable: data.draftEditable === true,
+        } }));
         setResult({
           requestKey,
           status: 'success',
@@ -345,6 +351,8 @@ setRemovalValidationAttempted(false);
           error: '',
         };
 
+  const loadingShape = loadingShapes[JSON.stringify([studentId, selectedTermId])];
+  const compactLoading = compactRecords && (termsStatus === 'loading' || visibleResult.status === 'loading');
   const courses = visibleResult.data?.courses ?? [];
   const offeredCourses = courses.filter(course => (course.offerings ?? []).length > 0);
   const displayedCourses = embedded ? offeredCourses : courses;
@@ -542,11 +550,11 @@ setBulkBusy(true);
         </div>
 
         {compactRecords && <div className="acl-mandatory-metrics" aria-live="polite">
-          <div><Layers aria-hidden="true" size={20} /><span>Courses</span><strong>{visibleResult.status === 'success' ? courses.length : '—'}</strong></div>
-          <div><Clock aria-hidden="true" size={20} /><span>Credit hours</span><strong>{visibleResult.status === 'success' ? `${totalCredits} Cr` : '—'}</strong></div>
+          <div><Layers aria-hidden="true" size={20} /><span>Courses</span><strong>{visibleResult.status === 'success' ? courses.length : visibleResult.status === 'loading' || termsStatus === 'loading' ? <SkeletonLine width="2rem" height={20} /> : '—'}</strong></div>
+          <div><Clock aria-hidden="true" size={20} /><span>Credit hours</span><strong>{visibleResult.status === 'success' ? `${totalCredits} Cr` : visibleResult.status === 'loading' || termsStatus === 'loading' ? <SkeletonLine width="3rem" height={20} /> : '—'}</strong></div>
         </div>}
 
-        {termsStatus === 'loading' && (
+        {!compactRecords && termsStatus === 'loading' && (
           <p
             role="status"
             className="mt-3 text-sm text-muted-foreground"
@@ -569,6 +577,9 @@ setBulkBusy(true);
             No academic terms are available.
           </p>
         )}
+        {compactLoading && !loadingShape && <MandatoryCoursesPendingBody />}
+        {compactLoading && loadingShape?.count === 0 && <MandatoryCoursesCardBody loading />}
+        {compactRecords && termsStatus === 'success' && visibleResult.status === 'success' && courses.length === 0 && <MandatoryCoursesCardBody />}
         </section>
 )}
       {/* ACTION MESSAGES */}
@@ -592,8 +603,12 @@ setBulkBusy(true);
       )}
 
       {/* LOADING */}
+      {compactLoading && loadingShape?.count > 0 && <MandatoryCoursesTableLoading
+        count={loadingShape.count}
+        showDraftNotice={!standardStudent && loadingShape?.draftEditable !== true}
+      />}
 
-      {visibleResult.status === 'loading' && (
+      {!compactRecords && visibleResult.status === 'loading' && (
         <AcademicRecordsLoading studentSection="mandatory-courses" includeControls={false} refined={consolidated} mandatoryTable={compactRecords} />
       )}
 
@@ -622,7 +637,7 @@ setBulkBusy(true);
 
       {/* EMPTY STATE */}
 
-      {visibleResult.status === 'success' &&
+      {!compactRecords && visibleResult.status === 'success' &&
         courses.length === 0 && (
           <div className="mc-empty-state">
             <div className="mc-empty-content">

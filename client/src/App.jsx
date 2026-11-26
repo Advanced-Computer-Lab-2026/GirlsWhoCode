@@ -18,6 +18,8 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+// An open assignment wizard must be able to hand off after a build replaces its assets.
+import CoordinatorStandardScheduleTemplatesPage from './pages/CoordinatorStandardScheduleTemplatesPage.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
@@ -159,10 +161,6 @@ const AssignAdvisorPage = lazy(() =>
 
 const StudentGroupAssignmentPage = lazy(() =>
     import('./pages/StudentGroupAssignmentPage.jsx')
-);
-
-const CoordinatorStandardScheduleTemplatesPage = lazy(() =>
-    import('./pages/CoordinatorStandardScheduleTemplatesPage.jsx')
 );
 
 const CoordinatorExitExamsPage = lazy(() =>
@@ -631,11 +629,7 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/standard-schedule-templates"
-                                    element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
-                                            <CoordinatorStandardScheduleTemplatesPage />
-                                        </Suspense>
-                                    }
+                                    element={<CoordinatorStandardScheduleTemplatesPage />}
                                 />
 
                                 <Route

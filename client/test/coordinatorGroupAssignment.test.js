@@ -44,7 +44,7 @@ test.before(async () => {
       name: 'assignment-rendering-fixtures',
       enforce: 'pre',
       transform(_code, id) {
-        if (id.endsWith('/context/useAuth.js')) return 'export const useAuth = () => ({user:{gucEmail:"coordinator@guc.edu.eg"}});';
+        if (id.endsWith('/context/useAuth.js')) return 'export const useAuth = () => ({user:{gucEmail:"coordinator@guc.edu.eg",role:"COORDINATOR"}});';
         if (id.endsWith('/useAcademicTerms.js')) return `export const useAcademicTerms = () => ({status:'success',terms:${JSON.stringify([term])},retry(){}});`;
         if (id.endsWith('/useDirectoryResource.js')) return `
           const fixtures = ${JSON.stringify(resources)};
@@ -91,7 +91,7 @@ test('shared step toast retains the existing Staff countdown defaults', async ()
 
 test('assignment workspace renders a main landmark, coordinator header and workflow sections', () => {
   const html = render();
-  assert.match(html, /<main class="ga-page" data-winter-protect-controls="">/);
+  assert.match(html, /<main class="ga-page" data-assignment-cat-rail="">/);
   assert.match(html, /COORDINATOR · SCHEDULE OPERATIONS/);
   assert.match(html, /<h1[^>]*>Student Group Assignment<\/h1>/);
   assert.match(html, /<section class="scheduling-stepper" aria-label="Group assignment workflow">/);
@@ -134,7 +134,7 @@ test('Normal Student rows show an individual checkbox, identity, academic fields
   const html = render();
   assert.match(html, new RegExp(`<input(?=[^>]*type="checkbox")(?=[^>]*aria-label="Select student ${student.id}")[^>]*>`));
   assert.match(html, /aria-label="Select all students on this page"/);
-  for (const value of ['64-12345', 'Nour Hassan', 'nour@guc.edu.eg', 'GOOD STANDING', 'No schedule', 'Eligible for review']) {
+  for (const value of ['64-12345', 'Nour Hassan', 'nour@guc.edu.eg', 'Good Standing', 'No schedule', 'Eligible']) {
     assert.ok(html.includes(value), value);
   }
   assert.match(html, /data-column="major"[^>]*>CS<\/td>/);

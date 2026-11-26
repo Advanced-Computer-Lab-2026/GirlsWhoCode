@@ -70232,3 +70232,15 @@ tbody tr:has(.table-empty-state):hover > td {
 :root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-slot-table tbody tr:nth-child(even) > * {
   background-color: var(--directory-espresso-row-even) !important;
 }
+
+/* Admin pagination: match the active page to the shared espresso table header. */
+:root .guc-app-layout[data-workspace-theme="winter-light"]
+:is(.admin-courses-pagination-controls, .admin-terms-pagination-controls, .course-offerings-workspace .co-pagination-buttons)
+button[aria-current="page"],
+:root .guc-app-layout[data-workspace-theme="winter-light"]
+:is(.admin-directory-account-status, .admin-schedule-history, .admin-financial-records)
+.guc-advisor-pagination-button[aria-current="page"] {
+  background: var(--directory-espresso-header) !important;
+  border-color: var(--directory-espresso-header) !important;
+  color: var(--directory-espresso-header-text) !important;
+}

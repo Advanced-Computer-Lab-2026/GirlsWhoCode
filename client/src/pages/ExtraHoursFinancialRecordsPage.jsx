@@ -1,5 +1,5 @@
 import SettlementReference from "../features/financial-records/SettlementReference.jsx";
-import useViewportPageSize from "../features/shared/useViewportPageSize.js";
+import useViewportPageSize, { getEstimatedViewportPageSize, isViewportResizeRequest } from "../features/shared/useViewportPageSize.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -14,6 +14,7 @@ import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxe
 import { exportExtraHoursFinancialRecords, getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
 const SEARCH_DELAY_MS = 220;
+const FINANCIAL_ROW_HEIGHT = 58;
 
 function formatDate(value) {
   if (!value) return "—";
@@ -61,7 +62,10 @@ export default function ExtraHoursFinancialRecordsPage() {
   const isAdministratorListing = /^\/admin\/extra-hours-financial-records\/?$/.test(location.pathname);
   const navigate = useNavigate();
   const [records, setRecords] = useState([]);
-  const [pageSize, setPageSize] = useState(7);
+  const [pageSize, setPageSize] = useState(() =>
+    getEstimatedViewportPageSize(FINANCIAL_ROW_HEIGHT),
+  );
+  const [skeletonRows] = useState(pageSize);
   const resultsRef = useRef(null);
   const [pagination, setPagination] = useState(null);
   const [params, setParams] = useSearchParams();
@@ -80,6 +84,8 @@ export default function ExtraHoursFinancialRecordsPage() {
   const [loadedQueryKey, setLoadedQueryKey] = useState(null);
   const loading = loadedQueryKey !== queryKey;
   const [error, setError] = useState("");
+  const resizing = loading && !error && pagination !== null
+    && isViewportResizeRequest(loadedQueryKey, queryKey, 0, 1);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
 
@@ -128,6 +134,7 @@ export default function ExtraHoursFinancialRecordsPage() {
 
   useViewportPageSize({
     resultsRef,
+    estimatedRowHeight: FINANCIAL_ROW_HEIGHT,
     enabled: !loading && !error && records.length > 0,
     pageSize,
     setPageSize,
@@ -250,8 +257,8 @@ export default function ExtraHoursFinancialRecordsPage() {
 
       {exportError && <p className="text-destructive" role="alert">{exportError}</p>}
 
-      {loading && (
-        <DirectoryResultsSkeleton loadingLabel="Loading financial records" columns={columns.map(({ label }) => label)} />
+      {loading && !resizing && (
+        <DirectoryResultsSkeleton rows={skeletonRows} loadingLabel="Loading financial records" columns={columns.map(({ label }) => label)} />
       )}
 
       {!loading && error && (
@@ -261,8 +268,8 @@ export default function ExtraHoursFinancialRecordsPage() {
         </div>
       )}
 
-      {!loading && !error && (
-        <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Financial records">
+      {(!loading || resizing) && !error && (
+        <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Financial records" aria-busy={resizing || undefined} inert={resizing || undefined}>
           {isAdministratorListing ? (
             <div className="admin-financial-records-scroll" role="region" aria-label="Financial records table" tabIndex={0}>
               {table}

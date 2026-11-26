@@ -1,10 +1,56 @@
 import { useEffect, useRef } from "react";
 
+// Estimate a stable row budget before the initial API request. The table may
+// contain taller rows, but its data must not change the pagination budget.
+export function getEstimatedViewportPageSize(rowHeight) {
+  if (typeof window === "undefined") return 7;
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+  const reservedTopHeight = Math.min(260, viewportHeight * 0.28);
+  const available = viewportHeight - reservedTopHeight - 48 - 64 - 24;
+  return Math.max(3, Math.min(30, Math.floor(available / rowHeight)));
+}
+
+// A viewport resize can reset the page to one as well as change page size.
+// Do not retain stale rows for changes to search, filters, student or retry key.
+export function isViewportResizeRequest(previousKey, nextKey, pageIndex, sizeIndex) {
+  if (!previousKey || previousKey === nextKey) return false;
+  const previous = JSON.parse(previousKey);
+  const next = JSON.parse(nextKey);
+  return previous[sizeIndex] !== next[sizeIndex]
+    && previous.length === next.length
+    && previous.every((value, index) =>
+      index === pageIndex || index === sizeIndex || value === next[index],
+    );
+}
+
 /** Fit directory rows to the viewport while keeping the pagination visible. */
-export default function useViewportPageSize({ resultsRef, enabled, pageSize, setPageSize, setPage }) {
+export default function useViewportPageSize({ resultsRef, enabled, pageSize, setPageSize, setPage, estimatedRowHeight }) {
   const lastMeasuredRowHeight = useRef(68);
 
   useEffect(() => {
+    if (estimatedRowHeight) {
+      // Admin tables size their requests from the viewport, not loaded rows.
+      // Only a viewport resize can trigger a new page-size request.
+      let frame = 0;
+      const measure = () => {
+        window.cancelAnimationFrame(frame);
+        frame = window.requestAnimationFrame(() => {
+          const nextSize = getEstimatedViewportPageSize(estimatedRowHeight);
+          if (nextSize !== pageSize) {
+            setPage(1);
+            setPageSize(nextSize);
+          }
+        });
+      };
+      window.addEventListener("resize", measure);
+      window.visualViewport?.addEventListener("resize", measure);
+      return () => {
+        window.cancelAnimationFrame(frame);
+        window.removeEventListener("resize", measure);
+        window.visualViewport?.removeEventListener("resize", measure);
+      };
+    }
+
     if (!enabled || !resultsRef.current) return;
 
     const results = resultsRef.current;
@@ -48,5 +94,5 @@ export default function useViewportPageSize({ resultsRef, enabled, pageSize, set
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
     };
-  }, [enabled, pageSize, resultsRef, setPage, setPageSize]);
+  }, [enabled, pageSize, resultsRef, setPage, setPageSize, estimatedRowHeight]);
 }

@@ -15,7 +15,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { getAdvisingStudent, toDirectoryView } from "../api/advisingStudents.js";
 import CoordinatorStudentOverview from "../features/student-management/CoordinatorStudentOverview.jsx";
-import AccountStatusAction from "../features/student-management/AccountStatusAction.jsx";
+import AdminAccountStatusDialog from "../features/student-management/AdminAccountStatusDialog.jsx";
 import DirectoryTabs from "../components/advising/DirectoryTabs.jsx";
 import ScheduleStatusBadge from "../components/advising/ScheduleStatusBadge.jsx";
 import { displayStatus } from "../features/advising-directory/presentation.js";
@@ -41,6 +41,7 @@ export default function StudentManagementPage() {
   const detailsRequest = useRef(null);
   const requestedStudentId = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [accountTarget, setAccountTarget] = useState(null);
 
   const [selectedStudent, setSelectedStudent] =
     useState(null);
@@ -296,13 +297,6 @@ export default function StudentManagementPage() {
           </header>
           <section className="coordinator-profile-content" aria-label="Student overview">
             <CoordinatorStudentOverview studentOverride={selectedStudent} isAdmin />
-            <section className="admin-student-account-card" aria-label="Account management">
-              <h2>Account management</h2>
-              <p>Activate or deactivate this student's account without deleting their academic or scheduling history.</p>
-              <AccountStatusAction userId={selectedStudent.userId}
-                accountStatus={selectedStudent.accountStatus}
-                onUpdated={handleAccountStatusUpdated} />
-            </section>
           </section>
         </main>
       );
@@ -344,7 +338,12 @@ export default function StudentManagementPage() {
   }
 
   return (
-    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory">
+    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory${isAdministratorView ? " admin-directory-account-status" : ""}`}>
+      {isAdministratorView && accountTarget && (
+        <AdminAccountStatusDialog student={accountTarget}
+          onClose={() => setAccountTarget(null)}
+          onRefresh={retryStudents} />
+      )}
       <AdvisorPageHeader
         eyebrow={
           isCoordinatorView
@@ -383,7 +382,7 @@ export default function StudentManagementPage() {
       )}
 
       {status === "loading" && (
-        <StudentDirectorySkeleton rows={Math.min(criteria.pageSize, 10)} />
+        <StudentDirectorySkeleton rows={Math.min(criteria.pageSize, 10)} showAccountStatus={isAdministratorView} />
       )}
 
       {status === "error" && (
@@ -441,6 +440,7 @@ export default function StudentManagementPage() {
             <>
               <StudentDirectoryTable
                 students={students}
+                onChangeAccountStatus={isAdministratorView ? setAccountTarget : undefined}
                 onViewStudent={(studentId) => {
                   const student = students.find(
                     (item) => String(item.id) === String(studentId)

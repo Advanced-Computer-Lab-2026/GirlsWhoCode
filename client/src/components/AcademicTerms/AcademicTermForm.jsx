@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CalendarDays, CircleAlert, LoaderCircle, Save } from 'lucide-react';
+import AdminDatePicker from '../shared/AdminDatePicker.jsx';
 import { Button } from '../ui/button.jsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.jsx';
 
@@ -79,7 +80,7 @@ function DateField({ label, name, value, onChange, prefix, error }) {
     <div className="admin-terms-form-field">
       <label htmlFor={`${prefix}-${name}`}>{label} <span aria-hidden="true">*</span></label>
       <div className="admin-terms-date-control">
-        <input id={`${prefix}-${name}`} name={name} type="date" value={value ?? ''}
+        <AdminDatePicker id={`${prefix}-${name}`} name={name} value={value ?? ''}
           onChange={onChange} aria-required="true" aria-invalid={Boolean(error)}
           aria-describedby={error ? `${prefix}-${name}-error` : undefined} />
       </div>

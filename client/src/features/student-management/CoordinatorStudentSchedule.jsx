@@ -1,10 +1,10 @@
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 
-export default function CoordinatorStudentSchedule({ view, advising, toTab, returnState }) {
+export default function CoordinatorStudentSchedule({ view, advising, toTab, returnState, isAdmin = false }) {
     const views = [
-        { id: 'schedule', label: advising ? 'Weekly schedule' : 'Standard schedule' },
+        { id: 'schedule', label: advising || isAdmin ? 'Weekly schedule' : 'Standard schedule' },
         ...(advising ? [
-            { id: 'scheduling-review', label: 'Schedule & preferences' },
+            ...(!isAdmin ? [{ id: 'scheduling-review', label: 'Schedule & preferences' }] : []),
             { id: 'schedule-activity-history', label: 'Schedule history' },
         ] : []),
     ].map(tab => ({ ...tab, to: toTab(tab.id), state: returnState }));

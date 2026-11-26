@@ -60573,6 +60573,40 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowStatus"] { width: 19% !important; }
 .student-management-directory .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowLastUpdatedAt"] { width: 11% !important; }
 
+/* Administrator-only account status column and switch. */
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="studentNumber"] { width: 8% !important; }
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="fullName"] { width: 22% !important; }
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="studentType"] { width: 9% !important; }
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="major"] { width: 6% !important; }
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="assignedAdvisor"] { width: 15% !important; }
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowStatus"] { width: 17% !important; }
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="workflowLastUpdatedAt"] { width: 12% !important; }
+.student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table th[data-column="accountStatus"] { width: 11% !important; }
+.admin-directory-account-status .admin-account-switch {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  padding: .3rem; border: 0; border-radius: .5rem; background: transparent;
+  color: var(--muted-foreground); font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer;
+}
+.admin-directory-account-status .admin-account-switch-track {
+  display: inline-flex; flex: 0 0 auto; align-items: center; width: 2rem; height: 1.125rem;
+  padding: 2px; border-radius: 999px; background: var(--muted-foreground);
+  transition: background-color 160ms ease;
+}
+.admin-directory-account-status .admin-account-switch-thumb {
+  width: .875rem; height: .875rem; border-radius: 50%; background: var(--primary-foreground);
+  transition: transform 160ms ease;
+}
+.admin-directory-account-status .admin-account-switch[aria-checked="true"] { color: var(--credit-mint-text, var(--foreground)); }
+.admin-directory-account-status .admin-account-switch[aria-checked="true"] .admin-account-switch-track { background: var(--credit-mint-deep, var(--primary)); }
+.admin-directory-account-status .admin-account-switch[aria-checked="true"] .admin-account-switch-thumb { transform: translateX(.875rem); }
+.admin-directory-account-status .admin-account-switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-directory-account-status :is(.admin-account-switch-track, .admin-account-switch-thumb) { transition: none; }
+}
+@media (max-width: 1000px) {
+  .student-management-directory.admin-directory-account-status .acl-admin-student-table.acl-compact-student-directory .guc-student-table { min-width: 900px !important; }
+}
+
 /* Reused Advisor workflow badge: centered, same shape in both directories. */
 .guc-app-layout .guc-student-table .acl-workflow-badge {
   box-sizing: border-box;
@@ -69953,3 +69987,181 @@ tbody tr:has(.table-empty-state):hover > td {
     border-right-color: var(--admin-table-selected-border) !important;
   }
 }
+
+/* Reusable admin calendar — all palette decisions live here. */
+.admin-date-picker {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+:root .admin-date-picker input[type="date"] {
+  width: 100%;
+  padding-inline-end: 42px;
+}
+:root .admin-date-picker input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+:root .admin-date-picker .admin-date-picker-trigger {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-sidebar-main, var(--foreground));
+  cursor: pointer;
+}
+.admin-date-picker-trigger:disabled { opacity: .5; cursor: not-allowed; }
+.admin-date-picker-positioner { z-index: 1500; }
+.admin-date-picker-popup {
+  --admin-calendar-surface: var(--popover, var(--card));
+  --admin-calendar-text: var(--popover-foreground, var(--foreground));
+  --admin-calendar-border: var(--border);
+  --admin-calendar-header: var(--primary);
+  --admin-calendar-header-text: var(--primary-foreground);
+  --admin-calendar-hover: var(--accent);
+  --admin-calendar-today: var(--muted);
+  --admin-calendar-muted: var(--muted-foreground);
+  --admin-calendar-focus: var(--ring);
+  box-sizing: border-box;
+  width: 310px;
+  max-width: min(calc(100vw - 16px), var(--available-width, 310px));
+  max-height: var(--available-height, 420px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--admin-calendar-border);
+  border-radius: 14px;
+  background: var(--admin-calendar-surface);
+  color: var(--admin-calendar-text);
+  box-shadow: var(--ui-shadow-card);
+  font-size: 13px;
+  transform-origin: var(--transform-origin);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.admin-date-picker-popup[data-admin-calendar-theme="winter-light"] {
+  --admin-calendar-surface: var(--directory-espresso-row-odd);
+  --admin-calendar-text: var(--directory-espresso-text);
+  --admin-calendar-border: var(--directory-espresso-border);
+  --admin-calendar-header: var(--directory-espresso-header);
+  --admin-calendar-header-text: var(--directory-espresso-header-text);
+  --admin-calendar-hover: var(--directory-espresso-row-even);
+  --admin-calendar-today: var(--directory-espresso-row-hover);
+  --admin-calendar-muted: var(--directory-espresso-muted);
+  --admin-calendar-focus: var(--directory-espresso-header);
+}
+.admin-date-picker-popup:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: scale(.97);
+}
+.admin-date-picker-popup .rdp-months { width: 100%; }
+.admin-date-picker-popup .rdp-month_caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--admin-calendar-header);
+  color: var(--admin-calendar-header-text);
+}
+.admin-date-picker-popup .rdp-dropdowns { display: flex; align-items: center; justify-content: center; gap: 4px; flex: 1; min-width: 0; }
+.admin-date-picker-popup .rdp-dropdown_root { display: inline-flex; position: relative; align-items: center; }
+.admin-date-picker-popup .rdp-dropdown { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.admin-date-picker-popup .rdp-caption_label { display: inline-flex; align-items: center; gap: 3px; font-weight: 650; pointer-events: none; }
+.admin-date-picker-popup .rdp-dropdown option { background: var(--admin-calendar-surface); color: var(--admin-calendar-text); }
+.admin-date-picker-popup .rdp-chevron { width: 14px; height: 14px; fill: currentColor; }
+.admin-date-picker-popup .rdp-month_grid { width: 100%; margin-top: 8px; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
+.admin-date-picker-popup .rdp-weekday { padding: 4px 0; color: var(--admin-calendar-muted); font-size: 11px; font-weight: 600; text-align: center; }
+.admin-date-picker-popup .rdp-day { padding: 0; text-align: center; }
+.admin-date-picker-popup button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.admin-date-picker-popup :is(.rdp-button_previous, .rdp-button_next) { display: grid; place-items: center; width: 28px; height: 28px; }
+.admin-date-picker-popup .rdp-day_button { display: grid; place-items: center; width: 100%; min-height: 33px; }
+.admin-date-picker-popup .rdp-outside { color: var(--admin-calendar-muted); opacity: .65; }
+.admin-date-picker-popup .rdp-today:not(.rdp-selected) .rdp-day_button { background: var(--admin-calendar-today); font-weight: 700; }
+.admin-date-picker-popup .rdp-day_button:hover:not(:disabled) { background: var(--admin-calendar-hover); }
+.admin-date-picker-popup .rdp-selected .rdp-day_button { background: var(--admin-calendar-header); color: var(--admin-calendar-header-text); font-weight: 700; }
+.admin-date-picker-popup .rdp-selected .rdp-day_button:hover { background: var(--admin-calendar-header); }
+.admin-date-picker-popup button:disabled { opacity: .4; cursor: not-allowed; }
+.admin-date-picker-popup :is(button, select):focus-visible,
+.admin-date-picker-trigger:focus-visible { outline: 2px solid var(--admin-calendar-focus, var(--ring)); outline-offset: 2px; }
+.admin-date-picker-popup .rdp-dropdown_root:focus-within { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.admin-date-picker-footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--admin-calendar-border); }
+.admin-date-picker-footer button { padding: 7px 12px; font-weight: 600; }
+.admin-date-picker-footer button:last-child { background: var(--admin-calendar-today); }
+.admin-date-picker-footer button:hover:not(:disabled) { background: var(--admin-calendar-hover); }
+@media (prefers-reduced-motion: reduce) {
+  .admin-date-picker-popup { transition: none; }
+}
+
+/* Admin calendar refinements: compact navigation and themed month/year menus. */
+.admin-date-picker-popup .rdp-month_caption { display: none; }
+.admin-date-picker-popup .admin-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--admin-calendar-today);
+  color: var(--admin-calendar-text);
+}
+.admin-date-picker-popup .admin-calendar-header > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 3px;
+  font-weight: 650;
+}
+.admin-date-picker-popup .admin-calendar-select-trigger { gap: 3px; white-space: nowrap; }
+.admin-date-picker-popup .admin-calendar-header > button:hover:not(:disabled) { background: var(--admin-calendar-hover); }
+.admin-calendar-select-positioner { z-index: 1510; }
+.admin-calendar-select-popup {
+  --admin-calendar-surface: var(--popover, var(--card));
+  --admin-calendar-text: var(--popover-foreground, var(--foreground));
+  --admin-calendar-border: var(--border);
+  --admin-calendar-hover: var(--accent);
+  --admin-calendar-today: var(--muted);
+  min-width: 100px;
+  max-height: min(220px, var(--available-height, 220px));
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--admin-calendar-border);
+  border-radius: 9px;
+  background: var(--admin-calendar-surface);
+  color: var(--admin-calendar-text);
+  box-shadow: var(--ui-shadow-card);
+  font-size: 13px;
+}
+.admin-calendar-select-popup[data-admin-calendar-theme="winter-light"] {
+  --admin-calendar-surface: var(--directory-espresso-row-odd);
+  --admin-calendar-text: var(--directory-espresso-text);
+  --admin-calendar-border: var(--directory-espresso-border);
+  --admin-calendar-hover: var(--directory-espresso-row-even);
+  --admin-calendar-today: var(--directory-espresso-row-hover);
+}
+.admin-calendar-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+}
+.admin-calendar-select-item[data-selected] { background: var(--admin-calendar-today); font-weight: 650; }
+.admin-calendar-select-item[data-highlighted] { background: var(--admin-calendar-hover); }

@@ -100,6 +100,9 @@ const columns = (onViewStudent, onAssignAdvisor) => [
   },
 ];
 
+// eslint-disable-next-line react-refresh/only-export-components
+export const accountStatusColumn = { key: "accountStatus", label: "Account Status" };
+
 // Existing shared column metadata is also used by the loading skeleton.
 // eslint-disable-next-line react-refresh/only-export-components
 export const studentDirectoryColumnMetadata = columns().map(({ key, label }) => ({ key, label }));
@@ -111,6 +114,7 @@ export function StudentDirectoryTable({
   onViewStudent,
   onAssignAdvisor,
   scrollLabel,
+  onChangeAccountStatus,
 }) {
   const [hasScrolledRight, setHasScrolledRight] = useState(false);
 
@@ -126,7 +130,31 @@ export function StudentDirectoryTable({
     >
       <TableWithoutCheckboxes
         className="acl-admin-student-table acl-compact-student-directory"
-        columns={columns(onViewStudent, onAssignAdvisor)}
+        columns={[
+          ...columns(onViewStudent, onAssignAdvisor),
+          ...(onChangeAccountStatus ? [{
+            ...accountStatusColumn,
+            render: (student) => {
+              const status = String(student.accountStatus ?? "").toLowerCase();
+              const active = status === "active";
+              if (!active && status !== "inactive") return "Unavailable";
+              return (
+                <button type="button" role="switch" aria-checked={active}
+                  aria-label={`Account status for ${student.fullName || student.studentNumber}`}
+                  className="admin-account-switch"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onChangeAccountStatus(student);
+                  }}>
+                  <span className="admin-account-switch-track" aria-hidden="true">
+                    <span className="admin-account-switch-thumb" />
+                  </span>
+                  <span>{active ? "Active" : "Inactive"}</span>
+                </button>
+              );
+            },
+          }] : []),
+        ]}
         getRowClassName={studentDirectoryRowClassName}
         rows={students}
         scrollLabel={scrollLabel}

@@ -1,4 +1,4 @@
-import { studentDirectoryColumnMetadata } from './StudentDirectoryTable.jsx';
+import { accountStatusColumn, studentDirectoryColumnMetadata } from './StudentDirectoryTable.jsx';
 
 // Use the real directory column keys/labels and table DOM while student data loads.
 // This keeps widths, header, row density and status placement consistent.
@@ -30,6 +30,8 @@ function Placeholder({ column, row }) {
           <Line width="90%" secondary />
         </div>
       );
+    case 'accountStatus':
+      return <Line width="72px" />;
     case 'workflowLastUpdatedAt':
       return <Line width="92%" />;
     default:
@@ -37,7 +39,8 @@ function Placeholder({ column, row }) {
   }
 }
 
-export function StudentDirectorySkeleton({ rows = 6 }) {
+export function StudentDirectorySkeleton({ rows = 6, showAccountStatus = false }) {
+  const columns = showAccountStatus ? [...studentDirectoryColumnMetadata, accountStatusColumn] : studentDirectoryColumnMetadata;
   return (
     <div className="acl-admin-student-directory-table acl-student-directory-skeleton" role="status" aria-label="Loading students" aria-busy="true">
       <span className="sr-only">Loading students</span>
@@ -46,12 +49,12 @@ export function StudentDirectorySkeleton({ rows = 6 }) {
           <div className="guc-reference-table-scroll" aria-hidden="true">
             <table className="guc-student-table">
               <thead>
-                <tr>{studentDirectoryColumnMetadata.map(({ key, label }) => (
+                <tr>{columns.map(({ key, label }) => (
                   <th key={key} scope="col" className="guc-student-table-column" data-column={key}>{label}</th>
                 ))}</tr>
               </thead>
               <tbody>{Array.from({ length: rows }, (_, row) => (
-                <tr key={row}>{studentDirectoryColumnMetadata.map(({ key }) => (
+                <tr key={row}>{columns.map(({ key }) => (
                   <td key={key} className="guc-student-table-cell" data-column={key}>
                     <Placeholder column={key} row={row} />
                   </td>

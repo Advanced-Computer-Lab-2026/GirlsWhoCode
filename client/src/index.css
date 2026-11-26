@@ -66001,6 +66001,16 @@ tbody tr:hover td:first-child {
 
 :root .guc-app-layout
 :is(.guc-advising-directory-listing:not(.student-management-directory), .coordinator-directory.coordinator-group-one)
+.guc-advisor-pagination {
+    --pagination-active-bg: var(--directory-espresso-pagination);
+    --pagination-text: var(--directory-espresso-text);
+    --pagination-border: var(--directory-espresso-border);
+
+    background: var(--directory-espresso-footer) !important;
+    border-color: var(--directory-espresso-border) !important;
+    color: var(--directory-espresso-text) !important;
+}
+
 /* Shared request outcome palette across all stakeholder pages.
    Explicit status attributes avoid recoloring unrelated workflow/payment states.
    Important declarations take precedence over legacy winter/table overrides. */

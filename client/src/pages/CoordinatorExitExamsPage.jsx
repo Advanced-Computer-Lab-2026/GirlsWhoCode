@@ -5,6 +5,7 @@ import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
@@ -17,12 +18,21 @@ const PAGE_SIZE = 20;
 
 const FILTER_FIELDS = [
   ["status", "Request Status", "All Statuses"],
+  ["advisorId", "Advisor", "All Advisors"],
 ];
 
 const STATUS_OPTIONS = [
   { value: "PENDING", label: "Pending" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
+];
+
+const SORT_OPTIONS = [
+  { value: "submitted-desc", label: "Submitted Date (Newest)" },
+  { value: "submitted-asc", label: "Submitted Date (Oldest)" },
+  { value: "student-number", label: "Student number" },
+  { value: "name-asc", label: "Student Name (A–Z)" },
+  { value: "name-desc", label: "Student Name (Z–A)" },
 ];
 
 function dateInCairo(value) {
@@ -60,6 +70,7 @@ function Status({ value }) {
 
 export function CoordinatorExitExamsPage() {
   const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState("submitted-desc");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [requests, setRequests] = useState([]);
@@ -70,6 +81,7 @@ export function CoordinatorExitExamsPage() {
   const [criteria, setCriteria] = useState({
     search: "",
     status: "",
+    advisorId: "",
   });
 
   // Decision dialog state
@@ -200,25 +212,52 @@ export function CoordinatorExitExamsPage() {
         setCriteria((cur) => ({
           ...cur,
           status: action.filters.status || "",
+          advisorId: action.filters.advisorId || "",
         }));
         break;
       case "criteriaCleared":
         setPage(1);
         setSearchInput("");
-        setCriteria({ search: "", status: "" });
+        setCriteria({ search: "", status: "", advisorId: "" });
         break;
       default:
         break;
     }
   }
 
-  const hasCriteria = Boolean(criteria.search || criteria.status);
+  const advisorOptions = useMemo(() => {
+    const map = new Map();
+    requests.forEach((req) => {
+      const adv = req.requestedByAdvisor;
+      const advId = adv?._id || adv?.id || adv?.gucEmail;
+      if (advId && !map.has(String(advId))) {
+        map.set(String(advId), {
+          value: String(advId),
+          label: adv.fullName || adv.gucEmail || "Advisor",
+        });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) =>
+      a.label.localeCompare(b.label)
+    );
+  }, [requests]);
 
-  // Filter requests
+  const hasCriteria = Boolean(
+    criteria.search || criteria.status || criteria.advisorId
+  );
+
+  // Filter and sort requests
   const filteredRequests = useMemo(() => {
-    return requests.filter((req) => {
+    const filtered = requests.filter((req) => {
       if (criteria.status && req.status !== criteria.status) {
         return false;
+      }
+      if (criteria.advisorId) {
+        const adv = req.requestedByAdvisor;
+        const reqAdvisorId = adv?._id || adv?.id || adv?.gucEmail || "";
+        if (String(reqAdvisorId) !== criteria.advisorId) {
+          return false;
+        }
       }
       if (criteria.search) {
         const q = criteria.search.toLowerCase();
@@ -241,7 +280,31 @@ export function CoordinatorExitExamsPage() {
       }
       return true;
     });
-  }, [requests, criteria]);
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "submitted-asc") {
+        return new Date(a.submittedAt || 0) - new Date(b.submittedAt || 0);
+      }
+      if (sortBy === "student-number") {
+        return String(a.student?.studentNumber ?? "").localeCompare(
+          String(b.student?.studentNumber ?? ""),
+          undefined,
+          { numeric: true }
+        );
+      }
+      if (sortBy === "name-asc") {
+        return String(a.student?.fullName ?? "").localeCompare(
+          String(b.student?.fullName ?? "")
+        );
+      }
+      if (sortBy === "name-desc") {
+        return String(b.student?.fullName ?? "").localeCompare(
+          String(a.student?.fullName ?? "")
+        );
+      }
+      return new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0);
+    });
+  }, [requests, criteria, sortBy]);
 
   const total = filteredRequests.length;
 
@@ -292,9 +355,18 @@ export function CoordinatorExitExamsPage() {
             state={{ criteria }}
             dispatch={dispatch}
             fields={FILTER_FIELDS}
-            options={{ status: STATUS_OPTIONS }}
+            options={{ status: STATUS_OPTIONS, advisorId: advisorOptions }}
             loading={false}
             error={false}
+          />
+
+          <DirectorySort
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={(value) => {
+              setSortBy(value);
+              setPage(1);
+            }}
           />
 
           {hasCriteria && (

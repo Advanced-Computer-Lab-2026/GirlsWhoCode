@@ -35,6 +35,14 @@ const STATUS_OPTIONS = [
   { value: "ACCEPTED", label: "Accepted" },
 ];
 
+const SORT_OPTIONS = [
+  { value: "student-number", label: "Student number" },
+  { value: "name-asc", label: "Student Name (A–Z)" },
+  { value: "name-desc", label: "Student Name (Z–A)" },
+  { value: "submitted-desc", label: "Submitted Date (Newest)" },
+  { value: "submitted-asc", label: "Submitted Date (Oldest)" },
+];
+
 function dateInCairo(value) {
   if (!value) return "—";
   const date = new Date(value);
@@ -322,31 +330,37 @@ export function CoordinatorGraduationPlansPage() {
 const paginatedPlans = useMemo(() => {
   const sortedPlans = [...filteredPlans];
 
-  if (!isCoordinator) {
-    sortedPlans.sort((a, b) => {
-      if (sortBy === "name-asc") {
-        return (a.student?.fullName || "").localeCompare(
-          b.student?.fullName || ""
-        );
-      }
+  sortedPlans.sort((a, b) => {
+    if (sortBy === "submitted-desc") {
+      return new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0);
+    }
 
-      if (sortBy === "name-desc") {
-        return (b.student?.fullName || "").localeCompare(
-          a.student?.fullName || ""
-        );
-      }
+    if (sortBy === "submitted-asc") {
+      return new Date(a.submittedAt || 0) - new Date(b.submittedAt || 0);
+    }
 
-      return (a.student?.studentNumber || "").localeCompare(
-        b.student?.studentNumber || "",
-        undefined,
-        { numeric: true }
+    if (sortBy === "name-asc") {
+      return (a.student?.fullName || "").localeCompare(
+        b.student?.fullName || ""
       );
-    });
-  }
+    }
+
+    if (sortBy === "name-desc") {
+      return (b.student?.fullName || "").localeCompare(
+        a.student?.fullName || ""
+      );
+    }
+
+    return (a.student?.studentNumber || "").localeCompare(
+      b.student?.studentNumber || "",
+      undefined,
+      { numeric: true }
+    );
+  });
 
   const start = (page - 1) * PAGE_SIZE;
   return sortedPlans.slice(start, start + PAGE_SIZE);
-}, [filteredPlans, page, sortBy, isCoordinator]);
+}, [filteredPlans, page, sortBy]);
 
 
   const handleSelectDecision = (action) => {
@@ -493,15 +507,14 @@ const paginatedPlans = useMemo(() => {
             error={false}
           />
 
-{!isCoordinator && (
-    <DirectorySort
-        value={sortBy}
-        onChange={(value) => {
-            setSortBy(value);
-            setPage(1);
-        }}
-    />
-)}
+          <DirectorySort
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={(value) => {
+              setSortBy(value);
+              setPage(1);
+            }}
+          />
 
 
           {hasCriteria && (

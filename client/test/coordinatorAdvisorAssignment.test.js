@@ -65,14 +65,21 @@ test('Coordinator advisor management page action labels', async () => {
   const filePath = path.resolve('client/src/pages/CoordinatorAdvisorManagementPage.jsx');
   const content = fs.readFileSync(filePath, 'utf8');
 
-  // Verify Quick Actions buttons use the updated labels
-  assert.match(content, /\+ Add Advisor/, 'Table quick action includes + Add Advisor');
-  assert.match(content, /[−-] Remove Advisor/, 'Table quick action includes Remove Advisor');
+  // Verify Quick Actions buttons use the updated labels conditionally
+  assert.match(content, /\+ Add Advisor/, 'Table quick action includes + Add Advisor for inactive advisors');
+  assert.match(content, /[−-] Remove Advisor/, 'Table quick action includes Remove Advisor for active advisors');
 
-  // Verify toolbar actions
-  assert.match(content, /home-advisor-toolbar[\s\S]*?\+ Add Advisor/, 'Toolbar includes + Add Advisor');
-  assert.match(content, /home-advisor-toolbar[\s\S]*?[−-] Remove Advisor/, 'Toolbar includes Remove Advisor');
+  // Verify Committee Status switches between Active Advisor and Inactive Advisor without removing from table
+  assert.match(content, /isActive \? 'Active Advisor' : 'Inactive Advisor'/, 'Committee status toggles between Active Advisor and Inactive Advisor');
+  assert.match(content, /advisorMembershipActive: false/, 'Removing an advisor marks them inactive in the table');
+  assert.match(content, /advisorMembershipActive: true/, 'Adding an advisor marks them active in the table');
+  assert.doesNotMatch(content, /home-advisor-management/, 'Top advisor management card is removed');
 
-  // Verify form title casing
-  assert.match(content, /advisorTask === 'remove' \? 'Remove Advisor' : 'Add Advisor'/, 'Form title uses Title Case for Add/Remove Advisor');
+  // Verify shared search bar and course-removal style table integration
+  assert.match(content, /<DirectorySearch/, 'Uses shared DirectorySearch component');
+  assert.match(content, /<TableWithoutCheckboxes/, 'Uses shared TableWithoutCheckboxes component');
+  assert.match(content, /coordinator-advisors-table/, 'Uses coordinator advisors table class');
+  assert.match(content, /coordinator-advisor-action-pill/, 'Quick actions use unified rounded pill-shaped buttons');
+  assert.match(content, /data-request-status=\{isPending \? 'PENDING' : 'WITHDRAWN'\}/, 'Outstanding requests uses same pill shape for pending and no pending');
+  assert.match(content, /<DirectoryResultsSkeleton/, 'Uses shared DirectoryResultsSkeleton loading state');
 });

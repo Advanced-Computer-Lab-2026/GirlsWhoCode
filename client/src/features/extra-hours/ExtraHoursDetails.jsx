@@ -9,10 +9,7 @@ import { CoordinatorResponse, DecisionConfirmation } from './DecisionFeedback.js
 import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
 import { RequestHeader, RequestBadge } from './ExtraHoursUI.jsx';
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import AdvisorPageHeader from '../../components/advising/AdvisorPageHeader.jsx';
-import { buttonVariants } from '../../components/ui/button-variants.js';
+import { useParams } from 'react-router-dom';
 import { getExtraHours } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
@@ -32,17 +29,6 @@ export function ExtraHoursDetails({ role }) {
   const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
   return <>
-    {role === 'coordinator' && <div className="mb-6">
-      <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
-        title="Extra-hours request"
-        description="Review the student, course charges and Coordinator response."
-        action={<Link to={pendingReturn ?? '/coordinator/extra-hours'} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-          <ArrowLeft aria-hidden="true" />
-          {pendingReturn ? 'Back to Pending Work' : 'Back to Extra-Hours Requests'}
-        </Link>}
-      />
-    </div>}
     {role === 'coordinator' && <div ref={setNoticeContainer} className="ceh-coordinator ceh-decision-notice-slot" />}
     <section className={`extra-hours eh-request-details space-y-4 ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
     {role !== 'coordinator' && <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} />}

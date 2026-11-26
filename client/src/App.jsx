@@ -512,7 +512,11 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/advisors"
-                                    element={<CoordinatorAdvisorManagementPage />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                            <CoordinatorAdvisorManagementPage />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
@@ -529,12 +533,20 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/advisors/add"
-                                    element={<CoordinatorAdvisorManagementPage initialTask="add" initialExpanded={true} />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                            <CoordinatorAdvisorManagementPage initialTask="add" initialExpanded={true} />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route
                                     path="/coordinator/advisors/remove"
-                                    element={<CoordinatorAdvisorManagementPage initialTask="remove" initialExpanded={true} />}
+                                    element={
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                            <CoordinatorAdvisorManagementPage initialTask="remove" initialExpanded={true} />
+                                        </Suspense>
+                                    }
                                 />
 
                                 <Route

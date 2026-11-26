@@ -13,6 +13,35 @@ import { ExtraHoursRequestsTable } from './ExtraHoursRequestsTable.jsx';
 
 const filterKeys = ['advisorId', 'decision', 'settlementOption', 'settlementStatus'];
 
+function sortExtraHoursRows(rows = [], sortBy = 'submitted-desc') {
+  if (!Array.isArray(rows) || rows.length <= 1) return rows;
+  return [...rows].sort((a, b) => {
+    if (sortBy === 'submitted-asc') {
+      return new Date(a.submittedAt || 0) - new Date(b.submittedAt || 0);
+    }
+    if (sortBy === 'student-number') {
+      return String(a.studentNumber ?? '').localeCompare(
+        String(b.studentNumber ?? ''),
+        undefined,
+        { numeric: true }
+      );
+    }
+    if (sortBy === 'name-asc') {
+      return String(a.studentName ?? '').localeCompare(String(b.studentName ?? ''));
+    }
+    if (sortBy === 'name-desc') {
+      return String(b.studentName ?? '').localeCompare(String(a.studentName ?? ''));
+    }
+    if (sortBy === 'hours-desc') {
+      return (Number(b.requestedHours) || 0) - (Number(a.requestedHours) || 0);
+    }
+    if (a.submittedAt || b.submittedAt) {
+      return new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0);
+    }
+    return 0;
+  });
+}
+
 export function ExtraHoursList({ role }) {
   const [search, setSearch] = useSearchParams();
   const location = useLocation();
@@ -20,6 +49,7 @@ export function ExtraHoursList({ role }) {
   const incomingPrefill = role === 'advisor' ? location.state?.extraHoursPrefill : null;
   const [guidedOpen, setGuidedOpen] = useState(Boolean(incomingPrefill));
   const [guidedPrefill, setGuidedPrefill] = useState(incomingPrefill);
+  const [sortBy, setSortBy] = useState('submitted-desc');
 
   useEffect(() => {
     if (!incomingPrefill) return;
@@ -35,13 +65,15 @@ export function ExtraHoursList({ role }) {
   }
 
   const query = search.toString();
-  const loader = useCallback(signal => listExtraHours(Object.fromEntries(new URLSearchParams(query)), { signal }), [query]);
+  const requestedPageSize = role === 'coordinator' ? 10 : 20;
+  const loader = useCallback(signal => listExtraHours({ ...Object.fromEntries(new URLSearchParams(query)), pageSize: requestedPageSize }, { signal }), [query, requestedPageSize]);
   const resource = useExtraHoursResource(loader);
   const optionLoader = useCallback(signal => role === 'coordinator'
     ? getExtraHoursOptions({ signal })
     : Promise.resolve({ data: { advisors: [] } }), [role]);
   const filterOptions = useExtraHoursResource(optionLoader);
   const page = resource.data?.meta.page ?? 1;
+  const pageSize = resource.data?.meta.pageSize ?? requestedPageSize;
   const active = ['studentNumber', ...filterKeys].some(key => search.has(key));
 
   function dispatch(action) {
@@ -89,7 +121,7 @@ export function ExtraHoursList({ role }) {
     : role === 'advisor'
       ? 'Manage requests for your advising students and track Coordinator decisions.'
       : 'Review Advisor submissions, verify eligibility and record your decision.';
-  const rows = resource.data?.data ?? [];
+  const rows = sortExtraHoursRows(resource.data?.data ?? [], sortBy);
   const total = resource.data?.meta.total ?? 0;
   const totalPages = Math.max(1, resource.data?.meta.totalPages ?? 1);
   const pagination = (
@@ -121,6 +153,7 @@ export function ExtraHoursList({ role }) {
           />
         ) : null}
       />
+      <div className="ceh-request-panel grid min-w-0 gap-3">
       {role === 'coordinator' && (
         <ExtraHoursListControls
           search={search}
@@ -129,10 +162,12 @@ export function ExtraHoursList({ role }) {
           loading={filterOptions.loading}
           error={filterOptions.error}
           onRetry={filterOptions.retry}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
         />
       )}
 
-      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm min-w-0">
+      <div className="ceh-list-results overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm min-w-0">
         {resource.error && (
           <div className="eh-list-feedback m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]" role="alert">
             <p>{resource.error}</p>
@@ -171,8 +206,8 @@ export function ExtraHoursList({ role }) {
         <footer className="eh-list-pagination flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
           <span>
             {total
-              ? `${(page - 1) * 20 + 1}–${Math.min(
-                  page * 20,
+              ? `${(page - 1) * pageSize + 1}–${Math.min(
+                  page * pageSize,
                   total
                 )} of ${total}`
               : '0 requests'}
@@ -204,6 +239,7 @@ export function ExtraHoursList({ role }) {
             </Button>
           </nav>
         </footer>
+      </div>
       </div>
     </section>
   );

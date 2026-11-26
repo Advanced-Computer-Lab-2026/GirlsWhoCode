@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../../components/ui/button.jsx';
 import DirectoryTabs from '../../components/advising/DirectoryTabs.jsx';
-import { BookOpen, ShieldCheck, ClipboardCheck, CreditCard } from 'lucide-react';
+import { BookOpen, ShieldCheck, ClipboardCheck, CreditCard, AlertCircle } from 'lucide-react';
 import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
 import { CoordinatorResponse } from './DecisionFeedback.jsx';
 import { PaymentStatus } from './PaymentStatus.jsx';
@@ -24,10 +24,10 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, noti
     { id: 2, label: canDecide ? 'Record decision' : 'Decision & response', icon: ClipboardCheck },
     { id: 3, label: 'Payment & activity', icon: CreditCard },
   ];
-  const decisionNotice = canDecide && <section className="ceh-decision-required" aria-label="Decision required">
-      <ClipboardCheck size={22} aria-hidden="true" />
-      <div><h2>Decision required</h2><p>Review this request and approve or reject it.</p></div>
-      <Button type="button" onClick={openDecision}>Review &amp; decide</Button>
+  const decisionNotice = canDecide && <section className="ceh-decision-required" aria-label="Decision required" role="status" aria-live="polite">
+      <AlertCircle size={34} aria-hidden="true" />
+      <div><h2>This request needs your decision</h2><p>Approve or reject this extra-hours request and add a response note to let the Advisor and student know why.</p></div>
+      <Button type="button" onClick={openDecision}>Record decision</Button>
     </section>;
   return <div className="ceh-review ceh-review-organized ceh-tabbed-review">
     {noticeContainer === null ? null : noticeContainer ? createPortal(decisionNotice, noticeContainer) : decisionNotice}
@@ -62,8 +62,8 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, noti
 
       </div>
       <div ref={decisionPanelRef} tabIndex={-1} hidden={visiblePanel !== 2} className="ceh-step-panel" role="region" aria-label="Decision and response">
-        <section className="ceh-card ceh-decision-card" aria-label="Decision">
-          <div className="ceh-action-heading"><ClipboardCheck size={22} aria-hidden="true" /><div><p>{canDecide ? 'Coordinator decision' : 'Recorded decision'}</p><h2>{canDecide ? 'Record your decision' : 'Decision & response'}</h2></div></div>
+        <section className="ceh-card ceh-decision-card" data-decision-required={canDecide || undefined} aria-label="Decision">
+          <div className="ceh-action-heading">{canDecide ? <AlertCircle size={24} aria-hidden="true" /> : <ClipboardCheck size={22} aria-hidden="true" />}<div><p>{canDecide ? 'Coordinator decision' : 'Recorded decision'}</p><h2>{canDecide ? 'Decision required' : 'Decision & response'}</h2></div></div>
           {canDecide ? children : (request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) ? <CoordinatorResponse request={request} hideDecisionSummary /> : <><h2>No decision available</h2><p className="ceh-help">This request cannot be approved or rejected in its current state.</p></>}
         </section>
       </div>

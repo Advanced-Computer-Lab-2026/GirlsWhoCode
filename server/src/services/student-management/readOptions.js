@@ -25,7 +25,6 @@ export async function readStudentDirectoryOptions() {
             {
                 role: 'ADVISOR',
                 accountStatus: 'ACTIVE',
-                'advisorMembership.isActive': true,
             },
             {
                 _id: {

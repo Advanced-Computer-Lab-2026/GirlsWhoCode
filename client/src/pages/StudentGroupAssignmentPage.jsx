@@ -18,6 +18,8 @@ import {
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import DirectoryTabs from '../components/advising/DirectoryTabs.jsx';
 import DirectorySearch from '../components/advising/DirectorySearch.jsx';
+import DirectoryFilters from '../components/advising/DirectoryFilters.jsx';
+import DirectorySort from '../components/advising/DirectorySort.jsx';
 import StudentTable from '../components/advising/StudentTable.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import { DirectoryResultsSkeleton } from '../features/advising-directory/DirectorySkeletons.jsx';
@@ -119,6 +121,28 @@ const resultLabels = {
 };
 
 const emptyStudents = [];
+
+const STUDENT_FILTER_FIELDS = [
+  ['academicStanding', 'Academic standing', 'All Standings'],
+  ['eligibility', 'Group compatibility', 'All Students'],
+];
+
+const STUDENT_FILTER_OPTIONS = {
+  academicStanding: [
+    { value: 'GOOD_STANDING', label: 'Good Standing' },
+    { value: 'PROBATION', label: 'Probation' },
+  ],
+  eligibility: [
+    { value: 'ELIGIBLE', label: 'Eligible for Review' },
+    { value: 'INELIGIBLE', label: 'Ineligible' },
+  ],
+};
+
+const STUDENT_SORT_OPTIONS = [
+  { value: 'student-number', label: 'Student number' },
+  { value: 'name-asc', label: 'Student Name (A–Z)' },
+  { value: 'name-desc', label: 'Student Name (Z–A)' },
+];
 
 function readReceipt(key) {
   try {
@@ -398,6 +422,8 @@ export default function StudentGroupAssignmentPage() {
   const [attempt, setAttempt] = useState(0);
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
   const [studentAttempt, setStudentAttempt] = useState(0);
+  const [studentFilters, setStudentFilters] = useState({ academicStanding: '', eligibility: '' });
+  const [studentSort, setStudentSort] = useState('student-number');
   const [progressText, setProgressText] = useState('');
   const busy = useRef(false);
   const transition = useRef(null);
@@ -463,6 +489,29 @@ export default function StudentGroupAssignmentPage() {
   const visibleStudents = new Map(students.map(student => [student.id, student]));
   const incompatible = selected.filter(student => studentIssues(visibleStudents.get(student.id) ?? student).length);
   const canSelect = student => studentIssues(student).length === 0;
+  const displayedStudents = useMemo(() => {
+    const filtered = students.filter(student => {
+      if (studentFilters.academicStanding && student.academicStanding !== studentFilters.academicStanding) {
+        return false;
+      }
+      if (studentFilters.eligibility === 'ELIGIBLE' && studentIssues(student).length > 0) {
+        return false;
+      }
+      if (studentFilters.eligibility === 'INELIGIBLE' && studentIssues(student).length === 0) {
+        return false;
+      }
+      return true;
+    });
+    return [...filtered].sort((a, b) => {
+      if (studentSort === 'name-asc') {
+        return String(a.fullName ?? '').localeCompare(String(b.fullName ?? ''));
+      }
+      if (studentSort === 'name-desc') {
+        return String(b.fullName ?? '').localeCompare(String(a.fullName ?? ''));
+      }
+      return String(a.studentNumber ?? '').localeCompare(String(b.studentNumber ?? ''), undefined, { numeric: true });
+    });
+  }, [students, studentFilters, studentSort, template, criteria.mode, criteria.groupId]);
   const switchMode = criteria.mode === 'assign' ? 'reassign' : 'assign';
   const canSwitchMode = template && students.some(student =>
     !compatibilityIssues(student, template, context).length &&
@@ -1237,15 +1286,47 @@ export default function StudentGroupAssignmentPage() {
                 </span>
               </header>
 
-              <div className="ga-search-row">
-                <DirectorySearch
+              <div className="ga-search-row guc-directory-toolbar flex-wrap">
+                <div className="min-w-[240px] flex-1">
+                  <DirectorySearch
+                    id="ga-directory"
+                    state={{ searchInput: criteria.search, criteria: studentFilters }}
+                    dispatch={action => {
+                      if (action.type === 'searchEdited') update('search', action.value);
+                    }}
+                  />
+                </div>
+                <DirectoryFilters
                   id="ga-directory"
-                  state={{ searchInput: criteria.search }}
+                  state={{ criteria: studentFilters }}
                   dispatch={action => {
-                    if (action.type === 'searchEdited') update('search', action.value);
+                    if (action.type === 'filtersApplied') {
+                      setStudentFilters(cur => ({ ...cur, ...action.filters }));
+                    }
+                    if (action.type === 'criteriaCleared') {
+                      setStudentFilters({ academicStanding: '', eligibility: '' });
+                    }
                   }}
+                  fields={STUDENT_FILTER_FIELDS}
+                  options={STUDENT_FILTER_OPTIONS}
                 />
-                {criteria.search && students.length > 0 && <Button variant="ghost" size="sm" onClick={() => update('search', '')}>Clear search</Button>}
+                <DirectorySort
+                  value={studentSort}
+                  options={STUDENT_SORT_OPTIONS}
+                  onChange={setStudentSort}
+                />
+                {(criteria.search || studentFilters.academicStanding || studentFilters.eligibility) && students.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      update('search', '');
+                      setStudentFilters({ academicStanding: '', eligibility: '' });
+                    }}
+                  >
+                    Clear search
+                  </Button>
+                )}
               </div>
 
               <p className="ga-active-filters">
@@ -1288,7 +1369,7 @@ export default function StudentGroupAssignmentPage() {
                   <p className="ga-table-help">Select All applies to eligible students on this page only. Scroll horizontally to see every column.</p>
                   <StudentTable
                     columns={columns}
-                    rows={students}
+                    rows={displayedStudents}
                     selectable
                     isRowSelectable={canSelect}
                     selectedIds={selected.map(student => student.id)}

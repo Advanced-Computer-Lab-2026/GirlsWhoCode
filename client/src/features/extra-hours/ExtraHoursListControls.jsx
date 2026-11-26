@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import DirectorySearch from '../../components/advising/DirectorySearch.jsx';
 import DirectoryFilters from '../../components/advising/DirectoryFilters.jsx';
+import DirectorySort from '../../components/advising/DirectorySort.jsx';
 import { displayStatus } from './presentation.js';
 
 const fields = [
@@ -8,6 +9,14 @@ const fields = [
   ['decision', 'Coordinator decision', 'All'],
   ['settlementOption', 'Settlement option', 'All'],
   ['settlementStatus', 'Settlement status', 'All'],
+];
+const sortOptions = [
+  { value: 'submitted-desc', label: 'Submitted Date (Newest)' },
+  { value: 'submitted-asc', label: 'Submitted Date (Oldest)' },
+  { value: 'student-number', label: 'Student number' },
+  { value: 'name-asc', label: 'Student Name (A–Z)' },
+  { value: 'name-desc', label: 'Student Name (Z–A)' },
+  { value: 'hours-desc', label: 'Extra Hours (High–Low)' },
 ];
 const choices = values => values.map(value => ({ value, label: displayStatus(value) }));
 const decisions = choices(['pending', 'approved', 'rejected']);
@@ -17,7 +26,7 @@ const settlementStatuses = choices([
   'deferred_to_next_installment', 'failed', 'cancelled', 'refunded',
 ]);
 
-export function ExtraHoursListControls({ search, dispatch, advisors, loading, error, onRetry }) {
+export function ExtraHoursListControls({ search, dispatch, advisors, loading, error, onRetry, sortBy = 'submitted-desc', onSortChange }) {
   const id = useId();
   const state = {
     criteria: Object.fromEntries(search),
@@ -48,6 +57,11 @@ export function ExtraHoursListControls({ search, dispatch, advisors, loading, er
           loading={loading}
           error={Boolean(error)}
           onRetry={onRetry}
+        />
+        <DirectorySort
+          value={sortBy}
+          options={sortOptions}
+          onChange={value => onSortChange?.(value)}
         />
       </div>
     </section>

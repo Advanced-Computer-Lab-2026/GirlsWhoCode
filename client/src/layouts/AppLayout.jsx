@@ -12,20 +12,12 @@ export default function AppLayout() {
 
   const isOwnProfile = useMatch("/profile");
 
-  // VITE_APP_THEME overrides the previous experimental winter boolean.
-  // The legacy flag continues to work for teammates who have not switched yet.
-  const configuredTheme = import.meta.env.VITE_APP_THEME?.trim().toLowerCase();
-  const appTheme = ["classic", "beige", "storybook"].includes(configuredTheme)
-    ? configuredTheme
-    : import.meta.env.VITE_WINTER_WORKSPACE === "true" ? "storybook" : "classic";
-  const warmWorkspace = appTheme !== "classic";
-
   if (loading && isOwnProfile) {
     return (
       <main
         className="guc-app-layout"
-        data-workspace-theme={warmWorkspace ? "winter-light" : undefined}
-        data-workspace-variant={warmWorkspace ? appTheme : undefined}
+        data-workspace-theme="winter-light"
+        data-workspace-variant="storybook"
       >
         <div className="guc-shell-page w-full p-4 sm:px-6 sm:py-8 print:p-0">
           <ProfessionalProfile {...profilePresentation(user)} loading />
@@ -49,8 +41,8 @@ export default function AppLayout() {
   return (
     <div
       className="guc-app-layout"
-      data-workspace-theme={warmWorkspace ? "winter-light" : undefined}
-      data-workspace-variant={warmWorkspace ? appTheme : undefined}
+      data-workspace-theme="winter-light"
+      data-workspace-variant="storybook"
     >
       <Sidebar role={user.role} />
 
@@ -58,7 +50,7 @@ export default function AppLayout() {
         <TopBar user={user} onLogout={logout} />
 
         <main className="min-w-0 flex-1 overflow-x-hidden">
-          {appTheme === "storybook" && <WorkspaceSnowfall />}
+          <WorkspaceSnowfall />
           <div className="guc-shell-page w-full p-4 sm:px-6 sm:py-8 print:p-0">
             <Outlet />
           </div>

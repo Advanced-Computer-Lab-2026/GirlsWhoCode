@@ -69884,3 +69884,45 @@ tbody tr:has(.table-empty-state):hover > td {
   gap: 12px;
   justify-content: flex-end;
 }
+
+/* Admin catalogue tables: reuse the Students table's espresso palette.
+   Keep selected rows, status badges, layout and pagination unchanged. */
+@media screen {
+  :root .guc-app-layout[data-workspace-theme="winter-light"]
+    :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    :is(thead, thead tr, thead th) {
+    background-color: var(--directory-espresso-header) !important;
+    color: var(--directory-espresso-header-text) !important;
+    border-color: var(--directory-espresso-border) !important;
+  }
+
+  :root .guc-app-layout[data-workspace-theme="winter-light"]
+    :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    tbody tr > :is(th, td) {
+    color: var(--directory-espresso-text) !important;
+  }
+
+  :root .guc-app-layout[data-workspace-theme="winter-light"]
+    :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    tbody tr:not([aria-selected="true"]):not([data-state="selected"]) > :is(th, td) {
+    background-color: var(--directory-espresso-row-odd) !important;
+    border-color: var(--directory-espresso-border) !important;
+  }
+
+  :root .guc-app-layout[data-workspace-theme="winter-light"]
+    :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    tbody tr:nth-child(even):not([aria-selected="true"]):not([data-state="selected"]) > :is(th, td) {
+    background-color: var(--directory-espresso-row-even) !important;
+  }
+
+  :root .guc-app-layout[data-workspace-theme="winter-light"]
+    :is(.admin-courses-table, .admin-terms-table, .course-offerings-workspace .co-table)
+    tbody tr:hover:not([aria-selected="true"]):not([data-state="selected"]) > :is(th, td) {
+    background-color: var(--directory-espresso-row-hover) !important;
+  }
+
+  :root .guc-app-layout[data-workspace-theme="winter-light"]
+    .course-offerings-workspace .co-table :is(.co-course-code, .co-course-name) {
+    color: var(--directory-espresso-text) !important;
+  }
+}

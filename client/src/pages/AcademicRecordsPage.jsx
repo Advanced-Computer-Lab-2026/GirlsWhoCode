@@ -1,4 +1,5 @@
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
+import './student-academic-records-pagination.css';
 import { lazy, Suspense, useState } from 'react';
 import { Navigate, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -415,7 +416,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     }
 
     return (
-        <div className={`academic-records-page space-y-3 px-4 pb-4 text-foreground sm:px-8 ${consolidatedStudent ? 'academic-records-page--advising-student' : 'mx-auto max-w-7xl'}`}>
+        <div className={`academic-records-page space-y-3 px-4 pb-4 text-foreground sm:px-8 ${consolidatedStudent ? 'academic-records-page--advising-student' : 'mx-auto max-w-7xl'}${ownAdvisingRecords ? ' student-own-academic-records' : ''}`}>
             {backPath && !isCoordinator && !inStudentWorkspace && (
                 <StudentBreadcrumbs
                     directoryPath={`/${staffPortal}/students`}

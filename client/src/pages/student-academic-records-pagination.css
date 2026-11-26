@@ -1,0 +1,24 @@
+.guc-app-layout .academic-records-page.student-own-academic-records .guc-advisor-pagination {
+  background-color: var(--directory-espresso-footer);
+  border-color: var(--directory-espresso-border);
+}
+
+.guc-app-layout .academic-records-page.student-own-academic-records .guc-advisor-pagination-summary {
+  color: var(--directory-espresso-text);
+}
+
+.guc-app-layout .academic-records-page.student-own-academic-records .guc-advisor-pagination-button:not([aria-current="page"]) {
+  background-color: var(--directory-espresso-row-odd);
+  border-color: var(--directory-espresso-border);
+  color: var(--directory-espresso-text);
+}
+
+.guc-app-layout .academic-records-page.student-own-academic-records .guc-advisor-pagination-button:not([aria-current="page"]):hover:not(:disabled) {
+  background-color: var(--directory-espresso-row-hover);
+}
+
+.guc-app-layout .academic-records-page.student-own-academic-records .guc-advisor-pagination-button[aria-current="page"] {
+  background-color: var(--directory-espresso-pagination);
+  border-color: var(--directory-espresso-pagination);
+  color: #fff;
+}

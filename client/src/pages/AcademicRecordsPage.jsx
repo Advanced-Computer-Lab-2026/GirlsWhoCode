@@ -107,6 +107,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     const termId = params.get('termId') || '';
     const transcriptWorkspace = inStudentWorkspace && workspaceSection === 'transcript';
     const isCoordinator = pathname.startsWith('/coordinator/');
+    const advisorAcademicRecords = pathname.startsWith('/advisor/') && !inStudentWorkspace;
 
     const defaultTab = requestedYear ? 'transcript' : 'registration';
     const requestedTab = params.get('tab');
@@ -116,7 +117,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     // The parent Student Details page redirects legacy /transcript bookmarks here.
     const isDegreeTab = (id) =>
         (Object.hasOwn(courseSections, id) && (!inStudentWorkspace || id !== 'electives'))
-        || (inStudentWorkspace && id === mandatoryTab);
+        || ((inStudentWorkspace || advisorAcademicRecords) && id === mandatoryTab);
     const requestedActiveTab = transcriptWorkspace ? 'transcript'
         : requestedTab === 'transcript' && inStudentWorkspace && !coordinatorAcademicRecords ? 'registration'
         : requestedTab === 'transcript' || isDegreeTab(requestedTab) ? requestedTab
@@ -222,6 +223,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         { id: 'completed', label: 'Completed Courses', icon: CheckCircle2, count: completedCount, countTone: 'success' },
         { id: 'audit', label: 'Remaining Core Courses', icon: BookOpen, count: nonElectivesCount },
         ...(!inStudentWorkspace ? [{ id: 'electives', label: 'Elective Choices', icon: ListFilter, count: electivesCount }] : []),
+        ...(advisorAcademicRecords ? [{ id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap }] : []),
         { id: 'transcript', label: 'Official Transcript', icon: FileText, count: yearsCount ? `${yearsCount} yrs` : null },
     ];
     const studentViews = [
@@ -362,6 +364,29 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         </div>;
     }
 
+    // Advisor presentation only: retain the original advisor tabs and recordContent.
+    if (staffPortal === 'advisor' && !inStudentWorkspace) {
+        return <div className="academic-records-page academic-records-page--advising-student academic-records-page--coordinator-advising mai-advisor-academic-records space-y-3">
+            <section className="mai-records-identity-card">
+                {backPath && <StudentBreadcrumbs directoryPath="/advisor/students"
+                    studentName={student?.fullName} studentPath={backPath} />}
+                {!accessDenied && student && <AcademicRecordSummary student={student} hideProgressMetrics advisorPresentation />}
+            </section>
+            <div className="coordinator-advising-records-header">
+                <AdvisingStudentRecordsHeading inlineMetrics student={student} />
+                {!accessDenied && <DirectoryTabs views={views} selectedId={activeTab}
+                    onSelect={switchTab} label="Academic records sections" variant="academic" />}
+            </div>
+            {accessDenied ? <AcademicRecordsError onRetry={refresh}>
+                {error?.response?.data?.error?.message || 'Access denied.'}
+            </AcademicRecordsError> : <div className="academic-records-layout">
+                <div className="min-w-0 space-y-3">
+                    {recordContent}
+                </div>
+            </div>}
+        </div>;
+    }
+
     if (inStudentWorkspace) {
         // Preserve legacy separate transcripts for other workspace contexts only.
         if (!coordinatorAcademicRecords && !transcriptWorkspace &&
@@ -492,13 +517,15 @@ function AdvisingStudentRecordsHeading({ student, inlineMetrics = false }) {
     );
 }
 
-function AcademicRecordSummary({ student }) {
+function AcademicRecordSummary({ student, hideProgressMetrics = false, advisorPresentation = false }) {
     const initials = student.fullName?.trim().split(/\s+/).slice(0, 2)
         .map((part) => part[0]).join('').toUpperCase();
     const fields = [
-        ['Cumulative GPA', displayValue(student.gpa)],
-        ['Completed Hours', student.completedHours == null
-            ? displayValue(student.completedHours) : `${student.completedHours} Cr`],
+        ...(!hideProgressMetrics ? [
+            ['Cumulative GPA', displayValue(student.gpa)],
+            ['Completed Hours', student.completedHours == null
+                ? displayValue(student.completedHours) : `${student.completedHours} Cr`],
+        ] : []),
         ['Current Semester', student.currentSemester == null
             ? displayValue(student.currentSemester) : `Sem ${student.currentSemester}`],
         ['Academic Standing', displayStatus(student.academicStanding)],
@@ -510,9 +537,9 @@ function AcademicRecordSummary({ student }) {
     ];
 
     return (
-        <header className="space-y-3">
+        <header className={advisorPresentation ? "mai-records-student-summary space-y-3" : "space-y-3"}>
             <div className="flex min-w-0 items-center gap-3">
-                <div aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-[#f5d7bd] bg-[#ffecd9] font-semibold text-[#9a4615] dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                <div aria-hidden="true" className={advisorPresentation ? "mai-records-avatar" : "grid size-11 shrink-0 place-items-center rounded-xl border border-[#f5d7bd] bg-[#ffecd9] font-semibold text-[#9a4615] dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200"}>
                     {initials || <GraduationCap className="size-5" />}
                 </div>
                 <div className="min-w-0">

@@ -231,7 +231,13 @@ const store = walletPaymentStore(session, {
   assert.deepEqual(reads[0][1], { _id: requestId, studentId });
   assert.deepEqual(reads[1][1].status, { $in: ['PENDING', 'SUCCEEDED'] });
   await store.gatewayAttempt(requestId);
-  assert.deepEqual(reads.at(-1), ['gateway', { requestId }]);
+  assert.deepEqual(reads.at(-1), ['gateway', { requestId, $or: [
+    { status: { $nin: ['FAILED', 'CANCELLED', 'EXPIRED'] } },
+    { provider: { $ne: 'STRIPE' } },
+    { reconciliationRequired: true },
+    { verifiedAt: null },
+    { providerOrderId: null },
+  ] }]);
   await store.settle(request(), studentId, userId, at);
   await store.debit({ _id: walletId, balance: 1000.50 }, studentId, 400.25, at);
   await store.record({ amount: 600.25, studentId, extraHoursRequestId: requestId, transactionReference: 'WALLET-test-reference', occurredAt: at }, request());

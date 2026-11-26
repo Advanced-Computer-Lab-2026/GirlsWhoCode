@@ -380,3 +380,46 @@
 .eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-download { border-top: 1px solid var(--border); }
 .eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 .eh-schedule-request-drawer .eh-payment-inline-body .eh-receipt-facts dd { min-width: 0; text-align: right; }
+
+/* Prominent final action in the request details drawer; palette stays theme-driven. */
+.eh-schedule-request-drawer .eh-drawer-actions {
+  padding-block: 16px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.eh-schedule-request-drawer .eh-drawer-actions .eh-drawer-primary-cta {
+  width: 100%;
+  min-height: 60px;
+  height: auto;
+  padding: 16px 20px;
+  gap: 12px;
+  border-radius: var(--radius-lg, var(--radius));
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 700;
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.eh-schedule-request-drawer .eh-drawer-actions .eh-drawer-primary-cta svg {
+  width: 20px;
+  height: 20px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .eh-schedule-request-drawer .eh-drawer-actions .eh-drawer-primary-cta:hover {
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--primary) 28%, transparent);
+  }
+}
+
+/* Payment navigation and verification: theme tokens from index.css only. */
+.eh-schedule-request-drawer .eh-payment-step-navigation { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; column-gap:20px; row-gap:12px; }
+.eh-schedule-request-drawer .eh-payment-step-change { background:transparent; border:0; padding:7px 0; color:var(--primary); font-size:12px; font-weight:700; text-decoration:underline; text-underline-offset:4px; }
+.eh-schedule-request-drawer .eh-payment-step-change:focus-visible,.eh-verification-refresh:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
+.eh-payment-inline-body .eh-immediate-outcome { gap:20px; }
+.eh-verification-feedback { display:flex; align-items:flex-start; gap:13px; padding:17px 18px; border:1px solid var(--border); border-radius:var(--radius-lg); background:var(--muted); color:var(--foreground); }
+.eh-verification-feedback.is-error { border-color:var(--destructive); }
+.eh-verification-feedback strong { display:block; font-size:14px; line-height:1.45; }
+.eh-immediate-outcome .eh-verification-feedback p { margin-top:5px; line-height:1.55; }
+.eh-verification-spinner { flex:none; animation:eh-spinner 1s linear infinite; color:var(--primary); }
+.eh-payment-inline-body .eh-immediate-actions { gap:10px; }
+.eh-payment-inline-body .eh-immediate-actions > button:not(.eh-verification-refresh) { min-height:56px; display:inline-flex; align-items:center; justify-content:center; gap:10px; font-size:14px; font-weight:700; }
+.eh-payment-inline-body .eh-immediate-actions > button:disabled { cursor:wait; }
+.eh-payment-inline-body .eh-immediate-actions > .eh-verification-refresh { width:fit-content; justify-self:center; padding:8px 10px; background:transparent; border:0; color:var(--primary); text-decoration:underline; text-underline-offset:4px; font-size:13px; font-weight:650; }
+.eh-immediate-outcome .eh-verification-safety { font-size:12px; line-height:1.5; color:var(--muted-foreground); }
+@media (prefers-reduced-motion:reduce) { .eh-verification-spinner { animation:none; } }

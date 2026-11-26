@@ -77,13 +77,13 @@ function setup({ get = async () => ({ ...initial }), confirm = async (_id, choic
 }
 
 for (const choice of ['PAY_NOW', 'PAY_LATER']) {
-  test(`${choice} requires selection and explicit confirmation; saved choice replaces controls`, async () => {
+  test(`${choice} requires selection and explicit confirmation; new visits retain fresh controls`, async () => {
     const app = setup();
-    assert.match(app.html(), /Loading payment choice/);
+    assert.match(app.html(), /Loading payment timing/);
     await app.mount();
-    assert.match(app.html(), /Pay Now/);
-    assert.match(app.html(), /Pay Later/);
-    assert.match(app.html(), /does not charge money, add an installment charge, or activate extra hours/);
+    assert.match(app.html(), /Pay now/i);
+    assert.match(app.html(), /Pay with next installment/);
+    assert.match(app.html(), /Choose when to pay/);
     assert.equal(app.button().props.disabled, true);
     await app.submit();
     assert.equal(app.calls.length, 1);
@@ -94,11 +94,8 @@ for (const choice of ['PAY_NOW', 'PAY_LATER']) {
     assert.equal(app.calls.length, 2);
     assert.deepEqual(app.calls[1].slice(0, 3), ['POST', requestId, choice]);
     assert.equal(app.calls[1][3].signal.aborted, false);
-    assert.match(app.html(), new RegExp(`Confirmed: ${choice === 'PAY_NOW' ? 'Pay Now' : 'Pay Later'}`));
-    assert.match(app.html(), /Confirmed at:/);
-    assert.equal(app.html().includes('Review installment deferral'), choice === 'PAY_LATER');
-    if (choice === 'PAY_LATER') assert.ok(app.html().includes(`/student/extra-hours/${requestId}/deferred-payment`));
-    assert.equal(app.button(), undefined);
+    assert.match(app.html(), /Choose when to pay/);
+    assert.equal(app.button().props.disabled, false);
     app.unmount();
   });
 }
@@ -109,7 +106,7 @@ test('double submission while saving sends one POST and shows progress', async (
   await app.mount();
   app.choose('PAY_NOW');
   const pending = app.submit();
-  assert.match(app.html(), /Confirming/);
+  assert.match(app.html(), /Checking and saving/);
   assert.equal(app.button().props.disabled, true);
   await app.submit();
   assert.equal(app.calls.filter(call => call[0] === 'POST').length, 1);
@@ -118,11 +115,11 @@ test('double submission while saving sends one POST and shows progress', async (
   app.unmount();
 });
 
-test('previously saved choice is displayed without another confirmation', async () => {
+test('previously saved choice does not auto-select payment timing', async () => {
   const app = setup({ get: async () => saved('PAY_LATER') });
   await app.mount();
-  assert.match(app.html(), /Confirmed: Pay Later/);
-  assert.equal(app.button(), undefined);
+  assert.match(app.html(), /Choose when to pay/);
+  assert.equal(app.button().props.disabled, true);
   assert.equal(app.calls.length, 1);
   app.unmount();
 });
@@ -145,23 +142,23 @@ test('failed save preserves selection and allows safe same-choice retry', async 
   await app.mount();
   app.choose('PAY_NOW');
   await app.submit();
-  assert.match(app.html(), /retry the same choice safely/);
+  assert.match(app.html(), /Check whether another payment is still pending/);
   assert.equal(app.button().props.disabled, false);
   await app.submit();
-  assert.match(app.html(), /Confirmed: Pay Now/);
+  assert.match(app.html(), /Choose when to pay/);
   assert.deepEqual(app.calls.filter(call => call[0] === 'POST').map(call => call[2]), ['PAY_NOW', 'PAY_NOW']);
   app.unmount();
 });
 
-test('409 refreshes the winning choice from another tab', async () => {
+test('409 reloads choice state without locking the timing controls', async () => {
   let gets = 0;
   const app = setup({ get: async () => ++gets === 1 ? { ...initial } : saved('PAY_LATER'),
     confirm: async () => { throw { response: { status: 409, data: { error: { message: 'A different payment choice has already been confirmed.' } } } }; } });
   await app.mount();
   app.choose('PAY_NOW');
   await app.submit();
-  assert.match(app.html(), /Confirmed: Pay Later/);
-  assert.equal(app.button(), undefined);
+  assert.match(app.html(), /Choose when to pay/);
+  assert.equal(app.button().props.disabled, true);
   assert.deepEqual(app.calls.map(call => call[0]), ['GET', 'POST', 'GET']);
   app.unmount();
 });
@@ -224,7 +221,7 @@ test('actual payment route denies authenticated Normal Students', async () => {
 test('actual payment route allows authenticated Advising Students', async () => {
   const html = await renderPaymentRoute({ role: 'ADVISING_STUDENT', fullName: 'Test student' });
   assert.match(html, /Extra-hours payment choice/);
-  assert.match(html, /Loading payment choice/);
+  assert.match(html, /Loading payment timing/);
   assert.doesNotMatch(html, /Access Denied|Page not found/);
 });
 
@@ -232,4 +229,15 @@ test('only choice endpoint is exposed in API module', async () => {
   const api = await readFile(new URL('../src/api/extraHoursPayments.js', import.meta.url), 'utf8');
   assert.match(api, /api\.post\(.*\/choice`, \{ choice \}, \{ signal \}\)/);
   assert.doesNotMatch(api, /wallet|gateway|checkout|deferred|notifications|activation/i);
+});
+
+
+test('a previously chosen Pay Later request can select Pay Now during a new visit', async () => {
+  const app = setup({ get: async () => saved('PAY_LATER') });
+  await app.mount();
+  assert.equal(app.button().props.disabled, true);
+  app.choose('PAY_NOW');
+  await app.submit();
+  assert.deepEqual(app.calls.filter(call => call[0] === 'POST').map(call => call[2]), ['PAY_NOW']);
+  app.unmount();
 });

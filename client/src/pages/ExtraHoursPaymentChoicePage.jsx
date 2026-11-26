@@ -3,7 +3,7 @@ import { ExtraHoursPaymentSkeleton } from '../features/extra-hours/ExtraHoursPay
 import { buttonVariants } from '../components/ui/button-variants.js';
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ArrowRight, Check, LoaderCircle } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { getPaymentChoice, confirmPaymentChoice } from '../api/extraHoursPayments.js';
 
 const labels = { PAY_NOW: 'Pay Now', PAY_LATER: 'Pay Later' };
@@ -37,7 +37,7 @@ export function PaymentChoiceForm({ requestId, embedded = false, onConfirmed }) 
 
   async function confirm(event) {
     event.preventDefault();
-    if (!labels[choice] || pending.current || request?.paymentChoice || !request) return;
+    if (!labels[choice] || pending.current || !request) return;
     pending.current = true;
     setSaving(true);
     setError('');
@@ -46,12 +46,12 @@ export function PaymentChoiceForm({ requestId, embedded = false, onConfirmed }) 
       if (!controller.current.signal.aborted) { setRequest(data); onConfirmed?.(data); }
     } catch (err) {
       if (!controller.current.signal.aborted) {
-        setError(err.response?.data?.error?.message || 'Unable to confirm. You can retry the same choice safely.');
+        setError(err.response?.data?.error?.message || 'Unable to confirm your choice. Check whether another payment is still pending.');
         if (err.response?.status === 409) {
-          // A competing tab may have saved a choice or the approval may have changed.
+          // Another tab or active financial operation may have changed this request.
           try {
             const current = await getPaymentChoice(requestId, { signal: controller.current.signal });
-            if (!controller.current.signal.aborted) setRequest(current);
+            if (!controller.current.signal.aborted) { setRequest(current); setChoice(''); }
           } catch {
             if (!controller.current.signal.aborted) setRequest(null);
           }
@@ -77,10 +77,7 @@ export function PaymentChoiceForm({ requestId, embedded = false, onConfirmed }) 
           <span className="eh-timing-summary-label">Total approved</span>
           <strong className="eh-timing-summary-amount">{amount}</strong>
         </section>
-        {request.paymentChoice ? <div role="status" className="eh-timing-confirmed">
-          <Check size={19} aria-hidden="true" />
-          <div><strong>{labels[request.paymentChoice]} confirmed</strong><p>Your payment timing has been saved.</p></div>
-        </div> : <form onSubmit={confirm} className="eh-timing-form">
+        <form onSubmit={confirm} className="eh-timing-form">
           <fieldset disabled={saving} className="eh-timing-options">
             <legend className="eh-timing-legend">Choose when to pay</legend>
             <label className={`eh-timing-option ${choice === 'PAY_NOW' ? 'is-selected' : ''}`}>
@@ -95,13 +92,10 @@ export function PaymentChoiceForm({ requestId, embedded = false, onConfirmed }) 
             </label>
           </fieldset>
           <button type="submit" disabled={!choice || saving} className={`${buttonVariants()} eh-timing-submit`}>
-            {saving ? 'Saving your choice…' : <>Continue <ArrowRight size={17} aria-hidden="true" /></>}
+            {saving ? 'Checking and saving…' : <>Continue <ArrowRight size={17} aria-hidden="true" /></>}
           </button>
-        </form>}
-        {!embedded && request.paymentChoice === 'PAY_LATER' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
-          && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/deferred-payment`}>Review installment deferral</a>}
-        {!embedded && request.paymentChoice === 'PAY_NOW' && request.paymentChoiceConfirmedAt && request.settlementStatus === 'PAYMENT_PENDING'
-          && <a className={buttonVariants({ variant: 'outline' })} href={`/student/extra-hours/${encodeURIComponent(requestId)}/pay-now`}>Continue Pay Now</a>}
+        </form>
+
       </>}
     </div>
   );

@@ -58,6 +58,6 @@ export function DeferredPaymentReview({ requestId, embedded = false, onRecorded 
                   onRecorded={record => { setAttempt(value => value + 1); onRecorded?.(record); }} />
               </>}
             </>}
-    {!loading && !data?.postingVerified && <button className={`${buttonVariants({ variant: 'outline' })} w-full`} type="button" onClick={() => setAttempt(value => value + 1)}>Refresh installment status</button>}
+    {!loading && !data?.postingVerified && <button className={`${buttonVariants({ variant: 'ghost' })} eh-deferral-refresh`} type="button" onClick={() => setAttempt(value => value + 1)}>Refresh installment status</button>}
   </section>;
 }

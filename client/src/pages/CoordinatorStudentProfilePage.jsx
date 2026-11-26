@@ -1,5 +1,8 @@
 import { Suspense, useLayoutEffect, useState } from 'react';
-import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../context/useAuth.js';
+import { assignmentReceiptReturn } from '../features/student-group-assignment/receiptNavigation.js';
 import { getStudent, getStudentRequests } from '../api/students.js';
 import { getAdvisingStudent, toDirectoryView } from '../api/advisingStudents.js';
 import { Button } from '../components/ui/button.jsx';
@@ -25,7 +28,9 @@ const loadRequests = (studentId, signal) => getStudentRequests(studentId, { sign
 
 export default function CoordinatorStudentProfilePage() {
     const { studentId } = useParams();
-    const { pathname, search } = useLocation();
+    const { pathname, search, state } = useLocation();
+    const { user } = useAuth();
+    const returnToReceipt = assignmentReceiptReturn(user, studentId, state);
     const { returnTo, returnState } = useCoordinatorReturn(studentId);
     const revision = useStudentWorkflowRevision();
     const [attempt, setAttempt] = useState(0);
@@ -84,6 +89,11 @@ export default function CoordinatorStudentProfilePage() {
     }
 
     return <div className={`coordinator-group-one coordinator-profile-workspace coordinator-profile-redesign${advising ? ' coordinator-advising-details' : normal ? ' coordinator-normal-details' : ''}`}>
+        {returnToReceipt && <div>
+            <Button variant="outline" nativeButton={false} render={<Link to={returnToReceipt} replace />}>
+                <ArrowLeft aria-hidden="true" /> Back to Assignment Results
+            </Button>
+        </div>}
         {detail.status === 'loading' && <section className="student-workspace-header coordinator-profile-identity-card coordinator-profile-new-skeleton" role="status" aria-busy="true">
             <span className="sr-only">Loading student details...</span>
             <div className="student-workspace-identity" aria-hidden="true">

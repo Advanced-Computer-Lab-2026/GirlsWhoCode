@@ -5,6 +5,7 @@ export default function StudentTable({
   selectable = false,
   selectedIds = [],
   isRowSelectable,
+  disableIneligibleSelection = false,
   onSelectionChange,
   getRowId = (row) => row.id,
   renderActions,
@@ -185,7 +186,7 @@ export default function StudentTable({
                           type="checkbox"
                           aria-label={`Select student ${id}`}
                           checked={selectedSet.has(id)}
-                          disabled={isRowSelectable ? !isRowSelectable(row) && !selectedSet.has(id) : undefined}
+                          disabled={isRowSelectable ? !isRowSelectable(row) && (disableIneligibleSelection || !selectedSet.has(id)) : undefined}
                           onChange={() => toggleRow(id)}
                         />
                       </td>

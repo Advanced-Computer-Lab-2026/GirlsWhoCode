@@ -19,7 +19,7 @@
 @media print { .winter-companion-journey {display:none !important;} }
 
 /* Open modal surfaces must always take precedence over the pet. */
-body:has([role="dialog"][data-state="open"], [data-slot="dialog-content"][data-open], [data-slot="alert-dialog-content"][data-open], dialog[open]) .winter-persistent-cat {visibility:hidden;pointer-events:none;}
+body:has([role="dialog"][data-state="open"], [data-slot="dialog-content"][data-open], [data-slot="alert-dialog-content"][data-open], dialog[open]) .winter-persistent-cat:not([data-assignment-rail]) {visibility:hidden;pointer-events:none;}
 
 .winter-persistent-cat[data-behavior="sleep"][data-paused="false"] img { transform-origin:50% 93%; animation:winter-pet-breathe 3.6s ease-in-out infinite; }
 @keyframes winter-pet-breathe { 50% {scale:1 1.025;} }
@@ -30,4 +30,22 @@ body:has([role="dialog"][data-state="open"], [data-slot="dialog-content"][data-o
 body:has([data-winter-protect-controls]) .winter-persistent-cat[data-advising-control-overlap] {
   opacity: .18;
   pointer-events: none;
+}
+
+/* Assignment and its template handoff have a dedicated, non-interactive ledge. */
+body:has(.winter-persistent-cat) .guc-shell-content:has([data-assignment-cat-rail]) {
+  --assignment-rail-height: clamp(3.25rem, 18dvh, 5rem);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-bottom: var(--assignment-rail-height);
+}
+body:has(.winter-persistent-cat) .guc-shell-content:has([data-assignment-cat-rail]) > main {
+  min-height: 0;
+  overflow-y: auto;
+}
+.winter-persistent-cat[data-assignment-rail] {
+  z-index: 65;
+  pointer-events: none;
+  opacity: 1;
 }

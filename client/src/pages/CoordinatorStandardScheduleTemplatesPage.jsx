@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpen, CalendarDays, Check, CheckCircle2, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, CheckCircle2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import {
   createStandardScheduleTemplate,
@@ -545,8 +545,8 @@ function ScheduleTemplates({ recovery, draftId }) {
     const slots = availableSlots.get(String(assignment.courseOfferingId));
     return !slots || assignment.assignedSlotIds.some(slot => !slots.has(String(slot)));
   });
-  const returnButton = (variant = "outline") => (
-    <Button type="button" variant={variant} className={variant === "default" ? "schedule-templates-primary" : undefined}
+  const returnButton = () => (
+    <Button type="button" variant="outline"
       disabled={saving || changingPublication} onClick={returnToAssignment}>
       <ArrowLeft size={16} aria-hidden="true" /> Return to Student Group Assignment
     </Button>
@@ -554,7 +554,7 @@ function ScheduleTemplates({ recovery, draftId }) {
 
   if (recovery && (loadingList || loadError || termsError || !selectedTerm || recoveryUnavailable)) {
     return (
-      <div className="schedule-templates-page" data-winter-protect-controls={recovery ? "" : undefined}>
+      <div className="schedule-templates-page" data-assignment-cat-rail={recovery ? "" : undefined}>
         {returnButton()}
         {loadError || termsError ? (
           <div className="schedule-template-handoff">
@@ -573,7 +573,7 @@ function ScheduleTemplates({ recovery, draftId }) {
 
   if (recovery && savedTemplate && !editorOpen) {
     return (
-      <div className="schedule-templates-page" data-winter-protect-controls={recovery ? "" : undefined}>
+      <div className={`schedule-templates-page${published ? ' schedule-template-publication-workspace' : ''}`} data-assignment-cat-rail="">
         <section className="schedule-template-handoff schedule-template-confirmation" aria-labelledby="schedule-template-confirmation-title">
           <header aria-live="polite">
             <CheckCircle2 size={published ? 34 : 22} aria-hidden="true" />
@@ -593,7 +593,12 @@ function ScheduleTemplates({ recovery, draftId }) {
           {published ? (
             <>
               <span className="schedule-template-published-badge">Published</span>
-              <div>{returnButton("default")}</div>
+              <div className="schedule-template-publication-action">
+                <Button type="button" className="schedule-template-publication-continue" onClick={returnToAssignment}>
+                  Continue to Student Group Assignment <ArrowRight aria-hidden="true" />
+                </Button>
+                <p>Your new study group will be automatically selected in Step 2.</p>
+              </div>
             </>
           ) : (
             <>
@@ -623,7 +628,7 @@ function ScheduleTemplates({ recovery, draftId }) {
   }
 
   return (
-    <div className="schedule-templates-page" data-winter-protect-controls={recovery ? "" : undefined}>
+    <div className="schedule-templates-page" data-assignment-cat-rail={recovery ? "" : undefined}>
       {editorOpen ? (
         <div className="schedule-templates-editor-header">
           {recovery ? <div className="schedule-template-handoff-actions">{returnButton()}</div> : (

@@ -21,7 +21,7 @@ function headline(item) {
   }
 }
 
-const columns = [
+export const studentExtraHoursColumns = [
   {
     key: 'request', label: 'Request / courses',
     render: item => {
@@ -45,10 +45,10 @@ const columns = [
 ];
 
 export function StudentExtraHoursTable({ items, onOpenDetails, selectedId }) {
-  return <section className="eh-student-ledger" aria-label="My Extra Hours requests">
+  return <section className="eh-student-ledger acl-directory-table-scroll" aria-label="My Extra Hours requests">
     <TableWithoutCheckboxes
       className="eh-student-ledger-table"
-      columns={columns}
+      columns={studentExtraHoursColumns}
       rows={items}
       getRowId={item => item.requestId}
       onRowClick={item => onOpenDetails(item.requestId)}

@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/button.jsx';
-import { StudentExtraHoursTable } from '../features/extra-hours/StudentExtraHoursTable.jsx';
-import { TableSkeleton } from '../components/shared/ApprovedSkeletons.jsx';
+import { StudentExtraHoursTable, studentExtraHoursColumns } from '../features/extra-hours/StudentExtraHoursTable.jsx';
+import MatchedTableSkeleton from '../components/shared/MatchedTableSkeleton.jsx';
+import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import { StudentExtraHoursSidePanel } from '../features/extra-hours/StudentExtraHoursSidePanel.jsx';
 import { getStudentExtraHours } from '../api/studentExtraHours.js';
 import '../features/extra-hours/student-extra-hours-ledger.css';
@@ -77,7 +78,10 @@ export default function StudentExtraHoursPage() {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  function changePage(nextPage) {
+    setSelectedId(null);
+    setPage(nextPage);
+  }
 
   return <section className="eh-student-workspace" aria-busy={loading}>
     <header className="eh-student-workspace-header">
@@ -92,20 +96,19 @@ export default function StudentExtraHoursPage() {
           {data && <span aria-live="polite">{data.total} {data.total === 1 ? 'request' : 'requests'}</span>}
         </div>
 
-        {loading ? <TableSkeleton loadingLabel="Loading your Extra Hours requests" columns={["Request / courses", "Submitted (Cairo)", "Approved total", "Current status"]} rows={3} showPagination={false} />
+        <section className="guc-directory-results acl-directory-sheet" aria-label="Extra Hours results">
+        {loading ? <MatchedTableSkeleton embedded loadingLabel="Loading your Extra Hours requests" columns={studentExtraHoursColumns} rows={6} tableClassName="eh-student-ledger-table" scrollClassName="eh-student-ledger acl-directory-table-scroll" />
           : result.error ? <div role="alert" className="eh-student-workspace-feedback">
               <p>{result.error}</p>
               <Button type="button" variant="outline" onClick={() => setAttempt(value => value + 1)}>Try again</Button>
             </div>
           : <StudentExtraHoursTable items={data.items} onOpenDetails={setSelectedId} selectedId={selectedId} />}
 
-        {data && data.total > 0 && <nav className="eh-student-workspace-pagination" aria-label="Extra Hours pages">
-          <span>Page {page} of {pages} · {data.total} total</span>
-          <div className="eh-student-workspace-pagination-actions">
-            <Button type="button" variant="outline" disabled={page === 1} onClick={() => { setSelectedId(null); setPage(value => value - 1); }}>Previous</Button>
-            <Button type="button" variant="outline" disabled={page >= pages} onClick={() => { setSelectedId(null); setPage(value => value + 1); }}>Next</Button>
-          </div>
-        </nav>}
+        {data && data.total > 0 && <AdvisorDirectoryPagination
+          page={page} pageSize={data.pageSize} total={data.total}
+          itemLabel="requests" ariaLabel="Extra Hours pages" onPageChange={changePage}
+        />}
+        </section>
     </div>
     <StudentExtraHoursSidePanel requestId={selectedId}
       initialPaymentStep={selectedId === returningPaymentId ? 'wallet' : 'details'}

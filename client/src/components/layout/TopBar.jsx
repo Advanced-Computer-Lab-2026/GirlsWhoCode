@@ -318,11 +318,9 @@ export default function TopBar({ user, onLogout }) {
 
             <div className="my-3 border-t border-slate-200" />
 
-            {import.meta.env.VITE_WINTER_LOGIN === "true" && (
-              <DropdownMenuItem onClick={() => setMotionPaused(!motionPaused)}>
-                {motionPaused ? "Enable decorative motion" : "Reduce decorative motion"}
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem onClick={() => setMotionPaused(!motionPaused)}>
+              {motionPaused ? "Enable decorative motion" : "Reduce decorative motion"}
+            </DropdownMenuItem>
             {/* Sign out */}
             <DropdownMenuItem
               onClick={openLogoutDialog}

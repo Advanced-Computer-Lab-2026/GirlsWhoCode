@@ -508,8 +508,11 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                             <Card><CardContent className="p-8 text-center"><BookOpen className="mx-auto mb-3 size-8 text-muted-foreground" /><p className="font-medium">No registered courses</p><p className="mt-1 text-sm text-muted-foreground">You do not have any registered courses for this academic term.</p></CardContent></Card>
                         )) : (
                             embedded ? (
-                                <div className="academic-records-current-master-detail">
-                                    <div className="academic-records-current-results">
+                                <div
+                                    className="academic-records-current-master-detail min-[1051px]:data-[course-selected=true]:[&>*]:self-stretch"
+                                    data-course-selected={Boolean(selectedCourse)}
+                                >
+                                    <div className="academic-records-current-results min-[1051px]:[[data-course-selected=true]_&]:[&_:is(.guc-shared-table,.guc-reference-students-table,.guc-reference-table-scroll,table,tbody)]:h-full">
                                         <TableWithoutCheckboxes rows={courses} columns={embeddedColumns}
                                             className="academic-records-table academic-records-current-table"
                                             getRowId={(course) => String(course.courseOfferingId)}
@@ -538,7 +541,13 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                                                 <SkeletonLine width="60%" />
                                             </div>
                                         ) : (
-                                            <RegisteredCourseDetails courseDetails={courseDetails} loading={false} inline />
+                                            <RegisteredCourseDetails
+                                                key={selectedCourse.courseOfferingId}
+                                                courseDetails={courseDetails}
+                                                loading={false}
+                                                inline
+                                                showSlotTabs
+                                            />
                                         )}
                                     </aside>
                                 </div>

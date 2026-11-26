@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getEstimatedViewportPageSize } from '../shared/useViewportPageSize.js';
 import {
     getStudentDirectoryOptions,
     listStudents,
@@ -20,7 +21,7 @@ const defaultCriteria = {
 };
 
 export function useStudentDirectory({ active, locationKey, workflowRevision, criteria: urlCriteria }) {
-    const [localCriteria, setCriteria] = useState(defaultCriteria);
+    const [localCriteria, setCriteria] = useState(() => ({ ...defaultCriteria, pageSize: getEstimatedViewportPageSize(68) }));
     const criteria = urlCriteria ?? localCriteria;
     const previousSearch = useRef(criteria.search);
     const previousCriteria = useRef(null);
@@ -34,6 +35,10 @@ export function useStudentDirectory({ active, locationKey, workflowRevision, cri
         total: 0,
         totalPages: 0,
     });
+
+    // Preserve loaded rows only when the viewport size changes, not when filters change.
+    const resizing = Boolean(resolvedCriteria && resolvedCriteria.pageSize !== criteria.pageSize
+        && Object.keys(criteria).every(key => key === 'page' || key === 'pageSize' || criteria[key] === resolvedCriteria[key]));
 
     const [status, setStatus] = useState('loading');
     const [error, setError] = useState('');
@@ -99,7 +104,7 @@ export function useStudentDirectory({ active, locationKey, workflowRevision, cri
 
         async function loadStudents() {
             // A background workflow refresh must not remove the focused row.
-            setStatus(current => urlCriteria && !criteriaChanged && current === 'success' ? current : 'loading');
+            setStatus(current => current === 'success' && (resizing || (urlCriteria && !criteriaChanged)) ? current : 'loading');
             setError('');
 
             try {
@@ -138,23 +143,24 @@ export function useStudentDirectory({ active, locationKey, workflowRevision, cri
         };
     }, [active, criteria, locationKey, workflowRevision, listRetry, urlCriteria]);
 
-    function updateCriterion(name, value) {
+    const updateCriterion = useCallback((name, value) => {
         setCriteria((current) => ({
             ...current,
             [name]: value,
             page: name === 'page' ? value : 1,
         }));
-    }
+    }, []);
 
     function resetFilters() {
-        setCriteria(defaultCriteria);
+        setCriteria(current => ({ ...defaultCriteria, pageSize: current.pageSize }));
     }
 
     return {
         criteria,
         students,
         meta,
-        status: urlCriteria && resolvedCriteria !== criteria ? 'loading' : status,
+        status: resizing && status === 'success' ? 'success' : urlCriteria && resolvedCriteria !== criteria ? 'loading' : status,
+        resizing: resizing && status === 'success',
         error,
 
         options,

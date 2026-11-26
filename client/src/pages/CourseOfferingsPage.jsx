@@ -2,7 +2,7 @@ import '@/features/course-offerings/course-offerings.css';
 import { toast } from 'sonner';
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, Copy, Eye, Trash2 } from 'lucide-react';
+import { Plus, Copy, Eye } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
 import { Pencil } from "lucide-react";
@@ -287,8 +287,7 @@ export function CourseOfferingsPage() {
   }
 
 
-  function deleted({ slotId }) {
-    const offeringId = detail._id;
+  function deleted({ slotId }, offeringId) {
 
     heading.current?.focus();
 
@@ -363,6 +362,7 @@ export function CourseOfferingsPage() {
         );
 
       setDetail(null);
+      setHighlightedId(previous => previous === offeringId ? null : previous);
       setResult(remaining);
 
       run(
@@ -434,8 +434,8 @@ export function CourseOfferingsPage() {
       description="Manage offerings, teaching groups, and publication."
       headingRef={heading}
       action={<div className="co-header-actions">
-        <Button render={<Link to="/admin/course-offerings" />} nativeButton={false} className="co-primary-action"><Plus className="size-4" />Add Offering</Button>
         <Button variant="outline" render={<Link to="/admin/course-offerings/duplicate" />} nativeButton={false}><Copy className="size-4" />Duplicate</Button>
+        <Button render={<Link to="/admin/course-offerings" />} nativeButton={false} className="co-primary-action"><Plus className="size-4" />Add Offering</Button>
       </div>}
     />}
     {detail && <div className="co-editor-heading">
@@ -497,12 +497,17 @@ export function CourseOfferingsPage() {
               />
             </div>
           </div>
-          {(loading || termsStatus === 'loading') && <CourseOfferingsList loading pageSize={pageSize} />}
-          {!result && !loading && termsStatus === 'success' && <p className="co-empty-message">No offerings are loaded for this term.</p>}
-          {result && !loading && <CourseOfferingsList result={result} pageSize={pageSize}
-            highlightedId={highlightedId ?? selectedOffering?._id}
-            busy={loading || mutating} onSelect={setHighlightedId}
-            onPage={page => list(termId,page)} />}
+          <OfferingDeleteActions csrfToken={csrfToken} busy={mutating} onBusyChange={setMutating}
+            onDeleted={deleted} onUnauthorized={failure => { cancel(); clearProtectedData(); setMutationError(failure); }}>
+            {({ onDeleteOffering, deleteDisabled }) => <>
+              {(loading || termsStatus === 'loading') && <CourseOfferingsList loading pageSize={pageSize} />}
+              {!result && !loading && termsStatus === 'success' && <p className="co-empty-message">No offerings are loaded for this term.</p>}
+              {result && !loading && <CourseOfferingsList result={result} pageSize={pageSize}
+                highlightedId={selectedOffering?._id}
+                busy={loading || mutating || deleteDisabled} onSelect={setHighlightedId} onDeleteOffering={row => onDeleteOffering({ ...row, academicTermId: termId })}
+                onPage={page => list(termId,page)} />}
+            </>}
+          </OfferingDeleteActions>
         </section>
       </div>
     </>}
@@ -512,12 +517,9 @@ export function CourseOfferingsPage() {
         <OfferingDeleteActions key={`delete:${detail._id}`} offering={detail}
           csrfToken={csrfToken} busy={mutating} onBusyChange={setMutating}
           onDeleted={deleted} onUnauthorized={failure => { cancel(); clearProtectedData(); setMutationError(failure); }}>
-          {({ onDeleteOffering, onDeleteSlot, deleteDisabled }) => <CourseOfferingDetails
+          {({ onDeleteSlot, deleteDisabled }) => <CourseOfferingDetails
             offering={detail} onDeleteSlot={onDeleteSlot} deleteDisabled={deleteDisabled}>
             <div className="co-detail-actions">
-              <Button variant="destructive" type="button" onClick={onDeleteOffering} disabled={deleteDisabled}>
-                <Trash2 className="size-4" aria-hidden="true" />Delete Offering
-              </Button>
               <Button type="button" onClick={() => setEditing(true)} disabled={mutating} className="co-primary-action"><Pencil className="h-4 w-4" />
 <span>Edit Offering</span></Button>
             </div>

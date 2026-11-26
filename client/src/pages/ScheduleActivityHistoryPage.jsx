@@ -14,7 +14,7 @@ import {
 
 import { exportScheduleActivityHistory } from "../features/schedule-activity-history/exportScheduleActivityHistory.js";
 import ScheduleActivityHistoryTable, { ScheduleActivityHistorySkeleton } from "../components/ScheduleActivityHistoryTable.jsx";
-import useViewportPageSize, { initialViewportPageSize } from "../features/shared/useViewportPageSize.js";
+import useViewportPageSize, { getEstimatedViewportPageSize, isViewportResizeRequest } from "../features/shared/useViewportPageSize.js";
 import "../features/schedule-activity-history/admin-schedule-history.css";
 
 const HISTORY_FILTER_FIELDS = [
@@ -31,6 +31,7 @@ const HISTORY_FILTER_OPTIONS = {
 };
 
 const SEARCH_DELAY_MS = 220;
+const HISTORY_ROW_HEIGHT = 58;
 
 export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false }) {
   const { studentId } = useParams();
@@ -48,7 +49,10 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
   const [searchInput, setSearchInput] = useState("");
   const search = searchInput.trim();
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(initialViewportPageSize);
+  const [pageSize, setPageSize] = useState(() =>
+    getEstimatedViewportPageSize(HISTORY_ROW_HEIGHT),
+  );
+  const [skeletonRows] = useState(pageSize);
   const resultsRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -63,7 +67,6 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
     const controller = new AbortController();
 
     async function loadHistory() {
-      setStatus("loading");
       setError("");
 
       if (dateFrom && dateTo && dateFrom > dateTo) {
@@ -117,8 +120,11 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
   }, [studentId, isStudentHistory, action, dateFrom, dateTo, search, page, pageSize, reloadKey, requestKey]);
 
   const currentStatus = loadedRequestKey === requestKey ? status : "loading";
+  const resizing = currentStatus === "loading" && status === "success"
+    && isViewportResizeRequest(loadedRequestKey, requestKey, 5, 6);
   useViewportPageSize({
     resultsRef,
+    estimatedRowHeight: HISTORY_ROW_HEIGHT,
     enabled: currentStatus === "success" && entries.length > 0,
     pageSize,
     setPageSize,
@@ -192,8 +198,24 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
         </div>
       </section>
 
-      {currentStatus === "loading" && (
-        <ScheduleActivityHistorySkeleton
+{currentStatus === "loading" && !resizing && (
+  <ScheduleActivityHistorySkeleton
+    loadingLabel="Loading schedule activity history"
+    rows={skeletonRows}
+    resultsClassName={
+      refined ? "coordinator-advising-results-frame" : ""
+    }
+    scrollClassName={
+      isAdminHistory ? "admin-schedule-history-table-region" : ""
+    }
+    footerClassName="schedule-history-footer"
+    pageButtons={
+      meta
+        ? Math.min(5, Math.max(1, Math.ceil(meta.total / skeletonRows))) + 2
+        : 7
+    }
+  />
+)}
           loadingLabel="Loading schedule activity history"
           rows={pageSize}
           resultsClassName={refined ? "coordinator-advising-results-frame" : ""}
@@ -217,8 +239,8 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
         </div>
       )}
 
-      {currentStatus === "success" && (
-        <section ref={resultsRef} className={`guc-directory-results acl-directory-sheet${refined ? " coordinator-advising-results-frame" : ""}`} aria-label="Schedule activity records">
+      {(currentStatus === "success" || resizing) && (
+        <section ref={resultsRef} className={`guc-directory-results acl-directory-sheet${refined ? " coordinator-advising-results-frame" : ""}`} aria-label="Schedule activity records" aria-busy={resizing || undefined} inert={resizing || undefined}>
           {isAdminHistory ? (
             <div className="admin-schedule-history-table-region" role="region" aria-label="Schedule activity history table" tabIndex={0}>
               <ScheduleActivityHistoryTable entries={entries} />
@@ -230,7 +252,7 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
 
             <AdvisorDirectoryPagination
               page={meta?.page ?? page}
-              pageSize={pageSize}
+              pageSize={resizing ? JSON.parse(loadedRequestKey)[6] : pageSize}
               total={meta?.total ?? 0}
               itemLabel={refined && meta?.total === 1 ? "history entry" : "history entries"}
               ariaLabel="Schedule activity history pages"

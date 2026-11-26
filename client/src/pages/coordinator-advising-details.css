@@ -260,7 +260,8 @@
 }
 .guc-app-layout .coordinator-advising-details .student-overview-advisor-btn:hover { background: var(--details-accent); }
 
-.coordinator-advising-details .coordinator-advising-status {
+.coordinator-advising-details .coordinator-advising-status,
+.coordinator-profile-redesign.coordinator-normal-details .coordinator-profile-field .coordinator-advising-status {
     display: inline-flex;
     max-width: 100%;
     padding: .22rem .6rem;

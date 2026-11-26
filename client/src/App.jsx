@@ -680,14 +680,10 @@ export default function App() {
   element={<ExtraHoursFinancialRecordDetailsPage />}
 />
 
-                                <Route
-                                    path="/admin/students/:studentId/schedule-activity-history"
-                                    element={<ScheduleActivityHistoryPage />}
-                                />
-
                                 <Route path="/admin/students/:studentId" element={<AdminStudentProfilePage />}>
                                     <Route index element={<AdminStudentOverviewRoute />} />
                                     <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
+                                    <Route path="schedule-activity-history" element={<ScheduleActivityHistoryPage inStudentWorkspace />} />
                                 </Route>
 
                                 <Route

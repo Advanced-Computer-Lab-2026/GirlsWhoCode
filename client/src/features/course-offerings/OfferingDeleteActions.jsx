@@ -15,8 +15,9 @@ export function OfferingDeleteActions({ offering, csrfToken, busy, onBusyChange,
   if (request.current === null) request.current = createOfferingDeletionRequest();
   useEffect(() => () => request.current.cancel(), []);
 
+  const selectedOffering = target?.offering ?? offering;
   const slot = target?.kind === 'slot'
-    ? offering.slots.find((item) => item._id === target.id)
+    ? selectedOffering?.slots.find((item) => item._id === target.id)
     : undefined;
   const close = () => {
     if (pending || busy) return;
@@ -30,15 +31,15 @@ export function OfferingDeleteActions({ offering, csrfToken, busy, onBusyChange,
   };
 
   async function confirm() {
-    if (!target || busy || pending || (target.kind === 'slot' && !slot)) return;
+    if (!target || !selectedOffering || busy || pending || (target.kind === 'slot' && !slot)) return;
     await request.current.run((signal) => deleteOfferingResource(
-      offering,
+      selectedOffering,
       target.kind === 'slot' ? slot._id : undefined,
       { csrfToken, signal },
       (result) => {
         setTarget(null);
         setError(null);
-        onDeleted(result);
+        onDeleted(result, selectedOffering._id);
       },
     ), {
       start: () => { setPending(true); setError(null); onBusyChange(true); },
@@ -52,7 +53,7 @@ export function OfferingDeleteActions({ offering, csrfToken, busy, onBusyChange,
 
   return <>
     {children({
-      onDeleteOffering: () => selectTarget({ kind: 'offering' }),
+      onDeleteOffering: (row) => selectTarget({ kind: 'offering', offering: row?._id ? row : offering }),
       onDeleteSlot: (slotId) => selectTarget({ kind: 'slot', id: slotId }),
       deleteDisabled: busy || pending || Boolean(target),
     })}
@@ -63,7 +64,7 @@ export function OfferingDeleteActions({ offering, csrfToken, busy, onBusyChange,
           <AlertDialogDescription>
             {target?.kind === 'slot'
               ? `Delete ${slot?.type?.toLowerCase() ?? 'the selected'} group ${slot?.groupNumber ?? ''}? This cannot be undone.`
-              : `Delete ${offering.course?.courseCode ?? 'this course offering'} and all its teaching slots? This cannot be undone.`}
+              : `Delete ${selectedOffering?.course?.courseCode ?? 'this course offering'} and all its teaching slots? This cannot be undone.`}
             {' '}Assigned students and protected references may prevent deletion. The final teaching slot cannot be deleted individually.
           </AlertDialogDescription>
         </AlertDialogHeader>

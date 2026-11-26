@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { TableDeleteButton } from '../shared/TableDeleteButton.jsx';
 import SelectableDataTable from '../shared/SelectableDataTable.jsx';
 
 const columns = [
@@ -8,7 +9,8 @@ const columns = [
   { key: 'credits', label: 'Credit Hours', render: (course) => course.creditHours },
 ];
 
-export function CourseTable({ courses = [], loading, error, page, totalPages, total, pageSize = 7, selectedId, onSelectCourse, onPageChange, onRetry }) {
+export function CourseTable({ courses = [], loading, error, page, totalPages, total, pageSize = 7, selectedId, onSelectCourse, onPageChange, onRetry, onDeleteCourse, deleting = false }) {
+  const tableColumns = [...columns, { key: 'actions', label: 'Actions', render: (course) => <TableDeleteButton label={`Delete course ${course.courseCode}`} disabled={deleting || !onDeleteCourse} onDelete={() => onDeleteCourse(course)} /> }];
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total ?? courses.length);
   const pages = Array.from({ length: Math.min(totalPages, 5) }, (_, index) => {
@@ -25,12 +27,12 @@ export function CourseTable({ courses = [], loading, error, page, totalPages, to
         <div className="admin-courses-table-scroll" role="region" aria-label="Courses catalogue" tabIndex={0}>
           {loading ? (
             <table className="admin-courses-table" aria-label="Loading course catalogue">
-              <thead><tr>{columns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead>
-              <tbody>{Array.from({ length: 7 }, (_, index) => <tr key={index}>{columns.map((column) => <td key={column.key}><span className="admin-courses-skeleton" /></td>)}</tr>)}</tbody>
+              <thead><tr>{tableColumns.map((column) => <th key={column.key}>{column.label}</th>)}</tr></thead>
+              <tbody>{Array.from({ length: 7 }, (_, index) => <tr key={index}>{tableColumns.map((column) => <td key={column.key}><span className="admin-courses-skeleton" /></td>)}</tr>)}</tbody>
             </table>
           ) : courses.length ? (
             <SelectableDataTable
-              columns={columns}
+              columns={tableColumns}
               rows={courses}
               getRowId={(course) => course._id}
               selectedId={selectedId}

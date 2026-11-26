@@ -10,13 +10,14 @@ import { EligibleGroupsFields, SlotFields } from './CourseOfferingFields';
 import { OfferingLookupSelect } from './OfferingLookupSelect';
 import { offeringChanges, slotChanges, toSlotInput } from './offeringFormValues';
 import { DAYS } from './offeringPresentation';
+import { TeachingGroupTabs, TeachingSlotIcon, teachingTypeLabel } from './TeachingGroupTabs';
 import { useOfferingLookups } from './useOfferingLookups';
 
 const TYPES = ['LECTURE', 'TUTORIAL', 'LAB'].map((type) => ({
   value: type, label: type.charAt(0) + type.slice(1).toLowerCase(),
 }));
 const DAY_OPTIONS = DAYS.map((day, index) => ({ value: String(index + 1), label: day }));
-const freshSlot = () => ({ key: crypto.randomUUID(), type: 'LECTURE', groupNumber: 1,
+const freshSlot = (type = 'LECTURE') => ({ key: crypto.randomUUID(), type, groupNumber: 1,
   instructorIds: [], day: 1, startTime: '09:00', endTime: '11:00', room: '', maximumCapacity: 30 });
 
 // Match Create Offering's inline error format, without exposing backend paths or codes.
@@ -97,6 +98,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
   const [published, setPublished] = useState(offering.isPublished);
   // Start with every teaching slot collapsed; selectSlot opens one on demand.
   const [selectedId, setSelectedId] = useState('');
+  const [activeType, setActiveType] = useState(() => ['LECTURE', 'LAB', 'TUTORIAL'].find(type => offering.slots.some(slot => slot.type === type)) ?? 'LECTURE');
   // Keep a separate draft for every slot so collapsing never discards changes.
   const [drafts, setDrafts] = useState(() => Object.fromEntries(offering.slots.map((item) =>
     [item._id, { ...item, instructorIds: [...(item.instructorIds ?? [])] }])));
@@ -132,6 +134,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
   }
   function changeSlot(id, field, value) {
     clearField('slot', `body.${field}`);
+    if (field === 'type') setActiveType(value);
     if (newSlots.some(item => item.key === id)) {
       setNewSlots(previous => previous.map(item => item.key === id ? { ...item, [field]: value } : item));
     } else {
@@ -140,7 +143,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
   }
   function addDraftSlot() {
     if (pending || busy) return;
-    const draft = freshSlot();
+    const draft = freshSlot(activeType);
     setNewSlots(previous => [...previous, draft]);
     setSelectedId(draft.key);
     setSlotError(null);
@@ -190,6 +193,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
     if (modifiedSlots.length || additions.length) {
       if (lookups.instructors.status !== 'success') {
         setSelectedId(modifiedSlots[0]?.id ?? additions[0].key);
+        setActiveType((modifiedSlots[0] ?? additions[0]).draft.type);
         setSlotError({ message: 'Load the instructor list before saving changed slots.' });
         return;
       }
@@ -197,6 +201,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
         const failures = validateSlot(item.draft, item.current.assignedStudentCount, instructors);
         if (failures.length) {
           setSelectedId(item.id);
+          setActiveType(item.draft.type);
           setSlotError({ details: failures });
           return;
         }
@@ -263,6 +268,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
           if (completed < modifiedSlots.length + additions.length) {
             const failed = completed < modifiedSlots.length ? modifiedSlots[completed] : additions[completed - modifiedSlots.length];
             setSelectedId(failed.id ?? failed.key);
+            setActiveType(failed.draft.type);
             setSlotError(safeFailure(failure, 'slot'));
           } else {
             // A failed deletion is still staged and can be undone or retried.
@@ -295,6 +301,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
     void saveAll();
   }
 
+  const visibleDrafts = [...baselineOffering.slots.filter(item => !removedSlotIds.includes(item._id)).map(item => drafts[item._id] ?? item), ...newSlots];
   return <section className="co-form-card co-edit-form" aria-label="Edit course offering" aria-busy={Boolean(pending)}>
     <form id="co-edit-offering-form" noValidate onSubmit={requestOfferingSave}>
       <fieldset disabled={Boolean(pending) || busy} className="co-create-fields space-y-4">
@@ -319,17 +326,19 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
     <div>
       <fieldset disabled={Boolean(pending) || busy} className="co-form-section co-teaching-section space-y-3">
         <legend className="sr-only">Edit existing teaching slot</legend>
-        <div className="co-teaching-heading"><div><h2 className="co-teaching-title">Teaching Groups &amp; Schedule</h2>
+        <div className="co-teaching-heading"><div><h2 className="co-teaching-title">Teaching Slots</h2>
           <p className="text-xs text-muted-foreground">Edit any number of slots, then save all changes with the button below.</p></div></div>
-        {(baselineOffering.slots.length || newSlots.length) ? <div className="co-slot-accordion">
+        <TeachingGroupTabs slots={visibleDrafts} value={activeType} onChange={setActiveType} disabled={Boolean(pending) || busy}>{type => <>
+        {visibleDrafts.some(item => item.type === type) ? <div className="co-slot-accordion">
           {baselineOffering.slots.filter(item => !removedSlotIds.includes(item._id)).map((item, index) => {
             const expanded = item._id === selectedId;
             const shown = drafts[item._id] ?? item;
+            if (shown.type !== type) return null;
             return <div key={item._id} className="co-create-slot">
               <div className="co-create-slot-toggle">
                 <button type="button" className="co-slot-expand" aria-expanded={expanded} aria-controls={`co-edit-slot-${item._id}`}
                   onClick={() => selectSlot(item._id)}>
-                  <span className={`co-slot-type co-slot-type-${shown.type.toLowerCase()}`}>{shown.type}</span>
+                  <TeachingSlotIcon type={shown.type} />
                   <strong>Group {shown.groupNumber}</strong>
                   {!expanded && <span className="co-slot-summary">{DAYS[Number(shown.day) - 1]} · {shown.startTime}–{shown.endTime}</span>}
                 </button>
@@ -358,12 +367,13 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
             </div>;
           })}
           {newSlots.map((item, index) => {
+            if (item.type !== type) return null;
             const slotNumber = baselineOffering.slots.length - removedSlotIds.length + index + 1;
             const expanded = selectedId === item.key;
             return <div key={item.key} className="co-create-slot">
               <div className="co-create-slot-toggle">
                 <button type="button" className="co-slot-expand" aria-expanded={expanded} aria-controls={`co-new-slot-${item.key}`} onClick={() => selectSlot(item.key)}>
-                  <span className={`co-slot-type co-slot-type-${item.type.toLowerCase()}`}>{item.type}</span>
+                  <TeachingSlotIcon type={item.type} />
                   <strong>Group {item.groupNumber}</strong>
                   {!expanded && <span className="co-slot-summary">{DAYS[Number(item.day) - 1]} · {item.startTime}–{item.endTime}</span>}
                 </button>
@@ -388,7 +398,9 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
               </div>}
             </div>;
           })}
-        </div> : <p className="co-empty-message">No slots to edit.</p>}
+        </div> : <p className="co-empty-message">No {teachingTypeLabel(type).toLowerCase()} slots to edit.</p>}
+        <Button type="button" variant="outline" className="self-start" onClick={addDraftSlot} disabled={Boolean(pending) || busy}><Plus className="size-4" aria-hidden="true" />Add {teachingTypeLabel(type)} Slot</Button>
+        </>}</TeachingGroupTabs>
         {removedSlotIds.length > 0 && <div className="space-y-1" aria-label="Pending slot removals">
           {baselineOffering.slots.filter(item => removedSlotIds.includes(item._id)).map(item =>
             <div key={item._id} className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -396,7 +408,6 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
               <Button type="button" variant="link" className="h-auto p-0" onClick={() => undoExistingSlotRemoval(item._id)}>Undo</Button>
             </div>)}
         </div>}
-        <Button type="button" variant="outline" className="self-start" onClick={addDraftSlot} disabled={Boolean(pending) || busy}><Plus className="size-4" aria-hidden="true" />Add Slot</Button>
       </fieldset>
     </div>
 

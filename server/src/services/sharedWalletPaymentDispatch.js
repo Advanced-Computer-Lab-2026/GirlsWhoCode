@@ -10,9 +10,13 @@ export function sharedWalletPaymentDispatch({ wallet, stripe = null, stripeReque
     async get(args) {
       if (stripe && stripeScope === 'all-eligible') {
         const gateway = await stripe.get(args);
-        // A durable gateway attempt reserves the method, including UNKNOWN and
-        // expired attempts. Paid responses already carry the verified receipt.
-        if (gateway.attempt || gateway.settlementStatus !== 'PAYMENT_PENDING' || await hasGatewayAttempt(args.requestId)) return gateway;
+        // A terminal, verified unpaid attempt stays in history but need not
+        // permanently lock the student out of an eligible wallet payment.
+        // Unresolved attempts still reserve the gateway method.
+        const historic = gateway.attempt && ['FAILED', 'CANCELLED', 'EXPIRED'].includes(gateway.attempt.status)
+          && !gateway.attempt.reconciliationRequired;
+        if ((gateway.attempt && !historic) || gateway.settlementStatus !== 'PAYMENT_PENDING'
+            || (!historic && await hasGatewayAttempt(args.requestId))) return gateway;
         const balance = await wallet.get(args);
         const sameQuote = gateway.requestId === balance.requestId && gateway.amountPiasters === balance.amountPiasters
           && gateway.currency === balance.currency && gateway.paymentChoice === balance.paymentChoice

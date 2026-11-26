@@ -219,3 +219,63 @@
   background: var(--primary); color: var(--primary-foreground); filter: brightness(.95);
 }
 .eh-schedule-request-drawer .eh-paid-receipt-action button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+/* Deferral review: match the primary payment action hierarchy. */
+.extra-hours.eh-deferral-simple .eh-deferral-summary {
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, var(--radius));
+  background: var(--card);
+}
+.extra-hours.eh-deferral-simple .eh-deferral-summary > span {
+  color: var(--muted-foreground);
+  font-size: .875rem;
+}
+.extra-hours.eh-deferral-simple .eh-deferral-summary > strong {
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+  line-height: 1.2;
+  font-weight: 700;
+}
+.extra-hours.eh-deferral-simple .eh-deferral-confirmation {
+  display: grid;
+  gap: 18px;
+}
+.extra-hours.eh-deferral-simple .eh-deferral-confirmation > label {
+  gap: 12px;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.extra-hours.eh-deferral-simple .eh-deferral-confirmation input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: var(--primary);
+}
+.extra-hours.eh-deferral-simple .eh-deferral-confirmation > .eh-deferral-primary {
+  width: 100%;
+  min-height: 60px;
+  height: auto;
+  padding: 16px 20px;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-weight: 700;
+  border-radius: var(--radius-lg, var(--radius));
+  white-space: normal;
+}
+.extra-hours.eh-deferral-simple > .eh-deferral-refresh {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  margin-inline: auto;
+  padding: 8px 12px;
+  color: var(--muted-foreground);
+  font-size: .875rem;
+  white-space: normal;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

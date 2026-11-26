@@ -22,11 +22,10 @@ export function presentStudentExtraHours(request) {
   else if (!timingConsistent) explanation = 'The stored payment timing confirmation is incomplete or invalid. Payment selection requires workflow review.';
   else if (request.settlementStatus === 'DEFERRED_TO_NEXT_INSTALLMENT') explanation = 'Recorded as deferred to an installment. Open installment review to verify the outstanding charge; payment timing cannot be chosen again.';
   else if (request.settlementStatus === 'PAID') explanation = 'Recorded as paid. Another payment choice or deferral is unavailable.';
-  else if (['FAILED', 'CANCELLED', 'REFUNDED'].includes(request.settlementStatus)) explanation = `Settlement is ${request.settlementStatus.toLowerCase()}. Review the recorded state; no new payment choice is available.`;
+  else if (['FAILED', 'CANCELLED'].includes(request.settlementStatus)) explanation = 'An unsuccessful payment was recorded. You may review payment timing again once all previous payment attempts are verified closed and unpaid.';
+  else if (request.settlementStatus === 'REFUNDED') explanation = 'The previous payment was refunded. Further payment requires review.';
   else if (choiceAvailable && !confirmed) explanation = 'Approved and awaiting your payment choice. Choose Pay Now or Pay Later; choosing alone does not charge money or activate hours.';
-  else if (confirmed) explanation = request.paymentChoice === 'PAY_LATER'
-    ? 'Pay Later is already confirmed. Review the upcoming installment and deferral eligibility. Confirmation remains subject to server activation and billing checks.'
-    : 'Pay Now is already confirmed. This list does not initiate immediate payment or record payment success.';
+  else if (confirmed) explanation = 'Your last payment timing selection is not a completed payment. You may choose again if no financial operation is pending; otherwise verify the previous attempt first.';
   else explanation = `Payment selection is not available in the current settlement state (${request.settlementStatus}). No approval or payment state has been changed.`;
   return {
     requestId: String(request._id), requestStatus: request.requestStatus, coordinatorDecision: request.coordinatorDecision,

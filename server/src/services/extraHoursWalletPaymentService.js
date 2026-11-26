@@ -40,9 +40,16 @@ export function walletPaymentStore(session, {
       recordType: { $in: ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE'] },
       status: { $in: ['PENDING', 'SUCCEEDED'] },
     }).session(session).lean(),
-    // A missing reservation marker or ledger is not proof that an existing
-    // gateway checkout cannot still accept payment. Never switch it to wallet.
-    gatewayAttempt: requestId => gatewayAttempts.findOne({ requestId }).session(session).lean(),
+    // Terminal, provider-verified unpaid Stripe attempts may remain as audit
+    // history. Any other attempt (including an uncertain or captured one)
+    // still blocks a wallet debit. The financial ledger is checked separately.
+    gatewayAttempt: requestId => gatewayAttempts.findOne({ requestId, $or: [
+      { status: { $nin: ['FAILED', 'CANCELLED', 'EXPIRED'] } },
+      { provider: { $ne: 'STRIPE' } },
+      { reconciliationRequired: true },
+      { verifiedAt: null },
+      { providerOrderId: null },
+    ] }).session(session).lean(),
     wallet: studentId => wallets.findOne({ studentId }).session(session).lean(),
    
 async settle(request, studentId, userId, paidAt) {

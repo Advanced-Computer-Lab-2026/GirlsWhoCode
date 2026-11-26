@@ -33,25 +33,31 @@ export async function getRequiredMandatoryCourses({
     ),
   ];
 
-  const [courses, approvedRemovals] = await Promise.all([
-    Course.find({ _id: { $in: failedIds } })
-      .select("_id courseCode name creditHours")
-      .session(session)
-      .lean(),
+  const courses = await Course.find({
+    _id: { $in: failedIds },
+  })
+    .select("_id courseCode name creditHours")
+    .session(session)
+    .lean();
 
-    MandatoryCourseRemovalRequest.find({
+  const approvedRemovals =
+    await MandatoryCourseRemovalRequest.find({
       studentId: student._id,
       academicTermId: termId,
       status: "APPROVED",
     })
       .select("courseId")
       .session(session)
-      .lean(),
-  ]);
+      .lean();
 
   return toMandatoryCandidates(
     student.courseRecords,
-    new Map(courses.map((course) => [String(course._id), course])),
+    new Map(
+      courses.map((course) => [
+        String(course._id),
+        course,
+      ])
+    ),
     approvedRemovals.map((request) => request.courseId)
   );
 }
@@ -77,11 +83,19 @@ export async function selectMandatoryCourse({
         .lean();
 
       if (!student || student.studentType !== "ADVISING") {
-        fail(404, "STUDENT_NOT_FOUND", "Advising student not found.");
+        fail(
+          404,
+          "STUDENT_NOT_FOUND",
+          "Advising student not found."
+        );
       }
 
       if (!["advisor", "coordinator"].includes(actor)) {
-        fail(403, "FORBIDDEN", "Staff access required.");
+        fail(
+          403,
+          "FORBIDDEN",
+          "Staff access required."
+        );
       }
 
       if (
@@ -206,7 +220,10 @@ export async function selectMandatoryCourse({
           requestStatus: "SUBMITTED",
           coordinatorDecision: "APPROVED",
           settlementStatus: {
-            $in: ["PAID", "DEFERRED_TO_NEXT_INSTALLMENT"],
+            $in: [
+              "PAID",
+              "DEFERRED_TO_NEXT_INSTALLMENT",
+            ],
           },
         })
           .select(
@@ -255,7 +272,10 @@ export async function selectMandatoryCourse({
             },
           },
         },
-        { session, runValidators: true }
+        {
+          session,
+          runValidators: true,
+        }
       );
 
       if (update.modifiedCount !== 1) {

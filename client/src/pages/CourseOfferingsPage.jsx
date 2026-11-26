@@ -434,8 +434,8 @@ export function CourseOfferingsPage() {
       description="Manage offerings, teaching groups, and publication."
       headingRef={heading}
       action={<div className="co-header-actions">
-        <Button render={<Link to="/admin/course-offerings" />} nativeButton={false} className="co-primary-action"><Plus className="size-4" />Add Offering</Button>
         <Button variant="outline" render={<Link to="/admin/course-offerings/duplicate" />} nativeButton={false}><Copy className="size-4" />Duplicate</Button>
+        <Button render={<Link to="/admin/course-offerings" />} nativeButton={false} className="co-primary-action"><Plus className="size-4" />Add Offering</Button>
       </div>}
     />}
     {detail && <div className="co-editor-heading">

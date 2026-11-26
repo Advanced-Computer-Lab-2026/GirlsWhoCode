@@ -196,6 +196,16 @@ const enterReview=async(mode='assign',count=3)=>{
 };
 const reviewBack = '.ga-review .ga-confirm-row .ga-review-back';
 const confirmTrigger = '.ga-review [data-slot="alert-dialog-trigger"]';
+const cleanConfirmation = `(() => {
+ const dialog = document.querySelector('.ga-confirm-dialog');
+ if (!dialog) return false;
+ const style = selector => getComputedStyle(dialog.querySelector(selector));
+ return style('.winter-confirmation__pine').display === 'none'
+   && style('.winter-confirmation__icon').display === 'none'
+   && style('[data-slot=alert-dialog-action]').backgroundColor === 'rgb(96, 64, 44)'
+   && style('[data-slot=alert-dialog-action]').color === 'rgb(255, 255, 255)'
+   && style('[data-slot=alert-dialog-cancel]').backgroundColor === 'rgb(244, 233, 218)';
+})()`;
 const confirmationDisabled = `document.querySelector('${confirmTrigger}').matches(':disabled, [aria-disabled="true"]')`;
 const checkReviewBack = async (mode) => {
  check(await evaluate(`document.querySelectorAll('.ga-review .ga-review-back').length === 1
@@ -554,6 +564,7 @@ try{
  await screenshot('review-desktop');
  await click('.ga-acknowledgement input');await click('.ga-review [data-slot=alert-dialog-trigger]');await wait("document.querySelector('[role=alertdialog]')");
  await wait("document.querySelector('.ga-confirm-dialog')?.contains(document.activeElement)");check(true,'short final confirmation manages focus');
+ check(await evaluate(cleanConfirmation), 'Assign confirmation uses brown and beige without winter decorations');
  await screenshot('confirmation-desktop');
  await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:580,deviceScaleFactor:1,mobile:false});
  check(await evaluate(`(() => {
@@ -626,6 +637,26 @@ try{
  check(await evaluate("document.querySelector('.ga-review-list tbody tr td:nth-child(3)').textContent==='Group 1' && document.querySelector('.ga-review-list tbody tr td:nth-child(4)').textContent==='Group 2'"),'review shows current and destination groups');
  for(const width of [768,390,320]){await cdp('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});await pause(100);check(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),`review responsive at ${width}px`);await screenshot(`review-${width}`);}
  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await click(confirmTrigger);
+ await wait("document.querySelector('.ga-confirm-dialog [data-slot=alert-dialog-action]')?.textContent==='Reassign schedules'");
+ check(await evaluate(cleanConfirmation), 'Reassign confirmation uses the same undecorated palette');
+ await screenshot('confirmation-reassign');
+ await clickText('Keep reviewing');
+ await wait("!document.querySelector('.ga-confirm-dialog')");
+ await click('[aria-label="Account menu"]');
+ await wait("document.querySelector('[role=menuitem]')");
+ await evaluate("[...document.querySelectorAll('[role=menuitem]')].find(item=>item.textContent.trim()==='Sign out').click()");
+ await wait("document.querySelector('[role=alertdialog]')?.textContent.includes('Log out?')");
+ check(await evaluate(`(() => {
+   const dialog = document.querySelector('[role=alertdialog]');
+   const style = selector => getComputedStyle(dialog.querySelector(selector));
+   return style('.winter-confirmation__pine').display !== 'none'
+     && style('.winter-confirmation__icon').display !== 'none'
+     && style('[data-slot=alert-dialog-action]').backgroundColor === 'rgb(191, 229, 213)';
+ })()`), 'Logout retains its decorations and mint button');
+ await screenshot('confirmation-logout');
+ await click('[role=alertdialog] [data-slot=alert-dialog-cancel]');
+ await wait("!document.querySelector('[role=alertdialog]')");
  await checkReviewBack('Reassign');
  await clickText('← Back to Study Group');
  await checkProgress(2, 'Reassign: Back to Study Group clears later checkpoints');

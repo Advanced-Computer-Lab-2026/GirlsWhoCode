@@ -13,8 +13,15 @@ import {
 } from "../api/scheduleActivityHistory.js";
 
 import { exportScheduleActivityHistory } from "../features/schedule-activity-history/exportScheduleActivityHistory.js";
-import ScheduleActivityHistoryTable, { ScheduleActivityHistorySkeleton } from "../components/ScheduleActivityHistoryTable.jsx";
-import useViewportPageSize, { getEstimatedViewportPageSize, isViewportResizeRequest } from "../features/shared/useViewportPageSize.js";
+import ScheduleActivityHistoryTable, {
+  ScheduleActivityHistorySkeleton,
+} from "../components/ScheduleActivityHistoryTable.jsx";
+
+import useViewportPageSize, {
+  getEstimatedViewportPageSize,
+  isViewportResizeRequest,
+} from "../features/shared/useViewportPageSize.js";
+
 import "../features/schedule-activity-history/admin-schedule-history.css";
 
 const HISTORY_FILTER_FIELDS = [
@@ -33,30 +40,56 @@ const HISTORY_FILTER_OPTIONS = {
 const SEARCH_DELAY_MS = 220;
 const HISTORY_ROW_HEIGHT = 58;
 
-export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false }) {
+export default function ScheduleActivityHistoryPage({
+  inStudentWorkspace = false,
+}) {
   const { studentId } = useParams();
   const workspace = useOutletContext();
   const refined = inStudentWorkspace && workspace?.coordinatorAdvising;
   const isStudentHistory = Boolean(studentId);
   const { state, pathname } = useLocation();
-  const isAdminHistory = /^\/admin\/(?:students\/[^/]+\/)?schedule-activity-history\/?$/.test(pathname);
-  const studentLabel = [state?.studentName, state?.studentNumber].filter(Boolean).join(" · ");
-  const studentDescription = studentLabel ? `Processing and reopening history for ${studentLabel}.`
+
+  const isAdminHistory =
+    /^\/admin\/(?:students\/[^/]+\/)?schedule-activity-history\/?$/.test(
+      pathname,
+    );
+
+  const studentLabel = [
+    state?.studentName,
+    state?.studentNumber,
+  ].filter(Boolean).join(" · ");
+
+  const studentDescription = studentLabel
+    ? `Processing and reopening history for ${studentLabel}.`
     : "Processing and reopening history for this advising student.";
 
   const [criteria, setCriteria] = useState({});
   const { dateFrom = "", dateTo = "", action = "" } = criteria;
+
   const [searchInput, setSearchInput] = useState("");
   const search = searchInput.trim();
+
   const [page, setPage] = useState(1);
+
   const [pageSize, setPageSize] = useState(() =>
     getEstimatedViewportPageSize(HISTORY_ROW_HEIGHT),
   );
+
   const [skeletonRows] = useState(pageSize);
   const resultsRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const requestKey = JSON.stringify([studentId, action, dateFrom, dateTo, search, page, pageSize, reloadKey]);
+  const requestKey = JSON.stringify([
+    studentId,
+    action,
+    dateFrom,
+    dateTo,
+    search,
+    page,
+    pageSize,
+    reloadKey,
+  ]);
+
   const [loadedRequestKey, setLoadedRequestKey] = useState(null);
   const [entries, setEntries] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -77,7 +110,15 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
         setStatus("error");
         return;
       }
-      const filters = { page, pageSize, action, dateFrom, dateTo, search };
+
+      const filters = {
+        page,
+        pageSize,
+        action,
+        dateFrom,
+        dateTo,
+        search,
+      };
 
       try {
         const result = isStudentHistory
@@ -102,26 +143,50 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
 
         setEntries([]);
         setMeta(null);
+
         setError(
           requestError.response?.data?.error?.message ??
             requestError.message ??
             "Unable to load schedule history.",
         );
+
         setLoadedRequestKey(requestKey);
         setStatus("error");
       }
     }
 
     const timer = window.setTimeout(loadHistory, SEARCH_DELAY_MS);
+
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [studentId, isStudentHistory, action, dateFrom, dateTo, search, page, pageSize, reloadKey, requestKey]);
+  }, [
+    studentId,
+    isStudentHistory,
+    action,
+    dateFrom,
+    dateTo,
+    search,
+    page,
+    pageSize,
+    reloadKey,
+    requestKey,
+  ]);
 
-  const currentStatus = loadedRequestKey === requestKey ? status : "loading";
-  const resizing = currentStatus === "loading" && status === "success"
-    && isViewportResizeRequest(loadedRequestKey, requestKey, 5, 6);
+  const currentStatus =
+    loadedRequestKey === requestKey ? status : "loading";
+
+  const resizing =
+    currentStatus === "loading" &&
+    status === "success" &&
+    isViewportResizeRequest(
+      loadedRequestKey,
+      requestKey,
+      5,
+      6,
+    );
+
   useViewportPageSize({
     resultsRef,
     estimatedRowHeight: HISTORY_ROW_HEIGHT,
@@ -138,39 +203,57 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
       case "searchEdited":
         setSearchInput(event.value);
         break;
+
       case "filtersApplied":
         setCriteria(event.filters);
         break;
+
       case "criteriaCleared":
         setCriteria({});
         break;
+
       default:
         return;
     }
+
     setPage(1);
   }
 
   return (
-    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history${isAdminHistory ? " admin-schedule-history" : ""}`}>
+    <main
+      className={`advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history${isAdminHistory ? " admin-schedule-history" : ""}`}
+    >
       {isStudentHistory && !inStudentWorkspace && (
         <nav className="student-breadcrumbs" aria-label="Breadcrumb">
-          <Link to=".." relative="path">{state?.studentName || "Student Details"}</Link>
+          <Link to=".." relative="path">
+            {state?.studentName || "Student Details"}
+          </Link>
+
           <span aria-hidden="true">/</span>
-          <span aria-current="page">Schedule Activity History</span>
+
+          <span aria-current="page">
+            Schedule Activity History
+          </span>
         </nav>
       )}
 
       <AdvisorPageHeader
         eyebrow=""
         title="Schedule Activity History"
-        description={isStudentHistory
-          ? inStudentWorkspace ? "Processing and reopening history for this student." : studentDescription
-          : "Processing and reopening history for all advising students."}
+        description={
+          isStudentHistory
+            ? inStudentWorkspace
+              ? "Processing and reopening history for this student."
+              : studentDescription
+            : "Processing and reopening history for all advising students."
+        }
         action={
           <Button
             type="button"
             size="lg"
-            disabled={currentStatus !== "success" || entries.length === 0}
+            disabled={
+              currentStatus !== "success" || entries.length === 0
+            }
             onClick={() => exportScheduleActivityHistory(entries)}
           >
             Export current page
@@ -178,7 +261,10 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
         }
       />
 
-      <section className="guc-directory-controls guc-directory-filter-panel" aria-label="Search and filter schedule activity history">
+      <section
+        className="guc-directory-controls guc-directory-filter-panel"
+        aria-label="Search and filter schedule activity history"
+      >
         <div className="guc-directory-toolbar">
           <DirectorySearch
             id="schedule-history"
@@ -187,6 +273,7 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
             placeholder={searchLabel}
             ariaLabel={searchLabel}
           />
+
           <DirectoryFilters
             id="schedule-history"
             state={{ criteria }}
@@ -198,36 +285,37 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
         </div>
       </section>
 
-{currentStatus === "loading" && !resizing && (
-  <ScheduleActivityHistorySkeleton
-    loadingLabel="Loading schedule activity history"
-    rows={skeletonRows}
-    resultsClassName={
-      refined ? "coordinator-advising-results-frame" : ""
-    }
-    scrollClassName={
-      isAdminHistory ? "admin-schedule-history-table-region" : ""
-    }
-    footerClassName="schedule-history-footer"
-    pageButtons={
-      meta
-        ? Math.min(5, Math.max(1, Math.ceil(meta.total / skeletonRows))) + 2
-        : 7
-    }
-  />
-)}
+      {currentStatus === "loading" && !resizing && (
+        <ScheduleActivityHistorySkeleton
           loadingLabel="Loading schedule activity history"
-          rows={pageSize}
-          resultsClassName={refined ? "coordinator-advising-results-frame" : ""}
-          scrollClassName={isAdminHistory ? "admin-schedule-history-table-region" : ""}
+          rows={skeletonRows}
+          resultsClassName={
+            refined ? "coordinator-advising-results-frame" : ""
+          }
+          scrollClassName={
+            isAdminHistory ? "admin-schedule-history-table-region" : ""
+          }
           footerClassName="schedule-history-footer"
-          pageButtons={meta ? Math.min(5, Math.max(1, Math.ceil(meta.total / pageSize))) + 2 : 7}
+          pageButtons={
+            meta
+              ? Math.min(
+                  5,
+                  Math.max(1, Math.ceil(meta.total / skeletonRows)),
+                ) + 2
+              : 7
+          }
         />
       )}
 
       {currentStatus === "error" && (
-        <div role="alert" className="guc-directory-results acl-directory-sheet p-6">
-          <p className="text-sm text-destructive">{error}</p>
+        <div
+          role="alert"
+          className="guc-directory-results acl-directory-sheet p-6"
+        >
+          <p className="text-sm text-destructive">
+            {error}
+          </p>
+
           <Button
             type="button"
             variant="outline"
@@ -240,21 +328,45 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
       )}
 
       {(currentStatus === "success" || resizing) && (
-        <section ref={resultsRef} className={`guc-directory-results acl-directory-sheet${refined ? " coordinator-advising-results-frame" : ""}`} aria-label="Schedule activity records" aria-busy={resizing || undefined} inert={resizing || undefined}>
+        <section
+          ref={resultsRef}
+          className={`guc-directory-results acl-directory-sheet${refined ? " coordinator-advising-results-frame" : ""}`}
+          aria-label="Schedule activity records"
+          aria-busy={resizing || undefined}
+          inert={resizing || undefined}
+        >
           {isAdminHistory ? (
-            <div className="admin-schedule-history-table-region" role="region" aria-label="Schedule activity history table" tabIndex={0}>
+            <div
+              className="admin-schedule-history-table-region"
+              role="region"
+              aria-label="Schedule activity history table"
+              tabIndex={0}
+            >
               <ScheduleActivityHistoryTable entries={entries} />
             </div>
-          ) : <ScheduleActivityHistoryTable entries={entries} scrollLabel={refined ? "Schedule activity history table" : undefined} />}
+          ) : (
+            <ScheduleActivityHistoryTable
+              entries={entries}
+              scrollLabel={
+                refined ? "Schedule activity history table" : undefined
+              }
+            />
+          )}
 
           <div className="schedule-history-footer">
-
-
             <AdvisorDirectoryPagination
               page={meta?.page ?? page}
-              pageSize={resizing ? JSON.parse(loadedRequestKey)[6] : pageSize}
+              pageSize={
+                resizing
+                  ? JSON.parse(loadedRequestKey)[6]
+                  : pageSize
+              }
               total={meta?.total ?? 0}
-              itemLabel={refined && meta?.total === 1 ? "history entry" : "history entries"}
+              itemLabel={
+                refined && meta?.total === 1
+                  ? "history entry"
+                  : "history entries"
+              }
               ariaLabel="Schedule activity history pages"
               onPageChange={setPage}
             />

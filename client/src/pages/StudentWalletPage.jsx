@@ -10,10 +10,11 @@ import DirectorySort from "../components/advising/DirectorySort.jsx";
 import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
 import TableFinancialLedger, { walletLedgerColumns } from "../components/Wallet/FinancialLedger.jsx";
 import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
-import useViewportPageSize, { initialViewportPageSize } from "../features/shared/useViewportPageSize.js";
+import useViewportPageSize, { getEstimatedViewportPageSize } from "../features/shared/useViewportPageSize.js";
 import { Button } from "../components/ui/button.jsx";
 
 const SEARCH_DELAY_MS = 250;
+const WALLET_ROW_HEIGHT = 90;
 
 const filterFields = [
   ["recordType", "Transaction type", "All transaction types"],
@@ -70,7 +71,7 @@ export function StudentWalletPage() {
   const [walletError, setWalletError] = useState("");
   const [walletReload, setWalletReload] = useState(0);
   const resultsRef = useRef(null);
-  const [pageSize, setPageSize] = useState(initialViewportPageSize);
+  const [pageSize, setPageSize] = useState(() => getEstimatedViewportPageSize(WALLET_ROW_HEIGHT));
   const [records, setRecords] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [ledgerError, setLedgerError] = useState("");
@@ -161,10 +162,10 @@ export function StudentWalletPage() {
     }, { replace: true });
   }, [setParams]);
 
-  // Calibrate on the first page only: measuring different multiline rows on
-  // later pages must not send the student back to page one.
+  // Estimate pagination before fetching to avoid repeated loading.
+  // Recalculate only when the viewport changes.
   useViewportPageSize({ resultsRef, enabled: page === 1 && !loading && !ledgerError && records.length > 0,
-    pageSize, setPageSize, setPage: changePage });
+    pageSize, setPageSize, setPage: changePage, estimatedRowHeight: WALLET_ROW_HEIGHT });
 
   return (
     <main className="advisor-directory-page guc-redesigned-directory wallet-page">
@@ -204,13 +205,11 @@ export function StudentWalletPage() {
         </section>
       </header>
 
-      <section className="wallet-history--refined mt-4" aria-labelledby="wallet-ledger-title">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="wallet-ledger-title" className="text-lg font-semibold text-foreground">Financial history</h2>
-          {!loading && !ledgerError && <p className="text-sm text-muted-foreground">{pagination?.total ?? 0} records</p>}
-        </div>
+      
+        
 
-        <div className="guc-directory-toolbar wallet-directory-controls--refined" role="group" aria-label="Search and filter Wallet records">
+        <section className="guc-directory-controls guc-directory-filter-panel" aria-label="Search and filter Wallet records">
+          <div className="guc-directory-toolbar flex-wrap">
           <DirectorySearch
             id="wallet-history"
             state={{ searchInput: search }}
@@ -229,6 +228,10 @@ export function StudentWalletPage() {
           />
           <DirectorySort value={sortSelection} onChange={changeSort} options={sortOptions} />
         </div>
+        </section>
+
+        <section className="wallet-history--refined" aria-label="Financial history">
+
 
         {loading && <MatchedTableSkeleton columns={walletLedgerColumns} rows={pageSize}
           loadingLabel="Loading Wallet financial history" tableClassName="wallet-financial-history-table"

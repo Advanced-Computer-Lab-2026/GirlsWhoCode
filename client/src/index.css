@@ -70165,3 +70165,70 @@ tbody tr:has(.table-empty-state):hover > td {
 }
 .admin-calendar-select-item[data-selected] { background: var(--admin-calendar-today); font-weight: 650; }
 .admin-calendar-select-item[data-highlighted] { background: var(--admin-calendar-hover); }
+
+/* Course offering teaching tabs: shared by view, create and edit. */
+.course-offerings-workspace .co-teaching-tabs {
+  --co-teaching-tab-accent: var(--color-advising);
+  --co-teaching-tab-text: var(--color-sidebar-main);
+  --co-teaching-tab-count-bg: var(--color-not-started);
+  --co-teaching-tab-selected-count: var(--color-filter);
+  --co-teaching-tab-border: var(--ui-border);
+  margin-block: 12px; min-width: 0;
+}
+.course-offerings-workspace .co-teaching-tab-list {
+  display: flex; flex-wrap: wrap; gap: 0; padding: 0;
+  border-bottom: 1px solid var(--co-teaching-tab-border);
+}
+.course-offerings-workspace .co-teaching-tab {
+  position: relative; display: flex; flex: 1 1 120px;
+  align-items: center; justify-content: center;
+  gap: 8px; min-height: 44px; padding: 8px 12px 12px;
+  border: 0; border-radius: 0;
+  font-size: 13px; font-weight: 550; color: var(--co-teaching-tab-text);
+  background: transparent; cursor: pointer;
+}
+.course-offerings-workspace .co-teaching-tab::after {
+  content: ''; position: absolute; inset-inline: 0; bottom: -1px;
+  height: 3px; border-radius: 999px;
+  background: var(--co-teaching-tab-accent);
+  opacity: 0; transform: scaleX(.8);
+  transition: opacity 180ms ease, transform 220ms ease;
+}
+.course-offerings-workspace .co-teaching-tab-count {
+  min-width: 22px; text-align: center; padding: 2px 6px; border-radius: 999px;
+  font-size: 11px; background: var(--co-teaching-tab-count-bg);
+}
+.course-offerings-workspace .co-teaching-tab:hover:not(:disabled) { color: var(--co-teaching-tab-accent); }
+.course-offerings-workspace .co-teaching-tab.co-teaching-tab-active { font-weight: 750; }
+.course-offerings-workspace .co-teaching-tab.co-teaching-tab-active::after { opacity: 1; transform: scaleX(1); }
+.course-offerings-workspace .co-teaching-tab-active .co-teaching-tab-count { background: var(--co-teaching-tab-selected-count); }
+.course-offerings-workspace .co-teaching-tab:focus-visible { outline: 2px solid var(--co-teaching-tab-accent); outline-offset: -2px; }
+.course-offerings-workspace .co-teaching-tab:disabled { opacity: .6; cursor: not-allowed; }
+.course-offerings-workspace .co-teaching-tab-panel:not([hidden]) { display: grid; gap: 12px; padding-top: 12px; }
+.course-offerings-workspace .co-teaching-tab-panel[hidden] { display: none; }
+.course-offerings-workspace .co-teaching-tab-panel .co-detail-group { margin: 0; }
+.course-offerings-workspace .co-teaching-summary { margin-bottom: 10px; text-align: end; font-size: 12px; color: var(--muted-foreground); }
+.course-offerings-workspace .co-teaching-tab-panel .co-list-pagination { margin-top: 12px; }
+.guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-teaching-tabs {
+  --co-teaching-tab-accent: var(--admin-table-selected-border);
+  --co-teaching-tab-text: var(--directory-espresso-text);
+  --co-teaching-tab-count-bg: var(--directory-espresso-row-even);
+  --co-teaching-tab-selected-count: var(--admin-table-selected-bg);
+  --co-teaching-tab-border: var(--directory-espresso-border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-offerings-workspace .co-teaching-tab::after { transition: none; }
+}
+:root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-slot-table :is(thead, thead tr, thead th) {
+  background-color: var(--directory-espresso-header) !important;
+  color: var(--directory-espresso-header-text) !important;
+  border-color: var(--directory-espresso-border) !important;
+}
+:root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-slot-table tbody tr > * {
+  background-color: var(--directory-espresso-row-odd) !important;
+  color: var(--directory-espresso-text) !important;
+  border-color: var(--directory-espresso-border) !important;
+}
+:root .guc-app-layout[data-workspace-theme="winter-light"] .course-offerings-workspace .co-slot-table tbody tr:nth-child(even) > * {
+  background-color: var(--directory-espresso-row-even) !important;
+}

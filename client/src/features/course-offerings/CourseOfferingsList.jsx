@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, List } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { List } from 'lucide-react';
+import { OfferingPagination } from './OfferingPagination';
 import { TableDeleteButton } from '@/components/shared/TableDeleteButton.jsx';
 
 export function CourseOfferingsList({ result, busy, onSelect, onPage, onDeleteOffering, highlightedId, loading = false, pageSize = 7 }) {
@@ -29,14 +29,7 @@ export function CourseOfferingsList({ result, busy, onSelect, onPage, onDeleteOf
         })}</tbody>
       </table>
     </div>}
-    <div className="co-list-pagination">
-      <p>Showing {result.meta.total === 0 ? 0 : (result.meta.page - 1) * (result.meta.pageSize ?? pageSize) + 1}–{Math.min(result.meta.page * (result.meta.pageSize ?? pageSize), result.meta.total)} of {result.meta.total} offerings</p>
-      <nav aria-label="Offering pages" className="co-pagination-buttons">
-      <Button type="button" variant="outline" disabled={busy || result.meta.page <= 1} onClick={() => onPage(result.meta.page - 1)}><ChevronLeft className="size-4" aria-hidden="true" /><span className="sr-only">Previous page</span></Button>
-      {Array.from({ length: Math.min(3, result.meta.totalPages || 0) }, (_, index) => Math.max(1, Math.min(result.meta.page - 1, Math.max(1, result.meta.totalPages - 2))) + index).map(page =>
-        <Button key={page} type="button" variant={page === result.meta.page ? 'default' : 'outline'} aria-current={page === result.meta.page ? 'page' : undefined} disabled={busy} onClick={() => onPage(page)}>{page}</Button>)}
-      <Button type="button" variant="outline" disabled={busy || result.meta.page >= result.meta.totalPages} onClick={() => onPage(result.meta.page + 1)}><span className="sr-only">Next page</span><ChevronRight className="size-4" aria-hidden="true" /></Button>
-      </nav>
-    </div>
+    <OfferingPagination page={result.meta.page} pageSize={result.meta.pageSize ?? pageSize} total={result.meta.total}
+      totalPages={result.meta.totalPages} busy={busy} onPage={onPage} />
   </section>;
 }

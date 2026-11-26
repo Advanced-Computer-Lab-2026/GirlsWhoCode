@@ -973,22 +973,20 @@ useEffect(() => {
                     className="scheduling-courses"
                     aria-labelledby="scheduling-courses-title"
                 >
-                    <div className="unified-course-list">
+                    <div className="unified-course-list mai-adaptive-courses">
                         <header className="unified-course-heading"><BookOpen aria-hidden="true" size={24} /><div><h3 id="scheduling-courses-title">Course Selection</h3><p>Review mandatory courses and select additional courses.</p></div></header>
+                        <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} projectAssigned={Boolean(visibleSchedule.data?.courses?.some(course => course.selectionType === 'BACHELOR_PROJECT'))} onChanged={refreshUnified} />
                         <div className="scheduling-category-tabs">
                             <DirectoryTabs label="Course categories" selectedId={courseCategory} onSelect={setCourseCategory} views={[
                                 { id: 'mandatory', label: 'Mandatory', count: visibleMandatory.status === 'success' ? mandatoryCandidates.length : null },
                                 { id: 'optional', label: 'Non-mandatory', count: optionalSummary.ready ? optionalSummary.available : null },
-                                { id: 'bachelor', label: 'Bachelor Project' },
                             ]} />
                         </div>
-                        <div className="unified-course-scroll" tabIndex={0} role="region" aria-label="Scrollable course list">
+                        <div className="unified-course-scroll" role="region" aria-label="Course list">
                         <div className="scheduling-category-panel" hidden={courseCategory !== 'mandatory'}>
                         <MandatoryCourseCandidatesPage key={`${studentId}:${selectedTermId}`} embedded unified unifiedControls={mandatoryControls} onUnifiedSummary={setMandatorySummary} studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
                         </div>
-                        <div className="scheduling-category-panel" hidden={courseCategory !== 'bachelor'}>
-                        <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
-                        </div>
+
                         <div className="scheduling-category-panel" hidden={courseCategory !== 'optional'}>
                             <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><button type="button" disabled={savingUnified || !optionalSummary.ready || !optionalSummary.available} onClick={() => optionalControls.current?.selectAll()}>Select all</button><button type="button" disabled={savingUnified || !optionalSummary.count} onClick={() => optionalControls.current?.clear()}>Deselect all</button></div></div>
                         <section

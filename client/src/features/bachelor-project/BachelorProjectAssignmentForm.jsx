@@ -17,8 +17,9 @@ import { SkeletonEligibility, SkeletonCourseCounters, SkeletonLine, SkeletonRows
 const offeringId = (offering) =>
   String(offering._id ?? offering.id ?? "");
 
-export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector = false, embedded = false, unified = false, initialTermId = "", onChanged, onExtraHoursSubmitted }) {
+export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector = false, embedded = false, unified = false, initialTermId = "", onChanged, onExtraHoursSubmitted, projectAssigned = false }) {
   const [requestPrefill, setRequestPrefill] = useState(null);
+  const [showAccompanying, setShowAccompanying] = useState(false);
 
   const [data, setData] = useState(null);
   const [termId, setTermId] = useState(initialTermId);
@@ -238,6 +239,8 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
     return <p>Please select a student first.</p>;
   }
 
+  if (loading && !data && unified) return <div className="mai-bachelor-context" aria-busy="true"><SkeletonLine width="65%" height={20}/><SkeletonLine width="40%" height={14}/></div>;
+
   if (loading && !data) {
     return (
       <div className="space-y-6" aria-busy="true">
@@ -259,6 +262,37 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
         {error || "No data available."}
       </p>
     );
+  }
+
+  if (unified) {
+    const assigned = projectAssigned || Boolean(success);
+    return <section className="mai-bachelor-context" aria-label="Bachelor Project">
+      <div className="mai-bachelor-heading">
+        <GraduationCap size={24} aria-hidden="true" />
+        <div className="mai-bachelor-identity">
+          <strong>Bachelor Project</strong>
+          <span>{assigned ? 'Included in draft' : data.eligible ? 'Eligible · Not assigned' : 'Not eligible'}</span>
+        </div>
+        {!data.eligible ? <TooltipProvider><Tooltip><TooltipTrigger type="button" className="mai-bachelor-link"><Info size={16}/> View reason</TooltipTrigger><TooltipContent side="bottom"><p>{data.eligibilityReason || 'Eligibility requirements not met.'}</p>{data.missingEnglishCourses?.length > 0 && <p>English / RPW: {data.missingEnglishCourses.join(', ')}</p>}{data.missingOtherCourses?.length > 0 && <p>Required courses: {data.missingOtherCourses.join(', ')}</p>}</TooltipContent></Tooltip></TooltipProvider> : <>
+          {!assigned && <button type="button" className="mai-bachelor-action" disabled={saving || !selectedTermId || !validCounts} onClick={handleSubmit}>{saving ? 'Assigning…' : 'Include project'}</button>}
+          <button type="button" className="mai-bachelor-link" aria-expanded={showAccompanying} onClick={() => setShowAccompanying(v => !v)}>{showAccompanying ? 'Hide accompanying courses' : 'Accompanying courses'}</button>
+        </>}
+      </div>
+      {data.eligible && showAccompanying && <div className="mai-bachelor-options">
+        <div className="mai-bachelor-counts">{[['Total', selectedCourses.length, 4], ['Core', coreCount, 2], ['Humanities', humanitiesCount, 2]].map(([label, count, max]) => <div key={label}><span>{label}</span><strong>{count}/{max}</strong><progress value={count} max={max} aria-label={label}/></div>)}</div>
+        <p className="mai-bachelor-note">Courses selected here require extra-hours approval and payment. These counters reflect this request only.</p>
+        {additionalOfferings.length === 0 && <SchedulingEmptyState kind="optional" title="No accompanying courses available">No eligible offerings returned for this term.</SchedulingEmptyState>}
+        {additionalOfferings.map(offering => {
+          const checked = selectedCourses.includes(offeringId(offering));
+          const blocked = !checked && (selectedCourses.length >= 4 || (offering.courseType === 'CORE' ? coreCount >= 2 : humanitiesCount >= 2));
+          return <label key={offeringId(offering)} className="mai-bachelor-course"><input type="checkbox" checked={checked} disabled={saving || blocked} onChange={() => toggleCourse(offering)}/><span><strong>{offering.name}</strong><small>{offering.courseCode} · {offering.courseType === 'CORE' ? 'Core' : 'Humanities'}{blocked ? ' · Limit reached' : ''}</small></span><span>{offering.creditHours} CH</span></label>;
+        })}
+        <div className="mai-bachelor-request"><div><strong>{selectedCourses.length} courses · {totalExtraHours} CH</strong><small>Extra-hours authorization required</small></div><button type="button" className="mai-bachelor-action" disabled={saving || !validCounts || !selectedCourses.length} onClick={openExtraHoursRequest}>Review request →</button></div>
+      </div>}
+      {error && <p role="alert" className="mai-bachelor-note">{error}</p>}
+      {success && <p role="status" className="mai-bachelor-note">{success}</p>}
+      {requestPrefill && <ExtraHoursGuidedCreate open onOpenChange={open => { if (!open) setRequestPrefill(null); }} initialStudentId={requestPrefill.studentId} initialTermId={requestPrefill.termId} bachelorCourses={requestPrefill.courses} onBachelorSubmitted={handleExtraHoursSubmitted}/>}
+    </section>;
   }
 
   return (

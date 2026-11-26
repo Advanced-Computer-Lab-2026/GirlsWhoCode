@@ -1,5 +1,5 @@
 
-export function buildStudentDirectoryPipeline(
+export function buildStudentDirectoryScope(
     options,
     { userCollection, castId }
 ) {
@@ -13,14 +13,7 @@ export function buildStudentDirectoryPipeline(
         workflowStatus,
         blockingStep,
         accountStatus,
-        page = 1,
-        pageSize = 20,
-        sort = 'student-number',
     } = options;
-
-    if (!['student-number', 'name-asc', 'name-desc'].includes(sort)) {
-        throw new TypeError('Invalid student directory sort.');
-    }
 
     const match = {};
 
@@ -126,6 +119,16 @@ export function buildStudentDirectoryPipeline(
         });
     }
 
+    return pipeline;
+}
+
+export function buildStudentDirectoryPipeline(options, dependencies) {
+    const { page = 1, pageSize = 20, sort = 'student-number' } = options;
+    if (!['student-number', 'name-asc', 'name-desc'].includes(sort)) {
+        throw new TypeError('Invalid student directory sort.');
+    }
+    const pipeline = buildStudentDirectoryScope(options, dependencies);
+
     const sortStages = sort === 'student-number'
         ? [{ $sort: { studentNumber: 1, _id: 1 } }]
         : [
@@ -148,7 +151,7 @@ export function buildStudentDirectoryPipeline(
 
                 {
                     $lookup: {
-                        from: userCollection,
+                        from: dependencies.userCollection,
                         localField: 'assignedAdvisorId',
                         foreignField: '_id',
                         as: 'advisor',

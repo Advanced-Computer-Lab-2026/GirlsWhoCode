@@ -1,0 +1,84 @@
+.schedule-template-handoff {
+  display: grid;
+  gap: .75rem;
+  width: min(100%, 48rem);
+  margin: .75rem 0;
+  padding: clamp(.875rem, 2vw, 1.25rem);
+  border: 1px solid var(--winter-material-border, var(--ui-border));
+  border-radius: var(--radius-lg);
+  background: var(--winter-beige-paper, var(--card));
+  color: var(--winter-heading-ink, var(--foreground));
+}
+
+.schedule-template-handoff-note {
+  margin-top: .5rem;
+  color: var(--winter-muted-ink, var(--muted-foreground));
+  font-size: .875rem;
+}
+
+.schedule-template-confirmation header {
+  display: flex;
+  align-items: flex-start;
+  gap: .625rem;
+}
+
+.schedule-template-confirmation h2 {
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.schedule-template-confirmation header svg,
+.schedule-template-handoff-progress li:first-child svg {
+  flex-shrink: 0;
+  color: #226650;
+}
+
+.schedule-template-handoff-context,
+.schedule-template-handoff-actions,
+.schedule-template-handoff-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+}
+
+.schedule-template-handoff-context dt {
+  font-size: .75rem;
+  color: var(--winter-muted-ink, var(--muted-foreground));
+}
+
+.schedule-template-handoff-context dd {
+  font-weight: 600;
+}
+
+.schedule-template-handoff-progress {
+  padding: 0;
+  list-style: none;
+  font-size: .8125rem;
+}
+
+.schedule-template-handoff-progress li:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.schedule-template-handoff-progress [aria-current="step"] {
+  font-weight: 700;
+}
+
+.schedule-template-handoff-issues {
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+  color: #83591f;
+}
+
+.schedule-template-published-badge {
+  width: fit-content;
+  padding: .125rem .5rem;
+  border-radius: 999px;
+  background: #e2f1e9;
+  color: #226650;
+  font-size: .8125rem;
+  font-weight: 650;
+}

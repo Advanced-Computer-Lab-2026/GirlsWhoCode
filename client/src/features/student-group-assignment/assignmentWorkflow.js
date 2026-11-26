@@ -19,6 +19,17 @@ export function compatibilityIssues(student, template, context) {
   }
   return [...new Set(issues)];
 }
+export function scheduleEligibilityIssue(status, mode, templateId) {
+  if (!status) return 'Term assignment status could not be verified.';
+  if (status.type !== null && status.type !== 'STANDARD') return 'Student has a non-standard schedule for this term.';
+  if (mode === 'assign' && status.type === 'STANDARD') return 'Student already has a standard schedule. Use Reassign Schedule.';
+  if (mode === 'reassign' && status.type === null) return 'Student has no standard schedule. Use Assign Schedule.';
+  if (mode === 'reassign' && status.templateId === templateId) {
+    return 'Student is already in the selected group.';
+  }
+  return '';
+}
+
 export function templateFingerprint(template) {
   return JSON.stringify([String(template._id ?? template.id), String(template.academicTermId?._id ?? template.academicTermId), template.major, Number(template.semester), template.studyGroupNumber, template.publicationStatus, template.updatedAt, template.courseAssignments]);
 }
@@ -29,7 +40,7 @@ export function freezeOperation(context, term, template, students) {
     const issues = compatibilityIssues(student, template, context);
     if (issues.length) throw new Error(`${student.studentNumber}: ${issues.join(' ')}`);
   }
-  const snapshot = structuredClone({ operationId: crypto.randomUUID(), mode: context.mode, termId: context.termId, major: context.major, semester: context.semester, termLabel: `${term.academicYear} · ${term.season}`, templateId: String(template._id ?? template.id), groupNumber: template.studyGroupNumber, fingerprint: templateFingerprint(template), students, createdAt: new Date().toISOString() });
+  const snapshot = structuredClone({ operationId: crypto.randomUUID(), mode: context.mode, termId: context.termId, major: context.major, semester: context.semester, termLabel: `${term.academicYear} · ${term.season}`, templateId: String(template._id ?? template.id), groupNumber: template.studyGroupNumber, fingerprint: templateFingerprint(template), templateUpdatedAt: template.updatedAt ? new Date(template.updatedAt).toISOString() : undefined, students, createdAt: new Date().toISOString() });
   const freeze = object => { Object.values(object).forEach(value => { if (value && typeof value === 'object') freeze(value); }); return Object.freeze(object); };
   return freeze(snapshot);
 }
@@ -51,9 +62,8 @@ export function recoverReceipt(receipt) {
     || !receipt.results.every((result, index) => studentValid(result?.student) && result.student.id === snapshot.students[index].id && statuses.includes(result.status) && typeof result.message === 'string')) return null;
   return { ...receipt, interrupted: Boolean(receipt.inProgress), inProgress: false, results: receipt.results.map(result => result.status === 'sending' ? { ...result, status: 'uncertain', message: 'This request was interrupted. Verify the current schedule before attempting another assignment.' } : result.status === 'pending' ? { ...result, status: 'not_attempted', message: 'Not attempted after the operation was interrupted.' } : result) };
 }
-// No application retries. This endpoint has no idempotency guard: a browser or
-// proxy can still replay transport requests before response headers arrive.
-// Strict duplicate protection requires server-side support, not this runner.
+// No application retries. The API guards the reviewed schedule revision, but
+// an interrupted response still needs verification before another operation.
 export async function runAssignmentBatch(snapshot, { assign, publish, shouldContinue = () => true }) {
   const results = snapshot.students.map(student => ({ student, status: 'pending', message: 'Waiting to be processed.' }));
   let receiptProblem = false;
@@ -66,7 +76,7 @@ export async function runAssignmentBatch(snapshot, { assign, publish, shouldCont
     catch { results[index] = { student, status: 'not_attempted', message: 'The operation receipt could not be saved. No request was sent for this student.' }; receiptProblem = true; break; }
     let authorizationFailed = false;
     try {
-      const result = await assign(student.id, snapshot.termId, snapshot.templateId);
+      const result = await assign(student.id, snapshot.termId, snapshot.templateId, { mode: snapshot.mode, expectedRevision: student.termAssignment?.revision, templateUpdatedAt: snapshot.templateUpdatedAt });
       if (String(result?.studentId) !== student.id || String(result?.academicTermId) !== snapshot.termId || String(result?.standardTemplateId) !== snapshot.templateId || result?.state !== 'PROCESSED') {
         results[index] = { student, status: 'uncertain', message: 'The server response did not confirm this assignment. Verify the current schedule.' };
       } else results[index] = { student, status: 'success', message: 'Processed schedule confirmed.', version: result.version, groupNumber: result.studyGroupNumber };

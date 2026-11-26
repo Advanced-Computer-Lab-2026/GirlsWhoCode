@@ -14,9 +14,11 @@ export default function AcademicTermSelect({
     value,
     onChange,
     disabled = false,
+    invalid,
     label = 'Academic term',
     placeholder = 'Select academic term',
     variant = 'default',
+    menuClassName,
 }) {
     const selectedTerm = terms.find(
         (term) => term._id === value
@@ -51,6 +53,7 @@ export default function AcademicTermSelect({
                 id={id}
                 ref={ref}
                 aria-label={label}
+                aria-invalid={invalid}
                 className={field
                     ? 'acl-academic-term-field-trigger h-11 w-full min-w-0'
                     : 'acl-academic-term-trigger max-w-full'}
@@ -79,7 +82,7 @@ export default function AcademicTermSelect({
             </SelectTrigger>
 
             <SelectContent
-                className="acl-academic-term-dropdown"
+                className={['acl-academic-term-dropdown', menuClassName].filter(Boolean).join(' ')}
                 align="start"
                 sideOffset={6}
                 alignItemWithTrigger={false}

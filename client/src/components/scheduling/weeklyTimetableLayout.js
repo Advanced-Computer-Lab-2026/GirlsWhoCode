@@ -31,7 +31,7 @@ export function canRequestAdvisingSlotChange(schedule, advisingDeadline, todayKe
   return now <= date;
 }
 
-export function buildStudentTimetable(schedule) {
+export function buildStudentTimetable(schedule, timeBounds) {
   const courses = Array.isArray(schedule?.courses) ? schedule.courses : [];
   const events = courses.flatMap((course, courseIndex) =>
     (Array.isArray(course.slots) ? course.slots : []).flatMap((slot, slotIndex) => {
@@ -78,8 +78,8 @@ export function buildStudentTimetable(schedule) {
     finalize();
   }
 
-  const earliest = events.length ? Math.min(...events.map(e => e.startMinute)) : 8 * 60;
-  const latest = events.length ? Math.max(...events.map(e => e.endMinute)) : 10 * 60;
+  const earliest = timeBounds ? Math.min(timeBounds.startMinute, ...events.map(e => e.startMinute)) : events.length ? Math.min(...events.map(e => e.startMinute)) : 8 * 60;
+  const latest = timeBounds ? Math.max(timeBounds.endMinute, ...events.map(e => e.endMinute)) : events.length ? Math.max(...events.map(e => e.endMinute)) : 10 * 60;
   const startMinute = Math.max(0, Math.floor(earliest / 60) * 60);
   const endMinute = Math.min(1440, Math.max(startMinute + 60, Math.ceil(latest / 60) * 60));
   const height = ((endMinute - startMinute) / 60) * TIMETABLE_PIXELS_PER_HOUR;
@@ -98,4 +98,16 @@ export function buildStudentTimetable(schedule) {
       isDayOff: daysOff.has(day.value) && !events.some(event => event.day === day.value),
     })),
   };
+}
+
+// Compact builder geometry uses the same minute axis for cells and events.
+export function compactBuilderGeometry(layout) {
+  const pixelsPerHour = 36;
+  const position = minute => (minute - layout.startMinute) / 60 * pixelsPerHour;
+  const blocks = [];
+  for (let start = layout.startMinute; start < layout.endMinute; start += 120) {
+    const end = Math.min(start + 120, layout.endMinute);
+    blocks.push({ start, end, top: position(start), height: position(end) - position(start) });
+  }
+  return { blocks, height: position(layout.endMinute), position, event: slot => ({ top: position(slot.startMinute), height: position(slot.endMinute) - position(slot.startMinute) }) };
 }

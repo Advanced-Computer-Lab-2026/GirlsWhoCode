@@ -252,7 +252,7 @@ export default function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
-                {import.meta.env.VITE_WINTER_LOGIN === 'true' && <WinterCompanion />}
+                <WinterCompanion />
                 <Suspense fallback={<PageLoadingFallback />}>
                     <Routes>
                         {/* Public routes */}

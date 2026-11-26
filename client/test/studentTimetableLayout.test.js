@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildStudentTimetable, canRequestAdvisingSlotChange, formatClassTime,
+  buildStudentTimetable, canRequestAdvisingSlotChange, formatClassTime, compactBuilderGeometry,
 } from '../src/features/student-scheduling/studentTimetableLayout.js';
 
 const event = (slotId, day, startMinute, endMinute, type = 'LECTURE') => ({
@@ -64,4 +64,20 @@ test('an empty processed term does not reserve a whole day of blank calendar', (
   assert.equal(result.events.length, 0);
   assert.equal(result.height, 2 * 64);
   assert.equal(result.days.length, 7);
+});
+
+
+test('compact builder uses five fixed two-hour blocks and precise partial-hour positions', () => {
+  const layout = buildStudentTimetable(schedule([event('partial', 2, 630, 690)]), {startMinute:480,endMinute:1080});
+  const compact = compactBuilderGeometry(layout);
+  assert.equal(compact.height, 360);
+  assert.equal(compact.blocks.length, 5);
+  assert.deepEqual(compact.blocks.map(b => b.start), [480,600,720,840,960]);
+  assert.deepEqual(compact.event(layout.events[0]), {top:90,height:36});
+});
+test('compact builder handles extended hours, partial final block and empty schedule', () => {
+  const compact = compactBuilderGeometry(buildStudentTimetable({courses:[]}, {startMinute:420,endMinute:1200}));
+  assert.equal(compact.height,468);
+  assert.equal(compact.blocks.at(-1).end,1200);
+  assert.equal(compact.blocks.at(-1).height,36);
 });

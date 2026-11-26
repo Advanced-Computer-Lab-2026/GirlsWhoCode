@@ -97,8 +97,8 @@ ADVISING_STUDENT: [
         { to: '/coordinator/graduation-plans', label: 'Graduation Plans', icon: GraduationCap, group: 'Graduation' },
         { to: '/coordinator/bachelor-project', label: 'Bachelor Project', icon: BookOpen, group: 'Graduation' },
 
-        { to: '/coordinator/advisors', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog, group: 'Other' },
-        { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards, group: 'Other' },
+        { to: '/coordinator/advisors', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog },
+        { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards },
     ],
 
     ADMINISTRATOR: [

@@ -1,5 +1,7 @@
 import SettlementReference from "../features/financial-records/SettlementReference.jsx";
+
 import useViewportPageSize, { getEstimatedViewportPageSize, isViewportResizeRequest } from "../features/shared/useViewportPageSize.js";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -9,7 +11,7 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import { Button } from "../components/ui/button.jsx";
 import RequestStatusBadge from "../components/shared/RequestStatusBadge.jsx";
 import "../features/financial-records/admin-financial-records.css";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { exportExtraHoursFinancialRecords, getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
@@ -257,8 +259,30 @@ export default function ExtraHoursFinancialRecordsPage() {
 
       {exportError && <p className="text-destructive" role="alert">{exportError}</p>}
 
-      {loading && !resizing && (
-        <DirectoryResultsSkeleton rows={skeletonRows} loadingLabel="Loading financial records" columns={columns.map(({ label }) => label)} />
+{loading && !resizing && (
+  <MatchedTableSkeleton
+    loadingLabel="Loading financial records"
+    rows={skeletonRows}
+    columns={columns.map((column, index) => ({
+      ...column,
+      skeletonWidth: [
+        "18ch", "9ch", "19ch", "9ch", "15ch",
+        "11ch", "23ch", "3ch", "14ch"
+      ][index],
+      skeletonPill: column.key === "status",
+    }))}
+    scrollClassName={
+      isAdministratorListing
+        ? "admin-financial-records-scroll"
+        : ""
+    }
+    showPagination={!pagination || pagination.totalPages > 1}
+    pageButtons={
+      pagination
+        ? Math.min(5, pagination.totalPages) + 2
+        : 7
+    }
+  />
       )}
 
       {!loading && error && (

@@ -1,13 +1,12 @@
 import PaginatedTable from '@/components/advising/PaginatedTable.jsx';
 import { useState } from 'react';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
-import { SkeletonLine } from '@/features/student-scheduling/SchedulingContentSkeleton.jsx';
 import { ChevronDown, FileText } from 'lucide-react';
 import { Download } from 'lucide-react';
 import { downloadTranscript } from '../../api/advisingStudents.js';
 import { Button } from '@/components/ui/button';
 import AcademicRecordsSelectField from './AcademicRecordsSelectField.jsx';
-import { AcademicRecordsError, AcademicRecordsLoading } from './AcademicRecordsSection.jsx';
+import { AcademicRecordsError, AcademicRecordsLoading, TranscriptRecordsLoading, TranscriptDownloadLoading } from './AcademicRecordsSection.jsx';
 import { displayValue } from './presentation.js';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -74,28 +73,6 @@ const columns = [
     { key: 'grade', label: 'Grade', render: (course) => <GradeBadge grade={course.grade} /> },
     { key: 'status', label: 'Attempt Result', render: (course) => <ResultBadge status={course.status} /> },
 ];
-
-function TranscriptLoading() {
-    const labels = ['Course Code', 'Course Title', 'Credits', 'Grade', 'Attempt Result'];
-    return <section className="academic-records-transcript-loading rounded-xl border border-border bg-card p-4 space-y-3" role="status" aria-label="Loading transcript" aria-busy="true">
-        <span className="sr-only">Loading transcript</span>
-        <div className="flex items-center justify-between border-b border-border pb-3" aria-hidden="true">
-            <SkeletonLine width="9rem" height={18} />
-            <SkeletonLine width="8rem" height={20} />
-        </div>
-        <div className="academic-records-loading-table" aria-hidden="true">
-            <table className="guc-student-table"><thead><tr>{labels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-                <tbody>{Array.from({ length: 4 }, (_, index) => <tr key={index}>
-                    <td><SkeletonLine width="5.5rem" /></td>
-                    <td><SkeletonLine width="min(19rem, 85%)" /></td>
-                    <td><SkeletonLine width="3rem" /></td>
-                    <td><SkeletonLine width="2.5rem" height={20} /></td>
-                    <td><SkeletonLine width="5rem" height={22} /></td>
-                </tr>)}</tbody>
-            </table>
-        </div>
-    </section>;
-}
 
 function TranscriptTable({ season, rows, pageSize, collapsible = false, refined = false }) {
     const [expanded, setExpanded] = useState(true);
@@ -224,7 +201,7 @@ export function Transcript({
                     </div>
                 )}
 
-                {transcript && (
+                {loading && studentConsolidated ? <TranscriptDownloadLoading /> : transcript && (
                     <div className="flex flex-col sm:items-end gap-1">
                         <Button
                             type="button"
@@ -240,7 +217,7 @@ export function Transcript({
                 )}
             </div>
 
-            {loading && (studentConsolidated ? <TranscriptLoading /> : <AcademicRecordsLoading />)}
+            {loading && (studentConsolidated ? <TranscriptRecordsLoading includeControls={false} /> : <AcademicRecordsLoading />)}
 
             {error && (
                 <AcademicRecordsError onRetry={onRetry}>

@@ -156,12 +156,7 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
 
       {feedback && <p className="eh-financial-detail-panel" role="status">{feedback}</p>}
       {loading && (
-        <div className="eh-financial-detail-panel eh-financial-detail-loading" role="status">
-          <span className="sr-only">Loading financial record…</span>
-          <span className="acl-skeleton-line" aria-hidden="true" />
-          <span className="acl-skeleton-line" aria-hidden="true" />
-          <span className="acl-skeleton-line" aria-hidden="true" />
-        </div>
+        <FinancialDetailsSkeleton />
       )}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {(error || needsVerification) && !loading && (
@@ -273,5 +268,37 @@ function FinancialFields({ rows, className = "" }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+function FinancialDetailsSkeleton() {
+  const line = (width) => <span className="acl-skeleton-line acl-matched-cell" style={{ width }} />;
+  const fields = (labels) => labels.map((label) => [label, line('16ch')]);
+  return (
+    <div className="eh-financial-detail-layout acl-matched-detail-skeleton" role="status" aria-busy="true" aria-label="Loading financial record">
+      <span className="sr-only">Loading financial record…</span>
+      <div className="eh-financial-detail-stack" aria-hidden="true">
+        <section className="eh-financial-detail-panel">
+          <h2>{line('18ch')}</h2>
+          <FinancialFields rows={fields(['Student ID', 'Student email'])} />
+        </section>
+        <section className="eh-financial-detail-panel eh-financial-detail-reversal space-y-2">
+          <h2>Reversal</h2>{line('90%')}{line('65%')}
+        </section>
+      </div>
+      <div className="eh-financial-detail-stack" aria-hidden="true">
+        <section className="eh-financial-detail-panel">
+          <div className="eh-financial-detail-summary">
+            <h2>Payment details</h2>
+            <div className="eh-financial-detail-amount"><span>Amount</span><strong>{line('12ch')}</strong></div>
+          </div>
+          <FinancialFields rows={fields(['Request status', 'Financial status', 'Settlement', 'Record type', 'Date and time (Cairo)', 'Balance after'])} className="eh-financial-detail-payment" />
+        </section>
+        <section className="eh-financial-detail-panel">
+          <h2>References</h2>
+          <FinancialFields rows={fields(['Financial record ID', 'Extra-hours request number', 'Settlement code'])} className="eh-financial-detail-references" />
+        </section>
+      </div>
+    </div>
   );
 }

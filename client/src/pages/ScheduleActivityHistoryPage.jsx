@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
 import DirectoryFilters from "@/components/advising/DirectoryFilters.jsx";
 import DirectorySearch from "@/components/advising/DirectorySearch.jsx";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,7 @@ import {
 } from "../api/scheduleActivityHistory.js";
 
 import { exportScheduleActivityHistory } from "../features/schedule-activity-history/exportScheduleActivityHistory.js";
-import ScheduleActivityHistoryTable from "../components/ScheduleActivityHistoryTable.jsx";
+import ScheduleActivityHistoryTable, { ScheduleActivityHistorySkeleton } from "../components/ScheduleActivityHistoryTable.jsx";
 import useViewportPageSize, { getEstimatedViewportPageSize, isViewportResizeRequest } from "../features/shared/useViewportPageSize.js";
 import "../features/schedule-activity-history/admin-schedule-history.css";
 
@@ -199,11 +198,30 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
         </div>
       </section>
 
-      {currentStatus === "loading" && !resizing && (
-        <DirectoryResultsSkeleton
-          rows={skeletonRows}
+{currentStatus === "loading" && !resizing && (
+  <ScheduleActivityHistorySkeleton
+    loadingLabel="Loading schedule activity history"
+    rows={skeletonRows}
+    resultsClassName={
+      refined ? "coordinator-advising-results-frame" : ""
+    }
+    scrollClassName={
+      isAdminHistory ? "admin-schedule-history-table-region" : ""
+    }
+    footerClassName="schedule-history-footer"
+    pageButtons={
+      meta
+        ? Math.min(5, Math.max(1, Math.ceil(meta.total / skeletonRows))) + 2
+        : 7
+    }
+  />
+)}
           loadingLabel="Loading schedule activity history"
-          columns={["Student ID", "Action", "Version", "Staff member", "GUC email", "Role", "Date and time (Cairo)"]}
+          rows={pageSize}
+          resultsClassName={refined ? "coordinator-advising-results-frame" : ""}
+          scrollClassName={isAdminHistory ? "admin-schedule-history-table-region" : ""}
+          footerClassName="schedule-history-footer"
+          pageButtons={meta ? Math.min(5, Math.max(1, Math.ceil(meta.total / pageSize))) + 2 : 7}
         />
       )}
 

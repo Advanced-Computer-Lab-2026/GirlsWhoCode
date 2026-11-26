@@ -1,5 +1,6 @@
 import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
-import { BookOpen, Layers, Clock } from 'lucide-react';
+import { BookOpen, Layers, Clock, ChevronDown, Download } from 'lucide-react';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { Button } from '@/components/ui/button';
 import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
 import { SkeletonLine } from '../student-scheduling/SchedulingContentSkeleton.jsx';
@@ -54,6 +55,54 @@ export function MandatoryCoursesTableLoading({ count, showDraftNotice = false })
             { key: 'mandatoryStatus', label: 'Status', skeletonPill: true, skeletonWidth: '14ch' },
             { key: 'mandatoryAction', label: 'Action', skeletonWidth: '6ch' },
         ]} />
+    </section>;
+}
+
+export function TranscriptDownloadLoading() {
+    return <div className="flex flex-col sm:items-end gap-1" aria-hidden="true">
+        <Button type="button" disabled tabIndex={-1} className="inline-flex items-center gap-2">
+            <Download className="size-4" />
+            <span>Download Official Transcript PDF</span>
+        </Button>
+    </div>;
+}
+
+const transcriptSkeletonColumns = [
+    ['courseCode', 'Course Code', '5.5rem', 14],
+    ['name', 'Course Title', 'min(19rem, 85%)', 14],
+    ['creditHours', 'Credits', '3rem', 14],
+    ['grade', 'Grade', '2.5rem', 20],
+    ['status', 'Attempt Result', '5rem', 22],
+].map(([key, label, width, height]) => ({
+    key, label, render: () => <SkeletonLine width={width} height={height} style={{ marginInline: 'auto' }} />,
+}));
+
+export function TranscriptRecordsLoading({ includeControls = true }) {
+    return <section className="transcript-content academic-records-skeleton space-y-3" role="status"
+        aria-label="Loading transcript" aria-busy="true">
+        <span className="sr-only">Loading transcript</span>
+        {includeControls && <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-hidden="true">
+            <div className="space-y-2 w-full sm:max-w-sm">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">Select Academic Year</span>
+                <div className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-input py-2 pr-2 pl-2.5 h-8" data-slot="select-trigger" data-size="default">
+                    <SkeletonLine width="6rem" />
+                    <ChevronDown className="size-4 text-muted-foreground" />
+                </div>
+            </div>
+            <TranscriptDownloadLoading />
+        </div>}
+        <section className="rounded-xl border border-border bg-card p-4 space-y-3" aria-hidden="true">
+            <div className="academic-records-semester-toggle">
+                <SkeletonLine width="min(9rem, 45%)" height={18} />
+                <span className="academic-records-semester-meta">
+                    <SkeletonLine width="8rem" height={20} style={{ borderRadius: 9999 }} />
+                    <ChevronDown size={18} className="academic-records-chevron--open" />
+                </span>
+            </div>
+            <TableWithoutCheckboxes className="academic-records-table transcript-records-table"
+                columns={transcriptSkeletonColumns}
+                rows={Array.from({ length: 6 }, (_, id) => ({ id }))} />
+        </section>
     </section>;
 }
 
@@ -149,23 +198,7 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
     }
 
     if (studentSection === 'transcript') {
-        return <section className="academic-records-skeleton space-y-3" role="status"
-            aria-label="Loading transcript" aria-busy="true">
-            <span className="sr-only">Loading transcript</span>
-            {includeControls && <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-wrap items-end justify-between gap-4" aria-hidden="true">
-                <div className="space-y-2 academic-records-skeleton-year">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Select Academic Year</span>
-                    <div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div>
-                </div>
-                <SkeletonLine width="8rem" height={34} />
-            </div>}
-            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-border pb-3" aria-hidden="true">
-                    <SkeletonLine width="8rem" height={18} /><SkeletonLine width="8rem" height={20} />
-                </div>
-                <SkeletonTable columns={['Course Code', 'Course Title', 'Credits', 'Grade', 'Attempt Result']} />
-            </div>
-        </section>;
+        return <TranscriptRecordsLoading includeControls={includeControls} />;
     }
 
     if (studentSection === 'completed' || studentSection === 'audit') {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AdvisorDirectoryPagination from '@/components/advising/AdvisorDirectoryPagination.jsx';
+import MatchedTableSkeleton from "../../components/shared/MatchedTableSkeleton.jsx";
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes";
 import { Badge } from "@/components/ui/badge";
 
@@ -48,4 +49,11 @@ export default function StandardScheduleTemplatesTable({
     />
     {pageSize && <AdvisorDirectoryPagination page={currentPage} pageSize={pageSize} total={templates.length} onPageChange={setPage} itemLabel="templates" ariaLabel="Schedule templates pagination" />}
   </>);
+}
+
+export function StandardScheduleTemplatesSkeleton() {
+  return <MatchedTableSkeleton columns={columns.map(column => ({ ...column,
+    skeletonPill: column.key === 'publicationStatus',
+  }))} rows={5} showPagination={false} tableClassName="schedule-templates-selectable-table"
+    resultsClassName="schedule-templates-results" loadingLabel="Loading standard schedule templates" />;
 }

@@ -63,12 +63,12 @@ export default function RegisteredCourseDetails({
       <CardContent className="space-y-4">
         {showSlotTabs ? (
           <Tabs.Root defaultValue={SLOT_TABS[0].type} className="space-y-4">
-            <Tabs.List className="academic-records-tabs pb-1" aria-label="Assigned session types">
+            <Tabs.List className="academic-records-tabs registered-course-slot-tabs pb-1" aria-label="Assigned session types">
               {SLOT_TABS.map(({ type, label, Icon }) => (
                 <Tabs.Tab
                   key={type}
                   value={type}
-                  className={({ active }) => `academic-records-tab${active ? " academic-records-tab--active" : ""}`}
+                  className={({ active }) => `academic-records-tab registered-course-slot-tab${active ? " academic-records-tab--active" : ""}`}
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{label}</span>

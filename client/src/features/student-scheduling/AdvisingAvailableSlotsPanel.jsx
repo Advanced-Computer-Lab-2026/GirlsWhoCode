@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getAdvisingEligibleCourses, getAdvisingAvailableSlots } from '../../api/studentFeatures.js';
-
+import { isBachelorProjectCourse } from './slotCoursePolicy.js';
 
 const typeLabels = { LECTURE: 'Lecture', TUTORIAL: 'Tutorial', LAB: 'Lab' };
 function messageFrom(error) {
@@ -69,7 +69,21 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
           <label htmlFor="advising-slot-course" className="text-sm font-medium">Choose an eligible course</label>
           <select id="advising-slot-course" value={chosen} onChange={event => { setChosen(event.target.value); setResult({status: 'loading', slots: [], error: ''}); }} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <option value="">Select a course…</option>
-            {list.courses.map(course => <option key={course.courseOfferingId} value={course.courseOfferingId}>{course.courseCode} — {course.name}</option>)}
+            {list.courses.map(course => {
+  const isBachelor = isBachelorProjectCourse(course);
+
+  return (
+    <option
+      key={course.courseOfferingId}
+      value={course.courseOfferingId}
+      disabled={isBachelor}
+      className={isBachelor ? "mai-bachelor-slot-disabled" : undefined}
+    >
+      {course.courseCode} — {course.name}
+      {isBachelor ? " (No manual slots required)" : ""}
+    </option>
+  );
+})}
           </select>
         </div>
       )}

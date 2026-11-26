@@ -9,7 +9,7 @@ import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
 import { assignDraftSlots, getDraftSlotOptions } from '@/api/sprint2Scheduling';
 import { AdvisingSlotChangePanel } from './AdvisingSlotChangePanel.jsx';
 import { assignmentComponents, canAssignSelection, meetingsOverlap } from './slotAssignmentSelection';
-
+import { isBachelorProjectCourse } from './slotCoursePolicy.js';
 export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
   const [revision, setRevision] = useState(0);
   const [options, setOptions] = useState({ status: 'loading', data: null, error: null });
@@ -55,7 +55,42 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
     {visible.data && !visible.data.courses.length && <OfferingFeedback>No courses are saved in this draft. Add mandatory or selected courses through Requirement 63 or 71 first.</OfferingFeedback>}
     {visible.data?.courses.length > 0 && <form onSubmit={assign} aria-busy={pending}><fieldset disabled={pending} className="space-y-4">
       <legend className="sr-only">Initial slot assignment</legend>
-      <label className="block max-w-xl space-y-1 text-sm font-medium">Saved draft course<select className={FIELD_CLASS} required value={chosen} onChange={event => { setChosen(event.target.value); setSelected([]); setError(null); }}><option value="">Select a saved course</option>{visible.data.courses.map(course => <option key={course.courseOfferingId} value={course.courseOfferingId}>{course.courseCode} — {course.name}</option>)}</select></label>
+     <label className="block max-w-xl space-y-1 text-sm font-medium">
+  Saved draft course
+
+  <select
+    className={FIELD_CLASS}
+    required
+    value={chosen}
+    onChange={event => {
+      setChosen(event.target.value);
+      setSelected([]);
+      setError(null);
+    }}
+  >
+    <option value="">Select a saved course</option>
+
+    {visible.data.courses.map(course => {
+      const isBachelor = isBachelorProjectCourse(course);
+
+      return (
+        <option
+          key={course.courseOfferingId}
+          value={course.courseOfferingId}
+          disabled={isBachelor}
+          className={
+            isBachelor
+              ? "mai-bachelor-slot-disabled"
+              : undefined
+          }
+        >
+          {course.courseCode} — {course.name}
+          {isBachelor ? " (No manual slots required)" : ""}
+        </option>
+      );
+    })}
+  </select>
+</label>
       {course && !course.isPublished && <OfferingFeedback kind="warning">This offering is unpublished and cannot receive assignments.</OfferingFeedback>}
       {course?.timetableWarnings?.length > 0 && <OfferingFeedback kind="warning">Room or instructor conflicts must be resolved before this offering can receive assignments.</OfferingFeedback>}
       {course && <p className="text-sm">Required: {components.map(item=>item.type).join(', ')}. Each missing component needs exactly one complete group.</p>}

@@ -1,5 +1,7 @@
 import SettlementReference from "../features/financial-records/SettlementReference.jsx";
-import useViewportPageSize from "../features/shared/useViewportPageSize.js";
+
+import useViewportPageSize, { getEstimatedViewportPageSize, isViewportResizeRequest } from "../features/shared/useViewportPageSize.js";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
@@ -9,11 +11,12 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import { Button } from "../components/ui/button.jsx";
 import RequestStatusBadge from "../components/shared/RequestStatusBadge.jsx";
 import "../features/financial-records/admin-financial-records.css";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { exportExtraHoursFinancialRecords, getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
 const SEARCH_DELAY_MS = 220;
+const FINANCIAL_ROW_HEIGHT = 58;
 
 function formatDate(value) {
   if (!value) return "—";
@@ -62,8 +65,11 @@ export default function ExtraHoursFinancialRecordsPage() {
   const navigate = useNavigate();
   const [records, setRecords] = useState([]);
   const isCoordinatorView = location.pathname.startsWith("/coordinator/");
-  const [adaptivePageSize, setPageSize] = useState(7);
+  const [adaptivePageSize, setPageSize] = useState(() =>
+    getEstimatedViewportPageSize(FINANCIAL_ROW_HEIGHT),
+  );
   const pageSize = isCoordinatorView ? 10 : adaptivePageSize;
+  const [skeletonRows] = useState(pageSize);
   const resultsRef = useRef(null);
   const [pagination, setPagination] = useState(null);
   const [params, setParams] = useSearchParams();
@@ -82,6 +88,8 @@ export default function ExtraHoursFinancialRecordsPage() {
   const [loadedQueryKey, setLoadedQueryKey] = useState(null);
   const loading = loadedQueryKey !== queryKey;
   const [error, setError] = useState("");
+  const resizing = loading && !error && pagination !== null
+    && isViewportResizeRequest(loadedQueryKey, queryKey, 0, 1);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
 
@@ -130,6 +138,7 @@ export default function ExtraHoursFinancialRecordsPage() {
 
   useViewportPageSize({
     resultsRef,
+    estimatedRowHeight: FINANCIAL_ROW_HEIGHT,
     enabled: !isCoordinatorView && !loading && !error && records.length > 0,
     pageSize,
     setPageSize,
@@ -252,8 +261,30 @@ export default function ExtraHoursFinancialRecordsPage() {
 
       {exportError && <p className="text-destructive" role="alert">{exportError}</p>}
 
-      {loading && (
-        <DirectoryResultsSkeleton loadingLabel="Loading financial records" columns={columns.map(({ label }) => label)} />
+{loading && !resizing && (
+  <MatchedTableSkeleton
+    loadingLabel="Loading financial records"
+    rows={skeletonRows}
+    columns={columns.map((column, index) => ({
+      ...column,
+      skeletonWidth: [
+        "18ch", "9ch", "19ch", "9ch", "15ch",
+        "11ch", "23ch", "3ch", "14ch"
+      ][index],
+      skeletonPill: column.key === "status",
+    }))}
+    scrollClassName={
+      isAdministratorListing
+        ? "admin-financial-records-scroll"
+        : ""
+    }
+    showPagination={!pagination || pagination.totalPages > 1}
+    pageButtons={
+      pagination
+        ? Math.min(5, pagination.totalPages) + 2
+        : 7
+    }
+  />
       )}
 
       {!loading && error && (
@@ -263,8 +294,8 @@ export default function ExtraHoursFinancialRecordsPage() {
         </div>
       )}
 
-      {!loading && !error && (
-        <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Financial records">
+      {(!loading || resizing) && !error && (
+        <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Financial records" aria-busy={resizing || undefined} inert={resizing || undefined}>
           {isAdministratorListing ? (
             <div className="admin-financial-records-scroll" role="region" aria-label="Financial records table" tabIndex={0}>
               {table}

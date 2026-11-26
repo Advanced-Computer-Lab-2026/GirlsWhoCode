@@ -18,6 +18,8 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+// An open assignment wizard must be able to hand off after a build replaces its assets.
+import CoordinatorStandardScheduleTemplatesPage from './pages/CoordinatorStandardScheduleTemplatesPage.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
@@ -161,10 +163,6 @@ const StudentGroupAssignmentPage = lazy(() =>
     import('./pages/StudentGroupAssignmentPage.jsx')
 );
 
-const CoordinatorStandardScheduleTemplatesPage = lazy(() =>
-    import('./pages/CoordinatorStandardScheduleTemplatesPage.jsx')
-);
-
 const CoordinatorExitExamsPage = lazy(() =>
     import('./pages/CoordinatorExitExamsPage.jsx').then((module) => ({
         default: module.CoordinatorExitExamsPage,
@@ -252,7 +250,7 @@ export default function App() {
     return (
         <BrowserRouter>
             <AuthProvider>
-                {import.meta.env.VITE_WINTER_LOGIN === 'true' && <WinterCompanion />}
+                <WinterCompanion />
                 <Suspense fallback={<PageLoadingFallback />}>
                     <Routes>
                         {/* Public routes */}
@@ -631,11 +629,7 @@ export default function App() {
 
                                 <Route
                                     path="/coordinator/standard-schedule-templates"
-                                    element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
-                                            <CoordinatorStandardScheduleTemplatesPage />
-                                        </Suspense>
-                                    }
+                                    element={<CoordinatorStandardScheduleTemplatesPage />}
                                 />
 
                                 <Route
@@ -680,14 +674,10 @@ export default function App() {
   element={<ExtraHoursFinancialRecordDetailsPage />}
 />
 
-                                <Route
-                                    path="/admin/students/:studentId/schedule-activity-history"
-                                    element={<ScheduleActivityHistoryPage />}
-                                />
-
                                 <Route path="/admin/students/:studentId" element={<AdminStudentProfilePage />}>
                                     <Route index element={<AdminStudentOverviewRoute />} />
                                     <Route path="schedule" element={<StudentSchedulePage inStudentWorkspace />} />
+                                    <Route path="schedule-activity-history" element={<ScheduleActivityHistoryPage inStudentWorkspace />} />
                                 </Route>
 
                                 <Route

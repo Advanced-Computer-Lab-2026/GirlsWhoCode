@@ -12,10 +12,11 @@ import { OfferingLookupSelect } from './OfferingLookupSelect';
 import { useOfferingLookups } from './useOfferingLookups';
 import { toEligibleGroups, toSlotInput } from './offeringFormValues';
 import { DAYS } from './offeringPresentation';
+import { TeachingGroupTabs, TeachingSlotIcon, teachingTypeLabel } from './TeachingGroupTabs';
 
 const SLOT_TYPE_OPTIONS = ['LECTURE', 'TUTORIAL', 'LAB'].map((type) => ({ value: type, label: type.charAt(0) + type.slice(1).toLowerCase() }));
 
-const newSlot = () => ({ key: crypto.randomUUID(), type: 'LECTURE', groupNumber: 1,
+const newSlot = (type = 'LECTURE') => ({ key: crypto.randomUUID(), type, groupNumber: 1,
   instructorIds: [], day: 1, startTime: '09:00', endTime: '11:00', room: '', maximumCapacity: 30 });
 
 // Client-side field errors use the same { field, message } shape as API validation.
@@ -54,6 +55,7 @@ export function CreateCourseOfferingForm() {
   const [courseId, setCourseId] = useState('');
   const [termId, setTermId] = useState('');
   const [groups, setGroups] = useState(() => [{ key: crypto.randomUUID(), major: '', semester: 1 }]);
+  const [activeType, setActiveType] = useState('LECTURE');
   const [slots, setSlots] = useState(() => [newSlot()]);
   const [expandedSlotKey, setExpandedSlotKey] = useState(() => null);
   const [slotToRemove, setSlotToRemove] = useState(null);
@@ -64,7 +66,7 @@ export function CreateCourseOfferingForm() {
   const request = useRef(null);
   const activeSlotKey = expandedSlotKey ?? slots[0]?.key;
   const addSlot = () => {
-    const slot = newSlot();
+    const slot = newSlot(activeType);
     setSlots((items) => [...items, slot]);
     setExpandedSlotKey(slot.key);
   };
@@ -91,7 +93,7 @@ export function CreateCourseOfferingForm() {
       const firstInvalidSlot = details.find((detail) => detail.field.startsWith('body.slots.'));
       if (firstInvalidSlot) {
         const index = Number(firstInvalidSlot.field.split('.')[2]);
-        if (slots[index]) setExpandedSlotKey(slots[index].key);
+        if (slots[index]) { setActiveType(slots[index].type); setExpandedSlotKey(slots[index].key); }
       }
       return;
     }
@@ -108,7 +110,7 @@ export function CreateCourseOfferingForm() {
       if (!controller.signal.aborted) {
         setError(failure);
         const slotIndex = failure?.details?.map((detail) => /(?:body\.)?slots\.(\d+)\./.exec(detail.field ?? '')).find(Boolean)?.[1];
-        if (slotIndex !== undefined && slots[Number(slotIndex)]) setExpandedSlotKey(slots[Number(slotIndex)].key);
+        if (slotIndex !== undefined && slots[Number(slotIndex)]) { setActiveType(slots[Number(slotIndex)].type); setExpandedSlotKey(slots[Number(slotIndex)].key); }
       }
     } finally {
       if (!controller.signal.aborted) setPending(false);
@@ -138,12 +140,15 @@ export function CreateCourseOfferingForm() {
         <section aria-label="Teaching slots" className="co-form-section co-teaching-section space-y-3">
           <div className="co-teaching-heading">
             <div>
-              <h2 className="co-teaching-title">Teaching Groups &amp; Schedule</h2>
+              <h2 className="co-teaching-title">Teaching Slots</h2>
               <p className="text-xs text-muted-foreground">Configure lecture, tutorial and lab meetings.</p>
             </div>
           </div>
+          <TeachingGroupTabs slots={slots} value={activeType} onChange={setActiveType} disabled={pending}>{type => <>
+          {!slots.some(slot => slot.type === type) && <p className="co-empty-message">No {teachingTypeLabel(type).toLowerCase()} slots added yet.</p>}
           <div className="co-slot-accordion">
             {slots.map((slot, index) => {
+              if (slot.type !== type) return null;
               const isExpanded = activeSlotKey === slot.key;
               const day = DAYS[Number(slot.day) - 1] ?? 'Day not set';
               const slotLabel = `Slot ${index + 1}: ${slot.type}, group ${slot.groupNumber}`;
@@ -151,7 +156,7 @@ export function CreateCourseOfferingForm() {
               return <div key={slot.key} className="co-create-slot">
                 <div className="co-create-slot-toggle">
                   <button type="button" className="co-slot-expand" aria-expanded={isExpanded} aria-controls={panelId} onClick={() => setExpandedSlotKey(isExpanded ? '' : slot.key)}>
-                    <span className={`co-slot-type co-slot-type-${slot.type.toLowerCase()}`}>{slot.type}</span>
+                    <TeachingSlotIcon type={slot.type} />
                     <strong>Group {slot.groupNumber}</strong>
                     {!isExpanded && <span className="co-slot-summary">{day} · {slot.startTime}–{slot.endTime}</span>}
                   </button>
@@ -165,7 +170,7 @@ export function CreateCourseOfferingForm() {
                   <SlotFields slot={slot} prefix={`body.slots.${index}`} error={error} onChange={(field, value) =>
                     { clearFieldError(`body.slots.${index}.${field}`); setSlots((items) => items.map((item) => item.key === slot.key ? { ...item, [field]: value } : item)); }}
                     slotTypeControl={<OfferingLookupSelect {...lookupProps('courses')} label="Slot type" field={`body.slots.${index}.type`} value={slot.type}
-                      onChange={value => { clearFieldError(`body.slots.${index}.type`); setSlots(items => items.map(item => item.key === slot.key ? {...item, type:value} : item)); }}
+                      onChange={value => { clearFieldError(`body.slots.${index}.type`); setActiveType(value); setSlots(items => items.map(item => item.key === slot.key ? {...item, type:value} : item)); }}
                       options={SLOT_TYPE_OPTIONS} />}
                     dayControl={<OfferingLookupSelect {...lookupProps('courses')} label="Day" field={`body.slots.${index}.day`} value={String(slot.day)}
                       onChange={value => { clearFieldError(`body.slots.${index}.day`); setSlots(items => items.map(item => item.key === slot.key ? {...item, day:value} : item)); }}
@@ -177,7 +182,8 @@ export function CreateCourseOfferingForm() {
               </div>;
             })}
           </div>
-          <Button type="button" variant="outline" className="self-start" onClick={addSlot}><Plus className="size-4" aria-hidden="true" />Add Slot</Button>
+          <Button type="button" variant="outline" className="self-start" onClick={addSlot}><Plus className="size-4" aria-hidden="true" />Add {teachingTypeLabel(type)} Slot</Button>
+          </>}</TeachingGroupTabs>
         </section>
         <div className="co-form-footer"><Button type="button" variant="outline" onClick={() => navigate('/admin/course-offerings/view')}>Cancel</Button><Button className="co-primary-action co-create-submit" type="submit" disabled={!lookupsReady || pending}>{pending ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}{pending ? 'Creating…' : 'Create Offering'}</Button></div>
       </fieldset>

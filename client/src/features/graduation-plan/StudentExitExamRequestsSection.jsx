@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, FileCheck2, RefreshCw, UserRoundCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { SkeletonRows } from '@/components/shared/ApprovedSkeletons.jsx';
 import { getExitExamRequests } from '@/api/exitExam.js';
 
@@ -52,9 +53,10 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
         return !id || !requestIds.has(String(id));
     });
     const showPlan = plan?.status === 'ACCEPTED';
+    const hasRequestHistory = requests.length > 0 || unmatchedAssignments.length > 0;
 
     return (
-        <section id="exit-exam-requests" className="graduation-exam-requests" aria-labelledby="graduation-exam-requests-title">
+        <section id="exit-exam-requests" className="graduation-exam-requests" role="region" aria-labelledby="graduation-exam-requests-title">
             <div className="graduation-exam-requests__heading">
                 <div>
                     <h2 id="graduation-exam-requests-title"><FileCheck2 size={18} aria-hidden="true" /> Plan approvals &amp; exit exams</h2>
@@ -64,7 +66,7 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
             {showPlan && (
                 <details className="graduation-plan__approval graduation-exam-requests__plan">
                     <summary>
-                        <span><UserRoundCheck size={17} aria-hidden="true" /> Graduation plan approval <span className="graduation-exam-requests__accepted">Accepted</span></span>
+                        <span><UserRoundCheck size={17} aria-hidden="true" /> Graduation plan approval <Badge variant="outline" className="graduation-exam-requests__accepted">Accepted</Badge></span>
                         <ChevronDown size={17} aria-hidden="true" className="graduation-plan__approval-chevron" />
                     </summary>
                     <div className="graduation-plan__approval-content">
@@ -89,15 +91,17 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
                     </div>
                 </details>
             )}
-            <div className="graduation-exam-requests__subheading">
-                <span>Exit-exam requests</span>
-                {!loading && !error && (requests.length > 0 || unmatchedAssignments.length > 0) && (
-                    <span className="graduation-exam-requests__count">
-                        {requests.length} {requests.length === 1 ? 'request' : 'requests'}
-                        {counts.pending ? ` · ${counts.pending} pending` : ''}
-                    </span>
-                )}
-            </div>
+            {(loading || error || hasRequestHistory) && (
+                <div className="graduation-exam-requests__subheading">
+                    <span>Exit-exam requests</span>
+                    {!loading && !error && (
+                        <span className="graduation-exam-requests__count">
+                            {requests.length} {requests.length === 1 ? 'request' : 'requests'}
+                            {counts.pending ? ` · ${counts.pending} pending` : ''}
+                        </span>
+                    )}
+                </div>
+            )}
             {loading ? (
                 <SkeletonRows count={2} variant="card" label="Loading exit-exam requests" />
             ) : error ? (
@@ -117,15 +121,21 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
                                         <strong>{assignment.courseId?.name || 'Course title unavailable'}</strong>
                                         <small>{assignment.courseId?.courseCode || 'Course code unavailable'} · {assignment.courseId?.creditHours ?? '—'} Cr · Included in accepted plan</small>
                                     </span>
-                                    <span className="graduation-exam-requests__state">Approved arrangement</span>
+                                    <Badge variant="outline" className="graduation-exam-requests__state">Approved arrangement</Badge>
                                 </div>
                             ))}
                             <p className="graduation-exam-requests__disclaimer">An approved exit-exam arrangement does not mean the exam was passed or its credits earned.</p>
                         </div>
                     )}
                 </>
-            ) : requests.length === 0 && unmatchedAssignments.length === 0 ? (
-                <p className="graduation-exam-requests__empty">No exit-exam requests have been submitted for you.</p>
+            ) : !hasRequestHistory ? (
+                <div className="graduation-exam-requests__empty">
+                    <FileCheck2 size={20} aria-hidden="true" />
+                    <div>
+                        <h3>Exit-exam requests</h3>
+                        <p>No exit-exam requests have been submitted for you.</p>
+                    </div>
+                </div>
             ) : (
                 <div className="graduation-exam-requests__list">
                     {requests.map((request, index) => {
@@ -144,7 +154,7 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
                                         <strong>{title}</strong>
                                         <small>{code}{request.course?.creditHours != null ? ` · ${request.course.creditHours} Cr` : ''}{included ? ' · Included in accepted plan' : ''}</small>
                                     </span>
-                                    <span className="graduation-exam-requests__state" data-status={request.status} data-request-status={request.status}>{status}</span>
+                                    <Badge variant="outline" className="graduation-exam-requests__state" data-status={request.status} data-request-status={request.status}>{status}</Badge>
                                     <ChevronDown size={16} className="graduation-exam-requests__chevron" aria-hidden="true" />
                                 </summary>
                                 <div className="graduation-exam-requests__details">
@@ -174,7 +184,7 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
                                 <strong>{assignment.courseId?.name || 'Course title unavailable'}</strong>
                                 <small>{assignment.courseId?.courseCode || 'Course code unavailable'} · {assignment.courseId?.creditHours ?? '—'} Cr · Included in accepted plan</small>
                             </span>
-                            <span className="graduation-exam-requests__state">Approved arrangement</span>
+                            <Badge variant="outline" className="graduation-exam-requests__state">Approved arrangement</Badge>
                         </div>
                     ))}
                     {exitExamAssignments.length > 0 && (

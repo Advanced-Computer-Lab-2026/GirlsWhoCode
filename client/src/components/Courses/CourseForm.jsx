@@ -12,7 +12,7 @@ function Field({ id, label, required, error, children }) {
   return <div className="admin-courses-field"><label htmlFor={id}>{label}{required && <span aria-hidden="true"> *</span>}</label>{children}{error && <p id={`${id}-error`} role="alert" className="admin-courses-field-error">{error}</p>}</div>;
 }
 
-export function CourseForm({ onSubmit, submitLabel, initialValues = INITIAL, onCancel, onDelete }) {
+export function CourseForm({ onSubmit, submitLabel, initialValues = INITIAL, onCancel }) {
   const [formData, setFormData] = useState(initialValues);
   const [error, setError] = useState('');
   const [errors, setErrors] = useState({});
@@ -108,7 +108,6 @@ export function CourseForm({ onSubmit, submitLabel, initialValues = INITIAL, onC
       </fieldset>
       {error && <p role="alert" className="admin-courses-inline-error">{error}</p>}
       <div className="admin-courses-form-footer">
-        {onDelete && <Button type="button" variant="outline" className="admin-courses-delete-button" onClick={onDelete}><Trash2 size={16}/> Delete Course</Button>}
         <div className="admin-courses-form-footer-actions"><Button type="button" variant="outline" onClick={onCancel} disabled={loading}>Cancel</Button><Button type="submit" className={submitLabel === 'Create Course' ? 'admin-courses-orange-button' : 'admin-courses-save-button'} disabled={loading}>{loading ? <LoaderCircle size={16} className="animate-spin"/> : <Save size={16}/>} {loading ? 'Saving…' : submitLabel}</Button></div>
       </div>
     </form>

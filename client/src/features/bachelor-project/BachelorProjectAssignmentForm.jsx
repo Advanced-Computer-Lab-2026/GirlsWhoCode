@@ -1,4 +1,4 @@
-import { Info, GraduationCap } from "lucide-react";
+import { Info, GraduationCap, CircleX } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip.jsx";
 import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 
@@ -17,8 +17,9 @@ import { SkeletonEligibility, SkeletonCourseCounters, SkeletonLine, SkeletonRows
 const offeringId = (offering) =>
   String(offering._id ?? offering.id ?? "");
 
-export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector = false, embedded = false, unified = false, initialTermId = "", onChanged, onExtraHoursSubmitted }) {
+export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector = false, embedded = false, unified = false, initialTermId = "", onChanged, onExtraHoursSubmitted, projectAssigned = false, onOptions, sharedSelection = [] }) {
   const [requestPrefill, setRequestPrefill] = useState(null);
+
 
   const [data, setData] = useState(null);
   const [termId, setTermId] = useState(initialTermId);
@@ -67,6 +68,7 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
     return () => controller.abort();
   }, [studentId, selectedTermId]);
 
+  useEffect(() => { if (unified) onOptions?.(data); }, [unified, onOptions, data]);
   const additionalOfferings = data?.additionalOfferings ?? [];
 
   const selectedOfferings = additionalOfferings.filter(
@@ -238,6 +240,8 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
     return <p>Please select a student first.</p>;
   }
 
+  if (loading && !data && unified) return <div className="mai-bachelor-context" aria-busy="true"><SkeletonLine width="65%" height={20}/><SkeletonLine width="40%" height={14}/></div>;
+
   if (loading && !data) {
     return (
       <div className="space-y-6" aria-busy="true">
@@ -259,6 +263,61 @@ export function BachelorProjectAssignmentForm({ studentId, useSharedTermSelector
         {error || "No data available."}
       </p>
     );
+  }
+
+  if (unified) {
+    const assigned = projectAssigned || Boolean(success);
+    return <section className="mai-bachelor-context" aria-label="Bachelor Project">
+      <div className="mai-bachelor-heading">
+        <GraduationCap size={24} aria-hidden="true" />
+        <div className="mai-bachelor-identity">
+          <strong>Bachelor Project</strong>
+          <span>{assigned ? 'Included in draft' : data.eligible ? 'Eligible · Not assigned' : 'Not eligible'}</span>
+        </div>
+        {!data.eligible ? (
+          <TooltipProvider delay={150}>
+            <Tooltip>
+              <TooltipTrigger type="button" className="mai-bachelor-link">
+                <Info size={16} aria-hidden="true" /> View reason
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end" sideOffset={8} className="bachelor-eligibility-tooltip mai-bachelor-reason-tooltip">
+                <div className="mai-bachelor-reason-body">
+                  <strong>Eligibility not satisfied</strong>
+                  {[
+                    ['Required courses', data.missingOtherCourses],
+                    ['English & RPW', data.missingEnglishCourses],
+                  ].map(([label, courses]) => courses?.length > 0 && (
+                    <div key={label} className="mai-bachelor-reason-group">
+                      <CircleX size={15} aria-hidden="true" />
+                      <div className="mai-bachelor-reason-detail">
+                        <strong>{label}</strong>
+                        <span>{courses.length} {courses.length === 1 ? 'course' : 'courses'} remaining</span>
+                        <p>{courses.join(', ')}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {!data.missingOtherCourses?.length && !data.missingEnglishCourses?.length && (
+                    <p>{data.eligibilityReason || 'Eligibility requirements not met.'}</p>
+                  )}
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : <>
+          {!assigned && <button type="button" className="mai-bachelor-action" disabled={saving || !selectedTermId || !validCounts} onClick={handleSubmit}>{saving ? 'Assigning…' : 'Include project'}</button>}
+        </>}
+      </div>
+      {assigned && <div className="mai-bachelor-options">
+        {data.allowance ? <>
+          <div className="mai-bachelor-counts">{[['Total', data.allowance.total + sharedSelection.length, 4], ['Core', data.allowance.core + sharedSelection.filter(c => c.courseType === 'CORE').length, 2], ['Humanities', data.allowance.humanities + sharedSelection.filter(c => c.courseType === 'HUMA').length, 2]].map(([label,count,max]) => <div key={label}><span>{label}</span><strong>{count}/{max}</strong><progress value={count} max={max} aria-label={label}/></div>)}</div>
+          <p className="mai-bachelor-note">Mandatory courses and existing requests reserve places. Select additional courses in the Non-mandatory tab.</p>
+          {!data.allowance.valid && <p role="alert">{data.allowance.errors?.join(' ')}</p>}
+        </> : <p role="alert">Shared allowance unavailable. Refresh before requesting courses.</p>}
+      </div>}
+      {error && <p role="alert" className="mai-bachelor-note">{error}</p>}
+      {success && <p role="status" className="mai-bachelor-note">{success}</p>}
+      {requestPrefill && <ExtraHoursGuidedCreate open onOpenChange={open => { if (!open) setRequestPrefill(null); }} initialStudentId={requestPrefill.studentId} initialTermId={requestPrefill.termId} bachelorCourses={requestPrefill.courses} onBachelorSubmitted={handleExtraHoursSubmitted}/>}
+    </section>;
   }
 
   return (

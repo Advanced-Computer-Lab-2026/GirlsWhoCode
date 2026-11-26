@@ -15,7 +15,7 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { useAuth } from "../context/useAuth.js";
 import {
@@ -550,7 +550,10 @@ const paginatedPlans = useMemo(() => {
 
         {/* TABLE CONTENT */}
         {loading ? (
-          <DirectoryResultsSkeleton rows={6} />
+          <MatchedTableSkeleton embedded rows={6} showPagination={false}
+            loadingLabel="Loading graduation plans"
+            columns={isCoordinator ? planColumns : [...planColumns, { key: "actions", label: "Actions" }]}
+          />
         ) : (
           <TableWithoutCheckboxes
             columns={planColumns}

@@ -8,15 +8,15 @@ const SCREEN_MARGIN = 16;
 const GAP = 8;
 const HOVER_EXIT_DELAY_MS = 180;
 
-function getPosition(trigger) {
+function getPosition(trigger, compact) {
   const rect = trigger.getBoundingClientRect();
-  const panelWidth = Math.min(NOTE_WIDTH, window.innerWidth - SCREEN_MARGIN * 2);
+  const panelWidth = Math.min(compact ? 320 : NOTE_WIDTH, window.innerWidth - SCREEN_MARGIN * 2);
   const left = Math.max(
     SCREEN_MARGIN,
-    Math.min(rect.left - 10, window.innerWidth - panelWidth - SCREEN_MARGIN),
+    Math.min(compact ? rect.right - panelWidth : rect.left - 10, window.innerWidth - panelWidth - SCREEN_MARGIN),
   );
   const availableBelow = window.innerHeight - rect.bottom;
-  const above = availableBelow < 190 && rect.top > availableBelow;
+  const above = availableBelow < (compact ? 150 : 190) && rect.top > availableBelow;
   return { left, top: above ? rect.top - GAP : rect.bottom + GAP, above };
 }
 
@@ -25,7 +25,7 @@ function getPosition(trigger) {
  * Click/tap also works; move onto the note to keep it open, or press Escape.
  * The portal prevents parent tables from clipping the floating note.
  */
-export default function ContextNotePopover({ title = "Note", label = "View note", content }) {
+export default function ContextNotePopover({ title = "Note", label = "View note", content, compact = false }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const triggerRef = useRef(null);
@@ -55,8 +55,8 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
   }, [cancelClose]);
 
   const reposition = useCallback(() => {
-    if (triggerRef.current) setPosition(getPosition(triggerRef.current));
-  }, []);
+    if (triggerRef.current) setPosition(getPosition(triggerRef.current, compact));
+  }, [compact]);
 
   useLayoutEffect(() => {
     if (open) reposition();
@@ -135,7 +135,7 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
       <button
         ref={triggerRef}
         type="button"
-        className="acl-context-note__trigger"
+        className={`acl-context-note__trigger${compact ? " acl-context-note__trigger--compact" : ""}`}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -148,7 +148,7 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
           showNote();
         }}
       >
-        <Info size={16} aria-hidden="true" />
+        <Info size={compact ? 14 : 16} aria-hidden="true" />
       </button>
       {open && position && createPortal(
         <div
@@ -156,7 +156,7 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
           id={titleId}
           role="dialog"
           aria-label={title}
-          className="acl-context-note"
+          className={`acl-context-note${compact ? " acl-context-note--compact" : ""}`}
           style={{
             position: "fixed",
             left: position.left,
@@ -168,14 +168,14 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
           onClick={(event) => event.stopPropagation()}
         >
           <div className="acl-context-note__heading">
-            <span className="acl-context-note__icon">
+            {!compact && <span className="acl-context-note__icon">
               <ClipboardList size={18} aria-hidden="true" />
-            </span>
+            </span>}
             <strong>{title}</strong>
             <button
               type="button"
               className="acl-context-note__close"
-              aria-label="Close reopening reason"
+              aria-label={`Close ${title.toLowerCase()}`}
               onClick={close}
             >
               <X size={16} aria-hidden="true" />

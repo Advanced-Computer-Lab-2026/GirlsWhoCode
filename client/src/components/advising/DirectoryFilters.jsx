@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useMatch } from "react-router-dom";
+import AdminDatePicker from "../shared/AdminDatePicker.jsx";
 import { SlidersHorizontal, ChevronDown } from "lucide-react";
 
 import SearchableDropdown from "@/components/shared/SearchableDropdown";
@@ -17,6 +19,11 @@ const defaultFilterFields = [
 ];
 
 const DATE_FIELDS = ["dateFrom", "dateTo"];
+
+function localToday() {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+}
 
 function isValidDate(value, restrictDateRange) {
   if (!value) return true;
@@ -74,6 +81,8 @@ export default function DirectoryFilters({
   onRetry,
   restrictDateRange = true,
 }) {
+  const isAdminRoute = Boolean(useMatch("/admin/*"));
+  const DateInput = isAdminRoute ? AdminDatePicker : "input";
   const filterFields = fields;
   const generatedId = useId();
   const filterId = id ?? generatedId;
@@ -157,7 +166,8 @@ export default function DirectoryFilters({
     }
 
     function handleEscape(event) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented &&
+          !document.querySelector(".admin-date-picker-popup[data-open]")) {
         setOpen(false);
       }
     }
@@ -426,7 +436,7 @@ export default function DirectoryFilters({
 
                     {isDateField ? (
                       <div className="guc-directory-filter-control">
-                        <input
+                        <DateInput
                           ref={(element) => {
                             dateInputRefs.current[name] = element;
                           }}
@@ -439,6 +449,8 @@ export default function DirectoryFilters({
                           className={`guc-directory-filter-date ${
                             dateError ? "guc-directory-filter-date--invalid" : ""
                           }`}
+                          min={isAdminRoute && restrictDateRange ? "2020-01-01" : undefined}
+                          max={isAdminRoute && restrictDateRange ? localToday() : undefined}
                           onInput={(event) => handleDateInput(name, event)}
                           onChange={(event) => handleDateInput(name, event)}
                           onBlur={(event) =>

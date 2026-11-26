@@ -255,7 +255,7 @@ export function RequestForm({
           ? "eh-guided-request-form"
           : undefined
       }
-      className="space-y-4"
+      className={guided ? "mai-eh-layout" : "space-y-4"}
       onSubmit={async (event) => {
         event.preventDefault();
 
@@ -307,44 +307,22 @@ export function RequestForm({
           </p>
         )}
 
-      <div
-        hidden={review}
-        className="eh-eligibility space-y-2 text-sm"
-      >
-        {!guided && (
-          <>
-            <h2 className="eh-section-title">
-              Student & eligibility
-            </h2>
-
-            <p className="font-medium">
-              {context.studentName ?? "Student"}
-              {" · "}
-              {context.studentNumber}
-              {" · "}
-              {context.termLabel}
-            </p>
-          </>
-        )}
-
-        {guided ? (
-          <details>
-            <summary>
-              View eligibility checks
-            </summary>
-
-            <EligibilityChecks
-              checks={checks}
-              eligible={context.eligibility.eligible}
-            />
-          </details>
-        ) : (
+      {!guided && (
+        <div hidden={review} className="eh-eligibility space-y-2 text-sm">
+          <h2 className="eh-section-title">Student & eligibility</h2>
+          <p className="font-medium">
+            {context.studentName ?? "Student"}
+            {" · "}
+            {context.studentNumber}
+            {" · "}
+            {context.termLabel}
+          </p>
           <EligibilityChecks
             checks={checks}
             eligible={context.eligibility.eligible}
           />
-        )}
-      </div>
+        </div>
+      )}
 
       {checks.probation && (
         <p
@@ -398,22 +376,7 @@ export function RequestForm({
             className="eh-table-wrap eh-course-selection"
           >
             <Table aria-label="Select courses for extra hours">
-              <TableHeader>
-                <TableRow>
-                  {[
-                    "Select course",
-                    "Credits",
-                    "Category",
-                    "Price / hour",
-                    "Requested extra hours",
-                    "Subtotal",
-                  ].map((label) => (
-                    <TableHead key={label}>
-                      {label}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
+              <TableHeader><TableRow><TableHead>Course</TableHead><TableHead>Extra hours</TableHead><TableHead>Subtotal</TableHead></TableRow></TableHeader>
 
               <TableBody>
                 {context.courses.map((course) => {
@@ -442,32 +405,15 @@ export function RequestForm({
                           />
 
                           <span className="eh-course-information">
-                            <span className="eh-course-code">
-                              {course.courseCode}
-                            </span>
-
                             <span className="eh-course-name">
                               {course.name}
-                            </span>
-                          </span>
-                        </label>
-                      </TableCell>
-
-                      <TableCell>
-                        {course.creditHours}
-                      </TableCell>
-
-                      <TableCell>
-                        <RequestBadge
+                            </span><span className="mai-eh-meta"><span>{course.courseCode}</span><span>·</span><span>{course.creditHours} CH</span><span>·</span><span><RequestBadge
                           value={course.courseCategory}
-                        />
-                      </TableCell>
-
-                      <TableCell>
-                        {money(
+                        /></span></span><span className="mai-eh-rate">{money(
                           course.pricePerHourPiasters,
-                        )}
-                      </TableCell>
+                        )} / hour</span>
+                          </span>
+                        </label></TableCell>
 
                       <TableCell>
                         <input

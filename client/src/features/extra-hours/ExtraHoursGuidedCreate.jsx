@@ -1,3 +1,4 @@
+import { CalendarPlus, ArrowRight } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -12,15 +13,29 @@ import { RequestForm } from './ExtraHoursCreate.jsx';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table.jsx';
 import { RequestBadge } from './ExtraHoursUI.jsx';
 import { fieldClass, money } from './presentation.js';
+import { ExtraHoursStepSkeleton } from './ExtraHoursStepSkeleton.jsx';
 
-function Feedback({ resource }) {
-  return resource.loading ? <p role="status">Loading…</p> : resource.error ? <div role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : null;
+function Feedback({ resource, step = 2, variant = "content" }) {
+  return resource.loading ? <ExtraHoursStepSkeleton step={step} variant={variant} /> : resource.error ? <div role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : null;
 }
 
 function Details({ student, termId, step, onStep, onCancel, onBusy, actionsContainer, preselectedCourseIds = [], fromBachelorProject = false }) {
+  const navigate = useNavigate();
   const loader = useCallback(signal => getExtraHoursContext(student.id, termId, { signal }), [student.id, termId]);
   const resource = useExtraHoursResource(loader);
-  return <><Feedback resource={resource} />{resource.data && <RequestForm context={resource.data.data} guided step={step} onStep={onStep} onCancel={onCancel} onBusy={onBusy} actionsContainer={actionsContainer} preselectedCourseIds={preselectedCourseIds} fromBachelorProject={fromBachelorProject} />}</>;
+  if (resource.errorCode === 'ADVISING_DRAFT_REQUIRED') {
+    return <section className="mai-eh-draft-required" role="status">
+      <div className="mai-eh-draft-icon"><CalendarPlus aria-hidden="true" /></div>
+      <h3>Advising draft required</h3>
+      <p>Create an advising draft for the selected semester before requesting extra credit hours for this student.</p>
+      <Button type="button" onClick={() => {
+        onCancel();
+        navigate(`/advisor/students/${encodeURIComponent(student.id)}/scheduling-review?termId=${encodeURIComponent(termId)}`);
+      }}>Create advising draft <ArrowRight aria-hidden="true" size={16} /></Button>
+      <small>Or select a different semester above.</small>
+    </section>;
+  }
+  return <><Feedback resource={resource} step={step} />{resource.data && <RequestForm context={resource.data.data} guided step={step} onStep={onStep} onCancel={onCancel} onBusy={onBusy} actionsContainer={actionsContainer} preselectedCourseIds={preselectedCourseIds} fromBachelorProject={fromBachelorProject} />}</>;
 }
 
 function BachelorDetails({ courses, studentId, termId, step, onStep, onCancel, onBusy, actionsContainer, onSubmitted }) {
@@ -59,26 +74,16 @@ function BachelorDetails({ courses, studentId, termId, step, onStep, onCancel, o
   }
 
   return <>
-    <section className="space-y-5">
-      <details>
-        <summary className="cursor-pointer font-medium">View eligibility checks</summary>
-        <p className="text-sm text-muted-foreground">
-          The server checks Bachelor Project eligibility, the advising draft and published course offerings when you submit.
-        </p>
-      </details>
+    <section className="mai-eh-layout">
       <h2>{step === 2 ? 'Select courses & extra hours' : 'Selected courses & extra hours'}</h2>
       <p className="text-sm text-muted-foreground">
         {step === 2
           ? 'Your optional courses are preselected. Each selected course is requested for its full credit hours.'
-          : 'The Coordinator will review these courses. If needed, submission also adds the Bachelor Project to this term’s draft.'}
+          : 'Selected courses and requested extra hours are subject to Coordinator approval and payment.'}
       </p>
       <div className="eh-table-wrap eh-course-selection">
         <Table aria-label="Bachelor Project optional courses">
-          <TableHeader><TableRow>
-            {['Select course', 'Credits', 'Category', 'Price / hour', 'Requested extra hours', 'Subtotal'].map(label =>
-              <TableHead key={label}>{label}</TableHead>
-            )}
-          </TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Course</TableHead><TableHead>Extra hours</TableHead><TableHead>Subtotal</TableHead></TableRow></TableHeader>
           <TableBody>
             {(step === 2 ? courses : selected).map(course => {
               const checked = selectedIds.includes(course.offeringId);
@@ -94,14 +99,9 @@ function BachelorDetails({ courses, studentId, termId, step, onStep, onCancel, o
                         setError('');
                       }} />
                     <span className="eh-course-information">
-                      <span className="eh-course-code">{course.courseCode}</span>
-                      <span className="eh-course-name">{course.name}</span>
+                      <span className="eh-course-name">{course.name}</span><span className="mai-eh-meta"><span>{course.courseCode}</span><span>·</span><span>{course.creditHours} CH</span><span>·</span><span>{course.courseCategory ? <RequestBadge value={course.courseCategory} /> : '—'}</span></span><span className="mai-eh-rate">{money(course.pricePerHourPiasters)} / hour</span>
                     </span>
-                  </label>
-                </TableCell>
-                <TableCell>{course.creditHours}</TableCell>
-                <TableCell>{course.courseCategory ? <RequestBadge value={course.courseCategory} /> : '—'}</TableCell>
-                <TableCell>{money(course.pricePerHourPiasters)}</TableCell>
+                  </label></TableCell>
                 <TableCell><input className={`${fieldClass} eh-hours-input`} type="number"
                   aria-label={`Requested extra hours for ${course.courseCode}`}
                   value={course.creditHours} readOnly disabled={!checked} /></TableCell>
@@ -129,7 +129,7 @@ function BachelorDetails({ courses, studentId, termId, step, onStep, onCancel, o
         {step === 3 && <Button variant="outline" disabled={submitting} onClick={() => onStep(2)}>Back</Button>}
         <Button variant="ghost" disabled={submitting} onClick={onCancel}>Cancel</Button>
         {step === 2
-          ? <Button disabled={!selected.length} onClick={() => onStep(3)}>Next</Button>
+          ? <Button disabled={!selected.length} onClick={() => onStep(3)}>Review request</Button>
           : <Button disabled={submitting} onClick={submit}>{submitting ? 'Submitting…' : 'Submit request'}</Button>}
       </div>,
       actionsContainer,
@@ -176,7 +176,7 @@ function Journey({ onCancel, onBusy, initialStudentId = '', initialTermId = '', 
   );
   const bachelorReady = Boolean(student && bachelorTermAvailable);
   return <>
-    <ol className="eh-guided-progress" aria-label="Request progress">{['Student', 'Request details', 'Review'].map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}><span>{index + 1}</span>{label}</li>)}</ol>
+    <ol className="eh-guided-progress" aria-label="Request progress">{['Student', 'Request details', 'Review'].map((label, index) => <li key={label} data-complete={step > index + 1} aria-current={step === index + 1 ? 'step' : undefined}><span>{step > index + 1 ? '✓' : index + 1}</span>{label}</li>)}</ol>
     <div className="eh-guided-body" key="body">
       <h2 ref={heading} tabIndex={-1}>{step === 1 ? 'Select advising student' : step === 2 ? 'Request details' : 'Review and submit'}</h2>
       {prefillError && <p role="alert">{prefillError}</p>}
@@ -184,15 +184,19 @@ function Journey({ onCancel, onBusy, initialStudentId = '', initialTermId = '', 
         <p className="text-sm text-muted-foreground">Choose one of your assigned advising students. Eligibility and available courses are checked for the selected semester in the next step.</p>
         <label className="eh-guided-field">Search by name or student ID<input className={fieldClass} type="search" placeholder="Name or student ID…" value={search} onChange={event => setSearch(event.target.value)} /></label>
         {student && <p className="eh-selected-student">Selected: <strong>{student.fullName}</strong> · {student.studentNumber}</p>}
-        <Feedback resource={students} />
+        <Feedback resource={students} step={1} />
         {students.data && <><fieldset className="eh-student-options"><legend className="sr-only">Assigned advising students</legend>{students.data.data.map(item => <label key={item.id}><input type="radio" name="extra-hours-student" disabled={item.advisingReason === 'probation'} data-selected={student?.id === item.id} checked={student?.id === item.id} onChange={() => { setStudent(item); setTermId(''); }} /><span><strong>{item.fullName}</strong><small>Student ID: {item.studentNumber}{item.advisingReason === 'probation' ? ' · Ineligible: probation students cannot receive extra hours.' : ''}</small></span></label>)}</fieldset>
           {!students.data.data.length && <p role="status">{query ? 'No assigned advising students match this search. Try a name or student ID.' : 'No assigned advising students are available. Only the assigned Advisor can create a request; contact the Coordinator to check assignments.'}</p>}
           <div className="eh-guided-pagination"><Button variant="outline" disabled={page <= 1 || students.loading} onClick={() => setPage(value => value - 1)}>Previous results</Button><span>Page {page}</span><Button variant="outline" disabled={page >= (students.data.meta?.totalPages ?? 1)} onClick={() => setPage(value => value + 1)}>More results</Button></div></>}
 
       </div>
+      {prefilled && !student && !prefillError && <ExtraHoursStepSkeleton step={step} variant="full" />}
       {student && <div hidden={step === 1}>
+        <div className="mai-eh-identity" hidden={step === 3 && !bachelorCourses}>
         <p hidden={step === 3 && !bachelorCourses} className="eh-selected-student"><strong>{student.fullName}</strong> · Student ID: {student.studentNumber}</p>
-        <div hidden={step === 3 && !bachelorCourses}><Feedback resource={terms} />{terms.data && <label className="eh-guided-field">Semester<select disabled={busy || Boolean(bachelorCourses)} className={fieldClass} value={termId} onChange={event => setTermId(event.target.value)}><option value="">Choose a term</option>{terms.data.data.map(term => <option key={term._id ?? term.id} value={term._id ?? term.id}>{term.academicYear} {term.season}</option>)}</select></label>}{terms.data && !terms.data.data.length && <p>No academic terms are available. Ask the Administrator to configure a term.</p>}</div>
+        <div hidden={step === 3 && !bachelorCourses}><Feedback resource={terms} variant="term" />{terms.data && <label className="eh-guided-field">Semester<select disabled={busy || Boolean(bachelorCourses)} className={fieldClass} value={termId} onChange={event => setTermId(event.target.value)}><option value="">Choose a term</option>{terms.data.data.map(term => <option key={term._id ?? term.id} value={term._id ?? term.id}>{term.academicYear} {term.season}</option>)}</select></label>}{terms.data && !terms.data.data.length && <p>No academic terms are available. Ask the Administrator to configure a term.</p>}</div>
+        </div>
+        {bachelorCourses && terms.loading && <ExtraHoursStepSkeleton step={step} />}
         {bachelorReady &&
           <BachelorDetails onSubmitted={onBachelorSubmitted} courses={bachelorCourses} studentId={student.id} termId={termId} step={step} onStep={setStep} onCancel={onCancel} onBusy={reportBusy} actionsContainer={actionsContainer} />}
         {bachelorCourses && terms.data && !bachelorTermAvailable &&

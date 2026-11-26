@@ -107,7 +107,10 @@ export function createExtraHoursPaymentChoiceService({
       }, { returnDocument: 'after', runValidators: true }).lean();
       if (updated) return present(updated);
       const current = await load(requestId, studentId);
-      if (current.paymentChoice === choice) return present(current);
+      // A same-choice retry is successful only if the requested reservation
+      // release actually happened. A concurrent writer may still own it.
+      if (current.paymentChoice === choice
+          && (!clearingClosedGateway || current.settlementOption == null)) return present(current);
       fail(409, 'CHOICE_CONFLICT', 'The request changed. Refresh before continuing.');
     },
   };

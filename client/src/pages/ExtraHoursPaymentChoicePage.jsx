@@ -51,7 +51,7 @@ export function PaymentChoiceForm({ requestId, embedded = false, onConfirmed }) 
           // Another tab or active financial operation may have changed this request.
           try {
             const current = await getPaymentChoice(requestId, { signal: controller.current.signal });
-            if (!controller.current.signal.aborted) setRequest(current);
+            if (!controller.current.signal.aborted) { setRequest(current); setChoice(''); }
           } catch {
             if (!controller.current.signal.aborted) setRequest(null);
           }

@@ -24,6 +24,13 @@ function fixture(overrides = {}) {
 
 // In-memory conditional-update fixture. Each lean() update matches and writes in
 // one synchronous step, modeling MongoDB's single-document atomicity.
+// MongoDB compares BSON dates by value, not JavaScript object identity.
+function matchesValue(actual, expected) {
+  if (actual instanceof Date || expected instanceof Date) {
+    return actual instanceof Date && expected instanceof Date && actual.getTime() === expected.getTime();
+  }
+  return (actual ?? null) === expected;
+}
 function setup(initial = fixture(), { attempts = [], unresolvedRecord = false } = {}) {
   let record = structuredClone(initial);
   const writes = [], filters = [];
@@ -32,7 +39,7 @@ function setup(initial = fixture(), { attempts = [], unresolvedRecord = false } 
     findOneAndUpdate(filter, update, options) {
       filters.push(filter);
       return { lean: async () => {
-        if (!record || !Object.entries(filter).every(([key, value]) => (record[key] ?? null) === value)) return null;
+        if (!record || !Object.entries(filter).every(([key, value]) => matchesValue(record[key], value))) return null;
         assert.deepEqual(options, { returnDocument: 'after', runValidators: true });
         writes.push(update);
         Object.assign(record, update.$set);
@@ -297,4 +304,21 @@ test('financial reservation or unverified terminal Stripe attempt prevents switc
   await assert.rejects(a.service.confirm({ ...args, choice: 'PAY_LATER' }), { code: 'PAYMENT_RECONCILIATION_REQUIRED' });
   const b = setup(original, { attempts: [{ status: 'EXPIRED', provider: 'STRIPE', providerOrderId: 'cs_test_old' }] });
   await assert.rejects(b.service.confirm({ ...args, choice: 'PAY_LATER' }), { code: 'PAYMENT_RECONCILIATION_REQUIRED' });
+});
+
+
+test('same-choice confirmation cannot report a gateway reservation released after a failed CAS', async () => {
+  const original = fixture({ paymentChoice: 'PAY_NOW', paymentChoiceConfirmedAt: confirmedAt,
+    settlementStatus: 'PAYMENT_PENDING', settlementOption: 'PAYMENT_GATEWAY', updatedAt: confirmedAt });
+  const service = createExtraHoursPaymentChoiceService({
+    requests: {
+      findOne: () => ({ lean: async () => structuredClone(original) }),
+      findOneAndUpdate: () => ({ lean: async () => null }),
+    },
+    gatewayAttempts: { find: () => ({ lean: async () => [{ status: 'EXPIRED', provider: 'STRIPE',
+      providerOrderId: 'cs_test_old', verifiedAt: confirmedAt, reconciliationRequired: false }] }) },
+    records: { exists: async () => false }, evidence: { exists: async () => false },
+    now: () => confirmedAt,
+  });
+  await assert.rejects(service.confirm({ ...args, choice: 'PAY_NOW' }), { code: 'CHOICE_CONFLICT' });
 });

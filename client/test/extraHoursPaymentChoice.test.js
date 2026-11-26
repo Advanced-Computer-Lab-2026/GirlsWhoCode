@@ -81,8 +81,8 @@ for (const choice of ['PAY_NOW', 'PAY_LATER']) {
     const app = setup();
     assert.match(app.html(), /Loading payment timing/);
     await app.mount();
-    assert.match(app.html(), /Pay Now/);
-    assert.match(app.html(), /Pay Later/);
+    assert.match(app.html(), /Pay now/i);
+    assert.match(app.html(), /Pay with next installment/);
     assert.match(app.html(), /Choose when to pay/);
     assert.equal(app.button().props.disabled, true);
     await app.submit();

@@ -1,11 +1,12 @@
 import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 
 import { Button } from "../components/ui/button.jsx";
 import TableEmptyState from "../components/shared/TableEmptyState.jsx";import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
@@ -23,6 +24,14 @@ const STATUS_OPTIONS = [
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
   { value: "WITHDRAWN", label: "Withdrawn" },
+];
+
+const SORT_OPTIONS = [
+  { value: "submitted-desc", label: "Submitted Date (Newest)" },
+  { value: "submitted-asc", label: "Submitted Date (Oldest)" },
+  { value: "student-number", label: "Student number" },
+  { value: "name-asc", label: "Student Name (A–Z)" },
+  { value: "name-desc", label: "Student Name (Z–A)" },
 ];
 
 const COMPONENT_LABELS = {
@@ -147,6 +156,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
     : COMMON_FILTER_FIELDS;
 
   const [searchInput, setSearchInput] = useState("");
+  const [sortBy, setSortBy] = useState("submitted-desc");
 
   const {
     status,
@@ -162,6 +172,32 @@ export default function StaffSlotChangeRequestsPage({ role }) {
     setPage,
     refresh,
   } = useStaffSlotChangeRequests(role, searchInput);
+
+  const sortedData = useMemo(() => {
+    return [...(data ?? [])].sort((a, b) => {
+      if (sortBy === "submitted-asc") {
+        return new Date(a.submittedAt || 0) - new Date(b.submittedAt || 0);
+      }
+      if (sortBy === "student-number") {
+        return String(a.studentNumber ?? "").localeCompare(
+          String(b.studentNumber ?? ""),
+          undefined,
+          { numeric: true }
+        );
+      }
+      if (sortBy === "name-asc") {
+        return String(a.studentName ?? "").localeCompare(
+          String(b.studentName ?? "")
+        );
+      }
+      if (sortBy === "name-desc") {
+        return String(b.studentName ?? "").localeCompare(
+          String(a.studentName ?? "")
+        );
+      }
+      return new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0);
+    });
+  }, [data, sortBy]);
 
   const loading = status === "loading";
   const hasFilters = Object.values(filters).some(Boolean);
@@ -245,6 +281,15 @@ export default function StaffSlotChangeRequestsPage({ role }) {
             error={Boolean(options.error)}
           />
 
+          <DirectorySort
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={(value) => {
+              setSortBy(value);
+              setPage(1);
+            }}
+          />
+
           {hasCriteria && (
             <Button
               type="button"
@@ -293,10 +338,10 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
         <div className="guc-directory-results acl-directory-sheet guc-slot-change-requests-table min-w-0">
           {loading && !filterError ? (
-            <DirectoryResultsSkeleton
-              requestTable
+            <MatchedTableSkeleton
+              embedded
               rows={6}
-              columns={requestColumns.map(({ label }) => label)}
+              columns={requestColumns}
               loadingLabel="Loading slot-change requests"
               showPagination={false}
             />
@@ -304,7 +349,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
             <TableWithoutCheckboxes
               scrollLabel="Slot-change requests"
               columns={requestColumns}
-              rows={data}
+              rows={sortedData}
               getRowId={(request) => request.id}
               emptyMessage={
                 hasCriteria ? (

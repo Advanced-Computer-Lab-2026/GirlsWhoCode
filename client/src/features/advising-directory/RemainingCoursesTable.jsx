@@ -12,7 +12,7 @@ const requirementColumns = [
         key: 'prerequisites',
         label: 'Prerequisites',
         render: (course) => course.prerequisites?.length ? (
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap justify-center gap-1">
                 {course.prerequisites.map((prerequisite) => (
                     <span key={prerequisite.courseCode} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
                         {prerequisite.courseCode}

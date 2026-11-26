@@ -103,7 +103,7 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
   if (!request) return <div className="eh-sidepanel-feedback" role="status">Request is unavailable.</div>;
 
   const eligible = request.requestStatus === 'submitted' && request.coordinatorDecision === 'approved';
-  const canChoose = eligible && request.settlementStatus === 'awaiting_payment_choice' && !request.paymentReviewRequired;
+  const canChoose = eligible && ['awaiting_payment_choice', 'payment_pending', 'failed', 'cancelled'].includes(request.settlementStatus) && !request.paymentReviewRequired;
   const showPayNow = eligible && request.paymentChoice === 'pay_now'
     && request.settlementStatus === 'payment_pending';
   const showDeferral = eligible && request.paymentChoice === 'pay_later'
@@ -139,7 +139,10 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
 
   if (paymentActive) return <>
     <div className="eh-payment-step-header">
-      <button type="button" className="eh-payment-step-back" onClick={returnToDetails}><ArrowLeft size={15} aria-hidden="true" /> Request details</button>
+      <nav className="eh-payment-step-navigation" aria-label="Payment navigation">
+        <button type="button" className="eh-payment-step-back" onClick={returnToDetails}><ArrowLeft size={15} aria-hidden="true" /> Request details</button>
+        {paymentStep !== 'choice' && canChoose && <button type="button" className="eh-payment-step-change" onClick={() => setPaymentStep('choice')}>Change payment timing</button>}
+      </nav>
       <h2 id="eh-sidepanel-title">{paymentStep === 'choice' ? 'Choose payment timing' : paymentStep === 'receipt' ? 'Payment confirmation' : paymentStep === 'wallet' ? 'Pay approved extra hours' : 'Review installment deferral'}</h2>
       <p>{requestTitle} · {studentTerm(request.termLabel)}</p>
       <ol className="eh-payment-steps" aria-label="Payment steps">{stepLabels.map((label, index) => <li key={label} className={(index === 0 && paymentStep !== 'choice') || (index === 1 && paymentStep === 'receipt') ? 'is-complete' : index === (paymentStep === 'choice' ? 0 : paymentStep === 'receipt' ? 2 : 1) ? 'is-current' : ''}>{label}</li>)}</ol>
@@ -178,11 +181,7 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
       </> : <HistoryContent requestId={requestId} request={request} />}
     </div>
     {hasAction && <footer className="eh-drawer-actions" aria-label="Available payment and document actions">
-      {canChoose && <>
-        <Button type="button" className="w-full" onClick={() => setPaymentStep('choice')}><CreditCard size={15} aria-hidden="true" /> Choose how to pay</Button>
-      </>}
-      {showPayNow && <Button type="button" className="w-full" onClick={() => setPaymentStep('wallet')}>Pay approved amount</Button>}
-      {showDeferral && <Button type="button" className="w-full" onClick={() => setPaymentStep('deferral')}>Add to next installment</Button>}
+      {canChoose && <Button type="button" className="w-full eh-drawer-primary-cta" onClick={() => setPaymentStep('choice')}><CreditCard size={20} aria-hidden="true" /> Choose how to pay</Button>}
     </footer>}
   </>;
 }

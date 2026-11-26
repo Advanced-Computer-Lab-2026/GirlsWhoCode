@@ -1,4 +1,45 @@
 /* Wallet refinements: scoped to this page; the shared Administrator table remains unchanged. */
+.wallet-page .wallet-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.wallet-page .wallet-header__heading {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.wallet-page .wallet-balance {
+  max-width: 100%;
+  margin-inline-start: auto;
+  text-align: end;
+  color: var(--directory-espresso-text);
+}
+
+.wallet-page .wallet-balance__label,
+.wallet-page .wallet-balance__currency {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+.wallet-page .wallet-balance__amount {
+  color: var(--directory-espresso-header);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.wallet-page .wallet-balance__currency {
+  color: var(--directory-espresso-text);
+}
+
 .wallet-page .wallet-directory-controls--refined {
   margin-bottom: 0.75rem;
 }

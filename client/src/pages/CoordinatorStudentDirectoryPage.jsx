@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
@@ -11,7 +11,10 @@ import { StudentDirectorySkeleton } from '../features/student-management/Student
 import { useStudentDirectory } from '../features/student-management/useStudentDirectory.js';
 import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
 import { directoryDefaults, directoryParams, readDirectoryCriteria, studentProfilePath } from '../features/student-management/coordinatorNavigation.js';
+import useViewportPageSize, { getEstimatedViewportPageSize } from '../features/shared/useViewportPageSize.js';
 import { useCoordinatorReturn } from '../features/student-management/useCoordinatorReturn.js';
+
+const ignoreResizePage = () => {};
 
 export default function CoordinatorStudentDirectoryPage() {
   const [params, setParams] = useSearchParams();
@@ -19,11 +22,28 @@ export default function CoordinatorStudentDirectoryPage() {
   const navigate = useNavigate();
   const workflowRevision = useStudentWorkflowRevision();
   const legacyReturn = useCoordinatorReturn(params.get('studentId'));
-  const criteria = useMemo(() => readDirectoryCriteria(params), [params]);
+  const [viewportSize, setViewportSize] = useState(() => getEstimatedViewportPageSize(68));
+  const criteria = useMemo(() => {
+    const parsed = readDirectoryCriteria(params);
+    return params.has('pageSize') ? parsed : { ...parsed, pageSize: viewportSize };
+  }, [params, viewportSize]);
   const resource = useStudentDirectory({ active: !params.has('studentId'), workflowRevision, criteria });
-  const { students, meta, status, error, options, optionsStatus, optionsError, retryStudents, retryOptions } = resource;
+  const { students, meta, status, resizing, error, options, optionsStatus, optionsError, retryStudents, retryOptions } = resource;
   const restored = useRef(false);
   const results = useRef(null);
+  const [skeletonRows] = useState(() => Math.min(criteria.pageSize, 10));
+  const resizeDirectory = useCallback(size => {
+    setViewportSize(size);
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      next.set('pageSize', String(size));
+      next.delete('page');
+      return next;
+    }, { replace: true });
+  }, [setParams]);
+  useViewportPageSize({ resultsRef: results, enabled: status === 'success',
+    estimatedRowHeight: 68, pageSize: criteria.pageSize,
+    setPageSize: resizeDirectory, setPage: ignoreResizePage });
   const activeParams = directoryParams(criteria);
   const returnTo = `/coordinator/students${activeParams.size ? `?${activeParams}` : ''}`;
 
@@ -38,9 +58,9 @@ export default function CoordinatorStudentDirectoryPage() {
   }, [status, location.state]);
 
   function updateCriterion(key, value) {
-    setParams(current => directoryParams({ ...readDirectoryCriteria(current), [key]: value, page: key === 'page' ? value : 1 }), { replace: key === 'search' });
+    setParams(current => directoryParams({ ...readDirectoryCriteria(current), pageSize: criteria.pageSize, [key]: value, page: key === 'page' ? value : 1 }), { replace: key === 'search' });
   }
-  function resetFilters() { setParams(directoryParams(directoryDefaults)); }
+  function resetFilters() { setParams(directoryParams({ ...directoryDefaults, pageSize: criteria.pageSize })); }
   const hasCriteria = [...activeParams.keys()].some(key => !['sort', 'page', 'pageSize'].includes(key));
   const [assignmentTarget, setAssignmentTarget] = useState(null);
   function navigationState(id) {
@@ -60,15 +80,15 @@ export default function CoordinatorStudentDirectoryPage() {
       <AdvisorPageHeader eyebrow="STUDENT RECORDS" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
       <div className="guc-directory-controls acl-directory-controls">
         <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
-          updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), ...filters, page: 1 }))}
+          updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), pageSize: criteria.pageSize, ...filters, page: 1 }))}
           resetFilters={resetFilters} retryOptions={retryOptions} />
       </div>
       {optionsStatus === 'error' && <div className="coordinator-feedback" role="alert"><strong>Filters could not be loaded.</strong><p>{optionsError}</p><Button variant="outline" onClick={retryOptions}>Retry filters</Button></div>}
       <section ref={results}
         className={status === 'loading' || (status === 'success' && students.length) ? 'coordinator-results acl-directory-sheet' : 'coordinator-results'}
-        aria-label="Student directory results" aria-busy={status === 'loading'}>
+        aria-label="Student directory results" aria-busy={status === 'loading' || resizing} inert={resizing || undefined}>
         <span className="sr-only" aria-live="polite">{status === 'success' ? `${meta.total.toLocaleString()} students` : ''}</span>
-        {status === 'loading' && <StudentDirectorySkeleton rows={Math.min(criteria.pageSize, 10)} />}
+        {status === 'loading' && <StudentDirectorySkeleton rows={skeletonRows} />}
         {status === 'error' && <div className="coordinator-feedback" role="alert"><strong>Unable to load students</strong><p>{error}</p><Button variant="outline" onClick={retryStudents}>Retry loading students</Button></div>}
         {status === 'success' && (students.length ? <>
           <StudentDirectoryTable

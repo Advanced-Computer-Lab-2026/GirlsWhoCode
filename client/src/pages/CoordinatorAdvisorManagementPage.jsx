@@ -1,39 +1,56 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import './coordinator-advisor-workspace.css';
 import { useStudentWorkflowRevision } from '../features/advising-directory/useStudentWorkflowRevision.js';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from 'react';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
+import DirectorySearch from '../components/advising/DirectorySearch.jsx';
+import DirectoryFilters from '../components/advising/DirectoryFilters.jsx';
+import DirectorySort from '../components/advising/DirectorySort.jsx';
 import TableWithoutCheckboxes from '../components/advising/TableWithoutCheckboxes.jsx';
-import { Button } from "@/components/ui/button";
-import { ChevronUp } from "lucide-react";
-import { AdvisorManagementFormSkeleton } from "../components/Advisors/AdvisorManagementStates.jsx";
-import { setAdvisorDraft } from "../components/Advisors/advisorDraftStore.js";
-import { getPendingWork } from "../api/pendingWork.js";
-import { getStudentDirectoryOptions } from "../api/students.js";
+import { DirectoryResultsSkeleton } from '../features/advising-directory/DirectorySkeletons.jsx';
+import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
+import { Button } from '@/components/ui/button';
+import { getPendingWork } from '../api/pendingWork.js';
+import { getStudentDirectoryOptions } from '../api/students.js';
+import { notifyStudentWorkflowUpdated } from '../api/studentWorkflowUpdates.js';
+import { addAdvisor, removeAdvisor } from '../services/advisorService.js';
 
-const AdvisorLookupForm = lazy(() =>
-  import('../components/Advisors/AdvisorLookupForm.jsx').then(module => ({ default: module.AdvisorLookupForm }))
-);
-const RemoveAdvisorForm = lazy(() =>
-  import('../components/Advisors/RemoveAdvisorForm.jsx').then(module => ({ default: module.RemoveAdvisorForm }))
-);
+const PAGE_SIZE = 20;
 
-export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', initialExpanded = false }) {
+const FILTER_FIELDS = [
+  ['committeeStatus', 'Committee Status', 'All Statuses'],
+  ['workloadStatus', 'Outstanding Requests', 'All Advisors'],
+];
+
+const FILTER_OPTIONS = {
+  committeeStatus: [
+    { value: 'ACTIVE', label: 'Active Advisor' },
+    { value: 'INACTIVE', label: 'Inactive Advisor' },
+  ],
+  workloadStatus: [
+    { value: 'PENDING', label: 'Has Pending Requests' },
+    { value: 'NONE', label: 'No Pending Requests' },
+  ],
+};
+
+const SORT_OPTIONS = [
+  { value: 'name-asc', label: 'Advisor Name (A–Z)' },
+  { value: 'name-desc', label: 'Advisor Name (Z–A)' },
+  { value: 'students-desc', label: 'Assigned Students (High–Low)' },
+  { value: 'requests-desc', label: 'Outstanding Requests (High–Low)' },
+];
+
+const EMPTY_CRITERIA = {
+  committeeStatus: '',
+  workloadStatus: '',
+};
+
+export default function CoordinatorAdvisorManagementPage() {
   const workflowRevision = useStudentWorkflowRevision();
-  const [params, setParams] = useSearchParams();
-  const taskQuery = params.get('task') || params.get('advisorTask');
-  const [advisorTask, setAdvisorTaskState] = useState(
-    ['add', 'remove'].includes(taskQuery) ? taskQuery : initialTask
-  );
-  const [advisorFormExpanded, setAdvisorFormExpanded] = useState(
-    initialExpanded || Boolean(taskQuery)
-  );
-  const advisorWorkspaceRef = useRef(null);
-  const reduceMotion = useReducedMotion();
 
   const [advisorSearch, setAdvisorSearch] = useState('');
-  const [advisorPrefillKey, setAdvisorPrefillKey] = useState(0);
+  const [criteria, setCriteria] = useState({ ...EMPTY_CRITERIA });
+  const [sortBy, setSortBy] = useState('name-asc');
+  const [page, setPage] = useState(1);
 
   const [advisors, setAdvisors] = useState([]);
   const [advisorsLoading, setAdvisorsLoading] = useState(true);
@@ -41,40 +58,9 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
   const [groups, setGroups] = useState(null);
   const [retryKey, setRetryKey] = useState(0);
 
-  useEffect(() => {
-    if (taskQuery && ['add', 'remove'].includes(taskQuery)) {
-      setAdvisorTaskState(taskQuery);
-      setAdvisorFormExpanded(true);
-    }
-  }, [taskQuery]);
-
-  function setAdvisorTask(task) {
-    setAdvisorFormExpanded(true);
-    setAdvisorTaskState(task);
-    setParams((current) => {
-      const next = new URLSearchParams(current);
-      next.set('task', task);
-      next.delete('advisorTask');
-      return next;
-    });
-  }
-
-  function handleSelectAdvisorForAction(task, email) {
-    if (task === 'remove') {
-      setAdvisorDraft('remove', { gucEmail: email, error: '', advisor: null });
-    } else if (task === 'add') {
-      setAdvisorDraft('add', { gucEmail: email ?? '', advisor: null, error: '', success: '' });
-    }
-    setAdvisorPrefillKey((k) => k + 1);
-    setAdvisorTask(task);
-    requestAnimationFrame(() => {
-      advisorWorkspaceRef.current?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start',
-      });
-      advisorWorkspaceRef.current?.focus({ preventScroll: true });
-    });
-  }
+  const [processingEmail, setProcessingEmail] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,34 +99,134 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
     return () => controller.abort();
   }, [retryKey, workflowRevision]);
 
-  const activeAdvisors = useMemo(() => {
-    return advisors.filter((a) => a.advisorMembershipActive !== false);
-  }, [advisors]);
+  async function handleToggleAdvisorStatus(task, item) {
+    const email =
+      item.gucEmail ||
+      `${item.label.toLowerCase().replace(/[^a-z0-9]/g, '.')}@guc.edu.eg`;
 
-  const activeAdvisorCount = activeAdvisors.length;
+    if (processingEmail) return;
 
-  const assignedStudentCount = useMemo(() => {
-    if (!groups?.byAdvisor) return 0;
-    return groups.byAdvisor
-      .filter((g) => g.key !== 'unassigned')
-      .reduce((sum, g) => sum + (g.studentCount || 0), 0);
-  }, [groups]);
+    setProcessingEmail(email);
+    setActionError('');
+    setActionSuccess('');
 
-  const unassignedStudentCount = useMemo(() => {
-    if (!groups?.byAdvisor) return 0;
-    const unassigned = groups.byAdvisor.find((g) => g.key === 'unassigned');
-    return unassigned?.studentCount ?? 0;
-  }, [groups]);
+    try {
+      if (task === 'remove') {
+        await removeAdvisor(email);
+        setAdvisors((current) =>
+          current.map((adv) =>
+            (adv.gucEmail || adv.value) === (item.gucEmail || item.value)
+              ? { ...adv, advisorMembershipActive: false }
+              : adv
+          )
+        );
+        setActionSuccess(`${item.label} is now an Inactive Advisor.`);
+      } else {
+        await addAdvisor(email);
+        setAdvisors((current) =>
+          current.map((adv) =>
+            (adv.gucEmail || adv.value) === (item.gucEmail || item.value)
+              ? { ...adv, advisorMembershipActive: true }
+              : adv
+          )
+        );
+        setActionSuccess(`${item.label} is now an Active Advisor.`);
+      }
+      notifyStudentWorkflowUpdated();
+    } catch (err) {
+      setActionError(
+        err?.message ||
+          (task === 'remove' ? 'Unable to remove advisor.' : 'Unable to add advisor.')
+      );
+    } finally {
+      setProcessingEmail('');
+    }
+  }
 
   const filteredRoster = useMemo(() => {
     const q = advisorSearch.trim().toLowerCase();
-    if (!q) return activeAdvisors;
-    return activeAdvisors.filter((a) => {
-      const name = a.label?.toLowerCase() || '';
-      const email = (a.gucEmail || '').toLowerCase();
-      return name.includes(q) || email.includes(q);
+    const filtered = advisors.filter((a) => {
+      if (q) {
+        const name = a.label?.toLowerCase() || '';
+        const email = (a.gucEmail || '').toLowerCase();
+        if (!name.includes(q) && !email.includes(q)) return false;
+      }
+
+      const isActive = a.advisorMembershipActive !== false;
+      if (criteria.committeeStatus === 'ACTIVE' && !isActive) return false;
+      if (criteria.committeeStatus === 'INACTIVE' && isActive) return false;
+
+      if (criteria.workloadStatus) {
+        const advisorStats = groups?.byAdvisor?.find((g) => g.key === a.value);
+        const pendingRequests = advisorStats?.pendingRequestCount ?? 0;
+        if (criteria.workloadStatus === 'PENDING' && pendingRequests <= 0) return false;
+        if (criteria.workloadStatus === 'NONE' && pendingRequests > 0) return false;
+      }
+
+      return true;
     });
-  }, [activeAdvisors, advisorSearch]);
+
+    return [...filtered].sort((a, b) => {
+      const statsA = groups?.byAdvisor?.find((g) => g.key === a.value);
+      const statsB = groups?.byAdvisor?.find((g) => g.key === b.value);
+
+      if (sortBy === 'name-desc') {
+        return (b.label || '').localeCompare(a.label || '');
+      }
+      if (sortBy === 'students-desc') {
+        const diff = (statsB?.studentCount ?? 0) - (statsA?.studentCount ?? 0);
+        if (diff !== 0) return diff;
+      }
+      if (sortBy === 'requests-desc') {
+        const diff = (statsB?.pendingRequestCount ?? 0) - (statsA?.pendingRequestCount ?? 0);
+        if (diff !== 0) return diff;
+      }
+      return (a.label || '').localeCompare(b.label || '');
+    });
+  }, [advisors, advisorSearch, criteria, groups, sortBy]);
+
+  const totalAdvisors = filteredRoster.length;
+  const totalPages = Math.max(1, Math.ceil(totalAdvisors / PAGE_SIZE));
+  const paginatedRoster = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return filteredRoster.slice(start, start + PAGE_SIZE);
+  }, [filteredRoster, page]);
+
+  const hasCriteria = Boolean(
+    advisorSearch.trim() || criteria.committeeStatus || criteria.workloadStatus
+  );
+
+  function dispatch(action) {
+    switch (action.type) {
+      case 'searchEdited':
+        setAdvisorSearch(action.value);
+        setPage(1);
+        break;
+      case 'searchApplied':
+        setPage(1);
+        break;
+      case 'filtersApplied':
+        setCriteria((current) => ({
+          ...current,
+          ...action.filters,
+        }));
+        setPage(1);
+        break;
+      case 'criteriaCleared':
+        setAdvisorSearch('');
+        setCriteria({ ...EMPTY_CRITERIA });
+        setPage(1);
+        break;
+      default:
+        break;
+    }
+  }
+
+  function handleClearSearch() {
+    setAdvisorSearch('');
+    setCriteria({ ...EMPTY_CRITERIA });
+    setPage(1);
+  }
 
   const advisorColumns = useMemo(
     () => [
@@ -148,7 +234,7 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
         key: 'advisorName',
         label: 'Advisor Name',
         render: (item) => (
-          <strong className="font-bold text-slate-900">{item.label}</strong>
+          <strong className="font-semibold">{item.label}</strong>
         ),
       },
       {
@@ -158,7 +244,7 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
           const email =
             item.gucEmail ||
             `${item.label.toLowerCase().replace(/[^a-z0-9]/g, '.')}@guc.edu.eg`;
-          return <span className="font-mono text-slate-600 text-xs">{email}</span>;
+          return <span>{email}</span>;
         },
       },
       {
@@ -168,7 +254,7 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
           const advisorStats = groups?.byAdvisor?.find((g) => g.key === item.value);
           const studentCount = advisorStats?.studentCount ?? 0;
           return (
-            <span className="font-semibold text-slate-900">
+            <span>
               {studentCount} {studentCount === 1 ? 'student' : 'students'}
             </span>
           );
@@ -180,23 +266,39 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
         render: (item) => {
           const advisorStats = groups?.byAdvisor?.find((g) => g.key === item.value);
           const pendingRequests = advisorStats?.pendingRequestCount ?? 0;
-          return pendingRequests > 0 ? (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFF3D7] text-[#B45309] border border-amber-200">
-              {pendingRequests} pending
+          const isPending = pendingRequests > 0;
+          return (
+            <span
+              data-request-status={isPending ? 'PENDING' : 'WITHDRAWN'}
+              className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                isPending
+                  ? 'bg-[#FFF3D7] text-[#B45309]'
+                  : 'bg-[#E5E7EB] text-[#4B5563]'
+              }`}
+            >
+              {isPending ? `${pendingRequests} pending` : 'No pending'}
             </span>
-          ) : (
-            <span className="text-slate-400">No pending</span>
           );
         },
       },
       {
         key: 'committeeStatus',
         label: 'Committee Status',
-        render: () => (
-          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#EAF3ED] text-[#2D5A43] border border-emerald-200">
-            ● Active Advisor
-          </span>
-        ),
+        render: (item) => {
+          const isActive = item.advisorMembershipActive !== false;
+          return (
+            <span
+              data-request-status={isActive ? 'APPROVED' : 'WITHDRAWN'}
+              className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                isActive
+                  ? 'bg-[#EAF3ED] text-[#2D5A43]'
+                  : 'bg-[#E5E7EB] text-[#4B5563]'
+              }`}
+            >
+              {isActive ? 'Active Advisor' : 'Inactive Advisor'}
+            </span>
+          );
+        },
       },
       {
         key: 'quickActions',
@@ -205,220 +307,193 @@ export default function CoordinatorAdvisorManagementPage({ initialTask = 'add', 
           const email =
             item.gucEmail ||
             `${item.label.toLowerCase().replace(/[^a-z0-9]/g, '.')}@guc.edu.eg`;
+          const isActive = item.advisorMembershipActive !== false;
+          const isProcessing = processingEmail === email;
+
           return (
-            <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-controls="home-advisor-action-form"
-                aria-expanded={advisorFormExpanded && advisorTask === 'add'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSelectAdvisorForAction('add', item.gucEmail || email);
-                }}
-              >
-                + Add Advisor
-              </Button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSelectAdvisorForAction('remove', item.gucEmail || email);
-                }}
-                className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors"
-              >
-                − Remove Advisor
-              </button>
+            <div className="flex w-full items-center justify-center whitespace-nowrap">
+              {isActive ? (
+                <button
+                  type="button"
+                  disabled={Boolean(processingEmail)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleAdvisorStatus('remove', item);
+                  }}
+                  className="coordinator-advisor-action-pill coordinator-advisor-action-pill--remove"
+                >
+                  {isProcessing ? 'Removing...' : '− Remove Advisor'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={Boolean(processingEmail)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleAdvisorStatus('add', item);
+                  }}
+                  className="coordinator-advisor-action-pill coordinator-advisor-action-pill--add"
+                >
+                  {isProcessing ? 'Adding...' : '+ Add Advisor'}
+                </button>
+              )}
             </div>
           );
         },
       },
     ],
-    [advisorFormExpanded, advisorTask, groups]
+    [groups, processingEmail]
   );
 
   return (
-    <main className="coordinator-advisor-management space-y-6">
+    <section className="coordinator-advisor-management space-y-6" aria-label="Advisor Management">
       <AdvisorPageHeader
         eyebrow="COORDINATOR PORTAL"
         title="Advisor Management"
         description="Manage academic advisors, monitor committee caseloads, and adjust assignments."
       />
 
-      {advisorsError && (
-        <div className="coordinator-feedback rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-red-700 flex items-center justify-between" role="alert">
-          <div>
-            <strong className="block font-semibold">Advising committee data could not be loaded</strong>
-            <span>{advisorsError}</span>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => setRetryKey((k) => k + 1)}>
-            Try Again
-          </Button>
+      {actionSuccess && (
+        <div
+          role="status"
+          className="rounded-lg border border-[#2D5A43]/20 bg-[#EAF3ED] p-4 text-sm text-[#2D5A43]"
+        >
+          {actionSuccess}
         </div>
       )}
 
-      {/* TOP SECTION: ADVISOR MANAGEMENT WORKSPACE */}
-      <section
-        ref={advisorWorkspaceRef}
-        tabIndex={-1}
-        className="home-advisor-management overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
-        aria-label="Advisor management workspace"
-      >
-        <div className="home-advisor-toolbar flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
-          <div>
-            <h2 className="m-0 text-base font-bold text-[var(--color-sidebar-main)]">Advisor management</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Quickly provision new advisors or remove faculty from active advising duties.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant={advisorFormExpanded && advisorTask === 'add' ? 'secondary' : 'outline'}
-              size="sm"
-              aria-controls="home-advisor-action-form"
-              aria-expanded={advisorFormExpanded && advisorTask === 'add'}
-              onClick={() => handleSelectAdvisorForAction('add', '')}
-            >
-              + Add Advisor
-            </Button>
-            <button
-              type="button"
-              onClick={() => handleSelectAdvisorForAction('remove', '')}
-              className="px-2.5 py-1.5 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100 transition-colors"
-              aria-controls="home-advisor-action-form"
-              aria-expanded={advisorFormExpanded && advisorTask === 'remove'}
-            >
-              − Remove Advisor
-            </button>
-          </div>
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
+        >
+          {actionError}
         </div>
-        <div className="grid gap-5 p-4 lg:grid-cols-2">
-          <section aria-labelledby="home-committee-heading">
-            <h3 id="home-committee-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Committee snapshot
-            </h3>
-            <dl className="grid grid-cols-3 gap-4">
-              <div>
-                <dt className="text-xs text-muted-foreground">Active advisors</dt>
-                <dd className="mt-1 text-xl font-semibold">{advisorsLoading ? '—' : activeAdvisorCount}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Assigned students</dt>
-                <dd className="mt-1 text-xl font-semibold">{advisorsLoading ? '—' : assignedStudentCount}</dd>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {activeAdvisorCount && !advisorsLoading ? `~${(assignedStudentCount / activeAdvisorCount).toFixed(1)} per advisor` : '—'}
-                </p>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">Unassigned advising students</dt>
-                <dd className="mt-1 text-xl font-semibold">{advisorsLoading ? '—' : unassignedStudentCount}</dd>
-              </div>
-            </dl>
-          </section>
-          <section aria-labelledby="home-advisor-policy-heading" className="lg:border-l lg:border-border lg:pl-5">
-            <h3 id="home-advisor-policy-heading" className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Coordinator policy
-            </h3>
-            <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-              <li>Advisors must be active academic staff holding an official <code>@guc.edu.eg</code> email.</li>
-              <li>Adding an advisor grants them immediate access to review schedule petitions and view student graduation plans.</li>
-              <li>When removing an advisor, any assigned students must be transferred to prevent workflow lockouts.</li>
-            </ul>
-          </section>
-        </div>
-        <AnimatePresence initial={false}>
-          {advisorFormExpanded && (
-            <motion.div
-              key="advisor-action-form"
-              id="home-advisor-action-form"
-              className="border-t border-border"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-              style={{ overflow: 'hidden' }}
-            >
-              <div className="flex items-center justify-between gap-3 px-4 pt-4">
-                <h3 className="text-sm font-semibold">{advisorTask === 'remove' ? 'Remove Advisor' : 'Add Advisor'}</h3>
-                <button
-                  type="button"
-                  aria-label="Collapse advisor form"
-                  aria-expanded={advisorFormExpanded}
-                  aria-controls="home-advisor-action-form"
-                  title="Collapse form"
-                  className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  onClick={() => {
-                    setAdvisorFormExpanded(false);
-                    advisorWorkspaceRef.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  <ChevronUp size={20} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="advisor-management-content p-4">
-                <Suspense fallback={<AdvisorManagementFormSkeleton />}>
-                  {advisorTask === 'add' && <AdvisorLookupForm key={advisorPrefillKey} sideBySide />}
-                  {advisorTask === 'remove' && <RemoveAdvisorForm key={advisorPrefillKey} />}
-                </Suspense>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
+      )}
 
-      {/* BOTTOM SECTION: ACTIVE ADVISING COMMITTEE ROSTER */}
-      <section className="grid min-w-0 gap-3" aria-label="Active Advising Committee Roster">
-        {/* Header & Filter */}
-        <div className="guc-directory-filter-panel flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div>
-            <h3 className="font-bold text-[var(--color-sidebar-main)] text-sm">Active Advising Committee Roster</h3>
-            <p className="text-xs text-slate-500">Current faculty serving as academic advisors and their assigned student caseloads.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              aria-label="Search advisors by name or email"
-              placeholder="Search advisor by name or email..."
-              value={advisorSearch}
-              onChange={(e) => setAdvisorSearch(e.target.value)}
-              className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white min-w-[240px] focus:outline-none focus:ring-2 focus:ring-[#364B62]/20 focus:border-[#364B62]"
+      <div className="guc-advising-directory-listing grid min-w-0 gap-3" aria-label="Advising Committee Roster">
+        <div className="guc-directory-filter-panel guc-directory-toolbar flex-wrap">
+          <div className="min-w-0 flex-1">
+            <DirectorySearch
+              id="advisor-roster"
+              state={{ searchInput: advisorSearch, criteria }}
+              dispatch={dispatch}
+              placeholder="Search advisor by name or GUC email..."
+              ariaLabel="Search advisors by name or email"
+              maxLength={100}
             />
-            {advisorSearch && (
-              <button
-                type="button"
-                onClick={() => setAdvisorSearch('')}
-                className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-300 rounded-xl bg-white"
-              >
-                Clear
-              </button>
-            )}
           </div>
-        </div>
 
-        {/* Table */}
-        <div className="overflow-hidden rounded-2xl border border-[#EADACD] bg-white shadow-xs">
-          <TableWithoutCheckboxes
-            className="coordinator-advisors-table"
-            scrollLabel="Active Advising Committee Roster"
-            columns={advisorColumns}
-            rows={filteredRoster}
-            getRowId={(advisorItem) => advisorItem.value || advisorItem.gucEmail || advisorItem.label}
-            emptyMessage={
-              advisorsLoading
-                ? 'Loading advising committee roster...'
-                : advisorSearch
-                  ? 'No advisors found matching your search.'
-                  : 'No active advisors found.'
-            }
+          <DirectoryFilters
+            id="advisor-roster"
+            state={{ criteria }}
+            dispatch={dispatch}
+            fields={FILTER_FIELDS}
+            options={FILTER_OPTIONS}
+            loading={advisorsLoading}
+            error={Boolean(advisorsError)}
+            onRetry={() => setRetryKey((k) => k + 1)}
           />
 
-          {/* Attached Footer */}
-          <div className="p-3.5 border-t border-[#EADACD] bg-slate-50/70 flex items-center justify-between text-xs text-slate-500">
-            <span>Showing {filteredRoster.length} of {activeAdvisorCount} active advisors</span>
-            <span className="font-medium text-slate-600">All advisors synchronized with staff directory</span>
-          </div>
+          <DirectorySort
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={(value) => {
+              setSortBy(value);
+              setPage(1);
+            }}
+          />
+
+          {hasCriteria && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleClearSearch}
+            >
+              Clear all
+            </Button>
+          )}
         </div>
-      </section>
-    </main>
+
+        <div className="coordinator-advisors-results overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm">
+          {advisorsError && (
+            <div
+              role="alert"
+              className="m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
+            >
+              <span>{advisorsError}</span>
+              <Button variant="outline" size="sm" onClick={() => setRetryKey((k) => k + 1)}>
+                Try Again
+              </Button>
+            </div>
+          )}
+
+          {advisorsLoading ? (
+            <DirectoryResultsSkeleton
+              requestTable
+              rows={6}
+              columns={advisorColumns.map((c) => c.label)}
+              loadingLabel="Loading advising committee roster"
+              showPagination={false}
+            />
+          ) : (
+            <TableWithoutCheckboxes
+              className="coordinator-advisors-table"
+              scrollLabel="Advising Committee Roster"
+              columns={advisorColumns}
+              rows={paginatedRoster}
+              getRowId={(advisorItem) => advisorItem.value || advisorItem.gucEmail || advisorItem.label}
+              emptyMessage={
+                hasCriteria ? (
+                  <FilterResetEmptyState
+                    title="No advisors found"
+                    description="No advisors matched your search query."
+                    onReset={handleClearSearch}
+                  />
+                ) : (
+                  'No advisors found.'
+                )
+              }
+            />
+          )}
+
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
+            <span>
+              {totalAdvisors
+                ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(
+                    page * PAGE_SIZE,
+                    totalAdvisors
+                  )} of ${totalAdvisors}`
+                : '0 advisors'}
+            </span>
+
+            <div className="flex items-center gap-3">
+              <span>
+                Page {page} of {totalPages}
+              </span>
+
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={advisorsLoading || page <= 1}
+                onClick={() => setPage((value) => value - 1)}
+              >
+                Previous
+              </Button>
+
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={advisorsLoading || page >= totalPages}
+                onClick={() => setPage((value) => value + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -804,24 +804,31 @@ try{
  };
  const openEditor = async () => {
    await click(recoveryAction);
-   await wait("document.querySelector('#studyGroupNumber')");
+   await wait("document.querySelector('.template-builder')");
    await wait(catOnRail, "Cat remains visible while editing a template");
  };
  const refreshEditor = async mode => {
    const documentStart = await evaluate('performance.timeOrigin');
    await cdp('Page.reload');
-   await wait(`performance.timeOrigin !== ${documentStart} && document.querySelector('#studyGroupNumber')`);
+   await wait(`performance.timeOrigin !== ${documentStart} && document.querySelector('#template-new-study-group')`);
    check(await evaluate(`history.state.usr.assignmentRecovery.mode === '${mode}'
-     && document.querySelector('#major').value === 'CS'
-     && document.querySelector('#semester').value === '5'
+     && document.querySelector('#template-search-Major').value === 'CS'
+     && document.querySelector('#template-search-Semester').value === '5'
      && document.body.innerText.includes('2026/2027 · Winter')`), `${mode}: refresh preserves the recovery editor and prefilled details`);
  };
  const addCourse = async () => {
-   await click('.schedule-templates-offering input');
-   await click('.schedule-templates-slots input');
+   if (await evaluate("!!document.querySelector('#template-new-study-group')")) await clickText('Build schedule');
+   await click('[aria-label="Course list"] button:first-child');
+   await clickText('Add');
+   await wait("document.querySelector('.template-slot-options input')");
+   await click('.template-slot-options input');
+   await clickText('Next: Tutorial');
+   await click('.template-slot-options input');
+   await clickText('Add to schedule');
  };
  const saveDraft = async title => {
-   await clickText('Save Template');
+   await clickText('Review & save');
+   await clickText(title.includes('created') ? 'Save draft' : 'Save changes');
    await wait(`document.querySelector('${notice} h2')?.textContent===${JSON.stringify(title)}`);
  };
  const publishAndReturn = async mode => {
@@ -901,10 +908,10 @@ try{
    routeAssetsRetired = false;
  }
  await refreshEditor('assign');
- check(await evaluate(`location.pathname==='${editorPath}' && document.querySelector('#major').value==='CS'
-   && document.querySelector('#semester').value==='5' && document.querySelector('h1')?.textContent==='Create Template'
+ check(await evaluate(`location.pathname==='${editorPath}' && document.querySelector('#template-search-Major').value==='CS'
+   && document.querySelector('#template-search-Semester').value==='5' && document.querySelector('h1')?.textContent==='Create Template'
    && !document.querySelector('.schedule-templates-toolbar')`), 'Create goes directly to the prefilled existing form');
- await changeInput('#studyGroupNumber','2');
+ await changeInput('#template-new-study-group','2');
  let dialogResolve;
  const dialogOpened = new Promise(resolve => { dialogResolve = resolve; });
  ws.addEventListener('message', ({data}) => {
@@ -914,18 +921,21 @@ try{
  await Promise.race([dialogOpened, pause(5000).then(() => assert.fail("The unsaved changes prompt did not open"))]);
  await cdp('Page.handleJavaScriptDialog',{accept:false});
  await leave;
- check(await evaluate("document.querySelector('#studyGroupNumber').value==='2'"), 'declining the unsaved changes prompt keeps the form intact');
+ check(await evaluate("document.querySelector('#template-new-study-group').value==='2'"), 'declining the unsaved changes prompt keeps the form intact');
+ await addCourse();
  templateCreationFailure=true;
- await clickText('Save Template');
+ await clickText('Review & save');
+ await clickText('Save draft');
  await wait("document.body.innerText.includes('Template could not be saved')");
- check(await evaluate(`!document.querySelector('${notice}') && document.querySelector('#studyGroupNumber').value==='2'`), 'failed creation preserves the form and shows no success');
+ check(await evaluate(`!document.querySelector('${notice}') && document.querySelector('.template-builder').textContent.includes('Group 2')`), 'failed creation preserves the form and shows no success');
  templateCreationFailure=false;
  const beforeCreate = calls.filter(call=>call.method==='POST' && call.path==='/api/standard-schedule-templates').length;
- await evaluate(`(() => { const submit=document.querySelector('.schedule-templates-editor button[type=submit]'); submit.click(); submit.click(); })()`);
+ await evaluate(`(() => { const submit=[...document.querySelectorAll('[role=dialog] button')].find(button=>button.textContent.trim()==='Save draft'); submit.click(); submit.click(); })()`);
  await wait(`document.querySelector('${notice} h2')?.textContent==='Schedule template created successfully!'`);
  check(calls.filter(call=>call.method==='POST' && call.path==='/api/standard-schedule-templates').length===beforeCreate+1
-   && await evaluate(`document.querySelector('${notice}').innerText.includes('Add at least one course offering') && !document.querySelector('.schedule-template-published-badge')`),
-   'creation records the actual group once and exposes required completion instead of publication');
+   && await evaluate(`document.querySelector('${notice}').innerText.includes('Group 2') && !document.querySelector('.schedule-template-published-badge')`),
+   'creation records the actual group once and keeps it unpublished until confirmation');
+ templates[0] = {...templates[0], courseAssignments: []};
  const otherDraft = {...templates[0],_id:'d'.repeat(24),studyGroupNumber:6};
  templates.push(otherDraft);
  await clickText(recoveryReturn);
@@ -938,7 +948,7 @@ try{
  await wait("document.querySelector('.ga-template-primary').textContent.includes('Group 6')");
  await changeSelect('#ga-recovery-draft','Group 2');
  await openEditor();
- check(await evaluate("document.querySelector('h1')?.textContent==='Edit Template' && document.querySelector('#studyGroupNumber').value==='2'"), 'selected compatible draft opens directly in the existing edit form');
+ check(await evaluate("document.querySelector('h1')?.textContent==='Edit Template' && document.querySelector('.template-builder').textContent.includes('Group 2')"), 'selected compatible draft opens directly in the existing edit form');
  await addCourse();
  await saveDraft('Schedule template updated successfully!');
  templatePublicationFailure=true;
@@ -961,7 +971,7 @@ try{
  await click(disclosure);
  await openEditor();
  await refreshEditor('reassign');
- await changeInput('#studyGroupNumber','2');
+ await changeInput('#template-new-study-group','2');
  await addCourse();
  await saveDraft('Schedule template created successfully!');
  denyTemplatePublication=true;
@@ -974,8 +984,7 @@ try{
  publishedOffering=false;
  await click(disclosure);
  await openEditor();
- await saveDraft('Schedule template updated successfully!');
- check(await evaluate("document.querySelector('.schedule-template-handoff-issues')?.textContent.includes('Ask an Administrator')"), 'unpublished offering explains dependency and offers existing editor');
+ check(await evaluate("document.querySelector('.template-builder').textContent.includes('Offering is unpublished')"), 'the incoming builder explains the unavailable publication dependency');
  await clickText(recoveryReturn);
  await checkProgress(2, 'incomplete dependency can return without a false success');
  publishedOffering=true;
@@ -985,7 +994,7 @@ try{
  await wait("document.body.innerText.includes('Groups unavailable')");
  templatesFailure=false;
  await clickText('Try again');
- await wait("document.querySelector('#studyGroupNumber')");
+ await wait("document.querySelector('.template-builder')");
  await saveDraft('Schedule template updated successfully!');
  await publishAndReturn('reassign');
  await choose(1);await step(4);
@@ -1003,7 +1012,7 @@ try{
  const directDocument = await evaluate('performance.timeOrigin');
  await cdp('Page.reload');
  await wait(`performance.timeOrigin !== ${directDocument} && document.querySelector('.schedule-templates-toolbar')`);
- check(await evaluate("!history.state?.usr?.assignmentRecovery && !document.querySelector('.schedule-templates-editor')"), 'direct Templates entry and refresh work without recovery state');
+ check(await evaluate("!history.state?.usr?.assignmentRecovery && !document.querySelector('.template-builder')"), 'direct Templates entry and refresh work without recovery state');
  await fresh(); templates=[];
  await openRecovery();
  await click(disclosure);
@@ -1016,7 +1025,7 @@ try{
  await step(2);
  await click(disclosure);
  await openEditor();
- await changeInput('#studyGroupNumber','2');
+ await changeInput('#template-new-study-group','2');
  await addCourse();
  await saveDraft('Schedule template created successfully!');
  await clickText('Publish template');

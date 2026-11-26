@@ -1,3 +1,4 @@
+import MatchedTableSkeleton from "./shared/MatchedTableSkeleton.jsx";
 import TableWithoutCheckboxes from "./advising/TableWithoutCheckboxes.jsx";
 import ContextNotePopover from "./shared/ContextNotePopover.jsx";
 
@@ -67,4 +68,11 @@ export default function ScheduleActivityHistoryTable({ entries = [], scrollLabel
       emptyMessage="No schedule processing or reopening history found."
     />
   );
+}
+
+export function ScheduleActivityHistorySkeleton(props) {
+  return <MatchedTableSkeleton {...props} columns={columns.map((column, index) => ({ ...column,
+    skeletonWidth: ["9ch", "12ch", "3ch", "16ch", "24ch", "11ch", "20ch"][index],
+    skeletonPill: column.key === "action",
+  }))} />;
 }

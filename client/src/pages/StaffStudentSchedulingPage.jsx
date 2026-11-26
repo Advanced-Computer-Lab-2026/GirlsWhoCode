@@ -1,3 +1,4 @@
+import { ExtraHoursGuidedCreate } from "../features/extra-hours/ExtraHoursGuidedCreate.jsx";
 import { toast } from 'sonner';
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
@@ -177,6 +178,8 @@ useEffect(() => {
     const optionalControls = useRef(null);
     const [mandatorySummary, setMandatorySummary] = useState({count:0,hours:0,ready:false});
     const [optionalSummary, setOptionalSummary] = useState({count:0,hours:0,ready:false,available:0});
+    const [bachelorOptions, setBachelorOptions] = useState(null);
+    const [bachelorRequest, setBachelorRequest] = useState(null);
     const [savingUnified, setSavingUnified] = useState(false);
     const [courseCategory, setCourseCategory] = useState('mandatory');
     const savingUnifiedRef = useRef(false);
@@ -419,6 +422,14 @@ useEffect(() => {
         schedule.requestKey === requestKey
             ? schedule
             : { ...schedule, status: 'loading' };
+    const bachelorMode = Boolean(visibleSchedule.data?.courses?.some(c => c.selectionType === 'BACHELOR_PROJECT'));
+    const currentBachelorOptions = String(bachelorOptions?.studentId) === String(studentId) && String(bachelorOptions?.selectedTermId ?? bachelorOptions?.termId ?? selectedTermId) === String(selectedTermId) ? bachelorOptions : null;
+    const requestCourses = [...(currentBachelorOptions?.additionalOfferings ?? []).filter(c => c.mandatory), ...(optionalSummary.courses ?? [])];
+    const uniqueRequestCourses = [...new Map(requestCourses.map(c => [String(c.courseId), c])).values()];
+    function reviewBachelorRequest() {
+        setBachelorRequest(uniqueRequestCourses.map(c => ({ offeringId: String(c._id ?? c.courseOfferingId), courseCode: c.courseCode, name: c.name, creditHours: c.creditHours, courseCategory: c.courseCategory, pricePerHourPiasters: c.costPerHour == null ? null : Math.round(c.costPerHour * 100) })));
+    }
+
 
             const isSavingDraft =
     draftSave.status === 'pending' || draftSave.status === 'success';
@@ -973,30 +984,28 @@ useEffect(() => {
                     className="scheduling-courses"
                     aria-labelledby="scheduling-courses-title"
                 >
-                    <div className="unified-course-list">
+                    <div className="unified-course-list mai-adaptive-courses">
                         <header className="unified-course-heading"><BookOpen aria-hidden="true" size={24} /><div><h3 id="scheduling-courses-title">Course Selection</h3><p>Review mandatory courses and select additional courses.</p></div></header>
+                        <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} projectAssigned={Boolean(visibleSchedule.data?.courses?.some(course => course.selectionType === 'BACHELOR_PROJECT'))} onChanged={refreshUnified} onOptions={setBachelorOptions} sharedSelection={bachelorMode ? optionalSummary.courses ?? [] : []} />
                         <div className="scheduling-category-tabs">
                             <DirectoryTabs label="Course categories" selectedId={courseCategory} onSelect={setCourseCategory} views={[
                                 { id: 'mandatory', label: 'Mandatory', count: visibleMandatory.status === 'success' ? mandatoryCandidates.length : null },
                                 { id: 'optional', label: 'Non-mandatory', count: optionalSummary.ready ? optionalSummary.available : null },
-                                { id: 'bachelor', label: 'Bachelor Project' },
                             ]} />
                         </div>
-                        <div className="unified-course-scroll" tabIndex={0} role="region" aria-label="Scrollable course list">
+                        <div className="unified-course-scroll" role="region" aria-label="Course list">
                         <div className="scheduling-category-panel" hidden={courseCategory !== 'mandatory'}>
                         <MandatoryCourseCandidatesPage key={`${studentId}:${selectedTermId}`} embedded unified unifiedControls={mandatoryControls} onUnifiedSummary={setMandatorySummary} studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
                         </div>
-                        <div className="scheduling-category-panel" hidden={courseCategory !== 'bachelor'}>
-                        <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
-                        </div>
+
                         <div className="scheduling-category-panel" hidden={courseCategory !== 'optional'}>
-                            <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><button type="button" disabled={savingUnified || !optionalSummary.ready || !optionalSummary.available} onClick={() => optionalControls.current?.selectAll()}>Select all</button><button type="button" disabled={savingUnified || !optionalSummary.count} onClick={() => optionalControls.current?.clear()}>Deselect all</button></div></div>
+                            {(!optionalSummary.ready || optionalSummary.available > 0) && <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><button type="button" disabled={bachelorMode || savingUnified || !optionalSummary.ready || !optionalSummary.available} onClick={() => optionalControls.current?.selectAll()}>Select all</button><button type="button" disabled={savingUnified || !optionalSummary.count} onClick={() => optionalControls.current?.clear()}>Deselect all</button></div></div>}
                         <section
                             className="scheduling-courses__panel"
                             aria-label="Eligible courses"
                         >
                             {visibleSchedule.status === 'success' ? (
-                                <EligibleCoursesPanel unified unifiedControls={optionalControls} onUnifiedSummary={setOptionalSummary} unifiedBusy={savingUnified}
+                                <EligibleCoursesPanel bachelorMode={bachelorMode} bachelorOptions={currentBachelorOptions} unified unifiedControls={optionalControls} onUnifiedSummary={setOptionalSummary} unifiedBusy={savingUnified}
                                     key={`${studentId}:${selectedTermId}:${retry}`}
                                     studentId={studentId}
                                     termId={selectedTermId}
@@ -1045,7 +1054,8 @@ useEffect(() => {
                         </section>
                         </div>
                         </div>
-                      <Button type="button" className="mc-guided-add" disabled={savingUnified || mandatorySummary.busy || !mandatorySummary.ready || !optionalSummary.ready || !(mandatorySummary.count + optionalSummary.count)} onClick={saveUnifiedCourses}>{savingUnified ? 'Adding courses…' : 'Add selected courses'}</Button>
+                      {bachelorMode ? <div className="mai-bachelor-request"><div><strong>{uniqueRequestCourses.length} courses requiring review</strong><small>Extra Hours approval and payment required</small></div><Button type="button" disabled={!currentBachelorOptions?.allowance?.valid || !uniqueRequestCourses.length || savingUnified} onClick={reviewBachelorRequest}>Review request</Button></div> : ((!optionalSummary.ready || optionalSummary.available > 0 || mandatorySummary.count > 0 || savingUnified || mandatorySummary.busy) && <Button type="button" className="mc-guided-add" disabled={savingUnified || mandatorySummary.busy || !mandatorySummary.ready || !optionalSummary.ready || !(mandatorySummary.count + optionalSummary.count)} onClick={saveUnifiedCourses}>{savingUnified ? 'Adding courses…' : 'Add selected courses'}</Button>)}
+                      {bachelorRequest && <ExtraHoursGuidedCreate open onOpenChange={open => { if (!open) setBachelorRequest(null); }} initialStudentId={studentId} initialTermId={selectedTermId} bachelorCourses={bachelorRequest} onBachelorSubmitted={() => { setBachelorRequest(null); optionalControls.current?.clear(); refreshUnified(); }} />}
                     </div>
 
                     

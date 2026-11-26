@@ -159,8 +159,8 @@ export function StudentWalletPage() {
 
   return (
     <main className="advisor-directory-page guc-redesigned-directory wallet-page">
-      <header className="space-y-2 text-foreground">
-        <div className="flex items-center gap-3">
+      <header className="wallet-header text-foreground">
+        <div className="wallet-header__heading flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
             <WalletCards className="size-5" aria-hidden="true" />
           </div>
@@ -171,30 +171,29 @@ export function StudentWalletPage() {
             </p>
           </div>
         </div>
-      </header>
-
-      <section className="mt-4 border-b border-border pb-3 text-foreground" aria-label="Wallet balance">
-        <p className="text-sm text-muted-foreground">Available balance</p>
-        {walletLoading ? (
-          <p role="status" className="text-sm text-muted-foreground">Loading balance…</p>
-        ) : walletError ? (
-          <div role="alert" className="mt-2 flex flex-wrap items-center gap-3 text-destructive">
-            <AlertCircle className="size-4" aria-hidden="true" />
-            <span>{walletError}</span>
-            <Button size="sm" variant="outline" onClick={() => setWalletReload((value) => value + 1)}>
-              <RotateCcw className="size-4" aria-hidden="true" /> Retry
-            </Button>
-          </div>
-        ) : (
-          wallet?.balance == null || !Number.isFinite(Number(wallet.balance)) ? (
-            <p role="status" className="text-sm text-muted-foreground">Balance unavailable</p>
+        <section className="wallet-balance" aria-label="Wallet balance">
+          <p className="wallet-balance__label">Available balance</p>
+          {walletLoading ? (
+            <p role="status" className="text-sm text-muted-foreground">Loading balance…</p>
+          ) : walletError ? (
+            <div role="alert" className="mt-2 flex flex-wrap items-center justify-end gap-3 text-destructive">
+              <AlertCircle className="size-4" aria-hidden="true" />
+              <span>{walletError}</span>
+              <Button size="sm" variant="outline" onClick={() => setWalletReload((value) => value + 1)}>
+                <RotateCcw className="size-4" aria-hidden="true" /> Retry
+              </Button>
+            </div>
           ) : (
-            <p className="text-3xl font-semibold tracking-tight tabular-nums">
-              {formatMoney(wallet.balance)} <span className="text-sm text-muted-foreground">EGP</span>
-            </p>
-          )
-        )}
-      </section>
+            wallet?.balance == null || !Number.isFinite(Number(wallet.balance)) ? (
+              <p role="status" className="text-sm text-muted-foreground">Balance unavailable</p>
+            ) : (
+              <p className="wallet-balance__amount">
+                {formatMoney(wallet.balance)} <span className="wallet-balance__currency">EGP</span>
+              </p>
+            )
+          )}
+        </section>
+      </header>
 
       <section className="wallet-history--refined mt-4" aria-labelledby="wallet-ledger-title">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">

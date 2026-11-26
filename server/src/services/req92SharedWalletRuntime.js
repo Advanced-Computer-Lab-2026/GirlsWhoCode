@@ -176,13 +176,18 @@ export function createSharedWalletRuntime(config = null) {
   return {
     async get(args) {
       const result = await reader.get(args);
-      const gateway = await ExtraHoursGatewayAttempt.exists({ requestId: args.requestId });
-      let enabled = inScope(args.requestId) && result.walletEnabled && !gateway;
+      const blockingGateway = await ExtraHoursGatewayAttempt.exists({ requestId: args.requestId, $or: [
+        { status: { $nin: ['FAILED', 'CANCELLED', 'EXPIRED'] } },
+        { provider: { $ne: 'STRIPE' } }, { reconciliationRequired: true },
+        { verifiedAt: null }, { providerOrderId: null },
+      ] });
+      let enabled = inScope(args.requestId) && result.walletEnabled && !blockingGateway;
       if (enabled) {
         const request = await owned(args, null);
         enabled = await eligibleOwner(request, args.actor) && result.walletBalancePiasters != null
           && result.walletBalancePiasters >= result.amountPiasters;
-        if (enabled && (await ExtraHoursFinancialRecord.exists({ extraHoursRequestId: args.requestId })
+        if (enabled && (await ExtraHoursFinancialRecord.exists({ extraHoursRequestId: args.requestId,
+              status: { $in: ['PENDING', 'SUCCEEDED'] } })
             || await ExtraHoursPaymentEvidence.exists({ requestId: args.requestId }))) enabled = false;
       }
       return { ...result, walletEnabled: !!enabled };
@@ -198,9 +203,16 @@ export function createSharedWalletRuntime(config = null) {
             const request = await loadRequest(requestId, studentId);
             if (!request) return null;
             if (!await eligibleOwner(request, args.actor, session)) fail(403, 'FORBIDDEN', 'An active Advising Student and valid term are required.');
-            // Broad activation must never infer safety from missing reservation
-            // markers, old failed records, or orphaned independent proof.
-            if (await ExtraHoursFinancialRecord.exists({ extraHoursRequestId: requestId }).session(session)
+            // Closed, provider-verified unsuccessful Stripe attempts remain audit
+            // records; active/uncertain checkouts and successful financial records
+            // must still prevent any wallet debit.
+            if (await ExtraHoursGatewayAttempt.exists({ requestId, $or: [
+                  { status: { $nin: ['FAILED', 'CANCELLED', 'EXPIRED'] } },
+                  { provider: { $ne: 'STRIPE' } }, { reconciliationRequired: true },
+                  { verifiedAt: null }, { providerOrderId: null },
+                ] }).session(session)
+                || await ExtraHoursFinancialRecord.exists({ extraHoursRequestId: requestId,
+                  status: { $in: ['PENDING', 'SUCCEEDED'] } }).session(session)
                 || await ExtraHoursPaymentEvidence.exists({ requestId }).session(session)) {
               fail(409, 'PAYMENT_STATE_CONFLICT', 'Existing financial history prevents another wallet payment.');
             }

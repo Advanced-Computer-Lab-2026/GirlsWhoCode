@@ -1,6 +1,6 @@
 import PendingWorkBackLink from '../features/student-management/PendingWorkBackLink.jsx';
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   getMandatoryCourseRemovalRequests,
@@ -11,8 +11,9 @@ import {
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
+import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { Button } from "../components/ui/button.jsx";
@@ -23,6 +24,14 @@ const FILTER_FIELDS = [
   ["advisorId", "Advisor", "All Advisors"],
   ["status", "Request Status", "All Statuses"],
   ["submittedDate", "Submission Date (Cairo)", "All Dates"],
+];
+
+const SORT_OPTIONS = [
+  { value: "submitted-desc", label: "Submitted Date (Newest)" },
+  { value: "submitted-asc", label: "Submitted Date (Oldest)" },
+  { value: "student-number", label: "Student number" },
+  { value: "name-asc", label: "Student Name (A–Z)" },
+  { value: "name-desc", label: "Student Name (Z–A)" },
 ];
 
 const EMPTY_CRITERIA = {
@@ -68,6 +77,7 @@ function Status({ value }) {
 
 export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [page, setPage] = useState(1);
+  const [sortBy, setSortBy] = useState("submitted-desc");
   const [reload, setReload] = useState(0);
 
   const [searchInput, setSearchInput] = useState("");
@@ -346,6 +356,32 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
       criteria.submittedDate
   );
 
+  const sortedData = useMemo(() => {
+    return [...data].sort((a, b) => {
+      if (sortBy === "submitted-asc") {
+        return new Date(a.submittedAt || 0) - new Date(b.submittedAt || 0);
+      }
+      if (sortBy === "student-number") {
+        return String(a.studentNumber ?? "").localeCompare(
+          String(b.studentNumber ?? ""),
+          undefined,
+          { numeric: true }
+        );
+      }
+      if (sortBy === "name-asc") {
+        return String(a.studentName ?? "").localeCompare(
+          String(b.studentName ?? "")
+        );
+      }
+      if (sortBy === "name-desc") {
+        return String(b.studentName ?? "").localeCompare(
+          String(a.studentName ?? "")
+        );
+      }
+      return new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0);
+    });
+  }, [data, sortBy]);
+
   return (
     <section
       className="space-y-6"
@@ -404,6 +440,15 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             }}
           />
 
+          <DirectorySort
+            value={sortBy}
+            options={SORT_OPTIONS}
+            onChange={(value) => {
+              setSortBy(value);
+              setPage(1);
+            }}
+          />
+
           {hasCriteria && (
             <Button
               type="button"
@@ -433,10 +478,11 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         {/* REUSABLE TABLE */}
 
         {loading ? (
-          <DirectoryResultsSkeleton
-              requestTable
+          <MatchedTableSkeleton
+              embedded
             rows={6}
-            columns={requestColumns.map((c) => c.label)}
+            columns={requestColumns}
+            tableClassName="coordinator-removal-requests-table"
             loadingLabel="Loading mandatory-course removal requests"
             showPagination={false}
           />
@@ -445,7 +491,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             className="coordinator-removal-requests-table"
             scrollLabel="Mandatory-course removal requests"
             columns={requestColumns}
-            rows={data}
+            rows={sortedData}
             getRowId={(item) => item.id}
             emptyMessage={
               hasCriteria ? (

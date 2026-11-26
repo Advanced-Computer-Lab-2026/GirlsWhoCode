@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-export default function DirectoryTabs({ views, selectedId, onSelect, label, variant }) {
+export default function DirectoryTabs({ views, selectedId, onSelect, label, variant, renderSuffix }) {
   const academic = variant === "academic";
   const workspace = variant === "workspace";
   const navigation = views.every(view => view.to);
@@ -37,7 +37,7 @@ export default function DirectoryTabs({ views, selectedId, onSelect, label, vari
           </>
         );
 
-        return to ? (
+        const tab = to ? (
           <Link key={id} to={to} state={state} className={className} aria-current={selected ? "page" : undefined}>
             {content}
           </Link>
@@ -46,6 +46,8 @@ export default function DirectoryTabs({ views, selectedId, onSelect, label, vari
             {content}
           </button>
         );
+        const suffix = renderSuffix?.(id);
+        return suffix ? <div key={id} className="guc-directory-tab-with-suffix">{tab}{suffix}</div> : tab;
       })}
     </Group>
   );

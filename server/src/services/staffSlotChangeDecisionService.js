@@ -21,6 +21,7 @@ import {
   validateSlotGroups,
 } from './advisingSlotGroupPolicy.js';
 
+console.log('[DEBUG] Slot change decision service loaded');
 const id = (value) => String(value);
 
 function fail(status, code, message) {
@@ -58,6 +59,10 @@ export async function decideStaffSlotChangeRequest({
   requestId,
   input,
 }) {
+  console.log('[DEBUG] Decision function called', {
+  requestId,
+  decision: input?.decision,
+});
   if (!['advisor', 'coordinator'].includes(actor)) {
     fail(
       403,
@@ -331,6 +336,13 @@ export async function decideStaffSlotChangeRequest({
         );
 
         if (locked.matchedCount !== 1) {
+          console.log('[TIMETABLE_CHANGED DEBUG]', {
+  offeringId: String(other._id),
+  academicTermId: String(schedule.academicTermId),
+  expectedSlots: other.slots,
+  expectedUpdatedAt: other.updatedAt,
+  matchedCount: locked.matchedCount,
+});
           fail(
             409,
             'TIMETABLE_CHANGED',

@@ -1,3 +1,4 @@
+import MatchedTableSkeleton from "../../components/shared/MatchedTableSkeleton.jsx";
 import TableWithoutCheckboxes from "@/components/advising/TableWithoutCheckboxes";
 import { Badge } from "@/components/ui/badge";
 
@@ -41,4 +42,11 @@ export default function StandardScheduleTemplatesTable({
       emptyMessage="No templates found for this term."
     />
   );
+}
+
+export function StandardScheduleTemplatesSkeleton() {
+  return <MatchedTableSkeleton columns={columns.map(column => ({ ...column,
+    skeletonPill: column.key === 'publicationStatus',
+  }))} rows={5} showPagination={false} tableClassName="schedule-templates-selectable-table"
+    resultsClassName="schedule-templates-results" loadingLabel="Loading standard schedule templates" />;
 }

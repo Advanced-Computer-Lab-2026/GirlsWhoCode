@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '../../components/ui/button.jsx';
 import DirectoryTabs from '../../components/advising/DirectoryTabs.jsx';
-import { BookOpen, ShieldCheck, ClipboardCheck, CreditCard } from 'lucide-react';
+import { BookOpen, ShieldCheck, ClipboardCheck, CreditCard, AlertCircle, X } from 'lucide-react';
 import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
 import { CoordinatorResponse } from './DecisionFeedback.jsx';
 import { PaymentStatus } from './PaymentStatus.jsx';
@@ -10,27 +9,18 @@ import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
 import { displayStatus, money } from './presentation.js';
 import './coordinator-extra-hours.css';
 
-export function CoordinatorExtraHoursReview({ request, children, canDecide, noticeContainer }) {
+export function CoordinatorExtraHoursReview({ request, children, canDecide }) {
   const [activeTab, setActiveTab] = useState(0);
+  const [decisionHintDismissed, setDecisionHintDismissed] = useState(false);
   const visiblePanel = activeTab;
   const decisionPanelRef = useRef(null);
-  function openDecision() {
-    setActiveTab(2);
-    requestAnimationFrame(() => decisionPanelRef.current?.focus());
-  }
   const views = [
     { id: 0, label: 'Request details', icon: BookOpen },
     { id: 1, label: 'Eligibility', icon: ShieldCheck },
     { id: 2, label: canDecide ? 'Record decision' : 'Decision & response', icon: ClipboardCheck },
     { id: 3, label: 'Payment & activity', icon: CreditCard },
   ];
-  const decisionNotice = canDecide && <section className="ceh-decision-required" aria-label="Decision required">
-      <ClipboardCheck size={22} aria-hidden="true" />
-      <div><h2>Decision required</h2><p>Review this request and approve or reject it.</p></div>
-      <Button type="button" onClick={openDecision}>Review &amp; decide</Button>
-    </section>;
   return <div className="ceh-review ceh-review-organized ceh-tabbed-review">
-    {noticeContainer === null ? null : noticeContainer ? createPortal(decisionNotice, noticeContainer) : decisionNotice}
     <section className="ceh-summary" aria-labelledby="ceh-student">
       <div><p className="ceh-label">Extra-hours request · Student</p><h2 id="ceh-student">{request.studentName ?? 'Student'}</h2><p className="ceh-secondary">{request.studentNumber ?? 'ID unavailable'} · {request.termLabel ?? 'Term unavailable'}</p>
       </div>
@@ -39,7 +29,8 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, noti
     {request.paymentReviewRequired && <p className="ceh-payment-review-notice" role="alert">Payment requires review. Extra-hours authorization is paused while the payment is being reviewed.</p>}
     <section className="ceh-review-workflow" aria-label={canDecide ? "Review request and record decision" : "Read-only request details"}>
       <div className="ceh-readonly-navigation">
-        <DirectoryTabs views={views} selectedId={activeTab} onSelect={setActiveTab} label="Request information sections" variant="workspace" />
+        <DirectoryTabs views={views} selectedId={activeTab} onSelect={id => { setActiveTab(id); if (id === 2) setDecisionHintDismissed(true); }} label="Request information sections" variant="workspace"
+          renderSuffix={id => id === 2 && canDecide ? <DecisionTabReminder open={!decisionHintDismissed} onToggle={() => setDecisionHintDismissed(value => !value)} onDismiss={() => setDecisionHintDismissed(true)} /> : null} />
         <p className="ceh-help">{canDecide ? 'Open any section. Use Record decision to approve or reject this request.' : 'Read-only request record. The coordinator decision cannot be changed here.'}</p>
       </div>
       {/* Keep panels mounted so navigation preserves the response note and any in-flight decision. */}
@@ -62,8 +53,8 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, noti
 
       </div>
       <div ref={decisionPanelRef} tabIndex={-1} hidden={visiblePanel !== 2} className="ceh-step-panel" role="region" aria-label="Decision and response">
-        <section className="ceh-card ceh-decision-card" aria-label="Decision">
-          <div className="ceh-action-heading"><ClipboardCheck size={22} aria-hidden="true" /><div><p>{canDecide ? 'Coordinator decision' : 'Recorded decision'}</p><h2>{canDecide ? 'Record your decision' : 'Decision & response'}</h2></div></div>
+        <section className="ceh-card ceh-decision-card" data-decision-required={canDecide || undefined} aria-label="Decision">
+          <div className="ceh-action-heading">{canDecide ? <AlertCircle size={24} aria-hidden="true" /> : <ClipboardCheck size={22} aria-hidden="true" />}<div><p>{canDecide ? 'Coordinator decision' : 'Recorded decision'}</p><h2>{canDecide ? 'Decision required' : 'Decision & response'}</h2></div></div>
           {canDecide ? children : (request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) ? <CoordinatorResponse request={request} hideDecisionSummary /> : <><h2>No decision available</h2><p className="ceh-help">This request cannot be approved or rejected in its current state.</p></>}
         </section>
       </div>
@@ -84,4 +75,35 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, noti
     </section>
     </section>
   </div>;
+}
+
+function DecisionTabReminder({ open, onToggle, onDismiss }) {
+  const anchor = useRef(null);
+  const [position, setPosition] = useState(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    function update() {
+      const rect = anchor.current?.getBoundingClientRect();
+      if (!rect) return;
+      const width = Math.min(240, window.innerWidth - 32);
+      setPosition({ left: Math.max(16, Math.min(rect.right + 20, window.innerWidth - width - 16)), top: Math.max(16, rect.top - 24), width });
+    }
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    function escape(event) { if (event.key === 'Escape') onDismiss(); }
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [open, onDismiss]);
+  return <span ref={anchor} className="ceh-decision-hint-anchor">
+    <button type="button" className="ceh-reminder-toggle" aria-label="Toggle decision reminder" aria-expanded={open} onClick={onToggle}><AlertCircle size={18} aria-hidden="true" /></button>
+    {open && position && createPortal(<div className="ceh-floating-decision-reminder" style={position}>
+      <div role="status"><strong>Decision required</strong><p>This request needs your attention. Select Record decision to respond.</p></div>
+      <button type="button" aria-label="Dismiss decision reminder" onClick={event => { event.stopPropagation(); onDismiss(); }}><X size={16} aria-hidden="true" /></button>
+    </div>, document.body)}
+  </span>;
 }

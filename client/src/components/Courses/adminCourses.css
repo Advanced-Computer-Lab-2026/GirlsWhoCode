@@ -192,7 +192,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  animation: admin-course-fade-in 240ms ease-out both;
+  animation: admin-course-fade-in 520ms ease-in-out both;
 }
 
 .admin-courses-summary-transition > .admin-courses-summary {
@@ -201,8 +201,8 @@
 
 @keyframes admin-course-fade-in {
   from {
-    opacity: 0;
-    transform: translateY(6px);
+    opacity: 0.12;
+    transform: translateY(8px);
   }
 
   to {

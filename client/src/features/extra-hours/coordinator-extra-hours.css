@@ -411,24 +411,43 @@
   .guc-app-layout .ceh-coordinator .guc-shared-table.coordinator-extra-hours-table .guc-student-table :is(th, td) { padding-inline: 6px; }
 }
 
-/* Make an available decision action distinct from informational sections. */
-.guc-app-layout .ceh-coordinator .ceh-decision-required {
+/* Prominent pending-work notice; animates once without blocking the page. */
+:root .guc-app-layout .ceh-coordinator .ceh-decision-required {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--primary);
-  border-radius: 12px;
-  background: var(--muted);
-  color: var(--foreground);
+  gap: 20px;
+  padding: 28px 30px;
+  border: 1px solid #628773;
+  border-inline-start: 6px solid #285C43;
+  border-radius: 16px;
+  background: #E4F1E9;
+  color: #244B38;
+  box-shadow: 0 6px 20px rgb(40 92 67 / 10%);
+  animation: ceh-notice-enter 400ms ease-out both;
 }
-.ceh-coordinator .ceh-decision-required > svg { flex-shrink: 0; color: var(--primary); }
+:root .guc-app-layout .ceh-coordinator .ceh-decision-required > svg { flex-shrink: 0; color: #285C43; }
 .ceh-coordinator .ceh-decision-required > div { flex: 1; min-width: 0; }
-.guc-app-layout .ceh-coordinator .ceh-decision-required h2 { margin: 0; font-size: 16px; font-weight: 650; }
-.ceh-coordinator .ceh-decision-required p { margin: 4px 0 0; font-size: 13px; color: var(--muted-foreground); }
-@media (max-width: 600px) {
-  .guc-app-layout .ceh-coordinator .ceh-decision-required { flex-wrap: wrap; }
+:root .guc-app-layout .ceh-coordinator .ceh-decision-required h2 { margin: 0; font-size: clamp(22px, 2vw, 28px); font-weight: 700; line-height: 1.25; color: #244B38; }
+:root .guc-app-layout .ceh-coordinator .ceh-decision-required p { margin: 8px 0 0; font-size: 16px; line-height: 1.6; color: #405E4D; max-width: 72ch; }
+:root .guc-app-layout .ceh-coordinator .ceh-decision-required > button {
+  min-height: 48px;
+  padding: 12px 22px;
+  font-size: 16px;
+  font-weight: 650;
+  background: #285C43 !important;
+  color: #FFFFFF !important;
+  white-space: nowrap;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-decision-required > button:hover { background: #1E4934 !important; }
+@keyframes ceh-notice-enter {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .guc-app-layout .ceh-coordinator .ceh-decision-required { animation: none; }
+}
+@media (max-width: 700px) {
+  :root .guc-app-layout .ceh-coordinator .ceh-decision-required { flex-wrap: wrap; padding: 22px 20px; gap: 14px; }
   .ceh-coordinator .ceh-decision-required > button { width: 100%; }
 }
 
@@ -441,3 +460,127 @@
   box-shadow: none;
   padding: 8px 0 18px;
 }
+
+/* Compact coordinator directory: retain full-width columns and readable labels. */
+/* Match Mandatory Course Removal: one grid owns the search/table gap. */
+:root .guc-app-layout .extra-hours-list.ceh-coordinator > .ceh-request-panel {
+  display: grid;
+  gap: 12px;
+}
+:root .guc-app-layout .extra-hours-list.ceh-coordinator > .ceh-request-panel > * {
+  margin-block: 0 !important;
+}
+:root .guc-app-layout .extra-hours-list.ceh-coordinator
+.guc-shared-table.coordinator-extra-hours-table .guc-student-table tbody :is(tr, td) {
+  height: auto !important;
+  min-height: 0;
+}
+:root .guc-app-layout .extra-hours-list.ceh-coordinator
+.guc-shared-table.coordinator-extra-hours-table .guc-student-table tbody td {
+  padding-block: 8px !important;
+  line-height: 1.35;
+}
+
+/* Summary totals use mint; detail cards retain the light beige surface. */
+:root .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary-numbers > div {
+  background: var(--winter-beige-mint, #C4E2D3) !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-review-organized :is(.ceh-total, .ceh-evidence, .ceh-settlement-details, .ceh-history) {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+}
+
+/* Separate section navigation from the active content without another card. */
+:root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation {
+  align-self: stretch;
+  padding-inline-end: 16px;
+  border-inline-end: 1px solid var(--winter-beige-line, #E8DDCD);
+}
+@media (max-width: 700px) {
+  :root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation {
+    padding-inline-end: 0;
+    padding-block-end: 16px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--winter-beige-line, #E8DDCD);
+  }
+}
+
+/* Mint outlines distinguish pending decisions on the light beige surface. */
+:root .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-decision-card[data-decision-required="true"] {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+  border: 1px solid var(--winter-beige-mint, #C4E2D3) !important;
+  border-inline-start-width: 4px !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-decision-card[data-decision-required="true"] :is(.ceh-action-heading, .eh-coordinator-decision) {
+  background: transparent !important;
+  color: #244B38 !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-decision-card[data-decision-required="true"] .ceh-action-heading {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #C0D8C9;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-decision-card[data-decision-required="true"] .ceh-action-heading h2 { color: #244B38 !important; }
+:root .guc-app-layout .ceh-coordinator .eh-coordinator-decision .eh-decision-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 4px 18px;
+}
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions :is(.eh-approve-button, .eh-reject-button) {
+  min-height: 46px;
+  height: auto;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 650;
+  gap: 8px;
+}
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button {
+  background: var(--winter-beige-mint, #C4E2D3) !important;
+  color: var(--winter-beige-ink, #2F160B) !important;
+  border: 1px solid var(--winter-beige-mint, #C4E2D3) !important;
+}
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button:hover:not(:disabled) { background: color-mix(in srgb, var(--winter-beige-mint, #C4E2D3) 90%, var(--winter-beige-ink, #2F160B)) !important; }
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button {
+  background: #FFFCF6 !important;
+  color: #9B2226 !important;
+  border: 1px solid #B35B5E !important;
+}
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button:hover:not(:disabled) { background: #FDE8E8 !important; }
+@media (max-width: 520px) {
+  :root .guc-app-layout .ceh-coordinator .eh-coordinator-decision .eh-decision-actions { grid-template-columns: 1fr; }
+}
+
+/* Portalled reminder floats over the page without expanding the tab strip. */
+.ceh-coordinator .ceh-decision-hint-anchor { display: inline-flex; flex-shrink: 0; margin-inline-start: auto; color: var(--winter-beige-ink); }
+.ceh-floating-decision-reminder {
+  position: fixed; z-index: 1000; display: flex; align-items: flex-start; gap: 8px;
+  padding: 12px 14px; border-radius: 10px; border: 1px solid var(--winter-beige-line);
+  background: var(--winter-beige-paper-muted, #F8F3EA); color: var(--winter-beige-ink, #2F160B);
+  box-shadow: 0 6px 20px rgb(47 22 11 / 16%); animation: ceh-tab-tooltip-enter 200ms ease-out;
+}
+.ceh-floating-decision-reminder::before { content: ''; position: absolute; left: -6px; top: 29px; width: 10px; height: 10px; transform: rotate(-45deg); background: var(--winter-beige-paper-muted, #F8F3EA); border-top: 1px solid var(--winter-beige-line, #E8DDCD); border-left: 1px solid var(--winter-beige-line); }
+.ceh-floating-decision-reminder strong { display: block; font-size: 14px; font-weight: 650; }
+.ceh-floating-decision-reminder p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+.ceh-floating-decision-reminder button { flex-shrink: 0; padding: 4px; border-radius: 6px; cursor: pointer; }
+.ceh-floating-decision-reminder button:focus-visible { outline: 2px solid var(--winter-beige-ink); outline-offset: 2px; }
+@keyframes ceh-tab-tooltip-enter { from { opacity: 0; } to { opacity: 1; } }
+:root .guc-app-layout .ceh-coordinator .ceh-readonly-navigation .guc-directory-tabs--workspace { overflow: visible; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .ceh-floating-decision-reminder { animation: none; } }
+
+.ceh-coordinator .guc-directory-tab-with-suffix { position: relative; width: 100%; }
+.guc-app-layout .ceh-coordinator .guc-directory-tab-with-suffix > .guc-directory-tab {
+  display: inline-flex; flex-direction: row; align-items: center; gap: 7px;
+  font-size: 13px; font-weight: 600; border-bottom: 3px solid transparent;
+  color: var(--coordinator-muted, var(--muted-foreground));
+  padding-inline-end: 38px !important;
+}
+.ceh-coordinator .guc-directory-tab-with-suffix > .guc-directory-tab > svg { flex-shrink: 0; }
+.ceh-coordinator .guc-directory-tab-with-suffix > .guc-directory-tab > span { white-space: nowrap; }
+.guc-app-layout .ceh-coordinator .guc-directory-tab-with-suffix > .guc-directory-tab--active {
+  border-bottom-color: var(--student-workspace-tab-indicator, var(--student-workspace-accent, var(--acl-navy)));
+  color: var(--student-workspace-accent, var(--acl-navy));
+}
+.guc-app-layout .ceh-coordinator .guc-directory-tab-with-suffix > .guc-directory-tab:focus-visible { outline: 2px solid var(--student-workspace-accent, var(--acl-navy)); outline-offset: -3px; }
+
+.ceh-coordinator .guc-directory-tab-with-suffix > .ceh-decision-hint-anchor { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+.ceh-reminder-toggle { display: inline-flex; align-items: center; justify-content: center; padding: 5px; border-radius: 6px; cursor: pointer; color: var(--winter-beige-ink, #2F160B); }
+.ceh-reminder-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -9,7 +9,7 @@ import CoordinatorDecisionForm from './CoordinatorDecisionForm.jsx';
 import { decideExitExamRequest } from '../../api/exitExam.js';
 import { decideMandatoryCourseRemovalRequest } from '../../api/mandatoryCourseRemovals.js';
 import { notifyStudentWorkflowUpdated } from '../../api/studentWorkflowUpdates.js';
-import { DirectoryResultsSkeleton } from '../advising-directory/DirectorySkeletons.jsx';
+import MatchedTableSkeleton from '../../components/shared/MatchedTableSkeleton.jsx';
 import { countWithNoun, displayStatus, displayUpdatedAt } from '../advising-directory/presentation.js';
 import { StaffSlotChangeRequestDetails } from '../slot-change-requests/StaffSlotChangeRequestDetails.jsx';
 
@@ -116,7 +116,7 @@ export default function CoordinatorStudentRequests() {
                 {Object.keys(requestTypes).concat('all').map(key => <span key={key} className="acl-skeleton-line" />)}
             </div>}
         </header>
-        {requests.status === 'loading' && <DirectoryResultsSkeleton columns={columns.map(column => column.label)} loadingLabel="Loading student requests" />}
+        {requests.status === 'loading' && <MatchedTableSkeleton columns={columns} tableClassName="academic-records-table" loadingLabel="Loading student requests" />}
         {requests.status === 'error' && <div className="coordinator-feedback" role="alert">
             <p>Student requests could not be loaded.</p>
             <Button variant="outline" onClick={retryRequests}>Retry requests</Button>

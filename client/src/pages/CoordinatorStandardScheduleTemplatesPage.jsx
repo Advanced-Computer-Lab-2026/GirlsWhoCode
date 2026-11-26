@@ -1,28 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpen, CalendarDays, Check, CheckCircle2, Plus } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, CheckCircle2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import {
   createStandardScheduleTemplate,
-  getStandardScheduleTemplates,
   updateStandardScheduleTemplate,
   updateStandardScheduleTemplatePublication,
 } from "@/api/standardScheduleTemplates";
 
 import { getCourseOfferings } from "@/api/courseOfferings";
-import { weekdayLabel } from "@/lib/weekdays";
 
-import StandardScheduleTemplatesTable from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
+import StandardScheduleTemplatesTable, { StandardScheduleTemplatesSkeleton } from "@/features/standard-schedule-templates/StandardScheduleTemplatesTable";
 import MasterDetailLayout from "@/components/shared/MasterDetailLayout.jsx";
 import StandardScheduleTemplateDetailsPanel from "@/features/standard-schedule-templates/StandardScheduleTemplateDetailsPanel.jsx";
-import SelectedTemplateCourses from "@/features/standard-schedule-templates/SelectedTemplateCourses";
+import TemplateScheduleBuilder from "@/features/standard-schedule-templates/TemplateScheduleBuilder.jsx";
+import { duplicateIdentity, scheduleIssues } from "@/features/standard-schedule-templates/templateBuilderPolicy.js";
 import { useAcademicTerms } from "@/features/student-scheduling/useAcademicTerms.js";
 
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
 import FilterResetEmptyState from "@/components/shared/FilterResetEmptyState";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { DirectoryResultsSkeleton } from "@/features/advising-directory/DirectorySkeletons";
+import { getStudentDirectoryOptions } from "@/api/students";
 
 import AcademicTermSelect from "@/components/ui/AcademicTermSelect.jsx";
 import { useAuth } from "@/context/useAuth.js";
@@ -31,7 +29,6 @@ import { assignmentRecoveryParams, compatibleTemplateDrafts, matchesAssignmentCo
 import "./schedule-template-recovery.css";
 
 
-const templateColumns = ["Major", "Semester", "Study Group", "Status", "Courses"];
 
 const emptyForm = {
   major: "",
@@ -115,6 +112,7 @@ function ScheduleTemplates({ recovery, draftId }) {
 
   const [templates, setTemplates] = useState([]);
   const [offerings, setOfferings] = useState([]);
+  const [directoryOptions, setDirectoryOptions] = useState({});
 
   const [form, setForm] = useState(emptyForm);
   const [editingTemplate, setEditingTemplate] =
@@ -159,17 +157,16 @@ function ScheduleTemplates({ recovery, draftId }) {
         setError("");
 
         setLoadError("");
-        const [templateData, offeringData] = await Promise.all([
-          recoveryTermId
-            ? loadAssignmentTemplates(selectedTermId, controller.signal)
-            : getStandardScheduleTemplates(selectedTermId, 1, 20, { signal: controller.signal })
-              .then(result => result.data ?? []),
-          loadOfferings(selectedTermId, controller.signal, Boolean(recoveryTermId)),
+        const [templateData, offeringData, directoryData] = await Promise.all([
+          loadAssignmentTemplates(selectedTermId, controller.signal),
+          loadOfferings(selectedTermId, controller.signal, true),
+          getStudentDirectoryOptions({ signal: controller.signal }),
         ]);
 
         if (!controller.signal.aborted) {
           setTemplates(templateData);
           setOfferings(offeringData);
+          setDirectoryOptions(directoryData.data ?? {});
           if (recovery && !recoveryInitialized.current) {
             const drafts = compatibleTemplateDrafts(templateData, recovery);
             const existingDraft = draftId ? drafts.find(item => String(item._id) === draftId) : drafts[0];
@@ -240,95 +237,6 @@ function ScheduleTemplates({ recovery, draftId }) {
   }
 
 
-  function handleChange(event) {
-    const { name, value } = event.target;
-
-    setForm((current) => ({
-      ...current,
-      [name]: value,
-    }));
-  }
-
-
-  function handleOfferingToggle(offering) {
-    setForm((current) => {
-      const alreadySelected =
-        current.courseAssignments.some(
-          (assignment) =>
-            assignment.courseOfferingId ===
-            offering._id,
-        );
-
-      if (alreadySelected) {
-        return {
-          ...current,
-
-          courseAssignments:
-            current.courseAssignments.filter(
-              (assignment) =>
-                assignment.courseOfferingId !==
-                offering._id,
-            ),
-        };
-      }
-
-      return {
-        ...current,
-
-        courseAssignments: [
-          ...current.courseAssignments,
-
-          {
-            courseOfferingId: offering._id,
-            assignedSlotIds: [],
-          },
-        ],
-      };
-    });
-  }
-
-
-  function handleSlotToggle(
-    offeringId,
-    slotId,
-  ) {
-    setForm((current) => ({
-      ...current,
-
-      courseAssignments:
-        current.courseAssignments.map(
-          (assignment) => {
-            if (
-              assignment.courseOfferingId !==
-              offeringId
-            ) {
-              return assignment;
-            }
-
-            const slotAlreadySelected =
-              assignment.assignedSlotIds.includes(
-                slotId,
-              );
-
-            return {
-              ...assignment,
-
-              assignedSlotIds:
-                slotAlreadySelected
-                  ? assignment.assignedSlotIds.filter(
-                      (id) => id !== slotId,
-                    )
-                  : [
-                      ...assignment.assignedSlotIds,
-                      slotId,
-                    ],
-            };
-          },
-        ),
-    }));
-  }
-
-
   function openEditor() {
     setError("");
     returnFocus.current = true;
@@ -343,11 +251,11 @@ function ScheduleTemplates({ recovery, draftId }) {
     setForm(prefilled);
   }
 
-  const unsavedChanges = Boolean(recovery && editorOpen && JSON.stringify(form) !== JSON.stringify(initialForm));
+  const unsavedChanges = Boolean(editorOpen && JSON.stringify(form) !== JSON.stringify(initialForm));
   useEffect(() => {
     if (!unsavedChanges) return;
     const warn = event => {
-      event.preventDefault();
+      event?.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
@@ -374,6 +282,7 @@ function ScheduleTemplates({ recovery, draftId }) {
     setEditorOpen(false);
     setEditingTemplate(null);
     setForm(emptyForm);
+    setInitialForm(emptyForm);
     setError("");
   }
 
@@ -441,7 +350,7 @@ function ScheduleTemplates({ recovery, draftId }) {
 
 
   async function handleSubmit(event) {
-    event.preventDefault();
+    event?.preventDefault();
 
     if (writeInFlight.current || (recovery && (loadingList || loadError || termsError || !selectedTerm))) return;
     if (!selectedTermId) {
@@ -449,6 +358,18 @@ function ScheduleTemplates({ recovery, draftId }) {
         "Please select an academic term.",
       );
 
+      return;
+    }
+
+    if (!form.major.trim() || !/^[1-9]\d*$/.test(form.semester) || !/^[1-9]\d*$/.test(form.studyGroupNumber)
+      || !Number.isSafeInteger(Number(form.semester)) || !Number.isSafeInteger(Number(form.studyGroupNumber))) {
+      setError("Select a major, semester, and valid study group number.");
+      return;
+    }
+
+    const validation = scheduleIssues(form.courseAssignments, offerings, form);
+    if (!form.courseAssignments.length || validation.length || (!editingTemplate && duplicateIdentity(templates, form))) {
+      setError(validation[0] || "Select at least one complete course and a unique template identity.");
       return;
     }
 
@@ -514,6 +435,7 @@ function ScheduleTemplates({ recovery, draftId }) {
       setEditorOpen(false);
       setEditingTemplate(null);
       setForm(emptyForm);
+      setInitialForm(emptyForm);
     } catch (requestError) {
       setError(
         getErrorMessage(
@@ -540,11 +462,6 @@ function ScheduleTemplates({ recovery, draftId }) {
   const published = savedTemplate?.publicationStatus === "PUBLISHED" && confirmedPublicationId === savedRecovery.id;
   const canPublish = user?.role === "COORDINATOR" && !publicationDenied;
   const issues = savedTemplate && !published ? templatePublicationIssues(savedTemplate, offerings) : [];
-  const availableSlots = new Map(offerings.map(offering => [String(offering._id), new Set(offering.slots?.map(slot => String(slot._id)))]));
-  const hasUnavailableSelections = recovery && form.courseAssignments.some(assignment => {
-    const slots = availableSlots.get(String(assignment.courseOfferingId));
-    return !slots || assignment.assignedSlotIds.some(slot => !slots.has(String(slot)));
-  });
   const returnButton = (variant = "outline") => (
     <Button type="button" variant={variant} className={variant === "default" ? "schedule-templates-primary" : undefined}
       disabled={saving || changingPublication} onClick={returnToAssignment}>
@@ -683,194 +600,15 @@ function ScheduleTemplates({ recovery, draftId }) {
       )}
 
       {editorOpen ? (
-        <form onSubmit={handleSubmit} className="schedule-templates-editor">
-          <div className="schedule-templates-fields">
-            <div className="space-y-2">
-              <label
-                htmlFor="major"
-                className="text-sm font-medium"
-              >
-                Major
-              </label>
-
-              <Input
-                id="major"
-                name="major"
-                type="text"
-                readOnly={Boolean(recovery)}
-                value={form.major}
-                onChange={handleChange}
-                placeholder="Example: CS"
-                required
-              />
-            </div>
-
-
-            <div className="space-y-2">
-              <label
-                htmlFor="semester"
-                className="text-sm font-medium"
-              >
-                Semester
-              </label>
-
-              <Input
-                id="semester"
-                name="semester"
-                type="number"
-                min="1"
-                readOnly={Boolean(recovery)}
-                value={form.semester}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-
-            <div className="space-y-2">
-              <label
-                htmlFor="studyGroupNumber"
-                className="text-sm font-medium"
-              >
-                Study Group
-              </label>
-
-              <Input
-                id="studyGroupNumber"
-                name="studyGroupNumber"
-                type="number"
-                min="1"
-                value={
-                  form.studyGroupNumber
-                }
-                onChange={handleChange}
-                required
-              />
-            </div>
-          </div>
-
-
-          <div className="schedule-templates-workspace">
-            <section className="schedule-templates-offerings">
-              <div>
-                <h2 className="flex items-center gap-2 font-medium">
-                  <BookOpen className="size-4" aria-hidden="true" />
-                  Course Offerings and Slots
-                </h2>
-
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Select the courses and exact
-                  lecture, tutorial, and lab
-                  slots that belong to this
-                  standard schedule.
-                </p>
-              </div>
-
-
-              {offerings.length === 0 ? (
-                <p className="schedule-templates-message text-muted-foreground">
-                  No course offerings were found for this term. You can save the template and add courses later.
-                </p>
-              ) : (
-                <div className="schedule-templates-offering-list">
-                  {offerings.map((offering) => {
-                    const assignment = form.courseAssignments.find(
-                      (item) => item.courseOfferingId === offering._id,
-                    );
-
-                    return (
-                      <div key={offering._id} className="schedule-templates-offering">
-                        <label className="flex cursor-pointer items-start gap-3">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(assignment)}
-                            onChange={() => handleOfferingToggle(offering)}
-                            className="mt-1 size-4 accent-foreground"
-                          />
-                          <div>
-                            <p className="font-medium">
-                              {offering.courseId?.courseCode ?? "—"} · {offering.courseId?.name ?? "Unknown course"}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {offering.isPublished ? "Published offering" : "Unpublished offering"}
-                            </p>
-                          </div>
-                        </label>
-
-                        {assignment && (
-                          <div className="schedule-templates-slots">
-                            {offering.slots?.length ? (
-                              offering.slots.map((slot) => (
-                                <label
-                                  key={slot._id}
-                                  className="flex cursor-pointer items-start gap-3 rounded-md p-2 hover:bg-muted"
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={assignment.assignedSlotIds.includes(slot._id)}
-                                    onChange={() => handleSlotToggle(offering._id, slot._id)}
-                                    className="mt-1 size-4 accent-foreground"
-                                  />
-                                  <div className="text-sm">
-                                    <p className="font-medium">{slot.type} · Group {slot.groupNumber}</p>
-                                    <p className="text-muted-foreground">
-                                      {weekdayLabel(slot.day)} · {slot.startTime} – {slot.endTime} · {slot.room}
-                                    </p>
-                                  </div>
-                                </label>
-                              ))
-                            ) : (
-                              <p className="p-2 text-sm text-muted-foreground">
-                                No slots are available for this offering.
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-            <SelectedTemplateCourses assignments={form.courseAssignments} offerings={offerings} />
-          </div>
-
-          {hasUnavailableSelections && (
-            <div className="schedule-template-handoff">
-              <p>Some saved offerings or slots are no longer available for this term.</p>
-              <div><Button type="button" variant="outline" onClick={() => setForm(current => ({
-                ...current,
-                courseAssignments: current.courseAssignments
-                  .filter(assignment => availableSlots.has(String(assignment.courseOfferingId)))
-                  .map(assignment => ({
-                    ...assignment,
-                    assignedSlotIds: assignment.assignedSlotIds.filter(slot => availableSlots.get(String(assignment.courseOfferingId)).has(String(slot))),
-                  })),
-              }))}>Remove unavailable selections</Button></div>
-            </div>
-          )}
-          <div className="schedule-templates-footer">
-            {error && <p role="alert" className="schedule-templates-save-error text-sm text-destructive">{error}</p>}
-            <div className="schedule-templates-footer-actions">
-              {(!recovery || savedRecovery) && <Button type="button" variant="outline" onClick={closeEditor} disabled={saving}>
-                Cancel
-              </Button>}
-              <Button type="submit" className="schedule-templates-primary" disabled={saving}>
-                {saving ? "Saving…" : "Save Template"}
-              </Button>
-            </div>
-          </div>
-        </form>
+        <TemplateScheduleBuilder key={editingTemplate?._id ?? "new"} form={form} setForm={setForm}
+          directory={directoryOptions} offerings={offerings} templates={templates} editingTemplate={editingTemplate}
+          recovery={recovery} onOpenExisting={handleEdit} saving={saving} error={error} onCancel={closeEditor}
+          onSubmit={handleSubmit} canCancel={!recovery || Boolean(savedRecovery)} />
       ) : loadingList ? (
         <MasterDetailLayout
           className="schedule-templates-master-detail"
           master={
-            <DirectoryResultsSkeleton
-              rows={5}
-              columns={templateColumns}
-              loadingLabel="Loading standard schedule templates"
-              showPagination={false}
-            />
+            <StandardScheduleTemplatesSkeleton />
           }
           detail={<StandardScheduleTemplateDetailsPanel loading />}
         />

@@ -1,3 +1,4 @@
+import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
 import { BookOpen, Layers, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
@@ -16,6 +17,44 @@ function SkeletonTable({ columns, rows = 4 }) {
             </tr>)}</tbody>
         </table>
     </div>;
+}
+
+export function MandatoryCoursesCardBody({ loading = false }) {
+    return <div className="acl-mandatory-card-body" role="status" aria-busy={loading} aria-label={loading ? 'Loading mandatory courses' : undefined}>
+        <div className="mc-empty-content" aria-hidden={loading || undefined}>
+            {loading ? <>
+                <SkeletonLine width="4rem" height={64} style={{ borderRadius: 16 }} />
+                <SkeletonLine width="min(16rem, 85%)" height={24} />
+                <SkeletonLine width="min(28rem, 95%)" height={16} />
+            </> : <>
+                <div className="mc-empty-icon" aria-hidden="true"><BookOpen /><span className="mc-empty-rays"><i /><i /><i /></span></div>
+                <h2>No Mandatory Courses</h2>
+                <p>No failed or unattended courses remain mandatory for this term.</p>
+            </>}
+        </div>
+    </div>;
+}
+
+export function MandatoryCoursesPendingBody() {
+    return <div className="acl-mandatory-card-body" role="status" aria-busy="true" aria-label="Loading mandatory courses">
+        <div className="mc-empty-content" aria-hidden="true">
+            <SkeletonLine width="min(18rem, 80%)" height={20} />
+            <SkeletonLine width="min(28rem, 95%)" height={14} />
+        </div>
+    </div>;
+}
+
+export function MandatoryCoursesTableLoading({ count, showDraftNotice = false }) {
+    return <section className="acl-mandatory-results">
+        {showDraftNotice && <div className="coordinator-mandatory-draft-notice rounded-lg border border-border bg-muted/40 p-4" aria-hidden="true"><SkeletonLine width="min(65rem, 90%)" /></div>}
+        <MatchedTableSkeleton embedded resultsClassName="coordinator-advising-results-frame acl-mandatory-loading-frame" tableClassName="acl-mandatory-table" loadingLabel="Loading mandatory courses" rows={Math.min(10, Math.max(1, count))} pageButtons={Math.min(7, Math.ceil(count / 10) + 2)} columns={[
+            { key: 'mandatoryCode', label: 'Course Code' },
+            { key: 'mandatoryName', label: 'Course Name', skeletonWidth: '22ch' },
+            { key: 'mandatoryCredits', label: 'Credit Hours', skeletonWidth: '4ch' },
+            { key: 'mandatoryStatus', label: 'Status', skeletonPill: true, skeletonWidth: '14ch' },
+            { key: 'mandatoryAction', label: 'Action', skeletonWidth: '6ch' },
+        ]} />
+    </section>;
 }
 
 // This shared loader follows the actual layout of each Advising Academic Records tab.
@@ -59,13 +98,14 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
     }
 
     if (studentSection === 'mandatory-courses' && mandatoryTable) {
+
         return <section className="acl-mandatory-records" role="status" aria-label="Loading mandatory courses" aria-busy="true">
-            {includeControls && <div className="acl-mandatory-controls rounded-xl border border-border bg-card" aria-hidden="true">
-                <header className="acl-mandatory-summary-line"><div><h3><BookOpen size={22} /> Mandatory courses</h3><SkeletonLine width="min(16rem, 100%)" /></div></header>
+            {includeControls ? <div className="acl-mandatory-controls rounded-xl border border-border bg-card" aria-hidden="true">
+                <header className="acl-mandatory-summary-line"><div><h3><BookOpen size={22} /> Mandatory courses</h3><p>Failed and unattended courses that remain mandatory for the selected term.</p></div></header>
                 <div className="acl-mandatory-term"><div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div></div>
                 <div className="acl-mandatory-metrics"><div><Layers size={20} /><span>Courses</span><SkeletonLine width="2rem" /></div><div><Clock size={20} /><span>Credit hours</span><SkeletonLine width="3rem" /></div></div>
-            </div>}
-            <div className="guc-shared-table acl-mandatory-table"><SkeletonTable columns={['Course Code', 'Course Name', 'Credit Hours', 'Status', 'Action']} /></div>
+                <MandatoryCoursesPendingBody />
+            </div> : <MandatoryCoursesPendingBody />}
         </section>;
     }
 

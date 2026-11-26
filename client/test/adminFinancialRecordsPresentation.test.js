@@ -59,12 +59,12 @@ test('Administrator listing retains nine columns, exact data, badges and query-p
   assert.match(html,/ADMINISTRATOR PORTAL/);
   assert.match(html,/aria-label="Financial records table" tabindex="0"/);
   assert.equal((html.match(/scope="col"/g)??[]).length,9);
-  for(const text of ['TEST42','800 EGP','Request No.','transaction-complete-reference'])assert.ok(html.includes(text),text);
+  for(const text of ['TEST42','800 EGP','Request No.'])assert.ok(html.includes(text),text);
   assert.match(html,/data-column="requestNumber">7<\/td>/);
   assert.match(html,/WALLET-012/);
-  assert.match(html,/<summary[^>]+aria-label="WALLET-012 · Original settlement reference"/);
+  assert.match(html,/<button[^>]+aria-label="WALLET-012 · Original settlement reference"/);
   assert.doesNotMatch(html,/Show original/);
-  assert.match(html,/Copy transaction reference/);
+  assert.doesNotMatch(html,/transaction-complete-reference|Copy transaction reference|<summary/);
   assert.doesNotMatch(html,/request-123456789/);
   assert.match(html,/bg-\[#EAF3ED\][^>]*>Succeeded<\//);
   assert.equal(app.runtime.calls[0].filters.page,2);

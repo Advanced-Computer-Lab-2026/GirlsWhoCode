@@ -1,5 +1,12 @@
 import { useEffect, useRef } from "react";
 
+export function initialViewportPageSize() {
+  if (typeof window === 'undefined') return 7;
+  const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+  const available = viewportHeight - Math.min(260, viewportHeight * 0.28) - 44 - 64 - 24;
+  return Math.max(3, Math.min(30, Math.floor(available / 68)));
+}
+
 /** Fit directory rows to the viewport while keeping the pagination visible. */
 export default function useViewportPageSize({ resultsRef, enabled, pageSize, setPageSize, setPage }) {
   const lastMeasuredRowHeight = useRef(68);

@@ -63,7 +63,7 @@
     border-top: 1px solid var(--details-line);
 }
 
-.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tabs--workspace, .academic-records-tabs) {
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tabs--workspace, .academic-records-tabs:not(.registered-course-slot-tabs)) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -77,7 +77,7 @@
     box-shadow: none;
 }
 
-.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab, .academic-records-tab) {
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab, .academic-records-tab:not(.registered-course-slot-tab)) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -94,21 +94,21 @@
     white-space: normal;
 }
 
-.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab, .academic-records-tab):hover {
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab, .academic-records-tab:not(.registered-course-slot-tab)):hover {
     background: var(--details-beige);
     color: var(--details-ink);
 }
 
-.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active, [aria-label="Timetable view"] [aria-pressed="true"]) {
+.guc-app-layout :is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active:not(.registered-course-slot-tab), [aria-label="Timetable view"] [aria-pressed="true"]) {
     background: var(--details-ink);
     border-color: var(--details-ink);
     color: var(--directory-espresso-header-text, white);
 }
 
-:is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active) :is(svg, .guc-directory-tab-count, span.rounded-full) {
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active:not(.registered-course-slot-tab)) :is(svg, .guc-directory-tab-count, span.rounded-full) {
     color: inherit;
 }
-:is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active) :is(.guc-directory-tab-count, span.rounded-full) {
+:is(.coordinator-advising-details, .coordinator-normal-details) :is(.guc-directory-tab--active, .academic-records-tab--active:not(.registered-course-slot-tab)) :is(.guc-directory-tab-count, span.rounded-full) {
     background: color-mix(in srgb, white 18%, transparent);
 }
 

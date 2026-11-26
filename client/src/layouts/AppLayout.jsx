@@ -52,7 +52,7 @@ export default function AppLayout() {
       data-workspace-theme={warmWorkspace ? "winter-light" : undefined}
       data-workspace-variant={warmWorkspace ? appTheme : undefined}
     >
-      <Sidebar role={user.role} onLogout={logout} />
+      <Sidebar role={user.role} />
 
       <div className="guc-shell-content">
         <TopBar user={user} onLogout={logout} />

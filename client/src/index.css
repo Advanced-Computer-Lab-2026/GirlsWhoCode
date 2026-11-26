@@ -556,9 +556,9 @@
   --workflow-text: var(--color-sidebar-lower);
   --workflow-font-size: 13px;
   --workflow-font-weight: 700;
-  --pagination-active-bg: var(--color-table-header);
-  --pagination-text: var(--color-sidebar-main);
-  --pagination-border: #E9DFD8;
+  --pagination-active-bg: var(--directory-espresso-pagination);
+  --pagination-text: var(--directory-espresso-text);
+  --pagination-border: var(--directory-espresso-border);
   --color-sidebar-main: #364B62;
   --color-sidebar-lower: #33485F;
   --color-students-tab: #49627A;
@@ -2178,7 +2178,7 @@ html, body, button, input, select, textarea {
   flex-wrap: wrap;
   gap: 14px;
   padding: 16px 22px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-footer);
   border-top: 1px solid var(--pagination-border);
   font-family: var(--font-app);
 }
@@ -2203,10 +2203,10 @@ html, body, button, input, select, textarea {
   min-width: 34px;
   height: 34px;
   padding: 0 8px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-row-odd);
   color: var(--pagination-text);
   border: 1px solid var(--pagination-border);
-  border-radius: 8px;
+  border-radius: var(--directory-pagination-radius);
   font-family: var(--font-app);
   font-size: 13px;
   font-weight: 800;
@@ -2214,12 +2214,12 @@ html, body, button, input, select, textarea {
   transition: background-color 0.2s, color 0.2s;
 }
 .guc-advisor-pagination-button:hover:not(:disabled) {
-  background: #F2E8E2;
+  background: var(--directory-espresso-row-hover);
 }
 .guc-advisor-pagination-button--active, .guc-advisor-pagination-button--active:hover:not(:disabled) {
   background: var(--pagination-active-bg);
   border-color: var(--pagination-active-bg);
-  color: #FFFFFF;
+  color: var(--directory-espresso-header-text);
 }
 .guc-advisor-pagination-button:disabled {
   opacity: 0.4;
@@ -3634,13 +3634,13 @@ html, body, button, input, select, textarea {
    ===================================================== */
 
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -3685,13 +3685,13 @@ html, body, button, input, select, textarea {
 .guc-shared-table .guc-student-table thead th {
   width: auto;
   padding: 16px;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
   vertical-align: middle;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* BODY */
@@ -3726,7 +3726,7 @@ html, body, button, input, select, textarea {
 /* HOVER — slightly brighter blue */
 
 .guc-shared-table .guc-student-table tbody tr:hover td {
-  background: #e4f1fa;
+  background: var(--directory-espresso-row-hover);
 }
 
 /* ORANGE LEFT BORDER ON HOVER */
@@ -3750,7 +3750,7 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table tbody strong,
 .guc-shared-table .guc-student-table tbody .guc-reference-student-number {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -3768,7 +3768,7 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-directory-student-link {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -3803,7 +3803,7 @@ html, body, button, input, select, textarea {
 
 /* Subtle hover background */
 .guc-shared-table .guc-student-table tbody tr:hover > td {
-  background-color: #eef6fb !important;
+  background-color: var(--directory-espresso-row-hover) !important;
 }
 
 /* Inactive student rows keep the gray background across all directory cells. */
@@ -3816,7 +3816,7 @@ html, body, button, input, select, textarea {
 
 /* Orange indicator on hover */
 .guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Slimmer table rows */
@@ -3864,13 +3864,13 @@ html, body, button, input, select, textarea {
 
 /* Shared table colors and container */
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -3981,11 +3981,11 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table thead th {
   background: #e0eef7;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* Very light alternating rows */
@@ -4059,17 +4059,17 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td {
-  background: #eef6fb;
+  background: var(--directory-espresso-row-hover);
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Keyboard focus */
 
 .guc-shared-table .guc-student-table tbody tr:focus-visible {
-  outline: 2px solid #2672a0;
+  outline: 2px solid var(--directory-espresso-header);
   outline-offset: -2px;
 }
 
@@ -4167,8 +4167,8 @@ html, body, button, input, select, textarea {
   --color-muted-text: #62758a;
   --directory-filter-bg: #ffffff;
   --directory-filter-border: #e1e7ed;
-  --pagination-border: #e4eaf0;
-  --pagination-text: #31475e;
+  --pagination-border: var(--directory-espresso-border);
+  --pagination-text: var(--directory-espresso-text);
   --workflow-review-bg: #fff1d4;
   --workflow-not-started-bg: #e8eff7;
   --workflow-processed-bg: #ddf3e8;
@@ -4424,7 +4424,7 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-workflow-badge--processed { color: #16613f; }
 .guc-app-layout .guc-workflow-badge--review { color: #95600b; }
 .guc-app-layout .guc-workflow-badge--not-started { color: #42617f; }
-.guc-app-layout .guc-advisor-pagination { border-color: #e4eaf0; }
+.guc-app-layout .guc-advisor-pagination { border-color: var(--directory-espresso-border); }
 
 /* Respect mobile navigation drawer and reduced motion. */
 @media (max-width: 767px) {
@@ -4718,7 +4718,7 @@ html, body, button, input, select, textarea {
   background: #F7FAFD;
 }
 .guc-app-layout .guc-directory-results .guc-student-table tbody tr:hover td:first-child {
-  box-shadow: inset 3px 0 0 var(--acl-orange);
+  box-shadow: inset 3px 0 0 var(--table-orange, var(--directory-espresso-mint));
 }
 .guc-app-layout .guc-student-view-button {
   background: white;
@@ -4726,8 +4726,8 @@ html, body, button, input, select, textarea {
   box-shadow: var(--acl-shadow-control);
 }
 .guc-app-layout .guc-advisor-pagination {
-  background: #FCFDFE;
-  border-top: 1px solid #E8EDF3;
+  background: var(--directory-espresso-footer);
+  border-top: 1px solid var(--directory-espresso-border);
 }
 
 /* Floating menus sit above the sheet */
@@ -5035,12 +5035,12 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-directory-results.acl-directory-sheet { border: 1px solid #d2e2ee; background: #fff; box-shadow: 0 16px 36px rgba(41, 78, 108, .10), 0 1px 4px rgba(41,78,108,.035); border-radius: 15px; overflow: visible; }
 .guc-app-layout .acl-directory-table-scroll { width: 100%; overflow-x: auto; border-radius: 15px 15px 0 0; }
 .guc-app-layout .guc-advising-directory-listing .acl-directory-sheet .guc-student-table { min-width: 1050px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: #dfeef7; color: #294e68; border-bottom-color: #c9deec; font-weight: 800; font-size: 11px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: #e4edf5; color: #395a73; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: #f6fafc; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: #eaf6fd; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 #e9782e; }
-.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: #234966; font-weight: 800; }
+.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: var(--directory-espresso-header); color: var(--directory-espresso-header-text); border-bottom-color: var(--directory-espresso-border); font-weight: 800; font-size: 11px; }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: var(--directory-espresso-border); color: var(--directory-espresso-text); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: var(--directory-espresso-row-even); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: var(--directory-espresso-row-hover); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--directory-espresso-mint); }
+.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: var(--directory-espresso-text); font-weight: 800; }
 .guc-app-layout .acl-workflow-state { display: inline-flex; align-items: center; gap: 7px; width: max-content; white-space: nowrap; border: 1px solid transparent; border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 750; }
 .guc-app-layout .acl-workflow-state-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
 .guc-app-layout .acl-workflow-state--neutral { background: #e9f0f6; color: #556c82; border-color: #d5e3ef; }
@@ -12970,9 +12970,9 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   --workflow-text: var(--color-sidebar-lower);
   --workflow-font-size: 13px;
   --workflow-font-weight: 700;
-  --pagination-active-bg: var(--color-table-header);
-  --pagination-text: var(--color-sidebar-main);
-  --pagination-border: #E9DFD8;
+  --pagination-active-bg: var(--directory-espresso-pagination);
+  --pagination-text: var(--directory-espresso-text);
+  --pagination-border: var(--directory-espresso-border);
   --color-sidebar-main: #364B62;
   --color-sidebar-lower: #33485F;
   --color-students-tab: #49627A;
@@ -14491,7 +14491,7 @@ html, body, button, input, select, textarea {
   flex-wrap: wrap;
   gap: 14px;
   padding: 16px 22px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-footer);
   border-top: 1px solid var(--pagination-border);
   font-family: var(--font-app);
 }
@@ -14516,10 +14516,10 @@ html, body, button, input, select, textarea {
   min-width: 34px;
   height: 34px;
   padding: 0 8px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-row-odd);
   color: var(--pagination-text);
   border: 1px solid var(--pagination-border);
-  border-radius: 8px;
+  border-radius: var(--directory-pagination-radius);
   font-family: var(--font-app);
   font-size: 13px;
   font-weight: 800;
@@ -14527,12 +14527,12 @@ html, body, button, input, select, textarea {
   transition: background-color 0.2s, color 0.2s;
 }
 .guc-advisor-pagination-button:hover:not(:disabled) {
-  background: #F2E8E2;
+  background: var(--directory-espresso-row-hover);
 }
 .guc-advisor-pagination-button--active, .guc-advisor-pagination-button--active:hover:not(:disabled) {
   background: var(--pagination-active-bg);
   border-color: var(--pagination-active-bg);
-  color: #FFFFFF;
+  color: var(--directory-espresso-header-text);
 }
 .guc-advisor-pagination-button:disabled {
   opacity: 0.4;
@@ -15947,13 +15947,13 @@ html, body, button, input, select, textarea {
    ===================================================== */
 
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -15998,13 +15998,13 @@ html, body, button, input, select, textarea {
 .guc-shared-table .guc-student-table thead th {
   width: auto;
   padding: 16px;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
   vertical-align: middle;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* BODY */
@@ -16039,7 +16039,7 @@ html, body, button, input, select, textarea {
 /* HOVER — slightly brighter blue */
 
 .guc-shared-table .guc-student-table tbody tr:hover td {
-  background: #e4f1fa;
+  background: var(--directory-espresso-row-hover);
 }
 
 /* ORANGE LEFT BORDER ON HOVER */
@@ -16063,7 +16063,7 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table tbody strong,
 .guc-shared-table .guc-student-table tbody .guc-reference-student-number {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -16081,7 +16081,7 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-directory-student-link {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -16116,7 +16116,7 @@ html, body, button, input, select, textarea {
 
 /* Subtle hover background */
 .guc-shared-table .guc-student-table tbody tr:hover > td {
-  background-color: #eef6fb !important;
+  background-color: var(--directory-espresso-row-hover) !important;
 }
 
 /* Inactive student rows keep the gray background across all directory cells. */
@@ -16129,7 +16129,7 @@ html, body, button, input, select, textarea {
 
 /* Orange indicator on hover */
 .guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Slimmer table rows */
@@ -16177,13 +16177,13 @@ html, body, button, input, select, textarea {
 
 /* Shared table colors and container */
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -16294,11 +16294,11 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table thead th {
   background: #e0eef7;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* Very light alternating rows */
@@ -16372,17 +16372,17 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td {
-  background: #eef6fb;
+  background: var(--directory-espresso-row-hover);
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Keyboard focus */
 
 .guc-shared-table .guc-student-table tbody tr:focus-visible {
-  outline: 2px solid #2672a0;
+  outline: 2px solid var(--directory-espresso-header);
   outline-offset: -2px;
 }
 
@@ -16480,8 +16480,8 @@ html, body, button, input, select, textarea {
   --color-muted-text: #62758a;
   --directory-filter-bg: #ffffff;
   --directory-filter-border: #e1e7ed;
-  --pagination-border: #e4eaf0;
-  --pagination-text: #31475e;
+  --pagination-border: var(--directory-espresso-border);
+  --pagination-text: var(--directory-espresso-text);
   --workflow-review-bg: #fff1d4;
   --workflow-not-started-bg: #e8eff7;
   --workflow-processed-bg: #ddf3e8;
@@ -16737,7 +16737,7 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-workflow-badge--processed { color: #16613f; }
 .guc-app-layout .guc-workflow-badge--review { color: #95600b; }
 .guc-app-layout .guc-workflow-badge--not-started { color: #42617f; }
-.guc-app-layout .guc-advisor-pagination { border-color: #e4eaf0; }
+.guc-app-layout .guc-advisor-pagination { border-color: var(--directory-espresso-border); }
 
 /* Respect mobile navigation drawer and reduced motion. */
 @media (max-width: 767px) {
@@ -17031,7 +17031,7 @@ html, body, button, input, select, textarea {
   background: #F7FAFD;
 }
 .guc-app-layout .guc-directory-results .guc-student-table tbody tr:hover td:first-child {
-  box-shadow: inset 3px 0 0 var(--acl-orange);
+  box-shadow: inset 3px 0 0 var(--table-orange, var(--directory-espresso-mint));
 }
 .guc-app-layout .guc-student-view-button {
   background: white;
@@ -17039,8 +17039,8 @@ html, body, button, input, select, textarea {
   box-shadow: var(--acl-shadow-control);
 }
 .guc-app-layout .guc-advisor-pagination {
-  background: #FCFDFE;
-  border-top: 1px solid #E8EDF3;
+  background: var(--directory-espresso-footer);
+  border-top: 1px solid var(--directory-espresso-border);
 }
 
 /* Floating menus sit above the sheet */
@@ -17353,12 +17353,12 @@ html, body, button, input, select, textarea {
 }
 .guc-app-layout .acl-directory-table-scroll { width: 100%; overflow-x: auto; border-radius: 15px 15px 0 0; }
 .guc-app-layout .guc-advising-directory-listing .acl-directory-sheet .guc-student-table { min-width: 1050px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: #dfeef7; color: #294e68; border-bottom-color: #c9deec; font-weight: 800; font-size: 11px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: #e4edf5; color: #395a73; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: #f6fafc; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: #eaf6fd; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 #e9782e; }
-.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: #234966; font-weight: 800; }
+.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: var(--directory-espresso-header); color: var(--directory-espresso-header-text); border-bottom-color: var(--directory-espresso-border); font-weight: 800; font-size: 11px; }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: var(--directory-espresso-border); color: var(--directory-espresso-text); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: var(--directory-espresso-row-even); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: var(--directory-espresso-row-hover); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--directory-espresso-mint); }
+.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: var(--directory-espresso-text); font-weight: 800; }
 .guc-app-layout .acl-workflow-state { display: inline-flex; align-items: center; gap: 7px; width: max-content; white-space: nowrap; border: 1px solid transparent; border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 750; }
 .guc-app-layout .acl-workflow-state-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
 .guc-app-layout .acl-workflow-state--neutral { background: #e9f0f6; color: #556c82; border-color: #d5e3ef; }
@@ -31669,6 +31669,8 @@ body:has(.guc-app-layout[data-workspace-variant="beige"])
 
     --directory-espresso-footer: #F8F3EB;
     --directory-espresso-pagination: #503625;
+    --directory-table-radius: 15px;
+    --directory-pagination-radius: 8px;
 }
 
 /* =========================================
@@ -34970,9 +34972,9 @@ tbody tr:has(.table-empty-state):hover > td {
   --workflow-text: var(--color-sidebar-lower);
   --workflow-font-size: 13px;
   --workflow-font-weight: 700;
-  --pagination-active-bg: var(--color-table-header);
-  --pagination-text: var(--color-sidebar-main);
-  --pagination-border: #E9DFD8;
+  --pagination-active-bg: var(--directory-espresso-pagination);
+  --pagination-text: var(--directory-espresso-text);
+  --pagination-border: var(--directory-espresso-border);
   --color-sidebar-main: #364B62;
   --color-sidebar-lower: #33485F;
   --color-students-tab: #49627A;
@@ -36592,7 +36594,7 @@ html, body, button, input, select, textarea {
   flex-wrap: wrap;
   gap: 14px;
   padding: 16px 22px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-footer);
   border-top: 1px solid var(--pagination-border);
   font-family: var(--font-app);
 }
@@ -36617,10 +36619,10 @@ html, body, button, input, select, textarea {
   min-width: 34px;
   height: 34px;
   padding: 0 8px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-row-odd);
   color: var(--pagination-text);
   border: 1px solid var(--pagination-border);
-  border-radius: 8px;
+  border-radius: var(--directory-pagination-radius);
   font-family: var(--font-app);
   font-size: 13px;
   font-weight: 800;
@@ -36628,12 +36630,12 @@ html, body, button, input, select, textarea {
   transition: background-color 0.2s, color 0.2s;
 }
 .guc-advisor-pagination-button:hover:not(:disabled) {
-  background: #F2E8E2;
+  background: var(--directory-espresso-row-hover);
 }
 .guc-advisor-pagination-button--active, .guc-advisor-pagination-button--active:hover:not(:disabled) {
   background: var(--pagination-active-bg);
   border-color: var(--pagination-active-bg);
-  color: #FFFFFF;
+  color: var(--directory-espresso-header-text);
 }
 .guc-advisor-pagination-button:disabled {
   opacity: 0.4;
@@ -38048,13 +38050,13 @@ html, body, button, input, select, textarea {
    ===================================================== */
 
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -38099,13 +38101,13 @@ html, body, button, input, select, textarea {
 .guc-shared-table .guc-student-table thead th {
   width: auto;
   padding: 16px;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
   vertical-align: middle;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* BODY */
@@ -38140,7 +38142,7 @@ html, body, button, input, select, textarea {
 /* HOVER — slightly brighter blue */
 
 .guc-shared-table .guc-student-table tbody tr:hover td {
-  background: #e4f1fa;
+  background: var(--directory-espresso-row-hover);
 }
 
 /* ORANGE LEFT BORDER ON HOVER */
@@ -38164,7 +38166,7 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table tbody strong,
 .guc-shared-table .guc-student-table tbody .guc-reference-student-number {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -38182,7 +38184,7 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-directory-student-link {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -38217,7 +38219,7 @@ html, body, button, input, select, textarea {
 
 /* Subtle hover background */
 .guc-shared-table .guc-student-table tbody tr:hover > td {
-  background-color: #eef6fb !important;
+  background-color: var(--directory-espresso-row-hover) !important;
 }
 
 /* Inactive student rows keep the gray background across all directory cells. */
@@ -38230,7 +38232,7 @@ html, body, button, input, select, textarea {
 
 /* Orange indicator on hover */
 .guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Slimmer table rows */
@@ -38278,13 +38280,13 @@ html, body, button, input, select, textarea {
 
 /* Shared table colors and container */
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -38395,11 +38397,11 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table thead th {
   background: #e0eef7;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* Very light alternating rows */
@@ -38473,17 +38475,17 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td {
-  background: #eef6fb;
+  background: var(--directory-espresso-row-hover);
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Keyboard focus */
 
 .guc-shared-table .guc-student-table tbody tr:focus-visible {
-  outline: 2px solid #2672a0;
+  outline: 2px solid var(--directory-espresso-header);
   outline-offset: -2px;
 }
 
@@ -38581,8 +38583,8 @@ html, body, button, input, select, textarea {
   --color-muted-text: #62758a;
   --directory-filter-bg: #ffffff;
   --directory-filter-border: #e1e7ed;
-  --pagination-border: #e4eaf0;
-  --pagination-text: #31475e;
+  --pagination-border: var(--directory-espresso-border);
+  --pagination-text: var(--directory-espresso-text);
   --workflow-review-bg: #fff1d4;
   --workflow-not-started-bg: #e8eff7;
   --workflow-processed-bg: #ddf3e8;
@@ -38838,7 +38840,7 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-workflow-badge--processed { color: #16613f; }
 .guc-app-layout .guc-workflow-badge--review { color: #95600b; }
 .guc-app-layout .guc-workflow-badge--not-started { color: #42617f; }
-.guc-app-layout .guc-advisor-pagination { border-color: #e4eaf0; }
+.guc-app-layout .guc-advisor-pagination { border-color: var(--directory-espresso-border); }
 
 /* Respect mobile navigation drawer and reduced motion. */
 @media (max-width: 767px) {
@@ -39132,7 +39134,7 @@ html, body, button, input, select, textarea {
   background: #F7FAFD;
 }
 .guc-app-layout .guc-directory-results .guc-student-table tbody tr:hover td:first-child {
-  box-shadow: inset 3px 0 0 var(--acl-orange);
+  box-shadow: inset 3px 0 0 var(--table-orange, var(--directory-espresso-mint));
 }
 .guc-app-layout .guc-student-view-button {
   background: white;
@@ -39140,8 +39142,8 @@ html, body, button, input, select, textarea {
   box-shadow: var(--acl-shadow-control);
 }
 .guc-app-layout .guc-advisor-pagination {
-  background: #FCFDFE;
-  border-top: 1px solid #E8EDF3;
+  background: var(--directory-espresso-footer);
+  border-top: 1px solid var(--directory-espresso-border);
 }
 
 /* Floating menus sit above the sheet */
@@ -39449,12 +39451,12 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-directory-results.acl-directory-sheet { border: 1px solid #d2e2ee; background: #fff; box-shadow: 0 16px 36px rgba(41, 78, 108, .10), 0 1px 4px rgba(41,78,108,.035); border-radius: 15px; overflow: visible; }
 .guc-app-layout .acl-directory-table-scroll { width: 100%; overflow-x: auto; border-radius: 15px 15px 0 0; }
 .guc-app-layout .guc-advising-directory-listing .acl-directory-sheet .guc-student-table { min-width: 1050px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: #dfeef7; color: #294e68; border-bottom-color: #c9deec; font-weight: 800; font-size: 11px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: #e4edf5; color: #395a73; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: #f6fafc; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: #eaf6fd; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 #e9782e; }
-.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: #234966; font-weight: 800; }
+.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: var(--directory-espresso-header); color: var(--directory-espresso-header-text); border-bottom-color: var(--directory-espresso-border); font-weight: 800; font-size: 11px; }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: var(--directory-espresso-border); color: var(--directory-espresso-text); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: var(--directory-espresso-row-even); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: var(--directory-espresso-row-hover); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--directory-espresso-mint); }
+.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: var(--directory-espresso-text); font-weight: 800; }
 .guc-app-layout .acl-workflow-state { display: inline-flex; align-items: center; gap: 7px; width: max-content; white-space: nowrap; border: 1px solid transparent; border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 750; }
 .guc-app-layout .acl-workflow-state-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
 .guc-app-layout .acl-workflow-state--neutral { background: #e9f0f6; color: #556c82; border-color: #d5e3ef; }
@@ -47415,9 +47417,9 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   --workflow-text: var(--color-sidebar-lower);
   --workflow-font-size: 13px;
   --workflow-font-weight: 700;
-  --pagination-active-bg: var(--color-table-header);
-  --pagination-text: var(--color-sidebar-main);
-  --pagination-border: #E9DFD8;
+  --pagination-active-bg: var(--directory-espresso-pagination);
+  --pagination-text: var(--directory-espresso-text);
+  --pagination-border: var(--directory-espresso-border);
   --color-sidebar-main: #364B62;
   --color-sidebar-lower: #33485F;
   --color-students-tab: #49627A;
@@ -48936,7 +48938,7 @@ html, body, button, input, select, textarea {
   flex-wrap: wrap;
   gap: 14px;
   padding: 16px 22px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-footer);
   border-top: 1px solid var(--pagination-border);
   font-family: var(--font-app);
 }
@@ -48961,10 +48963,10 @@ html, body, button, input, select, textarea {
   min-width: 34px;
   height: 34px;
   padding: 0 8px;
-  background: #FEFEFE;
+  background: var(--directory-espresso-row-odd);
   color: var(--pagination-text);
   border: 1px solid var(--pagination-border);
-  border-radius: 8px;
+  border-radius: var(--directory-pagination-radius);
   font-family: var(--font-app);
   font-size: 13px;
   font-weight: 800;
@@ -48972,12 +48974,12 @@ html, body, button, input, select, textarea {
   transition: background-color 0.2s, color 0.2s;
 }
 .guc-advisor-pagination-button:hover:not(:disabled) {
-  background: #F2E8E2;
+  background: var(--directory-espresso-row-hover);
 }
 .guc-advisor-pagination-button--active, .guc-advisor-pagination-button--active:hover:not(:disabled) {
   background: var(--pagination-active-bg);
   border-color: var(--pagination-active-bg);
-  color: #FFFFFF;
+  color: var(--directory-espresso-header-text);
 }
 .guc-advisor-pagination-button:disabled {
   opacity: 0.4;
@@ -50392,13 +50394,13 @@ html, body, button, input, select, textarea {
    ===================================================== */
 
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -50443,13 +50445,13 @@ html, body, button, input, select, textarea {
 .guc-shared-table .guc-student-table thead th {
   width: auto;
   padding: 16px;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
   vertical-align: middle;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* BODY */
@@ -50484,7 +50486,7 @@ html, body, button, input, select, textarea {
 /* HOVER — slightly brighter blue */
 
 .guc-shared-table .guc-student-table tbody tr:hover td {
-  background: #e4f1fa;
+  background: var(--directory-espresso-row-hover);
 }
 
 /* ORANGE LEFT BORDER ON HOVER */
@@ -50508,7 +50510,7 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table tbody strong,
 .guc-shared-table .guc-student-table tbody .guc-reference-student-number {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -50526,7 +50528,7 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-directory-student-link {
-  color: #42627d;
+  color: var(--directory-espresso-text);
   font-weight: 700;
 }
 
@@ -50561,7 +50563,7 @@ html, body, button, input, select, textarea {
 
 /* Subtle hover background */
 .guc-shared-table .guc-student-table tbody tr:hover > td {
-  background-color: #eef6fb !important;
+  background-color: var(--directory-espresso-row-hover) !important;
 }
 
 /* Inactive student rows keep the gray background across all directory cells. */
@@ -50574,7 +50576,7 @@ html, body, button, input, select, textarea {
 
 /* Orange indicator on hover */
 .guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Slimmer table rows */
@@ -50622,13 +50624,13 @@ html, body, button, input, select, textarea {
 
 /* Shared table colors and container */
 .guc-shared-table {
-  --table-header: #e0eef7;
-  --table-row-blue: #eaf4fa;
-  --table-row-white: #f8fbfd;
-  --table-border: #dbe9f2;
-  --table-text: #42627d;
-  --table-muted: #8196aa;
-  --table-orange: #f47735;
+  --table-header: var(--directory-espresso-header);
+  --table-row-blue: var(--directory-espresso-row-odd);
+  --table-row-white: var(--directory-espresso-row-even);
+  --table-border: var(--directory-espresso-border);
+  --table-text: var(--directory-espresso-text);
+  --table-muted: var(--directory-espresso-muted);
+  --table-orange: var(--directory-espresso-mint);
 
   width: 100%;
   min-width: 0;
@@ -50739,11 +50741,11 @@ html, body, button, input, select, textarea {
 
 .guc-shared-table .guc-student-table thead th {
   background: #e0eef7;
-  color: #365772;
+  color: var(--directory-espresso-header-text);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 1px solid #cbdfea;
+  border-bottom: 1px solid var(--directory-espresso-border);
 }
 
 /* Very light alternating rows */
@@ -50817,17 +50819,17 @@ html, body, button, input, select, textarea {
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td {
-  background: #eef6fb;
+  background: var(--directory-espresso-row-hover);
 }
 
 .guc-shared-table .guc-student-table tbody tr[data-clickable="true"]:hover > td:first-child {
-  box-shadow: inset 3px 0 0 #f47735;
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
 }
 
 /* Keyboard focus */
 
 .guc-shared-table .guc-student-table tbody tr:focus-visible {
-  outline: 2px solid #2672a0;
+  outline: 2px solid var(--directory-espresso-header);
   outline-offset: -2px;
 }
 
@@ -50925,8 +50927,8 @@ html, body, button, input, select, textarea {
   --color-muted-text: #62758a;
   --directory-filter-bg: #ffffff;
   --directory-filter-border: #e1e7ed;
-  --pagination-border: #e4eaf0;
-  --pagination-text: #31475e;
+  --pagination-border: var(--directory-espresso-border);
+  --pagination-text: var(--directory-espresso-text);
   --workflow-review-bg: #fff1d4;
   --workflow-not-started-bg: #e8eff7;
   --workflow-processed-bg: #ddf3e8;
@@ -51182,7 +51184,7 @@ html, body, button, input, select, textarea {
 .guc-app-layout .guc-workflow-badge--processed { color: #16613f; }
 .guc-app-layout .guc-workflow-badge--review { color: #95600b; }
 .guc-app-layout .guc-workflow-badge--not-started { color: #42617f; }
-.guc-app-layout .guc-advisor-pagination { border-color: #e4eaf0; }
+.guc-app-layout .guc-advisor-pagination { border-color: var(--directory-espresso-border); }
 
 /* Respect mobile navigation drawer and reduced motion. */
 @media (max-width: 767px) {
@@ -51476,7 +51478,7 @@ html, body, button, input, select, textarea {
   background: #F7FAFD;
 }
 .guc-app-layout .guc-directory-results .guc-student-table tbody tr:hover td:first-child {
-  box-shadow: inset 3px 0 0 var(--acl-orange);
+  box-shadow: inset 3px 0 0 var(--table-orange, var(--directory-espresso-mint));
 }
 .guc-app-layout .guc-student-view-button {
   background: white;
@@ -51484,8 +51486,8 @@ html, body, button, input, select, textarea {
   box-shadow: var(--acl-shadow-control);
 }
 .guc-app-layout .guc-advisor-pagination {
-  background: #FCFDFE;
-  border-top: 1px solid #E8EDF3;
+  background: var(--directory-espresso-footer);
+  border-top: 1px solid var(--directory-espresso-border);
 }
 
 /* Floating menus sit above the sheet */
@@ -51798,12 +51800,12 @@ html, body, button, input, select, textarea {
 }
 .guc-app-layout .acl-directory-table-scroll { width: 100%; overflow-x: auto; border-radius: 15px 15px 0 0; }
 .guc-app-layout .guc-advising-directory-listing .acl-directory-sheet .guc-student-table { min-width: 1050px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: #dfeef7; color: #294e68; border-bottom-color: #c9deec; font-weight: 800; font-size: 11px; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: #e4edf5; color: #395a73; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: #f6fafc; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: #eaf6fd; }
-.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 #e9782e; }
-.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: #234966; font-weight: 800; }
+.guc-app-layout .acl-directory-sheet .guc-student-table thead th { background: var(--directory-espresso-header); color: var(--directory-espresso-header-text); border-bottom-color: var(--directory-espresso-border); font-weight: 800; font-size: 11px; }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody td { border-bottom-color: var(--directory-espresso-border); color: var(--directory-espresso-text); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:nth-child(even) td { background: var(--directory-espresso-row-even); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td { background: var(--directory-espresso-row-hover); }
+.guc-app-layout .acl-directory-sheet .guc-student-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--directory-espresso-mint); }
+.guc-app-layout .acl-directory-sheet .guc-reference-student-name { color: var(--directory-espresso-text); font-weight: 800; }
 .guc-app-layout .acl-workflow-state { display: inline-flex; align-items: center; gap: 7px; width: max-content; white-space: nowrap; border: 1px solid transparent; border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 750; }
 .guc-app-layout .acl-workflow-state-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
 .guc-app-layout .acl-workflow-state--neutral { background: #e9f0f6; color: #556c82; border-color: #d5e3ef; }
@@ -65869,6 +65871,8 @@ body:has(.guc-app-layout[data-workspace-variant="beige"])
 
     --directory-espresso-footer: #F8F3EB;
     --directory-espresso-pagination: #503625;
+    --directory-table-radius: 15px;
+    --directory-pagination-radius: 8px;
 }
 
 /* =========================================
@@ -70609,4 +70613,14 @@ button[aria-current="page"],
 .guc-student-table tbody tr:focus-visible {
   outline: 2px solid var(--directory-espresso-mint) !important;
   outline-offset: -2px;
+}
+/* Shared results geometry: one warm surface, without clipping focus or menus. */
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-directory-results.acl-directory-sheet:has(> .guc-advisor-pagination) {
+  border-radius: var(--directory-table-radius);
+  background: var(--directory-espresso-footer);
+  border-color: var(--directory-espresso-border);
+}
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-directory-results.acl-directory-sheet > .guc-advisor-pagination:last-child {
+  border-end-start-radius: var(--directory-table-radius);
+  border-end-end-radius: var(--directory-table-radius);
 }

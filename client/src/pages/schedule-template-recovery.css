@@ -82,3 +82,64 @@
   font-size: .8125rem;
   font-weight: 650;
 }
+
+.guc-app-layout .guc-shell-page:has(> .schedule-templates-page.schedule-template-publication-workspace) {
+  display: grid;
+  min-height: 100%;
+  padding-block: clamp(1rem, 2.5vw, 2rem);
+}
+
+.schedule-template-publication-workspace {
+  display: grid;
+  place-items: center;
+  padding-block: 0;
+  min-height: calc(100dvh - var(--assignment-rail-height, 0px) - 8.5rem);
+}
+
+.schedule-template-publication-workspace .schedule-template-confirmation {
+  width: min(100%, 35rem);
+  margin: 0;
+  padding: clamp(1.25rem, 5vw, 3rem);
+  gap: 1.125rem;
+  border-color: #e2d2bd;
+  background: #fffaf2;
+  box-shadow: 0 14px 40px rgb(75 45 25 / .11);
+  text-align: center;
+  justify-items: center;
+}
+
+.schedule-template-publication-workspace .schedule-template-confirmation header {
+  display: grid;
+  justify-items: center;
+  gap: .625rem;
+}
+
+.schedule-template-publication-workspace .schedule-template-confirmation h2 {
+  color: #513827;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.schedule-template-publication-workspace .schedule-template-handoff-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: .75rem 1rem;
+  padding: 1rem;
+  border: 1px solid #e8dac8;
+  border-radius: var(--radius-lg);
+  background: #f6ecdf;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.schedule-template-publication-action { width: 100%; }
+.schedule-template-publication-action p { margin-top: .625rem; color: #705743; font-size: .875rem; }
+.schedule-template-publication-action .schedule-template-publication-continue {
+  min-height: 2.75rem;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  background: #a24521;
+  color: #fff;
+}
+.schedule-template-publication-action .schedule-template-publication-continue:hover { background: #853716; }

@@ -276,10 +276,12 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
             )}
             {consolidatedRecords && activeTab === 'completed' && (
                 <CompletedCoursesSection
+                    key={studentId}
                     history={consolidatedStudent ? auditHistory.value?.data : student}
                     loading={consolidatedStudent ? auditHistory.status === 'loading' : history.status === 'loading'}
                     error={consolidatedStudent ? auditHistory.status === 'error' : history.status === 'error'}
-                    onRetry={refresh} showCount={false} refined={sharedPresentation} />
+                    onRetry={refresh} showCount={false} refined={sharedPresentation}
+                    viewportPagination={consolidatedStudent} />
             )}
             {consolidatedRecords && activeTab === 'audit' && (
                 <StudentRemainingCoursesSection

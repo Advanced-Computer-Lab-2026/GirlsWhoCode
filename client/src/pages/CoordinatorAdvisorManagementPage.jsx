@@ -14,7 +14,7 @@ import { getStudentDirectoryOptions } from '../api/students.js';
 import { notifyStudentWorkflowUpdated } from '../api/studentWorkflowUpdates.js';
 import { addAdvisor, removeAdvisor } from '../services/advisorService.js';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const FILTER_FIELDS = [
   ['committeeStatus', 'Committee Status', 'All Statuses'],

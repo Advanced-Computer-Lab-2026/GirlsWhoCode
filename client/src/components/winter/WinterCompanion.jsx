@@ -20,6 +20,20 @@ function environment(user) {
     return {mode:'desk',width,surfaces:[{id:'desk',left,right,y:r.bottom-width*20/340}].filter(s=>s.y>width*.6&&s.y<=h)};
   }
   if(!user||!document.querySelector('.guc-shell-topbar, .guc-shell-content'))return null;
+  const rail = document.querySelector('[data-assignment-cat-rail]')?.closest('.guc-shell-content');
+  if (rail) {
+    const width = Math.min(92, w * .27, h * .24);
+    const { left, right, bottom } = rail.getBoundingClientRect();
+    const railTop = bottom - parseFloat(getComputedStyle(rail).paddingBottom);
+    const safeLeft = Math.min(w - width / 2, Math.max(width / 2, left + width / 2));
+    const safeRight = Math.max(safeLeft, Math.min(right, w) - width / 2);
+    const floor = bottom - width * .08;
+    const ledge = Math.max(railTop + width * .74, floor - width * .13);
+    return {mode:'workspace', width, safeLeft, railTop, railBottom:bottom, surfaces:[
+      {id:'assignment-floor', left:safeLeft, right:safeRight, y:floor},
+      ...(ledge < floor - 3 ? [{id:'assignment-ledge', left:safeLeft, right:safeLeft + (safeRight-safeLeft)*.4, y:ledge}] : []),
+    ]};
+  }
   const width=w<600?90:136, margin=width*.48;
   const sidebar=document.querySelector('.guc-shell-sidebar')?.getBoundingClientRect();
   // Keep the whole cat inside the visible workspace, clear of the fixed rail.
@@ -76,13 +90,15 @@ export default function WinterCompanion(){
       raf=requestAnimationFrame(tick);if(now-last<25)return;const dt=Math.min((now-last)/1000,.05);last=now;
       const current=live.current;const routeChanged=path!==current.pathname;
       if(dirty||now-measured>350||path!==current.pathname){env=environment(current.user);measured=now;dirty=false;path=current.pathname;}
-      blocked=[...document.querySelectorAll(modalSelector)].some(visible);
+      blocked=env?.railTop == null && [...document.querySelectorAll(modalSelector)].some(visible);
+      el.toggleAttribute('data-assignment-rail', env?.railTop != null);
+      el.tabIndex = env?.railTop != null ? -1 : 0;
       if(pending&&(now-pending.at>6000||current.paused||document.hidden))pending=null;
-      if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged))finishJourney();
+      if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged||env?.railTop != null))finishJourney();
       if(!env?.surfaces.length||document.hidden||blocked){el.hidden=true;if(!hiddenAt)hiddenAt=now;if(drag){drag=null;engine.rest(now);}return;}
       if(hiddenAt){const delta=Math.max(0,now-hiddenAt);if(c.state==='jump'&&c.start)c.start.time+=delta;c.until+=delta;hiddenAt=0;}
       el.hidden=false;
-      if(pending&&env.mode==='workspace'&&current.user&&!current.paused){journey={...pending,start:now};pending=null;scene.hidden=false;el.classList.add('winter-cat-travelling');}
+      if(pending&&env.railTop == null&&env.mode==='workspace'&&current.user&&!current.paused){journey={...pending,start:now};pending=null;scene.hidden=false;el.classList.add('winter-cat-travelling');}
       if(journey){
         const t=now-journey.start, travel=clamp((t-650)/2000,0,1), jump=clamp(t/650,0,1);
         scene.style.setProperty('--winter-city-reveal',String(clamp((t-150)/500,0,1)));
@@ -106,7 +122,10 @@ export default function WinterCompanion(){
       engine.step(now,dt,env.surfaces,current.paused);
       const catLeft=env.mode==='workspace'?env.safeLeft:c.width*.5;
       c.x=clamp(c.x,catLeft,Math.max(catLeft,innerWidth-c.width*.5));
-      c.y=clamp(c.y,c.width*.6,env.mode==='workspace'?innerHeight-Math.min(24,Math.max(12,innerHeight*.025)):innerHeight);paint();
+      c.y = env.railTop != null
+        ? clamp(c.y, env.railTop + c.width * 250 / 340, env.railBottom - c.width * .06)
+        : clamp(c.y,c.width*.6,env.mode==='workspace'?innerHeight-Math.min(24,Math.max(12,innerHeight*.025)):innerHeight);
+      paint();
     }
     const react=kind=>{if(!env?.surfaces.length||el.hidden)return;if(live.current.paused){if(kind==='away'||kind==='drop'){const p=kind==='away'?env.surfaces.flatMap(s=>[{x:s.left,y:s.y,surface:s.id},{x:s.right,y:s.y,surface:s.id}]).sort((a,b)=>Math.hypot(b.x-c.x,b.y-c.y)-Math.hypot(a.x-c.x,a.y-c.y))[0]:nearestSurface(env.surfaces,c);engine.place(p,performance.now());paint();}return;}engine.react(performance.now(),kind,env.surfaces);};
     runtime.current={skip:finishJourney,click(){if(performance.now()<suppressUntil)return;clearTimeout(clickTimer);clickTimer=setTimeout(()=>react('pet'),230);},away(){clearTimeout(clickTimer);react('away');},hover(){react('curious');},down(e){if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,moved:false};el.setPointerCapture(e.pointerId);},move(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;if(!drag.moved){drag.moved=true;clearTimeout(clickTimer);el.setPointerCapture(e.pointerId);engine.react(performance.now(),'drag',env?.surfaces||[]);}c.x=clamp(drag.ox+dx,env?.mode==='workspace'?env.safeLeft:c.width*.5,Math.max(env?.mode==='workspace'?env.safeLeft:c.width*.5,innerWidth-c.width*.5));c.y=clamp(drag.oy+dy,c.width*.6,innerHeight);paint();},up(e){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);if(moved){react('drop');suppressUntil=performance.now()+250;}}};

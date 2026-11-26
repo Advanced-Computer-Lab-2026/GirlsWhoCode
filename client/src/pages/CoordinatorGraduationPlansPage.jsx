@@ -23,7 +23,7 @@ import {
   decideSubmittedGraduationPlan,
 } from "../api/graduationPlan.js";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const FILTER_FIELDS = [
   ["status", "Plan Status", "All Statuses"],

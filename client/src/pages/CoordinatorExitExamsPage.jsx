@@ -14,7 +14,7 @@ import { getExitExamRequests, decideExitExamRequest } from "../api/exitExam.js";
 
 import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const FILTER_FIELDS = [
   ["status", "Request Status", "All Statuses"],

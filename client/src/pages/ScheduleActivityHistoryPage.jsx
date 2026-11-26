@@ -49,7 +49,9 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
   const [searchInput, setSearchInput] = useState("");
   const search = searchInput.trim();
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(7);
+  const isCoordinatorView = pathname.startsWith("/coordinator/");
+  const [adaptivePageSize, setPageSize] = useState(7);
+  const pageSize = isCoordinatorView ? 10 : adaptivePageSize;
   const resultsRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -120,7 +122,7 @@ export default function ScheduleActivityHistoryPage({ inStudentWorkspace = false
   const currentStatus = loadedRequestKey === requestKey ? status : "loading";
   useViewportPageSize({
     resultsRef,
-    enabled: currentStatus === "success" && entries.length > 0,
+    enabled: !isCoordinatorView && currentStatus === "success" && entries.length > 0,
     pageSize,
     setPageSize,
     setPage,

@@ -61,7 +61,9 @@ export default function ExtraHoursFinancialRecordsPage() {
   const isAdministratorListing = /^\/admin\/extra-hours-financial-records\/?$/.test(location.pathname);
   const navigate = useNavigate();
   const [records, setRecords] = useState([]);
-  const [pageSize, setPageSize] = useState(7);
+  const isCoordinatorView = location.pathname.startsWith("/coordinator/");
+  const [adaptivePageSize, setPageSize] = useState(7);
+  const pageSize = isCoordinatorView ? 10 : adaptivePageSize;
   const resultsRef = useRef(null);
   const [pagination, setPagination] = useState(null);
   const [params, setParams] = useSearchParams();
@@ -128,7 +130,7 @@ export default function ExtraHoursFinancialRecordsPage() {
 
   useViewportPageSize({
     resultsRef,
-    enabled: !loading && !error && records.length > 0,
+    enabled: !isCoordinatorView && !loading && !error && records.length > 0,
     pageSize,
     setPageSize,
     setPage: resetPageForResize,

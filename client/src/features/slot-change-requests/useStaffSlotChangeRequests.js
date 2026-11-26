@@ -208,7 +208,7 @@ useEffect(() => {
           await getStaffSlotChangeRequests(
             {
               page,
-              pageSize: 20,
+              pageSize: isCoordinator ? 10 : 20,
               search,
               status: requestStatus,
               advisorId: isCoordinator

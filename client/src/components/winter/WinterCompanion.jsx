@@ -6,6 +6,14 @@ import { useAuth } from '../../context/useAuth';
 import { useWinterMotion } from './winterMotion';
 import { makeCat, nearestSurface, clamp } from './companionEngine.js';
 const frames = Array.from({length:16}, (_,i)=>`${import.meta.env.BASE_URL}winter/cat-${i}.png`);
+const hatSrc = `${import.meta.env.BASE_URL}winter/cat-santa-hat.png`;
+// Brim x/y in the 340 × 270 source sprites, rotation in degrees, and width as a percentage.
+const hatFits = [
+  [238, 153, 19, 41], [218, 102, -1, 48], [257, 67, 5, 46], [203, 131, -5, 46],
+  [245, 138, -4, 45], [264, 123, 2, 41], [233, 154, 23, 46], [260, 83, 3, 44],
+  [253, 99, 5, 41], [254, 103, 5, 41], [254, 103, 5, 41], [253, 103, 5, 41],
+  [256, 106, 5, 41], [261, 102, 5, 41], [262, 102, 5, 41], [263, 102, 5, 41],
+];
 const modalSelector='[role="dialog"], [role="alertdialog"], dialog[open], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]';
 function visible(el) { if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none'; }
 const surfaceIds = new WeakMap();
@@ -63,11 +71,11 @@ function environment(user) {
 }
 export default function WinterCompanion(){
   const {user}=useAuth();const {pathname}=useLocation();const [paused]=useWinterMotion();
-  const node=useRef(null),image=useRef(null),journeyNode=useRef(null),runtime=useRef(null),live=useRef({user,pathname,paused});
+  const node=useRef(null),visual=useRef(null),image=useRef(null),journeyNode=useRef(null),runtime=useRef(null),live=useRef({user,pathname,paused});
   useEffect(()=>{live.current={user,pathname,paused};},[user,pathname,paused]);
   useEffect(()=>{
     frames.forEach(src=>{const i=new Image();i.src=src;});
-    const el=node.current,img=image.current,scene=journeyNode.current,engine=makeCat(),c=engine.c;
+    const el=node.current,sprite=visual.current,img=image.current,scene=journeyNode.current,engine=makeCat(),c=engine.c;
     let raf,last=0,measured=0,env=null,path='',frame=-1,clickTimer,drag=null,dirty=true,hiddenAt=0,blocked=false, suppressUntil=0, pending=null, journey=null;
     const invalidate=()=>{dirty=true;};
     const arrival=()=>{if(!live.current.paused&&c.mode==='desk'&&!el.hidden)pending={x:c.x,y:c.y,width:c.width,at:performance.now()};};
@@ -78,7 +86,17 @@ export default function WinterCompanion(){
 
     const observer=new ResizeObserver(invalidate);observer.observe(document.documentElement);
     window.addEventListener('resize',invalidate);window.addEventListener('scroll',invalidate,true);
-    function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;img.style.transform=`scaleX(${c.dir})`;if(frame!==c.frame){frame=c.frame;img.src=frames[frame];}el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);
+    function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;sprite.style.transform=`scaleX(${c.dir})`;
+      if(frame!==c.frame){
+        frame=c.frame;
+        img.src=frames[frame];
+        const [x,y,angle,width]=hatFits[frame];
+        sprite.style.setProperty('--hat-x', `${x / 340 * 100}%`);
+        sprite.style.setProperty('--hat-y', `${y / 270 * 100}%`);
+        sprite.style.setProperty('--hat-angle', `${angle}deg`);
+        sprite.style.setProperty('--hat-width', `${width}%`);
+      }
+      el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);
       // Interactive companions yield over controls. The passive assignment companion cannot capture input.
       const left = c.x - c.width * .4;
       const right = c.x + c.width * .4;
@@ -133,5 +151,10 @@ export default function WinterCompanion(){
     raf=requestAnimationFrame(tick);
     return()=>{cancelAnimationFrame(raf);clearTimeout(clickTimer);observer.disconnect();window.removeEventListener('resize',invalidate);window.removeEventListener('scroll',invalidate,true);window.removeEventListener('winter:cancel-arrival',finishJourney);window.removeEventListener('winter:verified-arrival',arrival);window.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);runtime.current=null;};
   },[]);
-  return createPortal(<><button ref={journeyNode} hidden type="button" className="winter-companion-journey" onClick={()=>runtime.current?.skip()} aria-label="Skip arrival animation"><span>Skip</span></button><button ref={node} hidden type="button" className="winter-persistent-cat" aria-label="Pet the cat; double click or press Escape to move her away" onClick={()=>{runtime.current?.click();}} onDoubleClick={()=>runtime.current?.away()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();runtime.current?.away();}}} onPointerEnter={()=>runtime.current?.hover()} onPointerDown={e=>runtime.current?.down(e)} onPointerMove={e=>runtime.current?.move(e)} onPointerUp={e=>runtime.current?.up(e)} onPointerCancel={e=>runtime.current?.up(e)} onLostPointerCapture={e=>runtime.current?.up(e)}><img ref={image} src={frames[0]} alt="" draggable={false}/></button></>,document.body);
+  return createPortal(<><button ref={journeyNode} hidden type="button" className="winter-companion-journey" onClick={()=>runtime.current?.skip()} aria-label="Skip arrival animation"><span>Skip</span></button><button ref={node} hidden type="button" className="winter-persistent-cat" aria-label="Pet the cat; double click or press Escape to move her away" onClick={()=>{runtime.current?.click();}} onDoubleClick={()=>runtime.current?.away()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();runtime.current?.away();}}} onPointerEnter={()=>runtime.current?.hover()} onPointerDown={e=>runtime.current?.down(e)} onPointerMove={e=>runtime.current?.move(e)} onPointerUp={e=>runtime.current?.up(e)} onPointerCancel={e=>runtime.current?.up(e)} onLostPointerCapture={e=>runtime.current?.up(e)}>
+    <span ref={visual} className="winter-cat-visual">
+      <img ref={image} src={frames[0]} alt="" draggable={false}/>
+      <img className="winter-cat-hat" src={hatSrc} alt="" draggable={false}/>
+    </span>
+  </button></>,document.body);
 }

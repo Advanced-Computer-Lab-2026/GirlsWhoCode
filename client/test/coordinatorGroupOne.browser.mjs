@@ -11,6 +11,7 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const artifacts = process.env.GWC_SCREENSHOTS || '/private/tmp/gwc-group-one-navigation';
 await mkdir(artifacts, { recursive: true });
 const advisorId = 'a'.repeat(24);
+const directoryPageSize = 10;
 const profileOnly = process.argv.includes('--profile-only');
 const coordinatorProfile = { fullName: 'Salma Nabil', gucEmail: 'salma.nabil@guc.edu.eg', role: 'COORDINATOR' };
 let profileFixture = coordinatorProfile;
@@ -272,7 +273,7 @@ const server = createServer(async (req, res) => {
       if (p.get('advisorId')) rows = rows.filter(item => item.assignedAdvisor?.id === p.get('advisorId'));
       if (route === '/coordinator/pending-work' && p.get('requestType')) rows = rows.filter(student => requestsFor(student).some(request => request.isPending && (p.get('requestType') === 'any' || request.requestType === p.get('requestType'))));
       if (p.get('sort')?.startsWith('name')) rows.sort((a, b) => a.fullName.localeCompare(b.fullName) * (p.get('sort') === 'name-desc' ? -1 : 1));
-      const total = rows.length, page = Number(p.get('page') || 1), pageSize = Number(p.get('pageSize') || 20);
+      const total = rows.length, page = Number(p.get('page') || 1), pageSize = Number(p.get('pageSize') || (route === '/students' ? directoryPageSize : 20));
       const matching = rows;
       rows = rows.slice((page - 1) * pageSize, page * pageSize);
       const group = key => [...new Set(matching.map(item => key === 'studentType' ? item.studentType : item.assignedAdvisor?.id ?? 'unassigned'))].map(value => {
@@ -327,8 +328,8 @@ try {
   await changeInput('#login-email', 'coordinator@guc.edu.eg');
   await changeInput('#login-password', 'local-fixture-password');
   await click('button[type=submit]');
-  await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
-  check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Home][aria-current=page] svg.lucide-house'))"), 'Coordinator sign-in lands on Pending Work with the house-icon Home item selected');
+  await wait("location.pathname === '/coordinator/home' && document.querySelector('.staff-desk-page-heading h1')?.textContent === 'Home'");
+  check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Home][aria-current=page] svg.lucide-house'))"), 'Coordinator sign-in lands on Home with the house-icon Home item selected');
   if (profileOnly) {
     await verifyAccountProfile();
   } else if (advisingDetailsOnly) {
@@ -336,6 +337,9 @@ try {
   } else if (termSelectorsOnly) {
     await verifyTermSelectors();
   } else {
+    await go('/coordinator/pending-work');
+    await wait("location.pathname === '/coordinator/students' && new URLSearchParams(location.search).get('workflows') === '1' && document.querySelector('.coordinator-workflow-table')");
+    check(true, 'legacy Pending Work opens the Student Workflows table separately from Home');
     await verifyDirectoryEntry();
   }
   check(errors.length === 0, `no uncaught browser exceptions (${errors.join('; ')})`);
@@ -349,7 +353,7 @@ async function verifyDirectoryEntry() {
   await wait("location.pathname === '/coordinator/students' && document.querySelector('[data-row-id]')", 'directory loaded');
   check(await evaluate("Boolean(document.querySelector('nav[aria-label=\"Primary navigation\"] a[title=Students][aria-current=page]'))"), 'Students opens the directory directly and is selected');
   check((await text()).includes('Student Directory'), 'directory title and results render');
-  check(await evaluate("document.querySelectorAll('[data-row-id]').length === 20"), 'pagination renders twenty navigable student rows');
+  check(await evaluate(`document.querySelectorAll('[data-row-id]').length === ${directoryPageSize}`), 'pagination renders ten navigable student rows');
   check(await evaluate("!document.querySelector('[aria-label=\"Coordinator student workspaces\"], [title=\"Student Affairs\"]')"), 'directory workspace tabs and old Student Affairs menu are absent');
   check(await evaluate(`(() => {
     const viewport = document.querySelector('.coordinator-results .guc-reference-table-scroll');
@@ -485,13 +489,21 @@ async function verifyDirectoryLayouts() {
   check(await evaluate(`!document.querySelector('${viewport}')`), 'empty results have no table viewport');
   await go('/coordinator/students?major=CS');
   await wait("location.search === '?major=CS' && document.querySelector('.coordinator-results [data-row-id]')");
+  const csStudents = students.filter(student => student.major === 'CS');
+  const waitForCsPage = page => {
+    const offset = (page - 1) * directoryPageSize;
+    const ids = csStudents.slice(offset, offset + directoryPageSize).map(student => student.id);
+    const pageParam = page === 1 ? null : String(page);
+    return wait(`new URLSearchParams(location.search).get('page') === ${JSON.stringify(pageParam)}
+      && JSON.stringify([...document.querySelectorAll('.coordinator-results [data-row-id]')].map(row => row.dataset.rowId)) === ${JSON.stringify(JSON.stringify(ids))}`);
+  };
   await click('button[aria-label="Next page"]');
-  await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelectorAll('.coordinator-results [data-row-id]').length === 10");
+  await waitForCsPage(2);
   await click('button[aria-label="Previous page"]');
-  await wait("!new URLSearchParams(location.search).has('page') && document.querySelectorAll('.coordinator-results [data-row-id]').length === 20");
+  await waitForCsPage(1);
   check(true, 'previous and next pagination preserve the server-filtered results');
   await click('button[aria-label="Next page"]');
-  await wait("new URLSearchParams(location.search).get('page') === '2' && document.querySelectorAll('.coordinator-results [data-row-id]').length === 10");
+  await waitForCsPage(2);
   await click('.guc-directory-sort-button');
   await click('.guc-directory-sort-menu button:last-child');
   await wait("new URLSearchParams(location.search).get('sort') === 'name-desc' && document.querySelector('.coordinator-results [data-row-id]')");
@@ -500,7 +512,7 @@ async function verifyDirectoryLayouts() {
   for (const [width, height] of [[1280, 800], [768, 1024], [390, 844], [320, 700]]) {
     await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await go(`/coordinator/students?layout=${width}&pageSize=40`);
-    await wait(`location.search === '?layout=${width}&pageSize=40' && document.querySelectorAll('${viewport} tbody tr').length === 40`);
+    await wait(`location.search === '?layout=${width}&pageSize=40' && document.querySelectorAll('${viewport} tbody tr').length === ${directoryPageSize}`);
     const layout = await evaluate(`(() => {
       const table = document.querySelector('${viewport}');
       table.scrollTop = 150;
@@ -582,16 +594,16 @@ async function verifyCoordinatorJourney() {
   check(await evaluate("!new URLSearchParams(location.search).has('page')"), 'sort control updates URL and resets pagination');
   await go('/coordinator/students?major=CS&page=2'); await wait("document.querySelector('[data-row-id]')");
   await click('nav[aria-label="Primary navigation"] a[title="Home"]');
-  await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
-  check(await evaluate("!document.querySelector('[aria-label=\"Coordinator student workspaces\"]')"), 'Pending Work keeps its dashboard without the workspace tabs');
+  await wait("location.pathname === '/coordinator/home' && document.querySelector('.staff-desk-page-heading h1')?.textContent === 'Home'");
+  check(await evaluate("!document.querySelector('[aria-label=\"Coordinator student workspaces\"]')"), 'Home renders without the directory workspace tabs');
   await evaluate('history.back()');
   await wait("location.pathname === '/coordinator/students' && document.querySelector('[data-row-id]')");
   check(await evaluate("location.search === '?major=CS&page=2'"), 'browser Back restores directory filters and page');
   await evaluate('history.forward()');
-  await wait("location.pathname === '/coordinator/pending-work' && document.querySelector('.coordinator-workflow-table')");
+  await wait("location.pathname === '/coordinator/home' && document.querySelector('.staff-desk-page-heading h1')?.textContent === 'Home'");
   await cdp('Page.reload');
-  await wait("document.querySelector('.coordinator-workflow-table') && document.querySelector('a[title=Home][aria-current=page]')");
-  check(true, 'browser Forward and refresh preserve the Pending Work destination and Home highlight');
+  await wait("document.querySelector('.staff-desk-page-heading h1')?.textContent === 'Home' && document.querySelector('a[title=Home][aria-current=page]')");
+  check(true, 'browser Forward and refresh preserve the Home destination and Home highlight');
   const query = new URLSearchParams({ search: 'Student', major: 'CS', sort: 'name-desc', page: '2' });
   await go(`/coordinator/students?${query}`); await wait("document.querySelector('[data-row-id]')");
   check(calls.some(call => call.query.sort === 'name-desc' && call.query.page === '2'), 'sort and page restored from URL');

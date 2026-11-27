@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { listAdvisingStudents } from "../api/advisingStudents.js";
-import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import { Button } from "../components/ui/button.jsx";
 
 export function StaffBachelorProjectSelectionPage() {

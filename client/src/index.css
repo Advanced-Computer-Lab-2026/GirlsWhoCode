@@ -70928,7 +70928,7 @@ button[aria-current="page"],
 /* Match the slot-change ActionDialog header without changing dialog behavior. */
 .advisor-graduation-dialog-header .advisor-graduation-dialog-icon {
   width: 58px; height: 58px; border-radius: 16px;
-  background: var(--directory-espresso-row-hover); color: var(--primary);
+  background: var(--directory-espresso-row-hover); color: var(--directory-espresso-header);
 }
 .advisor-graduation-dialog-header .advisor-graduation-dialog-icon svg { width: 30px; height: 30px; stroke-width: 1.7; }
 .advisor-graduation-dialog-header [data-slot="dialog-description"] { margin-top: 5px; font-size: 13px; line-height: 1.5; }
@@ -71159,6 +71159,70 @@ button[aria-current="page"],
   box-shadow: inset 3px 0 0 var(--directory-espresso-mint) !important;
 }
 
+
+/* Read-only Advisor degree requirements: match shared directory hover and center course badges. */
+:root .guc-app-layout .advisor-graduation-results .guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint) !important;
+}
+.guc-app-layout .advisor-graduation-results .advisor-graduation-course-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.guc-app-layout .advisor-graduation-results .advisor-graduation-course-name > div {
+  justify-content: center;
+}
+
+/* Advisor graduation dialogs are portaled outside the workspace layout.
+   Reuse the shared directory palette within these dialogs only. */
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table {
+  --winter-table-head: var(--directory-espresso-header);
+  --winter-table-paper: var(--directory-espresso-row-odd);
+  --winter-table-alt: var(--directory-espresso-row-even);
+  --winter-table-hover: var(--directory-espresso-row-hover);
+  --winter-table-rule: var(--directory-espresso-border);
+  --winter-table-ink: var(--directory-espresso-text);
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-reference-students-table {
+  background: var(--directory-espresso-row-odd) !important;
+  border-color: var(--directory-espresso-border) !important;
+  border-radius: var(--directory-table-radius);
+  overflow: hidden;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table {
+  width: 100% !important;
+  min-width: 0 !important;
+  table-layout: auto !important;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table :is(thead, thead tr, thead th) {
+  background: var(--directory-espresso-header) !important;
+  color: var(--directory-espresso-header-text) !important;
+  border-color: var(--directory-espresso-border) !important;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table :is(th, td) {
+  padding: 10px 14px !important;
+  text-align: center !important;
+  white-space: normal !important;
+  text-indent: 0 !important;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table tbody td {
+  color: var(--directory-espresso-text) !important;
+  border-color: var(--directory-espresso-border) !important;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table tbody tr:nth-child(odd) > td {
+  background: var(--directory-espresso-row-odd) !important;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table tbody tr:nth-child(even) > td {
+  background: var(--directory-espresso-row-even) !important;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table tbody tr:hover > td {
+  background: var(--directory-espresso-row-hover) !important;
+}
+:root [data-slot="dialog-content"].advisor-graduation-dialog .guc-shared-table .guc-student-table tbody tr:hover > td:first-child {
+
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint) !important;
+}
 /* Coordinator request lists: use the shared directory palette and fit the
    real table and its loading placeholders to the same available width. */
 :root .guc-app-layout .acl-coordinator-request-tables
@@ -71279,14 +71343,13 @@ button[aria-current="page"],
   background-color: var(--directory-espresso-row-hover) !important;
 }
 :root .guc-app-layout .acl-coordinator-graduation-plans .coordinator-submitted-plans-table .guc-student-table tbody tr[data-clickable="true"]:is(:hover, :focus-visible) > td:first-child {
+
   box-shadow: inset 3px 0 0 var(--directory-espresso-mint) !important;
 }
 
 
 /* G2: inside the signed-in shell, reserve the scrollbar gutter. */
-html:has(.guc-app-layout) {
-  scrollbar-gutter: stable;
-}
+
 
 /* Prevent the Notifications list from creating a second scrollbar. */
 .notice-inbox-scroll {

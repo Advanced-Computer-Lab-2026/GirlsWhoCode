@@ -1,58 +1,15 @@
 import { useEffect, useState, useMemo } from 'react';
-import { GraduationCap, CheckCircle2, AlertCircle, Clock3, ChevronDown } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Clock3 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
-import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
+import { GraduationPlanSkeleton } from '../features/graduation-plan/GraduationPlanSkeleton.jsx';
 import { getGraduationPlan } from '../api/graduationPlan.js';
 import { useAuth } from '../context/useAuth';
 import { revalidatingIdentity, useRevalidatingResource } from '../features/advising-directory/useDirectoryResource.js';
 import { ResourceFreshnessNote } from '@/components/shared/ResourceFreshnessNote.jsx';
 import { StudentExitExamRequestsSection } from '../features/graduation-plan/StudentExitExamRequestsSection.jsx';
 import './student-graduation-plan.css';
-
-function formatDate(dateVal) {
-    if (!dateVal) return '—';
-    return new Date(dateVal).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-    });
-}
-
-// Mirrors the loaded workspace (term toolbar + course table) so the exit-exam
-// section below does not jump when the plan arrives.
-function GraduationPlanSkeleton({ columns }) {
-    return (
-        <div className="graduation-plan__body" role="status" aria-busy="true" aria-label="Loading graduation plan">
-            <span className="sr-only">Loading graduation plan</span>
-            <section className="graduation-plan__workspace" aria-hidden="true">
-                <div className="graduation-plan__toolbar">
-                    <div className="graduation-plan__term-picker">
-                        <label>Academic term</label>
-                        {/* Same trigger classes as the Select, without an interactive control. */}
-                        <div data-slot="select-trigger" data-size="default"
-                            className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm data-[size=default]:h-8 graduation-plan__select">
-                            <span className="acl-skeleton-line acl-matched-cell" style={{ width: '13rem' }} />
-                            <ChevronDown className="size-4 text-muted-foreground" />
-                        </div>
-                    </div>
-                    <div className="graduation-plan__credits">
-                        <span>Planned credit hours</span>
-                        <strong><span className="acl-skeleton-line acl-matched-cell" style={{ width: '4.5ch' }} /></strong>
-                    </div>
-                </div>
-                <div className="graduation-plan__table-space">
-                    <MatchedTableSkeleton embedded showPagination={false} rows={6} columns={columns}
-                        tableClassName="graduation-plan__table" loadingLabel="Loading planned courses" />
-                </div>
-            </section>
-        </div>
-    );
-}
-
-const COURSE_SKELETON_WIDTHS = { code: '8ch', title: '22ch', credits: '2ch' };
 
 // The student's own plan: display data only, revalidated on every visit.
 const loadOwnPlan = (_key, signal) => getGraduationPlan('me', { signal });
@@ -70,12 +27,20 @@ export function StudentGraduationPlanPage() {
         : null;
     const fetchPlan = () => setRetry((value) => value + 1);
 
-    // Legacy /student/exit-exams links land on the consolidated request history.
+    const [section, setSection] = useState(() => typeof window !== 'undefined' && window.location.hash === '#exit-exam-requests' ? 'decisions' : 'courses');
     useEffect(() => {
-        if (window.location.hash !== '#exit-exam-requests') return;
-        const target = document.getElementById('exit-exam-requests');
-        if (target) target.scrollIntoView({ block: 'start' });
-    }, [loading]);
+        const openDecisions = () => {
+            if (window.location.hash === '#exit-exam-requests') setSection('decisions');
+        };
+        openDecisions();
+        window.addEventListener('hashchange', openDecisions);
+        return () => window.removeEventListener('hashchange', openDecisions);
+    }, []);
+    useEffect(() => {
+        if (section === 'decisions' && window.location.hash === '#exit-exam-requests') {
+            document.getElementById('exit-exam-requests')?.scrollIntoView({ block: 'nearest' });
+        }
+    }, [section, loading]);
 
     const student = data?.student || null;
     const plan = data?.plan || null;
@@ -161,7 +126,8 @@ export function StudentGraduationPlanPage() {
     );
     const [selectedTermId, setSelectedTermId] = useState('');
     const selectedIndex = plannedTerms.findIndex(({ term }) => String(term._id) === selectedTermId);
-    const effectiveIndex = selectedIndex < 0 ? 0 : selectedIndex;
+    const currentIndex = plannedTerms.findIndex(({ term }) => term.semesterNumber != null && student?.currentSemester != null && Number(term.semesterNumber) === Number(student.currentSemester));
+    const effectiveIndex = selectedIndex >= 0 ? selectedIndex : Math.max(0, currentIndex);
     const selectedSection = plannedTerms[effectiveIndex] || null;
     const selectedId = selectedSection ? String(selectedSection.term._id) : '';
 
@@ -186,84 +152,70 @@ export function StudentGraduationPlanPage() {
         { key: 'credits', label: 'Credits', render: (row) => row.courseId?.creditHours ?? '—' },
     ];
 
+    const accepted = plan?.status === 'ACCEPTED';
+    const showCourses = section === 'courses' && accepted;
+    const allowance = Number(selectedSection?.term.allowance);
+    const hasAllowance = selectedSection?.term.allowance != null && Number.isFinite(allowance) && allowance > 0;
+
+    if (loading) return <GraduationPlanSkeleton section={section} />;
+
     return (
-        <main className="graduation-plan student-graduation-plan" data-winter-protect-controls="" aria-busy={plan$.freshness === 'refreshing' || plan$.freshness === 'stale' || undefined}>
-            <ResourceFreshnessNote freshness={plan$.freshness} savedAt={plan$.savedAt} onRetry={fetchPlan} />
+        <main className="graduation-plan student-graduation-plan student-plan-roadmap" data-winter-protect-controls="" aria-busy={plan$.freshness === 'refreshing' || plan$.freshness === 'stale' || undefined}>
             <header className="graduation-plan__page-header">
                 <div className="graduation-plan__heading">
-                    <GraduationCap aria-hidden="true" className="graduation-plan__title-icon" />
                     <div>
                         <h1>My Graduation Plan</h1>
-                        <p>{student ? `${student.major || 'Your degree'} · Semester ${student.currentSemester ?? '—'}` : 'Your accepted academic plan'}</p>
+                        <p>{student ? `${student.major || 'Your degree'} · Semester ${student.currentSemester ?? '—'}` : 'Your academic plan'}</p>
                     </div>
                 </div>
-                {plan?.status === 'ACCEPTED' && (
-                    <Badge variant="outline" className="graduation-plan__accepted"><CheckCircle2 aria-hidden="true" /> Accepted</Badge>
-                )}
+                {accepted && <div className="student-plan-status"><Badge variant="outline" className="graduation-plan__accepted"><CheckCircle2 aria-hidden="true" /> Plan accepted</Badge></div>}
             </header>
-
-            {loading ? (
-                <GraduationPlanSkeleton columns={courseColumns.map((column) => ({ ...column, skeletonWidth: COURSE_SKELETON_WIDTHS[column.key] }))} />
-            ) : error ? (
-                <div role="alert" className="graduation-plan__message">
-                    <AlertCircle aria-hidden="true" size={27} />
-                    <p>{error}</p>
-                    <Button type="button" variant="outline" size="sm" onClick={fetchPlan}>Try Again</Button>
-                </div>
-            ) : !plan || plan.status !== 'ACCEPTED' ? (
+            <ResourceFreshnessNote inline freshness={plan$.freshness === 'stale' ? 'refreshing' : plan$.freshness} savedAt={plan$.savedAt} onRetry={fetchPlan} />
+            {error ? (
+                <div role="alert" className="graduation-plan__message"><AlertCircle aria-hidden="true" size={27} /><p>{error}</p><Button type="button" variant="outline" size="sm" onClick={fetchPlan}>Try Again</Button></div>
+            ) : !accepted ? (
                 <section className="graduation-plan__message graduation-plan__no-plan" role="region" aria-labelledby="graduation-plan-empty-title">
                     <Clock3 aria-hidden="true" size={24} />
                     <h2 id="graduation-plan-empty-title">No accepted graduation plan available yet</h2>
                     <p>Your advisor will prepare your plan, and it will appear here once the advising coordinator accepts it.</p>
                     {student?.assignedAdvisor && <p className="graduation-plan__advisor-info">Assigned advisor: <strong>{student.assignedAdvisor.fullName}</strong></p>}
                 </section>
-            ) : (
-                <div className="graduation-plan__body">
-                    <section className="graduation-plan__workspace" role="region" aria-label="Accepted graduation plan">
-                        <div className="graduation-plan__toolbar">
-                            <div className="graduation-plan__term-picker">
-                                <label htmlFor="graduation-plan-term">Academic term</label>
-                                {selectedSection ? (
-                                    <Select value={selectedId} onValueChange={setSelectedTermId}>
-                                        <SelectTrigger id="graduation-plan-term" aria-label="Academic term" className="graduation-plan__select">
-                                            <span className="graduation-plan__selected-term">{termLabel(selectedSection.term)}</span>
-                                        </SelectTrigger>
-                                        <SelectContent align="start">
-                                            {plannedTerms.map(({ term }) => (
-                                                <SelectItem key={String(term._id)} value={String(term._id)}>{termLabel(term)}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                ) : <p className="graduation-plan__no-terms">No scheduled terms in this plan</p>}
-                            </div>
-                            {selectedSection && (
-                                <div className="graduation-plan__credits">
-                                    <span>Planned credit hours</span>
-                                    <strong>{selectedSection.credits}{selectedSection.term.allowance != null && (
-                                        <small> / {selectedSection.term.allowance} allowed</small>
-                                    )}</strong>
-                                </div>
-                            )}
+            ) : null}
+            <div className={accepted ? 'student-plan-grid' : 'student-plan-independent-history'}>
+                {accepted && <nav className="student-plan-semesters" aria-label="Planned academic terms">
+                    <h2>Your semesters</h2>
+                    {plannedTerms.map(({ term }) => {
+                        const id = String(term._id);
+                        const current = term.semesterNumber != null && student?.currentSemester != null && Number(term.semesterNumber) === Number(student.currentSemester);
+                        return <button key={id} type="button" className="student-plan-term" aria-pressed={id === selectedId} onClick={() => { setSelectedTermId(id); setSection('courses'); }}>
+                            <span className="student-plan-term-number">{term.semesterNumber ?? '—'}</span>
+                            <span><strong>{term.season || 'Academic term'}</strong><small>{term.academicYear || 'Details unavailable'}</small>{current && <small className="student-plan-current">Current semester</small>}</span>
+                            <span className="sr-only">{termLabel(term)}</span>
+                        </button>;
+                    })}
+                    {!plannedTerms.length && <p>No scheduled terms in this plan.</p>}
+                    <p className="student-plan-semester-note">Select a semester to explore your accepted plan.</p>
+                </nav>}
+                <div className={accepted ? 'graduation-plan__workspace student-plan-panel' : ''}>
+                    {accepted && <>
+                        <div className="student-plan-tabs" role="group" aria-label="Graduation plan view">
+                            <button type="button" aria-pressed={section === 'courses'} onClick={() => setSection('courses')}>Planned courses</button>
+                            <button type="button" aria-pressed={section === 'decisions'} onClick={() => setSection('decisions')}>Plan decisions</button>
                         </div>
-
-                        <div className="graduation-plan__table-space">
-                            {selectedSection ? (
-                                <TableWithoutCheckboxes
-                                    className="graduation-plan__table"
-                                    columns={courseColumns}
-                                    rows={selectedSection.assignments}
-                                    getRowId={(row) => String(row._id || row.courseId?._id || row.courseId?.courseCode)}
-                                    scrollLabel="Courses planned for selected academic term"
-                                />
-                            ) : (
-                                <div className="graduation-plan__empty-courses">No scheduled courses appear in this accepted plan.</div>
-                            )}
-                        </div>
-                    </section>
-
+                        {showCourses && <div className="student-plan-panel-heading">
+                            <div><h2>{section === 'decisions' ? 'Plan decisions' : selectedSection?.term.semesterNumber ? `Semester ${selectedSection.term.semesterNumber}` : 'Planned courses'}</h2>
+                            <p>{section === 'decisions' ? 'For your entire graduation plan' : selectedSection ? [selectedSection.term.season, selectedSection.term.academicYear].filter(Boolean).join(' ') : 'No scheduled terms'}</p></div>
+                            {showCourses && selectedSection && <div className="graduation-plan__credits student-plan-credit-limit"><span>Planned credit hours</span><strong>{selectedSection.credits}{hasAllowance && <small> / {allowance} allowed</small>}</strong>{hasAllowance && <><progress aria-label="Planned credits against allowed limit" max={allowance} value={Math.min(selectedSection.credits, allowance)} /><small>{selectedSection.credits > allowance ? 'Above credit limit' : selectedSection.credits === allowance ? 'At credit limit' : 'Within credit limit'}</small></>}</div>}
+                        </div>}
+                        {showCourses && <div className="graduation-plan__table-space">
+                            {selectedSection ? <><TableWithoutCheckboxes className="graduation-plan__table" columns={courseColumns} rows={selectedSection.assignments} getRowId={(row) => String(row._id || row.courseId?._id || row.courseId?.courseCode)} scrollLabel="Courses planned for selected academic term" /><p className="student-plan-course-count">{selectedSection.assignments.length} planned courses · {selectedSection.credits} credit hours</p></> : <div className="graduation-plan__empty-courses">No scheduled courses appear in this accepted plan.</div>}
+                        </div>}
+                    </>}
+                    {(!accepted || section === 'decisions') && <div>
+                        <StudentExitExamRequestsSection plan={accepted ? plan : null} student={student} exitExamAssignments={accepted ? exitExamAssignments : []} />
+                    </div>}
                 </div>
-            )}
-            <StudentExitExamRequestsSection plan={plan?.status === 'ACCEPTED' ? plan : null} student={student} exitExamAssignments={plan?.status === 'ACCEPTED' ? exitExamAssignments : []} />
+            </div>
         </main>
     );
 }

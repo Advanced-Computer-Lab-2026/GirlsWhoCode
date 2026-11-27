@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
@@ -34,6 +34,65 @@ function Directory() {
   const skeletonRows = criteria.pageSize;
   const activeParams = directoryParams(criteria);
   const returnTo = `/coordinator/students${activeParams.size ? `?${activeParams}` : ''}`;
+
+  useLayoutEffect(() => {
+    if (status !== 'success' || !students.length) return;
+    const section = results.current;
+    const viewport = section?.querySelector('.guc-reference-table-scroll');
+    const header = viewport?.querySelector('thead');
+    const firstRow = viewport?.querySelector('tbody tr');
+    const pager = section?.querySelector('.guc-advisor-pagination');
+    if (!header || !firstRow || !pager) return;
+
+    const shellPage = section.closest('.guc-shell-page');
+    const topbar = shellPage?.closest('.guc-shell-content')?.querySelector('.guc-shell-topbar');
+    const visualViewport = window.visualViewport;
+    let frame = 0;
+
+    function fitTable() {
+      const bounds = viewport.getBoundingClientRect();
+      const tableTop = bounds.top + window.scrollY;
+      const footerSpace = section.getBoundingClientRect().bottom - bounds.bottom;
+      const bottomPadding = shellPage ? parseFloat(getComputedStyle(shellPage).paddingBlockEnd) : 0;
+      const headerHeight = header.getBoundingClientRect().height;
+      const available = (visualViewport?.height ?? window.innerHeight) - tableTop - footerSpace - bottomPadding;
+      // Leave one full row readable on very short screens and let the page scroll.
+      const minimum = headerHeight + firstRow.getBoundingClientRect().height;
+      const height = `${Math.max(Math.ceil(minimum), Math.floor(available))}px`;
+      const scrollPadding = `${headerHeight}px`;
+      if (viewport.style.getPropertyValue('--coordinator-table-height') !== height) {
+        viewport.style.setProperty('--coordinator-table-height', height);
+      }
+      if (viewport.style.getPropertyValue('--coordinator-table-header-height') !== scrollPadding) {
+        viewport.style.setProperty('--coordinator-table-header-height', scrollPadding);
+      }
+    }
+
+    function scheduleFit() {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        fitTable();
+      });
+    }
+
+    fitTable();
+    const observer = new ResizeObserver(scheduleFit);
+    for (const element of section.parentElement.children) {
+      if (element !== section) observer.observe(element);
+    }
+    [header, firstRow, pager, topbar].filter(Boolean).forEach(element => observer.observe(element));
+    window.addEventListener('resize', scheduleFit);
+    visualViewport?.addEventListener('resize', scheduleFit);
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', scheduleFit);
+      visualViewport?.removeEventListener('resize', scheduleFit);
+      viewport.style.removeProperty('--coordinator-table-height');
+      viewport.style.removeProperty('--coordinator-table-header-height');
+    };
+  }, [status, students, optionsStatus]);
 
   useEffect(() => {
     if (restored.current || status !== 'success' || !location.state?.focusStudentId) return;

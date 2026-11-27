@@ -136,7 +136,6 @@ export function ExtraHoursList({ role }) {
 
   return (
     <section className={`space-y-6 advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' || role === 'advisor' ? 'ceh-coordinator' : ''} ${role === 'coordinator' ? 'acl-coordinator-request-tables' : ''}`}>
-      {role === 'coordinator' && <PendingWorkBackLink />}
       <AdvisorPageHeader
         eyebrow={role === 'coordinator' ? '' : `${role.toUpperCase()} PORTAL`}
         title={title}
@@ -151,6 +150,8 @@ export function ExtraHoursList({ role }) {
             preselectedCourseIds={guidedPrefill?.courseIds ?? []}
             showTrigger
           />
+        ) : role === 'coordinator' ? (
+          <PendingWorkBackLink />
         ) : null}
       />
       <div className="ceh-request-panel grid min-w-0 gap-3">
@@ -170,7 +171,7 @@ export function ExtraHoursList({ role }) {
 
       <div className="ceh-list-results overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm min-w-0">
         {resource.error && (
-          <div className="eh-list-feedback m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]" role="alert">
+          <div className="eh-list-feedback m-5 flex items-center justify-between rounded-lg border border-[#EACFB2] bg-[#FDF3E7] p-4 text-sm text-[#7A3E1D] shadow-sm animate-in fade-in duration-200" role="alert">
             <p>{resource.error}</p>
             <div className="eh-list-feedback-actions flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={resource.retry}>Try again</Button>

@@ -69,6 +69,11 @@ const ElectiveChoicesSection = lazy(() =>
 // so opening Academic Records does not wait for a second chunk after its data arrives.
 const MandatoryCourseCandidatesPage = lazy(() => import('./MandatoryCourseCandidatesPage.jsx'));
 const CoordinatorAdvisingCurrentCoursesSection = lazy(() => import('../features/academic-records/CoordinatorAdvisingCurrentCoursesSection.jsx'));
+const EligibleCoursesPanel = lazy(() =>
+    import('../features/student-scheduling/EligibleCoursesPanel.jsx').then((m) => ({
+        default: m.EligibleCoursesPanel,
+    }))
+);
 
 const courseSections = {
     registration: RegisteredCoursesSection,
@@ -118,12 +123,13 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     const defaultTab = requestedYear ? 'transcript' : 'registration';
     const requestedTab = params.get('tab');
     const mandatoryTab = 'mandatory-courses';
+    const eligibleCoursesTab = 'eligible-courses';
     const coordinatorAcademicRecords = isCoordinator && inStudentWorkspace && !transcriptWorkspace;
     // Coordinator Academic Records contains its own Transcript sub-tab for BOTH student types.
     // The parent Student Details page redirects legacy /transcript bookmarks here.
     const isDegreeTab = (id) =>
         (Object.hasOwn(courseSections, id) && (!inStudentWorkspace || id !== 'electives'))
-        || ((inStudentWorkspace || advisorAcademicRecords) && id === mandatoryTab);
+        || ((coordinatorAcademicRecords || advisorAcademicRecords) && [mandatoryTab, eligibleCoursesTab].includes(id));
     const requestedActiveTab = transcriptWorkspace ? 'transcript'
         : requestedTab === 'transcript' && inStudentWorkspace && !coordinatorAcademicRecords ? 'registration'
         : requestedTab === 'transcript' || isDegreeTab(requestedTab) ? requestedTab
@@ -158,7 +164,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         && ['NORMAL', 'ADVISING'].includes(student?.studentType ?? studentWorkspace?.student?.studentType);
     const staffRecords = coordinatorStudentRecords || advisorAcademicRecords;
     const consolidatedRecords = consolidatedStudent || staffRecords;
-    const advisingTabs = ['registration', 'completed', 'audit', mandatoryTab, 'transcript'];
+    const advisingTabs = ['registration', 'completed', 'audit', mandatoryTab, eligibleCoursesTab, 'transcript'];
     const activeTab = (coordinatorAcademicRecords || advisorAcademicRecords) && requestedActiveTab === 'completed'
         ? 'transcript'
         : advisorAcademicRecords && requestedActiveTab === 'electives'
@@ -239,7 +245,10 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         { id: 'completed', label: 'Completed Courses', icon: CheckCircle2, count: completedCount, countTone: 'success' },
         { id: 'audit', label: 'Remaining Core Courses', icon: BookOpen, count: nonElectivesCount },
         ...(!inStudentWorkspace ? [{ id: 'electives', label: 'Elective Choices', icon: ListFilter, count: electivesCount }] : []),
-        ...(advisorAcademicRecords ? [{ id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap }] : []),
+        ...(advisorAcademicRecords ? [
+            { id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap },
+            { id: eligibleCoursesTab, label: 'Eligible Courses', icon: ListFilter },
+        ] : []),
         { id: 'transcript', label: 'Official Transcript', icon: FileText, count: yearsCount ? `${yearsCount} yrs` : null },
     ];
     const studentViews = [
@@ -282,6 +291,33 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
 
         <Suspense fallback={<AcademicRecordsLoading studentSection={consolidatedRecords ? activeTab : null} refined={refined} mandatoryTable={staffRecords} />}>
             {activeTab === mandatoryTab && <MandatoryCourseCandidatesPage key={studentId} inStudentWorkspace inDegreeProgress />}
+            {activeTab === eligibleCoursesTab && (
+                <div className="space-y-3">
+                    <section className="acl-mandatory-controls rounded-xl border border-border bg-card">
+                        <header className="acl-mandatory-summary-line">
+                            <div>
+                                <h3><BookOpen aria-hidden="true" size={22} /> Eligible courses</h3>
+                                <p>Other courses the student can take in the selected term. Required courses are shown separately.</p>
+                            </div>
+                        </header>
+                        <div className="acl-mandatory-term">
+                            <AcademicTermSelect
+                                id="eligible-courses-term"
+                                terms={(student?.availableTerms ?? []).map(term => ({ ...term, _id: String(term.id) }))}
+                                value={termId || student?.selectedTermId || ''}
+                                onChange={(id) => select('termId', id)}
+                            />
+                        </div>
+                    </section>
+                    <EligibleCoursesPanel
+                        key={`${studentId}-${termId || student?.selectedTermId || ''}`}
+                        studentId={studentId}
+                        termId={termId || student?.selectedTermId || ''}
+                        readOnly
+                        showReadOnlyHeader={false}
+                    />
+                </div>
+            )}
             {consolidatedStudent && activeTab === 'registration' && (
                 <StudentRegisteredCoursesPage embedded scheduleState={student?.scheduleState} embeddedStudentId={student?.studentId} />
             )}
@@ -354,6 +390,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         const coordinatorTabs = [
             ...studentViews.filter(view => !['completed', 'transcript'].includes(view.id)),
             { id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap },
+            { id: eligibleCoursesTab, label: 'Eligible Courses', icon: ListFilter },
             studentViews.find(view => view.id === 'transcript'),
         ];
         const heading = <AdvisingStudentRecordsHeading inlineMetrics student={student ?? (sharedPresentation ? studentWorkspace.student : undefined)} />;
@@ -382,6 +419,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         const mainTabs = [
             ...studentViews.filter(view => !['completed', 'transcript'].includes(view.id)),
             { id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap },
+            { id: eligibleCoursesTab, label: 'Eligible Courses', icon: ListFilter },
             studentViews.find(view => view.id === 'transcript'),
         ];
         const profile = advisorProfile.value?.data;
@@ -463,6 +501,9 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         }));
 
         progressTabs.push({ id: mandatoryTab, label: 'Mandatory courses', count: null });
+        if (coordinatorAcademicRecords) {
+            progressTabs.push({ id: eligibleCoursesTab, label: 'Eligible courses', count: null });
+        }
 
         if (transcriptWorkspace) {
             return <div className="workspace-academic-records">

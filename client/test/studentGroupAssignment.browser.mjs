@@ -9,7 +9,7 @@ const dist=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts=process.env.GWC_SCREENSHOTS||'/private/tmp/gwc-group-five';
 await mkdir(artifacts,{recursive:true});
 const termId='b'.repeat(24), templateId='c'.repeat(24), nextTerm='d'.repeat(24), summerTerm='7'.repeat(24);
-const students=Array.from({length:45},(_,i)=>({id:(i+1).toString(16).padStart(24,'0'),studentNumber:`64-${12345+i}`,fullName:i===0?'Nour Abdelrahman Mohamed El-Sayed — Long Student Name':`Student ${String(i+1).padStart(2,'0')}`,gucEmail:i===0?'nour.abdelrahman.mohamed.elsayed@student.guc.edu.eg':`student${i+1}@student.guc.edu.eg`,studentType:'NORMAL',major:'CS',currentSemester:5,academicStanding:'GOOD_STANDING',workflowStatus:'schedule_assigned',accountStatus:'active',faculty:'MET'}));
+const students=Array.from({length:45},(_,i)=>({id:(i+1).toString(16).padStart(24,'0'),studentNumber:`64-${12345+i}`,fullName:i===0?'Nour Abdelrahman Mohamed El-Sayed — Long Student Name':`Student ${String(i+1).padStart(2,'0')}`,gucEmail:i===0?'nour.abdelrahman.mohamed.elsayed@student.guc.edu.eg':`student${i+1}@student.guc.edu.eg`,studentType:'NORMAL',major:'CS',currentSemester:5,academicStanding:'good_academic_standing',workflowStatus:'schedule_assigned',accountStatus:'active',faculty:'MET'}));
 const group={_id:templateId,academicTermId:termId,major:'CS',semester:5,studyGroupNumber:2,publicationStatus:'PUBLISHED',updatedAt:'2026-11-16',courseAssignments:[{courseOfferingId:'offering',assignedSlotIds:['lecture','tutorial']}]};
 let templates=[group,{...group,_id:'e'.repeat(24),studyGroupNumber:3,publicationStatus:'DRAFT'},{...group,_id:'f'.repeat(24),studyGroupNumber:4,major:'DMET'}];
 const primarySchedule = { type:'STANDARD', templateId:'9'.repeat(24), revision:`${'8'.repeat(24)}:1`, groupNumber:1 };
@@ -98,7 +98,7 @@ const server=createServer(async(req,res)=>{
   },...previewOfferings],meta:{totalPages:1}});
   if(route==='/students'){
    if(studentsFailure)return send({error:{message:'Directory temporarily unavailable'}},503);
-   const search=(p.get('search')||'').toLowerCase();let rows=students.filter(student=>(!p.get('major')||student.major===p.get('major'))&&(!p.get('currentSemester')||student.currentSemester===Number(p.get('currentSemester')))&&(!search||[student.fullName,student.studentNumber,student.gucEmail].some(value=>value.toLowerCase().includes(search))));
+   const search=(p.get('search')||'').toLowerCase();let rows=students.filter(student=>(!p.get('major')||student.major===p.get('major'))&&(!p.get('currentSemester')||student.currentSemester===Number(p.get('currentSemester')))&&(!p.get('academicStanding')||student.academicStanding===p.get('academicStanding'))&&(!search||[student.fullName,student.studentNumber,student.gucEmail].some(value=>value.toLowerCase().includes(search))));
    const total=rows.length,page=Number(p.get('page')||1),pageSize=Number(p.get('pageSize')||20);
    return send({data:rows.slice((page-1)*pageSize,page*pageSize),meta:{total,page,pageSize,totalPages:Math.ceil(total/pageSize)}},200,search==='student'?700:directoryDelay);
   }
@@ -315,6 +315,81 @@ const fresh=async()=>{await evaluate('sessionStorage.clear()');mutations.length=
 try{
  await cdp('Page.enable');await cdp('Runtime.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+
+ const originalRoster = students.slice(0,12);
+ const filterGroup = {...group,major:'DMET',semester:7};
+ templates=[filterGroup];
+ students.splice(0,12,...originalRoster.map((student,index)=>({
+   ...student,major:'DMET',currentSemester:7,academicStanding:index<8?'probation':'good_academic_standing',
+ })));
+ for (const index of [1,2,10,11]) termStatuses.set(students[index].id,primarySchedule);
+ const filterQuery = new URLSearchParams({mode:'reassign',termId,major:'DMET',semester:'7',groupId:templateId});
+ const rows = async indices => {
+   const expected = indices.map(index => students[index].studentNumber);
+   await wait(`JSON.stringify([...document.querySelectorAll('.ga-students tbody tr td:nth-child(2) strong')].map(cell=>cell.textContent))===${JSON.stringify(JSON.stringify(expected))}`);
+ };
+ const openFilters = () => clickText('Filters');
+ const filterOption = async (field,label) => {
+   await click(`#ga-directory-${field}`);
+   await wait(`[...document.querySelectorAll('[role=option]')].some(option=>option.textContent.trim().toLowerCase()===${JSON.stringify(label.toLowerCase())})`);
+   await evaluate(`[...document.querySelectorAll('[role=option]')].find(option=>option.textContent.trim().toLowerCase()===${JSON.stringify(label.toLowerCase())}).click()`);
+ };
+ await go(`${route}?${filterQuery}`);
+ await step(3);
+ await loaded();
+ await click('button[aria-label="Next page"]');
+ await rows([10,11]);
+ await choose(1);
+ await openFilters();
+ await filterOption('academicStanding','Good Standing');
+ await filterOption('eligibility','Eligible for Review');
+ await clickText('Apply Filters');
+ await rows([10,11]);
+ check(await evaluate("!new URLSearchParams(location.search).has('page') && document.querySelector('.ga-student-counts').innerText.includes('2 matching students') && document.querySelector('.ga-students tbody input').checked && !document.querySelector('button[aria-label=\"Next page\"]:enabled')"),'combined filters reset page 2 and preserve selection with the filtered count');
+ await openFilters();
+ await filterOption('eligibility','All Students');
+ await clickText('Apply Filters');
+ await rows([8,9,10,11]);
+ check(await evaluate("document.querySelectorAll('.ga-students tbody input:disabled').length===2"),'standing alone returns eligible and ineligible matching students');
+ await openFilters();
+ await filterOption('academicStanding','All Standings');
+ await filterOption('eligibility','Eligible for Review');
+ await clickText('Apply Filters');
+ await rows([1,2,10,11]);
+ check(await evaluate("document.querySelector('.ga-student-counts').innerText.includes('4 matching students')"),'eligibility alone returns matching students from both directory pages');
+ await clickText('Sort');
+ await clickText('Student Name (Z–A)');
+ await rows([11,10,2,1]);
+ await clickText('Sort');
+ await clickText('Student number');
+ await changeInput('.ga-search-row input[type="search"]',students[11].studentNumber);
+ await rows([11]);
+ check(await evaluate("document.querySelector('.ga-student-counts').innerText.includes('1 matching students')"),'search and sort still operate with eligibility filtering active');
+ await changeInput('.ga-search-row input[type="search"]','');
+ await rows([1,2,10,11]);
+ await openFilters();
+ check(await evaluate(`(() => {
+   const clear = getComputedStyle(document.querySelector('#ga-directory-filters .guc-directory-clear-filters'));
+   const apply = getComputedStyle(document.querySelector('#ga-directory-filters .guc-directory-apply-filters'));
+   return clear.height===apply.height && clear.fontSize===apply.fontSize && clear.padding===apply.padding
+     && clear.borderRadius===apply.borderRadius && clear.textDecorationLine==='none'
+     && clear.borderTopStyle==='solid' && clear.backgroundColor!=='rgba(0, 0, 0, 0)';
+ })()`),'Step 3 Clear Filters uses a matching outlined button');
+ await clickText('Clear Filters');
+ await loaded();
+ check(await evaluate("document.querySelector('.ga-student-counts').innerText.includes('12 matching students') && document.querySelector('.ga-student-counts').innerText.includes('1 selected') && !document.querySelector('button[aria-label=\"Next page\"]').disabled"),'clearing filters restores the unfiltered roster, pagination and selection');
+ filterQuery.set('mode','assign');
+ await go(`${route}?${filterQuery}`);
+ await step(3);
+ await loaded();
+ await openFilters();
+ await filterOption('academicStanding','Good Standing');
+ await filterOption('eligibility','Eligible for Review');
+ await clickText('Apply Filters');
+ await rows([8,9]);
+ check(await evaluate("document.querySelectorAll('.ga-students tbody input:enabled').length===2"),'Assign uses its own eligibility rules with the same combined filters');
+ students.splice(0,12,...originalRoster);
+ await fresh();
  templateDelay = 650;
  templatesFailure = true;
  await go(`${route}?${query}`);
@@ -335,7 +410,7 @@ try{
  await waitForEligible();
  await wait("!document.querySelector('#ga-group')?.disabled && document.querySelector('#ga-group')?.textContent.includes('Group 2')");
  await clickText('Continue to Study Group (Step 2) →');
- await wait("document.body.innerText.includes('Checking eligible students for Group 2...')");
+ await wait(`document.querySelector('.ga-step-panel:not(.is-hidden) [role="status"][aria-busy="true"][aria-label="Checking eligible students for Group 2"]')`);
  await checkProgress(2, 'slow directory leaves Step 2 active');
  check(await evaluate("document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child').disabled"), 'Continue is disabled while group readiness is checked');
  await wait("document.body.innerText.includes('Your study group is ready!')");
@@ -757,7 +832,7 @@ try{
  const withoutMatching = new URLSearchParams({...Object.fromEntries(query),termId:summerTerm,major:'DMET',semester:'3'});
  availabilityDelay=400;
  await go(`${route}?${withoutMatching}`);
- await wait("document.body.innerText.includes('Checking eligible students...')");
+ await wait(`document.querySelector('.ga-step-panel:not(.is-hidden) [role="status"][aria-busy="true"][aria-label="Checking eligible students"]')`);
  check(await evaluate(`document.querySelector('${stepOneContinue}').disabled && !document.body.innerText.includes('No matching Normal Students')`),
    'availability loading disables Continue without a false zero');
  await wait("document.querySelector('.ga-context').innerText.includes('There are no Normal Students matching your selected academic details.')");
@@ -825,13 +900,17 @@ try{
  await go(`${route}?${query}`);
  await wait("document.querySelector('.ga-context')?.innerText.includes('non-standard schedules')");
  check(await evaluate("!Array.from(document.querySelectorAll('.ga-context button')).some(button=>button.textContent.includes('Switch to'))"), 'non-standard schedules explain the block and offer no invalid operation switch');
+ templates.push({...group,_id:'5'.repeat(24),studyGroupNumber:5});
  for(const student of students) termStatuses.set(student.id,{...primarySchedule,templateId});
  await go(`${route}?${query}&mode=reassign`);
  await step(2);
  await wait("document.body.innerText.includes('No eligible students for this group')");
  check(await evaluate("document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child').disabled && document.querySelector('.ga-step-panel:not(.is-hidden)').innerText.includes('already in this study group')"), 'preliminary Reassign eligibility cannot bypass a same-group result');
- await clickText('Choose another study group');
- check(await evaluate("document.activeElement.id==='ga-group'"), 'destination-group recovery focuses the study group picker');
+ check(await evaluate("document.querySelector('.ga-feedback .ga-template-primary')?.textContent.trim()==='Create schedule template' && !!document.querySelector('.ga-feedback .ga-template-primary svg')"), 'same-group recovery offers creation with a plus icon even when another published group exists');
+ await changeSelect('#ga-group','Group 5');
+ await step(3);
+ check(await evaluate("!document.querySelector('.ga-group-picker-box .ga-feedback .ga-template-primary')"), 'another published destination can proceed through normal eligibility');
+
 
  await fresh();
  const alternateGroup = {...group,_id:'4'.repeat(24),studyGroupNumber:4};
@@ -840,7 +919,7 @@ try{
  emptyGroupId=alternateGroup._id;
  await go(`${route}?${query}`);
  await step(2);
- await wait("document.body.innerText.includes('Checking eligible students for Group 2...')");
+ await wait(`document.querySelector('.ga-step-panel:not(.is-hidden) [role="status"][aria-busy="true"][aria-label="Checking eligible students for Group 2"]')`);
  await changeSelect('#ga-group','Group 4');
  await wait("document.querySelector('.ga-step-panel:not(.is-hidden)').innerText.includes('No matching Normal Students')");
  await pause(900);
@@ -1096,6 +1175,46 @@ try{
    await step(3);
    check(mutations.length===0,`${mode}: Continue loads students after published group validation without assigning anyone`);
  };
+
+ // Same-group recovery remains available alongside a working published destination.
+ await fresh();
+ const currentDestination = {...group,_id:'4'.repeat(24),major:'DMET',studyGroupNumber:40};
+ const soleStudent=students[0];
+ const originalMajor=soleStudent.major;
+ soleStudent.major='DMET';
+ termStatuses.set(soleStudent.id,{...primarySchedule,templateId:currentDestination._id,groupNumber:40});
+ const otherDestination = {...currentDestination,_id:'1'.repeat(24),studyGroupNumber:1};
+ templates=[currentDestination,otherDestination];
+ const sameGroupQuery=new URLSearchParams({mode:'reassign',termId,major:'DMET',semester:'5',groupId:currentDestination._id});
+ await go(`${route}?${sameGroupQuery}`);
+ await step(2);
+ await wait("document.querySelector('.ga-feedback .ga-template-primary')?.textContent.trim()==='Create schedule template'");
+ await changeSelect('#ga-group','Group 1');
+ await step(3);
+ await go(`${route}?${sameGroupQuery}`);
+ await step(2);
+ await wait("document.querySelector('.ga-feedback .ga-template-primary')?.textContent.trim()==='Create schedule template'");
+ check(await evaluate("document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child').disabled && !document.querySelector('.ga-feedback').innerText.includes('Choose another study group')"),'Group 40 offers creation while Continue remains blocked');
+ await click('.ga-feedback .ga-template-primary');
+ await wait("document.querySelector('#template-search-Major')");
+ check(await evaluate(`history.state.usr.assignmentRecovery.mode==='reassign'
+   && history.state.usr.assignmentRecovery.termId==='${termId}'
+   && document.querySelector('#template-search-Major').value==='DMET'
+   && document.querySelector('#template-search-Semester').value==='5'`), 'replacement builder opens with the same academic details despite the existing published group');
+ if (await evaluate("!document.querySelector('#template-new-study-group')")) await clickText('Create new group');
+ await changeInput('#template-new-study-group','2');
+ await addCourse();
+ await saveDraft('Schedule template created successfully!');
+ await publishAndReturn('reassign');
+ check(templates.some(item=>item._id===currentDestination._id && item.publicationStatus==='PUBLISHED'), 'replacement publication preserves the existing group');
+ templates=[currentDestination,otherDestination,{...currentDestination,_id:'d'.repeat(24),studyGroupNumber:41,publicationStatus:'DRAFT'}];
+ await go(`${route}?${sameGroupQuery}`);
+ await step(2);
+ await wait("document.querySelector('.ga-feedback .ga-template-primary')?.textContent==='Complete or update Group 41'");
+ await click('.ga-feedback .ga-template-primary');
+ await wait("document.querySelector('h1')?.textContent==='Edit Template' && document.querySelector('.template-builder')");
+ check(await evaluate("document.querySelector('.template-builder').innerText.includes('Group 41')"), 'Group 40 reuses the compatible existing draft');
+ soleStudent.major=originalMajor;
 
  await fresh(); templates=[];
  await openRecovery();

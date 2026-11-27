@@ -34,7 +34,7 @@ import { SkeletonLine } from '../features/student-scheduling/SchedulingContentSk
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Badge } from '@/components/ui/badge';
-import { AcademicRecordsError, AcademicRecordsLoading, StudentCurrentCoursesLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
+import { AcademicRecordsError, AcademicRecordsLoading, AdvisingStudentRecordsLoading, StudentRecordsMetricsLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
 import { groupRemainingCourses } from '../features/advising-directory/courseGrouping.js';
 import { resolveTranscriptYear } from '../features/academic-records/resolveTranscriptYear.js';
 import { CompletedCoursesSection } from '../features/advising-directory/CompletedCoursesSection.jsx';
@@ -346,19 +346,8 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
 
     // Preserve the same Advising Student tab structure during initial loading.
     if (ownAdvisingRecords && history.status === 'loading') {
-        return <div className="academic-records-page academic-records-page--advising-student space-y-3 px-4 pb-4 text-foreground sm:px-8">
-            <AdvisingStudentRecordsHeading student={student} loading />
-            <div className="academic-records-layout">
-                <DirectoryTabs views={studentViews} selectedId={activeTab} onSelect={switchTab}
-                    label="Academic records sections" variant="academic" />
-                {/* Same column wrapper as the loaded layout. */}
-                <div className="min-w-0 space-y-3">
-                    {activeTab === 'registration'
-                        ? <StudentCurrentCoursesLoading />
-                        : <AcademicRecordsLoading studentSection={activeTab} />}
-                </div>
-            </div>
-        </div>;
+        // Shared with the route skeleton, so navigation shows one continuous placeholder.
+        return <AdvisingStudentRecordsLoading activeTab={activeTab} views={studentViews} onSelectTab={switchTab} />;
     }
 
     if (coordinatorStudentRecords) {
@@ -563,19 +552,7 @@ function AdvisingStudentRecordsHeading({ student, inlineMetrics = false, loading
     return (
         <header className="academic-records-student-heading">
             <h1>Academic Records</h1>
-            {!student && loading && (
-                // Reserves the metrics row so the heading keeps its loaded height.
-                <dl className="academic-records-student-metrics" aria-hidden="true">
-                    <div>
-                        <dt>Cumulative GPA</dt>
-                        <dd><span className="acl-skeleton-line acl-matched-cell" style={{ width: '3ch' }} /></dd>
-                    </div>
-                    <div>
-                        <dt>Completed Hours</dt>
-                        <dd><span className="acl-skeleton-line acl-matched-cell" style={{ width: '5ch' }} /></dd>
-                    </div>
-                </dl>
-            )}
+            {!student && loading && <StudentRecordsMetricsLoading />}
             {student && (
                 <dl className="academic-records-student-metrics" aria-label="Academic progress summary">
                     <div>

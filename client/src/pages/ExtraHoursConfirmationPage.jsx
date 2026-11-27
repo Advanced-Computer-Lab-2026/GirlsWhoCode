@@ -46,7 +46,7 @@ export function ConfirmationReview({ requestId }) {
     }
   }
   return <section className="extra-hours eh-confirmation-page space-y-4">
-    <RequestHeader title="Extra-hours settlement document" subtitle="Review your verified receipt or installment confirmation and keep a copy for your records." back="/student/extra-hours" backButton backLabel="Back to My Extra-Hours Requests" />
+    <RequestHeader title="Extra-hours settlement document" subtitle="Review your verified receipt or installment confirmation and keep a copy for your records." back="/student/extra-hours" backButton backLabel="Back to Extra Hours" />
     <PaymentConfirmationPanel confirmation={loading ? null : result?.data} loading={loading} error={!loading && result?.error}
       onDownload={download} downloading={downloading} downloadError={downloadError} />
     <button type="button" className={buttonVariants({ variant: 'outline' })} disabled={loading || downloading} onClick={() => setAttempt(value => value + 1)}>Refresh confirmation</button>

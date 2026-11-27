@@ -30,7 +30,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import ProfilePicture from "@/features/profile/ProfilePicture.jsx";
-import { getUnreadNotificationCount } from "@/api/notifications";
+import { peekUnreadCount, requestUnreadCount } from "@/features/notifications/unreadCount.js";
 
 import { useNewNotificationAlerts } from "../../features/notifications/useNewNotificationAlerts.js";
 
@@ -39,7 +39,7 @@ export default function TopBar({ user, onLogout }) {
   const [notificationMuted, toggleNotificationSound] = useNewNotificationAlerts(user?.id ?? user?._id ?? user?.gucEmail, navigate);
   const [motionPaused, setMotionPaused] = useWinterMotion();
 
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(() => peekUnreadCount(user) ?? 0);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -48,29 +48,32 @@ export default function TopBar({ user, onLogout }) {
   const notificationAccount = user?.id ?? user?._id ?? user?.gucEmail;
 
   useEffect(() => {
-    setUnreadCount(0);
+    // Start from the shared saved count so a remount never hides an existing badge.
+    setUnreadCount(peekUnreadCount(user) ?? 0);
     if (!notificationAccount) return;
     const controller = new AbortController();
     let running = false;
     let queued = false;
+    let request = null;
+    controller.signal.addEventListener("abort", () => request?.release());
 
     async function refreshUnread(force = false) {
       if (controller.signal.aborted || document.hidden) return;
       if (running) { if (force) queued = true; return; }
       running = true;
       try {
-        const count = await getUnreadNotificationCount({
-          signal: controller.signal,
-        });
+        request = requestUnreadCount(user);
+        const count = await request.promise;
 
-        if (!controller.signal.aborted) {
-          const value = Number(count);
-          setUnreadCount(Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+        if (!controller.signal.aborted && count !== null) {
+          setUnreadCount(count);
         }
       } catch (error) {
         if (
           controller.signal.aborted ||
-          error.code === "ERR_CANCELED"
+          error.code === "ERR_CANCELED" ||
+          error.name === "AbortError" ||
+          error.name === "CanceledError"
         ) {
           return;
         }
@@ -81,6 +84,8 @@ export default function TopBar({ user, onLogout }) {
           error.response?.data ?? error.message
         );
       } finally {
+        request?.release();
+        request = null;
         running = false;
         if (queued && !controller.signal.aborted) {
           queued = false;
@@ -130,6 +135,7 @@ export default function TopBar({ user, onLogout }) {
         handleNotificationsUpdated
       );
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `notificationAccount` identifies `user`
   }, [notificationAccount]);
 
   const role =

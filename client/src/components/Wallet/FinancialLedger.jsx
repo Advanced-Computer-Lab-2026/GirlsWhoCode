@@ -10,6 +10,10 @@ import {
   getExtraHoursConfirmation,
   downloadExtraHoursConfirmation,
 } from "../../api/extraHoursConfirmations.js";
+import { useAuth } from "../../context/useAuth.js";
+import {
+  fetchRevalidatingResource, isAbortError, peekRevalidatingResource, revalidatingIdentity, revalidatingKey,
+} from "../../features/advising-directory/useDirectoryResource.js";
 
 const money = (value) => {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
@@ -141,28 +145,48 @@ export const walletLedgerColumns = [
 
 /** Student-specific columns over the same shared table used by Administrators. */
 export default function FinancialLedger({ records = [] }) {
-  const [proofs, setProofs] = useState({});
+  const { user } = useAuth();
+  const identity = revalidatingIdentity(user);
   const location = useLocation();
   const documentRows = useMemo(() => records.filter((record) => record.status === "SUCCEEDED" &&
     ["PAYMENT_ATTEMPT", "REFUND", "DEFERRED_CHARGE"].includes(record.recordType)), [records]);
+  // Saved availability results (account-scoped memory cache) show immediately when
+  // returning to a page; they are display hints only — the download is rechecked server-side.
+  const savedProofs = (rows) => Object.fromEntries(rows.map((row) => {
+    const saved = peekRevalidatingResource(revalidatingKey(identity, "wallet:document-proof", row.id));
+    return [row.id, saved ? { state: "ready", proof: saved.value } : { state: "loading" }];
+  }));
+  const [proofs, setProofs] = useState(() => savedProofs(documentRows));
 
   useEffect(() => {
     const controller = new AbortController();
-    setProofs(Object.fromEntries(documentRows.map((row) => [row.id, { state: "loading" }])));
+    const requests = [];
+    setProofs(savedProofs(documentRows));
     documentRows.forEach((row) => {
-      const query = row.recordType === "DEFERRED_CHARGE"
-        ? getExtraHoursConfirmation(row.extraHoursRequestId, { signal: controller.signal })
-        : getExtraHoursRecordDocument(row.extraHoursRequestId, row.id, { signal: controller.signal });
-      query.then((proof) => {
+      const key = revalidatingKey(identity, "wallet:document-proof", row.id);
+      const load = (signal) => row.recordType === "DEFERRED_CHARGE"
+        ? getExtraHoursConfirmation(row.extraHoursRequestId, { signal })
+        : getExtraHoursRecordDocument(row.extraHoursRequestId, row.id, { signal });
+      const request = key === null
+        ? { promise: load(controller.signal), release: () => {} }
+        : fetchRevalidatingResource(key, load);
+      requests.push(request);
+      request.promise.then((proof) => {
         if (!controller.signal.aborted) setProofs((current) => ({ ...current,
           [row.id]: { state: "ready", proof } }));
-      }).catch(() => {
-        if (!controller.signal.aborted) setProofs((current) => ({ ...current,
+      }).catch((error) => {
+        if (controller.signal.aborted || isAbortError(error)) return;
+        // Keep a saved result when only the recheck failed.
+        setProofs((current) => current[row.id]?.state === "ready" ? current : ({ ...current,
           [row.id]: { state: "error" } }));
       });
     });
-    return () => controller.abort();
-  }, [documentRows]);
+    return () => {
+      controller.abort();
+      requests.forEach((request) => request.release());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- savedProofs only reads the cache
+  }, [documentRows, identity]);
 
   const columns = [
     {

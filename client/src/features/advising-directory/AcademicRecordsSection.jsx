@@ -1,5 +1,6 @@
 import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
-import { BookOpen, Layers, Clock, ChevronDown, Download, GraduationCap } from 'lucide-react';
+import { BookOpen, Calendar, CheckCircle2, FileText, Layers, Clock, ChevronDown, Download, GraduationCap } from 'lucide-react';
+import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import { Card, CardHeader } from '@/components/ui/card';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { Button } from '@/components/ui/button';
@@ -301,4 +302,50 @@ export function AcademicRecordsSection({ title, description, count, children, em
             {children}
         </section>
     );
+}
+
+/** Placeholder metrics row for the Advising Student Academic Records heading. */
+export function StudentRecordsMetricsLoading() {
+    // Reserves the metrics row so the heading keeps its loaded height.
+    return <dl className="academic-records-student-metrics" aria-hidden="true">
+        <div>
+            <dt>Cumulative GPA</dt>
+            <dd><span className="acl-skeleton-line acl-matched-cell" style={{ width: '3ch' }} /></dd>
+        </div>
+        <div>
+            <dt>Completed Hours</dt>
+            <dd><span className="acl-skeleton-line acl-matched-cell" style={{ width: '5ch' }} /></dd>
+        </div>
+    </dl>;
+}
+
+const STUDENT_RECORDS_TABS = [
+    { id: 'registration', label: 'Current Courses', icon: Calendar },
+    { id: 'completed', label: 'Completed Courses', icon: CheckCircle2 },
+    { id: 'audit', label: 'Remaining Courses', icon: BookOpen },
+    { id: 'transcript', label: 'Transcript', icon: FileText },
+];
+
+/**
+ * Advising Student Academic Records before its data arrives: the page's own frame,
+ * heading, tabs and column wrapper. Used by the page and by the route skeleton, so the
+ * route-level placeholder and the page's loading state are identical.
+ */
+export function AdvisingStudentRecordsLoading({ activeTab = 'registration', views = STUDENT_RECORDS_TABS, onSelectTab = () => {} }) {
+    return <div className="academic-records-page academic-records-page--advising-student space-y-3 px-4 pb-4 text-foreground sm:px-8">
+        <header className="academic-records-student-heading">
+            <h1>Academic Records</h1>
+            <StudentRecordsMetricsLoading />
+        </header>
+        <div className="academic-records-layout">
+            <DirectoryTabs views={views} selectedId={activeTab} onSelect={onSelectTab}
+                label="Academic records sections" variant="academic" />
+            {/* Same column wrapper as the loaded layout. */}
+            <div className="min-w-0 space-y-3">
+                {activeTab === 'registration'
+                    ? <StudentCurrentCoursesLoading />
+                    : <AcademicRecordsLoading studentSection={activeTab} />}
+            </div>
+        </div>
+    </div>;
 }

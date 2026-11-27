@@ -1,0 +1,83 @@
+/* Advising Student page header contract. Reference: Academic Records (and the Extra Hours
+   list, which already matches it). One gutter, one title style, optional subtitle and a
+   trailing slot for metadata or actions. Tokens only; no page-specific colours. */
+.student-page-frame {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(1.25rem, 2.2vw, 2rem) 1rem 1rem;
+}
+@media (min-width: 40rem) {
+  .student-page-frame { padding-inline: 2rem; }
+}
+
+.student-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem clamp(2rem, 6vw, 7rem);
+  margin: 0;
+  padding-block: 0.3rem 0.5rem;
+  /* Same height as the Academic Records heading with its metrics row. */
+  min-height: calc(0.3rem + 0.5rem + 0.8125rem * 1.5 + 0.125rem + 1.125rem * 1.35);
+}
+/* Academic Records centres its title against the metrics row; this offset puts the title
+   at the same Y even when a subtitle or a taller trailing slot makes the header grow. */
+.student-page-header__copy {
+  min-width: 0;
+  padding-top: max(0px, calc((0.8125rem * 1.5 + 0.125rem + 1.125rem * 1.35 - clamp(1.6rem, 2vw, 2rem) * 1.2) / 2));
+}
+.student-page-header h1 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: clamp(1.6rem, 2vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.student-page-header__subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.student-page-header__aside { margin-inline-start: auto; }
+
+/* Title-to-content gap, as on Academic Records. */
+.student-page-header + *,
+.student-page-frame > .student-page-header.student-page-header + * { margin-top: clamp(0.85rem, 1.4vw, 1.35rem); }
+
+@media (max-width: 720px) {
+  .student-page-header { align-items: flex-start; }
+  .student-page-header__aside { margin-inline-start: 0; }
+}
+
+/* Notifications (Advising Student): keep the inbox's own widths, but start it at the
+   shared gutter instead of centring it, so the title lines up with the other pages. */
+.notice-inbox.student-page-frame { margin-inline: 0; }
+
+/* Profile (Advising Student): same gutter and full content width as Academic Records. */
+.professional-profile.student-page-frame {
+  max-width: none;
+  margin-inline: 0;
+  padding: clamp(1.25rem, 2.2vw, 2rem) 1rem 1.5rem;
+}
+@media (min-width: 40rem) {
+  .professional-profile.student-page-frame { padding-inline: 2rem; }
+}
+
+/* Vertical start: loaded Academic Records reduces the shell's top padding to 1rem
+   (index.css, `.guc-shell-page:has(> .academic-records-page)`). Pages using this contract
+   start at the same Y, and the route skeleton (which wraps Academic Records in two
+   placeholder divs) gets the same padding, so the title no longer drops 16px on load. */
+@media screen {
+  .guc-app-layout .guc-shell-page:has(.student-page-frame),
+  .guc-app-layout .guc-shell-page:has(> div > div > .academic-records-page--advising-student),
+  .guc-app-layout .guc-shell-page:has(> div > div > .eh-student-workspace) {
+    padding-block-start: 1rem;
+  }
+}
+
+/* Wallet zeroes its filter panel's top margin; keep the contract's title-to-content gap. */
+.guc-app-layout .wallet-page.student-page-frame > .student-page-header + section {
+  margin-top: clamp(0.85rem, 1.4vw, 1.35rem);
+}

@@ -1,3 +1,4 @@
+import "./student-page-header.css";
 
 export default function AdvisorPageHeader({
   eyebrow = "ADVISOR PORTAL",
@@ -6,7 +7,21 @@ export default function AdvisorPageHeader({
   totalStudents,
   action,
   headingRef,
+  variant = "advisor",
 }) {
+  // Advising Student pages share the Academic Records header (see student-page-header.css).
+  if (variant === "student") {
+    return (
+      <header className="student-page-header">
+        <div className="student-page-header__copy">
+          <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{title}</h1>
+          {description && <p className="student-page-header__subtitle">{description}</p>}
+        </div>
+        {action && <div className="student-page-header__aside">{action}</div>}
+      </header>
+    );
+  }
+
   return (
     <header className="guc-reference-advisor-header">
       <div className="guc-reference-advisor-copy">

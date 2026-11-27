@@ -1,7 +1,8 @@
 import "../components/Wallet/wallet-refinement.css";
+import "../components/advising/student-page-header.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertCircle, RotateCcw, WalletCards } from "lucide-react";
+import { AlertCircle, RotateCcw } from "lucide-react";
 import { getMyWallet } from "../api/wallets.js";
 import { getMyExtraHoursFinancialHistory } from "../api/extraHours.js";
 import DirectorySearch from "../components/advising/DirectorySearch.jsx";
@@ -173,20 +174,16 @@ export function StudentWalletPage() {
     pageSize, setPageSize, setPage: changePage, estimatedRowHeight: WALLET_ROW_HEIGHT });
 
   return (
-    <main className="advisor-directory-page guc-redesigned-directory wallet-page">
-      <header className="wallet-header text-foreground">
-        <div className="wallet-header__heading flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <WalletCards className="size-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight">Wallet &amp; Payments</h1>
-            <p className="text-sm text-muted-foreground">
-              Your available balance and Extra Hours financial records.
-            </p>
-          </div>
+    <main className="advisor-directory-page guc-redesigned-directory wallet-page student-page-frame">
+      {/* Shared Advising Student header contract (Academic Records reference). */}
+      <header className="student-page-header">
+        <div className="student-page-header__copy">
+          <h1>Wallet &amp; Payments</h1>
+          <p className="student-page-header__subtitle">
+            Your available balance and Extra Hours financial records.
+          </p>
         </div>
-        <section className="wallet-balance" aria-label="Wallet balance">
+        <section className="wallet-balance student-page-header__aside" aria-label="Wallet balance">
           <p className="wallet-balance__label">Available balance</p>
           {walletLoading ? (
             // Same line box as the loaded amount, so the header keeps its height.

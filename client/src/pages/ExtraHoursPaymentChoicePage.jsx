@@ -69,7 +69,7 @@ export function PaymentChoiceForm({ requestId, embedded = false, onConfirmed }) 
 
   return (
     <div className="extra-hours eh-payment-page eh-timing-choice">
-      {!embedded && <RequestHeader title="Extra-hours payment choice" subtitle="Choose the payment timing that suits you." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />}
+      {!embedded && <RequestHeader title="Extra-hours payment choice" subtitle="Choose the payment timing that suits you." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to request details" />}
       {loading && <ExtraHoursPaymentSkeleton variant="timing" />}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {!loading && request && <>

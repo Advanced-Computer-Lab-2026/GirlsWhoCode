@@ -8,7 +8,8 @@ import DirectoryTabs from '../components/advising/DirectoryTabs.jsx';
 import { Badge } from '../components/ui/badge.jsx';
 import { Button } from '../components/ui/button.jsx';
 import { useAuth } from '../context/useAuth.js';
-import { getUnreadNotificationCount, listNotifications, markNotificationRead } from '../api/notifications.js';
+import { listNotifications, markNotificationRead } from '../api/notifications.js';
+import { invalidateUnreadCount, peekUnreadCount, requestUnreadCount } from '../features/notifications/unreadCount.js';
 import {
   fetchRevalidatingResource, invalidateRevalidatingResource, isAbortError, peekRevalidatingResource,
   revalidatingIdentity, revalidatingKey, updateRevalidatingResource,
@@ -76,8 +77,15 @@ export default function NotificationsPage() {
   const [refresh, setRefresh] = useState(0);
   const [filter, setFilter] = useState('all');
   const [resource, setResource] = useState(loading);
-  const [count, setCount] = useState(null);
-  const [inboxCount, setInboxCount] = useState(null);
+  // Start from saved totals (memory cache) so the tab counts don't blink in on every visit.
+  const [count, setCount] = useState(() => {
+    const value = peekUnreadCount(user);
+    return value === null ? null : { account: user?.id ?? user?._id ?? user?.gucEmail ?? '', value };
+  });
+  const [inboxCount, setInboxCount] = useState(() => {
+    const total = peekRevalidatingResource(revalidatingKey(revalidatingIdentity(user), 'notifications:all', 1))?.value?.meta?.total;
+    return Number.isInteger(total) && total >= 0 ? { account: user?.id ?? user?._id ?? user?.gucEmail ?? '', value: total } : null;
+  });
   const [selection, setSelection] = useState(null);
   const [expandedGroups, setExpandedGroups] = useState(null);
   const [pendingIds, setPendingIds] = useState(() => new Set());
@@ -185,21 +193,25 @@ export default function NotificationsPage() {
     if (!active) return;
     let request;
     function refreshCount() {
-      request?.abort();
-      const controller = new AbortController();
-      request = controller;
-      getUnreadNotificationCount({ signal: controller.signal }).then(value => {
-        if (!controller.signal.aborted && Number.isInteger(value) && value >= 0) setCount({ account, value });
-      }).catch(() => {
-        if (!controller.signal.aborted) setCount({ account, value: null });
+      request?.release();
+      const current = requestUnreadCount(user);
+      request = current;
+      let released = false;
+      const release = current.release;
+      current.release = () => { released = true; release(); };
+      current.promise.then(value => {
+        if (!released && value !== null) setCount({ account, value });
+      }).catch(error => {
+        if (!released && !isAbortError(error)) setCount({ account, value: null, failed: true });
       });
     }
     refreshCount();
     window.addEventListener('notifications:updated', refreshCount);
     return () => {
-      request?.abort();
+      request?.release();
       window.removeEventListener('notifications:updated', refreshCount);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `account` identifies the user
   }, [active, account]);
 
   useEffect(() => {
@@ -318,6 +330,7 @@ export default function NotificationsPage() {
       }));
       invalidateRevalidatingResource(cacheIdentity, 'notifications:unread');
       invalidateRevalidatingResource(cacheIdentity, 'notifications:read');
+      invalidateUnreadCount(user);
       const current = currentList.current;
       if (current?.account === account && (current.filter !== 'all' || current.filter !== filter)) {
         setRefresh(value => value + 1);
@@ -354,8 +367,10 @@ export default function NotificationsPage() {
   const selectedReminder = selected && advisingReminder(selected);
   const fullTime = selected && notificationTime(selected.createdAt, true);
   const saving = selected && pendingIds.has(JSON.stringify([account, selected.id]));
-  const pageCount = totalUnread === null;
-  const shownUnread = totalUnread ?? (result.status === 'success' ? unreadOnPage : null);
+  // Fall back to the page's unread rows only when the inbox total couldn't be loaded;
+  // while it is still loading, show no number rather than one that changes.
+  const pageCount = totalUnread === null && count?.account === account && count.failed === true;
+  const shownUnread = totalUnread ?? (pageCount && result.status === 'success' ? unreadOnPage : null);
   const totalRead = filter === 'read' && Number.isInteger(result.meta?.total)
     ? result.meta.total
     : totalAll !== null && totalUnread !== null && totalUnread <= totalAll ? totalAll - totalUnread : null;
@@ -482,13 +497,17 @@ export default function NotificationsPage() {
     </aside>
   );
 
+  // Advising Student pages share the Academic Records header; other roles are unchanged.
+  const studentHeader = user?.role === 'ADVISING_STUDENT';
+
   return (
-    <section className="notice-inbox" aria-label="Notifications"
+    <section className={studentHeader ? 'notice-inbox student-page-frame' : 'notice-inbox'} aria-label="Notifications"
       data-compact={active && result.status === 'success' && visible.length <= 3}
       aria-busy={result.freshness === 'refreshing' || result.freshness === 'stale' || undefined}>
       <ResourceFreshnessNote freshness={result.freshness} savedAt={result.savedAt} onRetry={() => setRetry(value => value + 1)} />
       <div ref={inbox} className="notice-inbox-main" inert={mobile && drawerOpen}>
         <AdvisorPageHeader
+          variant={studentHeader ? 'student' : 'advisor'}
           eyebrow={user?.role === 'ADVISOR' ? 'ADVISOR PORTAL' : ''}
           title="Notifications"
           description="Stay updated on requests, assignments, and important system events."

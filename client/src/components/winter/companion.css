@@ -21,7 +21,7 @@
 /* Visual arrival is optional and never delays authentication or actual routing. */
 .winter-companion-journey { position:fixed; inset:0; z-index:80; border:0; padding:0; cursor:pointer; background:var(--winter-wood) url('/winter/room.webp') center / cover no-repeat; }
 .winter-companion-journey[hidden] { display:none !important; }
-.winter-companion-journey::before { content:''; position:absolute; inset:0; background:url('/winter/street.webp') var(--winter-city-scroll,0%) bottom / max(112vw, 190vh) auto no-repeat; opacity:var(--winter-city-reveal,0); background-color:var(--winter-wood); }
+.winter-companion-journey::before { content:''; position:absolute; inset:0; background:url('/winter/street.webp') var(--winter-city-scroll,0%) bottom / max(calc(112vw * (1 + var(--winter-city-zoom,0))), calc(190vh * (1 + var(--winter-city-zoom,0)))) auto no-repeat; opacity:var(--winter-city-reveal,0); background-color:var(--winter-wood); }
 .winter-companion-journey span { position:absolute; bottom:24px; right:24px; color:var(--winter-cream); background:var(--winter-ink); padding:8px 16px; border-radius:6px; }
 .winter-companion-journey:focus-visible span { outline:2px solid var(--winter-focus); outline-offset:3px; }
 .winter-persistent-cat.winter-cat-travelling {z-index:81;pointer-events:none;}
@@ -68,3 +68,14 @@ body:has(.winter-persistent-cat) .guc-shell-content:has([data-assignment-cat-rai
 body:has(.staff-desk[data-winter-protect-controls]) .winter-persistent-cat[data-advising-control-overlap] {
   opacity: 1;
 }
+
+/* Original sprites only. Individual transforms compose with the engine's facing transform. */
+.winter-persistent-cat[data-mochi-reaction="success"] img { animation: mochi-double-hop 1.65s ease-in-out both; }
+.winter-persistent-cat[data-mochi-reaction="pet"] img { animation: mochi-pleased 1.25s ease-in-out both; }
+.winter-persistent-cat[data-mochi-reaction="guide"] img { animation: mochi-pleased 1.3s ease-in-out both; }
+.winter-persistent-cat[data-mochi-reaction="annoyed"] img { animation: mochi-offended 1.9s ease-in-out both; }
+.winter-persistent-cat[data-mochi-reaction="loading"] img { animation: none; }
+@keyframes mochi-double-hop { 0%,38%,78%,100% {translate:0 0;} 19%,59% {translate:0 -9%;} }
+@keyframes mochi-pleased { 0%,100% {rotate:0deg;} 35% {rotate:-4deg;} 70% {rotate:3deg;} }
+@keyframes mochi-offended { 0%,100% {rotate:0deg;} 20% {rotate:5deg;} 45% {rotate:-3deg;} }
+@media(prefers-reduced-motion:reduce) { .winter-persistent-cat[data-mochi-reaction] img {animation:none !important;} }

@@ -22,3 +22,20 @@
   border-color: var(--directory-espresso-pagination);
   color: #fff;
 }
+
+/* Keep the current-course table and its empty details panel aligned on desktop.
+   The same master-detail classes are used by the loading skeleton. */
+@media (min-width: 1051px) {
+  .guc-app-layout .academic-records-page--advising-student:not(.academic-records-page--coordinator-advising) .academic-records-current-master-detail {
+    align-items: stretch;
+  }
+
+  .guc-app-layout .academic-records-page--advising-student:not(.academic-records-page--coordinator-advising) .academic-records-current-detail-panel:has(> .academic-records-course-detail-empty) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .guc-app-layout .academic-records-page--advising-student:not(.academic-records-page--coordinator-advising) .academic-records-course-detail-empty {
+    flex: 1;
+  }
+}

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import WinterCompanion from './components/winter/WinterCompanion.jsx';
+import MochiSpeech from './components/winter/MochiSpeech.jsx';
 
 import { Toaster } from '@/components/ui/sonner';
 import {
@@ -245,6 +246,7 @@ export default function App() {
         <BrowserRouter>
             <AuthProvider>
                 <WinterCompanion />
+                <MochiSpeech />
                 <Suspense fallback={<PageLoadingFallback />}>
                     <Routes>
                         {/* Public routes */}

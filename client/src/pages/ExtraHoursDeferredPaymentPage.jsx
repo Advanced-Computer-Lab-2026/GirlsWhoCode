@@ -34,7 +34,7 @@ export function DeferredPaymentReview({ requestId, embedded = false, onRecorded 
     ? new Intl.NumberFormat('en-EG', { style: 'currency', currency: 'EGP' }).format(data.approvedAmountPiasters / 100) : null;
   const blocked = !executionEnabled && !data?.postingVerified;
   return <section className="extra-hours eh-payment-page eh-deferral-simple space-y-4">
-    {!embedded && <RequestHeader title="Pay with next installment" subtitle="Review your approved amount." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to request" />}
+    {!embedded && <RequestHeader title="Pay with next installment" subtitle="Review your approved amount." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to request details" />}
     {loading ? <SkeletonRows count={2} label="Loading installment details" />
       : result.error ? <p role="alert">{result.error}</p>
         : data?.postingVerified ? <div className="space-y-3" role="status">

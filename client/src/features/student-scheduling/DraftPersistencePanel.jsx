@@ -36,7 +36,7 @@ export function DraftPersistencePanel({ studentId, termId, onVerified }) {
     }
 
     return (
-        <Card className="space-y-3 p-4 sm:p-5">
+        <Card className="mai-review-panel space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
                     <h2 className="text-base font-semibold">Draft progress</h2>

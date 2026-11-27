@@ -58,7 +58,7 @@ export function OfferingDeleteActions({ offering, csrfToken, busy, onBusyChange,
       deleteDisabled: busy || pending || Boolean(target),
     })}
     <AlertDialog open={Boolean(target)} onOpenChange={(open) => { if (!open) close(); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className="admin-confirm-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>{target?.kind === 'slot' ? 'Delete teaching slot?' : 'Delete course offering?'}</AlertDialogTitle>
           <AlertDialogDescription>

@@ -177,21 +177,24 @@ export default function WinterCompanion(){
         // Cut between the original illustrations near the jump apex.
         // A short dissolve avoids the prolonged double-exposure of both scenes.
         scene.style.setProperty('--winter-city-reveal',String(clamp((t-275)/100,0,1)));
-        scene.style.setProperty('--winter-city-scroll',`${travel*100}%`);
+        // A camera that accelerates into the walk and gently settles at arrival.
+        const camera=travel*travel*(3-2*travel);
+        scene.style.setProperty('--winter-city-scroll',`${camera*100}%`);
         // A gentle camera push toward the village before entering the workspace.
-        const approach=clamp((t-950)/1100,0,1);
-        scene.style.setProperty('--winter-city-zoom',String(approach*approach*(3-2*approach)*0.055));
+        const approach=clamp((t-700)/1500,0,1);
+        scene.style.setProperty('--winter-city-zoom',String(approach*approach*(3-2*approach)*0.085));
         // The last part of the existing walk enters the actual workspace.
         // Fade the old scene and converge on the real floor in the same frames.
-        const linear=clamp((t-2050)/600,0,1), reveal=linear*linear*(3-2*linear);
+        const linear=clamp((t-2200)/450,0,1), reveal=linear*linear*(3-2*linear);
         const floor=env.surfaces[0];
         scene.style.opacity=String(1-reveal);
         c.mode='journey';
         const streetWidth=journey.width+(Math.min(innerWidth*.18,155)-journey.width)*jump;
         c.width=streetWidth+(env.width-streetWidth)*reveal;
         const startX=innerWidth*.20,ground=innerHeight*.89;
-        const streetX=t<650?journey.x+(startX-journey.x)*jump:startX+innerWidth*.36*travel;
-        const streetY=t<650?journey.y+(ground-journey.y)*jump-Math.sin(Math.PI*jump)*65:ground;
+        const departure=jump*jump*(3-2*jump);
+        const streetX=t<650?journey.x+(startX-journey.x)*departure:startX+innerWidth*.36*travel;
+        const streetY=t<650?journey.y+(ground-journey.y)*departure-Math.sin(Math.PI*jump)*65:ground;
         c.x=streetX+(clamp(streetX,floor.left,floor.right)-streetX)*reveal;
         c.y=streetY+(floor.y-streetY)*reveal;
         c.dir=t<650&&startX<journey.x?-1:1;c.state=t<650?'jump':'walk';c.frame=t<220?3:t<500?5:t<650?6:8+Math.floor(innerWidth*.45*travel/Math.max(1,c.width*.48)*8)%8;

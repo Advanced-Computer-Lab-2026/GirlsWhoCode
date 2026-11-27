@@ -20,8 +20,8 @@ export const WORKSPACE_STEPS = [
     },
     {
         id: 'courses',
-        label: 'Courses',
-        description: 'Build the draft',
+        label: 'Course selection',
+        description: 'Required and eligible courses',
         tab: 'eligible',
     },
     {

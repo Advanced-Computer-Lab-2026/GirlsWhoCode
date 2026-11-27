@@ -978,12 +978,12 @@ useEffect(() => {
                     aria-labelledby="scheduling-courses-title"
                 >
                     <div className="unified-course-list mai-adaptive-courses">
-                        <header className="unified-course-heading"><BookOpen aria-hidden="true" size={24} /><div><h3 id="scheduling-courses-title">Course Selection</h3><p>Review mandatory courses and select additional courses.</p></div></header>
+                        <header className="unified-course-heading"><BookOpen aria-hidden="true" size={24} /><div><h3 id="scheduling-courses-title">Course selection</h3><p>Choose required courses separately from other courses the student is eligible to take this term.</p></div></header>
                         <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} projectAssigned={Boolean(visibleSchedule.data?.courses?.some(course => course.selectionType === 'BACHELOR_PROJECT'))} onChanged={refreshUnified} onOptions={setBachelorOptions} sharedSelection={bachelorMode ? optionalSummary.courses ?? [] : []} />
                         <div className="scheduling-category-tabs">
                             <DirectoryTabs label="Course categories" selectedId={courseCategory} onSelect={setCourseCategory} views={[
-                                { id: 'mandatory', label: 'Mandatory', count: visibleMandatory.status === 'success' ? mandatoryCandidates.length : null },
-                                { id: 'optional', label: 'Non-mandatory', count: optionalSummary.ready ? optionalSummary.available : null },
+                                { id: 'mandatory', label: 'Required courses', count: visibleMandatory.status === 'success' ? mandatoryCandidates.length : null },
+                                { id: 'optional', label: 'Other eligible courses', count: optionalSummary.ready ? optionalSummary.available : null },
                             ]} />
                         </div>
                         <div className="unified-course-scroll" role="region" aria-label="Course list">

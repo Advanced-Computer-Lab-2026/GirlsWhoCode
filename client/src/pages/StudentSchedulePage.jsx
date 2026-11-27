@@ -12,6 +12,7 @@ import { ScheduleCalendar } from '../features/student-scheduling/ScheduleCalenda
 import { StaffStudentScheduleView } from '../components/scheduling/StaffStudentScheduleView.jsx';
 import { NormalStudentScheduleContent } from '../features/normal-student-scheduling/NormalStudentScheduleContent.jsx';
 import { RequestScheduleSwapContent } from '../features/normal-student-scheduling/RequestScheduleSwapContent.jsx';
+import { DestinationSchedulePreview } from '../features/normal-student-scheduling/DestinationSchedulePreview.jsx';
 import { AdvisingScheduleWorkspace } from '../features/student-scheduling/AdvisingScheduleWorkspace.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { describeStudentError } from '../features/student-scheduling/studentScheduleErrors.js';
@@ -60,7 +61,7 @@ function messageFrom(error, fallback) {
 
 export default function StudentSchedulePage({ inStudentWorkspace = false, requestSwap = false }) {
     const workspace = useOutletContext();
-    const { studentId: routeStudentId } =
+    const { studentId: routeStudentId, destinationId } =
         useParams();
 
     const location = useLocation();
@@ -190,15 +191,16 @@ export default function StudentSchedulePage({ inStudentWorkspace = false, reques
     const linkedTermId = canViewEligibleGroups || inStudentWorkspace
         ? new URLSearchParams(location.search).get('termId')
         : null;
+    const linkedTerm = linkedTermId ? terms.find(term => String(term._id) === linkedTermId) : undefined;
     const defaultTerm =
-        (linkedTermId ? terms.find(term => String(term._id) === linkedTermId) : undefined) ??
+        linkedTerm ??
         selectActiveAcademicTerm(terms) ??
         terms[0] ??
         null;
 
-    const selectedTermId =
-        termId ||
-        String(defaultTerm?._id ?? '');
+    const selectedTermId = requestSwap && destinationId
+        ? String(linkedTerm?._id ?? '')
+        : termId || String(defaultTerm?._id ?? '');
 
     const requestKey =
         `${targetStudentId}:${selectedTermId}:${retry}`;
@@ -547,6 +549,22 @@ export default function StudentSchedulePage({ inStudentWorkspace = false, reques
 
     if (canViewEligibleGroups) {
         if (requestSwap) {
+            if (destinationId) {
+                return (
+                    <DestinationSchedulePreview
+                        destinationId={destinationId}
+                        selectedTermId={selectedTermId}
+                        termsStatus={termsStatus}
+                        termsError={termsError}
+                        retryTerms={retryTerms}
+                        groupsState={visibleGroups}
+                        onRetry={() => setRetry(value => value + 1)}
+                        onGroupChange={handleGroupSelection}
+                        selectionDisabled={swapSubmissionState.selectionKey === selectionKey && swapSubmissionState.status === 'submitting'}
+                    />
+                );
+            }
+
             return (
                 <RequestScheduleSwapContent
                     terms={terms}
@@ -554,7 +572,6 @@ export default function StudentSchedulePage({ inStudentWorkspace = false, reques
                     termsError={termsError}
                     retryTerms={retryTerms}
                     selectedTermId={selectedTermId}
-                    onTermChange={setTermId}
                     scheduleState={visibleSchedule}
                     groupsState={visibleGroups}
                     onRetry={() => setRetry(value => value + 1)}

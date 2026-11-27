@@ -80,10 +80,10 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [sortBy, setSortBy] = useState("submitted-desc");
   const [reload, setReload] = useState(0);
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
 
   const [criteria, setCriteria] = useState({
-    ...EMPTY_CRITERIA,
+    ...EMPTY_CRITERIA, search: searchInput,
   });
 
   const [filterOptions, setFilterOptions] = useState({});

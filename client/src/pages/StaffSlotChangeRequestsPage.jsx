@@ -60,7 +60,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
   const isCoordinator =
     String(role).toLowerCase() === "coordinator";
 
-  const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [selectedRequestId, setSelectedRequestId] = useState(() => { const id = new URLSearchParams(window.location.search).get("requestId"); return isCoordinator && /^[a-f0-9]{24}$/i.test(id ?? "") ? id : null; });
 
   function openDetails(request) {
     setSelectedRequestId(request.id);

@@ -32,7 +32,7 @@ export function safeDirectoryReturn(value) {
   if (!value) return '/coordinator/students';
   try {
     const url = new URL(value, 'https://portal.invalid');
-    if (url.origin !== 'https://portal.invalid' || !['/coordinator/students', '/coordinator/pending-work'].includes(url.pathname)) return '/coordinator/students';
+    if (url.origin !== 'https://portal.invalid' || !['/coordinator/students', '/coordinator/pending-work', '/coordinator/home'].includes(url.pathname)) return '/coordinator/students';
     return `${url.pathname}${url.search}`;
   } catch { return '/coordinator/students'; }
 }
@@ -46,7 +46,7 @@ export function requestDestination(request, studentId) {
   const id = encodeURIComponent(request.id);
   switch (request.requestType) {
     case 'extra_hours': return { to: `/coordinator/extra-hours/${id}`, label: 'Open extra-hours request' };
-    case 'slot_change': return { to: '/coordinator/slot-change-requests', label: 'Open slot-change requests' };
+    case 'slot_change': return { to: `/coordinator/slot-change-requests?requestId=${id}`, label: 'Open slot-change requests' };
     case 'mandatory_course_removal': return { to: '/coordinator/mandatory-course-removals', label: 'Open removal requests' };
     case 'exit_exam': return { to: '/coordinator/exit-exams', label: 'Open exit-exam requests' };
     case 'group_swap': return { to: `/coordinator/students/${encodeURIComponent(studentId)}/schedule`, label: 'View student schedule' };
@@ -57,10 +57,10 @@ export function requestDestination(request, studentId) {
 // Context is explicit in the destination URL, never remembered across unrelated
 // sidebar visits. Invalid input means no contextual link, not a directory fallback.
 export function safePendingWorkReturn(value) {
-  if (typeof value !== 'string' || value.split(/[?#]/)[0] !== '/coordinator/pending-work' || [...value].some(char => char === '\\' || char.charCodeAt(0) <= 32 || char.charCodeAt(0) === 127) || /%(?![a-f\d]{2})/i.test(value)) return null;
+  if (typeof value !== 'string' || !['/coordinator/pending-work','/coordinator/students','/coordinator/home'].includes(value.split(/[?#]/)[0]) || [...value].some(char => char === '\\' || char.charCodeAt(0) <= 32 || char.charCodeAt(0) === 127) || /%(?![a-f\d]{2})/i.test(value)) return null;
   try {
     const url = new URL(value, 'https://portal.invalid');
-    return url.origin === 'https://portal.invalid' && url.pathname === '/coordinator/pending-work'
+    return url.origin === 'https://portal.invalid' && ['/coordinator/pending-work','/coordinator/students','/coordinator/home'].includes(url.pathname)
       ? `${url.pathname}${url.search}${url.hash}` : null;
   } catch { return null; }
 }

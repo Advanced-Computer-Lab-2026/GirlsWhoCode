@@ -47,7 +47,7 @@ function fixture(t, options = {}) {
     };
     t.mock.method(mongoose, 'startSession', async () => session);
     function query(get) {
-        return { select() { return this; }, session(actual) { assert.equal(actual, session); return this; },
+        return { select() { return this; }, limit() { return this; }, session(actual) { assert.equal(actual, session); return this; },
             lean: async () => get(), then: (resolve, reject) => Promise.resolve(get()).then(resolve, reject) };
     }
     const checkOptions = options => assert.equal(options.session, session);
@@ -99,13 +99,17 @@ function fixture(t, options = {}) {
         return query(() => options.missingUser || (options.userRole && options.userRole !== 'STUDENT') ? null :
             { _id: userId, role: 'STUDENT', accountStatus: options.inactiveUser ? 'INACTIVE' : 'ACTIVE' });
     });
+    t.mock.method(User, 'find', filter => {
+        assert.deepEqual(filter, { role: 'COORDINATOR', accountStatus: 'ACTIVE' });
+        return query(() => [{ _id: staffId }]);
+    });
     t.mock.method(Notification, 'findOneAndUpdate', async (filter, update, settings) => {
-        checkOptions(settings); assert.equal(filter.recipientUserId, userId); assert.equal(filter.channel, 'IN_APP');
+        checkOptions(settings); assert.ok([userId, staffId].includes(String(filter.recipientUserId))); assert.equal(filter.channel, 'IN_APP');
         assert.equal(settings.upsert, true); assert.equal(settings.runValidators, true);
         assert.deepEqual(Object.keys(update), ['$setOnInsert']);
         if (settings.session !== session) assert.fail('Notification left transaction');
         if (options.notificationFailure) throw new Error('notification failed');
-        const existing = state.notices.find(n => n.dedupeKey === filter.dedupeKey && n.recipientUserId === userId);
+        const existing = state.notices.find(n => n.dedupeKey === filter.dedupeKey && String(n.recipientUserId) === String(filter.recipientUserId));
         if (existing) return existing;
         state.notices.push({ ...update.$setOnInsert }); return state.notices.at(-1);
     });
@@ -119,9 +123,12 @@ for (const deferred of [false, true]) for (const studentType of ['NORMAL', 'ADVI
         assert.equal(result.action, deferred ? 'DEFERRED_CHARGE_CANCELLATION' : 'REFUND');
         assert.equal(result.settlementStatus, deferred ? 'CANCELLED' : 'REFUNDED'); assert.equal(result.amount, 10);
         assert.equal(f.state.wallet.balance, deferred ? 30 : 40); assert.equal(f.state.records.length, 1);
-        assert.equal(f.state.notices.length, 1); assert.equal(f.state.notices[0].recipientUserId, userId);
-        assert.equal(f.state.notices[0].type, deferred ? 'EXTRA_HOURS_DEFERRED_CHARGE_CANCELLED' : 'EXTRA_HOURS_REFUNDED');
-        assert.equal(f.state.notices[0].dedupeKey, `extra-hours-reversal:${recordId}`);
+        assert.equal(f.state.notices.length, 2);
+        const studentNotice = f.state.notices.find(n => String(n.recipientUserId) === userId);
+        const coordinatorNotice = f.state.notices.find(n => String(n.recipientUserId) === staffId);
+        assert.equal(studentNotice.type, deferred ? 'EXTRA_HOURS_DEFERRED_CHARGE_CANCELLED' : 'EXTRA_HOURS_REFUNDED');
+        assert.equal(studentNotice.dedupeKey, `extra-hours-reversal:${recordId}`);
+        assert.equal(coordinatorNotice.type, 'EXTRA_HOURS_FINANCIAL_REVERSAL_REQUIRES_ACTION');
         assert.equal(f.commits, 1); assert.equal(f.ended, 1);
         assert.deepEqual(f.ownerLookup.mock.calls[0].arguments[0], { _id: studentId, studentType: { $in: ['NORMAL', 'ADVISING'] } });
     });
@@ -144,11 +151,11 @@ for (const deferred of [false, true]) for (const studentType of ['NORMAL', 'ADVI
 for (const deferred of [false, true]) test(`replay and transaction retry do not duplicate ${deferred ? 'cancellation' : 'refund'} or reset read state`, async t => {
     const f = fixture(t, { deferred, retry: true });
     await reverseExtraHoursFinancialRecord(args);
-    assert.equal(f.state.records.length, 1); assert.equal(f.state.notices.length, 1);
-    const notice = f.state.notices[0]; notice.isRead = true; notice.readAt = at;
+    assert.equal(f.state.records.length, 1); assert.equal(f.state.notices.length, 2);
+    const notice = f.state.notices.find(n => String(n.recipientUserId) === userId); notice.isRead = true; notice.readAt = at;
     await notifyStudentEvent({ studentId, type: notice.type, message: notice.message,
         entityType: notice.relatedEntityType, entityId: notice.relatedEntityId, eventKey: notice.dedupeKey, session: f.session });
-    assert.equal(f.state.notices.length, 1); assert.equal(f.state.notices[0].isRead, true); assert.equal(f.state.notices[0].readAt, at);
+    assert.equal(f.state.notices.length, 2); assert.equal(notice.isRead, true); assert.equal(notice.readAt, at);
     const before = structuredClone(f.state);
     await assert.rejects(reverseExtraHoursFinancialRecord(args), { code: 'FINANCIAL_RECORD_ALREADY_REVERSED' });
     assert.deepEqual(f.state, before);
@@ -174,7 +181,7 @@ test('Advisor notifications still ignore a Normal Student rather than redirectin
 });
 test('an inactive existing student account retains ownership of a historical refund', async t => {
     const f = fixture(t, { inactiveUser: true });
-    await reverseExtraHoursFinancialRecord(args); assert.equal(f.state.notices[0].recipientUserId, userId);
+    await reverseExtraHoursFinancialRecord(args); assert.equal(f.state.notices.find(n => String(n.recipientUserId) === userId).recipientUserId, userId);
 });
 for (const actor of ['normal_student', 'advising_student', 'advisor']) test(`notification fix does not grant ${actor} refund permission`, async t => {
     const f = fixture(t); const before = structuredClone(f.state);
@@ -206,5 +213,5 @@ for (const studentType of ['NORMAL', 'ADVISING']) for (const deferred of [false,
     delete before.reversal.transactionReference; delete after.reversal.transactionReference;
     assert.deepEqual(after.result, before.result); assert.equal(after.walletBalance, before.walletBalance);
     assert.equal(after.settlementStatus, before.settlementStatus); assert.deepEqual(after.history, before.history);
-    assert.deepEqual(after.reversal, before.reversal); assert.equal(before.notices, 0); assert.equal(after.notices, 1);
+    assert.deepEqual(after.reversal, before.reversal); assert.equal(before.notices, 0); assert.equal(after.notices, 2);
 });

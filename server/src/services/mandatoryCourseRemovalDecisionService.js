@@ -79,9 +79,9 @@ export async function decideMandatoryCourseRemoval({
           .session(session)
           .lean();
 
-        // Approval is allowed even if there is no draft.
-        // Only a DRAFT schedule can be modified.
-        if (schedule?.state === "DRAFT") {
+        // Approval is allowed even if there is no schedule. A ready schedule is
+        // still unprocessed, so a removal returns it to DRAFT for revalidation.
+        if (["DRAFT", "READY_FOR_STUDENT_REVIEW"].includes(schedule?.state)) {
           const offeringIds = schedule.courseAssignments.map(
             (assignment) => assignment.courseOfferingId
           );
@@ -146,12 +146,15 @@ export async function decideMandatoryCourseRemoval({
             const scheduleUpdate = await Schedule.updateOne(
               {
                 _id: schedule._id,
-                state: "DRAFT",
+                state: { $in: ["DRAFT", "READY_FOR_STUDENT_REVIEW"] },
                 version: schedule.version,
               },
               {
                 $set: {
                   courseAssignments: remainingAssignments,
+                  ...(schedule.state === "READY_FOR_STUDENT_REVIEW"
+                    ? { state: "DRAFT" }
+                    : {}),
                 },
                 $inc: {
                   version: 1,

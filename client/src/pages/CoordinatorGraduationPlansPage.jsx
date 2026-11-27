@@ -28,6 +28,8 @@ const PAGE_SIZE = 10;
 const FILTER_FIELDS = [
   ["status", "Plan Status", "All Statuses"],
   ["advisorId", "Advisor", "All Advisors"],
+  ["dateFrom", "Submitted from", "Select start date"],
+  ["dateTo", "Submitted to", "Select end date"],
 ];
 
 const STATUS_OPTIONS = [
@@ -53,6 +55,20 @@ function dateInCairo(value) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
+}
+
+function cairoDateKey(value) {
+  const date = new Date(value || 0);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Cairo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date).map(({ type, value: part }) => [type, part])
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function PlanStatus({ value }) {
@@ -98,6 +114,8 @@ export function CoordinatorGraduationPlansPage() {
     search: "",
     status: "",
     advisorId: "",
+    dateFrom: "",
+    dateTo: "",
   });
 
   // Modal state for reviewing and deciding
@@ -263,12 +281,14 @@ export function CoordinatorGraduationPlansPage() {
           ...cur,
           status: action.filters.status || "",
           advisorId: action.filters.advisorId || "",
+          dateFrom: action.filters.dateFrom || "",
+          dateTo: action.filters.dateTo || "",
         }));
         break;
       case "criteriaCleared":
         setPage(1);
         setSearchInput("");
-        setCriteria({ search: "", status: "", advisorId: "" });
+        setCriteria({ search: "", status: "", advisorId: "", dateFrom: "", dateTo: "" });
         break;
       default:
         break;
@@ -288,7 +308,7 @@ export function CoordinatorGraduationPlansPage() {
   };
 
   const hasCriteria = Boolean(
-    criteria.search || criteria.status || criteria.advisorId
+    criteria.search || criteria.status || criteria.advisorId || criteria.dateFrom || criteria.dateTo
   );
 
   // Filtered plans
@@ -300,6 +320,12 @@ export function CoordinatorGraduationPlansPage() {
       if (isCoordinator && criteria.advisorId) {
         const planAdvisorId = p.advisor?._id ? String(p.advisor._id) : "";
         if (planAdvisorId !== criteria.advisorId) {
+          return false;
+        }
+      }
+      if (isCoordinator && (criteria.dateFrom || criteria.dateTo)) {
+        const date = cairoDateKey(p.submittedAt);
+        if ((criteria.dateFrom && date < criteria.dateFrom) || (criteria.dateTo && date > criteria.dateTo)) {
           return false;
         }
       }

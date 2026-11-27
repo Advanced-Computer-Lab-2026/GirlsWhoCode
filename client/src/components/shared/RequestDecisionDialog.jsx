@@ -28,7 +28,7 @@ export default function RequestDecisionDialog({
   courseLabel = "Course to Remove",
   approveLabel = "Approve Removal",
   rejectLabel = "Reject Removal",
-  decision = "APPROVED",
+  decision = null,
   onDecisionChange,
   details = [],
   noteLabel = "Coordinator Response Note",
@@ -45,6 +45,7 @@ export default function RequestDecisionDialog({
   const [validationError, setValidationError] = useState("");
 
   const isApproval = decision === "APPROVED";
+  const isRejection = decision === "REJECTED";
 
   useEffect(() => {
     if (open) {
@@ -59,6 +60,11 @@ export default function RequestDecisionDialog({
     event.preventDefault();
     if (readOnly) {
       onClose();
+      return;
+    }
+
+    if (!decision) {
+      setValidationError("Choose an approval or rejection before confirming.");
       return;
     }
 
@@ -95,7 +101,9 @@ export default function RequestDecisionDialog({
 
   const defaultPlaceholder = isApproval
     ? "Enter confirmation note explaining approval rationale or conditions for the audit log..."
-    : "Enter required explanation explaining why this petition is declined...";
+    : isRejection
+    ? "Enter required explanation explaining why this petition is declined..."
+    : "Choose a decision first, then enter the required audit note...";
 
   return (
     <ActionDialog
@@ -103,14 +111,10 @@ export default function RequestDecisionDialog({
       onClose={onClose}
       title={
         title ||
-        (readOnly
-          ? "Request Details"
-          : isApproval
-          ? "Approve Petition"
-          : "Reject Petition")
+        (readOnly ? "Request Details" : "Review request")
       }
       description={description}
-      icon={isApproval ? CheckCircle2 : XCircle}
+      icon={isApproval ? CheckCircle2 : isRejection ? XCircle : AlertCircle}
       busy={loading}
       className="request-decision-dialog request-review-dialog"
     >
@@ -240,12 +244,13 @@ export default function RequestDecisionDialog({
           <>
             {/* 4. Actionable Mode: Decision Switcher */}
             {onDecisionChange && (
-              <div className="request-review-decisions" role="group" aria-label="Coordinator decision">
-                <button type="button" disabled={loading} aria-pressed={isApproval}
+              <div className="request-review-decisions" role="radiogroup" aria-label="Choose a decision">
+                <span className="request-review-decision-label">Choose a decision</span>
+                <button type="button" role="radio" disabled={loading} aria-checked={isApproval}
                   onClick={() => onDecisionChange("APPROVED")}>
                   <CheckCircle2 size={16} aria-hidden="true" />{approveLabel}
                 </button>
-                <button type="button" disabled={loading} aria-pressed={decision === "REJECTED"}
+                <button type="button" role="radio" disabled={loading} aria-checked={decision === "REJECTED"}
                   onClick={() => onDecisionChange("REJECTED")}>
                   <XCircle size={16} aria-hidden="true" />{rejectLabel}
                 </button>
@@ -266,7 +271,9 @@ export default function RequestDecisionDialog({
                   <span className="text-[11px] text-slate-500">
                     {isApproval
                       ? "Confirms exception reason"
-                      : "Required explanation sent to advisor"}
+                      : isRejection
+                      ? "Required explanation sent to advisor"
+                      : "Choose a decision before confirming"}
                   </span>
                 </div>
                 <textarea
@@ -336,21 +343,23 @@ export default function RequestDecisionDialog({
               <button
                 type="submit"
                 form="decision-dialog-form"
-                disabled={loading}
-                className={`action-dialog-submit flex items-center gap-1.5 ${
-                  isApproval ? "bg-emerald-700 hover:bg-emerald-800" : "bg-red-700 hover:bg-red-800"
-                }`}
+                disabled={loading || !decision || (noteRequired && !note.trim())}
+                className={`action-dialog-submit request-review-submit request-review-submit--${isApproval ? "approve" : "reject"} flex items-center gap-1.5`}
               >
                 {isApproval ? (
                   <CheckCircle2 className="size-4" />
-                ) : (
+                ) : isRejection ? (
                   <XCircle className="size-4" />
+                ) : (
+                  <AlertCircle className="size-4" />
                 )}
                 {loading
                   ? "Recording..."
                   : isApproval
                   ? "Confirm Approval"
-                  : "Confirm Rejection"}
+                  : isRejection
+                  ? "Confirm Rejection"
+                  : "Choose a decision"}
               </button>
             </>
           )}

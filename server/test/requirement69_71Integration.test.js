@@ -30,7 +30,7 @@ function chain(value) {
   };
 }
 
-function setup({ withAssignedCourse = true, decisionUpdateCount = 1 } = {}) {
+function setup({ withAssignedCourse = true, decisionUpdateCount = 1, scheduleState = 'DRAFT' } = {}) {
   const student = {
     _id: ids.student, studentType: 'ADVISING', assignedAdvisorId: ids.advisor,
     faculty: 'MET', major: 'CS', currentSemester: 7, gpa: 3.2,
@@ -57,7 +57,7 @@ function setup({ withAssignedCourse = true, decisionUpdateCount = 1 } = {}) {
   const db = {
     schedule: {
       _id: ids.schedule, studentId: ids.student, academicTermId: ids.term,
-      scheduleType: 'ADVISING', state: 'DRAFT', version: 1,
+      scheduleType: 'ADVISING', state: scheduleState, version: 1,
       updatedAt: new Date('2026-11-01T10:00:00.000Z'),
       courseAssignments: withAssignedCourse
         ? [{ courseOfferingId: ids.mandatoryOffering, assignedSlotIds: [ids.slot], selectionType: 'MANDATORY' }]
@@ -88,10 +88,24 @@ function setup({ withAssignedCourse = true, decisionUpdateCount = 1 } = {}) {
     return { modifiedCount: 1 };
   });
   mock.method(CourseOffering, 'find', (filter) => {
-    if (filter.isPublished === true) return chain([optionalOffering]);
+    if (filter.isPublished === true) {
+      if (filter.courseId) {
+        return chain(
+          db.request.status !== 'APPROVED'
+            ? [mandatoryOffering]
+            : []
+        );
+      }
+      return chain([
+        { ...mandatoryOffering, courseId: mandatoryCourse },
+        { ...optionalOffering, courseId: optionalCourse },
+      ]);
+    }
     if (filter._id?.$in) {
-      if (filter.academicTermId) return chain([mandatoryOffering]);
       const idsInQuery = filter._id.$in.map(String);
+      if (filter.academicTermId) {
+        return chain(idsInQuery.length === 0 ? [] : [mandatoryOffering]);
+      }
       const matched = [mandatoryOffering, optionalOffering].filter(o => idsInQuery.includes(String(o._id)));
       // Requirement 71 reads populated courseId for credit-hour checking.
       return chain(matched.map(o => ({ ...o, courseId: o === mandatoryOffering
@@ -115,6 +129,7 @@ function setup({ withAssignedCourse = true, decisionUpdateCount = 1 } = {}) {
     if (filter.version != null && filter.version !== db.schedule.version) return { modifiedCount: 0 };
     if (update.$set?.courseAssignments) {
       db.schedule.courseAssignments = update.$set.courseAssignments;
+      if (update.$set.state) db.schedule.state = update.$set.state;
       db.schedule.version += update.$inc.version;
       db.schedulesChanged++;
       return { modifiedCount: 1 };
@@ -171,6 +186,14 @@ test('69 approval removes already-assigned mandatory course and releases its res
     assert.equal(db.schedulesChanged, 1);
     assert.equal(db.request.status, 'APPROVED');
     assert.equal((await required()).length, 0);
+  });
+});
+
+test('69 approval returns a ready unprocessed schedule to draft after removing the course', async () => {
+  await withFixture({ scheduleState: 'READY_FOR_STUDENT_REVIEW' }, async ({ approve, db }) => {
+    await approve();
+    assert.equal(db.schedule.state, 'DRAFT');
+    assert.equal(db.schedule.courseAssignments.length, 0);
   });
 });
 

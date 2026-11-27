@@ -133,7 +133,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
             onClick={(event) => {
               event.stopPropagation();
-              openDecision(item, item.status === "PENDING" ? "APPROVED" : item.status);
+              openDecision(item, item.status === "PENDING" ? null : item.status);
             }}
           >
             {item.studentName ?? "—"}
@@ -508,7 +508,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             onRowClick={(item) =>
               openDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               )
             }
           />
@@ -571,7 +571,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             onDecisionChange={isPending ? (dec) => setSelectedDecision(dec) : undefined}
             title={
               isPending
-                ? `${selectedDecision === "APPROVED" ? "Approve" : "Reject"} Mandatory Course Removal`
+                ? "Review Mandatory Course Removal"
                 : `Mandatory Course Removal Details`
             }
             description={

@@ -117,7 +117,7 @@ export function CoordinatorExitExamsPage() {
               event.stopPropagation();
               handleOpenDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               );
             }}
           >
@@ -432,7 +432,7 @@ export function CoordinatorExitExamsPage() {
             onRowClick={(item) =>
               handleOpenDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               )
             }
           />
@@ -461,9 +461,7 @@ export function CoordinatorExitExamsPage() {
           responseNote: activeDecision.request.responseNote,
         };
         return (
-          <div className={isPending && activeDecision.decision === "APPROVED"
-            ? "[&_button[form=decision-dialog-form]]:bg-primary [&_button[form=decision-dialog-form]:hover]:bg-primary/90"
-            : undefined}>
+          <div>
             <RequestDecisionDialog
               open={Boolean(activeDecision)}
               readOnly={!isPending}
@@ -476,7 +474,7 @@ export function CoordinatorExitExamsPage() {
               }
               title={
                 isPending
-                  ? `${activeDecision.decision === "APPROVED" ? "Approve" : "Reject"} Exit-Exam Request`
+                  ? "Review Exit-Exam Request"
                   : "Exit-Exam Request Details"
               }
               courseLabel="Course to Replace"

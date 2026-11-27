@@ -37,7 +37,7 @@ const at = new Date('2026-11-11T10:00:00Z');
 // error propagation and event ordering, not MongoDB's rollback/concurrency.
 function fixture(t, options = {}) {
     let state = { notices: [], writes: [], request: { _id: requestId, studentId, courseId, status: 'PENDING' },
-        plan: { _id: planId, studentId, status: 'SUBMITTED', submittedAt: at, __v: 0, decisionHistory: [] } };
+        plan: { _id: planId, studentId, status: 'SUBMITTED', submittedAt: at, __v: 0, courseAssignments: [], decisionHistory: [] } };
     const session = {};
     const transaction = async callback => {
         const before = structuredClone(state);
@@ -93,6 +93,7 @@ function fixture(t, options = {}) {
     t.mock.method(Course, 'findById', () => query({ _id: courseId, courseCode: 'CS1' }));
     t.mock.method(Course, 'find', () => query([{ _id: courseId, courseCode: 'CS1', creditHours: 3 }]));
     t.mock.method(AcademicTerm, 'findById', () => query({ advisingDeadline: new Date('2099-01-01') }));
+    t.mock.method(AcademicTerm, 'find', () => query([]));
     t.mock.method(Schedule, 'findOneAndUpdate', () => query({ _id: id(20) }));
     t.mock.method(Schedule, 'findOne', () => query(null));
     t.mock.method(CourseOffering, 'findOne', () => query({ slots: [{ _id: slotId, type: 'LAB' }] }));
@@ -255,5 +256,12 @@ for (const kind of ['PAYMENT_ATTEMPT', 'DEFERRED_CHARGE']) for (const failure of
     t.mock.method(InstallmentDeferredCharge, 'updateOne', async () => ({ modifiedCount: 1 }));
     const run = () => reverseExtraHoursFinancialRecord({ actor: { actor: 'coordinator', id: coordinatorId }, recordId: original._id, reason: 'Eligible cancelled request.', now: () => at });
     if (failure) { await assert.rejects(run(), /notification failed/); assert.equal(f.state.writes.length, 0); assert.equal(f.state.notices.length, 0); }
-    else { await run(); assert.equal(f.state.notices[0].recipientUserId, userId); assert.equal(f.state.notices[0].type, kind === 'PAYMENT_ATTEMPT' ? 'EXTRA_HOURS_REFUNDED' : 'EXTRA_HOURS_DEFERRED_CHARGE_CANCELLED'); }
+    else {
+        await run();
+        assert.equal(f.state.notices.length, 2);
+        const studentNotice = f.state.notices.find(n => String(n.recipientUserId) === userId);
+        const coordinatorNotice = f.state.notices.find(n => String(n.recipientUserId) === coordinatorId);
+        assert.equal(studentNotice.type, kind === 'PAYMENT_ATTEMPT' ? 'EXTRA_HOURS_REFUNDED' : 'EXTRA_HOURS_DEFERRED_CHARGE_CANCELLED');
+        assert.equal(coordinatorNotice.type, 'EXTRA_HOURS_FINANCIAL_REVERSAL_REQUIRES_ACTION');
+    }
 });

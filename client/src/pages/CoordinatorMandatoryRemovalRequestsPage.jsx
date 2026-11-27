@@ -1,3 +1,4 @@
+import "../components/mandatory-removals/mandatory-removal-table.css";
 import PendingWorkBackLink from '../features/student-management/PendingWorkBackLink.jsx';
 
 import { useEffect, useMemo, useState } from "react";
@@ -18,7 +19,7 @@ import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.js
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { Button } from "../components/ui/button.jsx";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const FILTER_FIELDS = [
   ["advisorId", "Advisor", "All Advisors"],

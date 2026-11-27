@@ -7,20 +7,14 @@
 .eh-student-workspace-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 13px; }
 .eh-student-workspace-heading h2 { font-weight: 700; font-size: 17px; }
 .eh-student-workspace-heading > span { font-size: 12px; color: var(--acl-ink-secondary, #526a81); }
-.eh-student-ledger { background: white; border: 1px solid var(--acl-line, #dfe7ef); border-radius: 13px; overflow: hidden; box-shadow: 0 6px 24px rgb(29 55 79 / 5%); }
-.eh-student-ledger .guc-shared-table { margin: 0; border: 0; background: transparent; }
 .eh-student-ledger .guc-student-table { width: 100%; min-width: 870px; }
-.eh-student-ledger .guc-student-table thead th { background: #e7f0f7; color: #3d5873; font-size: 12px; }
-.eh-student-ledger .guc-student-table td { vertical-align: middle; padding-block: 14px; font-size: 12px; }
 .eh-student-ledger-main { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
-.eh-student-ledger-link { color: var(--acl-navy, #2c435c); font-weight: 700; text-decoration: none; }
+.eh-student-ledger-link { color: var(--directory-espresso-text); font-weight: 700; text-decoration: none; }
 .eh-student-ledger-link:hover, .eh-student-ledger-text-link:hover { text-decoration: underline; }
-.eh-student-ledger-secondary { font-size: 11px; color: var(--acl-ink-secondary, #526a81); line-height: 1.45; }
+.eh-student-ledger-secondary { font-size: 11px; color: var(--directory-espresso-muted); line-height: 1.45; }
 .eh-student-ledger-money { font-weight: 680; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .eh-student-ledger-actions { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; }
-.eh-student-ledger-text-link { font-size: 11px; font-weight: 600; color: var(--acl-navy, #2c435c); text-underline-offset: 3px; }
-.eh-student-workspace-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--acl-ink-secondary, #526a81); padding-top: 19px; }
-.eh-student-workspace-pagination-actions { display: flex; gap: 8px; }
+.eh-student-ledger-text-link { font-size: 11px; font-weight: 600; color: var(--directory-espresso-text); text-underline-offset: 3px; }
 .eh-student-workspace-feedback { padding: 28px 20px; border: 1px solid var(--acl-line, #dfe7ef); border-radius: 12px; display: grid; gap: 12px; justify-items: start; }
 @media (max-width: 700px) { .eh-student-workspace { padding-inline: 12px; } .eh-student-workspace-header { margin-bottom: 22px; } }
 
@@ -60,11 +54,8 @@
 @media (max-width: 480px) { .eh-schedule-request-drawer .eh-sidepanel-body { padding-inline: 16px; } }
 
 /* Interactive request rows use the shared Administrator table's row click and keyboard support. */
-.eh-student-ledger .guc-student-table tbody tr[data-clickable="true"] { cursor: pointer; transition: background-color 150ms ease; }
-.eh-student-ledger .guc-student-table tbody tr[data-clickable="true"]:hover > td { background: #eef5fb; }
-.eh-student-ledger .guc-student-table tbody tr[data-clickable="true"]:focus-visible { outline: 2px solid #c86926; outline-offset: -2px; }
-.eh-student-ledger .guc-student-table tbody tr.eh-student-ledger-selected > td { background: #eaf2f8; }
-@media (prefers-reduced-motion: reduce) { .eh-student-ledger .guc-student-table tbody tr[data-clickable="true"] { transition: none; } }
+/* Selection stays visible even when the shared striped-row rules win. */
+.eh-student-ledger .guc-student-table tbody tr.eh-student-ledger-selected { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 .eh-sidepanel-close { display: grid; place-items: center; flex: none; height: 34px; width: 34px; border: 1px solid #dce5ed; border-radius: 8px; background: white; color: #405b75; cursor: pointer; }
 .eh-sidepanel-close:focus-visible { outline: 2px solid #c86926; outline-offset: 2px; }

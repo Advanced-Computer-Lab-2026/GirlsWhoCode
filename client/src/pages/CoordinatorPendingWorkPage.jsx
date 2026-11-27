@@ -20,7 +20,7 @@ const initialFilters = {
   advisorId: "",
   requestType: "",
   page: 1,
-  pageSize: 20,
+  pageSize: 10,
 };
 
 const requestTypes = [
@@ -86,6 +86,8 @@ function PendingWorkSkeleton({ view }) {
 
 function WorkloadGroup({ title, description, dimension, items, advisorNames, onSelect }) {
   const ordered = orderWorkloadGroups(items);
+  const [page, setPage] = useState(1);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(ordered.length / 10)));
   const largest = Math.max(1, ...ordered.map(item => item.pendingRequestCount));
   return <section className="coordinator-summary-section" aria-label={title}>
     <header><div><h2>{title}</h2><p>{description}</p></div><span>{ordered.length} {dimension === 'advisorId' ? ordered.length === 1 ? 'group' : 'groups' : ordered.length === 1 ? 'category' : 'categories'}</span></header>
@@ -93,7 +95,7 @@ function WorkloadGroup({ title, description, dimension, items, advisorNames, onS
       <div className="coordinator-summary-scroll" role="region" tabIndex={0} aria-label={`${title} workload. Scroll horizontally for all counts and actions.`}>
         <table className="coordinator-analysis-table">
           <thead><tr><th scope="col">{title}</th><th scope="col">Students</th><th scope="col">Outstanding requests</th><th scope="col"><span className="sr-only">Drill-down action</span></th></tr></thead>
-          <tbody>{ordered.map(item => {
+          <tbody>{ordered.slice((currentPage - 1) * 10, currentPage * 10).map(item => {
             const label = dimension === 'advisorId' ? item.key === 'unassigned' ? 'Unassigned Advisor' : advisorNames.get(item.key) ?? 'Advisor information unavailable' : formatLabel(item.key);
             const supported = canDrillIntoGroup(dimension, item.key);
             return <tr key={item.key}>
@@ -104,6 +106,7 @@ function WorkloadGroup({ title, description, dimension, items, advisorNames, onS
           })}</tbody>
         </table>
       </div>
+      {ordered.length > 10 && <AdvisorDirectoryPagination page={currentPage} pageSize={10} total={ordered.length} onPageChange={setPage} itemLabel="groups" ariaLabel={`${title} pagination`} />}
     </>}
   </section>;
 }

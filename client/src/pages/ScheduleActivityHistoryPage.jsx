@@ -70,11 +70,11 @@ export default function ScheduleActivityHistoryPage({
   const search = searchInput.trim();
 
   const [page, setPage] = useState(1);
-
-  const [pageSize, setPageSize] = useState(() =>
+  const isCoordinatorView = pathname.startsWith("/coordinator/");
+  const [adaptivePageSize, setPageSize] = useState(() =>
     getEstimatedViewportPageSize(HISTORY_ROW_HEIGHT),
   );
-
+  const pageSize = isCoordinatorView ? 10 : adaptivePageSize;
   const [skeletonRows] = useState(pageSize);
   const resultsRef = useRef(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -190,7 +190,7 @@ export default function ScheduleActivityHistoryPage({
   useViewportPageSize({
     resultsRef,
     estimatedRowHeight: HISTORY_ROW_HEIGHT,
-    enabled: currentStatus === "success" && entries.length > 0,
+    enabled: !isCoordinatorView && currentStatus === "success" && entries.length > 0,
     pageSize,
     setPageSize,
     setPage,

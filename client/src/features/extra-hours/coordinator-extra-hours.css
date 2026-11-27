@@ -209,14 +209,16 @@
 .ceh-coordinator .ceh-course-count { flex-shrink: 0; padding: 4px 9px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 12px; }
 .ceh-coordinator .ceh-courses.ceh-itemized-courses li { display: block; padding: 18px 0; }
 .ceh-coordinator .ceh-course-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
-.ceh-coordinator .ceh-course-title h3 { font-size: 16px; font-weight: 600; line-height: 1.5; }
-.ceh-coordinator .ceh-course-code { font-size: 12px; font-weight: 650; color: var(--primary); padding: 3px 7px; background: var(--muted); border-radius: 5px; }
-.ceh-coordinator .ceh-course-facts { display: grid; grid-template-columns: .7fr 1fr 1fr 1fr 1.2fr; gap: 12px; margin-top: 16px; }
-.ceh-coordinator .ceh-course-facts dt { font-size: 11px; color: var(--muted-foreground); margin-bottom: 5px; }
-.ceh-coordinator .ceh-course-facts dd { font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ceh-coordinator .ceh-course-title h3 { font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--directory-espresso-text, #2F160B); }
+.ceh-coordinator .ceh-course-code { font-size: 13px; font-weight: 700; color: #285C43; padding: 4px 8px; background: #E8F3ED; border: 1px solid #C4E2D3; border-radius: 6px; letter-spacing: 0.02em; }
+.ceh-coordinator .ceh-course-facts { display: grid; grid-template-columns: .8fr 1fr 1fr 1.2fr 1.4fr; gap: 16px; margin-top: 16px; }
+.ceh-coordinator .ceh-course-facts dt { font-size: 13px; font-weight: 600; color: var(--directory-espresso-muted, #725B4B); margin-bottom: 6px; letter-spacing: 0.01em; }
+.ceh-coordinator .ceh-course-facts dd { font-size: 16px; font-weight: 600; color: var(--directory-espresso-text, #2F160B); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.4; }
 .ceh-coordinator .ceh-course-subtotal { text-align: right; }
-.ceh-coordinator .ceh-course-subtotal dd { font-size: 16px; font-weight: 700; }
-.ceh-coordinator .ceh-review-organized .ceh-total { background: var(--muted); padding: 16px 22px; border-radius: 0 0 14px 14px; }
+.ceh-coordinator .ceh-course-subtotal dt { font-size: 13px; font-weight: 600; color: var(--directory-espresso-muted, #725B4B); }
+.ceh-coordinator .ceh-course-subtotal dd { font-size: 18px; font-weight: 750; color: #1E4934; }
+.ceh-coordinator .ceh-review-organized .ceh-total { background: var(--muted); padding: 18px 24px; border-radius: 0 0 14px 14px; font-size: 15px; font-weight: 600; }
+.ceh-coordinator .ceh-review-organized .ceh-total strong { font-size: 22px; font-weight: 800; color: #1E4934; }
 .ceh-coordinator .ceh-review-organized .ceh-evidence .eh-eligibility { border: 0; padding: 0; background: transparent; }
 .ceh-coordinator .ceh-review-organized .ceh-action-heading h2 { color: var(--primary-foreground); }
 .ceh-coordinator .ceh-review-organized .ceh-action-heading { padding: 20px 22px; }
@@ -525,26 +527,68 @@
   gap: 12px;
   margin-block: 4px 18px;
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions :is(.eh-approve-button, .eh-reject-button) {
+/* Tab buttons styling using theme palette: mint outline when active */
+:root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tab {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+  border: 1.5px solid var(--winter-beige-line, #E8DDCD) !important;
+  border-radius: 10px !important;
+  color: var(--directory-espresso-text, #49372B) !important;
+  transition: all 150ms ease !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tab:hover {
+  background: var(--directory-espresso-row-hover, #E9DECF) !important;
+  border-color: #D8C7B5 !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tab--active {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+  border: 2px solid var(--winter-beige-mint, #C4E2D3) !important;
+  color: var(--directory-espresso-text, #49372B) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 0 1px var(--winter-beige-mint, #C4E2D3);
+}
+
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions :is(.eh-approve-button, .eh-reject-button),
+.ceh-coordinator .eh-decision-actions :is(.eh-approve-button, .eh-reject-button),
+.extra-hours .eh-decision-actions :is(.eh-approve-button, .eh-reject-button) {
   min-height: 46px;
   height: auto;
   padding: 12px 16px;
   font-size: 15px;
   font-weight: 650;
   gap: 8px;
+  border-radius: 8px !important;
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button {
-  background: var(--winter-beige-mint, #C4E2D3) !important;
-  color: var(--winter-beige-ink, #2F160B) !important;
-  border: 1px solid var(--winter-beige-mint, #C4E2D3) !important;
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button,
+.ceh-coordinator .eh-decision-actions .eh-approve-button,
+.extra-hours .eh-decision-actions .eh-approve-button,
+button.eh-approve-button {
+  background: #2D5A43 !important;
+  background-color: #2D5A43 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #244A37 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button:hover:not(:disabled) { background: color-mix(in srgb, var(--winter-beige-mint, #C4E2D3) 90%, var(--winter-beige-ink, #2F160B)) !important; }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button {
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button:hover:not(:disabled),
+.ceh-coordinator .eh-decision-actions .eh-approve-button:hover:not(:disabled),
+.extra-hours .eh-decision-actions .eh-approve-button:hover:not(:disabled),
+button.eh-approve-button:hover:not(:disabled) {
+  background: #244A37 !important;
+  background-color: #244A37 !important;
+  border-color: #1C3B2C !important;
+}
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button,
+.ceh-coordinator .eh-decision-actions .eh-reject-button,
+.extra-hours .eh-decision-actions .eh-reject-button,
+button.eh-reject-button {
   background: #FFFCF6 !important;
+  background-color: #FFFCF6 !important;
   color: #9B2226 !important;
   border: 1px solid #B35B5E !important;
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button:hover:not(:disabled) { background: #FDE8E8 !important; }
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button:hover:not(:disabled),
+.ceh-coordinator .eh-decision-actions .eh-reject-button:hover:not(:disabled),
+.extra-hours .eh-decision-actions .eh-reject-button:hover:not(:disabled),
+button.eh-reject-button:hover:not(:disabled) { background: #FDE8E8 !important; }
 @media (max-width: 520px) {
   :root .guc-app-layout .ceh-coordinator .eh-coordinator-decision .eh-decision-actions { grid-template-columns: 1fr; }
 }
@@ -553,15 +597,16 @@
 .ceh-coordinator .ceh-decision-hint-anchor { display: inline-flex; flex-shrink: 0; margin-inline-start: auto; color: var(--winter-beige-ink); }
 .ceh-floating-decision-reminder {
   position: fixed; z-index: 1000; display: flex; align-items: flex-start; gap: 8px;
-  padding: 12px 14px; border-radius: 10px; border: 1px solid var(--winter-beige-line);
-  background: var(--winter-beige-paper-muted, #F8F3EA); color: var(--winter-beige-ink, #2F160B);
+  padding: 12px 14px; border-radius: 10px; border: 1px solid #A2CEBA;
+  background: var(--winter-beige-mint, #C4E2D3); color: var(--directory-espresso-text, #2F160B);
   box-shadow: 0 6px 20px rgb(47 22 11 / 16%); animation: ceh-tab-tooltip-enter 200ms ease-out;
 }
-.ceh-floating-decision-reminder::before { content: ''; position: absolute; left: -6px; top: 29px; width: 10px; height: 10px; transform: rotate(-45deg); background: var(--winter-beige-paper-muted, #F8F3EA); border-top: 1px solid var(--winter-beige-line, #E8DDCD); border-left: 1px solid var(--winter-beige-line); }
-.ceh-floating-decision-reminder strong { display: block; font-size: 14px; font-weight: 650; }
-.ceh-floating-decision-reminder p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
-.ceh-floating-decision-reminder button { flex-shrink: 0; padding: 4px; border-radius: 6px; cursor: pointer; }
-.ceh-floating-decision-reminder button:focus-visible { outline: 2px solid var(--winter-beige-ink); outline-offset: 2px; }
+.ceh-floating-decision-reminder::before { content: ''; position: absolute; left: -6px; top: 29px; width: 10px; height: 10px; transform: rotate(-45deg); background: var(--winter-beige-mint, #C4E2D3); border-top: 1px solid #A2CEBA; border-left: 1px solid #A2CEBA; }
+.ceh-floating-decision-reminder strong { display: block; font-size: 14px; font-weight: 700; color: var(--directory-espresso-text, #2F160B) !important; }
+.ceh-floating-decision-reminder p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--directory-espresso-muted, #52494B) !important; }
+.ceh-floating-decision-reminder button { flex-shrink: 0; padding: 4px; border-radius: 6px; cursor: pointer; color: var(--directory-espresso-text, #2F160B) !important; }
+.ceh-floating-decision-reminder button:hover { background: rgba(47, 22, 11, 0.1); }
+.ceh-floating-decision-reminder button:focus-visible { outline: 2px solid var(--directory-espresso-text, #2F160B); outline-offset: 2px; }
 @keyframes ceh-tab-tooltip-enter { from { opacity: 0; } to { opacity: 1; } }
 :root .guc-app-layout .ceh-coordinator .ceh-readonly-navigation .guc-directory-tabs--workspace { overflow: visible; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .ceh-floating-decision-reminder { animation: none; } }

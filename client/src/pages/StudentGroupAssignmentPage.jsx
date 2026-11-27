@@ -1533,7 +1533,7 @@ export default function StudentGroupAssignmentPage() {
                   />
                   <AdvisorDirectoryPagination
                     page={meta?.page ?? criteria.page}
-                    pageSize={20}
+                    pageSize={10}
                     total={meta?.total ?? 0}
                     onPageChange={value => update('page', value)}
                   />

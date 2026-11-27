@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FilePlus2, Loader2, RefreshCw } from 'lucide-react';
+import { FilePlus2, FilePen, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -35,7 +35,7 @@ export function AdvisingDraftAction({ studentId, termId, scheduleStatus, schedul
             {pending ? 'Creating draft…' : 'Create Open Draft'}
             {!pending && <span aria-hidden="true"></span>}
         </Button>}
-        {scheduleStatus === 'success' && schedule?.state === 'DRAFT' && <span className="so-draft-ready" role="status">Open draft · Continue to Mandatory →</span>}
+        {scheduleStatus === 'success' && schedule?.state === 'DRAFT' && <span className="so-draft-ready" role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 14px', borderRadius: '999px', background: '#eae2d5', color: '#70513b', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}><FilePen className="size-4" aria-hidden="true" />Open Draft</span>}
         {error && <Button type="button" variant="outline" size="sm" onClick={onCreated}>Refresh schedule</Button>}
     </div>;
 

@@ -36,6 +36,17 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
   const refreshing = result?.attempt !== attempt;
   const loading = !result?.data && refreshing;
   const data = !result?.error ? result?.data : null;
+  // Mochi celebrates only when the server's own state moves from unpaid to verified
+  // while this page is open — never for an unconfirmed payment.
+  const seenUnverified = useRef(false);
+  const paymentVerified = data?.paymentVerified;
+  useEffect(() => {
+    if (paymentVerified === false) seenUnverified.current = true;
+    else if (paymentVerified === true && seenUnverified.current) {
+      seenUnverified.current = false;
+      window.dispatchEvent(new Event('mochi:celebrate'));
+    }
+  }, [paymentVerified]);
   // The student may return from Stripe in this tab or focus a different tab.
   // Reconcile the existing attempt; never create a replacement checkout automatically.
   const gatewayAttemptId = result?.data?.attempt?.attemptId;

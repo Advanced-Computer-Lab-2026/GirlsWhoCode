@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import ProfilePicture from "@/features/profile/ProfilePicture.jsx";
 import { peekUnreadCount, requestUnreadCount } from "@/features/notifications/unreadCount.js";
+import { setMochiMuted, useMochiMuted } from "@/features/mochi/mochiPrefs.js";
 
 import { useNewNotificationAlerts } from "../../features/notifications/useNewNotificationAlerts.js";
 
@@ -38,6 +39,7 @@ export default function TopBar({ user, onLogout }) {
   const navigate = useNavigate();
   const [notificationMuted, toggleNotificationSound] = useNewNotificationAlerts(user?.id ?? user?._id ?? user?.gucEmail, navigate);
   const [motionPaused, setMotionPaused] = useWinterMotion();
+  const mochiMuted = useMochiMuted();
 
   const [unreadCount, setUnreadCount] = useState(() => peekUnreadCount(user) ?? 0);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -359,6 +361,9 @@ export default function TopBar({ user, onLogout }) {
             <DropdownMenuItem onClick={toggleNotificationSound}>{notificationMuted ? "Enable notification sound" : "Mute notification sound"}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setMotionPaused(!motionPaused)}>
               {motionPaused ? "Enable decorative motion" : "Reduce decorative motion"}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setMochiMuted(!mochiMuted)}>
+              {mochiMuted ? "Let Mochi chat" : "Mute Mochi's chatter"}
             </DropdownMenuItem>
             {/* Sign out */}
             <DropdownMenuItem

@@ -410,7 +410,7 @@ try{
  await waitForEligible();
  await wait("!document.querySelector('#ga-group')?.disabled && document.querySelector('#ga-group')?.textContent.includes('Group 2')");
  await clickText('Continue to Study Group (Step 2) →');
- await wait("document.body.innerText.includes('Checking eligible students for Group 2...')");
+ await wait(`document.querySelector('.ga-step-panel:not(.is-hidden) [role="status"][aria-busy="true"][aria-label="Checking eligible students for Group 2"]')`);
  await checkProgress(2, 'slow directory leaves Step 2 active');
  check(await evaluate("document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child').disabled"), 'Continue is disabled while group readiness is checked');
  await wait("document.body.innerText.includes('Your study group is ready!')");
@@ -832,7 +832,7 @@ try{
  const withoutMatching = new URLSearchParams({...Object.fromEntries(query),termId:summerTerm,major:'DMET',semester:'3'});
  availabilityDelay=400;
  await go(`${route}?${withoutMatching}`);
- await wait("document.body.innerText.includes('Checking eligible students...')");
+ await wait(`document.querySelector('.ga-step-panel:not(.is-hidden) [role="status"][aria-busy="true"][aria-label="Checking eligible students"]')`);
  check(await evaluate(`document.querySelector('${stepOneContinue}').disabled && !document.body.innerText.includes('No matching Normal Students')`),
    'availability loading disables Continue without a false zero');
  await wait("document.querySelector('.ga-context').innerText.includes('There are no Normal Students matching your selected academic details.')");
@@ -919,7 +919,7 @@ try{
  emptyGroupId=alternateGroup._id;
  await go(`${route}?${query}`);
  await step(2);
- await wait("document.body.innerText.includes('Checking eligible students for Group 2...')");
+ await wait(`document.querySelector('.ga-step-panel:not(.is-hidden) [role="status"][aria-busy="true"][aria-label="Checking eligible students for Group 2"]')`);
  await changeSelect('#ga-group','Group 4');
  await wait("document.querySelector('.ga-step-panel:not(.is-hidden)').innerText.includes('No matching Normal Students')");
  await pause(900);

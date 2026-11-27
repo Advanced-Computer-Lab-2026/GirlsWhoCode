@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router-dom";
 
 import DirectoryFilters from "@/components/advising/DirectoryFilters.jsx";
@@ -17,11 +17,6 @@ import ScheduleActivityHistoryTable, {
   ScheduleActivityHistorySkeleton,
 } from "../components/ScheduleActivityHistoryTable.jsx";
 
-import useViewportPageSize, {
-  getEstimatedViewportPageSize,
-  isViewportResizeRequest,
-} from "../features/shared/useViewportPageSize.js";
-
 import "../features/schedule-activity-history/admin-schedule-history.css";
 
 const HISTORY_FILTER_FIELDS = [
@@ -38,7 +33,7 @@ const HISTORY_FILTER_OPTIONS = {
 };
 
 const SEARCH_DELAY_MS = 220;
-const HISTORY_ROW_HEIGHT = 58;
+const HISTORY_PAGE_SIZE = 10;
 
 export default function ScheduleActivityHistoryPage({
   inStudentWorkspace = false,
@@ -70,13 +65,7 @@ export default function ScheduleActivityHistoryPage({
   const search = searchInput.trim();
 
   const [page, setPage] = useState(1);
-  const isCoordinatorView = pathname.startsWith("/coordinator/");
-  const [adaptivePageSize, setPageSize] = useState(() =>
-    getEstimatedViewportPageSize(HISTORY_ROW_HEIGHT),
-  );
-  const pageSize = isCoordinatorView ? 10 : adaptivePageSize;
-  const [skeletonRows] = useState(pageSize);
-  const resultsRef = useRef(null);
+  const pageSize = HISTORY_PAGE_SIZE;
   const [reloadKey, setReloadKey] = useState(0);
 
   const requestKey = JSON.stringify([
@@ -177,25 +166,6 @@ export default function ScheduleActivityHistoryPage({
   const currentStatus =
     loadedRequestKey === requestKey ? status : "loading";
 
-  const resizing =
-    currentStatus === "loading" &&
-    status === "success" &&
-    isViewportResizeRequest(
-      loadedRequestKey,
-      requestKey,
-      5,
-      6,
-    );
-
-  useViewportPageSize({
-    resultsRef,
-    estimatedRowHeight: HISTORY_ROW_HEIGHT,
-    enabled: !isCoordinatorView && currentStatus === "success" && entries.length > 0,
-    pageSize,
-    setPageSize,
-    setPage,
-  });
-
   const searchLabel = "Search by student ID, staff name or GUC email";
 
   function updateControls(event) {
@@ -221,7 +191,7 @@ export default function ScheduleActivityHistoryPage({
 
   return (
     <main
-      className={`advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history${isAdminHistory ? " admin-schedule-history" : ""}`}
+      className={`advisor-directory-page guc-redesigned-directory guc-attention-page schedule-history${isAdminHistory ? " admin-schedule-history" : pathname.startsWith("/coordinator/") ? " coordinator-schedule-history" : ""}`}
     >
       {isStudentHistory && !inStudentWorkspace && (
         <nav className="student-breadcrumbs" aria-label="Breadcrumb">
@@ -285,22 +255,19 @@ export default function ScheduleActivityHistoryPage({
         </div>
       </section>
 
-      {currentStatus === "loading" && !resizing && (
+      {currentStatus === "loading" && (
         <ScheduleActivityHistorySkeleton
           loadingLabel="Loading schedule activity history"
-          rows={skeletonRows}
+          rows={pageSize}
           resultsClassName={
             refined ? "coordinator-advising-results-frame" : ""
-          }
-          scrollClassName={
-            isAdminHistory ? "admin-schedule-history-table-region" : ""
           }
           footerClassName="schedule-history-footer"
           pageButtons={
             meta
               ? Math.min(
                   5,
-                  Math.max(1, Math.ceil(meta.total / skeletonRows)),
+                  Math.max(1, Math.ceil(meta.total / pageSize)),
                 ) + 2
               : 7
           }
@@ -327,40 +294,20 @@ export default function ScheduleActivityHistoryPage({
         </div>
       )}
 
-      {(currentStatus === "success" || resizing) && (
+      {currentStatus === "success" && (
         <section
-          ref={resultsRef}
           className={`guc-directory-results acl-directory-sheet${refined ? " coordinator-advising-results-frame" : ""}`}
           aria-label="Schedule activity records"
-          aria-busy={resizing || undefined}
-          inert={resizing || undefined}
         >
-          {isAdminHistory ? (
-            <div
-              className="admin-schedule-history-table-region"
-              role="region"
-              aria-label="Schedule activity history table"
-              tabIndex={0}
-            >
-              <ScheduleActivityHistoryTable entries={entries} />
-            </div>
-          ) : (
-            <ScheduleActivityHistoryTable
-              entries={entries}
-              scrollLabel={
-                refined ? "Schedule activity history table" : undefined
-              }
-            />
-          )}
+          <ScheduleActivityHistoryTable
+            entries={entries}
+            scrollLabel={refined ? "Schedule activity history table" : undefined}
+          />
 
           <div className="schedule-history-footer">
             <AdvisorDirectoryPagination
               page={meta?.page ?? page}
-              pageSize={
-                resizing
-                  ? JSON.parse(loadedRequestKey)[6]
-                  : pageSize
-              }
+              pageSize={pageSize}
               total={meta?.total ?? 0}
               itemLabel={
                 refined && meta?.total === 1

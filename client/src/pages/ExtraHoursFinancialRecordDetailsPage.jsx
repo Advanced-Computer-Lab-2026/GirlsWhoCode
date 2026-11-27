@@ -118,9 +118,7 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
   ] : [];
   const paymentRows = record ? [
     ["Request status", formatLabel(record.requestStatus)],
-    ["Financial status", isAdministrator
-      ? <Badge variant="outline" data-financial-status={record.status}>{formatLabel(record.status)}</Badge>
-      : formatLabel(record.status)],
+    ["Financial status", <Badge variant="outline" data-financial-status={record.status}>{formatLabel(record.status)}</Badge>],
     ["Settlement", formatLabel(record.settlementOption)],
     ["Record type", formatLabel(record.recordType)],
     ["Date and time (Cairo)", formatDate(record.occurredAt)],

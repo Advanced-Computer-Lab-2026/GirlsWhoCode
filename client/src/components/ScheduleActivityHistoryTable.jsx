@@ -72,7 +72,7 @@ export default function ScheduleActivityHistoryTable({ entries = [], scrollLabel
 
 export function ScheduleActivityHistorySkeleton(props) {
   return <MatchedTableSkeleton {...props} columns={columns.map((column, index) => ({ ...column,
-    skeletonWidth: ["9ch", "12ch", "3ch", "16ch", "24ch", "11ch", "20ch"][index],
+    skeletonWidth: ["65%", "48%", "30%", "75%", "80%", "65%", "85%"][index],
     skeletonPill: column.key === "action",
   }))} />;
 }

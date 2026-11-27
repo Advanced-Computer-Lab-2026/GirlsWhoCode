@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
@@ -14,9 +14,16 @@ import { directoryDefaults, directoryParams, readDirectoryCriteria, studentProfi
 import useViewportPageSize, { getEstimatedViewportPageSize } from '../features/shared/useViewportPageSize.js';
 import { useCoordinatorReturn } from '../features/student-management/useCoordinatorReturn.js';
 
+import CoordinatorPendingWorkPage from './CoordinatorPendingWorkPage.jsx';
+
 const ignoreResizePage = () => {};
 
 export default function CoordinatorStudentDirectoryPage() {
+  const [params] = useSearchParams();
+  return params.get("workflows") === "1" ? <CoordinatorPendingWorkPage /> : <Directory />;
+}
+
+function Directory() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -79,6 +86,7 @@ export default function CoordinatorStudentDirectoryPage() {
     <main className="coordinator-directory advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory">
       <AdvisorPageHeader eyebrow="STUDENT RECORDS" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
       <div className="guc-directory-controls acl-directory-controls">
+        <Link to="/coordinator/students?workflows=1" className="coordinator-text-link">Student workflows →</Link>
         <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
           updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), pageSize: criteria.pageSize, ...filters, page: 1 }))}
           resetFilters={resetFilters} retryOptions={retryOptions} />

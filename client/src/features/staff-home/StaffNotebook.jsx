@@ -1,0 +1,11 @@
+import {useState} from 'react';
+import {Button} from '../../components/ui/button.jsx';
+import {Star,X,Plus} from 'lucide-react';
+import {SkeletonRows} from '../../components/shared/ApprovedSkeletons.jsx';
+export default function StaffNotebook({desk}){
+ const [title,setTitle]=useState('');const [editing,setEditing]=useState(null);const tasks=(desk.items??[]).filter(i=>i.kind==='task');
+ return <section className="staff-desk-panel staff-notebook"><div className="staff-desk-heading"><h2>Today's hustle</h2><small>{tasks.filter(t=>t.done).length} / {tasks.length} done</small></div>
+ {desk.error&&<p role="alert">{desk.error} <button onClick={desk.retry}>Retry</button></p>}
+ {desk.items===null&&!desk.error?<SkeletonRows count={3} label="Loading your tasks"/>:<><div className="staff-task-list">{tasks.map(t=><div className="staff-task" key={t._id}><button type="button" className="staff-star" aria-label={t.done?'Mark incomplete':'Complete task'} aria-pressed={t.done} disabled={desk.busy} onClick={()=>desk.save({kind:'task',title:t.title,done:!t.done},t._id)}>{t.done?<Star size={21} fill="currentColor"/>:<span/>}</button>{editing===t._id?<form onSubmit={async e=>{e.preventDefault();const v=new FormData(e.currentTarget).get('title');if(await desk.save({kind:'task',title:v,done:t.done},t._id))setEditing(null);}}><input name="title" defaultValue={t.title} required maxLength={160} autoFocus/><Button size="sm" type="submit" disabled={desk.busy}>Save</Button><Button size="sm" variant="outline" type="button" onClick={()=>setEditing(null)}>Cancel</Button></form>:<button className={t.done?'staff-task-done':''} onClick={()=>setEditing(t._id)}>{t.title}</button>}<button aria-label={`Remove ${t.title}`} disabled={desk.busy} onClick={()=>desk.remove(t._id)}><X size={15}/></button></div>)}</div><form className="staff-task-add" onSubmit={async e=>{e.preventDefault();if(await desk.save({kind:'task',title,done:false}))setTitle('');}}><input aria-label="New task" placeholder="Write a task…" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} required/><Button type="submit" size="sm" variant="outline" disabled={desk.busy||!title.trim()}><Plus size={18}/> Add task</Button></form></>}
+ </section>;
+}

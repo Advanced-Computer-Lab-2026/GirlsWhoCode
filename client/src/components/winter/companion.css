@@ -49,3 +49,8 @@ body:has(.winter-persistent-cat) .guc-shell-content:has([data-assignment-cat-rai
   pointer-events: none;
   opacity: 1;
 }
+
+/* Keep the roaming homepage companion opaque; overlapping controls remain clickable. */
+body:has(.staff-desk[data-winter-protect-controls]) .winter-persistent-cat[data-advising-control-overlap] {
+  opacity: 1;
+}

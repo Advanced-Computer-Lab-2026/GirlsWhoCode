@@ -78,9 +78,9 @@ export function CoordinatorExitExamsPage() {
   const [error, setError] = useState(null);
   const [feedback, setFeedback] = useState("");
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [criteria, setCriteria] = useState({
-    search: "",
+    search: searchInput,
     status: "",
     advisorId: "",
   });

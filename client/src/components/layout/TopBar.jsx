@@ -32,8 +32,11 @@ import {
 import ProfilePicture from "@/features/profile/ProfilePicture.jsx";
 import { getUnreadNotificationCount } from "@/api/notifications";
 
+import { useNewNotificationAlerts } from "../../features/notifications/useNewNotificationAlerts.js";
+
 export default function TopBar({ user, onLogout }) {
   const navigate = useNavigate();
+  const [notificationMuted, toggleNotificationSound] = useNewNotificationAlerts(user?.id ?? user?._id ?? user?.gucEmail, navigate);
   const [motionPaused, setMotionPaused] = useWinterMotion();
 
   const [hasUnread, setHasUnread] = useState(false);
@@ -318,6 +321,7 @@ export default function TopBar({ user, onLogout }) {
 
             <div className="my-3 border-t border-slate-200" />
 
+            <DropdownMenuItem onClick={toggleNotificationSound}>{notificationMuted ? "Enable notification sound" : "Mute notification sound"}</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setMotionPaused(!motionPaused)}>
               {motionPaused ? "Enable decorative motion" : "Reduce decorative motion"}
             </DropdownMenuItem>

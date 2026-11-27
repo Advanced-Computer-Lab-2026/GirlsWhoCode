@@ -3,7 +3,6 @@ import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import { selectActiveAcademicTerm } from '@/features/student-scheduling/selectActiveAcademicTerm.js';
-import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 import { toast } from 'sonner';
 import { useEffect, useState, useImperativeHandle } from 'react';
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
@@ -315,9 +314,11 @@ setRemovalValidationAttempted(false);
         reason: explanation,
       });
 
-      setActionSuccess(
-        'Removal request submitted successfully. The course remains mandatory until a Coordinator approves the request.'
-      );
+      if (isAdvisor) {
+        toast.success('Removal request submitted successfully.', { description: 'The course remains mandatory until a Coordinator approves the request.' });
+      } else {
+        setActionSuccess('Removal request submitted successfully. The course remains mandatory until a Coordinator approves the request.');
+      }
 
       setPendingRemovalCourseIds((previous) => {
         const next = new Set(previous);
@@ -563,7 +564,12 @@ setBulkBusy(true);
         </div>}
 
         {!compactRecords && termsStatus === 'loading' && (
-          <div className="mt-3" role="status" aria-busy="true" aria-label="Loading academic terms"><SkeletonLine width="14rem" height={36} /></div>
+          <p
+            role="status"
+            className="mt-3 text-sm text-muted-foreground"
+          >
+            Loading academic terms…
+          </p>
         )}
 
         {termsStatus === 'error' && (
@@ -642,19 +648,9 @@ setBulkBusy(true);
 
       {!compactRecords && visibleResult.status === 'success' &&
         courses.length === 0 && (
-          <div className="mc-empty-state">
-            <div className="mc-empty-content">
-              <div className="mc-empty-icon" aria-hidden="true">
-                <BookOpen />
-                <span className="mc-empty-rays"><i /><i /><i /></span>
-              </div>
-              <h2>No Mandatory Courses</h2>
-              <p>
-                No failed or unattended courses remain mandatory
-                for this term.
-              </p>
-            </div>
-          </div>
+          <MandatoryEmptyState title="No Mandatory Courses">
+            No failed or unattended courses remain mandatory for this term.
+          </MandatoryEmptyState>
         )}
 
       {embedded && visibleResult.status === 'success' && offeredCourses.length > 0 && (
@@ -735,7 +731,7 @@ setBulkBusy(true);
       {(!embedded || offeredCourses.length === 0) && visibleResult.status === 'success' &&
         courses.length > 0 && (
           <section className={compactRecords ? "acl-mandatory-results" : consolidated ? "coordinator-advising-candidates" : "space-y-4"}>
-            {!compactRecords && <CandidateHeading className={embedded ? "mc-list-heading" : undefined}>
+            {!compactRecords && !(embedded && unified && offeredCourses.length === 0) && <CandidateHeading className={embedded ? "mc-list-heading" : undefined}>
               {embedded ? (
                 <header className="mc-step-heading">
                   <BookOpen aria-hidden="true" />
@@ -754,10 +750,10 @@ setBulkBusy(true);
             </CandidateHeading>}
 
             {courses.every(course => (course.offerings ?? []).length === 0) && (
-              <SchedulingEmptyState kind="mandatory" title="No mandatory courses offered this term">
+              <MandatoryEmptyState title="No mandatory courses offered this term">
                 This student’s mandatory courses have no published offerings for this term.
                 You can continue with other eligible courses.
-              </SchedulingEmptyState>
+              </MandatoryEmptyState>
             )}
 
             {!draftEditable && !standardStudent && (
@@ -1138,6 +1134,21 @@ setBulkBusy(true);
         </form>
     </ActionDialog>
 )}
+    </div>
+  );
+}
+
+function MandatoryEmptyState({ title, children }) {
+  return (
+    <div className="mc-empty-state">
+      <div className="mc-empty-content">
+        <div className="mc-empty-icon" aria-hidden="true">
+          <BookOpen />
+          <span className="mc-empty-rays"><i /><i /><i /></span>
+        </div>
+        <h2>{title}</h2>
+        <p>{children}</p>
+      </div>
     </div>
   );
 }

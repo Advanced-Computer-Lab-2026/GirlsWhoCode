@@ -84,13 +84,18 @@
   background: var(--card);
   padding: 28px;
 }
-.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary h2 { font-size: clamp(24px, 2.1vw, 32px); font-weight: 700; letter-spacing: -.025em; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary h2 { font-size: clamp(24px, 2.1vw, 32px); font-weight: 700; letter-spacing: -.025em; margin: 0; }
+.ceh-coordinator .ceh-summary-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ceh-coordinator .ceh-summary-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; }
+.ceh-coordinator .ceh-summary-badges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.ceh-coordinator .ceh-badge-group { display: inline-flex; align-items: center; gap: 6px; background: rgba(248, 243, 234, 0.75); padding: 3px 8px 3px 8px; border-radius: 9999px; border: 1px solid rgba(220, 210, 195, 0.7); }
+.ceh-coordinator .ceh-badge-caption { font-size: 11px; font-weight: 700; color: #7A6251; text-transform: uppercase; letter-spacing: 0.05em; }
+.guc-app-layout .ceh-coordinator .ceh-summary .ceh-secondary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: #5C4738; }
+.guc-app-layout .ceh-coordinator .ceh-summary .ceh-secondary strong { font-weight: 600; color: #2D1810; }
+.guc-app-layout .ceh-coordinator .ceh-summary .ceh-secondary .ceh-dot { color: #A8988B; font-weight: 700; user-select: none; }
 .ceh-coordinator .ceh-review-organized .ceh-summary-numbers { gap: 24px; }
 .ceh-coordinator .ceh-review-organized .ceh-summary-numbers > div { padding: 14px 20px; border-radius: 12px; background: var(--muted); }
 .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary-numbers dd { font-size: 30px; color: var(--primary); line-height: 1.2; }
-.ceh-coordinator .ceh-context-strip { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr 1fr; gap: 16px; padding: 4px 8px 12px; }
-.ceh-coordinator .ceh-context-strip dt { color: var(--muted-foreground); font-size: 11px; margin-bottom: 5px; }
-.ceh-coordinator .ceh-context-strip dd { font-size: 14px; font-weight: 550; }
 .ceh-coordinator .ceh-review-organized .ceh-label { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--primary); }
 .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-card h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; }
 .ceh-coordinator .ceh-section-description { font-size: 13px; color: var(--muted-foreground); margin-top: 6px; }

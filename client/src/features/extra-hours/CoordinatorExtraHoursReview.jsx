@@ -23,19 +23,41 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, role
   ];
   return <div className="ceh-review ceh-review-organized ceh-tabbed-review">
     <section className="ceh-summary" aria-labelledby="ceh-student">
-      <div><p className="ceh-label">Extra-hours request · Student</p><h2 id="ceh-student">{request.studentName ?? 'Student'}</h2><p className="ceh-secondary">{request.studentNumber ?? 'ID unavailable'} · {request.termLabel ?? 'Term unavailable'}</p>
+      <div className="ceh-summary-main">
+        <p className="ceh-label">Extra-hours request · Student</p>
+        <div className="ceh-summary-title-row">
+          <h2 id="ceh-student">{request.studentName ?? 'Student'}</h2>
+          <div className="ceh-summary-badges">
+            <span className="ceh-badge-group">
+              <span className="ceh-badge-caption">Request</span>
+              <RequestBadge value={request.requestStatus} />
+            </span>
+            <span className="ceh-badge-group">
+              <span className="ceh-badge-caption">Coordinator</span>
+              <RequestBadge value={request.coordinatorDecision} />
+            </span>
+          </div>
+        </div>
+        <p className="ceh-secondary">
+          <span>{request.studentNumber ?? 'ID unavailable'}</span>
+          <span className="ceh-dot" aria-hidden="true">·</span>
+          <span>{request.termLabel ?? 'Term unavailable'}</span>
+          {request.requestingAdvisor?.name && (
+            <>
+              <span className="ceh-dot" aria-hidden="true">·</span>
+              <span>Advisor: <strong>{request.requestingAdvisor.name}</strong></span>
+            </>
+          )}
+          {request.submittedAt && (
+            <>
+              <span className="ceh-dot" aria-hidden="true">·</span>
+              <span>Submitted {cairoDate(request.submittedAt)}</span>
+            </>
+          )}
+        </p>
       </div>
       <dl className="ceh-summary-numbers"><div><dt>Requested hours</dt><dd>{request.requestedHours}<span> extra {request.requestedHours === 1 ? 'hour' : 'hours'}</span></dd></div><div><dt>Requested total</dt><dd>{money(request.totalAmountPiasters)}</dd></div></dl>
     </section>
-    <dl className="ceh-context-strip">
-      <div><dt>Requesting Advisor</dt><dd>{request.requestingAdvisor?.name ?? 'Unavailable'}</dd></div>
-      <div><dt>Submitted</dt><dd>{cairoDate(request.submittedAt)}</dd></div>
-      <div><dt>Request status</dt><dd><RequestBadge value={request.requestStatus} /></dd></div>
-      <div><dt>Coordinator decision</dt><dd><RequestBadge value={request.coordinatorDecision} /></dd></div>
-      <div><dt>Settlement status</dt><dd><RequestBadge value={request.settlementStatus} /></dd></div>
-      <div><dt>Settlement option</dt><dd>{displayStatus(request.settlementOption)}</dd></div>
-      <div><dt>Approved total</dt><dd>{money(request.approvedAmountPiasters) ?? '—'}</dd></div>
-    </dl>
     {request.paymentReviewRequired && <p className="ceh-payment-review-notice" role="alert">Payment requires review. Extra-hours authorization is paused while the payment is being reviewed.</p>}
     <section className="ceh-review-workflow" aria-label={canDecide ? "Review request and record decision" : "Read-only request details"}>
       <div className="ceh-readonly-navigation">
@@ -80,7 +102,7 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, role
     <section hidden={activeTab !== 3} className="ceh-supporting ceh-payment-activity" aria-label="Payment and activity">
         <section className="ceh-card ceh-settlement-details" aria-labelledby="ceh-settlement-heading">
           <div className="ceh-settlement-heading"><h2 id="ceh-settlement-heading"><CreditCard size={18} aria-hidden="true" /> Payment & settlement</h2></div>
-          <dl className="ceh-facts"><div><dt>Payment option</dt><dd>{displayStatus(request.settlementOption)}</dd></div><div><dt>Approved amount</dt><dd>{money(request.approvedAmountPiasters)}</dd></div></dl>
+          <dl className="ceh-facts"><div><dt>Settlement status</dt><dd><RequestBadge value={request.settlementStatus} /></dd></div><div><dt>Payment option</dt><dd>{displayStatus(request.settlementOption)}</dd></div><div><dt>Approved amount</dt><dd>{money(request.approvedAmountPiasters)}</dd></div></dl>
           {request.coordinatorDecision === 'approved' ? <PaymentStatus request={request} compact /> : <p className="ceh-help">Approval and settlement are separate steps. Approved hours become usable only after settlement is confirmed.</p>}
         </section>
 

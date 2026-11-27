@@ -59,7 +59,7 @@ Business logic is separated from HTTP handling through service modules; validati
 
 ## Screenshots
 
-The following screenshots show the running application across its user roles. Browser chrome and desktop taskbars have been cropped, and identifying or private information has been masked where visible.
+The following screenshots show the running application across its user roles.
 
 ### Login Page
 

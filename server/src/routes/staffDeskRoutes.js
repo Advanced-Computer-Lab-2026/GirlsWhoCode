@@ -1,0 +1,17 @@
+import {Router} from 'express';
+import {z} from 'zod';
+import {requireFeatureUser, requireFeatureActors} from '../middleware/requireFeatureUser.js';
+import {StaffDeskItem} from '../models/StaffDeskItem.js';
+const router=Router();
+router.use(requireFeatureUser,requireFeatureActors('coordinator','administrator','advisor'));
+const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(s=>{const d=new Date(s+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s;});
+const title=z.string().trim().min(1).max(160);
+const input=z.discriminatedUnion('kind',[z.object({kind:z.literal('task'),title,done:z.boolean().default(false)}).strict(),z.object({kind:z.literal('event'),title,date,time:z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$|^$/).default('')}).strict()]);
+const bad=res=>res.status(400).json({error:{message:'Invalid desk item.'}});
+const missing=res=>res.status(404).json({error:{message:'Desk item not found.'}});
+const handle=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(e){next(e);}};
+router.get('/',handle(async(req,res)=>res.json({data:await StaffDeskItem.find({owner:req.user.id}).sort({createdAt:1}).lean()})));
+router.post('/',handle(async(req,res)=>{const parsed=input.safeParse(req.body);if(!parsed.success)return bad(res);const item=await StaffDeskItem.create({...parsed.data,owner:req.user.id});res.status(201).json({data:item});}));
+router.patch('/:id',handle(async(req,res)=>{const parsed=input.safeParse(req.body);if(!parsed.success||! /^[a-f\d]{24}$/i.test(req.params.id))return bad(res);const item=await StaffDeskItem.findOneAndUpdate({_id:req.params.id,owner:req.user.id,kind:parsed.data.kind},{$set:parsed.data},{new:true,runValidators:true});if(!item)return missing(res);res.json({data:item});}));
+router.delete('/:id',handle(async(req,res)=>{if(! /^[a-f\d]{24}$/i.test(req.params.id))return bad(res);const item=await StaffDeskItem.findOneAndDelete({_id:req.params.id,owner:req.user.id});if(!item)return missing(res);res.status(204).end();}));
+export default router;

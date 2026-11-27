@@ -59125,3 +59125,440 @@ option.mai-bachelor-slot-disabled:disabled {
 .mai-advisor-academic-records .academic-records-layout { min-width: 0; margin: 0; }
 .mai-advisor-academic-records .academic-records-table { min-width: 0; }
 :root .guc-app-layout .mai-advisor-academic-records .academic-records-table .guc-student-table thead th { background: var(--mai-record-ink); color: var(--primary-foreground); }
+/* Slot-change request decision buttons */
+.mai-slot-decision-btn {
+  background-color: #503522;
+  color: #ffffff;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.mai-slot-decision-btn:hover:not(:disabled) {
+  background-color: #765238;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(80, 53, 34, 0.18);
+}
+
+.mai-slot-decision-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+.mai-slot-decision-btn:focus-visible {
+  outline: 2px solid #a9805d;
+  outline-offset: 3px;
+}
+
+.mai-slot-decision-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mai-slot-decision-btn {
+    transition: none;
+  }
+
+  .mai-slot-decision-btn:hover:not(:disabled),
+  .mai-slot-decision-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+.mai-slot-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+
+  background-color: #eee5d9;
+  color: #503522;
+  border: 1px solid #cbb9a5;
+  border-radius: 10px;
+
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.mai-slot-back-btn:hover:not(:disabled) {
+  background-color: #dfcfbb;
+  border-color: #ad9073;
+  transform: translateY(-2px);
+  box-shadow: 0 3px 8px rgba(80, 53, 34, 0.12);
+}
+
+.mai-slot-back-btn svg {
+  transition: transform 200ms ease;
+}
+
+.mai-slot-back-btn:hover:not(:disabled) svg {
+  transform: translateX(-3px);
+}
+
+.mai-slot-back-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+.mai-slot-back-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mai-slot-back-btn:focus-visible {
+  outline: 2px solid #a9805d;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mai-slot-back-btn,
+  .mai-slot-back-btn svg {
+    transition: none;
+  }
+
+  .mai-slot-back-btn:hover:not(:disabled),
+  .mai-slot-back-btn:active:not(:disabled),
+  .mai-slot-back-btn:hover:not(:disabled) svg {
+    transform: none;
+  }
+}
+
+/* Slot-change confirmation footer */
+.mai-slot-decision .mai-slot-decision-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #dfd2bf;
+}
+
+/* Back to comparison button */
+.mai-slot-decision .mai-slot-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+
+  background-color: #eee5d9;
+  color: #503522;
+  border: 1px solid #cbb9a5;
+  border-radius: 10px;
+
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.mai-slot-decision .mai-slot-back-btn:hover:not(:disabled) {
+  background-color: #dfcfbb;
+  border-color: #ad9073;
+  transform: translateY(-2px);
+  box-shadow: 0 3px 8px rgba(80, 53, 34, 0.12);
+}
+
+.mai-slot-back-btn svg {
+  transition: transform 200ms ease;
+}
+
+.mai-slot-back-btn:hover:not(:disabled) svg {
+  transform: translateX(-3px);
+}
+
+.mai-slot-back-btn:active:not(:disabled) {
+  transform: scale(0.98);
+  box-shadow: none;
+}
+
+.mai-slot-back-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.mai-slot-back-btn:focus-visible {
+  outline: 2px solid #a9805d;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mai-slot-decision .mai-slot-back-btn,
+  .mai-slot-back-btn svg {
+    transition: none;
+  }
+
+  .mai-slot-decision .mai-slot-back-btn:hover:not(:disabled),
+  .mai-slot-back-btn:active:not(:disabled),
+  .mai-slot-back-btn:hover:not(:disabled) svg {
+    transform: none;
+  }
+}
+
+.mai-slot-approved-placement {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 16px;
+  padding: 16px;
+  background-color: #ede4d6;
+  border: 1px solid #d6c5af;
+  border-radius: 14px;
+  color: #503522;
+}
+
+.mai-slot-approved-placement-title {
+  display: block;
+  margin-bottom: 12px;
+  color: #806b58;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mai-slot-approved-placement-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #503522;
+  font-size: 14px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Final review step — append to MaiAdvisor.css */
+.mai-final-review { min-width: 0; }
+.mai-review-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.mai-review-heading h2 { font-size:1.2rem; font-weight:650; }
+.mai-review-heading p { font-size:.875rem; color:var(--guc-schedule-muted); }
+.mai-review-panel { background:var(--card); border:1px solid var(--guc-schedule-line, var(--border)); border-radius:14px; }
+.mai-review-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.mai-review-edit-slots { border:1px solid var(--border); border-radius:12px; background:var(--card); padding:12px 16px; }
+.mai-review-edit-slots summary { cursor:pointer; font-weight:600; }
+.mai-review-edit-slots[open] summary { margin-bottom:12px; }
+/* Compact confirmation for course removal only. Append to MaiAdvisor.css. */
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog {
+  width: min(29rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  gap: 1rem;
+  border-radius: 1.125rem;
+  background: var(--winter-storybook-form-paper, #fff9f1);
+  border: 1px solid var(--winter-material-border, #e5d4c1);
+  box-shadow: var(--ui-shadow-card, 0 18px 48px #36211726);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog :is(.winter-confirmation__pine, .winter-confirmation__icon) { display: none; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-header"] { padding: 0; gap: .5rem; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-title"] { font-size: 1.25rem; font-weight: 650; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-description"] { line-height: 1.65; overflow-wrap: anywhere; text-wrap: initial; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-cancel"] { background: #f4e9da; color: #513827; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-cancel"]:hover:not(:disabled) { background: #ebdac6; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-action"][data-confirm-tone="danger"] { background: #b4232f; border-color: #b4232f; color: white; transition: background-color 160ms ease, transform 160ms ease; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-action"][data-confirm-tone="danger"]:hover:not(:disabled) { background: #921b26; border-color: #921b26; transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .mai-course-remove-dialog, .mai-course-remove-dialog * { animation: none !important; transition: none !important; } }
+/* Compact confirmation for course removal only. Append to MaiAdvisor.css. */
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog {
+  width: min(29rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  gap: 1rem;
+  border-radius: 1.125rem;
+  background: var(--winter-storybook-form-paper, #fff9f1);
+  border: 1px solid var(--winter-material-border, #e5d4c1);
+  box-shadow: var(--ui-shadow-card, 0 18px 48px #36211726);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog :is(.winter-confirmation__pine, .winter-confirmation__icon) { display: none; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-header"] { padding: 0; gap: .5rem; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-title"] { font-size: 1.25rem; font-weight: 650; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-description"] { line-height: 1.65; overflow-wrap: anywhere; text-wrap: initial; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-cancel"] { background: #f4e9da; color: #513827; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-cancel"]:hover:not(:disabled) { background: #ebdac6; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-action"][data-confirm-tone="danger"] { background: #b4232f; border-color: #b4232f; color: white; transition: background-color 160ms ease, transform 160ms ease; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-action"][data-confirm-tone="danger"]:hover:not(:disabled) { background: #921b26; border-color: #921b26; transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .mai-course-remove-dialog, .mai-course-remove-dialog * { animation: none !important; transition: none !important; } }
+
+/* Keep compact layout independent of the global seasonal dialog layout. */
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-header"] { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog [data-slot="alert-dialog-footer"] { margin: 0; padding: .75rem 0 0; background: transparent; border-radius: 0; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+[data-slot="alert-dialog-content"].winter-confirmation.mai-course-remove-dialog :is([data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"]) { width: auto; min-height: 2.25rem; padding: .5rem 1rem; border-radius: 999px; font-size: .875rem; }
+/* =====================================================
+   STEP 3 — SLOT ASSIGNMENT LAYOUT & SCHEDULE READABILITY
+   ===================================================== */
+
+/* Give the schedule more horizontal space */
+.mai-slot-workspace.mai-slot-separated.mai-slot-tab-layout
+.mai-slot-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* Prevent panels from overflowing */
+.mai-slot-tab-layout .mai-slot-controls,
+.mai-slot-tab-layout .mai-slot-right,
+.mai-slot-tab-layout .mai-slot-schedule {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Schedule container */
+.mai-slot-tab-layout .mai-slot-schedule {
+  padding: 16px;
+  height: auto;
+  min-height: 0;
+  gap: 12px;
+}
+
+/* Schedule tabs */
+.mai-slot-tab-layout .mai-slot-schedule .mai-slot-tabs {
+  margin-bottom: 4px;
+}
+
+.mai-slot-tab-layout .mai-slot-schedule .mai-slot-tabs button {
+  font-size: 14px;
+  padding: 10px 8px;
+}
+
+/* Calendar wrapper */
+.mai-slot-tab-layout .mai-slot-calendar {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* Calendar grid */
+.mai-slot-tab-layout .mai-slot-calendar .so-calendar {
+  width: 100%;
+  min-width: 690px;
+}
+
+/* Identical columns for headings and rows */
+.mai-slot-tab-layout .mai-slot-calendar .so-calendar-head,
+.mai-slot-tab-layout .mai-slot-calendar .so-calendar-row {
+  display: grid;
+  grid-template-columns: 100px repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  align-items: stretch;
+}
+
+/* Day headings */
+.mai-slot-tab-layout .mai-slot-calendar .so-calendar-head {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+/* Fix clipped time labels */
+.mai-slot-tab-layout .mai-slot-calendar .so-calendar-time {
+  width: auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: center;
+  align-self: center;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calendar cells — compact but readable */
+.mai-slot-tab-layout .mai-slot-calendar .so-calendar-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 58px;
+  height: auto;
+  max-height: none;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+/* Course blocks */
+.mai-slot-tab-layout .mai-slot-calendar .mai-slot-event {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  max-height: none;
+  padding: 6px 3px;
+  box-sizing: border-box;
+
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+
+  border-radius: 5px;
+}
+
+/* Available groups panel */
+.mai-slot-tab-layout .mai-slot-groups {
+  max-height: 310px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.mai-slot-tab-layout .mai-slot-group {
+  padding: 12px;
+}
+
+/* Keep assignment button compact */
+.mai-slot-tab-layout .mai-slot-controls > button {
+  min-height: 38px;
+}
+
+/* Tablet and smaller screens */
+@media (max-width: 1100px) {
+  .mai-slot-workspace.mai-slot-separated.mai-slot-tab-layout
+  .mai-slot-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mai-slot-tab-layout .mai-slot-right {
+    position: static;
+  }
+
+  .mai-slot-tab-layout .mai-slot-groups {
+    max-height: 260px;
+  }
+}

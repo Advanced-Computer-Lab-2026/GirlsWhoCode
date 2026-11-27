@@ -109,6 +109,12 @@ export function CoordinatorGraduationPlansPage() {
   const [error, setError] = useState(null);
   const [feedback, setFeedback] = useState("");
 
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(""), 5000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
   const [searchInput, setSearchInput] = useState("");
   const [criteria, setCriteria] = useState({
     search: "",
@@ -485,9 +491,17 @@ const paginatedPlans = useMemo(() => {
       {feedback && (
         <div
           role="status"
-          className="rounded-lg border border-[#2D5A43]/20 bg-[#EAF3ED] p-4 text-sm text-[#2D5A43]"
+          className="flex items-center justify-between rounded-lg border border-[#B8DEC9] bg-[#EAF4EF] p-4 text-sm text-[#1E4D38] shadow-sm animate-in fade-in duration-200"
         >
-          {feedback}
+          <span>{feedback}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback("")}
+            className="text-[#1E4D38]/70 hover:text-[#1E4D38] p-1 rounded transition-colors cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 

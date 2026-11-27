@@ -24084,13 +24084,19 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
 .coordinator-exit-exams .exit-exam-feedback {
   border: 1px solid;
   border-radius: 8px;
-  padding: 16px;
+  padding: 14px 16px;
   font-size: .875rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 .coordinator-exit-exams .exit-exam-feedback--success {
-  background: var(--guc-success-bg);
-  color: var(--guc-success);
-  border-color: var(--guc-success);
+  background: #EAF4EF;
+  color: #1E4D38;
+  border-color: #B8DEC9;
+}
+.coordinator-exit-exams .exit-exam-feedback--rejected {
+  background: #FDF3E7;
+  color: #7A3E1D;
+  border-color: #EACFB2;
 }
 .coordinator-exit-exams .exit-exam-feedback--error {
   display: flex;
@@ -24099,9 +24105,9 @@ main:has(.scheduling-credit) > :has(.scheduling-header-actions) {
   flex-wrap: wrap;
   gap: 12px;
   margin: 16px;
-  background: var(--ui-error-surface);
-  color: var(--ui-error-text);
-  border-color: var(--ui-error-text);
+  background: #FDF3E7;
+  color: #7A3E1D;
+  border-color: #EACFB2;
 }
 /* Exit-exam queue: fit all six columns within the available width. */
 .guc-app-layout .coordinator-exit-exams :is(.guc-shared-table, .acl-directory-skeleton) .guc-student-table {

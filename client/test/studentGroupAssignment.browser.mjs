@@ -19,6 +19,8 @@ let publishedOffering=true, denyTemplatePublication=false, templateCreationFailu
 let previewOfferings=[];
 let slowGroupId='', emptyGroupId='';
 let availabilityFailure=false, availabilityDelay=15, slowMajor='';
+let recoveryCourseFixture;
+let offeringsDelay=10;
 let optionsFailure=false, studentsFailure=false,templatesFailure=false,studentOverride=null,failMode='none',allowFakeMutations=false,mutationDelay=80;
 const calls=[],mutations=[];
 let studentLookupDelay=10,templateDelay=10,directoryDelay=30;
@@ -81,8 +83,12 @@ const server=createServer(async(req,res)=>{
   }
   if(route==='/students/standard-schedule-status')return send({data:p.get('studentIds').split(',').map(studentId=>({studentId,type:null,...termStatuses.get(studentId)}))});
   if(route==='/students/options' && optionsFailure)return send({error:{message:'Major and semester choices unavailable'}},503);
-  if(route==='/students/options')return send({data:{majors:['CS','DMET'].map(value=>({value,label:value})),semesters:[3,5,7].map(value=>({value,label:String(value)}))}});
+  if(route==='/students/options')return send({data:{majors:['CS','DMET'].map(value=>({value,label:value})),semesters:(recoveryCourseFixture ? [3,5,6,7] : [3,5,7]).map(value=>({value,label:String(value)}))}});
   if(route==='/standard-schedule-templates')return templatesFailure?send({error:{message:'Groups unavailable'}},503,templateDelay):send({data:templates.filter(item=>item.academicTermId===p.get('termId')),meta:{totalPages:1,page:1,total:templates.length}},200,templateDelay);
+  if(route==='/course-offerings' && recoveryCourseFixture && p.get('termId')===summerTerm) {
+   if(recoveryCourseFixture.error) return send({error:{message:'Course offerings temporarily unavailable'}},503,offeringsDelay);
+   return send({data:recoveryCourseFixture.offerings,meta:{totalPages:1}},200,offeringsDelay);
+  }
   if(route==='/course-offerings')return send({data:[{
    _id:'offering',isPublished:publishedOffering,courseId:{courseCode:'CSEN 501',name:'Database I',creditHours:6},
    slots:[
@@ -206,7 +212,7 @@ const checkProgress = async (number, context) => {
  await wait(catOnRail, "Cat remains visible outside the current wizard step");
  check(true, context);
 };
-const loaded=()=>wait("document.querySelectorAll('.ga-page .guc-student-table tbody tr').length===20");
+const loaded=()=>wait("document.querySelectorAll('.ga-page .guc-student-table tbody tr').length===10");
 const menu = '.ga-winter-options[data-open]';
 const changeSelect = async (selector, label) => {
  await click(selector);
@@ -492,12 +498,12 @@ try{
  check(await evaluate("getComputedStyle(document.activeElement).outlineStyle!=='none'"),'keyboard checkbox focus is visible');
  check(await evaluate("document.querySelector('thead input').indeterminate"),'Select All exposes indeterminate state after individual selection');
  await click('thead input');
- check(await evaluate("document.querySelectorAll('tbody input:checked').length===20"),'Select All means current page only');
- await click('button[aria-label="Next page"]');await wait("new URLSearchParams(location.search).get('page')==='2' && document.querySelector('tbody tr strong')?.textContent==='64-12365'");
+ check(await evaluate("document.querySelectorAll('tbody input:checked').length===10"),'Select All means current page only');
+ await click('button[aria-label="Next page"]');await wait("new URLSearchParams(location.search).get('page')==='2' && document.querySelector('tbody tr strong')?.textContent==='64-12355'");
  await step(4);
- check((await text()).includes('20 selected outside this page or search.'),'hidden selections counted explicitly across pagination');
+ check((await text()).includes('10 selected outside this page or search.'),'hidden selections counted explicitly across pagination');
  await step(3);await choose(1);await step(4);
- check((await text()).includes('21 students selected'),'multi-page selection persists');
+ check((await text()).includes('11 students selected'),'multi-page selection persists');
  await click('.ga-selected-list summary');
  await evaluate("document.querySelector('.ga-selected-list').scrollIntoView({block:'center'})");
  await screenshot('selected-student-table');
@@ -507,25 +513,25 @@ try{
  };
  await openRemoval();
  await screenshot('remove-student-confirmation');
- check((await text()).includes('21 students selected'),'opening Remove preserves the selection');
+ check((await text()).includes('11 students selected'),'opening Remove preserves the selection');
  for (const type of ['keyDown','keyUp']) await cdp('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await wait("!document.querySelector('[role=alertdialog]')");
  await wait("document.activeElement===document.querySelector('.ga-selected-table tbody button')");
- check((await text()).includes('21 students selected'),'Escape preserves the selection and restores focus to Remove');
+ check((await text()).includes('11 students selected'),'Escape preserves the selection and restores focus to Remove');
  await openRemoval();
  await clickText('Keep student');
  await wait("!document.querySelector('[role=alertdialog]')");
- check((await text()).includes('21 students selected'),'Keep student preserves the selection');
+ check((await text()).includes('11 students selected'),'Keep student preserves the selection');
  await openRemoval();
  await evaluate("(() => { const confirm = document.querySelector('[role=alertdialog] [data-slot=alert-dialog-action]'); confirm.click(); confirm.click(); })()");
  await wait("!document.querySelector('[role=alertdialog]')");
- check((await text()).includes('20 students selected'),'Double-clicking confirm removes exactly one selected identity');
+ check((await text()).includes('10 students selected'),'Double-clicking confirm removes exactly one selected identity');
  await clickText('Clear Selection');
  await wait("document.querySelector('[role=alertdialog]')?.textContent.includes('Clear selected students?')");
- check((await text()).includes('20 students selected'),'opening Clear Selection preserves cross-page selections');
+ check((await text()).includes('10 students selected'),'opening Clear Selection preserves cross-page selections');
  await clickText('Keep selection');
  await wait("!document.querySelector('[role=alertdialog]')");
- check((await text()).includes('20 students selected'),'cancelling clear preserves the selection');
+ check((await text()).includes('10 students selected'),'cancelling clear preserves the selection');
  await clickText('Clear Selection');
  await wait("document.querySelector('[role=alertdialog]')");
  await clickText('Clear selection');
@@ -562,7 +568,7 @@ try{
  check(await evaluate(`[...document.querySelectorAll('.ga-students tbody tr')].some(row =>
    row.querySelector('.is-assigned')?.title.includes('Use Reassign Schedule') && row.querySelector('input').disabled && !row.querySelector('input').checked && !!row.querySelector('.ga-assigned-indicator'))`),
  'Assign: an already assigned student shows a compact badge, an explanation and a disabled checkbox');
- check(await evaluate("document.querySelector('.ga-student-counts').textContent.includes('19 eligible on this page')"),
+ check(await evaluate("document.querySelector('.ga-student-counts').textContent.includes('9 eligible on this page')"),
  'counts reflect the current page eligibility');
  await changeInput('input[type=search]', '');
  await wait("document.querySelector('.ga-students tbody strong')?.textContent === '64-12345'");
@@ -1127,15 +1133,12 @@ try{
    && document.querySelector('#template-search-Semester').value==='5' && document.querySelector('h1')?.textContent==='Create Template'
    && !document.querySelector('.schedule-templates-toolbar')`), 'Create goes directly to the prefilled existing form');
  await changeInput('#template-new-study-group','2');
- let dialogResolve;
- const dialogOpened = new Promise(resolve => { dialogResolve = resolve; });
- ws.addEventListener('message', ({data}) => {
-   if (JSON.parse(data).method === 'Page.javascriptDialogOpening') dialogResolve();
- });
- const leave = clickText(recoveryReturn);
- await Promise.race([dialogOpened, pause(5000).then(() => assert.fail("The unsaved changes prompt did not open"))]);
- await cdp('Page.handleJavaScriptDialog',{accept:false});
- await leave;
+ await clickText(recoveryReturn);
+ await wait("document.querySelector('[role=alertdialog]')?.textContent.includes('Discard unsaved changes?')");
+ await screenshot('discard-template-modal');
+ await clickText('Stay on page');
+ await wait("!document.querySelector('[role=alertdialog]')");
+ await wait("document.activeElement?.textContent.trim()==='Return to Student Group Assignment'");
  check(await evaluate("document.querySelector('#template-new-study-group').value==='2'"), 'declining the unsaved changes prompt keeps the form intact');
  await addCourse();
  templateCreationFailure=true;
@@ -1162,7 +1165,13 @@ try{
  await changeSelect('#ga-recovery-draft','Group 6');
  await wait("document.querySelector('.ga-template-primary').textContent.includes('Group 6')");
  await changeSelect('#ga-recovery-draft','Group 2');
- await openEditor();
+ templateDelay=700;
+ await click(recoveryAction);
+ await wait("document.querySelector('.template-recovery-skeleton .template-builder-workspace')");
+ await screenshot('draft-builder-skeleton');
+ check(await evaluate("!document.querySelector('.template-recovery-empty')"),'draft loading shows the schedule builder skeleton without an empty flash');
+ await wait("document.querySelector('.template-builder')");
+ templateDelay=10;
  check(await evaluate("document.querySelector('h1')?.textContent==='Edit Template' && document.querySelector('.template-builder').textContent.includes('Group 2')"), 'selected compatible draft opens directly in the existing edit form');
  await addCourse();
  await saveDraft('Schedule template updated successfully!');
@@ -1228,6 +1237,95 @@ try{
  await cdp('Page.reload');
  await wait(`performance.timeOrigin !== ${directDocument} && document.querySelector('.schedule-templates-toolbar')`);
  check(await evaluate("!history.state?.usr?.assignmentRecovery && !document.querySelector('.template-builder')"), 'direct Templates entry and refresh work without recovery state');
+ await fresh();
+ templates=[];
+ const summerStudent = students[0];
+ const originalAcademic = {major:summerStudent.major,currentSemester:summerStudent.currentSemester};
+ Object.assign(summerStudent,{major:'DMET',currentSemester:6});
+ const summerOffer = {_id:'summer-offer',isPublished:true,eligibleGroups:[{major:'DMET',semester:5}],
+   courseId:{_id:'summer-course',courseCode:'DMET601',name:'Summer course',creditHours:3},
+   slots:[{_id:'summer-lecture',type:'LECTURE',groupNumber:8,day:1,startTime:'09:00',endTime:'10:30'}]};
+ let summerRecoveryVisit=0;
+ const summerRecovery = async mode => {
+   await go(`${route}?${new URLSearchParams({mode,termId:summerTerm,major:'DMET',semester:'6',probe:++summerRecoveryVisit})}`);
+   await step(2);
+   await click(disclosure);
+   await click(recoveryAction);
+ };
+ const assertSummerContext = async mode => {
+   await checkProgress(2,`${mode}: return restores Step 2`);
+   check(await evaluate(`new URLSearchParams(location.search).get('termId')==='${summerTerm}'
+     && new URLSearchParams(location.search).get('mode')==='${mode}'
+     && new URLSearchParams(location.search).get('major')==='DMET'
+     && new URLSearchParams(location.search).get('semester')==='6'`), `${mode}: Summer academic context is preserved`);
+ };
+ for (const mode of ['assign','reassign']) {
+   if(mode==='reassign') termStatuses.set(summerStudent.id,primarySchedule);
+   recoveryCourseFixture={offerings:mode==='assign'?[summerOffer]:[]};
+   if(mode==='reassign') {
+     await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:850,deviceScaleFactor:1,mobile:false});
+     await wait('innerWidth===390');
+   }
+   offeringsDelay=1250;
+   await summerRecovery(mode);
+   await wait("document.querySelector('.template-recovery-skeleton')");
+   check(await evaluate(`(() => {
+     const skeleton=document.querySelector('.template-recovery-skeleton');
+     const button=document.querySelector('.schedule-template-handoff-actions button');
+     return skeleton.querySelectorAll('.template-recovery-field').length===3
+       && button.getBoundingClientRect().width < skeleton.getBoundingClientRect().width
+       && !document.querySelector('.template-recovery-empty');
+   })()`), `${mode}: loading skeleton matches the form and keeps the return action compact`);
+   if(mode==='assign') await screenshot('create-details-skeleton');
+   if(mode==='reassign') {
+     check(await evaluate("document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector('.template-recovery-skeleton').scrollWidth<=document.querySelector('.template-recovery-skeleton').clientWidth+1"), 'recovery skeleton fits the mobile viewport');
+     await screenshot('create-details-skeleton-mobile');
+     await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+   }
+   await wait("document.querySelector('.template-recovery-empty')");
+   check(await evaluate("document.querySelector('.template-recovery-empty').innerText.includes('2026/2027 · Summer · DMET · Semester 6')"), `${mode}: zero compatible offerings produce a contextual empty state`);
+   if(mode==='assign') await screenshot('after-empty');
+   await clickText(recoveryReturn);
+   await assertSummerContext(mode);
+
+   recoveryCourseFixture={error:true};
+   offeringsDelay=10;
+   await summerRecovery(mode);
+   await wait("document.querySelector('.schedule-template-handoff [role=alert]')?.textContent.includes('Course offerings temporarily unavailable')");
+   check(await evaluate("!document.querySelector('.template-recovery-empty')"), `${mode}: offering failure is distinct from an empty result`);
+   recoveryCourseFixture={offerings:[{...summerOffer,eligibleGroups:[{major:'DMET',semester:6}]}]};
+   await clickText('Try again');
+   await wait("document.querySelector('#template-new-study-group')");
+   if(mode==='assign') await screenshot('create-details-loaded');
+   await clickText(recoveryReturn);
+   await assertSummerContext(mode);
+   check(await evaluate("!document.querySelector('[role=alertdialog]')"), `${mode}: prefilled details alone can be left without prompting`);
+
+   await summerRecovery(mode);
+   await wait("document.querySelector('#template-new-study-group')");
+   await changeInput('#template-new-study-group',mode==='assign'?'2':'7');
+   await clickText('Build schedule');
+   await wait("document.querySelector('.template-course-list')?.innerText.includes('DMET601')");
+   await clickText(recoveryReturn);
+   await wait("document.querySelector('.schedule-template-discard-dialog')");
+   for (const type of ['keyDown','keyUp']) await cdp('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+   await wait("!document.querySelector('.schedule-template-discard-dialog')");
+   check(await evaluate("document.querySelector('.template-builder').innerText.includes('DMET601')"), `${mode}: Escape retains the builder and entered details`);
+   await clickText(recoveryReturn);
+   await wait("document.querySelector('.schedule-template-discard-dialog')");
+   await clickText('Discard and leave');
+   await assertSummerContext(mode);
+
+   await summerRecovery(mode);
+   await wait("document.querySelector('#template-new-study-group')");
+   await changeInput('#template-new-study-group','9');
+   await evaluate('history.back()');
+   await wait(`location.pathname==='${route}' && document.querySelector('.ga-editor')`);
+   check(await evaluate("!document.querySelector('[role=alertdialog]') && !!document.querySelector('.guc-shell-topbar')"), `${mode}: browser Back restores Assignment without a dialog or navigation loop`);
+ }
+ Object.assign(summerStudent,originalAcademic);
+ recoveryCourseFixture=undefined;
+ offeringsDelay=10;
  await fresh(); templates=[];
  await openRecovery();
  await click(disclosure);

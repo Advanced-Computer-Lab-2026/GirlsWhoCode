@@ -143,3 +143,55 @@
   color: #fff;
 }
 .schedule-template-publication-action .schedule-template-publication-continue:hover { background: #853716; }
+
+.template-recovery-empty h2 { font-size: 1.25rem; font-weight: 650; }
+.template-recovery-empty p { max-width: 58ch; }
+.template-recovery-skeleton, .template-recovery-skeleton-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+.template-recovery-skeleton-builder { container-type: inline-size; }
+.template-recovery-skeleton .schedule-templates-editor-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.template-recovery-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.template-recovery-skeleton .template-builder-card { grid-template-columns: minmax(0, 1fr); }
+.template-recovery-skeleton .template-recovery-placeholder { display: block; max-width: 100%; }
+.template-recovery-skeleton .is-title { width: 13rem; height: 1.75rem; margin-bottom: .625rem; }
+.template-recovery-skeleton .is-term { width: 10rem; height: .875rem; }
+.template-recovery-skeleton .is-heading { width: 9rem; height: 1.1rem; }
+.template-recovery-skeleton .is-description { width: 32rem; height: .875rem; }
+.template-recovery-skeleton .is-label { width: 5rem; height: .875rem; }
+.template-recovery-skeleton .is-input { width: 100%; height: 2.5rem; }
+.template-recovery-skeleton .is-action { justify-self: end; width: 7rem; height: 2rem; }
+.template-recovery-skeleton .is-field-help { width: 18rem; height: .875rem; }
+.template-recovery-skeleton .is-timetable { width: 100%; height: 15rem; }
+@media (prefers-reduced-motion: reduce) {
+  .template-recovery-skeleton .template-recovery-placeholder { animation: none; }
+}
+
+[data-slot="alert-dialog-content"].winter-confirmation.schedule-template-discard-dialog {
+  width: min(29rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.schedule-template-discard-dialog.winter-confirmation :is(.winter-confirmation__pine, .winter-confirmation__icon) { display: none; }
+.schedule-template-discard-dialog.winter-confirmation [data-slot="alert-dialog-header"] { padding-inline-end: 0; }
+.schedule-template-discard-dialog.winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="mint"] {
+  background: #60402c;
+  border-color: #60402c;
+  color: #fff;
+}
+.schedule-template-discard-dialog.winter-confirmation [data-slot="alert-dialog-action"][data-confirm-tone="mint"]:hover {
+  background: #4c3020;
+  border-color: #4c3020;
+}
+.schedule-template-discard-dialog.winter-confirmation [data-slot="alert-dialog-cancel"] {
+  background: #f4e9da;
+  color: #513827;
+}
+.schedule-template-discard-dialog.winter-confirmation [data-slot="alert-dialog-cancel"]:hover { background: #ebdac6; }

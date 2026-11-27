@@ -14,12 +14,16 @@ import StandardScheduleTemplatesTable, { StandardScheduleTemplatesSkeleton } fro
 import MasterDetailLayout from "@/components/shared/MasterDetailLayout.jsx";
 import StandardScheduleTemplateDetailsPanel from "@/features/standard-schedule-templates/StandardScheduleTemplateDetailsPanel.jsx";
 import TemplateScheduleBuilder from "@/features/standard-schedule-templates/TemplateScheduleBuilder.jsx";
-import { duplicateIdentity, scheduleIssues } from "@/features/standard-schedule-templates/templateBuilderPolicy.js";
+import { duplicateIdentity, eligibleOffering, scheduleIssues } from "@/features/standard-schedule-templates/templateBuilderPolicy.js";
 import { useAcademicTerms } from "@/features/student-scheduling/useAcademicTerms.js";
 
 import AdvisorPageHeader from "@/components/advising/AdvisorPageHeader";
 import FilterResetEmptyState from "@/components/shared/FilterResetEmptyState";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { getStudentDirectoryOptions } from "@/api/students";
 
 import AcademicTermSelect from "@/components/ui/AcademicTermSelect.jsx";
@@ -80,6 +84,40 @@ async function loadOfferings(termId, signal, allPages) {
   return offerings;
 }
 
+function TemplateEditorSkeleton({ editing }) {
+  const line = size => <span className={`acl-skeleton-line template-recovery-placeholder ${size}`} />;
+  return (
+    <section className="template-recovery-skeleton" role="status" aria-busy="true">
+      <span className="sr-only">Loading the template editor</span>
+      <div className="schedule-templates-editor-header" aria-hidden="true">
+        {line("is-title")}
+        {line("is-term")}
+        {line("is-description")}
+      </div>
+      <div className="template-recovery-skeleton-builder" aria-hidden="true">
+        <div className="template-builder-card">
+          {line("is-heading")}
+          {line("is-description")}
+          {!editing && (
+            <div className="schedule-templates-fields">
+              {[0, 1, 2].map(field => <div className="template-recovery-field" key={field}>
+                {line("is-label")}
+                {line("is-input")}
+                {field === 2 && line("is-field-help")}
+              </div>)}
+            </div>
+          )}
+          {line("is-action")}
+        </div>
+        {editing && <div className="template-builder-workspace">
+          <div className="template-builder-card">{line("is-heading")}{line("is-input")}{line("is-description")}</div>
+          <div className="template-builder-card">{line("is-heading")}{line("is-timetable")}</div>
+        </div>}
+      </div>
+    </section>
+  );
+}
+
 export default function CoordinatorStandardScheduleTemplatesPage() {
   const { state } = useLocation();
   const recovery = readAssignmentRecovery(state?.assignmentRecovery);
@@ -91,6 +129,10 @@ function ScheduleTemplates({ recovery, draftId }) {
   const navigate = useNavigate();
   const recoveryInitialized = useRef(false);
   const writeInFlight = useRef(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const discardAction = useRef(null);
+  const discardTrigger = useRef(null);
+  const leavingAssignmentEditor = useRef(false);
   const [savedRecovery, setSavedRecovery] = useState(null);
   const [recoveryUnavailable, setRecoveryUnavailable] = useState("");
   const [confirmedPublicationId, setConfirmedPublicationId] = useState(null);
@@ -262,28 +304,41 @@ function ScheduleTemplates({ recovery, draftId }) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsavedChanges]);
 
-  function confirmDiscard() {
-    return !unsavedChanges || window.confirm("Leave this form and discard your unsaved template changes?");
+  function requestDiscard(action, trigger) {
+    if (writeInFlight.current || discardAction.current) return;
+    if (!unsavedChanges) {
+      action();
+      return;
+    }
+    discardTrigger.current = trigger ?? document.activeElement;
+    discardAction.current = action;
+    setDiscardOpen(true);
   }
 
-  function returnToAssignment() {
-    if (!recovery || writeInFlight.current || !confirmDiscard()) return;
+  function navigateToAssignment() {
+    if (!recovery || writeInFlight.current || leavingAssignmentEditor.current) return;
+    leavingAssignmentEditor.current = true;
     navigate(`/coordinator/student-group-assignment?${assignmentRecoveryParams(recovery)}`, {
       state: { assignmentReturn: recovery, publishedTemplateId: confirmedPublicationId },
     });
   }
 
-  function closeEditor() {
+  function returnToAssignment(event) {
+    if (recovery) requestDiscard(navigateToAssignment, event?.currentTarget);
+  }
+
+  function closeEditor(event) {
     if (recovery && !savedRecovery) {
-      returnToAssignment();
+      returnToAssignment(event);
       return;
     }
-    if (writeInFlight.current || !confirmDiscard()) return;
-    setEditorOpen(false);
-    setEditingTemplate(null);
-    setForm(emptyForm);
-    setInitialForm(emptyForm);
-    setError("");
+    requestDiscard(() => {
+      setEditorOpen(false);
+      setEditingTemplate(null);
+      setForm(emptyForm);
+      setInitialForm(emptyForm);
+      setError("");
+    }, event?.currentTarget);
   }
 
 
@@ -472,7 +527,7 @@ function ScheduleTemplates({ recovery, draftId }) {
   if (recovery && (loadingList || loadError || termsError || !selectedTerm || recoveryUnavailable)) {
     return (
       <div className="schedule-templates-page" data-assignment-cat-rail={recovery ? "" : undefined}>
-        {returnButton()}
+        <div className="schedule-template-handoff-actions">{returnButton()}</div>
         {loadError || termsError ? (
           <div className="schedule-template-handoff">
             <p role="alert">{termsError || loadError}</p>
@@ -481,9 +536,8 @@ function ScheduleTemplates({ recovery, draftId }) {
               setLoadAttempt(attempt => attempt + 1);
             }}>Try again</Button>
           </div>
-        ) : <p role="status" className="schedule-template-handoff">{recoveryUnavailable || (loadingList
-          ? "Loading the template editor…"
-          : "This academic term is no longer available.")}</p>}
+        ) : loadingList ? <TemplateEditorSkeleton editing={Boolean(draftId || editingTemplate)} />
+          : <p role="status" className="schedule-template-handoff">{recoveryUnavailable || "This academic term is no longer available."}</p>}
       </div>
     );
   }
@@ -544,11 +598,36 @@ function ScheduleTemplates({ recovery, draftId }) {
     );
   }
 
+  const noRecoveryCourses = recovery && editorOpen && !editingTemplate
+    && !offerings.some(offering => eligibleOffering(offering, form));
+
   return (
     <div className="schedule-templates-page" data-assignment-cat-rail={recovery ? "" : undefined}>
+      <AlertDialog open={discardOpen} onOpenChange={open => {
+        if (!open) discardAction.current = null;
+        setDiscardOpen(open);
+      }}>
+        <AlertDialogContent className="schedule-template-discard-dialog"
+          finalFocus={() => discardTrigger.current?.isConnected ? discardTrigger.current : null}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription>You have unsaved template changes. If you leave this page, your changes will be lost.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Stay on page</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              const action = discardAction.current;
+              if (!action) return;
+              discardAction.current = null;
+              setDiscardOpen(false);
+              action();
+            }}>Discard and leave</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {editorOpen ? (
         <div className="schedule-templates-editor-header">
-          {recovery ? <div className="schedule-template-handoff-actions">{returnButton()}</div> : (
+          {recovery ? !noRecoveryCourses && <div className="schedule-template-handoff-actions">{returnButton()}</div> : (
           <nav className="schedule-templates-breadcrumb" aria-label="Breadcrumb">
             <button type="button" onClick={closeEditor} disabled={saving}>Standard Schedule Templates</button>
             <span aria-hidden="true">/</span>
@@ -561,7 +640,7 @@ function ScheduleTemplates({ recovery, draftId }) {
             description={termLabel ?? ""}
             headingRef={editorTitle}
           />
-          {recovery && <p className="schedule-template-handoff-note">Your academic details have been prefilled. Complete and publish this template to make it available for student assignment.</p>}
+          {recovery && !noRecoveryCourses && <p className="schedule-template-handoff-note">Your academic details have been prefilled. Complete and publish this template to make it available for student assignment.</p>}
         </div>
       ) : (
         <>
@@ -604,7 +683,14 @@ function ScheduleTemplates({ recovery, draftId }) {
         </p>
       )}
 
-      {editorOpen ? (
+      {noRecoveryCourses ? (
+        <section className="schedule-template-handoff template-recovery-empty" aria-labelledby="template-recovery-empty-title">
+          <h2 id="template-recovery-empty-title">No available courses</h2>
+          <p>{termLabel} · {recovery.major} · Semester {recovery.semester}</p>
+          <p>There are no available courses for the selected academic details. A schedule template cannot currently be completed.</p>
+          <div className="schedule-template-handoff-actions">{returnButton()}</div>
+        </section>
+      ) : editorOpen ? (
         <TemplateScheduleBuilder key={editingTemplate?._id ?? "new"} form={form} setForm={setForm}
           directory={directoryOptions} offerings={offerings} templates={templates} editingTemplate={editingTemplate}
           recovery={recovery} onOpenExisting={handleEdit} saving={saving} error={error} onCancel={closeEditor}

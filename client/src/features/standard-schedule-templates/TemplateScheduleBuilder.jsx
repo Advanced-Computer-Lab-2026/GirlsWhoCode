@@ -80,6 +80,7 @@ export default function TemplateScheduleBuilder({ form, setForm, directory, offe
   const workspaceRef=useRef(null);
   const [building,setBuilding]=useState(Boolean(editingTemplate));
   const [builtIdentity,setBuiltIdentity]=useState(null);
+  const [confirmIdentityChange,setConfirmIdentityChange]=useState(false);
   const [removeTarget,setRemoveTarget]=useState(null);
   const [newGroup,setNewGroup]=useState(false);
   const [view,setView]=useState(editingTemplate?'selected':'available');
@@ -89,9 +90,11 @@ export default function TemplateScheduleBuilder({ form, setForm, directory, offe
   const duplicate=!editingTemplate&&duplicateIdentity(templates,form);
   const validIdentity=Boolean(form.major&&Number.isSafeInteger(Number(form.semester))&&/^[1-9]\d*$/.test(form.semester)&&/^[1-9]\d*$/.test(form.studyGroupNumber)&&Number.isSafeInteger(Number(form.studyGroupNumber)));
   const updateIdentity=(name,value)=>setForm(old=>updateTemplateIdentity(old,name,value));
-  const buildSchedule=()=>{
+  const buildSchedule=(confirmed=false)=>{
+    if(!validIdentity||duplicate||saving)return;
     const changed=templateCohortChanged(builtIdentity,form);
-    if(changed&&form.courseAssignments.length&&!window.confirm('Changing the major or semester will remove all selected courses and slots. Continue?'))return;
+    if(changed&&form.courseAssignments.length&&!confirmed){setConfirmIdentityChange(true);return;}
+    setConfirmIdentityChange(false);
     if(changed){setForm(old=>commitTemplateIdentity(builtIdentity,old));setView('available');setSearch('');}
     setBuiltIdentity({major:form.major,semester:form.semester,studyGroupNumber:form.studyGroupNumber});
     setBuilding(true);
@@ -120,7 +123,7 @@ export default function TemplateScheduleBuilder({ form, setForm, directory, offe
       </div>}
       </div>
       {duplicate&&<div className="flex flex-wrap items-center gap-2"><p role="alert">A template already exists for this group.</p>{!recovery&&<Button type="button" variant="outline" onClick={()=>{if(!assignments.length||window.confirm('Opening another template will discard the current course selections. Continue?'))onOpenExisting(duplicate);}}>Open existing template</Button>}</div>}
-      <div className="flex justify-end gap-2">{canCancel&&<Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}<Button type="button" disabled={!validIdentity||Boolean(duplicate)||saving} onClick={buildSchedule}>{builtIdentity?'Return to schedule':'Build schedule'}</Button></div>
+      <div className="flex justify-end gap-2">{canCancel&&<Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>}<Button type="button" disabled={!validIdentity||Boolean(duplicate)||saving} onClick={()=>buildSchedule()}>{builtIdentity?'Return to schedule':'Build schedule'}</Button></div>
     </section>:<>
       <section className="template-builder-card"><div className="flex flex-wrap justify-between items-center gap-2"><div><strong>{assignments.length} {assignments.length===1?'course':'courses'} configured</strong><p className="text-sm text-muted-foreground">{issues.length?`${issues.length} validation issues`:assignments.length?'No detected conflicts':'Add at least one course'}</p></div><div className="flex gap-2">{canCancel&&<Button type="button" variant="outline" disabled={saving} onClick={onCancel}>Cancel</Button>}<Button type="button" disabled={!ready} onClick={()=>setReview(true)}>Review & save</Button></div></div>{issues.length>0&&<ul className="text-sm text-destructive">{issues.map(i=><li key={i}>{i}</li>)}</ul>}{error&&<p role="alert" className="text-destructive">{error}</p>}</section>
       <div className="template-builder-workspace"><section className="template-builder-card">
@@ -136,6 +139,18 @@ export default function TemplateScheduleBuilder({ form, setForm, directory, offe
       <div className="min-w-0"><WeeklyTimetable builderMode timeBounds={templateTimetableBounds(offerings)} schedule={timetableSchedule(assignments,offerings)} title="Weekly schedule" emptyMessage="Add courses and configure their slots to build the weekly schedule." onSelectEvent={event=>{const o=offerings.find(o=>String(o._id)===String(event.courseOfferingId));if(o&&!saving)setActive(o);}}/></div></div>
     </>}
     {active&&<SlotDialog theme={dialogTheme(workspaceRef.current)} key={active._id} offering={active} assignments={assignments} offerings={offerings} form={form} onClose={()=>setActive(null)} onConfirm={candidate=>{setForm(old=>({...old,courseAssignments:[...old.courseAssignments.filter(a=>String(a.courseOfferingId)!==String(candidate.courseOfferingId)),candidate]}));setActive(null);setView('selected');setSearch('');}}/>}
+    {confirmIdentityChange&&<AlertDialog open onOpenChange={open=>{if(!open)setConfirmIdentityChange(false);}}>
+      <AlertDialogContent style={dialogTheme(workspaceRef.current)}>
+        <AlertDialogHeader className="confirmation-header-inline">
+          <AlertDialogTitle>Change template details?</AlertDialogTitle>
+          <AlertDialogDescription>Changing the major or semester will clear all selected courses and slots.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel type="button" onClick={()=>setConfirmIdentityChange(false)}>Cancel</AlertDialogCancel>
+          <AlertDialogAction type="button" variant="destructive" disabled={saving||!validIdentity||Boolean(duplicate)} onClick={()=>buildSchedule(true)}>Confirm change</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>}
     {removeTarget&&<AlertDialog open onOpenChange={open=>{if(!open)setRemoveTarget(null);}}>
       <AlertDialogContent style={dialogTheme(workspaceRef.current)}>
         <AlertDialogHeader className="confirmation-header-inline">

@@ -139,7 +139,16 @@ export default function NotificationsPage() {
     let current = true;
     const load = signal => listNotifications({ page, isRead: filter === 'all' ? undefined : filter === 'read', signal });
     // Always revalidates; identical concurrent requests share one call.
-    const request = fetchRevalidatingResource(cacheKey, load);
+    const request = cacheKey !== null
+      ? fetchRevalidatingResource(cacheKey, load)
+      : (() => {
+          // Without a complete identity, never share or cache the request.
+          const controller = new AbortController();
+          return {
+            promise: Promise.resolve().then(() => load(controller.signal)),
+            release: () => controller.abort(),
+          };
+        })();
     request.promise
       .then(response => {
         if (!current) return;

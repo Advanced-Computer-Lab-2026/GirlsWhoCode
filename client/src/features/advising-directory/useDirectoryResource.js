@@ -155,6 +155,13 @@ export function updateRevalidatingResource(identity, resource, update) {
     revalidatingEntries.forEach((entry, key) => {
         if (key.startsWith(prefix)) revalidatingEntries.set(key, { ...entry, value: update(entry.value) });
     });
+    for (const [key, entry] of revalidatingInflight) {
+        if (key.startsWith(prefix)) {
+            entry.controller.abort();
+            revalidatingInflight.delete(key);
+        }
+    }
+    notifyRevalidating(prefix);
 }
 
 /** Saves a value derived from a confirmed response (for example, the last term shown). */
@@ -179,6 +186,9 @@ export function peekRevalidatingResource(key) {
  * network call, which is aborted only when its last subscriber releases it.
  */
 export function fetchRevalidatingResource(key, load) {
+    if (key === null || key === undefined) {
+        throw new TypeError('An account-scoped cache key is required');
+    }
     let entry = revalidatingInflight.get(key);
     if (!entry) {
         const controller = new AbortController();

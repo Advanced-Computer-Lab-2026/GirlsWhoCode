@@ -43,7 +43,7 @@ export default function AdminAccountStatusDialog({ student, onClose, onRefresh }
 
   return (
     <AlertDialog open onOpenChange={(open) => { if (!open && !busy.current) onClose(); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className="admin-confirm-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>{action} account?</AlertDialogTitle>
           <AlertDialogDescription>

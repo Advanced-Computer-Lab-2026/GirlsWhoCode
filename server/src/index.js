@@ -50,6 +50,7 @@ import studentSchedulesRouter from './routes/studentSchedules.js';
 import { calendarIntegrationRouter } from './routes/calendarIntegrationRoutes.js';
 import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
+import { startProbationWarnings } from './services/probationWarningService.js';
 import { startAdvisingDeadlineReminders } from './services/advisingDeadlineReminderService.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
@@ -247,6 +248,8 @@ export async function startServer({ paymentProvider } = {}) {
       console.log(`API running at http://localhost:${port}`);
 
       if (!req91Config && !req92Config) {
+        const stopProbationWarnings = startProbationWarnings();
+        server.once('close', stopProbationWarnings);
         const stopReminders = startAdvisingDeadlineReminders();
         server.once('close', stopReminders);
         const stopSwapExpiry = startSwapRequestExpiry();

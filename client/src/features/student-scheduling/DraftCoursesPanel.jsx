@@ -1,23 +1,14 @@
 
 import { useState } from 'react';
-import { BookOpenCheck, LoaderCircle, Trash2 } from 'lucide-react';
+import { BookOpenCheck, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { RemoveDraftCourseDialog } from './RemoveDraftCourseDialog.jsx';
 
-import { removeNonMandatoryCourseFromDraft } from '@/api/studentFeatures';
+import { removeDraftCourse, courseRemovalMessage } from './removeDraftCourse.js';
 
 export function DraftCoursesPanel({
   schedule,
@@ -65,29 +56,21 @@ export function DraftCoursesPanel({
     }
   }
 
-  async function confirmRemoval() {
-    if (!courseToRemove || isRemoving) return;
+  async function confirmRemoval(event) {
+    event.preventDefault();
+    if (!courseToRemove || isRemoving || !editable || courseToRemove.selectionType !== 'NON_MANDATORY') return;
 
     const course = courseToRemove;
     setError('');
     setPendingId(course.courseOfferingId);
 
     try {
-      await removeNonMandatoryCourseFromDraft(
-        studentId,
-        termId,
-        course.courseOfferingId
-      );
+      await removeDraftCourse(studentId, termId, course);
 
       setCourseToRemove(null);
       onRemoved?.(course.courseCode);
     } catch (err) {
-      setError(
-        err?.response?.data?.error?.message ??
-          err?.response?.data?.message ??
-          err?.message ??
-          'Failed to remove course.'
-      );
+      setError(courseRemovalMessage(err));
     } finally {
       setPendingId(null);
     }
@@ -188,72 +171,7 @@ export function DraftCoursesPanel({
         )}
       </Card>
 
-      <AlertDialog
-        open={courseToRemove !== null}
-        onOpenChange={handleDialogChange}
-      >
-        <AlertDialogContent aria-busy={isRemoving}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Remove Course
-            </AlertDialogTitle>
-
-            <AlertDialogDescription>
-              Are you sure you want to remove{' '}
-              <strong>
-                {courseToRemove?.courseCode} —{' '}
-                {courseToRemove?.courseName}
-              </strong>{' '}
-              from this draft?
-
-              <span className="mt-2 block">
-                Any assigned lecture, tutorial, or lab
-                reservations for this course will also
-                be released. Other courses will remain
-                unchanged.
-              </span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          {error && (
-            <p
-              role="alert"
-              className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              {error}
-            </p>
-          )}
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isRemoving}>
-              Cancel
-            </AlertDialogCancel>
-
-            <AlertDialogAction
-              type="button"
-              variant="destructive"
-              disabled={isRemoving}
-              onClick={confirmRemoval}
-            >
-              {isRemoving ? (
-                <LoaderCircle
-                  className="mr-2 size-4 animate-spin"
-                  aria-hidden="true"
-                />
-              ) : (
-                <Trash2
-                  className="mr-2 size-4"
-                  aria-hidden="true"
-                />
-              )}
-
-              {isRemoving
-                ? 'Removing...'
-                : 'Remove Course'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <RemoveDraftCourseDialog course={courseToRemove} isRemoving={isRemoving} error={error} onOpenChange={handleDialogChange} onConfirm={confirmRemoval} />
     </>
   );
 }

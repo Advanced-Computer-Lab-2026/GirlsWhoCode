@@ -189,7 +189,7 @@ export function CreateCourseOfferingForm() {
       </fieldset>
     </form>
     <AlertDialog open={Boolean(slotToRemove)} onOpenChange={(open) => { if (!open && !pending) setSlotToRemove(null); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className="admin-confirm-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>Remove teaching slot?</AlertDialogTitle>
           <AlertDialogDescription>

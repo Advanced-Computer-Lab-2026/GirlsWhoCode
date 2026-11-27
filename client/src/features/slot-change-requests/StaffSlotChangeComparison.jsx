@@ -42,6 +42,7 @@ export function StaffSlotChangeComparison({
     refresh,
   } = useStaffSlotChangeComparison(requestId);
 
+  const [decisionView, setDecisionView] = useState(null);
   const [selectedSlotId, setSelectedSlotId] = useState('');
   const [alternativeIndex, setAlternativeIndex] = useState(0);
 
@@ -57,6 +58,7 @@ export function StaffSlotChangeComparison({
       aria-busy={loading}
       className="mai-slot-comparison"
     >
+      <div hidden={Boolean(decisionView)}>
       <div className="mai-slot-compare-heading">
         <h3>Compare assignments</h3>
       </div>
@@ -151,9 +153,13 @@ export function StaffSlotChangeComparison({
         </>
       )}
 
+      </div>
+
       {/* ── 3. DECISION FORM (ONLY SHOWN FOR PENDING REQUESTS) ── */}
       {request?.status === 'PENDING' && (
         <StaffSlotChangeDecisionForm
+          decisionView={decisionView}
+          onDecisionViewChange={setDecisionView}
           request={request}
           comparison={status === 'success' ? data : null}
           comparisonLoading={loading}

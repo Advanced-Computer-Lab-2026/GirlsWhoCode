@@ -6,7 +6,7 @@ import {
 import { formatClassTime, STUDENT_WEEKDAYS } from '../../components/scheduling/weeklyTimetableLayout.js';
 import { getRoomName, SwapPreviewTimetable } from './SwapPreviewTimetable.jsx';
 
-export function NormalStudentTimetable({ schedule, title, onRetry, showRooms = false }) {
+export function NormalStudentTimetable({ schedule, title, onRetry, toolbar, showRooms = false }) {
   const [details, setDetails] = useState(null);
   const slot = details?.slot;
   const day = STUDENT_WEEKDAYS.find(item => item.value === slot?.day);
@@ -17,7 +17,7 @@ export function NormalStudentTimetable({ schedule, title, onRetry, showRooms = f
     <>
       {showRooms
         ? <SwapPreviewTimetable schedule={schedule} title={title} onSelect={selectClass} />
-        : <WeeklyTimetable schedule={schedule} title={title} onRetry={onRetry} onSelectEvent={selectClass} />}
+        : <WeeklyTimetable toolbar={toolbar} schedule={schedule} title={title} onRetry={onRetry} onSelectEvent={selectClass} />}
       <Dialog open={Boolean(details?.open)} onOpenChange={open => setDetails(current => current && { ...current, open })}>
         {slot && (
           <DialogContent className="text-[color:var(--guc-schedule-ink)]" finalFocus={() => details.opener?.isConnected ? details.opener : null}>

@@ -26,11 +26,6 @@ export const navigationByRole = {
         label: 'Registered Courses',
         icon: BookOpen,
     },
-    {
-        to: '/student/swap-requests',
-        label: 'Swap Requests',
-        icon: ArrowRightLeft,
-    },
 ],
 
 ADVISING_STUDENT: [

@@ -156,6 +156,76 @@
   [data-slot="alert-dialog-content"].winter-confirmation [data-slot="alert-dialog-footer"] :is([data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"]) { flex: 1 1 auto; }
 }
 
+/* Administrator confirmations use the compact schedule-assignment dialog appearance.
+   Keep all palette values here; logout and other portals retain their existing styles. */
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog {
+  --admin-confirm-paper: var(--winter-storybook-form-paper, var(--confirm-paper));
+  --admin-confirm-heading: var(--winter-heading-ink, var(--confirm-ink));
+  --admin-confirm-line: var(--winter-material-border, var(--confirm-line));
+  --admin-confirm-action: #60402c;
+  --admin-confirm-action-hover: #4c3020;
+  --admin-confirm-action-ink: #fff;
+  --admin-confirm-cancel: #f4e9da;
+  --admin-confirm-cancel-hover: #ebdac6;
+  --admin-confirm-cancel-ink: #513827;
+  width: min(29rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--admin-confirm-line);
+  background: var(--admin-confirm-paper);
+  box-shadow: var(--ui-shadow-card);
+  color: var(--admin-confirm-heading);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog :is(.winter-confirmation__pine, .winter-confirmation__icon) {
+  display: none;
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-slot="alert-dialog-header"] {
+  padding-inline-end: 0;
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-slot="alert-dialog-title"] {
+  color: var(--admin-confirm-heading);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-slot="alert-dialog-description"] {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-slot="alert-dialog-action"][data-confirm-tone="mint"] {
+  background: var(--admin-confirm-action);
+  border-color: var(--admin-confirm-action);
+  color: var(--admin-confirm-action-ink);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-slot="alert-dialog-action"][data-confirm-tone="mint"]:hover:not(:disabled) {
+  background: var(--admin-confirm-action-hover);
+  border-color: var(--admin-confirm-action-hover);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-slot="alert-dialog-cancel"] {
+  background: var(--admin-confirm-cancel);
+  color: var(--admin-confirm-cancel-ink);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-slot="alert-dialog-cancel"]:hover:not(:disabled) {
+  background: var(--admin-confirm-cancel-hover);
+}
+/* Financial reversals submit a form instead of using AlertDialogAction. */
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-confirm-submit="danger"] {
+  min-height: 38px;
+  padding-inline: 21px;
+  border-radius: 999px;
+  font-weight: 650;
+  box-shadow: none;
+  background: var(--confirm-danger);
+  border-color: var(--confirm-danger);
+  color: var(--confirm-danger-ink);
+}
+[data-slot="alert-dialog-content"].winter-confirmation.admin-confirm-dialog [data-confirm-submit="danger"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--confirm-danger) 85%, var(--confirm-ink));
+}
+@media (max-width: 480px) {
+  .admin-confirm-dialog [data-confirm-submit="danger"] { flex: 1 1 auto; }
+}
+
+
 
 
 /* Administrator student overview: shared Coordinator workspace, administrator-only actions. */
@@ -71008,4 +71078,22 @@ button[aria-current="page"],
 }
 @media (max-width: 760px) {
   :root .guc-app-layout .guc-shared-table.advisor-submitted-plans-table .guc-student-table { min-width: 680px !important; }
+  }
+/* Inline, non-interactive advising draft status. */
+.so-draft-action .so-draft-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #725297;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.so-draft-action .so-draft-ready::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: currentColor;
 }

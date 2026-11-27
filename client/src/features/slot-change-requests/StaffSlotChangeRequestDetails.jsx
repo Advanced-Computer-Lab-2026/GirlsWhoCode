@@ -244,11 +244,12 @@ export function StaffSlotChangeRequestDetails({
 
                 {/* Slot Summary for Approved Requests */}
                 {isApproved && data.replacementSlot && (
-                  <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                  <div className="mai-slot-approved-placement">
+                    <div className="mai-slot-approved-placement-title">
                       Approved Placement Meeting
-                    </span>
-                    <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-800">
+                    </div>
+
+                    <div className="mai-slot-approved-placement-details">
                       <span>Group {data.replacementSlot.groupNumber ?? '—'}</span>
                       <span>·</span>
                       <span>{days[data.replacementSlot.day] || '—'}</span>

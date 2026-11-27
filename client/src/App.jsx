@@ -342,6 +342,23 @@ export default function App() {
                             </Route>
 
 
+                            {/* Normal Student swap requests */}
+                            <Route
+                                element={
+                                    <RoleGuard roles={['NORMAL_STUDENT']} />
+                                }
+                            >
+                                <Route
+                                    path="/student/request-schedule-swap"
+                                    element={<StudentSchedulePage key="request-schedule-swap" requestSwap />}
+                                />
+                                <Route
+                                    path="/student/swap-requests"
+                                    element={<StudentSwapRequestsPage />}
+                                />
+                            </Route>
+
+
                             {/* Advising Student only */}
                             {/* Advising Student only */}
                             <Route
@@ -725,19 +742,6 @@ export default function App() {
 
 
                             </Route>
-                        </Route>
-
-
-                        {/* Normal Student swap requests */}
-                        <Route
-                            element={
-                                <RoleGuard roles={['NORMAL_STUDENT']} />
-                            }
-                        >
-                            <Route
-                                path="/student/swap-requests"
-                                element={<StudentSwapRequestsPage />}
-                            />
                         </Route>
 
 

@@ -69915,7 +69915,8 @@ tbody tr:has(.table-empty-state):hover > td {
 /* Shared administrator listing header actions. Keep other portals and form controls unchanged. */
 :root .guc-app-layout main:is(.admin-terms-page, .admin-courses-page, .admin-schedule-history, .coordinator-schedule-history, .admin-financial-records, .coordinator-financial-records)
   > :is(.guc-reference-advisor-header, .guc-reference-advisor-header-wrapper) .guc-reference-advisor-action [data-slot="button"],
-:root .guc-app-layout main.admin-courses-page .guc-reference-advisor-action [data-slot="button"] {
+:root .guc-app-layout main.admin-courses-page .guc-reference-advisor-action [data-slot="button"],
+:root .guc-app-layout .schedule-templates-page .guc-reference-advisor-header .guc-reference-advisor-action .schedule-templates-create[data-slot="button"] {
   box-sizing: border-box;
   height: 42px;
   min-height: 42px;
@@ -69929,7 +69930,8 @@ tbody tr:has(.table-empty-state):hover > td {
   transition: background-color .15s ease, border-color .15s ease, color .15s ease, filter .15s ease;
 }
 :root .guc-app-layout main:is(.admin-terms-page, .admin-courses-page, .admin-schedule-history, .coordinator-schedule-history, .admin-financial-records, .coordinator-financial-records)
-  .guc-reference-advisor-action [data-slot="button"] > svg {
+  .guc-reference-advisor-action [data-slot="button"] > svg,
+:root .guc-app-layout .schedule-templates-page .guc-reference-advisor-header .guc-reference-advisor-action .schedule-templates-create[data-slot="button"] > svg {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -69937,19 +69939,30 @@ tbody tr:has(.table-empty-state):hover > td {
 :root .guc-app-layout main:is(.admin-terms-page, .admin-courses-page, .admin-schedule-history, .coordinator-schedule-history, .admin-financial-records, .coordinator-financial-records)
   .guc-reference-advisor-action :is(.admin-terms-add-button, .admin-courses-orange-button, .co-primary-action),
 :root .guc-app-layout main:is(.admin-schedule-history, .coordinator-schedule-history, .admin-financial-records, .coordinator-financial-records)
-  .guc-reference-advisor-action [data-slot="button"] {
+  .guc-reference-advisor-action [data-slot="button"],
+:root .guc-app-layout .schedule-templates-page .guc-reference-advisor-header .guc-reference-advisor-action .schedule-templates-create[data-slot="button"] {
   background: var(--color-advising);
   border: 1px solid var(--color-advising);
   color: var(--admin-legacy-fff);
 }
 :root .guc-app-layout main:is(.admin-terms-page, .admin-courses-page, .admin-schedule-history, .coordinator-schedule-history, .admin-financial-records, .coordinator-financial-records)
-  .guc-reference-advisor-action [data-slot="button"]:hover:not(:disabled) {
+  .guc-reference-advisor-action [data-slot="button"]:hover:not(:disabled),
+:root .guc-app-layout .schedule-templates-page .guc-reference-advisor-header .guc-reference-advisor-action .schedule-templates-create[data-slot="button"]:hover:not(:disabled) {
   filter: brightness(.94);
 }
 :root .guc-app-layout main:is(.admin-terms-page, .admin-courses-page)
   .guc-reference-advisor-action :is(.admin-courses-header-actions, .co-header-actions) {
   gap: 12px;
   justify-content: flex-end;
+}
+
+:root .guc-app-layout .schedule-templates-page .guc-reference-advisor-header .guc-reference-advisor-action .schedule-templates-create[data-slot="button"]:hover:not(:disabled) {
+  background: var(--color-advising);
+  border-color: var(--color-advising);
+}
+:root .guc-app-layout .schedule-templates-page .guc-reference-advisor-header .guc-reference-advisor-action .schedule-templates-create[data-slot="button"]:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
 
 /* Winter admin catalogue selection: shared soft mocha palette. */

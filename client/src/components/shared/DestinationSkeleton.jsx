@@ -1,3 +1,4 @@
+import { GraduationPlanSkeleton } from '../../features/graduation-plan/GraduationPlanSkeleton.jsx';
 import { matchPath, useLocation } from 'react-router-dom';
 import { SkeletonRows, SkeletonLine } from './ApprovedSkeletons.jsx';
 import MatchedTableSkeleton from './MatchedTableSkeleton.jsx';
@@ -47,6 +48,7 @@ function Heading({ title }) {
 function ExtraHoursPageSkeleton() {
   return <section className="eh-student-workspace" aria-busy="true">
     <header className="eh-student-workspace-header"><h1>Extra Hours</h1></header>
+    <div className="guc-directory-controls guc-directory-filter-panel mt-4"><div className="guc-directory-toolbar flex-wrap"><div className="min-w-0 flex-1"><SkeletonLine height={40}/></div><SkeletonLine width={100} height={36}/><SkeletonLine width={100} height={36}/></div></div>
     <div className="eh-student-list-workspace"><section className="guc-directory-results acl-directory-sheet" aria-label="Extra Hours results">
       <MatchedTableSkeleton embedded columns={extraColumns} rows={getEstimatedViewportPageSize(59)} tableClassName="eh-student-ledger-table" scrollClassName="eh-student-ledger acl-directory-table-scroll" loadingLabel="Loading your Extra Hours requests" />
     </section></div>
@@ -58,9 +60,6 @@ function WalletSkeleton() {
     <div className="guc-directory-controls guc-directory-filter-panel"><div className="guc-directory-toolbar flex-wrap"><div className="min-w-0 flex-1"><SkeletonLine height={40}/></div><SkeletonLine width={100} height={36}/><SkeletonLine width={100} height={36}/></div></div>
     <section className="wallet-history--refined"><MatchedTableSkeleton columns={walletColumns} rows={getEstimatedViewportPageSize(90)} tableClassName="wallet-financial-history-table" scrollClassName="acl-directory-table-scroll" loadingLabel="Loading Wallet financial history"/></section>
   </main>;
-}
-function GraduationSkeleton() {
-  return <main className="graduation-plan student-graduation-plan"><header className="graduation-plan__page-header"><div className="graduation-plan__heading"><SkeletonLine width={24} height={24}/><div><h1>My Graduation Plan</h1><p>Your accepted academic plan</p></div></div></header><div className="graduation-plan__body"><section className="graduation-plan__workspace"><div className="graduation-plan__toolbar"><div className="graduation-plan__term-picker"><label>Academic term</label><SkeletonLine width="13rem" height={32}/></div><div className="graduation-plan__credits"><span>Planned credit hours</span><SkeletonLine width="4.5ch" height={24}/></div></div><div className="graduation-plan__table-space"><MatchedTableSkeleton embedded showPagination={false} rows={6} columns={columns(['Course code','Course title','Credits'])} tableClassName="graduation-plan__table"/></div></section></div></main>;
 }
 function ScheduleSkeleton() { return <div className="space-y-4"><StudentScheduleHeaderSkeleton/><WeeklyTimetableSkeleton/></div>; }
 function RecordsSkeleton({ search, staff = false, transcript = false }) {
@@ -78,7 +77,7 @@ function StaffTable({ labels, title }) { return <CoordinatorTablePageSkeleton ey
 
 // Pure visual route registry. No page component, API call or protected record is rendered.
 // Unknown or not-yet-mapped routes deliberately show only a neutral heading placeholder.
-export function DestinationContent({ pathname, search = '' }) {
+export function DestinationContent({ pathname, search = '', hash = '' }) {
   const is = pattern => match(pattern, pathname);
   if (is('/student/extra-hours')) return <ExtraHoursPageSkeleton/>;
   if (is('/student/wallet')) return <WalletSkeleton/>;
@@ -88,7 +87,7 @@ export function DestinationContent({ pathname, search = '' }) {
   if (is('/student/academic-records')) return <RecordsSkeleton search={search}/>;
   if (is('/student/scheduling-preferences')) return <PreferencesLoading/>;
   if (is('/student/registered-courses')) return <div className="space-y-4"><Heading title="Registered Courses"/><StudentCurrentCoursesLoading/></div>;
-  if (is('/student/graduation-plan') || is('/student/exit-exams')) return <GraduationSkeleton/>;
+  if (is('/student/graduation-plan') || is('/student/exit-exams')) return <GraduationPlanSkeleton section={is('/student/exit-exams') || hash === '#exit-exam-requests' ? 'decisions' : 'courses'}/>;
   if (is('/student/schedule') || is('/student/request-schedule-swap/:destinationId?') || is('/:portal/students/:studentId/schedule')) return <ScheduleSkeleton/>;
   if (is('/student/swap-requests')) return <ScheduleListSkeleton/>;
   if (is('/student/extra-hours/:requestId/history')) return <ExtraHoursHistorySkeleton/>;
@@ -118,6 +117,6 @@ export function DestinationContent({ pathname, search = '' }) {
   return <div className="space-y-4" role="status" aria-busy="true" aria-label="Loading requested page"><SkeletonLine width="min(240px, 60%)" height={32}/></div>;
 }
 export default function DestinationSkeleton() {
-  const { pathname, search } = useLocation();
-  return <div role="status" aria-label="Loading requested workspace" aria-busy="true"><div inert aria-hidden="true"><DestinationContent pathname={pathname} search={search}/></div></div>;
+  const { pathname, search, hash } = useLocation();
+  return <div role="status" aria-label="Loading requested workspace" aria-busy="true"><div inert aria-hidden="true"><DestinationContent pathname={pathname} search={search} hash={hash}/></div></div>;
 }

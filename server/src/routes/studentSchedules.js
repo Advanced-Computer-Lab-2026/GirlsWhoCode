@@ -57,7 +57,7 @@ import { getAdvisingCreditHoursController } from "../controllers/advisingCreditH
 
 import { addEligibleCourseController, removeNonMandatoryCourseController } from '../controllers/advisingCourseSelectionController.js';
 
-import { getAdvisingEligibleCoursesController } from "../controllers/advisingEligibleCoursesController.js";
+import { getAdvisingEligibleCoursesController, getAdvisingEligibleCoursesPreviewController } from "../controllers/advisingEligibleCoursesController.js";
 
 import { changeDraftSlotGroupSchema } from '../validation/advisingSlotChangeSchemas.js';
 import { changeAdvisingDraftSlotGroupController } from '../controllers/advisingSlotChangeController.js';
@@ -198,6 +198,15 @@ router.get(
   requireFeatureActors("advisor", "coordinator"),
   validateRequest(getAdvisingEligibleCoursesSchema),
   getAdvisingEligibleCoursesController,
+);
+
+// Req 70: read-only eligibility view for Academic Records; no draft is required.
+router.get(
+  "/:studentId/eligible-courses/preview",
+  requireFeatureUser,
+  requireFeatureActors("advisor", "coordinator"),
+  validateRequest(getAdvisingEligibleCoursesSchema),
+  getAdvisingEligibleCoursesPreviewController,
 );
 
 // Req 63: Select a mandatory course into the advising draft.

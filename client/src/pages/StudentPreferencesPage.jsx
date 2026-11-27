@@ -1,3 +1,4 @@
+import { LOADING_TERM_SELECT_STYLE, TermStatusPlaceholder, PREFERENCE_STEPS, PREFERENCES_GUIDANCE_NOTE, PreferencesToolbarSkeleton, PreferencesPlannerSkeleton } from '../features/student-scheduling/PreferencesLoading.jsx';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { DAY_NAMES as DAYS } from '@/lib/weekdays';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -89,39 +90,9 @@ function FieldError({ children }) {
     return children ? <p role="alert" className="text-sm text-destructive">{children}</p> : null;
 }
 
-function PreferencesPlannerSkeleton({ initial = false }) {
-    return (
-        <div className="sp-loading" role="status" aria-live="polite" aria-label="Loading scheduling preferences" aria-busy="true">
-            <span className="sr-only">Loading scheduling preferences…</span>
-            {initial && <div className="sp-loading-term" aria-hidden="true"><SkeletonLine width="min(270px, 48%)" height={27}/><SkeletonLine width="min(260px, 45%)" height={40}/></div>}
-            <div className="sp-loading-planner" aria-hidden="true">
-                <div className="sp-loading-nav">
-                    {Array.from({ length: 5 }, (_, index) => (
-                        <div className="sp-loading-nav-row" key={index}>
-                            <SkeletonLine width={37} height={37} style={{ borderRadius: '50%' }} />
-                            <div className="sp-loading-copy"><SkeletonLine width="90%" height={15}/></div>
-                        </div>
-                    ))}
-                </div>
-                <div className="sp-loading-workspace">
-                    <SkeletonLine width="min(310px, 70%)" height={29}/>
-                    <SkeletonLine width="min(425px, 85%)" height={13}/>
-                    <div className="sp-loading-grid">
-                        {Array.from({ length: 7 }, (_, index) => (
-                            <div className="sp-loading-grid-row" key={index}>
-                                <SkeletonLine width="70%" height={14}/>
-                                <SkeletonLine width="80%" height={29}/>
-                                <SkeletonLine width="80%" height={29}/>
-                                <SkeletonLine width="80%" height={29}/>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-}
-
+// Loaded term-bar geometry while terms are unknown: the select keeps the width of a
+// term label and the status row reserves the pill and deadline, so the toolbar wraps
+// exactly as it does once loaded.
 function ReviewNote({ note, error, registration, readOnly }) {
     const [expanded, setExpanded] = useState(Boolean(note || error));
     const open = expanded || Boolean(error);
@@ -302,13 +273,7 @@ export function StudentPreferencesPage() {
     }
 
 
-    const steps = [
-        { title: 'Your week', detail: 'Days you prefer, avoid or want off' },
-        { title: 'Your hours', detail: 'Preferred and avoided time ranges' },
-        { title: 'Course groups', detail: 'Groups you would like to join' },
-        { title: 'What matters most', detail: 'Rank your priorities' },
-        { title: 'Review & submit', detail: 'Check and send your preferences' },
-    ];
+    const steps = PREFERENCE_STEPS;
 
     function goToStep(nextStep) {
         if (isSubmitting || saveLock.current || !Number.isInteger(nextStep) || nextStep < 0 || nextStep >= steps.length) return;
@@ -417,7 +382,7 @@ export function StudentPreferencesPage() {
     }
 
     if (authLoading || (isAuthenticated && profileState.status === 'loading')) {
-        return <main className="sp-page"><PreferencesPlannerSkeleton initial /></main>;
+        return <main className="sp-page"><PreferencesToolbarSkeleton /><PreferencesPlannerSkeleton /></main>;
     }
 
     if (!isAuthenticated) {
@@ -480,11 +445,12 @@ export function StudentPreferencesPage() {
                 <div className="sp-term-bar" aria-label="Academic term and deadline">
                 <div className="sp-term-picker">
                     <label htmlFor="preferences-term">Academic term</label>
-                    <select id="preferences-term" value={selectedTermId} onChange={(event) => changeTerm(event.target.value)} disabled={termsStatus !== 'success' || isSubmitting}>
+                    <select id="preferences-term" value={selectedTermId} onChange={(event) => changeTerm(event.target.value)} disabled={termsStatus !== 'success' || isSubmitting} style={termsStatus === 'loading' ? LOADING_TERM_SELECT_STYLE : undefined}>
                         {terms.map((term) => <option key={term._id} value={term._id}>{term.academicYear} · {term.season}</option>)}
                     </select>
                 </div>
                 <div className="sp-term-status">
+                    {termsStatus === 'loading' && <span aria-hidden="true" style={{ display: 'contents' }}><TermStatusPlaceholder /></span>}
                     {selectedTerm && (
                         <>
                             <span className={`sp-status-pill ${deadlineOpen ? 'sp-status-open' : 'sp-status-closed'}`}>
@@ -518,7 +484,7 @@ export function StudentPreferencesPage() {
                             onStepChange={goToStep}
                             steps={steps.map((item) => ({ label: item.title, description: item.detail }))}
                         />
-                        <div className="sp-navigation-note"><Info size={16}/><span>Preferences guide your advisor; they do not guarantee a particular schedule.</span></div>
+                        <div className="sp-navigation-note"><Info size={16}/><span>{PREFERENCES_GUIDANCE_NOTE}</span></div>
                     </nav>
 
                     <form className={`sp-workspace ${success ? 'sp-workspace-saved' : ''}`} onSubmit={(event) => event.preventDefault()} noValidate>

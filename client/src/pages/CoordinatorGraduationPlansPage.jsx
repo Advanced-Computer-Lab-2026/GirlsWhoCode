@@ -17,6 +17,7 @@ import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
+import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 import { useAuth } from "../context/useAuth.js";
 import {
   getSubmittedGraduationPlans,
@@ -484,7 +485,7 @@ const paginatedPlans = useMemo(() => {
             ? "Review finalized graduation plans submitted by advisors, verify degree completion within one year, and accept or return for correction."
             : "Track finalized graduation plans you submitted for your advising students, monitor coordinator decisions, and review feedback."
         }
-        action={location.state?.from && (
+        action={location.state?.from ? (
           <Button
             type="button"
             variant="outline"
@@ -495,7 +496,9 @@ const paginatedPlans = useMemo(() => {
             <ArrowLeft className="h-4 w-4" />
             Back
           </Button>
-        )}
+        ) : isCoordinator ? (
+          <PendingWorkBackLink />
+        ) : undefined}
       />
 
       {/* FEEDBACK BANNER */}
@@ -602,7 +605,7 @@ const paginatedPlans = useMemo(() => {
         {/* TABLE CONTENT */}
         <div ref={resultsRef} className={isCoordinator ? "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card" : "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card"}>
         {loading ? (
-          <MatchedTableSkeleton embedded rows={isCoordinator ? PAGE_SIZE : 6} showPagination={false}
+          <MatchedTableSkeleton embedded rows={pageSize} showPagination={false}
             tableClassName={isCoordinator ? "coordinator-submitted-plans-table" : ""}
             loadingLabel="Loading graduation plans"
             columns={planColumns}
@@ -697,12 +700,6 @@ const paginatedPlans = useMemo(() => {
                 <div><span>Total credit hours</span><strong>{selectedPlan.totalCreditHours}</strong></div>
                 <div><span>Plan status</span><strong className="advisor-graduation-dialog-status"><PlanStatus value={selectedPlan.status} /></strong></div>
               </div>
-              <section className="advisor-graduation-term-panel p-3 space-y-1 text-sm">
-                <h3 className="font-semibold">Student profile</h3>
-                <p className="advisor-graduation-dialog-muted">GPA: {typeof selectedPlan.student?.gpa === "number" ? selectedPlan.student.gpa.toFixed(2) : "—"} · {String(selectedPlan.student?.academicStanding || "Good").toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</p>
-                <p className="advisor-graduation-dialog-muted break-words">Submitted by: {selectedPlan.advisor?.fullName || "Advisor"}{selectedPlan.advisor?.gucEmail ? ` (${selectedPlan.advisor.gucEmail})` : ""}</p>
-                <p className="advisor-graduation-dialog-muted">Submitted: {dateInCairo(selectedPlan.submittedAt)} (Cairo)</p>
-              </section>
               <section className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide">Planned course schedule</h3>
                 {(() => {
@@ -731,7 +728,16 @@ const paginatedPlans = useMemo(() => {
                           <span aria-hidden="true" className="group-open:rotate-180">⌄</span>
                         </summary>
                         <div className="advisor-graduation-term-courses">
-                          {items.map((item, index) => <div key={item._id || index} className="advisor-graduation-course-line"><strong>{item.courseId?.courseCode || "Course"}</strong><span>{item.courseId?.name || ""}</span><span>{item.courseId?.creditHours || 0} Cr.</span></div>)}
+                          <TableWithoutCheckboxes
+                            columns={[
+                              { key: "courseCode", label: "Course Code", render: (item) => item.courseId?.courseCode || "Course" },
+                              { key: "name", label: "Course Name", render: (item) => item.courseId?.name || "—" },
+                              { key: "creditHours", label: "Credits", render: (item) => item.courseId?.creditHours ?? 0 },
+                            ]}
+                            rows={items}
+                            getRowId={(item) => String(item._id || item.courseId?._id || item.courseId?.courseCode)}
+                            scrollLabel="Planned courses"
+                          />
                         </div>
                       </details>
                     );
@@ -743,7 +749,6 @@ const paginatedPlans = useMemo(() => {
             <div className="advisor-graduation-dialog-footer flex flex-wrap items-center justify-between gap-2">
               <span className="advisor-graduation-dialog-muted text-xs">Submitted graduation plan</span>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="outline" onClick={() => setSelectedPlan(null)}>Close</Button>
                 {selectedPlan.student?._id && <Button type="button" className="advisor-graduation-dialog-close gap-1.5" onClick={() => navigate(`/advisor/students/${encodeURIComponent(selectedPlan.student._id)}/graduation-plan`, { state: { from: "/advisor/graduation-plans" } })}><Eye className="size-4" /> Inspect Plan</Button>}
               </div>
             </div>

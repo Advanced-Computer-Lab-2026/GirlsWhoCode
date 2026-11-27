@@ -1,3 +1,4 @@
+import { SkeletonLine } from '@/components/shared/ApprovedSkeletons.jsx';
 import '@/features/course-offerings/course-offerings.css';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -116,7 +117,7 @@ export function DuplicateCourseOfferingsPage() {
               onChange={(value) => changeTerm(setTargetTermId, value)} disabled={pending || status !== 'success'} placeholder="Select target term" />
           </div>
         </div>
-        {status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading academic terms…</p>}
+        {status === 'loading' && <div role="status" aria-busy="true" aria-label="Loading academic terms"><SkeletonLine width="45%" /></div>}
         {status === 'error' && <p role="alert" className="text-sm text-destructive">Unable to load academic terms. Refresh and try again.</p>}
         {status === 'success' && terms.length === 0 && <p className="text-sm text-muted-foreground">No academic terms are available.</p>}
         {sourceTermId && targetTermId && !chronological && <p role="alert" className="text-sm text-destructive">Source term must start before target term.</p>}

@@ -1,3 +1,4 @@
+import PageLoadingFallback from './shared/PageLoadingFallback.jsx';
 
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
@@ -8,11 +9,7 @@ export default function AdminRoute() {
   // Wait until AuthContext finishes checking the current session.
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background text-foreground">
-        <p className="text-sm text-muted-foreground">
-          Checking authentication...
-        </p>
-      </div>
+      <PageLoadingFallback />
     );
   }
 

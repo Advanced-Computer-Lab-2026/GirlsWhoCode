@@ -1,0 +1,42 @@
+/* Cached-data status. Fixed under the TopBar so it never shifts page layout;
+   below dialogs and popovers (z-50) and the companion layer (z-40). */
+.guc-freshness-note {
+  position: fixed;
+  top: calc(70px + 0.75rem);
+  right: 1.5rem;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(26rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--directory-espresso-border);
+  border-radius: 999px;
+  background: var(--directory-espresso-row-odd);
+  color: var(--directory-espresso-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--directory-espresso-header) 14%, transparent);
+}
+.guc-freshness-note[data-state="failed"] {
+  border-color: color-mix(in srgb, var(--guc-schedule-warning-text) 35%, transparent);
+  background: var(--guc-schedule-warning-bg);
+  color: var(--guc-schedule-warning-text);
+}
+.guc-freshness-note button {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.guc-freshness-note button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.guc-freshness-note__spin { animation: guc-freshness-spin 1.2s linear infinite; }
+@keyframes guc-freshness-spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { .guc-freshness-note { right: 1rem; left: 1rem; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .guc-freshness-note__spin { animation: none; } }
+@media print { .guc-freshness-note { display: none; } }

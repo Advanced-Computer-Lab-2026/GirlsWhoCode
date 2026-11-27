@@ -6,9 +6,12 @@ import { BookOpen, BookOpenCheck, Plus, Info } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
 
 import {
   getAdvisingEligibleCourses,
+  getAdvisingEligibleCoursesPreview,
   getMandatoryCourseCandidates,
   addEligibleCourseToDraft,
 } from '../../api/studentFeatures.js';
@@ -39,6 +42,8 @@ export function EligibleCoursesPanel({
   unifiedBusy = false,
   bachelorMode = false,
   bachelorOptions = null,
+  readOnly = false,
+  showReadOnlyHeader = true,
 }) {
   const [state, setState] = useState({
     status: 'loading',
@@ -100,17 +105,13 @@ export function EligibleCoursesPanel({
   }
 
   useEffect(() => {
-    if (
-      !studentId ||
-      !termId ||
-      schedule?.state !== 'DRAFT'
-    ) {
+    if (!studentId || !termId || (!readOnly && schedule?.state !== 'DRAFT')) {
       return undefined;
     }
 
     const controller = new AbortController();
 
-    getAdvisingEligibleCourses(studentId, termId, {
+    (readOnly ? getAdvisingEligibleCoursesPreview : getAdvisingEligibleCourses)(studentId, termId, {
       signal: controller.signal,
     })
       .then(data => {
@@ -139,14 +140,11 @@ export function EligibleCoursesPanel({
     schedule?.state,
     reload,
     onRefresh,
+    readOnly,
   ]);
 
   useEffect(() => {
-    if (
-      !studentId ||
-      !termId ||
-      schedule?.state !== 'DRAFT'
-    ) {
+    if (!studentId || !termId || (!readOnly && schedule?.state !== 'DRAFT')) {
       return undefined;
     }
 
@@ -186,6 +184,7 @@ export function EligibleCoursesPanel({
     termId,
     schedule?.state,
     reload,
+    readOnly,
     onRefresh,
   ]);
 
@@ -616,7 +615,7 @@ export function EligibleCoursesPanel({
     );
   }
 
-  if (!schedule) {
+  if (!readOnly && !schedule) {
     return (
       <Card className="p-5 text-sm text-muted-foreground">
         Create an advising draft to view other eligible
@@ -625,8 +624,71 @@ export function EligibleCoursesPanel({
     );
   }
 
-  if (schedule.state !== 'DRAFT') {
+  if (!readOnly && schedule.state !== 'DRAFT') {
     return null;
+  }
+
+  if (readOnly) {
+    return (
+      <section className="acl-mandatory-results space-y-3">
+        {showReadOnlyHeader && <header className="acl-mandatory-summary-line">
+          <div>
+            <h3>
+              <BookOpenCheck aria-hidden="true" size={22} />
+              Eligible courses
+            </h3>
+            <p>
+              Other courses the student can take in the selected term. Required courses are shown separately.
+            </p>
+          </div>
+        </header>}
+
+        {state.status === 'loading' && (
+          <MatchedTableSkeleton
+            resultsClassName="coordinator-advising-results-frame acl-mandatory-loading-frame"
+            tableClassName="acl-mandatory-table"
+            loadingLabel="Loading eligible courses"
+            rows={5}
+            pageButtons={3}
+            columns={[
+              { key: 'courseCode', label: 'Course Code' },
+              { key: 'name', label: 'Course Name', skeletonWidth: '22ch' },
+              { key: 'credits', label: 'Credit Hours', skeletonWidth: '4ch' },
+              { key: 'semester', label: 'Recommended Semester', skeletonWidth: '7ch' },
+            ]}
+          />
+        )}
+        {state.status === 'error' && (
+          <div role="alert" className="text-sm text-destructive">
+            {state.error}
+          </div>
+        )}
+        {state.status === 'success' && available.length === 0 && (
+          <SchedulingEmptyState
+            kind="eligible"
+            title="No eligible courses this term"
+          >
+            No other published courses meet this student’s current eligibility requirements.
+          </SchedulingEmptyState>
+        )}
+        {state.status === 'success' && available.length > 0 && (
+          <>
+            <TableWithoutCheckboxes
+              className="acl-mandatory-table"
+              columns={[
+                { key: 'courseCode', label: 'Course Code', render: course => course.courseCode },
+                { key: 'name', label: 'Course Name', render: course => course.name },
+                { key: 'credits', label: 'Credit Hours', render: course => course.creditHours },
+                { key: 'semester', label: 'Recommended Semester', render: course => `Sem ${course.recommendedSemester}` },
+              ]}
+              rows={pageCourses}
+              getRowId={course => course.courseOfferingId}
+            />
+            <CourseListPagination count={available.length} page={page} onPageChange={setCoursePage} />
+          </>
+        )}
+      </section>
+    );
   }
 
   // Original non-unified layout.
@@ -683,7 +745,7 @@ export function EligibleCoursesPanel({
         <p className="text-xs text-muted-foreground">
           Courses not yet completed, with satisfied
           prerequisites and a published offering for
-          this term. Mandatory candidates are shown
+          this term. Required courses are shown
           separately.
         </p>
       )}
@@ -779,7 +841,7 @@ export function EligibleCoursesPanel({
                     </p>
                   </div>
 
-                  <Button
+                  {!readOnly && <Button
                     type="button"
                     size="sm"
                     disabled={
@@ -800,7 +862,7 @@ export function EligibleCoursesPanel({
                         unselectedMandatoryCourses.length > 0
                       ? 'Select Mandatory First'
                       : 'Add to Draft'}
-                  </Button>
+                  </Button>}
                 </div>
               ))}
           </div>

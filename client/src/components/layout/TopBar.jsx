@@ -39,23 +39,33 @@ export default function TopBar({ user, onLogout }) {
   const [notificationMuted, toggleNotificationSound] = useNewNotificationAlerts(user?.id ?? user?._id ?? user?.gucEmail, navigate);
   const [motionPaused, setMotionPaused] = useWinterMotion();
 
-  const [hasUnread, setHasUnread] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const logoutPending = useRef(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const notificationAccount = user?.id ?? user?._id ?? user?.gucEmail;
 
-    async function refreshUnread() {
+  useEffect(() => {
+    setUnreadCount(0);
+    if (!notificationAccount) return;
+    const controller = new AbortController();
+    let running = false;
+    let queued = false;
+
+    async function refreshUnread(force = false) {
+      if (controller.signal.aborted || document.hidden) return;
+      if (running) { if (force) queued = true; return; }
+      running = true;
       try {
         const count = await getUnreadNotificationCount({
           signal: controller.signal,
         });
 
         if (!controller.signal.aborted) {
-          setHasUnread(Number(count) > 0);
+          const value = Number(count);
+          setUnreadCount(Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
         }
       } catch (error) {
         if (
@@ -70,6 +80,12 @@ export default function TopBar({ user, onLogout }) {
           error.response?.status,
           error.response?.data ?? error.message
         );
+      } finally {
+        running = false;
+        if (queued && !controller.signal.aborted) {
+          queued = false;
+          refreshUnread();
+        }
       }
     }
 
@@ -80,7 +96,7 @@ export default function TopBar({ user, onLogout }) {
     }
 
     function handleNotificationsUpdated() {
-      refreshUnread();
+      refreshUnread(true);
     }
 
     refreshUnread();
@@ -114,7 +130,7 @@ export default function TopBar({ user, onLogout }) {
         handleNotificationsUpdated
       );
     };
-  }, []);
+  }, [notificationAccount]);
 
   const role =
     user?.role
@@ -191,8 +207,8 @@ export default function TopBar({ user, onLogout }) {
           variant="ghost"
           size="icon"
           aria-label={
-            hasUnread
-              ? "Notifications, unread notifications available"
+            unreadCount > 0
+              ? `Notifications, ${unreadCount} unread`
               : "Notifications"
           }
           onClick={() => navigate("/notifications")}
@@ -204,22 +220,35 @@ export default function TopBar({ user, onLogout }) {
         >
           <Bell size={19} strokeWidth={2.7} />
 
-          {hasUnread && (
+          {/* The count is announced through the button label. */}
+          {unreadCount > 0 && (
             <span
-              aria-hidden="true"
+              className="guc-topbar-unread-badge"
               style={{
                 position: "absolute",
-                top: "4px",
-                right: "5px",
-                width: "10px",
-                height: "10px",
-                backgroundColor: "#FD7400",
-                border: "2px solid white",
-                borderRadius: "50%",
+                top: "1px",
+                right: "1px",
+                minWidth: "18px",
+                height: "18px",
+                padding: "0 5px",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxSizing: "border-box",
+                backgroundColor: "var(--directory-espresso-mint)",
+                color: "var(--directory-espresso-header)",
+                boxShadow: "0 0 0 2px var(--directory-espresso-row-odd)",
+                borderRadius: "999px",
+                fontSize: "10px",
+                fontWeight: 700,
+                lineHeight: 1,
+                fontVariantNumeric: "tabular-nums",
                 pointerEvents: "none",
                 zIndex: 2,
               }}
-            />
+            >
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
           )}
         </Button>
 

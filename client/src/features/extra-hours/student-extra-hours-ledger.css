@@ -1,8 +1,23 @@
 /* Student request presentation; does not modify Administrator or Coordinator tables. */
-.eh-student-workspace { width: 100%; min-width: 0; padding: 28px clamp(16px, 3vw, 44px) 40px; color: var(--acl-navy, #2c435c); }
-.eh-student-workspace-header { margin-bottom: 30px; }
+/* Page geometry mirrors Advising Student Academic Records (the approved reference):
+   same shell top padding, page gutters, title typography and title-to-content gap.
+   Scoped to this page through :has(), as Academic Records scopes its own shell rule. */
+@media screen {
+  .guc-app-layout .guc-shell-page:has(> .eh-student-workspace) { padding-block-start: 1rem; }
+}
+.eh-student-workspace { width: 100%; min-width: 0; padding: clamp(1.25rem, 2.2vw, 2rem) 1rem 1rem; color: var(--foreground); }
+@media (min-width: 40rem) { .eh-student-workspace { padding-inline: 2rem; } }
+/* Academic Records centres its title in a header sized by its metrics block
+   (0.8125rem × 1.5 label + 0.125rem gap + 1.125rem × 1.35 value). Reserve the
+   same height so the title Y and the title-to-content gap do not jump. */
+.eh-student-workspace-header {
+  display: flex; align-items: center; margin: 0; padding-block: 0.3rem 0.5rem;
+  min-height: calc(0.3rem + 0.5rem + 0.8125rem * 1.5 + 0.125rem + 1.125rem * 1.35);
+}
+@media (max-width: 720px) { .eh-student-workspace-header { align-items: flex-start; } }
+.eh-student-workspace .eh-student-list-workspace { margin-top: clamp(0.85rem, 1.4vw, 1.35rem); }
 .eh-student-workspace-eyebrow { font-size: 10px; font-weight: 750; letter-spacing: .105em; text-transform: uppercase; color: var(--acl-ink-secondary, #526a81); margin-bottom: 9px; }
-.eh-student-workspace-header h1 { font-size: clamp(26px, 2.4vw, 33px); line-height: 1.22; font-weight: 750; letter-spacing: -.03em; margin: 0 0 9px; }
+.eh-student-workspace-header h1 { margin: 0; color: var(--foreground); font-size: clamp(1.6rem, 2vw, 2rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.025em; }
 .eh-student-workspace-header > p:last-child { font-size: 13px; color: var(--acl-ink-secondary, #526a81); }
 .eh-student-workspace-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 13px; }
 .eh-student-workspace-heading h2 { font-weight: 700; font-size: 17px; }
@@ -14,9 +29,37 @@
 .eh-student-ledger-secondary { font-size: 11px; color: var(--directory-espresso-muted); line-height: 1.45; }
 .eh-student-ledger-money { font-weight: 680; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .eh-student-ledger-actions { display: flex; flex-wrap: wrap; gap: 7px 12px; align-items: center; }
+/* Column proportions and alignment follow the Wallet ledger: left-aligned
+   headers and cells, fixed rem widths for compact data, text columns auto. */
+/* Wallet and Academic Records centre headers and cell content; stacked cell
+   content is centred too so it sits under its header. */
+.eh-student-ledger .guc-student-table :is(th, td) { vertical-align: middle; overflow-wrap: anywhere; white-space: normal; }
+.eh-student-ledger .guc-student-table td .eh-student-ledger-main { align-items: center; text-align: center; }
+/* The table is table-layout: fixed (global directory rule), so an auto column
+   absorbs all spare width. Explicit proportions keep the four columns balanced. */
+.eh-student-ledger .guc-student-table th[data-column="request"] { width: 34%; }
+.eh-student-ledger .guc-student-table th[data-column="submitted"] { width: 20%; }
+.eh-student-ledger .guc-student-table th[data-column="amount"] { width: 16%; }
+.eh-student-ledger .guc-student-table th[data-column="outcome"] { width: 30%; }
+.eh-student-ledger .eh-student-ledger-main { gap: 2px; min-width: 0; }
+/* Status hierarchy: plain text tinted with existing semantic tokens. */
+/* Equal side tracks keep the status centred under its header with the chevron at the edge. */
+.eh-student-ledger-status-cell { display: grid; grid-template-columns: 1rem minmax(0, 1fr) 1rem; align-items: center; gap: 8px; min-width: 0; }
+.eh-student-ledger-status-cell > .eh-student-ledger-main { grid-column: 2; }
+.eh-student-ledger-status-cell > .eh-student-ledger-chevron { grid-column: 3; justify-self: end; }
+.eh-student-ledger-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; line-height: 1.4; }
+.eh-student-ledger-status[data-tone="action"] { color: var(--guc-schedule-warning-text); }
+.eh-student-ledger-status[data-tone="pending"] { color: var(--guc-schedule-info-text); }
+.eh-student-ledger-status[data-tone="completed"] { color: var(--guc-schedule-success-text); }
+.eh-student-ledger-status[data-tone="negative"] { color: var(--guc-schedule-error-text); }
+.eh-student-ledger-status[data-tone="neutral"] { color: var(--directory-espresso-muted); }
+.eh-student-ledger-status-icon { flex: none; }
+.eh-student-ledger-chevron { flex: none; color: var(--directory-espresso-muted); opacity: .55; transition: opacity .15s ease, transform .15s ease; }
+.eh-student-ledger .guc-student-table tbody tr:hover .eh-student-ledger-chevron,
+.eh-student-ledger .guc-student-table tbody tr:focus-visible .eh-student-ledger-chevron { opacity: 1; transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) { .eh-student-ledger-chevron { transition: none; } .eh-student-ledger .guc-student-table tbody tr:hover .eh-student-ledger-chevron { transform: none; } }
 .eh-student-ledger-text-link { font-size: 11px; font-weight: 600; color: var(--directory-espresso-text); text-underline-offset: 3px; }
 .eh-student-workspace-feedback { padding: 28px 20px; border: 1px solid var(--acl-line, #dfe7ef); border-radius: 12px; display: grid; gap: 12px; justify-items: start; }
-@media (max-width: 700px) { .eh-student-workspace { padding-inline: 12px; } .eh-student-workspace-header { margin-bottom: 22px; } }
 
 
 /* Same native <dialog> right drawer used by the Student Schedule requests panel.
@@ -339,3 +382,29 @@
 .eh-immediate-method > button { margin-top: 7px; min-height: 44px; }
 .eh-immediate-error { color: var(--destructive); font-size: 13px; }
 .eh-immediate-meta { font-size: 12px; }
+
+/* Match the Wallet history toolbar without changing other directory panels. */
+.guc-app-layout .eh-student-workspace > .guc-directory-filter-panel {
+  background: transparent !important;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+.guc-app-layout .eh-student-workspace > .guc-directory-filter-panel > .guc-directory-toolbar {
+  padding: 0;
+  background: transparent;
+  gap: 0.625rem;
+}
+:root .guc-app-layout .eh-student-workspace .guc-directory-search-form {
+  background: transparent !important;
+  border: none;
+  box-shadow: none;
+}
+:root .guc-app-layout .eh-student-workspace .guc-directory-search-wrap {
+  border-radius: var(--radius);
+  background: var(--card);
+}
+:root .guc-app-layout .eh-student-workspace .guc-directory-search-wrap input {
+  background: transparent !important;
+}

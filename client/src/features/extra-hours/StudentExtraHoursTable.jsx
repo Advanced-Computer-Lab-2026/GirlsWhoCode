@@ -1,3 +1,4 @@
+import { ChevronRight, CircleAlert, CircleCheck, CircleMinus, CircleX, Clock, RotateCcw } from 'lucide-react';
 import TableWithoutCheckboxes from '../../components/advising/TableWithoutCheckboxes.jsx';
 import { cairoDate } from './presentation.js';
 import { studentCost, studentTerm } from './studentPresentation.js';
@@ -21,6 +22,20 @@ function headline(item) {
   }
 }
 
+// Settlement hierarchy: action required → pending → completed; closed states stay neutral.
+const statusTones = {
+  'Action required': 'action', 'Payment unsuccessful': 'action',
+  'Payment pending': 'pending', 'Payment under review': 'pending', 'Under review': 'pending',
+  'Awaiting decision': 'pending',
+  Paid: 'completed', Deferred: 'completed',
+  'Not approved': 'negative',
+  Cancelled: 'neutral', Refunded: 'neutral', Withdrawn: 'neutral',
+};
+const toneIcons = {
+  action: CircleAlert, pending: Clock, completed: CircleCheck, negative: CircleX, neutral: CircleMinus,
+  Refunded: RotateCcw,
+};
+
 export const studentExtraHoursColumns = [
   {
     key: 'request', label: 'Request / courses',
@@ -38,13 +53,23 @@ export const studentExtraHoursColumns = [
     key: 'outcome', label: 'Current status',
     render: item => {
       const [title, detail] = headline(item);
-      const badgeStatus = { 'Awaiting decision': 'PENDING', 'Not approved': 'REJECTED', Withdrawn: 'WITHDRAWN' }[title];
-      return <div className="eh-student-ledger-main"><strong data-request-status={badgeStatus} className={badgeStatus ? 'inline-flex w-fit rounded-full px-2.5 py-1 text-xs font-semibold' : undefined}>{title}</strong><span className="eh-student-ledger-secondary">{detail}</span></div>;
+      const tone = statusTones[title] ?? 'pending';
+      const Icon = toneIcons[title] ?? toneIcons[tone];
+      return <div className="eh-student-ledger-status-cell">
+        <div className="eh-student-ledger-main">
+          <strong className="eh-student-ledger-status" data-tone={tone}>
+            <Icon className="eh-student-ledger-status-icon" size={14} strokeWidth={2.3} aria-hidden="true" />
+            {title}
+          </strong>
+          <span className="eh-student-ledger-secondary">{detail}</span>
+        </div>
+        <ChevronRight className="eh-student-ledger-chevron" size={16} aria-hidden="true" />
+      </div>;
     },
   },
 ];
 
-export function StudentExtraHoursTable({ items, onOpenDetails, selectedId }) {
+export function StudentExtraHoursTable({ items, onOpenDetails, selectedId, emptyMessage = "No requests on this page. Your Advisor can initiate an Extra Hours request." }) {
   return <section className="eh-student-ledger acl-directory-table-scroll" aria-label="My Extra Hours requests">
     <TableWithoutCheckboxes
       className="eh-student-ledger-table"
@@ -58,7 +83,7 @@ export function StudentExtraHoursTable({ items, onOpenDetails, selectedId }) {
         return `Open Extra Hours request for ${codes.join(', ') || studentTerm(item.term)}; ${status}`;
       }}
       getRowClassName={item => selectedId === item.requestId ? 'eh-student-ledger-selected' : ''}
-      emptyMessage="No requests on this page. Your Advisor can initiate an Extra Hours request."
+      emptyMessage={emptyMessage}
       scrollLabel="Extra Hours requests table — scroll horizontally to see all columns"
     />
   </section>;

@@ -1,3 +1,4 @@
+import { SkeletonLine } from '@/components/shared/ApprovedSkeletons.jsx';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OfferingField } from './CourseOfferingFields';
@@ -26,7 +27,7 @@ export function OfferingLookupSelect({ label, field, options, value, onChange, m
           onClick={() => onChange(selected.filter(value => value !== id))}><X className="size-3" aria-hidden="true" /></Button>
       </li>)}
     </ul>}
-    {status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading {label.toLowerCase()}…</p>}
+    {status === 'loading' && <div role="status" aria-busy="true" aria-label={`Loading ${label.toLowerCase()}`}><SkeletonLine width="55%" /></div>}
     {status === 'error' && <div role="alert" className="text-sm text-destructive"><p>{failure?.message || `${label} could not be loaded.`}</p><Button type="button" variant="outline" onClick={retry}>Retry loading {label.toLowerCase()}</Button></div>}
     {status === 'success' && !options.length && <p role="status" className="text-sm text-muted-foreground">No {label.toLowerCase()} are available. Ask an authorized administrator to check the reference records.</p>}
   </div>;

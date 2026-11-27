@@ -3,6 +3,7 @@ import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { listAdvisingStudents } from "../api/advisingStudents.js";
+import { Button } from "../components/ui/button.jsx";
 
 export function StaffBachelorProjectSelectionPage() {
   const navigate = useNavigate();
@@ -88,7 +89,7 @@ export function StaffBachelorProjectSelectionPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
+    <section className="space-y-6" aria-label="Bachelor Project Assignment">
       {rolePrefix === "/coordinator" ? (
         <AdvisorPageHeader
           eyebrow=""
@@ -103,114 +104,113 @@ export function StaffBachelorProjectSelectionPage() {
           </p>
         </>
       )}
-
-      <form
-        onSubmit={handleContinue}
-        className="mt-6 space-y-5 rounded-lg border p-5"
-      >
-        <div>
-          <label
-            htmlFor="student-search"
-            className="mb-2 block font-medium"
-          >
-            Search Student
-          </label>
-
-          <input
-            id="student-search"
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setSelectedId("");
-            }}
-            placeholder="Enter student name or ID"
-            className="w-full rounded-md border px-3 py-2"
-          />
-        </div>
-
-        {loading && (
-          <div
-            className="space-y-3 py-2"
-            role="status"
-            aria-label="Loading advising students"
-            aria-busy="true"
-          >
-            <span className="sr-only">Loading advising students</span>
-            <div className="space-y-2">
-              <span
-                className="acl-skeleton-line"
-                style={{ width: "130px", height: "14px" }}
-              />
-              <span
-                className="acl-skeleton-line"
-                style={{ width: "100%", height: "40px", borderRadius: "8px" }}
-              />
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <p role="alert" className="text-red-600">
-            {error}
-          </p>
-        )}
-
-        {!loading && !error && (
+      <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white p-6 shadow-sm max-w-2xl">
+        <form onSubmit={handleContinue} className="space-y-5">
           <div>
             <label
-              htmlFor="student-select"
-              className="mb-2 block font-medium"
+              htmlFor="student-search"
+              className="mb-1.5 block text-sm font-semibold text-[#52494B]"
             >
-              Advising Student
+              Search Student
             </label>
 
-            <select
-              id="student-select"
-              value={selectedId}
-              onChange={(event) =>
-                setSelectedId(event.target.value)
-              }
-              className="w-full rounded-md border px-3 py-2"
-              required
-            >
-              <option value="">Select a student</option>
-
-              {filteredStudents.map((student) => {
-                const id = student._id ?? student.id;
-                const name =
-                  student.fullName ??
-                  student.name ??
-                  student.studentName ??
-                  "Student";
-
-                return (
-                  <option key={id} value={id}>
-                    {student.studentNumber
-                      ? `${student.studentNumber} — `
-                      : ""}
-                    {name}
-                  </option>
-                );
-              })}
-            </select>
-
-            {filteredStudents.length === 0 && (
-              <p className="mt-2 text-sm text-gray-500">
-                No matching students found.
-              </p>
-            )}
+            <input
+              id="student-search"
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setSelectedId("");
+              }}
+              placeholder="Enter student name or ID..."
+              className="w-full rounded-lg border border-[#EADACD] bg-[#FAF7F2] px-3.5 py-2 text-sm text-[#52494B] placeholder:text-[#52494B]/50 focus:border-[#7A3E1D] focus:outline-none focus:ring-1 focus:ring-[#7A3E1D]"
+            />
           </div>
-        )}
 
-        <button
-          type="submit"
-          disabled={!selectedId || loading}
-          className="rounded-md bg-black px-5 py-2 text-white disabled:opacity-50"
-        >
-          Continue to Bachelor Project
-        </button>
-      </form>
-    </main>
+          {loading && (
+            <div
+              className="space-y-3 py-2"
+              role="status"
+              aria-label="Loading advising students"
+              aria-busy="true"
+            >
+              <span className="sr-only">Loading advising students</span>
+              <div className="space-y-2">
+                <span
+                  className="acl-skeleton-line"
+                  style={{ width: "130px", height: "14px" }}
+                />
+                <span
+                  className="acl-skeleton-line"
+                  style={{ width: "100%", height: "40px", borderRadius: "8px" }}
+                />
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div role="alert" className="rounded-lg border border-[#EACFB2] bg-[#FDF3E7] p-3 text-sm text-[#7A3E1D]">
+              {error}
+            </div>
+          )}
+
+          {!loading && !error && (
+            <div>
+              <label
+                htmlFor="student-select"
+                className="mb-1.5 block text-sm font-semibold text-[#52494B]"
+              >
+                Advising Student
+              </label>
+
+              <select
+                id="student-select"
+                value={selectedId}
+                onChange={(event) =>
+                  setSelectedId(event.target.value)
+                }
+                className="w-full rounded-lg border border-[#EADACD] bg-white px-3.5 py-2 text-sm text-[#52494B] focus:border-[#7A3E1D] focus:outline-none focus:ring-1 focus:ring-[#7A3E1D]"
+                required
+              >
+                <option value="">Select a student</option>
+
+                {filteredStudents.map((student) => {
+                  const id = student._id ?? student.id;
+                  const name =
+                    student.fullName ??
+                    student.name ??
+                    student.studentName ??
+                    "Student";
+
+                  return (
+                    <option key={id} value={id}>
+                      {student.studentNumber
+                        ? `${student.studentNumber} — `
+                        : ""}
+                      {name}
+                    </option>
+                  );
+                })}
+              </select>
+
+              {filteredStudents.length === 0 && (
+                <p className="mt-2 text-xs text-[#52494B]/70">
+                  No matching students found.
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="pt-2">
+            <Button
+              type="submit"
+              disabled={!selectedId || loading}
+            >
+              Continue to Bachelor Project →
+            </Button>
+          </div>
+        </form>
+      </div>
+    </section>
   );
 }

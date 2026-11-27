@@ -1,6 +1,7 @@
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import { StudentBreadcrumbs } from '@/features/advising-directory/StudentBreadcrumbs.jsx';
 import CoordinatorDecisionForm from '@/features/student-management/CoordinatorDecisionForm.jsx';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
 import DirectorySearch from '@/components/advising/DirectorySearch.jsx';
 import DirectoryFilters from '@/components/advising/DirectoryFilters.jsx';
@@ -31,7 +32,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 import {
     getGraduationPlan,
     decideSubmittedGraduationPlan,
@@ -75,6 +75,11 @@ const GRADUATION_PLAN_STEPS = [
 ];
 
 const EMPTY_LIST = [];
+const graduationOverviewColumns = [
+    { key: 'courseCode', label: 'Course Code' },
+    { key: 'name', label: 'Course Name' },
+    { key: 'creditHours', label: 'Credits' },
+];
 
 export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const { studentId } = useParams();
@@ -1075,6 +1080,61 @@ const exceedsOneYear = useMemo(() => {
             end > deadline.getTime();
     });
 }, [assignments, termsById]);
+    const renderCourseStatus = (course) => {
+        return course.isFailed ? (
+                                                <div className={refined ? "coordinator-advising-course-status-items" : "mt-1 flex items-center gap-1.5 flex-wrap"}>
+                                                    <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30 bg-destructive/5 py-0 px-1">
+                                                        Failed Course
+                                                    </Badge>
+                                                    {(exitExamRequestByCourseId.has(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.has(course.courseCode))) ? (
+                                                        (() => {
+                                                            const req = exitExamRequestByCourseId.get(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.get(course.courseCode));
+                                                            if (req.status === 'APPROVED') {
+                                                                return (
+                                                                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                        <CheckCircle2 className="size-2.5" />
+                                                                        Exit Exam Approved
+                                                                    </Badge>
+                                                                );
+                                                            }
+                                                            if (req.status === 'REJECTED') {
+                                                                return (
+                                                                    <Badge
+                                                                        className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 text-[10px] py-0 px-1 gap-1 cursor-help"
+                                                                        title={req.responseNote ? `Coordinator Note: ${req.responseNote}` : 'Rejected by Coordinator'}
+                                                                    >
+                                                                        <AlertTriangle className="size-2.5" />
+                                                                        Exit Exam Rejected
+                                                                    </Badge>
+                                                                );
+                                                            }
+                                                            return (
+                                                                <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] py-0 px-1 gap-1">
+                                                                    <Clock className="size-2.5" />
+                                                                    Exit Exam Requested (Pending)
+                                                                </Badge>
+                                                            );
+                                                        })()
+                                                    ) : (
+                                                        !isSubmitted && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="xs"
+                                                                onClick={() => handleOpenExitExamModal(course)}
+                                                                disabled={!canRequestExitExam(course)}
+                                                                title={!canRequestExitExam(course) ? exitExamEligibility?.reason || 'Refresh to check eligibility.' : undefined}
+                                                                className="h-5 text-[10px] px-1.5 gap-1 border-primary/30 text-primary hover:bg-primary/5"
+                                                            >
+                                                                <FileCheck2 className="size-2.5" />
+                                                                Request Exit Exam
+                                                            </Button>
+                                                        )
+                                                    )}
+                                                </div>
+                                            ) : null;
+    };
+
     // Filter courses by search
    // Filter courses by eligibility, search and sorting
 const filteredCourses = useMemo(() => {
@@ -1259,7 +1319,7 @@ const filteredCourses = useMemo(() => {
     if (loading) {
         return (
             <div className="p-8">
-                <PageLoadingFallback />
+                <DirectoryResultsSkeleton loadingLabel="Loading graduation plan" columns={['Code', 'Course Name', 'Academic Flags', 'Cr.', 'Rec. Sem', 'Offering Seasons', 'Prerequisites', 'Target Academic Term']} />
             </div>
         );
     }
@@ -1615,7 +1675,7 @@ const filteredCourses = useMemo(() => {
                                 <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
                             </button>
                             {open && <div className="advisor-graduation-term-courses">
-                                {courses.length ? courses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>) : <p className="p-3 text-sm advisor-graduation-dialog-muted">No courses assigned.</p>}
+                                {courses.length ? <TableWithoutCheckboxes columns={graduationOverviewColumns} rows={courses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" /> : <p className="p-3 text-sm advisor-graduation-dialog-muted">No courses assigned.</p>}
                             </div>}
                         </div>;
                     })}
@@ -1628,11 +1688,11 @@ const filteredCourses = useMemo(() => {
                 return <>
                     {exitCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2">
                         <h3 className="flex items-center gap-2 font-semibold"><FileCheck2 className="size-4" /> Approved exit exam assignments</h3>
-                        {exitCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}
+                        {<TableWithoutCheckboxes columns={graduationOverviewColumns} rows={exitCourses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" />}
                         <p className="text-xs advisor-graduation-dialog-muted">Approval is not confirmation of passing the exam or earning credits.</p>
                     </section>}
-                    {otherCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="font-semibold">Assignments with unavailable academic terms</h3>{otherCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
-                    {unassignedCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" /> {unassignedCourses.length} unassigned {unassignedCourses.length === 1 ? 'course' : 'courses'}</h3>{unassignedCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
+                    {otherCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="font-semibold">Assignments with unavailable academic terms</h3>{<TableWithoutCheckboxes columns={graduationOverviewColumns} rows={otherCourses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" />}</section>}
+                    {unassignedCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" /> {unassignedCourses.length} unassigned {unassignedCourses.length === 1 ? 'course' : 'courses'}</h3>{<TableWithoutCheckboxes columns={graduationOverviewColumns} rows={unassignedCourses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" />}</section>}
                 </>;
             })()}
         </div>
@@ -1750,7 +1810,7 @@ location.pathname.startsWith('/advisor/') ? (
                                 <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
                             </button>
                             {open && <div className="advisor-graduation-term-courses">
-                                {courses.length ? courses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>) : <p className="p-3 text-sm advisor-graduation-dialog-muted">No courses assigned.</p>}
+                                {courses.length ? <TableWithoutCheckboxes columns={graduationOverviewColumns} rows={courses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" /> : <p className="p-3 text-sm advisor-graduation-dialog-muted">No courses assigned.</p>}
                             </div>}
                         </div>;
                     })}
@@ -1763,11 +1823,11 @@ location.pathname.startsWith('/advisor/') ? (
                 return <>
                     {exitCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2">
                         <h3 className="flex items-center gap-2 font-semibold"><FileCheck2 className="size-4" /> Approved exit exam assignments</h3>
-                        {exitCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}
+                        {<TableWithoutCheckboxes columns={graduationOverviewColumns} rows={exitCourses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" />}
                         <p className="text-xs advisor-graduation-dialog-muted">Approval is not confirmation of passing the exam or earning credits.</p>
                     </section>}
-                    {otherCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="font-semibold">Assignments with unavailable academic terms</h3>{otherCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
-                    {unassignedCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" /> {unassignedCourses.length} unassigned {unassignedCourses.length === 1 ? 'course' : 'courses'}</h3>{unassignedCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
+                    {otherCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="font-semibold">Assignments with unavailable academic terms</h3>{<TableWithoutCheckboxes columns={graduationOverviewColumns} rows={otherCourses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" />}</section>}
+                    {unassignedCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" /> {unassignedCourses.length} unassigned {unassignedCourses.length === 1 ? 'course' : 'courses'}</h3>{<TableWithoutCheckboxes columns={graduationOverviewColumns} rows={unassignedCourses} getRowId={(course) => String(course._id)} scrollLabel="Graduation plan courses" />}</section>}
                 </>;
             })()}
             </div>
@@ -2500,7 +2560,27 @@ location.pathname.startsWith('/advisor/') ? (
 
                         <div className={advisorWorkspace ? "guc-directory-results acl-directory-sheet advisor-graduation-results" : "contents"}>
                         <PaginatedRows integrated={refined} pageSize={advisorWorkspace ? coursePageSize : 20} key={advisorWorkspace ? JSON.stringify([studentId, searchTerm, courseFilter, semesterFilter, courseSort, activeDisplayTermId, coursePageSize]) : `${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel={refined && filteredCourses.length === 1 ? "course" : "courses"} ariaLabel="Graduation plan course pagination">
-                          {pageCourses => <div className={refined
+                          {pageCourses => advisorWorkspace && isSubmitted ? (
+                            <TableWithoutCheckboxes
+                                columns={[
+                                    { key: 'courseCode', label: 'Course Code' },
+                                    { key: 'name', label: 'Course Name', render: (course) => <div className="advisor-graduation-course-name"><div>{course.name}</div>{renderCourseStatus(course)}</div> },
+                                    { key: 'creditHours', label: 'Credits' },
+                                    { key: 'recommendedSemester', label: 'Recommended Semester', render: (course) => course.recommendedSemester ? `Sem ${course.recommendedSemester}` : '—' },
+                                    { key: 'offeringSeasons', label: 'Offering Seasons', render: (course) => course.offeringSeasons?.join(', ') || 'Any' },
+                                    { key: 'prerequisites', label: 'Prerequisites', render: (course) => course.prerequisites?.map((p) => p.courseCode).join(', ') || 'None' },
+                                    { key: 'targetTerm', label: 'Target Academic Term', render: (course) => {
+                                        const assignment = assignmentByCourseId.get(String(course._id));
+                                        const term = termsById.get(String(assignment?.targetAcademicTermId));
+                                        return <Badge variant="outline">{assignment?.fulfillmentType === 'APPROVED_EXIT_EXAM' ? 'Approved Exit Exam' : term ? `${term.academicYear} · ${term.season}` : 'Unassigned'}</Badge>;
+                                    } },
+                                ]}
+                                rows={pageCourses}
+                                getRowId={(course) => String(course._id)}
+                                emptyMessage="No remaining courses match your search."
+                                scrollLabel="Remaining degree requirements table"
+                            />
+                          ) : <div className={refined
   ? "coordinator-advising-plan-table overflow-x-auto"
   : advisorWorkspace ? "advisor-graduation-table-scroll overflow-x-auto" : "overflow-x-auto rounded-lg border border-border"
 }
@@ -2584,58 +2664,7 @@ const isIncluded =
     !!activeTermId &&
     !isExitExam;
 
-                                            const courseStatus = course.isFailed ? (
-                                                <div className={refined ? "coordinator-advising-course-status-items" : "mt-1 flex items-center gap-1.5 flex-wrap"}>
-                                                    <Badge variant="outline" className="text-[10px] text-destructive border-destructive/30 bg-destructive/5 py-0 px-1">
-                                                        Failed Course
-                                                    </Badge>
-                                                    {(exitExamRequestByCourseId.has(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.has(course.courseCode))) ? (
-                                                        (() => {
-                                                            const req = exitExamRequestByCourseId.get(String(course._id)) || (course.courseCode && exitExamRequestByCourseId.get(course.courseCode));
-                                                            if (req.status === 'APPROVED') {
-                                                                return (
-                                                                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[10px] py-0 px-1 gap-1">
-                                                                        <CheckCircle2 className="size-2.5" />
-                                                                        Exit Exam Approved
-                                                                    </Badge>
-                                                                );
-                                                            }
-                                                            if (req.status === 'REJECTED') {
-                                                                return (
-                                                                    <Badge
-                                                                        className="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 text-[10px] py-0 px-1 gap-1 cursor-help"
-                                                                        title={req.responseNote ? `Coordinator Note: ${req.responseNote}` : 'Rejected by Coordinator'}
-                                                                    >
-                                                                        <AlertTriangle className="size-2.5" />
-                                                                        Exit Exam Rejected
-                                                                    </Badge>
-                                                                );
-                                                            }
-                                                            return (
-                                                                <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[10px] py-0 px-1 gap-1">
-                                                                    <Clock className="size-2.5" />
-                                                                    Exit Exam Requested (Pending)
-                                                                </Badge>
-                                                            );
-                                                        })()
-                                                    ) : (
-                                                        !isSubmitted && (
-                                                            <Button
-                                                                type="button"
-                                                                variant="outline"
-                                                                size="xs"
-                                                                onClick={() => handleOpenExitExamModal(course)}
-                                                                disabled={!canRequestExitExam(course)}
-                                                                title={!canRequestExitExam(course) ? exitExamEligibility?.reason || 'Refresh to check eligibility.' : undefined}
-                                                                className="h-5 text-[10px] px-1.5 gap-1 border-primary/30 text-primary hover:bg-primary/5"
-                                                            >
-                                                                <FileCheck2 className="size-2.5" />
-                                                                Request Exit Exam
-                                                            </Button>
-                                                        )
-                                                    )}
-                                                </div>
-                                            ) : null;
+                                            const courseStatus = renderCourseStatus(course);
 
                                             return (
                                               <tr

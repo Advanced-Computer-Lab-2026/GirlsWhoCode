@@ -15,6 +15,8 @@ const hatFits = [
   [256, 106, 5, 41], [261, 102, 5, 41], [262, 102, 5, 41], [263, 102, 5, 41],
 ];
 const modalSelector='[role="dialog"], [role="alertdialog"], dialog[open], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]';
+const workspaceControlSelector='a[href], button, input, select, textarea, summary, label[for], [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"], [role="option"]';
+const inPagePopoverSelector='[role="menu"], [role="listbox"], [role="tooltip"], .guc-directory-filters-popover, .guc-directory-sort-menu, .scheduling-credit__popover, .scheduling-header-hours__popover';
 function visible(el) { if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none'; }
 const surfaceIds = new WeakMap();
 let nextSurfaceId = 0;
@@ -67,7 +69,15 @@ function environment(user) {
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h),
   );
-  return {mode:'workspace',width,surfaces,safeLeft,protectedRects, passive: [...protectedRoots].some(root => root.classList.contains('ga-page'))};
+  // Every workspace control stays clickable beneath the cat, on all stakeholder pages.
+  const shell = document.querySelector('.guc-shell-content');
+  const onScreen = nodes => Array.from(nodes).map(node => node.getBoundingClientRect())
+    .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h);
+  const controlRects = shell ? onScreen(shell.querySelectorAll(workspaceControlSelector)) : [];
+  // In-page popovers share the flattened workspace layer, so the body-level cat
+  // would paint over them; the cat yields while it overlaps one.
+  const popoverRects = shell ? onScreen(shell.querySelectorAll(inPagePopoverSelector)) : [];
+  return {mode:'workspace',width,surfaces,safeLeft,protectedRects:[...protectedRects, ...controlRects],popoverRects, passive: [...protectedRoots].some(root => root.classList.contains('ga-page'))};
 }
 export default function WinterCompanion(){
   const {user}=useAuth();const {pathname}=useLocation();const [paused]=useWinterMotion();
@@ -104,6 +114,9 @@ export default function WinterCompanion(){
       const overlapsControl = !env?.passive && env?.protectedRects?.some(rect =>
         left < rect.right && right > rect.left && top < rect.bottom && c.y > rect.top);
       el.toggleAttribute('data-advising-control-overlap', Boolean(overlapsControl));
+      const underPopover = env?.popoverRects?.some(rect =>
+        left < rect.right && right > rect.left && top < rect.bottom && c.y > rect.top);
+      el.toggleAttribute('data-winter-under-popover', Boolean(underPopover));
     }
     function tick(now){
       raf=requestAnimationFrame(tick);if(now-last<25)return;const dt=Math.min((now-last)/1000,.05);last=now;
@@ -151,6 +164,7 @@ export default function WinterCompanion(){
     raf=requestAnimationFrame(tick);
     return()=>{cancelAnimationFrame(raf);clearTimeout(clickTimer);observer.disconnect();window.removeEventListener('resize',invalidate);window.removeEventListener('scroll',invalidate,true);window.removeEventListener('winter:cancel-arrival',finishJourney);window.removeEventListener('winter:verified-arrival',arrival);window.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);runtime.current=null;};
   },[]);
+  if (typeof document === 'undefined' || !document.body) return null;
   return createPortal(<><button ref={journeyNode} hidden type="button" className="winter-companion-journey" onClick={()=>runtime.current?.skip()} aria-label="Skip arrival animation"><span>Skip</span></button><button ref={node} hidden type="button" className="winter-persistent-cat" aria-label="Pet the cat; double click or press Escape to move her away" onClick={()=>{runtime.current?.click();}} onDoubleClick={()=>runtime.current?.away()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();runtime.current?.away();}}} onPointerEnter={()=>runtime.current?.hover()} onPointerDown={e=>runtime.current?.down(e)} onPointerMove={e=>runtime.current?.move(e)} onPointerUp={e=>runtime.current?.up(e)} onPointerCancel={e=>runtime.current?.up(e)} onLostPointerCapture={e=>runtime.current?.up(e)}>
     <span ref={visual} className="winter-cat-visual">
       <img ref={image} src={frames[0]} alt="" draggable={false}/>

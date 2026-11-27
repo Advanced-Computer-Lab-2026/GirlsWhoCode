@@ -1,5 +1,6 @@
 import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
-import { BookOpen, Layers, Clock, ChevronDown, Download } from 'lucide-react';
+import { BookOpen, Layers, Clock, ChevronDown, Download, GraduationCap } from 'lucide-react';
+import { Card, CardHeader } from '@/components/ui/card';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { Button } from '@/components/ui/button';
 import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
@@ -104,6 +105,59 @@ export function TranscriptRecordsLoading({ includeControls = true }) {
                 rows={Array.from({ length: 6 }, (_, id) => ({ id }))} />
         </section>
     </section>;
+}
+
+const studentCurrentCourseColumns = [
+    { key: 'code', label: 'Course Code', skeletonWidth: '7ch' },
+    { key: 'name', label: 'Course Name', skeletonWidth: '18ch' },
+    { key: 'creditHours', label: 'Credit Hours', skeletonWidth: '2ch' },
+];
+
+/**
+ * The student's own Current Courses tab (embedded StudentRegisteredCoursesPage).
+ * Uses the loaded card, heading, table and detail-panel markup so nothing moves when
+ * data arrives. Staff current-course views keep AcademicRecordsLoading unchanged.
+ */
+export function StudentCurrentCoursesLoading({ includeControls = true }) {
+    const Root = includeControls ? 'section' : 'div';
+    return <Root className={includeControls ? 'academic-records-current-section space-y-4' : undefined} role="status"
+        aria-label="Loading current courses" aria-busy="true">
+        <span className="sr-only">Loading current courses</span>
+        {includeControls && <Card aria-hidden="true">
+            <CardHeader className="academic-records-current-heading">
+                <div className="academic-records-current-heading-main">
+                    <div className="space-y-2 academic-records-term-control">
+                        <label className="text-sm font-medium">Academic Term</label>
+                        <div data-slot="select-trigger" data-size="default"
+                            className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm data-[size=default]:h-8">
+                            <SkeletonLine width="9rem" />
+                            <ChevronDown className="size-4 text-muted-foreground" />
+                        </div>
+                    </div>
+                </div>
+                <div className="academic-records-current-summary">
+                    <span className="academic-records-current-credit-label flex items-center gap-2">
+                        <GraduationCap className="size-4 shrink-0" />
+                        <SkeletonLine width="11rem" />
+                    </span>
+                    <strong className="academic-records-current-credit-total"><span className="acl-skeleton-line acl-matched-cell" style={{ width: '2ch' }} /></strong>
+                </div>
+            </CardHeader>
+        </Card>}
+        <div className="academic-records-current-master-detail" aria-hidden="true">
+            <div className="academic-records-current-results">
+                <MatchedTableSkeleton embedded showPagination={false} rows={6} columns={studentCurrentCourseColumns}
+                    tableClassName="academic-records-table academic-records-current-table" loadingLabel="Loading current courses" />
+            </div>
+            <aside className="academic-records-current-detail-panel">
+                <div className="academic-records-course-detail-empty">
+                    <BookOpen size={22} />
+                    <p className="font-medium">Course details</p>
+                    <p className="text-sm text-muted-foreground">Select a course to view its assigned lecture, tutorial and lab sessions.</p>
+                </div>
+            </aside>
+        </div>
+    </Root>;
 }
 
 // This shared loader follows the actual layout of each Advising Academic Records tab.

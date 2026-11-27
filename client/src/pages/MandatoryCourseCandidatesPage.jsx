@@ -1,3 +1,4 @@
+import { CourseListPagination, COURSE_PAGE_SIZE } from '@/features/student-scheduling/CourseListPagination.jsx';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
@@ -84,7 +85,10 @@ export default function MandatoryCourseCandidatesPage({
   const location = useLocation();
   const workspace = useOutletContext();
   const consolidated = inDegreeProgress && workspace?.coordinatorAdvising;
-  const compactRecords = !embedded && inDegreeProgress && location.pathname.startsWith('/coordinator/');
+  const compactRecords = !embedded && inDegreeProgress && (
+    location.pathname.startsWith('/coordinator/') ||
+    location.pathname.startsWith('/advisor/')
+  );
   const standardStudent = inStudentWorkspace && workspace?.student?.studentType === 'NORMAL';
   const {
     status: termsStatus,
@@ -355,6 +359,10 @@ setRemovalValidationAttempted(false);
   const compactLoading = compactRecords && (termsStatus === 'loading' || visibleResult.status === 'loading');
   const courses = visibleResult.data?.courses ?? [];
   const offeredCourses = courses.filter(course => (course.offerings ?? []).length > 0);
+  const [coursePage, setCoursePage] = useState(0);
+  const page = Math.min(coursePage, Math.max(0, Math.ceil(offeredCourses.length / COURSE_PAGE_SIZE) - 1));
+  useEffect(() => { setCoursePage(page); }, [page]);
+  const pageCourses = unified ? offeredCourses.slice(page * COURSE_PAGE_SIZE, (page + 1) * COURSE_PAGE_SIZE) : offeredCourses;
   const displayedCourses = embedded ? offeredCourses : courses;
   const totalCredits = courses.reduce((sum, course) => sum + (Number(course.creditHours) || 0), 0);
   const draftEditable = visibleResult.data?.draftEditable === true;
@@ -517,7 +525,7 @@ setBulkBusy(true);
           <div><h3><BookOpenCheck aria-hidden="true" size={22} /> Mandatory courses</h3><p>Failed and unattended courses that remain mandatory for the selected term.</p></div>
         </header> : consolidated && mandatoryHeading}
         <div className={compactRecords ? "acl-mandatory-term" : "max-w-sm space-y-2"}>
-          {location.pathname.startsWith('/coordinator/') ? (
+          {(compactRecords || location.pathname.startsWith('/coordinator/')) ? (
             <AcademicTermSelect
               id="candidate-term"
               terms={terms}
@@ -667,12 +675,12 @@ setBulkBusy(true);
             <div><button type="button" disabled={locked || !selectable.length} onClick={() => setChecked(selectable.map(c => c.courseId))}>Select all</button><button type="button" disabled={locked || !checked.length} onClick={() => setChecked([])}>Deselect all</button></div>
           </div>}
           <div className="mc-guided-list">
-            {offeredCourses.map(course => {
+            {pageCourses.map(course => {
               const offerings = course.offerings ?? [];
               const pending = course.removalRequestPending === true || pendingRemovalCourseIds.has(`${selectedTermId}:${course.courseId}`);
               const eligible = selectable.includes(course);
               return <article className="mc-guided-row" key={course.courseId}>
-                <input type="checkbox" aria-label={`Select ${course.name}`} checked={unified || course.selected || (eligible && checked.includes(course.courseId))} disabled={unified || locked || !eligible} onChange={event => setChecked(event.target.checked ? [...checked, course.courseId] : checked.filter(id => id !== course.courseId))} />
+                <input type="checkbox" className="mai-course-checkbox" aria-label={`Select ${course.name}`} checked={unified || course.selected || (eligible && checked.includes(course.courseId))} disabled={unified || locked || !eligible} onChange={event => setChecked(event.target.checked ? [...checked, course.courseId] : checked.filter(id => id !== course.courseId))} />
                 <div className="mc-guided-course">
     <div className="mandatory-course-title-line">
         <h3>{course.name}</h3>{unified && <span className="unified-badge">Mandatory</span>}
@@ -694,6 +702,7 @@ setBulkBusy(true);
               </article>;
             })}
           </div>
+          {unified && <CourseListPagination count={offeredCourses.length} page={page} onPageChange={setCoursePage} />}
           {!unified && <footer className="mc-guided-footer">
     <span>
         {queued.reduce(

@@ -623,13 +623,12 @@ function ScheduleTemplates({ recovery, draftId }) {
           master={
             <section className={`guc-directory-results acl-directory-sheet schedule-templates-results${templates.length >= 6 ? " schedule-templates-results--spread" : ""}`} aria-label="Standard schedule template results">
               <StandardScheduleTemplatesTable
+                pageSize={10}
                 templates={templates}
                 selectedTemplateId={selectedTemplateId}
                 onSelect={(template) => setSelectedTemplateId(String(template._id))}
               />
-              <div className="schedule-templates-results-footer">
-                <span>Showing <strong>{templates.length}</strong> {templates.length === 1 ? "template" : "templates"}</span>
-              </div>
+
             </section>
           }
           detail={

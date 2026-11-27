@@ -372,8 +372,8 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           <footer className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-4 text-sm text-foreground">
             <span>
               {totalRequests
-                ? `${(page - 1) * 20 + 1}–${Math.min(
-                    page * 20,
+                ? `${(page - 1) * (isCoordinator ? 10 : 20) + 1}–${Math.min(
+                    page * (isCoordinator ? 10 : 20),
                     totalRequests
                   )} of ${totalRequests}`
                 : "0 requests"}

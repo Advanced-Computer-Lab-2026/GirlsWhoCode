@@ -1,3 +1,4 @@
+import "../components/mandatory-removals/mandatory-removal-table.css";
 import { useEffect, useState, useMemo } from "react";
 
 import { Button } from "@/components/ui/button.jsx";
@@ -14,7 +15,7 @@ import { getExitExamRequests, decideExitExamRequest } from "../api/exitExam.js";
 
 import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const FILTER_FIELDS = [
   ["status", "Request Status", "All Statuses"],
@@ -406,6 +407,7 @@ export function CoordinatorExitExamsPage() {
               embedded
             rows={6}
             columns={requestColumns}
+            tableClassName="coordinator-exit-requests-table"
             loadingLabel="Loading exit-exam requests"
             pageButtons={total ? Math.min(5, Math.ceil(total / PAGE_SIZE)) + 2 : 7}
           />

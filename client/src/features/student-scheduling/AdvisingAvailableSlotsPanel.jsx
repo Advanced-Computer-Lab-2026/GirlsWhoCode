@@ -1,7 +1,6 @@
 import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { DAY_NAMES as dayNames } from '@/lib/weekdays';
 import { useEffect, useState } from 'react';
-import { CalendarClock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,11 +47,10 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
   if (!schedule) return <Card className="p-5 text-sm text-muted-foreground">Create an advising draft to view available slots.</Card>;
   if (schedule.state !== 'DRAFT') return <Card className="p-5 text-sm text-muted-foreground">Slot planning is available while the advising draft is open.</Card>;
   return (
-    <Card className="space-y-4 p-5">
+    <Card className="mai-slot-eligible-browser">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-3">
         <div className="flex items-center gap-2">
-          <CalendarClock className="size-4 text-primary" aria-hidden="true" />
-          <h2 className="text-base font-semibold">Available Lecture, Tutorial and Lab Slots</h2>
+          <h2 className="text-base font-semibold">Explore available slots</h2>
         </div>
         {(list.status === 'error' || result.status === 'error') && (
             <Button type="button" size="sm" variant="outline" onClick={() => { setList({ status: 'loading', courses: [], error: '' }); setResult({ status: 'loading', slots: [], error: '' }); setReload(n => n + 1); }}>
@@ -60,7 +58,7 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
             </Button>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">Select a course eligible for this student and term. Viewing slots does not reserve a seat.</p>
+      <p className="text-xs text-muted-foreground">Read only · Viewing slots does not reserve a seat.</p>
       {list.status === 'loading' && <SchedulingInlineSkeleton count={3} />}
       {list.status === 'error' && <p role="alert" className="text-sm text-destructive">{list.error}</p>}
       {list.status === 'success' && list.courses.length === 0 && <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No other eligible courses are available for this student and term.</p>}
@@ -87,7 +85,6 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
           </select>
         </div>
       )}
-      {!chosen && list.status === 'success' && list.courses.length > 0 && <p className="text-sm text-muted-foreground">Choose a course to view its available lecture, tutorial and lab groups.</p>}
       {chosen && result.status === 'loading' && <SchedulingInlineSkeleton count={3} />}
       {chosen && result.status === 'error' && <p role="alert" className="text-sm text-destructive">{result.error}</p>}
       {chosen && result.status === 'success' && result.slots.length === 0 && <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No slots have been configured for this offering.</p>}
@@ -108,7 +105,6 @@ export function AdvisingAvailableSlotsPanel({ studentId, termId, schedule }) {
           </div>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Assigning slots and updating capacity belong to Requirement 76.</p>
     </Card>
   );
 }

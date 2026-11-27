@@ -1,4 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CalendarDays, GraduationCap, UserRound, BookOpen, ChevronRight, Layers, ShieldCheck, Clock, CircleAlert, Award, CalendarPlus } from 'lucide-react';
+import ScheduleStatusBadge from '../../components/advising/ScheduleStatusBadge.jsx';
+import StudentProfileSkeleton from '../student-management/StudentProfileSkeleton.jsx';
+import { WorkspaceStatus } from '../student-management/advisingWorkspacePresentation.jsx';
+import '../../pages/coordinator-advising-details.css';
 import { Button } from '@/components/ui/button';
 
 import {
@@ -6,7 +12,7 @@ import {
     StudentDetailsSkeleton,
 } from '../student-management/StudentDetails.jsx';
 
-import { displayStatus } from './presentation.js';
+import { displayStatus, displayBlockingStep, displayUpdatedAt, displayValue } from './presentation.js';
 import { StudentBreadcrumbs } from './StudentBreadcrumbs.jsx';
 
 import { useAcademicTerms } from '../student-scheduling/useAcademicTerms.js';
@@ -51,11 +57,66 @@ function useSelectedAcademicTerm() {
         : String(terms?.[0]?._id ?? '');
 }
 
+function AdvisorProfileField({ icon: Icon, label, value, note, status }) {
+    return <div className="coordinator-profile-field">
+        <Icon size={21} aria-hidden="true" />
+        <div><dt>{label}</dt><dd>{status ? <WorkspaceStatus value={status} label={value} /> : displayValue(value)}</dd>
+            {note && <dd className="coordinator-profile-field-note">{note}</dd>}
+        </div>
+    </div>;
+}
+
+function AdvisorProfile({ student, actions, advisingFields, accountStatus, onBack }) {
+    const initials = student.fullName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
+    const icons = { 'View Academic Records': BookOpen, 'Create A Schedule': CalendarPlus, 'Weekly Schedule': CalendarDays, 'Manage Graduation Plan': GraduationCap };
+    return <div className="coordinator-group-one coordinator-profile-workspace coordinator-profile-redesign coordinator-advising-details">
+        <div className="student-workspace-header coordinator-profile-identity-card">
+            <div className="student-workspace-identity">
+                {onBack && <StudentBreadcrumbs onDirectoryClick={onBack} studentName={student.fullName} />}
+                <div className="student-workspace-person">
+                    <span className="student-workspace-avatar" aria-hidden="true">{initials}</span>
+                    <div><h1>{student.fullName ?? 'Student details'}</h1><p>{[student.studentNumber, student.gucEmail].filter(Boolean).join(' · ')}</p></div>
+                    <div className="student-workspace-status"><ScheduleStatusBadge status={student.workflowStatus} /><p>{displayStatus('ADVISING')} student</p></div>
+                </div>
+            </div>
+            <div className="coordinator-profile-landing-body">
+                <div className="coordinator-profile-field-grid coordinator-profile-independent-columns">
+                    <dl className="coordinator-profile-field-column">
+                        <AdvisorProfileField icon={Layers} label="Major" value={student.major} />
+                        <AdvisorProfileField icon={Award} label="Academic standing" value={displayStatus(student.academicStanding)} status={student.academicStanding} />
+                        <AdvisorProfileField icon={Layers} label="Workflow status" value={displayStatus(student.workflowStatus)} />
+                        <AdvisorProfileField icon={GraduationCap} label="GPA" value={student.gpa} />
+                        <AdvisorProfileField icon={Clock} {...advisingFields[0]} />
+                    </dl>
+                    <dl className="coordinator-profile-field-column">
+                        <AdvisorProfileField icon={CalendarDays} label="Current semester" value={student.currentSemester} />
+                        <AdvisorProfileField icon={ShieldCheck} label="Account status" value={displayStatus(accountStatus)} status={accountStatus} />
+                        <AdvisorProfileField icon={CircleAlert} label="Blocking step" value={displayBlockingStep(student.blockingStep)} />
+                        <AdvisorProfileField icon={Layers} label="Completed hours" value={student.completedHours} />
+                        <AdvisorProfileField icon={GraduationCap} {...advisingFields[1]} />
+                    </dl>
+                    <dl className="coordinator-profile-field-column">
+                        <AdvisorProfileField icon={UserRound} label="Assigned advisor" value={student.assignedAdvisor?.fullName} />
+                        <AdvisorProfileField icon={Clock} label="Last workflow update (Cairo time)" value={displayUpdatedAt(student.workflowLastUpdatedAt)} />
+                        <AdvisorProfileField icon={ShieldCheck} label="Enrollment status" value={displayStatus(student.enrollmentStatus)} status={student.enrollmentStatus} />
+                        <AdvisorProfileField icon={CircleAlert} {...advisingFields[2]} />
+                        <AdvisorProfileField icon={GraduationCap} label="Faculty" value={student.faculty} />
+                    </dl>
+                </div>
+                <nav className="coordinator-profile-actions" aria-label="Student actions">
+                    {actions.map(({ label, to, state }) => { const Icon = icons[label] ?? BookOpen; return <Link key={label} to={to} state={state} className="coordinator-profile-action"><Icon size={24} aria-hidden="true" /><span>{label}</span><ChevronRight size={18} aria-hidden="true" /></Link>; })}
+                </nav>
+            </div>
+        </div>
+    </div>;
+}
+
 function AdvisingStudentDetails({
     student,
     role,
     selectedTermId,
     refreshKey,
+    onBack,
 }) {
     const {
         id,
@@ -218,6 +279,8 @@ function AdvisingStudentDetails({
         });
     }
 
+    if (role === 'advisor') return <AdvisorProfile student={student} actions={actions} advisingFields={advisingFields} accountStatus={accountStatus} onBack={onBack} />;
+
     return (
         <StudentDetails
             student={{
@@ -298,7 +361,7 @@ export function AdvisingStudentSummary({
             className="space-y-6"
             aria-label="Advising-student details"
         >
-            {onBack && (
+            {onBack && (role !== 'advisor' || loading || error || !student) && (
                 <StudentBreadcrumbs
                     onDirectoryClick={onBack}
                     studentName={student?.fullName}
@@ -306,7 +369,7 @@ export function AdvisingStudentSummary({
             )}
 
             {loading ? (
-                <StudentDetailsSkeleton />
+                role === 'advisor' ? <div className="coordinator-group-one coordinator-profile-workspace coordinator-profile-redesign coordinator-advising-details"><StudentProfileSkeleton actionCount={3} showTerm={false} /></div> : <StudentDetailsSkeleton />
             ) : error ? (
                 <div
                     role="alert"
@@ -336,6 +399,7 @@ export function AdvisingStudentSummary({
                     student={student}
                     role={role}
                     selectedTermId={selectedTermId}
+                    onBack={onBack}
                     refreshKey={refreshKey}
                 />
             )}

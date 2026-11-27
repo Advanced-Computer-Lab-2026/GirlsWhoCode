@@ -1,4 +1,8 @@
+import { useRef, useState } from 'react';
+import AdvisorDirectoryPagination from '@/components/advising/AdvisorDirectoryPagination.jsx';
 import PaginatedTable from '@/components/advising/PaginatedTable.jsx';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
+import useViewportPageSize, { initialViewportPageSize } from '../shared/useViewportPageSize.js';
 import { AcademicRecordsError, AcademicRecordsLoading, AcademicRecordsSection } from './AcademicRecordsSection.jsx';
 import { displayValue } from './presentation.js';
 
@@ -51,6 +55,30 @@ const columns = [
     { key: 'term', label: 'Term Completed', render: (course) => termLabel(course.term) },
 ];
 
+function CompletedCoursesViewportTable({ rows, itemLabel, ...table }) {
+    const resultsRef = useRef(null);
+    const [pageSize, setPageSize] = useState(initialViewportPageSize);
+    const [requestedPage, setPage] = useState(1);
+    useViewportPageSize({ resultsRef, enabled: true, pageSize, setPageSize, setPage });
+
+    const page = Math.min(requestedPage, Math.ceil(rows.length / pageSize));
+    const start = (page - 1) * pageSize;
+
+    return (
+        <div ref={resultsRef}>
+            <TableWithoutCheckboxes {...table} rows={rows.slice(start, start + pageSize)} />
+            <AdvisorDirectoryPagination
+                page={page}
+                pageSize={pageSize}
+                total={rows.length}
+                onPageChange={setPage}
+                itemLabel={itemLabel}
+                ariaLabel="Completed courses pagination"
+            />
+        </div>
+    );
+}
+
 export function CompletedCoursesSection({
     history,
     loading = false,
@@ -59,6 +87,7 @@ export function CompletedCoursesSection({
     showCount = true,
     embedded = false,
     refined = false,
+    viewportPagination = false,
 }) {
     if (loading) return <AcademicRecordsLoading studentSection="completed" />;
     if (error) {
@@ -68,6 +97,12 @@ export function CompletedCoursesSection({
     if (!history) return null;
 
     const completedCourses = history.completedCourses ?? [];
+    const table = {
+        className: "academic-records-table",
+        columns,
+        rows: completedCourses.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` })),
+        getRowId: (course) => course.rowId,
+    };
 
     return (
         <AcademicRecordsSection
@@ -80,13 +115,12 @@ export function CompletedCoursesSection({
                 <div className="rounded-lg bg-muted/30 p-4 text-center text-sm text-muted-foreground">
                     No completed courses on record.
                 </div>
+            ) : viewportPagination ? (
+                <CompletedCoursesViewportTable {...table} itemLabel={completedCourses.length === 1 ? "course" : "courses"} />
             ) : (
                 <PaginatedTable integrated={refined} itemLabel={refined && completedCourses.length === 1 ? "course" : "courses"}
                     scrollLabel={refined ? "Completed courses table" : undefined} pageSize={embedded ? 10 : undefined}
-                    className="academic-records-table"
-                    columns={columns}
-                    rows={completedCourses.map((course, index) => ({ ...course, rowId: `${course.courseCode}-${index}` }))}
-                    getRowId={(course) => course.rowId}
+                    {...table}
                 />
             )}
         </AcademicRecordsSection>

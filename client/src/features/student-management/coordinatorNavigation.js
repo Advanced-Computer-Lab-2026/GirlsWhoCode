@@ -1,7 +1,7 @@
 export const directoryDefaults = {
   search: '', sort: 'student-number', studentType: '', advisorId: '', major: '',
   currentSemester: '', academicStanding: '', workflowStatus: '', blockingStep: '',
-  accountStatus: '', page: 1, pageSize: 20,
+  accountStatus: '', page: 1, pageSize: 10,
 };
 
 export function readDirectoryCriteria(params) {
@@ -10,7 +10,7 @@ export function readDirectoryCriteria(params) {
     if (params.has(key)) result[key] = params.get(key);
   }
   result.page = Math.min(positiveInteger(result.page, 1), 1000000);
-  result.pageSize = Math.min(positiveInteger(result.pageSize, 20), 100);
+  result.pageSize = 10;
   if (!['student-number', 'name-asc', 'name-desc'].includes(result.sort)) result.sort = 'student-number';
   result.search = result.search.slice(0, 200);
   return result;

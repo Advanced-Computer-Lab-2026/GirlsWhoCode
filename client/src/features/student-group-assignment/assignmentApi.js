@@ -17,7 +17,7 @@ export async function loadAssignmentStudents(key, signal) {
   // Mode and template scope the client request. The directory accepts only roster filters.
   const { termId, search, major, currentSemester, page } = JSON.parse(key);
   const filters = { search, major, currentSemester, page };
-  const directory = await listStudents({ ...filters, studentType: 'NORMAL', pageSize: 20 }, { signal });
+  const directory = await listStudents({ ...filters, studentType: 'NORMAL', pageSize: 10 }, { signal });
   if (!termId) return directory;
   const statuses = await getStandardScheduleStatuses(termId, directory.data.map(student => student.id), signal);
   return { ...directory, data: directory.data.map(student => ({ ...student, termAssignment: statuses.get(student.id) })) };

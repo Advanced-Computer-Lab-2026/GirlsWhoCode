@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AcademicTermSelector } from '../../components/scheduling/AcademicTermSelector.jsx';
 import { ScheduleHeader } from '../../components/scheduling/ScheduleHeader.jsx';
 import { ScheduleListSkeleton, WeeklyTimetableSkeleton } from '../../components/scheduling/WeeklyTimetableSkeleton.jsx';
@@ -9,20 +9,13 @@ import { Button } from '../../components/ui/button.jsx';
 import { NormalStudentTimetable } from './NormalStudentTimetable.jsx';
 
 export function RequestScheduleSwapContent({
-  terms, termsStatus, termsError, retryTerms, selectedTermId, onTermChange,
+  terms, termsStatus, termsError, retryTerms, selectedTermId,
   scheduleState, groupsState, onRetry, selectedIds, onGroupChange, submission, onSubmit,
 }) {
-  const [previewId, setPreviewId] = useState(null);
-  const previewButton = useRef(null);
-  const previewHeading = useRef(null);
+  const [, setSearchParams] = useSearchParams();
   const submissionLock = useRef(false);
-  const focusPreview = useCallback(node => {
-    previewHeading.current = node;
-    node?.focus();
-  }, []);
   const schedule = scheduleState.status === 'success' ? scheduleState.value : null;
   const groups = groupsState.status === 'success' ? groupsState.value.groups : [];
-  const preview = groups.find(group => group.templateId === previewId);
   const pending = submission.status === 'submitting';
 
   async function submit() {
@@ -40,10 +33,9 @@ export function RequestScheduleSwapContent({
       <ScheduleHeader
         title="Request Schedule Swap"
         context={<>
-          <AcademicTermSelector terms={terms} value={selectedTermId} onChange={value => {
-            setPreviewId(null);
-            onTermChange(value);
-          }} disabled={pending || termsStatus !== 'success'} loading={termsStatus === 'loading'} />
+          <AcademicTermSelector terms={terms} value={selectedTermId}
+            onChange={termId => setSearchParams({ termId }, { replace: true })}
+            disabled={pending || termsStatus !== 'success'} loading={termsStatus === 'loading'} />
           <ScheduleStatusIndicator state={schedule?.state} loading={termsStatus === 'loading' || scheduleState.status === 'loading'} />
         </>}
         actions={<Button variant="outline" nativeButton={false}
@@ -86,14 +78,13 @@ export function RequestScheduleSwapContent({
                     <input type="checkbox" className="size-4 accent-[color:var(--guc-schedule-control-accent)]" checked={selectedIds.includes(group.templateId)} disabled={pending} onChange={event => onGroupChange(group.templateId, event.target.checked)} />
                     <span><strong>Group {group.studyGroupNumber}</strong><span className="ml-2 text-[color:var(--guc-schedule-muted)]">{group.major} · Semester {group.semester}</span></span>
                   </label>
-                  <Button variant="outline" aria-label={`View schedule for Group ${group.studyGroupNumber}`} aria-expanded={preview?.templateId === group.templateId} aria-controls={preview?.templateId === group.templateId ? 'normal-destination-preview' : undefined} onClick={event => {
-                    previewButton.current = event.currentTarget;
-                    if (preview?.templateId === group.templateId) {
-                      previewHeading.current?.focus();
-                    } else {
-                      setPreviewId(group.templateId);
-                    }
-                  }}>View schedule</Button>
+                  <Button variant="outline" nativeButton={false} aria-label={`View schedule for Group ${group.studyGroupNumber}`}
+                    render={<Link
+                      to={`/student/request-schedule-swap/${encodeURIComponent(group.templateId)}?termId=${encodeURIComponent(selectedTermId)}`}
+                      state={{ fromEligibleGroups: true }}
+                    />}>
+                    View schedule
+                  </Button>
                 </div>
               ))}
             </fieldset>
@@ -106,18 +97,6 @@ export function RequestScheduleSwapContent({
           )}
           {submission.status === 'error' && <p role="alert" className="text-sm text-[color:var(--guc-schedule-error-text)]">{submission.error}</p>}
           {submission.status === 'success' && <p role="status" className="text-sm text-[color:var(--guc-schedule-success-text)]">{submission.message}</p>}
-        </section>
-      )}
-      {preview && (
-        <section id="normal-destination-preview" className="scroll-mt-24 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 key={preview.templateId} ref={focusPreview} tabIndex={-1} className="text-lg font-semibold">Destination schedule preview · Group {preview.studyGroupNumber}</h2>
-            <Button variant="outline" onClick={() => {
-              setPreviewId(null);
-              previewButton.current?.focus();
-            }}>Back to eligible groups</Button>
-          </div>
-          <NormalStudentTimetable key={preview.templateId} schedule={preview} showRooms />
         </section>
       )}
     </div>

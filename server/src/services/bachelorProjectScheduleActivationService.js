@@ -1,3 +1,5 @@
+import { Student } from "../models/Student.js";
+import { getRequiredMandatoryCourses } from "./advisingMandatoryCourseSelectionService.js";
 
 import { CourseOffering } from "../models/CourseOffering.js";
 import { Schedule } from "../models/Schedule.js";
@@ -171,40 +173,21 @@ export async function activateBachelorProjectAdditionalCourses({
     );
   }
 
-  if (ids.some((id) => existingOfferingIds.has(sid(id)))) {
-    fail(
-      "PROJECT_COURSE_ALREADY_ASSIGNED",
-      "An additional course is already assigned to the schedule.",
-    );
+  const student = await Student.findById(request.studentId).session(session).lean();
+  if (!student) fail('STUDENT_NOT_FOUND', 'Student not found.');
+  const mandatory = new Set((await getRequiredMandatoryCourses({ student, termId: request.academicTermId, session })).map(c => sid(c.courseId)));
+  const nextAssignments = assignments.map(a => ({ ...a }));
+  for (const offering of offerings) {
+    const existing = nextAssignments.find(a => sid(a.courseOfferingId) === sid(offering));
+    const required = mandatory.has(sid(offering.courseId));
+    if (existing) {
+      if (!required || existing.selectionType !== 'MANDATORY' || existing.addedByExtraHoursRequestId) fail('PROJECT_COURSE_ALREADY_ASSIGNED', 'An additional course is already assigned.');
+      existing.addedByExtraHoursRequestId = request._id;
+    } else {
+      nextAssignments.push({ courseOfferingId: offering._id, assignedSlotIds: [], selectionType: required ? 'MANDATORY' : 'NON_MANDATORY', addedByExtraHoursRequestId: request._id });
+    }
   }
-
-  const newAssignments = ids.map((id) => ({
-    courseOfferingId: id,
-    assignedSlotIds: [],
-    selectionType: "NON_MANDATORY",
-    addedByExtraHoursRequestId: request._id,
-  }));
-
-  const result = await Schedule.updateOne(
-    {
-      _id: schedule._id,
-      version: schedule.version,
-      state: "DRAFT",
-      "courseAssignments.addedByExtraHoursRequestId": {
-        $ne: request._id,
-      },
-      "courseAssignments.courseOfferingId": {
-        $nin: ids,
-      },
-    },
-    {
-      $push: {
-        courseAssignments: { $each: newAssignments },
-      },
-      $inc: { version: 1 },
-    },
-    { session, runValidators: true },
-  );
+  const result = await Schedule.updateOne({ _id: schedule._id, version: schedule.version, state: 'DRAFT' }, { $set: { courseAssignments: nextAssignments }, $inc: { version: 1 } }, { session, runValidators: true });
 
   if (result.modifiedCount !== 1) {
     fail(
@@ -215,6 +198,6 @@ export async function activateBachelorProjectAdditionalCourses({
 
   return {
     activated: true,
-    addedCourses: newAssignments.length,
+    addedCourses: nextAssignments.length - assignments.length,
   };
 }

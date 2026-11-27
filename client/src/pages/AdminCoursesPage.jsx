@@ -38,7 +38,7 @@ export function AdminCoursesPage() {
   const [selectedId, setSelectedId] = useState(null);
   // The course list contains the fields needed by the summary and edit form.
   const selectedCourse = courses.find((course) => course._id === selectedId) ?? null;
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -89,13 +89,13 @@ export function AdminCoursesPage() {
     return updated;
   }
   async function handleDeleteConfirm() {
-    if (!selectedCourse) return;
+    if (!deleteTarget || deleting) return;
     setDeleting(true);
     setError('');
     try {
-      await deleteCourse(selectedCourse._id);
-      setDeleteOpen(false);
-      setSelectedId(null);
+      await deleteCourse(deleteTarget._id);
+      setDeleteTarget(null);
+      setSelectedId((previous) => previous === deleteTarget._id ? null : previous);
       toast.success('Course deleted successfully.');
       setMode('list');
       if (courses.length === 1 && page > 1) setPage((p) => p - 1);
@@ -122,7 +122,7 @@ export function AdminCoursesPage() {
             <div key={selectedId ?? 'no-course'} className="admin-courses-summary-transition">
               <CourseSummary course={selectedCourse} loading={loading} onEdit={() => goTo('edit')} />
             </div>
-            <CourseTable courses={courses} loading={loading} error={error} selectedId={selectedId} page={page} pageSize={PAGE_SIZE} totalPages={meta.totalPages} total={meta.total} onSelectCourse={chooseCourse} onPageChange={changePage} onRetry={() => setRefreshKey((n) => n + 1)}/>
+            <CourseTable courses={courses} loading={loading} error={error} selectedId={selectedId} page={page} pageSize={PAGE_SIZE} totalPages={meta.totalPages} total={meta.total} onSelectCourse={chooseCourse} onDeleteCourse={setDeleteTarget} deleting={deleting} onPageChange={changePage} onRetry={() => setRefreshKey((n) => n + 1)}/>
           </div>
         </>
       ) : (
@@ -136,12 +136,12 @@ export function AdminCoursesPage() {
             <p>{mode === 'create' ? 'Add a new course with its academic details, prerequisites, and curriculum placements.' : mode === 'edit' ? 'Update the selected course information, prerequisites, and curriculum placements.' : 'Add or update multiple courses at once by uploading a CSV file.'}</p>
           </div>
           {mode === 'create' && <CourseForm key="create" onSubmit={handleCreate} submitLabel="Create Course" onCancel={() => goTo('list')}/>}
-          {mode === 'edit' && selectedCourse && <CourseForm key={selectedCourse._id} initialValues={courseToFormValues(selectedCourse)} onSubmit={handleUpdate} submitLabel="Save Changes" onCancel={() => goTo('list')} onDelete={() => setDeleteOpen(true)}/>}
+          {mode === 'edit' && selectedCourse && <CourseForm key={selectedCourse._id} initialValues={courseToFormValues(selectedCourse)} onSubmit={handleUpdate} submitLabel="Save Changes" onCancel={() => goTo('list')}/>}
           {mode === 'import' && <CourseCsvImport onImport={handleCsvImport} onCancel={() => goTo('list')}/>}
           {error && <p role="alert" className="admin-courses-inline-error">{error}</p>}
         </div>
       )}
-      <DeleteCourseDialog course={selectedCourse} open={deleteOpen} onOpenChange={setDeleteOpen} onConfirm={handleDeleteConfirm} deleting={deleting}/>
+      <DeleteCourseDialog course={deleteTarget} open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open && !deleting) setDeleteTarget(null); }} onConfirm={handleDeleteConfirm} deleting={deleting}/>
     </main>
   );
 }

@@ -53,7 +53,7 @@ test('list actions share stable styling and role navigation; historical statuses
   const app = await setup(t);
   for (const role of ['advisor', 'coordinator', 'student']) {
     const html = app.html(role);
-    if (role !== 'coordinator') {
+    if (role === 'student') {
       assert.equal((html.match(/eh-view-details/g) ?? []).length, 2);
       assert.match(html, /Coordinator decision/);
       assert.match(html, /Request status/);
@@ -61,6 +61,9 @@ test('list actions share stable styling and role navigation; historical statuses
       assert.match(html, /Total \(EGP\)/);
       assert.match(html, /Settlement option/);
       assert.match(html, /800\.00/);
+    } else {
+      assert.match(html, /coordinator-extra-hours-table/);
+      assert.match(html, /ceh-student-link/);
     }
     assert.match(html, new RegExp(`href="/${role}/extra-hours/request-1"`));
     assert.doesNotMatch(html, /Hours \/ total|Decision \/ request|eh-lifecycle/);

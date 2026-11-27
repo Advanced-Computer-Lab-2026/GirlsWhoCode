@@ -1,5 +1,5 @@
 import { AdvisingErrorAlert } from '@/features/error-feedback/AdvisingErrorAlert';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     ArrowLeft,
     ArrowRight,
@@ -20,8 +20,8 @@ export const WORKSPACE_STEPS = [
     },
     {
         id: 'courses',
-        label: 'Courses',
-        description: 'Build the draft',
+        label: 'Course selection',
+        description: 'Required and eligible courses',
         tab: 'eligible',
     },
     {
@@ -138,6 +138,20 @@ export function useSchedulingStepNavigation({
     pendingMandatoryRemoval = false,
 }) {
     const currentIndex = getStepIndex(activeTab);
+    const [slotGate, setSlotGate] = useState({ key: '', status: 'loading' });
+    const slotGateKey = JSON.stringify([studentId, termId, refreshKey, schedule?.updatedAt, schedule?.version]);
+    useEffect(() => {
+        if (currentIndex !== 2 || scheduleStatus !== 'success' || schedule?.state !== 'DRAFT') return;
+        const controller = new AbortController();
+        setSlotGate({ key: slotGateKey, status: 'loading' });
+        validateDraftSchedule(studentId, termId, { signal: controller.signal }).then(response => {
+            if (controller.signal.aborted) return;
+            if (!Array.isArray(response.data?.issues)) throw new Error('Invalid validation response');
+            setSlotGate({ key: slotGateKey, status: 'success', missing: response.data.issues.some(issue => issue.code === 'MISSING_REQUIRED_SLOTS' || issue.code === 'INCOMPLETE_GROUP') });
+        }).catch(() => { if (!controller.signal.aborted) setSlotGate({ key: slotGateKey, status: 'error' }); });
+        return () => controller.abort();
+    }, [currentIndex, scheduleStatus, schedule?.state, slotGateKey, studentId, termId]);
+
     const isProcessed = schedule?.state === 'PROCESSED';
 
     const [state, setState] = useState({
@@ -284,6 +298,7 @@ export function useSchedulingStepNavigation({
     }
 
     return {
+        slotGate: slotGate.key === slotGateKey ? slotGate : { status: 'loading' },
         currentIndex,
         isProcessed,
         completedThrough: currentState.completedThrough,
@@ -425,22 +440,33 @@ const needsMandatoryCourses =
     currentIndex === 1 &&
     (mandatoryCoursesLoading || hasMissingMandatoryCourses);
 
-const nextBlocked =
-    needsDraft || needsMandatoryCourses || (currentIndex === 1 && pendingMandatoryRemoval);
+const needsAtLeastOneCourse =
+    currentIndex === 1 &&
+    scheduleStatus === 'success' &&
+    schedule?.state === 'DRAFT' &&
+    (schedule.courses ?? []).length === 0;
 
-const gateTitle = pendingMandatoryRemoval && currentIndex === 1 ? "Awaiting Coordinator decision" : needsMandatoryCourses
+const needsSlots = currentIndex === 2 && schedule?.state === 'DRAFT' && (navigation.slotGate?.status === 'loading' || navigation.slotGate?.missing);
+const nextBlocked = needsSlots ||
+    needsDraft || needsMandatoryCourses || needsAtLeastOneCourse || (currentIndex === 1 && pendingMandatoryRemoval);
+
+const gateTitle = needsSlots ? (navigation.slotGate?.missing ? "Required slots missing" : "Checking slot assignments") : pendingMandatoryRemoval && currentIndex === 1 ? "Awaiting Coordinator decision" : needsMandatoryCourses
     ? mandatoryCoursesLoading
         ? 'Mandatory courses unavailable'
         : 'Mandatory courses required'
+    : needsAtLeastOneCourse
+        ? 'At least one course required'
     : scheduleStatus === 'error'
         ? 'Schedule unavailable'
         : 'Create a draft first';
 
-const gateMessage = pendingMandatoryRemoval && currentIndex === 1 ? "A mandatory course removal request is pending." : needsMandatoryCourses
+const gateMessage = needsSlots ? (navigation.slotGate?.missing ? "Assign all required lecture, tutorial and lab groups before continuing." : "Wait until slot validation finishes.") : pendingMandatoryRemoval && currentIndex === 1 ? "A mandatory course removal request is pending." : needsMandatoryCourses
     ? mandatoryCoursesLoading
         ? 'Wait until mandatory courses are loaded, or retry if loading failed.'
         : 'Please select and add all mandatory courses before continuing.'
-    : draftGateMessage;
+    : needsAtLeastOneCourse
+        ? 'Add at least one course to the draft before proceeding.'
+        : draftGateMessage;
     return (
         <section
             className="scheduling-bottom-navigation"

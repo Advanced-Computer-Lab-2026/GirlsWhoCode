@@ -13,7 +13,7 @@ const amountFormatter = new Intl.NumberFormat('en-EG', { minimumFractionDigits: 
 const formatAmount = value => value == null ? 'â€”' : amountFormatter.format(value / 100);
 
 export function ExtraHoursRequestsTable({ rows = emptyRows, role, loading = false, onChanged }) {
-  if (role === 'coordinator') return <CoordinatorExtraHoursTable rows={rows} loading={loading} onChanged={onChanged} />;
+  if (role === 'coordinator' || role === 'advisor') return <CoordinatorExtraHoursTable rows={rows} role={role} loading={loading} onChanged={onChanged} />;
   const visibleRows = loading ? placeholderRows : rows;
   return (
     <Table className="guc-student-table eh-list-table" aria-label="Extra-hours requests">

@@ -20,7 +20,7 @@ const initialFilters = {
   advisorId: "",
   requestType: "",
   page: 1,
-  pageSize: 20,
+  pageSize: 10,
 };
 
 const requestTypes = [
@@ -86,6 +86,8 @@ function PendingWorkSkeleton({ view }) {
 
 function WorkloadGroup({ title, description, dimension, items, advisorNames, onSelect }) {
   const ordered = orderWorkloadGroups(items);
+  const [page, setPage] = useState(1);
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(ordered.length / 10)));
   const largest = Math.max(1, ...ordered.map(item => item.pendingRequestCount));
   return <section className="coordinator-summary-section" aria-label={title}>
     <header><div><h2>{title}</h2><p>{description}</p></div><span>{ordered.length} {dimension === 'advisorId' ? ordered.length === 1 ? 'group' : 'groups' : ordered.length === 1 ? 'category' : 'categories'}</span></header>
@@ -93,7 +95,7 @@ function WorkloadGroup({ title, description, dimension, items, advisorNames, onS
       <div className="coordinator-summary-scroll" role="region" tabIndex={0} aria-label={`${title} workload. Scroll horizontally for all counts and actions.`}>
         <table className="coordinator-analysis-table">
           <thead><tr><th scope="col">{title}</th><th scope="col">Students</th><th scope="col">Outstanding requests</th><th scope="col"><span className="sr-only">Drill-down action</span></th></tr></thead>
-          <tbody>{ordered.map(item => {
+          <tbody>{ordered.slice((currentPage - 1) * 10, currentPage * 10).map(item => {
             const label = dimension === 'advisorId' ? item.key === 'unassigned' ? 'Unassigned Advisor' : advisorNames.get(item.key) ?? 'Advisor information unavailable' : formatLabel(item.key);
             const supported = canDrillIntoGroup(dimension, item.key);
             return <tr key={item.key}>
@@ -104,6 +106,7 @@ function WorkloadGroup({ title, description, dimension, items, advisorNames, onS
           })}</tbody>
         </table>
       </div>
+      {ordered.length > 10 && <AdvisorDirectoryPagination page={currentPage} pageSize={10} total={ordered.length} onPageChange={setPage} itemLabel="groups" ariaLabel={`${title} pagination`} />}
     </>}
   </section>;
 }
@@ -144,7 +147,7 @@ export default function CoordinatorPendingWorkPage() {
     });
   }
 
-  const returnTo = `/coordinator/pending-work${params.size ? `?${params}` : ''}`;
+  const returnTo = `/coordinator/students?${new URLSearchParams({...Object.fromEntries(params), workflows:"1"})}`;
 
   const [students, setStudents] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -160,6 +163,7 @@ export default function CoordinatorPendingWorkPage() {
   const [advisorRetry, setAdvisorRetry] = useState(0);
 
   const [expandedStudent, setExpandedStudent] = useState(null);
+  const [collapsed, setCollapsed] = useState(new Set());
 
   const advisorNames = useMemo(
     () =>
@@ -263,7 +267,7 @@ export default function CoordinatorPendingWorkPage() {
       const next = new URLSearchParams(current);
       next.set(field, value);
       next.set('view', 'workflows');
-      next.set('summaryReturnTo', `/coordinator/pending-work?${params}`);
+      next.set('summaryReturnTo', `/coordinator/students?${params}`);
       next.delete('page');
       return next;
     });
@@ -290,8 +294,9 @@ export default function CoordinatorPendingWorkPage() {
   const summaryReturn = summaryOrigin && new URL(summaryOrigin, 'https://portal.invalid').searchParams.get('view') === 'summary' ? summaryOrigin : null;
 
   return <main className="coordinator-group-one coordinator-pending guc-redesigned-directory">
-    <AdvisorPageHeader eyebrow="COORDINATOR WORKSPACE" title="Home" description="Review pending work and track student workflow progress." />
-    <section className="coordinator-work-summary" aria-label="Matching workflow totals" aria-busy={status === 'loading'}>
+    <AdvisorPageHeader eyebrow="" title="Student workflows" description="Review requests, blockers and student workflow progress." />
+    <div className="coordinator-work-view-heading"><Link to="/coordinator/students">← Student directory</Link><Link to="/coordinator/home">Home</Link></div>
+    {view === "summary" && <section className="coordinator-work-summary" aria-label="Matching workflow totals" aria-busy={status === 'loading'}>
       <div className="coordinator-overview-title"><span className="coordinator-section-kicker">Workload overview</span><p>Across the current filters</p></div>
       <dl>
         <div><dt>Outstanding requests</dt><dd>{status === 'success' ? totalRequests ?? 'Unavailable' : '—'}</dd></div>
@@ -299,8 +304,8 @@ export default function CoordinatorPendingWorkPage() {
         <div><dt>Request categories with work</dt><dd>{status === 'success' ? categoryCount ?? 'Unavailable' : '—'}</dd></div>
       </dl>
       <p className="coordinator-overview-note">Requests and students are counted separately. A student may have more than one request.{filters.requestType && filters.requestType !== 'any' && ' The request-type filter selects students; totals include all their outstanding requests.'}</p>
-    </section>
-    <div className="coordinator-work-view-heading"><DirectoryTabs views={dashboardViews} selectedId={view} onSelect={setView} label="Home views" />
+    </section>}
+    <div className="coordinator-work-view-heading"><DirectoryTabs views={dashboardViews} selectedId={view} onSelect={setView} label="Student workflow views" />
     </div>
     {view === 'workflows' && summaryReturn && <Link className="coordinator-text-link" to={summaryReturn}>← Back to Grouped Summary</Link>}
     <section className="coordinator-pending-filters" aria-label="Pending work filters">
@@ -334,7 +339,8 @@ export default function CoordinatorPendingWorkPage() {
           <table className="coordinator-workflow-table"><thead><tr>{workflowColumns.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead>
           <tbody>{students.map(student => {
             const action = nextWorkflowAction(student);
-            const expanded = expandedStudent === student.id;
+            const expanded = params.get("attention") === "1" ? !collapsed.has(student.id) : expandedStudent === student.id;
+            const toggleExpanded = () => params.get("attention") === "1" ? setCollapsed(old => { const next = new Set(old); if (next.has(student.id)) next.delete(student.id); else next.add(student.id); return next; }) : setExpandedStudent(expanded ? null : student.id);
             const profile = studentProfilePath(student.id, returnTo);
             const schedule = `/coordinator/students/${encodeURIComponent(student.id)}/schedule?${new URLSearchParams({ returnTo })}`;
             return <Fragment key={student.id}>
@@ -344,14 +350,14 @@ export default function CoordinatorPendingWorkPage() {
                 <td><span className={student.blockingStep ? 'coordinator-blocker' : 'coordinator-work-clear'}>{student.blockingStep ? formatLabel(student.blockingStep) : 'No blocking step'}</span></td>
                 <td><div className="coordinator-workflow-next-action">
                   {action.kind === 'destination' ? <Link className="coordinator-row-primary" to={requestTo(student.requests.find(request => request.isPending === true), student.id)}>{action.label} →</Link>
-                    : action.kind === 'requests' ? <button type="button" className="coordinator-row-primary" aria-expanded={expanded} aria-controls={`requests-${student.id}`} onClick={() => setExpandedStudent(expanded ? null : student.id)}>Review {action.count} requests →</button>
+                    : action.kind === 'requests' ? <button type="button" className="coordinator-row-primary" aria-expanded={expanded} aria-controls={`requests-${student.id}`} onClick={toggleExpanded}>Review {action.count} requests →</button>
                       : <Link className="coordinator-row-primary coordinator-row-primary--quiet" to={profile}>{action.label} →</Link>}
-                  <div className="coordinator-row-secondary"><Link to={profile}>View Profile</Link><Link to={schedule}>View Schedule</Link><button type="button" aria-expanded={expanded} aria-controls={`requests-${student.id}`} aria-label={`${expanded ? 'Hide' : 'View'} requests for ${student.fullName ?? student.studentNumber}`} onClick={() => setExpandedStudent(expanded ? null : student.id)}>{expanded ? 'Hide Records' : 'Request Records'}</button></div>
+                  <div className="coordinator-row-secondary"><Link to={profile}>View Profile</Link><Link to={schedule}>View Schedule</Link><button type="button" aria-expanded={expanded} aria-controls={`requests-${student.id}`} aria-label={`${expanded ? 'Hide' : 'View'} requests for ${student.fullName ?? student.studentNumber}`} onClick={toggleExpanded}>{expanded ? 'Hide Records' : 'Request Records'}</button></div>
                 </div></td>
               </tr>
               {expanded && <tr className="coordinator-request-detail-row"><td colSpan={4}><div id={`requests-${student.id}`} className="coordinator-request-records" role="region" aria-label={`Requests for ${student.fullName ?? student.studentNumber}`}>
                 <header><h3>Request records · {student.studentNumber}</h3><p>Outstanding requests appear first. Completed or closed records do not require action.</p></header>
-                {!(student.requests ?? []).length ? <p>No recorded requests.</p> : [...student.requests].sort((a, b) => Number(b.isPending) - Number(a.isPending)).map(request => {
+                {!(student.requests ?? []).length ? <p>No recorded requests.</p> : [...student.requests].filter(r => params.get("attention") !== "1" || (r.isPending && r.requestType !== "group_swap")).sort((a, b) => Number(b.isPending) - Number(a.isPending)).map(request => {
                   const destination = requestDestination(request, student.id);
                   return <div className="coordinator-request-record" key={`${request.requestType}-${request.id}`} data-pending={request.isPending}>
                     <strong>{formatLabel(request.requestType)}</strong><span data-request-status={String(request.status ?? '').toUpperCase()} className={request.isPending ? 'coordinator-request-pending' : 'coordinator-work-clear'}>{request.isPending ? 'Outstanding' : 'Completed/closed'} · {formatLabel(request.status)}</span>

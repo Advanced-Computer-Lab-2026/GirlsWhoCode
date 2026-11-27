@@ -26,11 +26,6 @@ export const navigationByRole = {
         label: 'Registered Courses',
         icon: BookOpen,
     },
-    {
-        to: '/student/swap-requests',
-        label: 'Swap Requests',
-        icon: ArrowRightLeft,
-    },
 ],
 
 ADVISING_STUDENT: [
@@ -63,6 +58,7 @@ ADVISING_STUDENT: [
 
 
     ADVISOR: [
+        { to: "/advisor/home", label: "Home", icon: House },
         { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/advisor/students',
@@ -82,7 +78,7 @@ ADVISING_STUDENT: [
     ],
 
     COORDINATOR: [
-        { to: '/coordinator/pending-work', label: 'Home', icon: House },
+        { to: '/coordinator/home', label: 'Home', icon: House },
         { to: '/coordinator/students', label: 'Students', icon: Users },
 
         { to: '/coordinator/slot-change-requests', label: 'Slot Change', icon: ArrowRightLeft, group: 'Requests' },
@@ -95,10 +91,9 @@ ADVISING_STUDENT: [
 
         { to: '/coordinator/exit-exams', label: 'Exit Exams', icon: FileCheck2, group: 'Graduation' },
         { to: '/coordinator/graduation-plans', label: 'Graduation Plans', icon: GraduationCap, group: 'Graduation' },
-        { to: '/coordinator/bachelor-project', label: 'Bachelor Project', icon: BookOpen, group: 'Graduation' },
 
-        { to: '/coordinator/advisors', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog, group: 'Other' },
-        { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards, group: 'Other' },
+        { to: '/coordinator/advisors', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog },
+        { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards },
     ],
 
     ADMINISTRATOR: [

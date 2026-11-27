@@ -1,3 +1,6 @@
+import { SkeletonLine } from '@/components/shared/ApprovedSkeletons.jsx';
+import '@/features/student-scheduling/CourseSelectionCheckbox.css';
+import { ExtraHoursGuidedCreate } from "../features/extra-hours/ExtraHoursGuidedCreate.jsx";
 import { toast } from 'sonner';
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
@@ -40,19 +43,29 @@ import {
 import { getAdvisingStudent } from '../api/advisingStudents.js';
 import { useAuth } from '../context/useAuth';
 
-import { EditableScheduleCalendar } from '../features/student-scheduling/EditableScheduleCalendar.jsx';
+import { WeeklyTimetable } from '@/components/scheduling/WeeklyTimetable.jsx';
 import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
-import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersistencePanel.jsx';
 import { AdvisingDraftValidationPanel } from '../features/student-scheduling/AdvisingDraftValidationPanel.jsx';
 import { AdvisingProcessingPanel } from '../features/student-scheduling/AdvisingProcessingPanel.jsx';
 import { AdvisingReopeningPanel } from '../features/student-scheduling/AdvisingReopeningPanel.jsx';
 import { SchedulingOverview } from '../features/student-scheduling/SchedulingOverview.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
-import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
 import { AdvisingSlotAssignmentPanel } from '../features/student-scheduling/AdvisingSlotAssignmentPanel.jsx';
 import { AdvisingCreditHoursPanel } from '../features/student-scheduling/AdvisingCreditHoursPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
 import { useAcademicTerms } from '../features/student-scheduling/useAcademicTerms.js';
+
+const RESUMABLE_DRAFT_TABS = new Set(['preferences', 'eligible', 'slots', 'schedule']);
+
+function readSavedDraftStep(key, schedule) {
+    const scheduleId = schedule?.id ?? schedule?._id;
+    if (!key || !scheduleId) return null;
+    try {
+        const saved = JSON.parse(window.localStorage.getItem(key) ?? 'null');
+        return saved?.scheduleId === String(scheduleId) && RESUMABLE_DRAFT_TABS.has(saved.tab)
+            ? saved.tab : null;
+    } catch { return null; }
+}
 
 function messageFrom(error) {
     return (
@@ -109,11 +122,26 @@ const latestStepNavigation = useRef(null);
 useEffect(() => {
     if (draftSave.status !== 'success') return;
 
-    const timer = window.setTimeout(() => {
-        navigate(draftSave.returnPath, { replace: true });
-    }, 1500);
+    let active = true;
+    const toastId = showStepTransitionToast({
+        title: 'Draft saved successfully',
+        description: draftSave.stepRemembered
+            ? 'Your current step has been remembered.'
+            : 'The draft is saved, but your current step could not be remembered.',
+        nextStep: 'Student Profile',
+        duration: 3000,
+        onContinue: () => {
+            if (active) navigate(draftSave.returnPath, { replace: true });
+        },
+        onCancel: () => {
+            if (active) setDraftSave({ status: 'idle' });
+        },
+    });
 
-    return () => window.clearTimeout(timer);
+    return () => {
+        active = false;
+        toast.dismiss(toastId);
+    };
 }, [draftSave, navigate]);
     const {
         loading: authLoading,
@@ -177,6 +205,8 @@ useEffect(() => {
     const optionalControls = useRef(null);
     const [mandatorySummary, setMandatorySummary] = useState({count:0,hours:0,ready:false});
     const [optionalSummary, setOptionalSummary] = useState({count:0,hours:0,ready:false,available:0});
+    const [bachelorOptions, setBachelorOptions] = useState(null);
+    const [bachelorRequest, setBachelorRequest] = useState(null);
     const [savingUnified, setSavingUnified] = useState(false);
     const [courseCategory, setCourseCategory] = useState('mandatory');
     const savingUnifiedRef = useRef(false);
@@ -209,13 +239,11 @@ useEffect(() => {
         return () => cancelAnimationFrame(frame);
     }, [activeTab]);
 
-    const [assignmentNotice, setAssignmentNotice] = useState(null);
     const [readyNotice, setReadyNotice] = useState(null);
     const [processedNotice, setProcessedNotice] = useState(null);
     const [reopenedNotice, setReopenedNotice] = useState(null);
     const [slotRemovalNotice, setSlotRemovalNotice] = useState(null);
     const [courseAddNotice, setCourseAddNotice] = useState(null);
-    const [courseRemoveNotice, setCourseRemoveNotice] = useState(null);
 
     const [schedule, setSchedule] = useState({
         status: 'idle',
@@ -321,6 +349,14 @@ useEffect(() => {
                 : String(terms[0]?._id ?? '')
         );
 
+    const draftStepKey = profileState.profile?.userId && studentId && selectedTermId && actor
+        ? `advising:draft-step:v1:${JSON.stringify([profileState.profile.userId, actor, studentId, selectedTermId])}`
+        : null;
+
+    function clearSavedDraftStep() {
+        try { if (draftStepKey) window.localStorage.removeItem(draftStepKey); } catch { /* storage unavailable */ }
+    }
+
     const requestKey =
         `${studentId ?? ''}:${selectedTermId}:${profileState.profile?.userId ?? ''}:${retry}`;
 
@@ -419,6 +455,14 @@ useEffect(() => {
         schedule.requestKey === requestKey
             ? schedule
             : { ...schedule, status: 'loading' };
+    const bachelorMode = Boolean(visibleSchedule.data?.courses?.some(c => c.selectionType === 'BACHELOR_PROJECT'));
+    const currentBachelorOptions = String(bachelorOptions?.studentId) === String(studentId) && String(bachelorOptions?.selectedTermId ?? bachelorOptions?.termId ?? selectedTermId) === String(selectedTermId) ? bachelorOptions : null;
+    const requestCourses = [...(currentBachelorOptions?.additionalOfferings ?? []).filter(c => c.mandatory), ...(optionalSummary.courses ?? [])];
+    const uniqueRequestCourses = [...new Map(requestCourses.map(c => [String(c.courseId), c])).values()];
+    function reviewBachelorRequest() {
+        setBachelorRequest(uniqueRequestCourses.map(c => ({ offeringId: String(c._id ?? c.courseOfferingId), courseCode: c.courseCode, name: c.name, creditHours: c.creditHours, courseCategory: c.courseCategory, pricePerHourPiasters: c.costPerHour == null ? null : Math.round(c.costPerHour * 100) })));
+    }
+
 
             const isSavingDraft =
     draftSave.status === 'pending' || draftSave.status === 'success';
@@ -432,6 +476,7 @@ const canSaveDraft =
 async function handleSaveDraft() {
     if (!canSaveDraft || isSavingDraft) return;
 
+    const savedTab = activeTab;
     setDraftSave({ status: 'pending' });
 
     try {
@@ -450,9 +495,19 @@ async function handleSaveDraft() {
 
         const studentPath = `/${actor}/students/${encodeURIComponent(studentId)}`;
 
-        toast.success('Draft saved successfully.');
+        let stepRemembered = false;
+        try {
+            const scheduleId = saved.id ?? saved._id;
+            if (draftStepKey && scheduleId && RESUMABLE_DRAFT_TABS.has(savedTab)) {
+                window.localStorage.setItem(draftStepKey, JSON.stringify({ scheduleId: String(scheduleId), tab: savedTab }));
+                stepRemembered = true;
+            }
+        } catch {
+            toast.warning('Draft saved, but this browser could not remember your step.');
+        }
         setDraftSave({
             status: 'success',
+            stepRemembered,
             returnPath: `${studentPath}${search}`,
         });
     } catch {
@@ -487,9 +542,8 @@ async function handleSaveDraft() {
         studentDetails.studentId === studentId;
 
     const workflowStatus = hasCurrentStudentDetails
-        ? String(studentDetails.data?.workflowStatus ?? '').trim().toLowerCase()
-        : '';
-
+    ? String(studentDetails.data?.scheduleStatus ?? '').trim().toLowerCase()
+    : '';
     useEffect(() => {
         if (!studentId || !selectedTermId || !actor) {
             return undefined;
@@ -500,6 +554,7 @@ async function handleSaveDraft() {
         }
 
         const opening = openingStepRef.current;
+        
 
         if (opening.settled || visibleSchedule.status === 'loading') {
             return undefined;
@@ -518,7 +573,7 @@ async function handleSaveDraft() {
             setResolvedOpeningStepKey(openingStepKey);
         }
 
-        if (opensPreferences || !openingSchedule) {
+        if (!openingSchedule) {
             openTab('preferences');
             return undefined;
         }
@@ -527,17 +582,24 @@ async function handleSaveDraft() {
             openingSchedule.state === 'PROCESSED' ||
             openingSchedule.state === 'READY_FOR_STUDENT_REVIEW'
         ) {
+            clearSavedDraftStep();
             openTab('schedule');
             return undefined;
         }
 
         if (openingSchedule.state === 'REOPENED') {
-            openTab('mandatory');
+            openTab(opensPreferences ? 'preferences' : 'mandatory');
             return undefined;
         }
 
         if (openingSchedule.state !== 'DRAFT') {
             openTab('preferences');
+            return undefined;
+        }
+
+        const savedTab = readSavedDraftStep(draftStepKey, openingSchedule);
+        if (savedTab) {
+            openTab(savedTab);
             return undefined;
         }
 
@@ -564,10 +626,12 @@ async function handleSaveDraft() {
             return undefined;
         }
 
-        openTab('mandatory');
+        // Keep ordinary Coordinator drafts in the guided Overview flow.
+        openTab(opensPreferences ? 'preferences' : 'mandatory');
         return undefined;
     }, [
         actor,
+        draftStepKey,
         hasCurrentStudentDetails,
         isDefaultTerm,
         openingSchedule,
@@ -787,7 +851,7 @@ useEffect(() => {
         {/* ADVISOR HEADER */}
         <AdvisorPageHeader
             
-                eyebrow="STUDENT SCHEDULING"
+                eyebrow={actor === 'coordinator' ? '' : "STUDENT SCHEDULING"}
                 title="Student Schedule Review"
                 description={inStudentWorkspace ? "Review and manage the academic schedule." : `${studentDisplayName} · Review and manage the academic schedule.`}
                 action={
@@ -800,7 +864,7 @@ useEffect(() => {
                             onChange={setTermId}
                             disabled={termsStatus !== 'success'}
                         />
-                        <SchedulingHeaderCreditHours
+                        {activeTab !== 'schedule' && <SchedulingHeaderCreditHours
                             studentId={studentId}
                             termId={selectedTermId}
                             scheduleStatus={visibleSchedule.status}
@@ -810,18 +874,13 @@ useEffect(() => {
                                     ? studentDetails.data?.creditHourAllowance
                                     : null
                             }
-                        />
+                        />}
                     </div>
                 }
             />
 
             {termsStatus === 'loading' && (
-                <p
-                    role="status"
-                    className="text-xs text-muted-foreground"
-                >
-                    Loading academic terms…
-                </p>
+                <div role="status" aria-busy="true" aria-label="Loading academic terms"><SkeletonLine width="14rem" height={36} /></div>
             )}
 
             {termsStatus === 'error' && (
@@ -884,13 +943,6 @@ useEffect(() => {
 
             
 
-            {assignmentNotice === `${studentId}:${selectedTermId}` && (
-                <OfferingFeedback kind="success">
-                    Slots assigned successfully. The weekly schedule
-                    has been refreshed.
-                </OfferingFeedback>
-            )}
-
             {slotRemovalNotice?.key === `${studentId}:${selectedTermId}` && (
                 <OfferingFeedback kind="success">
                     {slotRemovalNotice.message}
@@ -912,27 +964,6 @@ useEffect(() => {
                         variant="ghost"
                         size="sm"
                         onClick={() => setCourseAddNotice(null)}
-                    >
-                        Dismiss
-                    </Button>
-                </div>
-            )}
-
-            {courseRemoveNotice?.key === `${studentId}:${selectedTermId}` && (
-                <div className="flex items-start gap-2">
-                    <div className="flex-1">
-                        <OfferingFeedback kind="success">
-                            {courseRemoveNotice.courseLabel} was removed
-                            from the draft. Any reserved slots were
-                            released.
-                        </OfferingFeedback>
-                    </div>
-
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setCourseRemoveNotice(null)}
                     >
                         Dismiss
                     </Button>
@@ -973,30 +1004,28 @@ useEffect(() => {
                     className="scheduling-courses"
                     aria-labelledby="scheduling-courses-title"
                 >
-                    <div className="unified-course-list">
-                        <header className="unified-course-heading"><BookOpen aria-hidden="true" size={24} /><div><h3 id="scheduling-courses-title">Course Selection</h3><p>Review mandatory courses and select additional courses.</p></div></header>
+                    <div className="unified-course-list mai-adaptive-courses">
+                        <header className="unified-course-heading"><BookOpen aria-hidden="true" size={24} /><div><h3 id="scheduling-courses-title">Course selection</h3><p>Choose required courses separately from other courses the student is eligible to take this term.</p></div></header>
+                        <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} projectAssigned={Boolean(visibleSchedule.data?.courses?.some(course => course.selectionType === 'BACHELOR_PROJECT'))} onChanged={refreshUnified} onOptions={setBachelorOptions} sharedSelection={bachelorMode ? optionalSummary.courses ?? [] : []} />
                         <div className="scheduling-category-tabs">
                             <DirectoryTabs label="Course categories" selectedId={courseCategory} onSelect={setCourseCategory} views={[
-                                { id: 'mandatory', label: 'Mandatory', count: visibleMandatory.status === 'success' ? mandatoryCandidates.length : null },
-                                { id: 'optional', label: 'Non-mandatory', count: optionalSummary.ready ? optionalSummary.available : null },
-                                { id: 'bachelor', label: 'Bachelor Project' },
+                                { id: 'mandatory', label: 'Required courses', count: visibleMandatory.status === 'success' ? mandatoryCandidates.length : null },
+                                { id: 'optional', label: 'Other eligible courses', count: optionalSummary.ready ? optionalSummary.available : null },
                             ]} />
                         </div>
-                        <div className="unified-course-scroll" tabIndex={0} role="region" aria-label="Scrollable course list">
+                        <div className="unified-course-scroll" role="region" aria-label="Course list">
                         <div className="scheduling-category-panel" hidden={courseCategory !== 'mandatory'}>
                         <MandatoryCourseCandidatesPage key={`${studentId}:${selectedTermId}`} embedded unified unifiedControls={mandatoryControls} onUnifiedSummary={setMandatorySummary} studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
                         </div>
-                        <div className="scheduling-category-panel" hidden={courseCategory !== 'bachelor'}>
-                        <BachelorProjectAssignmentForm key={`${studentId}:${selectedTermId}:${retry}`} embedded unified studentId={studentId} initialTermId={selectedTermId} onChanged={() => setRetry(value => value + 1)} />
-                        </div>
+
                         <div className="scheduling-category-panel" hidden={courseCategory !== 'optional'}>
-                            <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><button type="button" disabled={savingUnified || !optionalSummary.ready || !optionalSummary.available} onClick={() => optionalControls.current?.selectAll()}>Select all</button><button type="button" disabled={savingUnified || !optionalSummary.count} onClick={() => optionalControls.current?.clear()}>Deselect all</button></div></div>
+                            {(!optionalSummary.ready || optionalSummary.available > 0) && <div className="mc-guided-toolbar"><span>{optionalSummary.count} selected to add</span><div><label className="inline-flex items-center gap-2"><input type="checkbox" className="mai-course-checkbox" aria-label="Select all non-mandatory courses" checked={optionalSummary.available > 0 && optionalSummary.count === optionalSummary.available} ref={node => { if (node) node.indeterminate = optionalSummary.count > 0 && optionalSummary.count < optionalSummary.available; }} disabled={bachelorMode || savingUnified || !optionalSummary.ready || !optionalSummary.available} onChange={event => event.target.checked ? optionalControls.current?.selectAll() : optionalControls.current?.clear()} />Select all</label></div></div>}
                         <section
                             className="scheduling-courses__panel"
                             aria-label="Eligible courses"
                         >
                             {visibleSchedule.status === 'success' ? (
-                                <EligibleCoursesPanel unified unifiedControls={optionalControls} onUnifiedSummary={setOptionalSummary} unifiedBusy={savingUnified}
+                                <EligibleCoursesPanel bachelorMode={bachelorMode} bachelorOptions={currentBachelorOptions} unified unifiedControls={optionalControls} onUnifiedSummary={setOptionalSummary} unifiedBusy={savingUnified}
                                     key={`${studentId}:${selectedTermId}:${retry}`}
                                     studentId={studentId}
                                     termId={selectedTermId}
@@ -1027,14 +1056,7 @@ useEffect(() => {
                                     studentId={studentId}
                                     termId={selectedTermId}
                                     actor={actor}
-                                    onRemoved={(courseLabel) => {
-                                        setCourseRemoveNotice({
-                                            key: `${studentId}:${selectedTermId}`,
-                                            courseLabel,
-                                        });
-
-                                        setRetry((value) => value + 1);
-                                    }}
+                                    onRemoved={() => setRetry(value => value + 1)}
                                 />
                             ) : (
                                 <Card className="p-5 text-sm text-muted-foreground">
@@ -1045,7 +1067,8 @@ useEffect(() => {
                         </section>
                         </div>
                         </div>
-                      <Button type="button" className="mc-guided-add" disabled={savingUnified || mandatorySummary.busy || !mandatorySummary.ready || !optionalSummary.ready || !(mandatorySummary.count + optionalSummary.count)} onClick={saveUnifiedCourses}>{savingUnified ? 'Adding courses…' : 'Add selected courses'}</Button>
+                      {bachelorMode ? <div className="mai-bachelor-request"><div><strong>{uniqueRequestCourses.length} courses requiring review</strong><small>Extra Hours approval and payment required</small></div><Button type="button" disabled={!currentBachelorOptions?.allowance?.valid || !uniqueRequestCourses.length || savingUnified} onClick={reviewBachelorRequest}>Review request</Button></div> : ((!optionalSummary.ready || optionalSummary.available > 0 || mandatorySummary.count > 0 || savingUnified || mandatorySummary.busy) && <Button type="button" className="mc-guided-add" disabled={savingUnified || mandatorySummary.busy || !mandatorySummary.ready || !optionalSummary.ready || !(mandatorySummary.count + optionalSummary.count)} onClick={saveUnifiedCourses}>{savingUnified ? 'Adding courses…' : 'Add selected courses'}</Button>)}
+                      {bachelorRequest && <ExtraHoursGuidedCreate open onOpenChange={open => { if (!open) setBachelorRequest(null); }} initialStudentId={studentId} initialTermId={selectedTermId} bachelorCourses={bachelorRequest} onBachelorSubmitted={() => { setBachelorRequest(null); optionalControls.current?.clear(); refreshUnified(); }} />}
                     </div>
 
                     
@@ -1068,33 +1091,21 @@ useEffect(() => {
                     className="scheduling-slots"
                     aria-labelledby="scheduling-slots-title"
                 >
-                    <header className="scheduling-slots__header">
+                    <AdvisingSlotAssignmentPanel
+                        key={`${studentId}:${selectedTermId}`}
+                        studentId={studentId}
+                        termId={selectedTermId}
+                        schedule={visibleSchedule.data}
+                        preferences={visiblePreferences}
+                        actor={actor}
+                        pageHeader={<header className="scheduling-slots__header">
                         <div>
-                            <p className="scheduling-slots__eyebrow">
-                                Step 3 of 4
-                            </p>
-
-                            <h2 id="scheduling-slots-title">
-                                Slot Assignment
-                            </h2>
-
-                            <p>
-                                Review available slots, assign class
-                                sessions, and inspect the weekly timetable.
-                            </p>
+                            
                         </div>
 
-                        <Badge variant="outline">
-                            {visibleSchedule.data?.state?.replaceAll('_', ' ')
-                                ?? (
-                                    visibleSchedule.status === 'loading'
-                                        ? 'Loading'
-                                        : 'No schedule loaded'
-                                )}
-                        </Badge>
-                    </header>
-
-                    {unavailableMandatoryCourses.length > 0 && (
+                        
+                    </header>}
+                        pageNotice={unavailableMandatoryCourses.length > 0 && (
                         <Card className="space-y-1 p-4 text-sm">
                             <p className="font-medium">Mandatory courses unavailable this term</p>
                             <p className="text-muted-foreground">
@@ -1104,113 +1115,26 @@ useEffect(() => {
                             </p>
                         </Card>
                     )}
-
-                    <div className="scheduling-slots__grid">
-                        <section
-                            className="scheduling-slots__panel"
-                            aria-label="Available slots"
-                        >
-                            {['advisor', 'coordinator'].includes(actor) &&
-                                visibleSchedule.status === 'success' ? (
-                                <AdvisingAvailableSlotsPanel
-                                    key={`${studentId}:${selectedTermId}:${retry}`}
-                                    studentId={studentId}
-                                    termId={selectedTermId}
-                                    schedule={visibleSchedule.data}
-                                    onRefresh={() =>
-                                        setRetry((value) => value + 1)}
-                                />
-                            ) : (
-                                <Card className="p-5 text-sm text-muted-foreground">
-                                    Create or load an advising draft
-                                    before viewing available slots.
-                                </Card>
-                            )}
-                        </section>
-
-                        <section
-                            className="scheduling-slots__panel"
-                            aria-label="Assign slots"
-                        >
-                            {actor && (
-                                <AdvisingSlotAssignmentPanel
-                                    key={`${studentId}:${selectedTermId}:${retry}`}
-                                    studentId={studentId}
-                                    termId={selectedTermId}
-                                    onAssigned={() => {
-                                        setAssignmentNotice(
-                                            `${studentId}:${selectedTermId}`
-                                        );
-
-                                        setRetry((value) => value + 1);
-
-                                        handleSchedulingTabChange('schedule');
-                                    }}
-                                />
-                            )}
-                        </section>
-                    </div>
-
-                    <section
-                        className="scheduling-slots__calendar"
-                        aria-label="Weekly timetable"
-                    >
-                        {visibleSchedule.status === 'loading' && (
-                            <Card
-                                role="status"
-                                className="p-8 text-center text-sm text-muted-foreground"
-                            >
-                                Loading schedule…
-                            </Card>
-                        )}
-
-                        {visibleSchedule.status === 'error' && (
-                            <Card className="p-5 text-sm text-muted-foreground">
-                                {visibleSchedule.error}
-                            </Card>
-                        )}
-
-                        {visibleSchedule.status === 'success' &&
-                            visibleSchedule.data && (
-                            <EditableScheduleCalendar
-                                schedule={visibleSchedule.data}
-                                studentId={studentId}
-                                termId={selectedTermId}
-                                actor={actor}
-                                onRemoved={(message) => {
-                                    setSlotRemovalNotice({
-                                        key: `${studentId}:${selectedTermId}`,
-                                        message,
-                                    });
-
-                                    setRetry((value) => value + 1);
-                                }}
-                            />
-                        )}
-                    </section>
+                        onAssigned={() => setRetry(value => value + 1)}
+                    />
                 </section>
             ))}
 
             {activeTab === 'assign-slots' && actor && (
                 <AdvisingSlotAssignmentPanel
-                    key={`${studentId}:${selectedTermId}:${retry}`}
+                    key={`${studentId}:${selectedTermId}`}
                     studentId={studentId}
                     termId={selectedTermId}
-                    onAssigned={() => {
-                        setAssignmentNotice(
-                            `${studentId}:${selectedTermId}`
-                        );
-
-                        setRetry((value) => value + 1);
-
-                        handleSchedulingTabChange('schedule');
-                    }}
+                    schedule={visibleSchedule.data}
+                    preferences={visiblePreferences}
+                    actor={actor}
+                    onAssigned={() => setRetry(value => value + 1)}
                 />
             )}
 
             {/* STEP 5 — REVIEW */}
             {activeTab === 'schedule' && (visibleSchedule.status === 'loading' ? <SchedulingStepSkeleton step="schedule" /> : (
-                <section className="space-y-4">
+                <section className="mai-final-review space-y-4">
                     {visibleSchedule.status === 'loading' && (
                         <Card
                             role="status"
@@ -1247,13 +1171,19 @@ useEffect(() => {
                     {visibleSchedule.status === 'success' &&
                         visibleSchedule.data && (
                         <>
-                            {visibleSchedule.data.state === 'DRAFT' && (
-                                <DraftPersistencePanel
-                                    key={`${studentId}:${selectedTermId}`}
-                                    studentId={studentId}
-                                    termId={selectedTermId}
-                                />
+                            <header className="mai-review-heading">
+                                <div><h2>Review Schedule</h2><p>{({ DRAFT: 'Review the saved draft before sharing it with the student.', READY_FOR_STUDENT_REVIEW: 'The student can review this schedule and request slot changes.', PROCESSED: 'Final timetable · read only' })[visibleSchedule.data.state] ?? 'Review the weekly timetable.'}</p>{visibleSchedule.data.state === 'DRAFT' && <small className="mai-review-autosave">Review the saved draft before validating.</small>}</div>
+                                <Badge variant="outline">{({ DRAFT: 'Draft', READY_FOR_STUDENT_REVIEW: 'Ready for Student Review', PROCESSED: 'Processed' })[visibleSchedule.data.state] ?? visibleSchedule.data.state}</Badge>
+                            </header>
+                            {visibleSchedule.data.state === 'DRAFT' && (reopenedNotice?.key === `${studentId}:${selectedTermId}` || (isDefaultTerm && workflowStatus === 'reopened')) && (
+                                <div className="mai-review-reopened" role="status">
+                                    <h3 className="font-semibold">Schedule reopened</h3>
+                                    <p className="text-sm">This schedule is editable again and hidden from the student until marked ready.</p>
+                                    {reopenedNotice?.key === `${studentId}:${selectedTermId}` && reopenedNotice.reason && <p className="text-sm"><strong>Reason:</strong> {reopenedNotice.reason}</p>}
+                                </div>
                             )}
+                            <WeeklyTimetable schedule={visibleSchedule.data} onRetry={() => setRetry(value => value + 1)} />
+                            
 
                             {visibleSchedule.data.state === 'DRAFT' && (
                                 <AdvisingDraftValidationPanel
@@ -1261,7 +1191,10 @@ useEffect(() => {
                                     studentId={studentId}
                                     termId={selectedTermId}
                                     schedule={visibleSchedule.data}
+                                    reopened={reopenedNotice?.key === `${studentId}:${selectedTermId}` || (isDefaultTerm && workflowStatus === 'reopened')}
                                     onReady={() => {
+                                        clearSavedDraftStep();
+                                        setReopenedNotice(null);
                                         toast.success('Schedule is ready for student review.');
                                         setReadyNotice({
                                             key: `${studentId}:${selectedTermId}`,
@@ -1293,7 +1226,11 @@ useEffect(() => {
                                 <AdvisingReopeningPanel
     studentId={studentId}
     termId={selectedTermId}
-    onReopened={() => {
+    onReopened={(reason) => {
+        clearSavedDraftStep();
+        setReopenedNotice({ key: `${studentId}:${selectedTermId}`, reason });
+        setReadyNotice(null);
+        setProcessedNotice(null);
         toast.success(
             'Advising schedule reopened successfully.',
             {
@@ -1308,20 +1245,7 @@ useEffect(() => {
 />
                             )}
 
-                            <EditableScheduleCalendar
-                                schedule={visibleSchedule.data}
-                                studentId={studentId}
-                                termId={selectedTermId}
-                                actor={actor}
-                                onRemoved={(message) => {
-                                    setSlotRemovalNotice({
-                                        key: `${studentId}:${selectedTermId}`,
-                                        message,
-                                    });
-
-                                    setRetry((value) => value + 1);
-                                }}
-                            />
+                            
                         </>
                     )}
                 </section>

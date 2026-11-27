@@ -35,6 +35,7 @@ import { Notification } from './models/Notification.js';
 import { createAuthenticatedCourseOfferingsRouter } from './routes/courseOfferingsRoutes.js';
 import { createCourseOfferingsService } from './services/courseOfferingsService.js';
 import pendingWorkRoutes from "./routes/pendingWorkRoutes.js";
+import staffDeskRoutes from "./routes/staffDeskRoutes.js";
 
 import mandatoryCourseRemovalRoutes from "./routes/mandatoryCourseRemovalRoutes.js";
 
@@ -49,6 +50,7 @@ import studentSchedulesRouter from './routes/studentSchedules.js';
 import { calendarIntegrationRouter } from './routes/calendarIntegrationRoutes.js';
 import usersRouter from './routes/users.js';
 import notificationsRouter from './routes/notifications.js';
+import { startProbationWarnings } from './services/probationWarningService.js';
 import { startAdvisingDeadlineReminders } from './services/advisingDeadlineReminderService.js';
 import academicTermsRouter from './routes/academicTerms.js';
 import authRoutes from './routes/auth.routes.js';
@@ -205,6 +207,7 @@ app.use('/api/extra-hours-payments', createExtraHoursDeferralConfirmationRouter(
   confirm: args => req92Runtime ? req92Runtime.confirm(args) : req92SharedRuntime ? req92SharedRuntime.confirm(args) : req92Disabled(),
 } }));
 app.use("/api/coordinator/pending-work", pendingWorkRoutes);
+app.use("/api/staff-desk", staffDeskRoutes);
 app.use(
   "/api/extra-hours-financial-records",
   extraHoursFinancialRoutes,
@@ -245,6 +248,8 @@ export async function startServer({ paymentProvider } = {}) {
       console.log(`API running at http://localhost:${port}`);
 
       if (!req91Config && !req92Config) {
+        const stopProbationWarnings = startProbationWarnings();
+        server.once('close', stopProbationWarnings);
         const stopReminders = startAdvisingDeadlineReminders();
         server.once('close', stopReminders);
         const stopSwapExpiry = startSwapRequestExpiry();

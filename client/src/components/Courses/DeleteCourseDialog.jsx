@@ -24,7 +24,7 @@ export function DeleteCourseDialog({
       open={open}
       onOpenChange={onOpenChange}
     >
-      <AlertDialogContent aria-busy={deleting}>
+      <AlertDialogContent className="admin-confirm-dialog" aria-busy={deleting}>
         <AlertDialogHeader>
           <AlertDialogTitle>
             Delete Course

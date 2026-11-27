@@ -1,4 +1,7 @@
-import { BookOpen, Layers, Clock } from 'lucide-react';
+import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
+import { BookOpen, Layers, Clock, ChevronDown, Download, GraduationCap } from 'lucide-react';
+import { Card, CardHeader } from '@/components/ui/card';
+import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { Button } from '@/components/ui/button';
 import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
 import { SkeletonLine } from '../student-scheduling/SchedulingContentSkeleton.jsx';
@@ -16,6 +19,145 @@ function SkeletonTable({ columns, rows = 4 }) {
             </tr>)}</tbody>
         </table>
     </div>;
+}
+
+export function MandatoryCoursesCardBody({ loading = false }) {
+    return <div className="acl-mandatory-card-body" role="status" aria-busy={loading} aria-label={loading ? 'Loading mandatory courses' : undefined}>
+        <div className="mc-empty-content" aria-hidden={loading || undefined}>
+            {loading ? <>
+                <SkeletonLine width="4rem" height={64} style={{ borderRadius: 16 }} />
+                <SkeletonLine width="min(16rem, 85%)" height={24} />
+                <SkeletonLine width="min(28rem, 95%)" height={16} />
+            </> : <>
+                <div className="mc-empty-icon" aria-hidden="true"><BookOpen /><span className="mc-empty-rays"><i /><i /><i /></span></div>
+                <h2>No Mandatory Courses</h2>
+                <p>No failed or unattended courses remain mandatory for this term.</p>
+            </>}
+        </div>
+    </div>;
+}
+
+export function MandatoryCoursesPendingBody() {
+    return <div className="acl-mandatory-card-body" role="status" aria-busy="true" aria-label="Loading mandatory courses">
+        <div className="mc-empty-content" aria-hidden="true">
+            <SkeletonLine width="min(18rem, 80%)" height={20} />
+            <SkeletonLine width="min(28rem, 95%)" height={14} />
+        </div>
+    </div>;
+}
+
+export function MandatoryCoursesTableLoading({ count, showDraftNotice = false }) {
+    return <section className="acl-mandatory-results">
+        {showDraftNotice && <div className="coordinator-mandatory-draft-notice rounded-lg border border-border bg-muted/40 p-4" aria-hidden="true"><SkeletonLine width="min(65rem, 90%)" /></div>}
+        <MatchedTableSkeleton embedded resultsClassName="coordinator-advising-results-frame acl-mandatory-loading-frame" tableClassName="acl-mandatory-table" loadingLabel="Loading mandatory courses" rows={Math.min(10, Math.max(1, count))} pageButtons={Math.min(7, Math.ceil(count / 10) + 2)} columns={[
+            { key: 'mandatoryCode', label: 'Course Code' },
+            { key: 'mandatoryName', label: 'Course Name', skeletonWidth: '22ch' },
+            { key: 'mandatoryCredits', label: 'Credit Hours', skeletonWidth: '4ch' },
+            { key: 'mandatoryStatus', label: 'Status', skeletonPill: true, skeletonWidth: '14ch' },
+            { key: 'mandatoryAction', label: 'Action', skeletonWidth: '6ch' },
+        ]} />
+    </section>;
+}
+
+export function TranscriptDownloadLoading() {
+    return <div className="flex flex-col sm:items-end gap-1" aria-hidden="true">
+        <Button type="button" disabled tabIndex={-1} className="inline-flex items-center gap-2">
+            <Download className="size-4" />
+            <span>Download Official Transcript PDF</span>
+        </Button>
+    </div>;
+}
+
+const transcriptSkeletonColumns = [
+    ['courseCode', 'Course Code', '5.5rem', 14],
+    ['name', 'Course Title', 'min(19rem, 85%)', 14],
+    ['creditHours', 'Credits', '3rem', 14],
+    ['grade', 'Grade', '2.5rem', 20],
+    ['status', 'Attempt Result', '5rem', 22],
+].map(([key, label, width, height]) => ({
+    key, label, render: () => <SkeletonLine width={width} height={height} style={{ marginInline: 'auto' }} />,
+}));
+
+export function TranscriptRecordsLoading({ includeControls = true }) {
+    return <section className="transcript-content academic-records-skeleton space-y-3" role="status"
+        aria-label="Loading transcript" aria-busy="true">
+        <span className="sr-only">Loading transcript</span>
+        {includeControls && <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-hidden="true">
+            <div className="space-y-2 w-full sm:max-w-sm">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">Select Academic Year</span>
+                <div className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-input py-2 pr-2 pl-2.5 h-8" data-slot="select-trigger" data-size="default">
+                    <SkeletonLine width="6rem" />
+                    <ChevronDown className="size-4 text-muted-foreground" />
+                </div>
+            </div>
+            <TranscriptDownloadLoading />
+        </div>}
+        <section className="rounded-xl border border-border bg-card p-4 space-y-3" aria-hidden="true">
+            <div className="academic-records-semester-toggle">
+                <SkeletonLine width="min(9rem, 45%)" height={18} />
+                <span className="academic-records-semester-meta">
+                    <SkeletonLine width="8rem" height={20} style={{ borderRadius: 9999 }} />
+                    <ChevronDown size={18} className="academic-records-chevron--open" />
+                </span>
+            </div>
+            <TableWithoutCheckboxes className="academic-records-table transcript-records-table"
+                columns={transcriptSkeletonColumns}
+                rows={Array.from({ length: 6 }, (_, id) => ({ id }))} />
+        </section>
+    </section>;
+}
+
+const studentCurrentCourseColumns = [
+    { key: 'code', label: 'Course Code', skeletonWidth: '7ch' },
+    { key: 'name', label: 'Course Name', skeletonWidth: '18ch' },
+    { key: 'creditHours', label: 'Credit Hours', skeletonWidth: '2ch' },
+];
+
+/**
+ * The student's own Current Courses tab (embedded StudentRegisteredCoursesPage).
+ * Uses the loaded card, heading, table and detail-panel markup so nothing moves when
+ * data arrives. Staff current-course views keep AcademicRecordsLoading unchanged.
+ */
+export function StudentCurrentCoursesLoading({ includeControls = true }) {
+    const Root = includeControls ? 'section' : 'div';
+    return <Root className={includeControls ? 'academic-records-current-section space-y-4' : undefined} role="status"
+        aria-label="Loading current courses" aria-busy="true">
+        <span className="sr-only">Loading current courses</span>
+        {includeControls && <Card aria-hidden="true">
+            <CardHeader className="academic-records-current-heading">
+                <div className="academic-records-current-heading-main">
+                    <div className="space-y-2 academic-records-term-control">
+                        <label className="text-sm font-medium">Academic Term</label>
+                        <div data-slot="select-trigger" data-size="default"
+                            className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm data-[size=default]:h-8">
+                            <SkeletonLine width="9rem" />
+                            <ChevronDown className="size-4 text-muted-foreground" />
+                        </div>
+                    </div>
+                </div>
+                <div className="academic-records-current-summary">
+                    <span className="academic-records-current-credit-label flex items-center gap-2">
+                        <GraduationCap className="size-4 shrink-0" />
+                        <SkeletonLine width="11rem" />
+                    </span>
+                    <strong className="academic-records-current-credit-total"><span className="acl-skeleton-line acl-matched-cell" style={{ width: '2ch' }} /></strong>
+                </div>
+            </CardHeader>
+        </Card>}
+        <div className="academic-records-current-master-detail" aria-hidden="true">
+            <div className="academic-records-current-results">
+                <MatchedTableSkeleton embedded showPagination={false} rows={6} columns={studentCurrentCourseColumns}
+                    tableClassName="academic-records-table academic-records-current-table" loadingLabel="Loading current courses" />
+            </div>
+            <aside className="academic-records-current-detail-panel">
+                <div className="academic-records-course-detail-empty">
+                    <BookOpen size={22} />
+                    <p className="font-medium">Course details</p>
+                    <p className="text-sm text-muted-foreground">Select a course to view its assigned lecture, tutorial and lab sessions.</p>
+                </div>
+            </aside>
+        </div>
+    </Root>;
 }
 
 // This shared loader follows the actual layout of each Advising Academic Records tab.
@@ -59,13 +201,14 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
     }
 
     if (studentSection === 'mandatory-courses' && mandatoryTable) {
+
         return <section className="acl-mandatory-records" role="status" aria-label="Loading mandatory courses" aria-busy="true">
-            {includeControls && <div className="acl-mandatory-controls rounded-xl border border-border bg-card" aria-hidden="true">
-                <header className="acl-mandatory-summary-line"><div><h3><BookOpen size={22} /> Mandatory courses</h3><SkeletonLine width="min(16rem, 100%)" /></div></header>
+            {includeControls ? <div className="acl-mandatory-controls rounded-xl border border-border bg-card" aria-hidden="true">
+                <header className="acl-mandatory-summary-line"><div><h3><BookOpen size={22} /> Mandatory courses</h3><p>Failed and unattended courses that remain mandatory for the selected term.</p></div></header>
                 <div className="acl-mandatory-term"><div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div></div>
                 <div className="acl-mandatory-metrics"><div><Layers size={20} /><span>Courses</span><SkeletonLine width="2rem" /></div><div><Clock size={20} /><span>Credit hours</span><SkeletonLine width="3rem" /></div></div>
-            </div>}
-            <div className="guc-shared-table acl-mandatory-table"><SkeletonTable columns={['Course Code', 'Course Name', 'Credit Hours', 'Status', 'Action']} /></div>
+                <MandatoryCoursesPendingBody />
+            </div> : <MandatoryCoursesPendingBody />}
         </section>;
     }
 
@@ -109,23 +252,7 @@ export function AcademicRecordsLoading({ studentSection = null, includeControls 
     }
 
     if (studentSection === 'transcript') {
-        return <section className="academic-records-skeleton space-y-3" role="status"
-            aria-label="Loading transcript" aria-busy="true">
-            <span className="sr-only">Loading transcript</span>
-            {includeControls && <div className="academic-records-transcript-controls rounded-xl border border-border bg-card p-4 flex flex-wrap items-end justify-between gap-4" aria-hidden="true">
-                <div className="space-y-2 academic-records-skeleton-year">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Select Academic Year</span>
-                    <div className="acl-records-term-skeleton"><span>Academic term</span><SkeletonLine width="75%" /></div>
-                </div>
-                <SkeletonLine width="8rem" height={34} />
-            </div>}
-            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
-                <div className="flex items-center justify-between border-b border-border pb-3" aria-hidden="true">
-                    <SkeletonLine width="8rem" height={18} /><SkeletonLine width="8rem" height={20} />
-                </div>
-                <SkeletonTable columns={['Course Code', 'Course Title', 'Credits', 'Grade', 'Attempt Result']} />
-            </div>
-        </section>;
+        return <TranscriptRecordsLoading includeControls={includeControls} />;
     }
 
     if (studentSection === 'completed' || studentSection === 'audit') {

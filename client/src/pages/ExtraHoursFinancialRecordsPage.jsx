@@ -1,6 +1,6 @@
 import SettlementReference from "../features/financial-records/SettlementReference.jsx";
-import useViewportPageSize from "../features/shared/useViewportPageSize.js";
-import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
@@ -9,11 +9,12 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import { Button } from "../components/ui/button.jsx";
 import RequestStatusBadge from "../components/shared/RequestStatusBadge.jsx";
 import "../features/financial-records/admin-financial-records.css";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import { exportExtraHoursFinancialRecords, getAllExtraHoursFinancialRecords } from "../api/extraHours.js";
 
 const SEARCH_DELAY_MS = 220;
+const PAGE_SIZE = 10;
 
 function formatDate(value) {
   if (!value) return "—";
@@ -61,8 +62,7 @@ export default function ExtraHoursFinancialRecordsPage() {
   const isAdministratorListing = /^\/admin\/extra-hours-financial-records\/?$/.test(location.pathname);
   const navigate = useNavigate();
   const [records, setRecords] = useState([]);
-  const [pageSize, setPageSize] = useState(7);
-  const resultsRef = useRef(null);
+  const pageSize = PAGE_SIZE;
   const [pagination, setPagination] = useState(null);
   const [params, setParams] = useSearchParams();
   const searchInput = params.get("search") ?? "";
@@ -117,22 +117,6 @@ export default function ExtraHoursFinancialRecordsPage() {
       controller.abort();
     };
   }, [page, pageSize, search, fromDate, toDate, settlementOption, status, queryKey]);
-
-  const resetPageForResize = useCallback((nextPage) => {
-    setParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.set("page", String(nextPage));
-      return next;
-    }, { replace: true });
-  }, [setParams]);
-
-  useViewportPageSize({
-    resultsRef,
-    enabled: !loading && !error && records.length > 0,
-    pageSize,
-    setPageSize,
-    setPage: resetPageForResize,
-  });
 
   function updateCriteria(action) {
     const next = new URLSearchParams(params);
@@ -216,9 +200,9 @@ export default function ExtraHoursFinancialRecordsPage() {
   );
 
   return (
-    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-records${isAdministratorListing ? " admin-financial-records" : ""}`}>
+    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-records${isAdministratorListing ? " admin-financial-records" : " coordinator-financial-records"}`}>
       <AdvisorPageHeader
-        eyebrow={isAdministratorListing ? "ADMINISTRATOR PORTAL" : ""}
+        eyebrow={isAdministratorListing ? "ADMINISTRATOR PORTAL" : "COORDINATOR PORTAL"}
         title="Extra-Hours Financial Records"
         description="Search by student ID, request number, settlement code, or original reference. Dates use Cairo time."
         action={
@@ -250,8 +234,26 @@ export default function ExtraHoursFinancialRecordsPage() {
 
       {exportError && <p className="text-destructive" role="alert">{exportError}</p>}
 
-      {loading && (
-        <DirectoryResultsSkeleton loadingLabel="Loading financial records" columns={columns.map(({ label }) => label)} />
+{loading && (
+  <MatchedTableSkeleton
+    loadingLabel="Loading financial records"
+    rows={pageSize}
+    resultsClassName="acl-financial-loading"
+    columns={columns.map((column, index) => ({
+      ...column,
+      skeletonWidth: [
+        "65%", "75%", "75%", "75%", "75%",
+        "70%", "75%", "30%", "80%"
+      ][index],
+      skeletonPill: column.key === "status",
+    }))}
+    showPagination={!pagination || pagination.totalPages > 1}
+    pageButtons={
+      pagination
+        ? Math.min(5, pagination.totalPages) + 2
+        : 7
+    }
+  />
       )}
 
       {!loading && error && (
@@ -262,12 +264,8 @@ export default function ExtraHoursFinancialRecordsPage() {
       )}
 
       {!loading && !error && (
-        <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Financial records">
-          {isAdministratorListing ? (
-            <div className="admin-financial-records-scroll" role="region" aria-label="Financial records table" tabIndex={0}>
-              {table}
-            </div>
-          ) : table}
+        <section className="guc-directory-results acl-directory-sheet" aria-label="Financial records">
+          {table}
 
           {pagination?.totalPages > 1 && (
             <AdvisorDirectoryPagination

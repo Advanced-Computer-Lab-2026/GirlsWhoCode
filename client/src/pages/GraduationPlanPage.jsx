@@ -1,6 +1,11 @@
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
+import { StudentBreadcrumbs } from '@/features/advising-directory/StudentBreadcrumbs.jsx';
 import CoordinatorDecisionForm from '@/features/student-management/CoordinatorDecisionForm.jsx';
 import PaginatedRows from '@/components/advising/PaginatedRows.jsx';
+import DirectorySearch from '@/components/advising/DirectorySearch.jsx';
+import DirectoryFilters from '@/components/advising/DirectoryFilters.jsx';
+import DirectorySort from '@/components/advising/DirectorySort.jsx';
+import useViewportPageSize, { getEstimatedViewportPageSize } from '@/features/shared/useViewportPageSize.js';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useParams, useNavigate, useLocation, useOutletContext } from 'react-router-dom';
 import {
@@ -26,7 +31,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 import {
     getGraduationPlan,
     decideSubmittedGraduationPlan,
@@ -37,7 +41,14 @@ import { CreditUtilization } from '@/features/student-management/advisingWorkspa
 import { countWithNoun } from '@/features/advising-directory/presentation.js';
 import { DirectoryResultsSkeleton } from '@/features/advising-directory/DirectorySkeletons.jsx';
 import { requestExitExam } from '../api/exitExam.js';
-import GraduationPlanStepper from '@/components/GraduationPlanStepper.jsx';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+} from '@/components/ui/dialog';
+import { toast } from 'sonner';
 
 const GRADUATION_PLAN_STEPS = [
   {
@@ -96,6 +107,15 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
     const [assignments, setAssignments] = useState([]);
     const [activePlanningStep, setActivePlanningStep] = useState(0);
     const [searchTerm, setSearchTerm] = useState('');
+    const [courseFilter, setCourseFilter] = useState('ALL');
+const [semesterFilter, setSemesterFilter] = useState('ALL');
+const [courseSort, setCourseSort] = useState('DEFAULT');
+    const [selectedAcademicTerm, setSelectedAcademicTerm] = useState('');
+    const [showAcademicIssues, setShowAcademicIssues] = useState(false);
+    const [showFullPlan, setShowFullPlan] = useState(false);
+    const [showApprovalDetails, setShowApprovalDetails] = useState(false);
+    const [expandedOverviewTerms, setExpandedOverviewTerms] = useState([]);
+    const [showEmptyOverviewTerms, setShowEmptyOverviewTerms] = useState(false);
     const [feedback, setFeedback] = useState(null);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showFinalizeConfirm, setShowFinalizeConfirm] = useState(false);
@@ -157,6 +177,14 @@ export function GraduationPlanPage({ inStudentWorkspace = false }) {
     }, [allTerms, context?.plan?.courseAssignments, student?.currentSemester, extraTerms]);
     const editableTerms = useMemo(() => upcomingTerms.filter((term) => !term.isLocked), [upcomingTerms]);
     const approvedExitExams = context?.approvedExitExams || EMPTY_LIST;
+    const completedCourseKeys = useMemo(
+    () => new Set(context?.completedCourseKeys || []),
+    [context]
+);
+
+const advisorWorkspace =
+    !inStudentWorkspace &&
+    location.pathname.startsWith('/advisor/');
     const remainingCountLabel = refined ? countWithNoun(remainingCourses.length, 'course') : `${remainingCourses.length} courses`;
     const existingPlan = context?.plan;
    const isPlanAccepted =
@@ -280,15 +308,37 @@ const graduationCompletedSteps = isPlanAccepted
     };
 
     const isSubmitted = existingPlan?.status && existingPlan.status !== 'DRAFT';
+    const displayTerms = isSubmitted ? upcomingTerms : editableTerms;
+    const activeDisplayTermId = displayTerms.some((term) => String(term._id) === selectedAcademicTerm)
+        ? selectedAcademicTerm : String(displayTerms[0]?._id || '');
+    const [coursePageSize, setCoursePageSize] = useState(() => getEstimatedViewportPageSize(68));
+    const resetCoursePage = useCallback(() => {}, []);
+    useViewportPageSize({ enabled: advisorWorkspace, pageSize: coursePageSize,
+        setPageSize: setCoursePageSize, setPage: resetCoursePage, estimatedRowHeight: advisorWorkspace ? 68 : undefined });
+    const directoryState = { searchInput: searchTerm, criteria: {
+        courseFilter: courseFilter === 'ALL' ? '' : courseFilter,
+        semesterFilter: semesterFilter === 'ALL' ? '' : semesterFilter,
+    }};
+    const dispatchCourseDirectory = (action) => {
+        if (action.type === 'searchEdited') setSearchTerm(action.value);
+        if (action.type === 'filtersApplied') {
+            setCourseFilter(action.filters.courseFilter || 'ALL');
+            setSemesterFilter(action.filters.semesterFilter || 'ALL');
+        }
+        if (action.type === 'criteriaCleared') {
+            setCourseFilter('ALL');
+            setSemesterFilter('ALL');
+        }
+    };
 
     // Assignments map: courseId -> assignment
     const assignmentByCourseId = useMemo(() => {
         const map = new Map();
         for (const a of assignments) {
-            if (!termsById.get(String(a.targetAcademicTermId))?.isPast) map.set(String(a.courseId), a);
+            if ((advisorWorkspace && isSubmitted) || !termsById.get(String(a.targetAcademicTermId))?.isPast) map.set(String(a.courseId), a);
         }
         return map;
-    }, [assignments, termsById]);
+    }, [assignments, termsById, advisorWorkspace, isSubmitted]);
 
     // Live statistics per upcoming term
     const termStats = useMemo(() => {
@@ -392,6 +442,134 @@ const graduationCompletedSteps = isPlanAccepted
             return;
         }
         if (lockedCourseIds.has(String(courseId)) || termsById.get(String(value))?.isLocked) return;
+        if (
+    location.pathname.startsWith('/advisor/') &&
+    !inStudentWorkspace &&
+    value &&
+    value !== 'UNASSIGNED' &&
+    value !== 'APPROVED_EXIT_EXAM'
+) {
+    const course = remainingById.get(String(courseId));
+    const term = termsById.get(String(value));
+    const stat = termStats.get(String(value));
+    const existing = assignmentByCourseId.get(String(courseId));
+
+    const alreadyIncluded =
+        String(existing?.targetAcademicTermId) === String(value);
+
+    if (course && term && stat && !alreadyIncluded) {
+        for (const prereq of course.prerequisites || []) {
+    const prereqId = String(prereq._id);
+
+    if (
+        approvedExitExamCourseMap.has(prereqId) ||
+        approvedExitExamCourseMap.has(prereq.courseCode)
+    ) {
+        continue;
+    }
+
+    const remainingPrereq =
+        remainingById.get(prereqId) ||
+        remainingCourses.find(
+            (c) => c.courseCode === prereq.courseCode
+        );
+
+    if (!remainingPrereq) continue;
+
+    const prereqAssignment = assignmentByCourseId.get(
+        String(remainingPrereq._id)
+    );
+
+    const prereqTerm = termsById.get(
+        String(prereqAssignment?.targetAcademicTermId)
+    );
+
+    if (
+        !prereqTerm ||
+        prereqTerm.isPast ||
+        prereqTerm.chronoKey >= term.chronoKey
+    ) {
+        toast.error(
+            `Assign ${prereq.courseCode} to an earlier term before selecting ${course.courseCode}.`, { className: "advisor-graduation-error-toast" }
+        );
+        return;
+    }
+}
+        if (
+            stat.totalCredits + (course.creditHours || 0)
+            > stat.limit
+        ) {
+            toast.error(
+                `Credit hour limit exceeded. Maximum: ${stat.limit} hours.`, { className: "advisor-graduation-error-toast" }
+            );
+            return;
+        }
+
+        if (
+            course.offeringSeasons?.length &&
+            !course.offeringSeasons.includes(term.season)
+        ) {
+            toast.error(
+                `${course.courseCode} is not offered in ${term.season}.`, { className: "advisor-graduation-error-toast" }
+            );
+            return;
+        }
+    }
+}
+if (
+    !inStudentWorkspace &&
+    location.pathname.startsWith('/advisor/')
+) {
+    const changedCourse = remainingById.get(String(courseId));
+
+    const newTerm = termsById.get(String(value));
+
+    const isRemoving =
+        !value || value === 'UNASSIGNED';
+
+    const currentAssignment =
+        assignmentByCourseId.get(String(courseId));
+
+    const currentTerm = termsById.get(
+        String(currentAssignment?.targetAcademicTermId)
+    );
+
+    if (changedCourse) {
+        for (const dependent of remainingCourses) {
+            const requiresCourse = dependent.prerequisites?.some(
+                (p) =>
+                    String(p._id) === String(courseId) ||
+                    p.courseCode === changedCourse.courseCode
+            );
+
+            if (!requiresCourse) continue;
+
+            const dependentAssignment =
+                assignmentByCourseId.get(String(dependent._id));
+
+            const dependentTerm = termsById.get(
+                String(dependentAssignment?.targetAcademicTermId)
+            );
+
+            if (!dependentTerm || !currentTerm) continue;
+
+            const wasValid =
+                currentTerm.chronoKey < dependentTerm.chronoKey;
+
+            const becomesInvalid =
+                isRemoving ||
+                (newTerm &&
+                    newTerm.chronoKey >= dependentTerm.chronoKey);
+
+            if (wasValid && becomesInvalid) {
+                toast.error(
+                    `${changedCourse.courseCode} must remain before ${dependent.courseCode}. Remove or reschedule ${dependent.courseCode} first.`, { className: "advisor-graduation-error-toast" }
+                );
+                return;
+            }
+        }
+    }
+}
         setAssignments((prev) => {
             const filtered = prev.filter((a) => String(a.courseId) !== String(courseId) || termsById.get(String(a.targetAcademicTermId))?.isPast);
             if (!value || value === 'UNASSIGNED') {
@@ -460,7 +638,124 @@ const graduationCompletedSteps = isPlanAccepted
                 toSchedule.push(c);
             }
         }
+if (advisorWorkspace) {
+    const satisfied = new Set([
+        ...completedCourseKeys,
+        ...approvedExitExamSet
+    ]);
 
+    const chronology = new Map();
+
+    const loads = new Map(
+        termsSorted.map((term) => [String(term._id), 0])
+    );
+
+    for (const assignment of lockedAssignments) {
+        const term = termsById.get(
+            String(assignment.targetAcademicTermId)
+        );
+
+        const course = remainingById.get(
+            String(assignment.courseId)
+        );
+
+        if (!term || term.isPast || !course) continue;
+
+        chronology.set(String(course._id), term.chronoKey);
+        chronology.set(course.courseCode, term.chronoKey);
+
+        const key = String(term._id);
+
+        if (loads.has(key)) {
+            loads.set(
+                key,
+                loads.get(key) + Number(course.creditHours || 0)
+            );
+        }
+    }
+
+    let pending = [...toSchedule].sort(
+        (a, b) =>
+            (a.recommendedSemester ?? 99) -
+            (b.recommendedSemester ?? 99)
+    );
+
+    let progress = true;
+
+    while (pending.length && progress) {
+        progress = false;
+
+        pending = pending.filter((course) => {
+            const credits = Number(course.creditHours || 0);
+
+            const chosen = termsSorted.find((term) => {
+                if (term.isPast || term.isLocked) return false;
+
+                if (
+                    course.offeringSeasons?.length &&
+                    !course.offeringSeasons.includes(term.season)
+                ) return false;
+
+                const limit = term.season === 'SUMMER'
+                    ? 10
+                    : (term.allowance ?? defaultAllowance);
+
+                if (
+                    loads.get(String(term._id)) + credits > limit
+                ) return false;
+
+                return (course.prerequisites || []).every((p) => {
+                    const id = String(p._id);
+
+                    if (
+                        satisfied.has(id) ||
+                        satisfied.has(p.courseCode)
+                    ) return true;
+
+                    const earlier =
+                        chronology.get(id) ??
+                        chronology.get(p.courseCode);
+
+                    return earlier !== undefined &&
+                        earlier < term.chronoKey;
+                });
+            });
+
+            if (!chosen) return true;
+
+            const key = String(chosen._id);
+
+            loads.set(key, loads.get(key) + credits);
+
+            chronology.set(String(course._id), chosen.chronoKey);
+            chronology.set(course.courseCode, chosen.chronoKey);
+
+            newAssignments.push({
+                courseId: String(course._id),
+                targetAcademicTermId: key,
+                fulfillmentType: 'COURSE',
+                exitExamRequestId: null,
+            });
+
+            progress = true;
+
+            return false;
+        });
+    }
+
+    setAssignments(newAssignments);
+    setFeedback(null);
+
+    if (pending.length) {
+        toast.warning(
+            `${pending.length} courses remain unassigned because no valid academic term was found.`
+        );
+    } else {
+        toast.success('Recommended plan generated successfully.');
+    }
+
+    return;
+}
         // Sort toSchedule:
         // 1. Courses that are prerequisites to other courses come first
         // 2. Courses with tightly restricted seasons (e.g. Winter-only) come before flexible multi-season courses
@@ -674,7 +969,19 @@ const graduationCompletedSteps = isPlanAccepted
                 message: `Populated ${newAssignments.length} course(s) respecting prerequisite order, offering seasons, and credit limits.`,
             });
         }
-    }, [upcomingTerms, editableTerms, lockedAssignments, lockedCourseIds, remainingCourses, approvedExitExams, defaultAllowance]);
+    }, [
+    upcomingTerms,
+    editableTerms,
+    lockedAssignments,
+    lockedCourseIds,
+    remainingCourses,
+    approvedExitExams,
+    defaultAllowance,
+    advisorWorkspace,
+    completedCourseKeys,
+    termsById,
+    remainingById
+]);
 
     // Save action: draft vs finalized
     const handleSave = async (isDraft) => {
@@ -746,15 +1053,195 @@ const graduationCompletedSteps = isPlanAccepted
             setDeleting(false);
         }
     };
+const exceedsOneYear = useMemo(() => {
+    const deadline = new Date();
+    deadline.setUTCFullYear(deadline.getUTCFullYear() + 1);
 
-    // Filter courses by search
-    const filteredCourses = useMemo(() => {
-        if (!searchTerm.trim()) return remainingCourses;
-        const q = searchTerm.toLowerCase();
-        return remainingCourses.filter(
-            (c) => c.courseCode.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
+    return assignments.some((assignment) => {
+        if (assignment.fulfillmentType === 'APPROVED_EXIT_EXAM') {
+            return false;
+        }
+
+        const term = termsById.get(
+            String(assignment.targetAcademicTermId)
         );
-    }, [remainingCourses, searchTerm]);
+
+        const end = term?.termEndDate
+            ? new Date(term.termEndDate).getTime()
+            : NaN;
+
+        return !Number.isFinite(end) ||
+            end > deadline.getTime();
+    });
+}, [assignments, termsById]);
+    // Filter courses by search
+   // Filter courses by eligibility, search and sorting
+const filteredCourses = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+
+    let result = remainingCourses.filter((course) =>
+        course.courseCode.toLowerCase().includes(q) ||
+        course.name.toLowerCase().includes(q)
+    );
+
+    if (
+        inStudentWorkspace ||
+        !location.pathname.startsWith('/advisor/')
+    ) {
+        return result;
+    }
+
+    const activeTermId = activeDisplayTermId;
+
+    const activeTerm = termsById.get(activeTermId);
+
+    // Display only eligible courses for the selected term
+    if (activeTerm && !isSubmitted) {
+        result = result.filter((course) => {
+            const courseId = String(course._id);
+
+            const existing =
+                assignmentByCourseId.get(courseId);
+
+            const isIncluded =
+                String(existing?.targetAcademicTermId) ===
+                activeTermId;
+
+            // Keep included courses visible for removal
+            if (isIncluded) return true;
+
+            // Hide locked courses and approved exit exams
+            if (lockedCourseIds.has(courseId)) return false;
+
+            if (
+                existing?.fulfillmentType === 'APPROVED_EXIT_EXAM'
+            ) {
+                return false;
+            }
+
+            // Check offering season
+            if (
+                course.offeringSeasons?.length &&
+                !course.offeringSeasons.includes(activeTerm.season)
+            ) {
+                return false;
+            }
+
+            // Check prerequisite eligibility
+            for (const prereq of course.prerequisites || []) {
+                const prereqId = String(prereq._id);
+
+                if (
+                    completedCourseKeys.has(prereqId) ||
+                    completedCourseKeys.has(prereq.courseCode) ||
+                    approvedExitExamCourseMap.has(prereqId) ||
+                    approvedExitExamCourseMap.has(prereq.courseCode)
+                ) {
+                    continue;
+                }
+
+                const prereqAssignment =
+                    assignmentByCourseId.get(prereqId);
+
+                const prereqTerm = termsById.get(
+                    String(prereqAssignment?.targetAcademicTermId)
+                );
+
+                if (
+                    !prereqTerm ||
+                    prereqTerm.chronoKey >= activeTerm.chronoKey
+                ) {
+                    return false;
+                }
+            }
+
+            // Prevent invalid prerequisite reassignment
+            for (const dependent of remainingCourses) {
+                const requiresCourse =
+                    dependent.prerequisites?.some(
+                        (p) =>
+                            String(p._id) === courseId ||
+                            p.courseCode === course.courseCode
+                    );
+
+                if (!requiresCourse) continue;
+
+                const dependentAssignment =
+                    assignmentByCourseId.get(
+                        String(dependent._id)
+                    );
+
+                const dependentTerm = termsById.get(
+                    String(dependentAssignment?.targetAcademicTermId)
+                );
+
+                if (
+                    dependentTerm &&
+                    activeTerm.chronoKey >= dependentTerm.chronoKey
+                ) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+    }
+
+    // Existing course view filter
+    if (courseFilter === 'SELECTED') {
+        result = result.filter((course) =>
+            String(
+                assignmentByCourseId.get(
+                    String(course._id)
+                )?.targetAcademicTermId
+            ) === activeTermId
+        );
+    }
+
+    if (courseFilter === 'UNASSIGNED') {
+        result = result.filter((course) =>
+            !assignmentByCourseId.has(String(course._id))
+        );
+    }
+
+    // Existing semester filter
+    if (semesterFilter !== 'ALL') {
+        result = result.filter((course) =>
+            String(course.recommendedSemester) === semesterFilter
+        );
+    }
+
+    // Existing sorting
+    if (courseSort === 'CODE') {
+        result.sort((a, b) =>
+            a.courseCode.localeCompare(b.courseCode)
+        );
+    }
+
+    if (courseSort === 'SEMESTER') {
+        result.sort((a, b) =>
+            (a.recommendedSemester ?? 99) -
+            (b.recommendedSemester ?? 99)
+        );
+    }
+
+    return result;
+}, [
+    remainingCourses,
+    searchTerm,
+    courseFilter,
+    semesterFilter,
+    courseSort,
+    activeDisplayTermId,
+    assignmentByCourseId,
+    inStudentWorkspace,
+    location.pathname,
+    isSubmitted,
+    termsById,
+    lockedCourseIds,
+    completedCourseKeys,
+    approvedExitExamCourseMap
+]);
 
     if (loading && refined) {
         return <div className="coordinator-advising-plan-loading space-y-4" aria-busy="true">
@@ -771,7 +1258,7 @@ const graduationCompletedSteps = isPlanAccepted
     if (loading) {
         return (
             <div className="p-8">
-                <PageLoadingFallback />
+                <DirectoryResultsSkeleton loadingLabel="Loading graduation plan" columns={['Code', 'Course Name', 'Academic Flags', 'Cr.', 'Rec. Sem', 'Offering Seasons', 'Prerequisites', 'Target Academic Term']} />
             </div>
         );
     }
@@ -801,55 +1288,28 @@ const graduationCompletedSteps = isPlanAccepted
     }
 
     return (
-        <main className="mx-auto max-w-7xl space-y-6 text-foreground p-4 sm:p-6">
+        <main className={`mx-auto max-w-7xl space-y-6 text-foreground p-4 sm:p-6 ${advisorWorkspace && !isSubmitted ? "advisor-graduation-editable" : ""}`}>
+            {advisorWorkspace && (
+                <StudentBreadcrumbs
+                    directoryPath="/advisor/students"
+                    studentName={student?.fullName}
+                    studentPath={`/advisor/students/${encodeURIComponent(studentId)}`}
+                    currentPage="Graduation Plan"
+                />
+            )}
 
 
 
-{!inStudentWorkspace && location.pathname.startsWith('/advisor/') && (
-  <>
-    <GraduationPlanStepper
-      steps={GRADUATION_PLAN_STEPS.map((step) => step.label)}
-      currentStep={isPlanSubmitted ? graduationCurrentStep : activePlanningStep}
-      completedSteps={graduationCompletedSteps}
-    />
 
-    {!isPlanSubmitted && (
-      <div className="mt-3 flex items-center justify-between">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={activePlanningStep === 0}
-          onClick={() =>
-            setActivePlanningStep((step) => Math.max(0, step - 1))
-          }
-        >
-          Back
-        </Button>
-
-      
-<Button
-  type="button"
-  disabled={activePlanningStep >= 3}
-  onClick={() =>
-    setActivePlanningStep((step) => Math.min(3, step + 1))
-  }
->
-  Next Step
-</Button>
-
-      </div>
-    )}
-  </>
-)}
 
 
 
             {/* ── Top Header & Actions Card ── */}
-            <div className="coordinator-advising-plan-heading rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+            <div className={`coordinator-advising-plan-heading rounded-xl border border-border bg-card p-5 shadow-xs space-y-4 ${advisorWorkspace ? "advisor-graduation-header" : ""}`}>
                 {/* Row 1: Back Navigation, Title, Status & Student Meta */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-4">
+                <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${advisorWorkspace ? "" : "border-b border-border/60 pb-4"}`}>
                     <div className="flex items-center gap-3">
-                        {!inStudentWorkspace && <><Button
+                        {!inStudentWorkspace && !advisorWorkspace && <><Button
                             type="button"
                             variant="ghost"
                             size="sm"
@@ -861,46 +1321,64 @@ const graduationCompletedSteps = isPlanAccepted
                         </Button>
                         <div className="h-4 w-px bg-border" /></>}
                         <div className="flex items-center gap-2 flex-wrap">
-                            <GraduationCap className="size-5 text-primary" />
-                            <h1 className="text-xl font-bold tracking-tight text-foreground">Graduation Plan</h1>
+                            {!advisorWorkspace && <GraduationCap className="size-5 text-primary" />}
+                            <h1 className={advisorWorkspace ? "text-xl sm:text-2xl font-bold tracking-tight text-foreground" : "text-xl font-bold tracking-tight text-foreground"}>{advisorWorkspace ? (student?.fullName || "Graduation Plan") : "Graduation Plan"}</h1>
                             {existingPlan?.status === 'DRAFT' ? (
                                 <Badge variant="outline" className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold text-xs">
                                     <EyeOff className="size-3" />
                                     Private Draft
                                 </Badge>
                             ) : isSubmitted ? (
-                                <Badge variant="outline" className="gap-1 border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold text-xs">
+                                <Badge variant="outline" className={advisorWorkspace ? "advisor-graduation-status gap-1 font-semibold text-xs" : "gap-1 border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold text-xs"} data-accepted={advisorWorkspace && isPlanAccepted ? true : undefined}>
                                     <Lock className="size-3" />
-                                    Submitted ({existingPlan?.coordinatorDecision || 'Pending Review'})
+                                    {advisorWorkspace ? (isPlanAccepted ? 'Accepted' : existingPlan?.coordinatorDecision === 'REJECTED' ? 'Returned for correction' : 'Pending review') : `Submitted (${existingPlan?.coordinatorDecision || 'Pending Review'})`}
                                 </Badge>
                             ) : (
                                 <Badge variant="outline" className="border-border bg-muted/60 text-muted-foreground font-medium text-xs">
                                     No Plan Created Yet
                                 </Badge>
                             )}
+                            {advisorWorkspace && (
+                                <div className="basis-full flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                    <Badge variant="outline" className="font-semibold">{student?.major}</Badge>
+                                    <span>·</span><span>Semester {student?.currentSemester}</span>
+
+                                </div>
+                            )}
                         </div>
                     </div>
-
-                    {/* Student Metadata Pill */}
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">{student?.fullName}</span>
-                        <span>·</span>
-                        <Badge variant="outline" className="font-mono text-[11px] font-semibold">{student?.major}</Badge>
-                        <span>·</span>
-                        <span>Semester {student?.currentSemester}</span>
-                    </div>
+                    {advisorWorkspace && isSubmitted && <div className="advisor-graduation-approval-actions flex flex-wrap items-center gap-3">
+                        <span className="flex items-center gap-1 text-sm text-muted-foreground"><Lock className="size-4" /> Read-only plan</span>
+                        <Button type="button" variant="outline" onClick={() => setShowApprovalDetails(true)}>View Approval Details</Button>
+                    </div>}
+                    {!advisorWorkspace && (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span className="font-semibold text-foreground">{student?.fullName}</span>
+                            <span>·</span>
+                            <Badge variant="outline" className="font-mono text-[11px] font-semibold">{student?.major}</Badge>
+                            <span>·</span>
+                            <span>Semester {student?.currentSemester}</span>
+                        </div>
+                    )}
                 </div>
 
+                {advisorWorkspace && existingPlan?.coordinatorDecision === 'REJECTED' && existingPlan?.responseNote && (
+                    <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                        <p className="font-semibold text-destructive">Coordinator feedback</p>
+                        <p className="mt-1 text-foreground">{existingPlan.responseNote}</p>
+                    </div>
+                )}
                 {/* Row 2: Action Toolbar */}
                 {!isSubmitted && (
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         {/* Left: Plan Construction Helpers */}
+                        {!advisorWorkspace && (
                         <div className="flex items-center gap-2">
                             
 {(
   inStudentWorkspace ||
   !location.pathname.startsWith('/advisor/') ||
-  activePlanningStep === 1
+  true
 ) && (
   <Button
     type="button"
@@ -919,7 +1397,7 @@ const graduationCompletedSteps = isPlanAccepted
                             {assignments.length > 0 &&
   (inStudentWorkspace ||
     !location.pathname.startsWith('/advisor/') ||
-    activePlanningStep === 1) && (
+    true) && (
                                 
 
   
@@ -940,8 +1418,9 @@ const graduationCompletedSteps = isPlanAccepted
                             )}
                         </div>
 
+                        )}
                         {/* Right: Save, Finalize & Delete Actions */}
-                        <div className="flex items-center gap-2">
+                        <div className={`flex flex-wrap items-center gap-2 ${advisorWorkspace ? "sm:ml-auto" : ""}`}>
                             {existingPlan && (
                                 <Button
                                     type="button"
@@ -968,67 +1447,409 @@ const graduationCompletedSteps = isPlanAccepted
                             </Button>
                            
 {(
-  inStudentWorkspace ||
-  !location.pathname.startsWith('/advisor/') ||
-  activePlanningStep === 3
+    inStudentWorkspace ||
+    !location.pathname.startsWith('/advisor/')
 ) && (
-  <Button
+    <Button
+        type="button"
+        size="sm"
+        onClick={() => setShowFinalizeConfirm(true)}
+        disabled={saving || deleting}
+        className="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
+    >
+        <CheckCircle2 className="size-3.5" />
+        {saving ? 'Validating…' : 'Finalize Plan'}
+    </Button>
+)}
+        </div>
+    </div>
+)}
+  {advisorWorkspace && (
+    <div className="advisor-graduation-overview">
+    <div className="advisor-graduation-overview-grid">
+
+    <div className="min-w-0 flex flex-col gap-2 justify-center">
+    <AcademicTermSelect
+        terms={displayTerms.map((term) => ({
+            ...term,
+            _id: String(term._id),
+        }))}
+        value={activeDisplayTermId}
+        onChange={setSelectedAcademicTerm}
+        label="Academic term"
+        placeholder="Select academic term"
+        disabled={saving || deleting}
+    />
+
+    {!isSubmitted && hasMoreTerms && unassignedCourses.length > 0 && (
+        <button
+            type="button"
+            onClick={() => setExtraTerms((count) => count + 1)}
+            className="text-xs font-medium text-primary hover:underline"
+        >
+            + Add academic term
+        </button>
+    )}
+</div>
+      <div className="advisor-graduation-metric flex flex-col gap-2 justify-center">
+  <label className="text-xs font-semibold text-muted-foreground">
+    Credit Hours
+  </label>
+
+  {(() => {
+    const stat = termStats.get(activeDisplayTermId);
+
+    const assigned = stat?.totalCredits ?? 0;
+    const limit = stat?.limit ?? 0;
+
+    return (
+      <>
+        <div className={`text-lg font-bold ${
+          assigned > limit
+            ? 'text-destructive'
+            : 'text-foreground'
+        }`}>
+          {assigned} / {limit} hours
+        </div>
+
+        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all ${
+              assigned > limit
+                ? 'bg-destructive'
+                : 'bg-primary'
+            }`}
+            style={{
+              width: `${limit ? Math.min(100, assigned / limit * 100) : 0}%`
+            }}
+          />
+        </div>
+      </>
+    );
+  })()}
+</div>
+<div className="advisor-graduation-metric flex flex-col gap-2 justify-center">
+    <span className="text-xs font-semibold text-muted-foreground">Overall plan progress</span>
+    <div className="text-lg font-bold text-foreground">{remainingCourses.length - unassignedCourses.length} / {remainingCourses.length} <span className="text-xs font-medium text-muted-foreground">courses</span></div>
+    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+        <div className="advisor-graduation-progress-fill h-full rounded-full transition-all" style={{ width: `${remainingCourses.length ? (remainingCourses.length - unassignedCourses.length) / remainingCourses.length * 100 : 0}%` }} />
+    </div>
+</div>
+</div>
+<div className="advisor-graduation-overview-actions flex flex-wrap items-center justify-between gap-2">
+<Button
     type="button"
-    size="sm"
-    onClick={() => setShowFinalizeConfirm(true)}
-    disabled={saving || deleting}
-    className="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
-  >
-    <CheckCircle2 className="size-3.5" />
-    {saving ? 'Validating…' : 'Finalize Plan'}
-  </Button>
+    variant="outline"
+    onClick={() => setShowAcademicIssues((prev) => !prev)}
+    className={`self-center gap-2 ${
+        validationWarnings.length > 0
+            ? 'text-destructive'
+            : 'text-guc-success'
+    }`}
+>
+    {validationWarnings.length > 0
+        ? `⚠ ${validationWarnings.length} Issues`
+        : '✓ No Issues'}
+
+       {showAcademicIssues ? '⌃' : '⌄'}
+</Button>
+
+<Button
+    type="button"
+    variant="outline"
+    className="advisor-graduation-full-button ml-auto self-center"
+    onClick={() => { setExpandedOverviewTerms([]); setShowEmptyOverviewTerms(false); setShowFullPlan(true); }}
+>
+    View Full Plan ↗
+</Button>
+
+</div>
+<Dialog open={showFullPlan} onOpenChange={setShowFullPlan}>
+    <DialogContent className="advisor-graduation-dialog">
+        <DialogHeader className="advisor-graduation-dialog-header">
+            <div className="flex items-center gap-3 pr-7">
+                <span className="advisor-graduation-dialog-icon"><GraduationCap className="size-6" /></span>
+                <div className="min-w-0">
+                    <DialogTitle className="text-xl font-bold">Full Graduation Plan</DialogTitle>
+                    <DialogDescription>{student?.fullName} · {student?.major} · Semester {student?.currentSemester}</DialogDescription>
+                </div>
+            </div>
+        </DialogHeader>
+        <div className="advisor-graduation-dialog-body space-y-4">
+            <div className="advisor-graduation-dialog-stats grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <div><span>Assigned courses</span><strong>{remainingCourses.length - unassignedCourses.length} / {remainingCourses.length}</strong></div>
+                <div><span>Unassigned</span><strong>{unassignedCourses.length}</strong></div>
+                <div><span>Plan status</span><strong className="advisor-graduation-dialog-status">{isPlanAccepted ? 'Accepted' : existingPlan?.coordinatorDecision === 'REJECTED' ? 'Returned for correction' : isSubmitted ? 'Pending review' : existingPlan?.status === 'DRAFT' ? 'Private draft' : 'Not saved'}</strong></div>
+            </div>
+            {(() => {
+                const groups = upcomingTerms.map((term) => ({ term, stat: termStats.get(String(term._id)), courses: remainingCourses.filter((course) => String(assignmentByCourseId.get(String(course._id))?.targetAcademicTermId) === String(term._id)) }));
+                const visible = groups.filter(({ courses }) => showEmptyOverviewTerms || courses.length > 0);
+                const keys = visible.map(({ term }) => String(term._id));
+                const allExpanded = keys.length > 0 && keys.every((id) => expandedOverviewTerms.includes(id));
+                return <section className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-xs font-semibold uppercase tracking-wide">Academic terms</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setShowEmptyOverviewTerms((value) => !value)}>{showEmptyOverviewTerms ? 'Hide empty terms' : 'Show empty terms'}</Button>
+                            <Button type="button" variant="ghost" size="sm" disabled={!keys.length} onClick={() => setExpandedOverviewTerms(allExpanded ? [] : keys)}>{allExpanded ? 'Collapse all' : 'Expand all'}</Button>
+                        </div>
+                    </div>
+                    {!visible.length && <p className="text-sm advisor-graduation-dialog-muted">No academic term assignments yet.</p>}
+                    {visible.map(({ term, stat, courses }) => {
+                        const id = String(term._id);
+                        const open = expandedOverviewTerms.includes(id);
+                        const credits = stat?.totalCredits ?? 0;
+                        const limit = stat?.limit ?? 0;
+                        return <div key={id} className="advisor-graduation-term-panel">
+                            <button type="button" aria-expanded={open} className="advisor-graduation-term-toggle" onClick={() => setExpandedOverviewTerms((previous) => previous.includes(id) ? previous.filter((key) => key !== id) : [...previous, id])}>
+                                <span className="advisor-graduation-dialog-icon"><Calendar className="size-5" /></span>
+                                <span className="min-w-0 flex-1 text-left">
+                                    <strong className="block capitalize">{String(term.season).toLowerCase()} {term.academicYear}</strong>
+                                    <span className="advisor-graduation-dialog-muted text-xs">{term.season === 'SUMMER' ? 'Summer session' : `Semester ${term.semesterNumber ?? '—'}`} · {courses.length} {courses.length === 1 ? 'course' : 'courses'}</span>
+                                </span>
+                                <span className="advisor-graduation-term-credit" data-over-limit={credits > limit}>
+                                    <span>{credits} / {limit} Cr.</span>
+                                    <span className="advisor-graduation-term-track"><span style={{ width: `${limit ? Math.min(100, credits / limit * 100) : 0}%` }} /></span>
+                                </span>
+                                <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
+                            </button>
+                            {open && <div className="advisor-graduation-term-courses">
+                                {courses.length ? courses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>) : <p className="p-3 text-sm advisor-graduation-dialog-muted">No courses assigned.</p>}
+                            </div>}
+                        </div>;
+                    })}
+                </section>;
+            })()}
+            {(() => {
+                const exitCourses = remainingCourses.filter((course) => assignmentByCourseId.get(String(course._id))?.fulfillmentType === 'APPROVED_EXIT_EXAM');
+                const knownTerms = new Set(upcomingTerms.map((term) => String(term._id)));
+                const otherCourses = remainingCourses.filter((course) => { const assignment = assignmentByCourseId.get(String(course._id)); return assignment?.targetAcademicTermId && !knownTerms.has(String(assignment.targetAcademicTermId)) && assignment.fulfillmentType !== 'APPROVED_EXIT_EXAM'; });
+                return <>
+                    {exitCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2">
+                        <h3 className="flex items-center gap-2 font-semibold"><FileCheck2 className="size-4" /> Approved exit exam assignments</h3>
+                        {exitCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}
+                        <p className="text-xs advisor-graduation-dialog-muted">Approval is not confirmation of passing the exam or earning credits.</p>
+                    </section>}
+                    {otherCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="font-semibold">Assignments with unavailable academic terms</h3>{otherCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
+                    {unassignedCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" /> {unassignedCourses.length} unassigned {unassignedCourses.length === 1 ? 'course' : 'courses'}</h3>{unassignedCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
+                </>;
+            })()}
+        </div>
+        <div className="advisor-graduation-dialog-footer flex flex-wrap items-center justify-between gap-2">
+            <span className="advisor-graduation-dialog-muted text-xs">{isSubmitted ? 'This graduation plan is read-only.' : 'Overview of current course assignments.'}</span>
+            <Button type="button" className="advisor-graduation-dialog-close" onClick={() => setShowFullPlan(false)}>Close Overview</Button>
+        </div>
+    </DialogContent>
+</Dialog>
+
+</div>
 )}
 
-                        </div>
-                    </div>
-                )}
-            </div>
+</div>
 
-            {/* ── Confirmation Modal: Finalize Plan ── */}
-            {showFinalizeConfirm && (
-                <div role="alertdialog" className="rounded-xl border border-primary/30 bg-primary/5 p-5 space-y-3">
-                    <div className="flex items-start gap-3">
-                        <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <div className="space-y-1">
-                            <h3 className="text-sm font-bold text-foreground">Finalize & Submit Graduation Plan?</h3>
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                                Once finalized, this graduation plan will be submitted for coordinator review and becomes read-only.
-                                Please ensure all prerequisite sequencing, term offering seasons, and credit hour caps are satisfied.
-                            </p>
+           {advisorWorkspace && <Dialog open={showApprovalDetails} onOpenChange={setShowApprovalDetails}>
+                <DialogContent className="advisor-graduation-dialog">
+                    <DialogHeader className="advisor-graduation-dialog-header">
+                        <DialogTitle>Graduation Plan Approval Details</DialogTitle>
+                        <DialogDescription>{student?.fullName} · {student?.major} · Semester {student?.currentSemester}</DialogDescription>
+                    </DialogHeader>
+                    <div className="advisor-graduation-dialog-body space-y-3">
+                        <div className="advisor-graduation-term-panel p-3 space-y-2">
+                            <p className="text-xs advisor-graduation-dialog-muted">Coordinator decision</p>
+                            <p className="font-semibold">{isPlanAccepted ? 'Accepted by Coordinator' : existingPlan?.coordinatorDecision === 'REJECTED' ? 'Returned for correction' : 'Awaiting Coordinator review'}</p>
+                            {existingPlan?.submittedAt && <p className="text-sm">Submitted: {new Date(existingPlan.submittedAt).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' })} (Cairo)</p>}
+                            {existingPlan?.respondedAt && <p className="text-sm">Decision recorded: {new Date(existingPlan.respondedAt).toLocaleString('en-GB', { timeZone: 'Africa/Cairo' })} (Cairo)</p>}
+                            {existingPlan?.responseNote && <><p className="text-xs advisor-graduation-dialog-muted">Coordinator note</p><p className="whitespace-pre-wrap text-sm">{existingPlan.responseNote}</p></>}
                         </div>
                     </div>
-                    <div className="flex items-center gap-2 pt-1">
-                        <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => {
-                                setShowFinalizeConfirm(false);
-                                handleSave(false);
-                            }}
-                            disabled={saving || validationWarnings.length > 0}
-                            className="text-xs font-semibold gap-1.5"
-                        >
-                            <CheckCircle2 className="size-3.5" />
-                            {saving ? 'Submitting…' : 'Yes, Finalize & Submit'}
-                        </Button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setShowFinalizeConfirm(false)}
-                            disabled={saving}
-                            className="text-xs font-semibold"
-                        >
-                            Cancel
-                        </Button>
+                    <div className="advisor-graduation-dialog-footer flex justify-end"><Button type="button" className="advisor-graduation-dialog-close" onClick={() => setShowApprovalDetails(false)}>Close</Button></div>
+                </DialogContent>
+           </Dialog>}
+           {/* ── Advisor: Review & Submit Dialog ── */}
+{!inStudentWorkspace &&
+location.pathname.startsWith('/advisor/') ? (
+    <Dialog
+        open={showFinalizeConfirm}
+        onOpenChange={setShowFinalizeConfirm}
+    >
+        <DialogContent className="advisor-graduation-dialog">
+
+            <DialogHeader className="advisor-graduation-dialog-header">
+                <div className="flex items-center gap-3 pr-7">
+                    <span className="advisor-graduation-dialog-icon"><GraduationCap className="size-6" /></span>
+                    <div className="min-w-0">
+                        <DialogTitle className="text-xl font-bold">Review Graduation Plan</DialogTitle>
+                        <DialogDescription>{student?.fullName} · {student?.major} · Semester {student?.currentSemester}</DialogDescription>
                     </div>
                 </div>
-            )}
+            </DialogHeader>
+            <div className="advisor-graduation-dialog-body space-y-4">
+                <div className="advisor-graduation-dialog-stats grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div><span>Assigned courses</span><strong>{remainingCourses.length - unassignedCourses.length} / {remainingCourses.length}</strong></div>
+                    <div><span>Unassigned</span><strong>{unassignedCourses.length}</strong></div>
+                    <div><span>Submission status</span><strong className="advisor-graduation-dialog-status">{validationWarnings.length || unassignedCourses.length || exceedsOneYear ? 'Not ready' : 'Ready for review'}</strong></div>
+                </div>
+            {/* Validation Summary */}
+            <div className={`rounded-lg border p-4 text-sm font-medium ${
+                validationWarnings.length > 0 ||
+                unassignedCourses.length > 0
+                    ? 'border-destructive/30 bg-destructive/5 text-destructive'
+                    : 'border-border bg-[var(--graduation-mint-bg)] text-guc-success'
+            }`}>
+                {validationWarnings.length > 0 ||
+                unassignedCourses.length > 0 ? (
+                    <>
+                        <p>Resolve the following issues before submitting:</p>
+                        <p>{validationWarnings.length} academic warnings</p>
+                        <p>{unassignedCourses.length} unassigned courses</p>
+                    </>
+                ) : (
+                    exceedsOneYear
+    ? 'Course assignments are valid for saving as a private draft.'
+    : 'All validation checks passed.'
+                )}
+            </div>
+{exceedsOneYear && (
+    <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        This graduation plan exceeds the one-year
+        completion limit. You can save it as a private
+        draft, but it cannot be submitted for approval.
+    </div>
+)}
+            {(() => {
+                const groups = upcomingTerms.map((term) => ({ term, stat: termStats.get(String(term._id)), courses: remainingCourses.filter((course) => String(assignmentByCourseId.get(String(course._id))?.targetAcademicTermId) === String(term._id)) }));
+                const visible = groups.filter(({ courses }) => showEmptyOverviewTerms || courses.length > 0);
+                const keys = visible.map(({ term }) => String(term._id));
+                const allExpanded = keys.length > 0 && keys.every((id) => expandedOverviewTerms.includes(id));
+                return <section className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-xs font-semibold uppercase tracking-wide">Academic terms</h3>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setShowEmptyOverviewTerms((value) => !value)}>{showEmptyOverviewTerms ? 'Hide empty terms' : 'Show empty terms'}</Button>
+                            <Button type="button" variant="ghost" size="sm" disabled={!keys.length} onClick={() => setExpandedOverviewTerms(allExpanded ? [] : keys)}>{allExpanded ? 'Collapse all' : 'Expand all'}</Button>
+                        </div>
+                    </div>
+                    {!visible.length && <p className="text-sm advisor-graduation-dialog-muted">No academic term assignments yet.</p>}
+                    {visible.map(({ term, stat, courses }) => {
+                        const id = String(term._id);
+                        const open = expandedOverviewTerms.includes(id);
+                        const credits = stat?.totalCredits ?? 0;
+                        const limit = stat?.limit ?? 0;
+                        return <div key={id} className="advisor-graduation-term-panel">
+                            <button type="button" aria-expanded={open} className="advisor-graduation-term-toggle" onClick={() => setExpandedOverviewTerms((previous) => previous.includes(id) ? previous.filter((key) => key !== id) : [...previous, id])}>
+                                <span className="advisor-graduation-dialog-icon"><Calendar className="size-5" /></span>
+                                <span className="min-w-0 flex-1 text-left">
+                                    <strong className="block capitalize">{String(term.season).toLowerCase()} {term.academicYear}</strong>
+                                    <span className="advisor-graduation-dialog-muted text-xs">{term.season === 'SUMMER' ? 'Summer session' : `Semester ${term.semesterNumber ?? '—'}`} · {courses.length} {courses.length === 1 ? 'course' : 'courses'}</span>
+                                </span>
+                                <span className="advisor-graduation-term-credit" data-over-limit={credits > limit}>
+                                    <span>{credits} / {limit} Cr.</span>
+                                    <span className="advisor-graduation-term-track"><span style={{ width: `${limit ? Math.min(100, credits / limit * 100) : 0}%` }} /></span>
+                                </span>
+                                <span aria-hidden="true">{open ? '⌃' : '⌄'}</span>
+                            </button>
+                            {open && <div className="advisor-graduation-term-courses">
+                                {courses.length ? courses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>) : <p className="p-3 text-sm advisor-graduation-dialog-muted">No courses assigned.</p>}
+                            </div>}
+                        </div>;
+                    })}
+                </section>;
+            })()}
+            {(() => {
+                const exitCourses = remainingCourses.filter((course) => assignmentByCourseId.get(String(course._id))?.fulfillmentType === 'APPROVED_EXIT_EXAM');
+                const knownTerms = new Set(upcomingTerms.map((term) => String(term._id)));
+                const otherCourses = remainingCourses.filter((course) => { const assignment = assignmentByCourseId.get(String(course._id)); return assignment?.targetAcademicTermId && !knownTerms.has(String(assignment.targetAcademicTermId)) && assignment.fulfillmentType !== 'APPROVED_EXIT_EXAM'; });
+                return <>
+                    {exitCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2">
+                        <h3 className="flex items-center gap-2 font-semibold"><FileCheck2 className="size-4" /> Approved exit exam assignments</h3>
+                        {exitCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}
+                        <p className="text-xs advisor-graduation-dialog-muted">Approval is not confirmation of passing the exam or earning credits.</p>
+                    </section>}
+                    {otherCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="font-semibold">Assignments with unavailable academic terms</h3>{otherCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
+                    {unassignedCourses.length > 0 && <section className="advisor-graduation-term-panel p-3 space-y-2"><h3 className="flex items-center gap-2 font-semibold"><AlertTriangle className="size-4" /> {unassignedCourses.length} unassigned {unassignedCourses.length === 1 ? 'course' : 'courses'}</h3>{unassignedCourses.map((course) => <div key={course._id} className="advisor-graduation-course-line"><strong>{course.courseCode}</strong><span>{course.name}</span><span>{course.creditHours} Cr.</span></div>)}</section>}
+                </>;
+            })()}
+            </div>
+
+            {/* Footer */}
+            <div className="advisor-graduation-dialog-footer flex flex-wrap items-center justify-between gap-3">
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowFinalizeConfirm(false)}
+                    disabled={saving}
+                >
+                    Back to Editing
+                </Button>
+
+                <Button
+                    type="button"
+                   disabled={
+    saving ||
+    deleting ||
+    validationWarnings.length > 0 ||
+    unassignedCourses.length > 0 ||
+    exceedsOneYear
+}
+                    className="advisor-graduation-dialog-close"
+                    onClick={() => {
+                        setShowFinalizeConfirm(false);
+                        handleSave(false);
+                    }}
+                >
+                    {saving ? 'Submitting…' : 'Submit Plan'}
+                </Button>
+            </div>
+
+        </DialogContent>
+    </Dialog>
+) : (
+    showFinalizeConfirm && (
+        <div role="alertdialog" className="rounded-xl border border-primary/30 bg-primary/5 p-5 space-y-3">
+            <div className="flex items-start gap-3">
+                <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                    <h3 className="text-sm font-bold text-foreground">
+                        Finalize & Submit Graduation Plan?
+                    </h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                        Once finalized, this graduation plan will be submitted
+                        for coordinator review and becomes read-only.
+                        Please ensure all prerequisite sequencing, term offering
+                        seasons, and credit hour caps are satisfied.
+                    </p>
+                </div>
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+                <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                        setShowFinalizeConfirm(false);
+                        handleSave(false);
+                    }}
+                    disabled={saving || validationWarnings.length > 0}
+                    className="text-xs font-semibold gap-1.5"
+                >
+                    <CheckCircle2 className="size-3.5" />
+                    {saving ? 'Submitting…' : 'Yes, Finalize & Submit'}
+                </Button>
+
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowFinalizeConfirm(false)}
+                    disabled={saving}
+                    className="text-xs font-semibold"
+                >
+                    Cancel
+                </Button>
+            </div>
+        </div>
+    )
+)}
 
             {/* ── Confirmation Modal: Delete Draft ── */}
             {showDeleteConfirm && (
@@ -1124,7 +1945,7 @@ const graduationCompletedSteps = isPlanAccepted
 {!inStudentWorkspace &&
   location.pathname.startsWith('/advisor/') &&
   !isPlanSubmitted &&
-  activePlanningStep === 2 && (
+  false && (
     <Card className="p-5 space-y-4">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold text-foreground">
@@ -1165,10 +1986,10 @@ const graduationCompletedSteps = isPlanAccepted
 
 
             {/* ── Live Advising & Prerequisite Validation Alerts ── */}
-            {(
-  inStudentWorkspace ||
-  !location.pathname.startsWith('/advisor/') ||
-  activePlanningStep === 2
+           {(
+    inStudentWorkspace ||
+    !location.pathname.startsWith('/advisor/') ||
+    showAcademicIssues
 ) && validationWarnings.length > 0 && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold">
@@ -1217,7 +2038,7 @@ const graduationCompletedSteps = isPlanAccepted
             )}
 
 {/* ── Advisor: Track Status ── */}
-{!inStudentWorkspace &&
+{!advisorWorkspace && !inStudentWorkspace &&
   location.pathname.startsWith('/advisor/') &&
   (isPlanSubmitted
     ? graduationCurrentStep === 4
@@ -1273,7 +2094,7 @@ const graduationCompletedSteps = isPlanAccepted
 {!inStudentWorkspace &&
   location.pathname.startsWith('/advisor/') &&
   !isPlanSubmitted &&
-  activePlanningStep === 3 && (
+  false && (
     <Card className="p-5 space-y-4">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold text-foreground">
@@ -1470,7 +2291,7 @@ const graduationCompletedSteps = isPlanAccepted
 {!inStudentWorkspace &&
   location.pathname.startsWith('/advisor/') &&
   !isPlanSubmitted &&
-  activePlanningStep === 0 && (
+  false && (
     <Card className="p-5 space-y-3">
       <h2 className="text-lg font-semibold text-foreground">
         Review Degree Requirements
@@ -1483,7 +2304,7 @@ const graduationCompletedSteps = isPlanAccepted
         <strong>{remainingCourses.length}</strong> remaining courses
       </p>
 <PaginatedRows
-  rows={remainingCourses}
+  rows={filteredCourses}
   itemLabel="courses"
   ariaLabel="Remaining degree requirements pagination"
 >
@@ -1530,11 +2351,17 @@ const graduationCompletedSteps = isPlanAccepted
 {(
   inStudentWorkspace ||
   !location.pathname.startsWith('/advisor/') ||
-  activePlanningStep === 1
+  true
 ) && (
   <div className="space-y-5">
                     {/* Fixed Upcoming Terms Summary Header */}
-                    <div className="space-y-2">
+                    <div
+  className={
+    advisorWorkspace
+    ? 'hidden'
+    : 'space-y-2'
+  }
+>
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                                 <GraduationCap className="size-3.5 text-primary" />
@@ -1607,45 +2434,96 @@ const graduationCompletedSteps = isPlanAccepted
                     </div>
 
                     {/* Table Matrix */}
-                    <Card className="p-5 space-y-4">
+                    <Card className={advisorWorkspace ? "advisor-graduation-course-card advisor-graduation-unified-table" : "p-5 space-y-4"}>
                         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border pb-3">
                             <div className="space-y-0.5">
                                 <h2 className="text-base font-bold flex items-center gap-2 text-foreground">
-                                    <BookOpen className="size-4 text-primary" />
-                                    Remaining Degree Requirements ({remainingCourses.length} Total)
+                                    {!advisorWorkspace && <BookOpen className="size-4 text-primary" />}
+                                    Remaining Degree Requirements ({remainingCourses.length} {advisorWorkspace ? "courses" : "Total"})
                                 </h2>
                                 <p className="text-xs text-muted-foreground">
-                                    {refined && (isSubmitted || isCoordinator)
+                                    {advisorWorkspace && isSubmitted
+                                        ? 'Review saved course assignments. This plan is read-only.'
+                                        : refined && (isSubmitted || isCoordinator)
                                         ? 'Review the target academic terms for courses required by Semester 10.'
-                                        : 'Select a target academic term for each required course to complete the degree by Semester 10.'}
+                                        : 'Select courses to include in the chosen academic term.'}
                                 </p>
                             </div>
 
-                            <div className="relative w-full sm:w-64">
-                                <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                                <input
-                                    type="search"
-                                    placeholder="Filter courses…"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-1.5 text-xs shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                />
-                            </div>
-                        </div>
+                            {!advisorWorkspace && (
+                                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                                    {/* Search */}
+    <div className="relative flex-1 min-w-[220px]">
+        <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
 
-                        <PaginatedRows integrated={refined} key={`${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel={refined && filteredCourses.length === 1 ? "course" : "courses"} ariaLabel="Graduation plan course pagination">
+        <input
+            type="search"
+            placeholder="Search courses by code or name..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        />
+    </div>
+                                </div>
+                            )}
+                        </div>
+                        {advisorWorkspace && (
+                            <div className="guc-directory-controls acl-directory-controls">
+                                <section className="guc-directory-filter-panel" aria-label="Search and filter graduation courses">
+                                    <div className="guc-directory-toolbar">
+                                        <DirectorySearch id="graduation-courses" state={directoryState}
+                                            dispatch={dispatchCourseDirectory} placeholder="Search courses by code or name..."
+                                            ariaLabel="Search graduation courses" />
+                                        <DirectoryFilters id="graduation-courses" state={directoryState}
+                                            dispatch={dispatchCourseDirectory}
+                                            fields={[
+                                                ['courseFilter', 'Course view', 'All courses'],
+                                                ['semesterFilter', 'Recommended semester', 'All semesters'],
+                                            ]}
+                                            options={{
+                                                courseFilter: [
+                                                    { value: 'SELECTED', label: isSubmitted ? 'Assigned to this term' : 'Selected this term' },
+                                                    { value: 'UNASSIGNED', label: 'Unassigned courses' },
+                                                ],
+                                                semesterFilter: Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` })),
+                                            }} />
+                                        <DirectorySort value={courseSort} onChange={setCourseSort} options={[
+                                            { value: 'DEFAULT', label: 'Original order' },
+                                            { value: 'CODE', label: 'Course code' },
+                                            { value: 'SEMESTER', label: 'Recommended semester' },
+                                        ]} />
+                                    </div>
+                                </section>
+                            </div>
+                        )}
+
+                        <div className={advisorWorkspace ? "guc-directory-results acl-directory-sheet advisor-graduation-results" : "contents"}>
+                        <PaginatedRows integrated={refined} pageSize={advisorWorkspace ? coursePageSize : 20} key={advisorWorkspace ? JSON.stringify([studentId, searchTerm, courseFilter, semesterFilter, courseSort, activeDisplayTermId, coursePageSize]) : `${studentId}:${searchTerm}`} rows={filteredCourses} itemLabel={refined && filteredCourses.length === 1 ? "course" : "courses"} ariaLabel="Graduation plan course pagination">
                           {pageCourses => <div className={refined
   ? "coordinator-advising-plan-table overflow-x-auto"
-  : "overflow-x-auto rounded-lg border border-border"
+  : advisorWorkspace ? "advisor-graduation-table-scroll overflow-x-auto" : "overflow-x-auto rounded-lg border border-border"
 }
                             role={refined ? "region" : undefined} aria-label={refined ? "Remaining degree requirements table" : undefined}
                             tabIndex={refined ? 0 : undefined}>
                             <table className="w-full text-left text-xs">
-                               <thead className={refined ? undefined : "bg-muted/50 text-foreground"}>
+                               <thead
+  className={
+    advisorWorkspace
+      ? "[&>tr>th]:!bg-[var(--color-table-header)] [&>tr>th]:!text-[var(--color-on-dark)]"
+      : refined
+        ? undefined
+        : "bg-muted/50 text-foreground"
+  }
+>
   <tr className={refined
     ? "border-b border-border text-[11px] text-muted-foreground uppercase font-semibold"
     : "text-sm font-semibold"
   }>
+  {!inStudentWorkspace &&
+  location.pathname.startsWith('/advisor/') &&
+  !isSubmitted && (
+    <th className="p-3 text-center">Include</th>
+)}
     <th className={refined ? "pb-3 pr-3" : "p-3 text-center"}>
       {refined ? "Code" : "Course Code"}
     </th>
@@ -1670,14 +2548,18 @@ const graduationCompletedSteps = isPlanAccepted
       Prerequisites
     </th>
     <th className={refined ? "coordinator-advising-target-term" : "p-3 text-center min-w-[220px]"}>
-      Target Academic Term
+      {!inStudentWorkspace &&
+location.pathname.startsWith('/advisor/') &&
+!isSubmitted
+    ? 'Assignment Status'
+    : 'Target Academic Term'}
     </th>
   </tr>
 </thead>
                                 <tbody className="divide-y divide-border/60">
                                     {filteredCourses.length === 0 ? (
                                         <tr>
-                                            <td colSpan={refined ? 8 : 7} className="py-8 text-center text-muted-foreground">
+                                            <td colSpan={refined || (advisorWorkspace && !isSubmitted) ? 8 : 7} className="py-8 text-center text-muted-foreground">
                                                 No remaining courses match your search.
                                             </td>
                                         </tr>
@@ -1689,6 +2571,17 @@ const graduationCompletedSteps = isPlanAccepted
                                             const hasApprovedExitExam = approvedExitExamCourseMap.has(String(course._id));
 
                                             const currentValue = isExitExam ? 'APPROVED_EXIT_EXAM' : (selectedTermId || 'UNASSIGNED');
+                                            const isAdvisorWorkspace =
+    !inStudentWorkspace &&
+    location.pathname.startsWith('/advisor/') &&
+    !isSubmitted;
+
+const activeTermId = activeDisplayTermId;
+
+const isIncluded =
+    String(selectedTermId) === activeTermId &&
+    !!activeTermId &&
+    !isExitExam;
 
                                             const courseStatus = course.isFailed ? (
                                                 <div className={refined ? "coordinator-advising-course-status-items" : "mt-1 flex items-center gap-1.5 flex-wrap"}>
@@ -1744,15 +2637,38 @@ const graduationCompletedSteps = isPlanAccepted
                                             ) : null;
 
                                             return (
-                                               <tr
+                                              <tr
   key={course._id}
-  className={refined
-    ? `transition-colors hover:bg-muted/30 ${
-        currentValue !== 'UNASSIGNED' ? 'bg-primary/[0.02]' : ''
-      }`
-    : "border-b border-border even:bg-muted/30 transition-colors hover:bg-muted/50"
+  className={
+    refined
+        ? `transition-colors hover:bg-muted/30 ${
+            currentValue !== 'UNASSIGNED' ? 'bg-primary/[0.02]' : ''
+          }`
+        : 'border-b border-border even:bg-muted/30 transition-colors hover:bg-muted/50'
   }
->
+>{isAdvisorWorkspace && (
+    <td className="p-3 text-center">
+        <input
+            type="checkbox"
+            checked={isIncluded}
+            disabled={
+                !activeTermId ||
+                lockedCourseIds.has(String(course._id)) ||
+                isExitExam
+            }
+            onChange={(e) =>
+                handleSelectTerm(
+                    course._id,
+                    e.target.checked
+                        ? activeTermId
+                        : 'UNASSIGNED'
+                )
+            }
+            aria-label={`Include ${course.name}`}
+            className="advisor-graduation-include-checkbox"
+        />
+    </td>
+)}
                                                     <td className="py-2.5 pr-3 font-mono font-bold text-primary">
                                                         {course.courseCode}
                                                     </td>
@@ -1780,7 +2696,23 @@ const graduationCompletedSteps = isPlanAccepted
                                                         )}
                                                     </td>
                                                     <td className="py-2.5">
-                                                        {isSubmitted ? (
+                                                      {isAdvisorWorkspace ? (
+   <span className={`text-xs font-medium ${
+    isIncluded
+        ? 'advisor-graduation-included-pill'
+        : !selectedTermId && !isExitExam
+            ? 'advisor-graduation-unassigned-pill'
+            : 'text-muted-foreground'
+}`}>
+        {isExitExam
+            ? 'Approved Exit Exam'
+            : isIncluded
+                ? '✓ Included'
+                : selectedTermId
+                    ? `${termsById.get(String(selectedTermId))?.academicYear} · ${termsById.get(String(selectedTermId))?.season}`
+                    : 'Unassigned'}
+    </span>
+) : isSubmitted ? (
                                                             <Badge variant="outline" className="font-medium text-xs">
                                                                 {isExitExam
                                                                     ? 'Approved Exit Exam'
@@ -1846,12 +2778,52 @@ const graduationCompletedSteps = isPlanAccepted
                                             );
                                         })
                                     )}
-                                </tbody>
-                            </table>
-                          </div>}
-                        </PaginatedRows>
-                    </Card>
+                               </tbody>
+</table>
+</div>}
+</PaginatedRows>
+                        </div>
+</Card>
+
+{!inStudentWorkspace &&
+    location.pathname.startsWith('/advisor/') &&
+    !isSubmitted && (
+        <Card className="advisor-graduation-submit-bar flex flex-row flex-wrap items-center justify-between gap-3 p-3">
+            <div className="advisor-graduation-submit-status" role="status">
+                {validationWarnings.length > 0 || unassignedCourses.length > 0 || exceedsOneYear ? (
+                    <AlertTriangle aria-hidden="true" className="advisor-graduation-submit-warning size-5 shrink-0" />
+                ) : (
+                    <CheckCircle2 aria-hidden="true" className="text-guc-success size-5 shrink-0" />
+                )}
+                <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">
+                        {validationWarnings.length > 0 || unassignedCourses.length > 0 || exceedsOneYear
+                            ? 'Not ready for submission'
+                            : 'Ready for submission'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                        {validationWarnings.length > 0
+                            ? 'Resolve academic issues before submitting.'
+                            : unassignedCourses.length > 0
+                                ? 'Assign all remaining courses before submitting.'
+                                : exceedsOneYear
+                                    ? 'Plan exceeds one year. Save as a private draft only.'
+                                    : 'Review your assignments before submitting for approval.'}
+                    </p>
                 </div>
+            </div>
+            <Button
+                type="button"
+                disabled={saving || deleting}
+                onClick={() => { setExpandedOverviewTerms([]); setShowEmptyOverviewTerms(false); setShowFinalizeConfirm(true); }}
+                className="gap-2"
+            >
+                {saving ? 'Validating…' : 'Review & Submit →'}
+            </Button>
+
+        </Card>
+)}
+</div>
 )}
                 {/* Exit Exam Request Dialog Modal (Req 108) */}
                 {exitExamModalCourse && (

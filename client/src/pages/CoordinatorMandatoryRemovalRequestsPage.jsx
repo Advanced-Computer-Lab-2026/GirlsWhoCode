@@ -1,3 +1,4 @@
+import "../components/mandatory-removals/mandatory-removal-table.css";
 import PendingWorkBackLink from '../features/student-management/PendingWorkBackLink.jsx';
 
 import { useEffect, useMemo, useState } from "react";
@@ -13,12 +14,13 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
 import { Button } from "../components/ui/button.jsx";
+import { X } from "lucide-react";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const FILTER_FIELDS = [
   ["advisorId", "Advisor", "All Advisors"],
@@ -80,10 +82,10 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [sortBy, setSortBy] = useState("submitted-desc");
   const [reload, setReload] = useState(0);
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
 
   const [criteria, setCriteria] = useState({
-    ...EMPTY_CRITERIA,
+    ...EMPTY_CRITERIA, search: searchInput,
   });
 
   const [filterOptions, setFilterOptions] = useState({});
@@ -103,6 +105,12 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => setSuccess(""), 5000);
+    return () => clearTimeout(timer);
+  }, [success]);
 
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [selectedDecision, setSelectedDecision] = useState(null);
@@ -132,7 +140,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             className="guc-directory-student-link text-left hover:underline cursor-pointer font-semibold"
             onClick={(event) => {
               event.stopPropagation();
-              openDecision(item, item.status === "PENDING" ? "APPROVED" : item.status);
+              openDecision(item, item.status === "PENDING" ? null : item.status);
             }}
           >
             {item.studentName ?? "—"}
@@ -384,25 +392,32 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
 
   return (
     <section
-      className="space-y-6"
+      className="space-y-6 acl-coordinator-request-tables"
       aria-labelledby="removal-heading"
     >
-      <PendingWorkBackLink />
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Mandatory Course Removal Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
+        action={<PendingWorkBackLink />}
       />
 
       {/* SUCCESS MESSAGE */}
-
       {success && (
         <div
           role="status"
-          className="rounded-lg border border-[#2D5A43]/20 bg-[#EAF3ED] p-4 text-sm text-[#2D5A43]"
+          className="flex items-center justify-between rounded-lg border border-[#B8DEC9] bg-[#EAF4EF] p-4 text-sm text-[#1E4D38] shadow-sm animate-in fade-in duration-200"
         >
-          {success}
+          <span>{success}</span>
+          <button
+            type="button"
+            onClick={() => setSuccess("")}
+            className="text-[#1E4D38]/70 hover:text-[#1E4D38] p-1 rounded transition-colors cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -478,10 +493,11 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         {/* REUSABLE TABLE */}
 
         {loading ? (
-          <DirectoryResultsSkeleton
-              requestTable
-            rows={6}
-            columns={requestColumns.map((c) => c.label)}
+          <MatchedTableSkeleton
+              embedded
+            rows={PAGE_SIZE}
+            columns={requestColumns}
+            tableClassName="coordinator-removal-requests-table"
             loadingLabel="Loading mandatory-course removal requests"
             showPagination={false}
           />
@@ -506,7 +522,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             onRowClick={(item) =>
               openDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               )
             }
           />
@@ -569,7 +585,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
             onDecisionChange={isPending ? (dec) => setSelectedDecision(dec) : undefined}
             title={
               isPending
-                ? `${selectedDecision === "APPROVED" ? "Approve" : "Reject"} Mandatory Course Removal`
+                ? "Review Mandatory Course Removal"
                 : `Mandatory Course Removal Details`
             }
             description={

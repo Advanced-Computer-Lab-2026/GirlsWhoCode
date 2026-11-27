@@ -65,7 +65,7 @@ export function ExtraHoursList({ role }) {
   }
 
   const query = search.toString();
-  const requestedPageSize = role === 'coordinator' ? 10 : 20;
+  const requestedPageSize = role === 'coordinator' || role === 'advisor' ? 10 : 20;
   const loader = useCallback(signal => listExtraHours({ ...Object.fromEntries(new URLSearchParams(query)), pageSize: requestedPageSize }, { signal }), [query, requestedPageSize]);
   const resource = useExtraHoursResource(loader);
   const optionLoader = useCallback(signal => role === 'coordinator'
@@ -135,10 +135,9 @@ export function ExtraHoursList({ role }) {
   );
 
   return (
-    <section className={`space-y-6 advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
-      {role === 'coordinator' && <PendingWorkBackLink />}
+    <section className={`space-y-6 advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' || role === 'advisor' ? 'ceh-coordinator' : ''} ${role === 'coordinator' ? 'acl-coordinator-request-tables' : ''}`}>
       <AdvisorPageHeader
-        eyebrow={`${role.toUpperCase()} PORTAL`}
+        eyebrow={role === 'coordinator' ? '' : `${role.toUpperCase()} PORTAL`}
         title={title}
         description={description}
         action={role === 'advisor' ? (
@@ -151,10 +150,12 @@ export function ExtraHoursList({ role }) {
             preselectedCourseIds={guidedPrefill?.courseIds ?? []}
             showTrigger
           />
+        ) : role === 'coordinator' ? (
+          <PendingWorkBackLink />
         ) : null}
       />
       <div className="ceh-request-panel grid min-w-0 gap-3">
-      {role === 'coordinator' && (
+      {(role === 'coordinator' || role === 'advisor') && (
         <ExtraHoursListControls
           search={search}
           dispatch={dispatch}
@@ -164,12 +165,13 @@ export function ExtraHoursList({ role }) {
           onRetry={filterOptions.retry}
           sortBy={sortBy}
           onSortChange={setSortBy}
+          role={role}
         />
       )}
 
       <div className="ceh-list-results overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm min-w-0">
         {resource.error && (
-          <div className="eh-list-feedback m-5 flex items-center justify-between rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]" role="alert">
+          <div className="eh-list-feedback m-5 flex items-center justify-between rounded-lg border border-[#EACFB2] bg-[#FDF3E7] p-4 text-sm text-[#7A3E1D] shadow-sm animate-in fade-in duration-200" role="alert">
             <p>{resource.error}</p>
             <div className="eh-list-feedback-actions flex items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={resource.retry}>Try again</Button>
@@ -193,7 +195,7 @@ export function ExtraHoursList({ role }) {
           </RequestEmpty>
         ) : (
           <section className="eh-request-list" aria-label="Extra-hours requests">
-            {role !== 'coordinator' && (
+            {role !== 'coordinator' && role !== 'advisor' && (
               <div className="eh-list-table-heading">
                 <h2>Requests ({total})</h2>
                 <span>Submitted times are in Cairo</span>

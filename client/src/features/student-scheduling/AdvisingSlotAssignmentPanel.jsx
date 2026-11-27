@@ -1,87 +1,199 @@
-import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, LoaderCircle, LockKeyhole, TriangleAlert } from 'lucide-react';
+import { toast } from 'sonner';
+import { BookOpen, CheckCircle2, CircleDashed, CalendarCheck, Trash2, ChevronDown, Check } from 'lucide-react';
+
+import { RemoveDraftCourseDialog } from './RemoveDraftCourseDialog.jsx';
+import { removeDraftCourse, courseRemovalMessage } from './removeDraftCourse.js';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { FIELD_CLASS, DAYS } from '@/features/course-offerings/offeringPresentation';
-import { AdvisingErrorAlert } from '@/features/error-feedback/AdvisingErrorAlert';
-import { OfferingFeedback } from '@/features/course-offerings/OfferingFeedback';
-import { assignDraftSlots, getDraftSlotOptions } from '@/api/sprint2Scheduling';
-import { AdvisingSlotChangePanel } from './AdvisingSlotChangePanel.jsx';
+import { DAYS } from '@/features/course-offerings/offeringPresentation';
+import { assignDraftSlots, getDraftSlotOptions, changeDraftSlotGroup, removeDraftSlotGroup } from '@/api/sprint2Scheduling';
+import { SchedulingInlineSkeleton } from './SchedulingWorkspaceSkeleton.jsx';
 import { assignmentComponents, canAssignSelection, meetingsOverlap } from './slotAssignmentSelection';
+import { isBachelorProjectCourse } from './slotCoursePolicy.js';
+import { PreferenceCalendar } from './SchedulingOverview.jsx';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
-export function AdvisingSlotAssignmentPanel({ studentId, termId, onAssigned }) {
-  const [revision, setRevision] = useState(0);
-  const [options, setOptions] = useState({ status: 'loading', data: null, error: null });
-  const [chosen, setChosen] = useState('');
-  const [selected, setSelected] = useState([]);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState(null);
+const labels = { LECTURE: 'Lecture', TUTORIAL: 'Tutorial', LAB: 'Lab' };
+const minute = time => { const [h,m] = time.split(':').map(Number); return h*60+m; };
+const message = err => err?.response?.data?.error?.message ?? err?.message ?? 'Unable to complete the request. Please refresh and try again.';
+const eventFor = (course, slot, kind) => ({ ...slot, key: `${kind}-${course.courseOfferingId}-${slot.slotId}`, courseOfferingId: course.courseOfferingId, courseCode: course.courseCode, startMinute: minute(slot.startTime), endMinute: minute(slot.endTime), kind });
+const bachelor = course => isBachelorProjectCourse({...course, name: course.name ?? course.courseName});
+
+export function AdvisingSlotAssignmentPanel({ studentId, termId, schedule, preferences, actor, onAssigned, pageHeader, pageNotice }) {
+  const editable = schedule?.state === 'DRAFT' && schedule?.scheduleType === 'ADVISING' && ['advisor','coordinator'].includes(actor);
+  const [revision,setRevision] = useState(0);
+  const [options,setOptions] = useState({status:'loading'});
+  const [chosen,setChosen] = useState('');
+  const [active,setActive] = useState('');
+  const [selected,setSelected] = useState([]);
+  const [target,setTarget] = useState('');
+  const [mode,setMode] = useState('Compare');
+  const [pending,setPending] = useState(false);
+  const [error,setError] = useState('');
+  const [removeOpen,setRemoveOpen] = useState(false);
+  const [removeTarget,setRemoveTarget] = useState(null);
+  const [courseRemoval, setCourseRemoval] = useState(null);
+  const [courseRemovalError, setCourseRemovalError] = useState('');
   const request = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const triggerRef = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const outside = e => { if (!menuRef.current?.contains(e.target)) setMenuOpen(false); };
+    const escape = e => { if (e.key === 'Escape') { setMenuOpen(false); triggerRef.current?.focus(); } };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+  }, [menuOpen]);
+  const removable = c => editable && (schedule?.courses ?? []).some(row => String(row.courseOfferingId) === String(c.courseOfferingId) && row.selectionType === 'NON_MANDATORY');
+  async function confirmCourseRemoval() {
+    if (!courseRemoval || pending || request.current || !removable(courseRemoval)) return;
+    setPending(true); setCourseRemovalError('');
+    try {
+      await removeDraftCourse(studentId, termId, courseRemoval);
+      setCourseRemoval(null); setSelected([]); setTarget(''); setRevision(v => v + 1); onAssigned?.();
+    } catch (err) { setCourseRemovalError(courseRemovalMessage(err)); }
+    finally { setPending(false); }
+  }
+
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
+    if (!editable) return;
     const controller = new AbortController();
-    getDraftSlotOptions(studentId, termId, { signal: controller.signal }).then(response => {
-      if (!controller.signal.aborted) {
-        setOptions({ status: 'success', studentId, termId, data: response.data, error: null });
-        setChosen(''); setSelected([]); setError(null);
-      }
-    }).catch(error => { if (!controller.signal.aborted) setOptions({ status: 'error', studentId, termId, data: null, error }); });
+    setOptions({status:'loading'});
+    getDraftSlotOptions(studentId,termId,{signal:controller.signal}).then(response => {
+      if (controller.signal.aborted) return;
+      setOptions({status:'success',data:response.data});
+      setChosen(previous => response.data.courses.some(c => c.courseOfferingId === previous && !bachelor(c)) ? previous : response.data.courses.find(c=>!bachelor(c))?.courseOfferingId ?? '');
+      setSelected([]); setTarget(''); setError('');
+    }).catch(err => { if (!controller.signal.aborted) setOptions({status:'error',error:message(err)}); });
     return () => controller.abort();
-  }, [studentId, termId, revision]);
-  const visible = options.studentId === studentId && options.termId === termId ? options : { status: 'loading' };
-  const course = visible.data?.courses.find(item => item.courseOfferingId === chosen);
+  },[studentId,termId,revision,editable]);
+  const data = options.data;
+  const courses = editable ? data?.courses ?? [] : (schedule?.courses ?? []).map(c => ({...c,name:c.courseName,assignedSlotIds:(c.slots ?? []).map(s=>s.slotId),slots:(c.slots ?? []).map(s=>({...s,startTime:`${String(Math.floor(s.startMinute/60)).padStart(2,'0')}:${String(s.startMinute%60).padStart(2,'0')}`,endTime:`${String(Math.floor(s.endMinute/60)).padStart(2,'0')}:${String(s.endMinute%60).padStart(2,'0')}`}))}));
+  const course = courses.find(c=>c.courseOfferingId===chosen && !bachelor(c)) ?? courses.find(c=>!bachelor(c));
   const components = assignmentComponents(course);
-  const valid = canAssignSelection(course, selected);
-  const selectedMeetings = course?.slots.filter(slot => selected.includes(slot.slotId)) ?? [];
-  async function assign(event) {
-    event.preventDefault();
-    if (request.current || !valid) return;
-    const controller = new AbortController(); request.current = controller;
-    setPending(true); setError(null);
-    try {
-      await assignDraftSlots(studentId, termId, chosen, { slotIds: selected, expectedUpdatedAt: visible.data.updatedAt }, { signal: controller.signal });
-      if (!controller.signal.aborted) onAssigned();
-    } catch (error) { if (!controller.signal.aborted) setError(error); }
-    finally { request.current = null; if (!controller.signal.aborted) setPending(false); }
+  const component = components.find(c=>c.type===active) ?? components[0];
+  const type = component?.type;
+  const oldGroup = component?.groups.find(g=>g.assigned);
+  const selectedMeetings = course?.slots.filter(s=>selected.includes(s.slotId)) ?? [];
+  const otherSlots = courses.flatMap(c=>c.slots.filter(s=>c.assignedSlotIds.includes(s.slotId) && !(c.courseOfferingId===course?.courseOfferingId && s.type===type)));
+  const alternatives = (component?.groups ?? []).filter(g=>!g.assigned).map(g=>{
+    const selectedNow = g.meetings.every(s=>selected.includes(s.slotId));
+    const clash = component.locked ? g.meetings.some((s,i)=>g.meetings.slice(0,i).some(o=>meetingsOverlap(s,o))) || g.meetings.some(s=>otherSlots.some(o=>meetingsOverlap(s,o))) : g.conflict || (!selectedNow && g.meetings.some(s=>selectedMeetings.filter(o=>o.type!==type).some(o=>meetingsOverlap(s,o))));
+    return {...g,selectedNow,clash,blocked:g.full || clash || !course.isPublished || Boolean(course.timetableWarnings?.length)};
+  });
+  const group = alternatives.find(g=>String(g.number)===target);
+  const valid = canAssignSelection(course,selected);
+  const submitted = preferences?.status==='success' ? preferences.data?.preferences : null;
+  const preferred = (c,g) => Boolean(submitted?.preferredGroups?.some(p=>String(p.courseOfferingId)===String(c.courseOfferingId) && Number(p.groupNumber)===Number(g)));
+  const assignedEvents = courses.filter(c=>!bachelor(c)).flatMap(c=>c.slots.filter(s=>c.assignedSlotIds.includes(s.slotId)).map(s=>eventFor(c,s,'assigned')));
+  const desiredEvents = courses.filter(c=>!bachelor(c)).flatMap(c=>c.slots.filter(s=>preferred(c,s.groupNumber)).map(s=>eventFor(c,s,'desired')));
+  const previews = course && editable ? [...selectedMeetings,...(component?.locked && group && !group.blocked ? group.meetings : [])].map(s=>eventFor(course,s,'preview')) : [];
+  const events = mode==='Live' ? assignedEvents : mode==='Desired' ? desiredEvents : [...assignedEvents,...desiredEvents.filter(d=>!assignedEvents.some(a=>a.slotId===d.slotId) && !previews.some(a=>a.slotId===d.slotId)),...previews];
+  function choose(c) {
+    if (pending || bachelor(c)) return;
+    if (course?.courseOfferingId === c.courseOfferingId) return;
+    const next = c.courseOfferingId;
+    if ((selected.length || target) && !window.confirm('Discard unsaved group selections? Saved assignments will not change.')) return;
+    setChosen(next); setActive(''); setSelected([]); setTarget(''); setError('');
   }
-  return <><Card className="space-y-4 p-4 sm:p-5">
-    <header className="space-y-1"><h2 className="text-lg font-semibold">Assign draft course slots</h2>
-      <p className="text-sm text-muted-foreground">Choose groups only for missing components in a saved draft course. Existing assignments stay unchanged.</p></header>
-    {visible.status === 'loading' && <SchedulingInlineSkeleton count={3} />}
-    {visible.error && <AdvisingErrorAlert error={visible.error} title="Couldn’t load available slots" message="Reload the draft options to check available slots." />}
-    {visible.status === 'error' && <Button type="button" variant="outline" onClick={() => { setOptions({ status: 'loading', data: null, error: null }); setSelected([]); setRevision(value => value + 1); }}>Reload draft options</Button>}
-    {visible.data && <p className="rounded-lg bg-muted p-3 text-sm"><strong>Student:</strong> {visible.data.student.fullName ?? visible.data.student.studentNumber} · {visible.data.student.studentNumber}{visible.data.academicTerm && <> · {visible.data.academicTerm.academicYear} {visible.data.academicTerm.season}</>}</p>}
-    {visible.data && !visible.data.courses.length && <OfferingFeedback>No courses are saved in this draft. Add mandatory or selected courses through Requirement 63 or 71 first.</OfferingFeedback>}
-    {visible.data?.courses.length > 0 && <form onSubmit={assign} aria-busy={pending}><fieldset disabled={pending} className="space-y-4">
-      <legend className="sr-only">Initial slot assignment</legend>
-      <label className="block max-w-xl space-y-1 text-sm font-medium">Saved draft course<select className={FIELD_CLASS} required value={chosen} onChange={event => { setChosen(event.target.value); setSelected([]); setError(null); }}><option value="">Select a saved course</option>{visible.data.courses.map(course => <option key={course.courseOfferingId} value={course.courseOfferingId}>{course.courseCode} — {course.name}</option>)}</select></label>
-      {course && !course.isPublished && <OfferingFeedback kind="warning">This offering is unpublished and cannot receive assignments.</OfferingFeedback>}
-      {course?.timetableWarnings?.length > 0 && <OfferingFeedback kind="warning">Room or instructor conflicts must be resolved before this offering can receive assignments.</OfferingFeedback>}
-      {course && <p className="text-sm">Required: {components.map(item=>item.type).join(', ')}. Each missing component needs exactly one complete group.</p>}
-      {components.length > 0 && components.every(component=>component.locked) && <OfferingFeedback kind="success">All component types already have assignments. No new slots can be added here. Changing or removing them belongs to Requirements 77/78.</OfferingFeedback>}
-      {components.map(component => <section key={component.type} aria-label={`${component.type} groups`} className="space-y-3 rounded-lg border border-border p-3 sm:p-4">
-        <h3 className="flex items-center gap-2 font-semibold">{component.type}{component.locked ? <><LockKeyhole className="size-4" aria-hidden="true" /><span className="text-sm font-normal">Already assigned · preserved</span></> : <span className="text-sm font-normal text-muted-foreground">Required · select one group</span>}</h3>
-        {component.locked && <p className="text-sm text-muted-foreground">This component cannot be changed through Req76. Only your actual assigned group is checked; alternative groups are disabled.</p>}
-        <ul className="grid gap-2 lg:grid-cols-2">{component.groups.map(group => {
-          const isSelected = !component.locked && group.meetings.every(slot=>selected.includes(slot.slotId));
-          const selectedClash = !isSelected && group.meetings.some(slot=>selectedMeetings.filter(other=>other.type!==component.type).some(other=>meetingsOverlap(slot,other)));
-          const blocked = component.locked || group.full || group.conflict || selectedClash || !course.isPublished || Boolean(course.timetableWarnings?.length);
-          return <li key={group.number}><label className={`flex h-full items-start gap-3 rounded-lg border p-3 text-sm ${group.assigned ? 'border-border bg-muted' : isSelected ? 'border-primary bg-primary/5' : 'border-border'}`}>
-            <input className="mt-1" type="checkbox" aria-label={`${component.type} group ${group.number}${group.assigned ? ', already assigned' : ''}`} checked={group.assigned || isSelected} disabled={blocked}
-              onChange={event => { if (blocked) return; setSelected(ids => { const retained = ids.filter(id=>!course.slots.some(item=>item.slotId===id&&item.type===component.type)); return event.target.checked ? [...retained,...group.meetings.map(item=>item.slotId)] : retained; }); }} />
-            <span className="min-w-0 space-y-1"><span className="block font-medium">{component.type} · Group {group.number}</span>
-              {group.meetings.map(meeting=><span className="block" key={meeting.slotId}>{DAYS[meeting.day-1]} {meeting.startTime}–{meeting.endTime} · {meeting.room}<span className="block text-muted-foreground">{meeting.remainingCapacity} remaining / {meeting.maximumCapacity ?? '—'} seats</span></span>)}
-              <span className={`flex items-center gap-1 text-xs ${!group.assigned&&(group.full||group.conflict||selectedClash) ? 'text-amber-800 dark:text-amber-300' : 'text-muted-foreground'}`}>
-                {group.assigned ? <CheckCircle2 className="size-3" aria-hidden="true" /> : (group.full||group.conflict||selectedClash) ? <TriangleAlert className="size-3" aria-hidden="true" /> : null}
-                {group.assigned ? 'Already assigned — preserved' : component.locked ? 'Alternative group — use Req77 to change' : group.full ? 'Full — no remaining seats' : group.conflict||selectedClash ? 'Timetable conflict — unavailable' : isSelected ? 'Selected — not yet saved' : 'Available'}
-              </span></span>
-          </label></li>;
-        })}</ul>
-      </section>)}
-      {selected.length > 0 && <OfferingFeedback><p>{selected.length} new slot(s) selected. Existing assignments will be preserved.</p><ul>{selectedMeetings.map(slot=><li key={slot.slotId}>{slot.type} group {slot.groupNumber} · {DAYS[slot.day-1]} {slot.startTime}–{slot.endTime} · {slot.room}</li>)}</ul></OfferingFeedback>}
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4"><Button type="submit" disabled={!valid}>{pending ? <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Assigning slots…</> : 'Assign selected slots'}</Button>{course&&!selected.length&&<p className="text-sm text-muted-foreground">Select a group for a missing component to continue.</p>}</div>
-    </fieldset></form>}
-    {error && <AdvisingErrorAlert error={error} title="Slot assignment needs attention" message="Refresh the schedule and check whether your assignment was saved before submitting again." />}
-  </Card><AdvisingSlotChangePanel studentId={studentId} termId={termId} onChanged={onAssigned} /></>;
+  function openRemove(event) {
+    if (!editable || pending || request.current || event.kind !== 'assigned') return;
+    const owner = courses.find(c => c.courseOfferingId === event.courseOfferingId);
+    const assigned = assignmentComponents(owner).find(c => c.type === event.type)?.groups.find(g => g.assigned);
+    if (!owner || bachelor(owner) || !assigned || !assigned.meetings.some(s => s.slotId === event.slotId)) return;
+    setRemoveTarget({ course: owner, type: event.type, group: assigned });
+    setError(''); setRemoveOpen(true);
+  }
+  async function save(action) {
+    const removalCourse = removeTarget?.course;
+    const removalType = removeTarget?.type;
+    if (!editable || pending || request.current || !course || !data || bachelor(course)) return;
+    if (action==='assign' && !valid) return;
+    if (action==='change' && (!group || group.blocked || !oldGroup)) return;
+    if (action==='remove' && (!removeTarget?.group || !removalCourse || bachelor(removalCourse))) return;
+    const controller = new AbortController(); request.current=controller;
+    setPending(true); setError('');
+    try {
+      if (action==='assign') await assignDraftSlots(studentId,termId,course.courseOfferingId,{slotIds:selected,expectedUpdatedAt:data.updatedAt},{signal:controller.signal});
+      else if (action==='change') await changeDraftSlotGroup(studentId,termId,course.courseOfferingId,{componentType:type,newSlotIds:group.meetings.map(s=>s.slotId),expectedUpdatedAt:data.updatedAt},{signal:controller.signal});
+      else {
+        const raw = schedule?.updatedAt;
+        if (!raw || Number.isNaN(Date.parse(raw))) throw new Error('The schedule timestamp is unavailable. Refresh the schedule and try again.');
+        await removeDraftSlotGroup(studentId,termId,removalCourse.courseOfferingId,{componentType:removalType,expectedUpdatedAt:new Date(raw).toISOString()},{signal:controller.signal});
+      }
+      if (controller.signal.aborted) return;
+      toast.success(action==='assign' ? 'Slots assigned successfully.' : action==='change' ? `${labels[type] ?? type} group changed successfully.` : `${removalCourse.courseCode} ${labels[removalType] ?? removalType} group removed successfully.`);
+      setRemoveOpen(false); setRemoveTarget(null); setSelected([]); setTarget(''); setRevision(v=>v+1); onAssigned?.();
+    } catch(err) { if (!controller.signal.aborted) setError(message(err)); }
+    finally { request.current=null; if (!controller.signal.aborted) setPending(false); }
+  }
+  if (!schedule) return <>{pageHeader}{pageNotice}<Card className="p-4">Create or load an advising draft before assigning slots.</Card></>;
+  if (editable && options.status==='loading') return <>{pageHeader}{pageNotice}<SchedulingInlineSkeleton count={3}/></>;
+  if (editable && options.status==='error') return <>{pageHeader}{pageNotice}<Card className="p-4"><p role="alert" className="text-destructive">{options.error}</p><Button variant="outline" onClick={()=>setRevision(v=>v+1)}>Retry</Button></Card></>;
+  if (!course) return <div className="mai-slot-workspace">
+    {pageHeader}{pageNotice}
+    <section className="mai-slot-empty" aria-label="Slot assignment status">
+      <div className="mai-slot-empty-icon"><CalendarCheck size={26} aria-hidden="true" /></div>
+      <h3>{courses.length ? 'No slot assignment required' : 'No courses in draft'}</h3>
+      <p>{courses.length ? 'There are no courses requiring slot assignment in this draft.' : 'Add courses through the Courses step before assigning slots.'}</p>
+      {courses.length > 0 && <p>You can proceed to the Review step.</p>}
+    </section>
+  </div>;
+  return <div className="mai-slot-workspace mai-slot-separated mai-slot-tab-layout">
+      <section className="mai-slot-courses" aria-label="Draft courses">
+        <div className="mai-slot-selector-row">
+          <div className="mai-slot-heading-stack">{pageHeader}
+          </div>
+          <div className="mai-draft-picker" ref={menuRef}>
+            <button ref={triggerRef} type="button" disabled={pending || !course} aria-label="Draft courses" aria-expanded={menuOpen} className="acl-academic-term-trigger mai-slot-course-selector mai-draft-trigger" onClick={()=>setMenuOpen(v=>!v)}>
+              <div className="acl-academic-term-content">
+                <div className="acl-academic-term-label"><BookOpen size={15} aria-hidden="true"/><span>Draft courses</span></div>
+                <span className="acl-academic-term-value mai-slot-selector-name">{course?.name ?? course?.courseName ?? course?.courseCode ?? (courses.length?'No assignable courses':'No drafted courses')}</span>
+                {course && <span className="mai-slot-selector-progress">{components.length>0 && components.every(c=>c.locked)?<CheckCircle2 size={14} aria-hidden="true"/>:<CircleDashed size={14} aria-hidden="true"/>}{components.filter(c=>c.locked).length}/{components.length} components assigned</span>}
+              </div>
+              <ChevronDown size={16} className={menuOpen?'mai-draft-chevron-open':''} aria-hidden="true"/>
+            </button>
+            {menuOpen && <div className="mai-draft-menu" role="group" aria-label="Draft course options">
+              {courses.map(c=>{const bp=bachelor(c); const parts=assignmentComponents(c); const count=parts.filter(x=>x.locked).length; const current=String(c.courseOfferingId)===String(course.courseOfferingId); return <div key={c.courseOfferingId} className={`mai-draft-row${current?' mai-draft-row-selected':''}`}>
+                <button type="button" className="mai-draft-choice" aria-pressed={current} disabled={pending||bp} onClick={()=>{choose(c);setMenuOpen(false);triggerRef.current?.focus();}}>
+                  <div className="mai-slot-option-content"><span>{c.name ?? c.courseName ?? c.courseCode}</span><small>{c.courseCode} · {bp?'No slots required':`${count}/${parts.length} assigned`}</small></div>
+                  {current && <Check size={17} aria-hidden="true"/>}
+                </button>
+                {removable(c) && <button type="button" className="mai-draft-trash" disabled={pending} title="Remove course from draft" aria-label={`Remove ${c.courseCode} from draft`} onClick={()=>{setMenuOpen(false);setCourseRemovalError('');setCourseRemoval(c);}}><Trash2 size={17}/></button>}
+              </div>;})}
+            </div>}
+          </div>
+
+        </div>
+        {!courses.length && <p>No courses in this schedule. Add courses through the Courses step.</p>}
+        {!course && courses.length>0 && <p className="mai-slot-muted">{courses.map(c=>c.name ?? c.courseName ?? c.courseCode).join(', ')} — No slots required.</p>}
+      </section>
+      {pageNotice}
+     
+      {course ? <div id="mai-slot-details" className="mai-slot-columns">
+      <section className="mai-slot-controls"><h3>{course?.name ?? 'Select a course'}</h3>
+        {course && <><div className="mai-slot-tabs" role="group" aria-label="Component">{components.map(c=><button type="button" key={c.type} disabled={pending} aria-pressed={type===c.type} onClick={()=>{setActive(c.type);setTarget('');setError('');}}>{labels[c.type]??c.type}</button>)}</div>
+        {editable && !course.isPublished && <p role="alert" className="mai-slot-error">This offering is unpublished and cannot receive assignments.</p>}
+        {editable && Boolean(course.timetableWarnings?.length) && <p role="alert" className="mai-slot-error">Room or instructor conflicts must be resolved before assignment.</p>}
+        <p className="mai-slot-muted">Current assignment</p>
+        {oldGroup ? <div className="mai-slot-current"><strong>Group {oldGroup.number}</strong>{oldGroup.meetings.map(s=><span key={s.slotId}>{DAYS[s.day-1]} · {s.startTime}–{s.endTime} · {s.room}</span>)}</div> : <p className="mai-slot-muted">No group assigned yet.</p>}
+        {editable && component && <><h3>Available groups</h3><div className="mai-slot-groups">{alternatives.map(g=><button type="button" key={g.number} disabled={pending||g.blocked} aria-pressed={component.locked?String(g.number)===target:g.selectedNow} className={`mai-slot-group${preferred(course,g.number)?' mai-slot-preferred':''}`} onClick={()=>{setError('');if(component.locked)setTarget(String(g.number));else setSelected(ids=>{const retained=ids.filter(id=>!course.slots.some(s=>s.slotId===id&&s.type===type));return g.selectedNow?retained:[...retained,...g.meetings.map(s=>s.slotId)];});}}><span className="mai-slot-group-head"><strong>Group {g.number}</strong><span>{g.remaining} seats</span></span>{g.meetings.map(s=><span key={s.slotId}>{DAYS[s.day-1]} · {s.startTime}–{s.endTime} · {s.room}<small>{s.remainingCapacity} / {s.maximumCapacity??'—'} seats remaining</small></span>)}{preferred(course,g.number)&&<small>Student's preference</small>}{g.full?<small className="mai-slot-error">No remaining seats</small>:g.clash?<small className="mai-slot-error">Timetable conflict — unavailable</small>:null}</button>)}{!alternatives.length&&<p className="mai-slot-muted">No alternative groups offered.</p>}</div>
+        {error&&!removeOpen&&<p role="alert" className="mai-slot-error">{error}</p>}
+        {component.locked ? <Button disabled={pending||!group||group.blocked} onClick={()=>save('change')}>{pending?'Saving…':'Change group'}</Button> : <><p className="mai-slot-muted">{components.filter(c=>!c.locked&&c.groups.some(g=>g.meetings.every(s=>selected.includes(s.slotId)))).length}/{components.filter(c=>!c.locked).length} missing components selected. Select one complete group for each missing component.</p><Button disabled={pending||!valid} onClick={()=>save('assign')}>{pending?'Saving…':'Assign selected slots'}</Button></>}
+        {component.locked&&selected.length>0&&<Button variant="outline" disabled={pending||!valid} onClick={()=>save('assign')}>Assign selected missing slots</Button>}</>}
+        {!components.length&&<p>No configured slots for this course.</p>}</>}
+      </section>
+      <div className="mai-slot-right"><section className="mai-slot-schedule"><h3>Schedule</h3><div className="mai-slot-tabs" role="group" aria-label="Schedule view">{['Live','Desired','Compare'].map(v=><button type="button" key={v} aria-pressed={mode===v} onClick={()=>setMode(v)}>{v}</button>)}</div>
+        <PreferenceCalendar compact preference={mode==='Live'?{}:submitted??{}} events={events} onRemoveAssigned={editable && mode!=='Desired' ? openRemove : undefined} removalDisabled={pending}/>
+       
+        </section>
+      </div>
+    </div> : null}
+    <RemoveDraftCourseDialog course={courseRemoval} isRemoving={pending} error={courseRemovalError} onOpenChange={open=>{if(!open&&!pending){setCourseRemoval(null);setCourseRemovalError('');}}} onConfirm={confirmCourseRemoval} />
+    <AlertDialog open={removeOpen} onOpenChange={open=>{if(!pending){setRemoveOpen(open);if(!open)setRemoveTarget(null);setError('');}}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove assigned slot?</AlertDialogTitle><AlertDialogDescription>Remove {removeTarget?.course.courseCode} {labels[removeTarget?.type]} Group {removeTarget?.group.number}? All meetings in this group will be unassigned and reserved seats released. Other assignments remain unchanged.</AlertDialogDescription></AlertDialogHeader>{error&&<p role="alert" className="mai-slot-error">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel><AlertDialogAction disabled={pending} onClick={e=>{e.preventDefault();save('remove');}}>{pending?'Removing…':'Remove slot'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+  </div>;
 }

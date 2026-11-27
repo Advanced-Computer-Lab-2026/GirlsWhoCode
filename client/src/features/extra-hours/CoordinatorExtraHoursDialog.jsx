@@ -1,3 +1,4 @@
+import { ExtraHoursReadSkeleton } from './ExtraHoursReadSkeletons.jsx';
 import { useCallback, useState } from 'react';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import { Button } from '../../components/ui/button.jsx';
@@ -48,7 +49,7 @@ export function CoordinatorExtraHoursDialog({ requestId, onClose, onSaved }) {
       )}
       {saved && <DecisionConfirmation decision={saved} />}
       {resource.loading ? (
-        <p role="status" className="text-center py-6 text-sm text-muted-foreground">Loading request...</p>
+        <ExtraHoursReadSkeleton />
       ) : resource.error ? (
         <div role="alert" className="p-4 rounded-xl bg-red-50 text-red-700 text-sm flex flex-col gap-2 items-center">
           <p>{resource.error}</p>

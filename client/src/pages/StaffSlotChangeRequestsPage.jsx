@@ -6,7 +6,7 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 
 import { Button } from "../components/ui/button.jsx";
 import TableEmptyState from "../components/shared/TableEmptyState.jsx";import { useStaffSlotChangeRequests } from "../features/slot-change-requests/useStaffSlotChangeRequests.js";
@@ -60,7 +60,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
   const isCoordinator =
     String(role).toLowerCase() === "coordinator";
 
-  const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [selectedRequestId, setSelectedRequestId] = useState(() => { const id = new URLSearchParams(window.location.search).get("requestId"); return isCoordinator && /^[a-f0-9]{24}$/i.test(id ?? "") ? id : null; });
 
   function openDetails(request) {
     setSelectedRequestId(request.id);
@@ -245,11 +245,11 @@ export default function StaffSlotChangeRequestsPage({ role }) {
   const hasCriteria = Boolean(searchInput.trim() || hasFilters);
 
   return (
-    <section className="space-y-6" aria-label="Slot-Change Requests">
+    <section className={`space-y-6 ${isCoordinator ? "acl-coordinator-request-footer" : ""}`} aria-label="Slot-Change Requests">
       {isCoordinator && <PendingWorkBackLink />}
 
       <AdvisorPageHeader
-        eyebrow={isCoordinator ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
+        eyebrow={isCoordinator ? "" : "ADVISOR PORTAL"}
         title="Slot-Change Requests"
         description={
           isCoordinator
@@ -338,10 +338,10 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
         <div className="guc-directory-results acl-directory-sheet guc-slot-change-requests-table min-w-0">
           {loading && !filterError ? (
-            <DirectoryResultsSkeleton
-              requestTable
-              rows={6}
-              columns={requestColumns.map(({ label }) => label)}
+            <MatchedTableSkeleton
+              embedded
+              rows={isCoordinator ? 10 : 20}
+              columns={requestColumns}
               loadingLabel="Loading slot-change requests"
               showPagination={false}
             />
@@ -372,8 +372,8 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           <footer className="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-border bg-card px-5 py-4 text-sm text-foreground">
             <span>
               {totalRequests
-                ? `${(page - 1) * 20 + 1}–${Math.min(
-                    page * 20,
+                ? `${(page - 1) * (isCoordinator ? 10 : 20) + 1}–${Math.min(
+                    page * (isCoordinator ? 10 : 20),
                     totalRequests
                   )} of ${totalRequests}`
                 : "0 requests"}

@@ -1,3 +1,4 @@
+import { loadBachelorAllowance, assertBachelorAllowance } from "./bachelorProjectAllowanceService.js";
 import { extraHoursCourseRate } from "./extraHoursPolicy.js";
 
 import { assertSchedulableOffering } from './courseOfferingTimetablePolicy.js';
@@ -100,6 +101,7 @@ export async function getBachelorProjectOptions({
 
   let projectOfferings = [];
   let additionalOfferings = [];
+  let allowance = null;
 
   if (selectedTerm) {
     const offerings = await CourseOffering.find({
@@ -119,37 +121,26 @@ export async function getBachelorProjectOptions({
       }));
 
     const attemptedCourses = new Set(student.courseRecords.map(record => String(record.courseId)));
-    const completedCourseIds = new Set(
-  student.courseRecords
-    .filter((record) => record.status === "completed")
-    .map((record) => String(record.courseId)),
-);
-    additionalOfferings = offerings
-      .filter(
-  (offering) =>
-    offering.courseId &&
-    !completedCourseIds.has(String(offering.courseId._id)),
-)
-      .filter((offering) => {
-        const result = validateBachelorProjectSelection({
-          eligible: true,
-          season: selectedTerm.season,
-          additionalCourses: [offering.courseId],
-        });
-        return result.valid && !isProjectCourse(offering.courseId);
-      })
+    if (eligibility.eligible) {
+    const schedule = await Schedule.findOne({ studentId, academicTermId: selectedTerm._id }).lean();
+    const context = await loadBachelorAllowance({ student, term: selectedTerm, schedule });
+    allowance = context.allowance;
+    additionalOfferings = context.candidates
       .map((offering) => ({
         _id: offering._id,
         courseId: offering.courseId._id,
         courseCode: offering.courseId.courseCode,
         name: offering.courseId.name,
         ...extraHoursCourseRate(attemptedCourses.has(String(offering.courseId._id))),
+        mandatory: context.mandatoryIds.has(String(offering.courseId._id)),
         courseType: offering.courseId.courseType,
         creditHours: offering.courseId.creditHours,
       }));
+    }
   }
 
   return {
+    allowance,
     studentId: student._id,
     eligible: eligibility.eligible === true,
     eligibilityReason: eligibility.reason,
@@ -296,6 +287,10 @@ export async function assignBachelorProject({
     let result;
 
     await session.withTransaction(async () => {
+      const context = await loadBachelorAllowance({ student, term, schedule, session });
+      const selected = await CourseOffering.find({ _id: { $in: additionalCourseOfferingIds }, academicTermId: term._id, isPublished: true }).populate('courseId').session(session).lean();
+      assertBachelorAllowance(context, selected, term.season);
+
       if (requestOptionalCourses) {
         const activeRequest = await ExtraHoursRequest.exists({
           studentId,

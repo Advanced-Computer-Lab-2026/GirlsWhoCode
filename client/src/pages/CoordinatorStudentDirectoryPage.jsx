@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import AdvisorPageHeader from '../components/advising/AdvisorPageHeader.jsx';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
@@ -13,7 +13,14 @@ import { useStudentWorkflowRevision } from '../features/advising-directory/useSt
 import { directoryDefaults, directoryParams, readDirectoryCriteria, studentProfilePath } from '../features/student-management/coordinatorNavigation.js';
 import { useCoordinatorReturn } from '../features/student-management/useCoordinatorReturn.js';
 
+import CoordinatorPendingWorkPage from './CoordinatorPendingWorkPage.jsx';
+
 export default function CoordinatorStudentDirectoryPage() {
+  const [params] = useSearchParams();
+  return params.get("workflows") === "1" ? <CoordinatorPendingWorkPage /> : <Directory />;
+}
+
+function Directory() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -24,6 +31,7 @@ export default function CoordinatorStudentDirectoryPage() {
   const { students, meta, status, error, options, optionsStatus, optionsError, retryStudents, retryOptions } = resource;
   const restored = useRef(false);
   const results = useRef(null);
+  const skeletonRows = criteria.pageSize;
   const activeParams = directoryParams(criteria);
   const returnTo = `/coordinator/students${activeParams.size ? `?${activeParams}` : ''}`;
 
@@ -38,9 +46,9 @@ export default function CoordinatorStudentDirectoryPage() {
   }, [status, location.state]);
 
   function updateCriterion(key, value) {
-    setParams(current => directoryParams({ ...readDirectoryCriteria(current), [key]: value, page: key === 'page' ? value : 1 }), { replace: key === 'search' });
+    setParams(current => directoryParams({ ...readDirectoryCriteria(current), pageSize: criteria.pageSize, [key]: value, page: key === 'page' ? value : 1 }), { replace: key === 'search' });
   }
-  function resetFilters() { setParams(directoryParams(directoryDefaults)); }
+  function resetFilters() { setParams(directoryParams({ ...directoryDefaults, pageSize: criteria.pageSize })); }
   const hasCriteria = [...activeParams.keys()].some(key => !['sort', 'page', 'pageSize'].includes(key));
   const [assignmentTarget, setAssignmentTarget] = useState(null);
   function navigationState(id) {
@@ -57,10 +65,10 @@ export default function CoordinatorStudentDirectoryPage() {
 
   return (
     <main className="coordinator-directory advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory">
-      <AdvisorPageHeader eyebrow="STUDENT RECORDS" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
+      <AdvisorPageHeader eyebrow="" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
       <div className="guc-directory-controls acl-directory-controls">
         <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
-          updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), ...filters, page: 1 }))}
+          updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), pageSize: criteria.pageSize, ...filters, page: 1 }))}
           resetFilters={resetFilters} retryOptions={retryOptions} />
       </div>
       {optionsStatus === 'error' && <div className="coordinator-feedback" role="alert"><strong>Filters could not be loaded.</strong><p>{optionsError}</p><Button variant="outline" onClick={retryOptions}>Retry filters</Button></div>}
@@ -68,7 +76,7 @@ export default function CoordinatorStudentDirectoryPage() {
         className={status === 'loading' || (status === 'success' && students.length) ? 'coordinator-results acl-directory-sheet' : 'coordinator-results'}
         aria-label="Student directory results" aria-busy={status === 'loading'}>
         <span className="sr-only" aria-live="polite">{status === 'success' ? `${meta.total.toLocaleString()} students` : ''}</span>
-        {status === 'loading' && <StudentDirectorySkeleton rows={Math.min(criteria.pageSize, 10)} />}
+        {status === 'loading' && <StudentDirectorySkeleton rows={skeletonRows} />}
         {status === 'error' && <div className="coordinator-feedback" role="alert"><strong>Unable to load students</strong><p>{error}</p><Button variant="outline" onClick={retryStudents}>Retry loading students</Button></div>}
         {status === 'success' && (students.length ? <>
           <StudentDirectoryTable

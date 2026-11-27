@@ -1,6 +1,8 @@
+import { SkeletonLine, SkeletonText } from '@/components/shared/ApprovedSkeletons.jsx';
 
 import {
   CalendarDays,
+  X,
   ClipboardList,
   Info,
   MessageSquareText,
@@ -136,7 +138,7 @@ const intervalsLabel = (ranges) =>
     )
     .join(', ');
 
-function PreferenceCalendar({ preference }) {
+export function PreferenceCalendar({ preference, events = [], compact = false, onRemoveAssigned, removalDisabled = false }) {
   const preferredDays = new Set(
     (preference.preferredDays ?? []).map(Number)
   );
@@ -163,6 +165,7 @@ function PreferenceCalendar({ preference }) {
     0,
     Math.min(
       8 * 60,
+      ...events.map(e => Math.floor(e.startMinute / 120) * 120),
       ...allRanges.map(
         (r) => Math.floor(r.startTime / 120) * 120
       )
@@ -173,6 +176,7 @@ function PreferenceCalendar({ preference }) {
     1440,
     Math.max(
       18 * 60,
+      ...events.map(e => Math.ceil(e.endMinute / 120) * 120),
       ...allRanges.map(
         (r) => Math.ceil(r.endTime / 120) * 120
       )
@@ -298,7 +302,7 @@ function PreferenceCalendar({ preference }) {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="so-calendar-wrap">
+      <div className={`so-calendar-wrap${compact ? " mai-slot-calendar" : ""}`} >
       <div
         className="so-calendar"
         role="table"
@@ -329,6 +333,7 @@ function PreferenceCalendar({ preference }) {
 
             {days.map((day) => {
               const cell = getCell(day, start, end);
+              const meetings = events.filter(e => Number(e.day) === day && e.startMinute < end && e.endMinute > start);
 
               // Display-only tooltip information. Keep the existing
               // preference classification and calendar text unchanged.
@@ -355,7 +360,7 @@ function PreferenceCalendar({ preference }) {
                       aria-label={`${dayLabel(day)}, ${minutesLabel(start)} to ${minutesLabel(end)}: ${cell.title}`}
                       className={`so-calendar-cell so-calendar-cell--${cell.type}`}
                     >
-                      {cell.displayParts?.length ? (
+                      {compact && meetings.length ? meetings.map(e => <span key={e.key} className={`mai-slot-event mai-slot-event--${e.kind}`} title={`${e.courseCode} ${e.type} Group ${e.groupNumber} · ${minutesLabel(e.startMinute)}–${minutesLabel(e.endMinute)}`}>{e.courseCode}<br/>G{e.groupNumber} · {e.type?.slice(0,3)}{e.kind === "preview" ? " · Preview" : ""}{e.kind === 'assigned' && onRemoveAssigned && <button type="button" className="mai-slot-event-remove" disabled={removalDisabled} aria-label={`Remove ${e.courseCode} ${e.type} group ${e.groupNumber}`} title="Remove assigned slot" onClick={event => { event.stopPropagation(); onRemoveAssigned(e); }}><X size={12} aria-hidden="true" /></button>}</span>) : compact ? <span className="sr-only">{cell.title}</span> : cell.displayParts?.length ? (
                         <span className="so-cell-content">
                           {cell.displayParts.map(({ label, times }) => (
                             <span
@@ -402,6 +407,7 @@ function PreferenceCalendar({ preference }) {
       </div>
 
       <div className="so-legend">
+        {compact && <><span><i className="mai-slot-assigned-key" /> Assigned</span><span><i className="mai-slot-preview-key" /> Preview</span></>}
         <span>
           <i className="so-key so-key--preferred" />
           Preferred time/day
@@ -539,15 +545,32 @@ export function SchedulingOverview({
           <span>Courses in Schedule</span>
         </div>
 
-        <span
-          className={`guc-workflow-badge guc-workflow-badge--${
-            workflowStatus && workflowStatusTone
-              ? workflowStatusTone
-              : statusTone
-          }`}
-        >
-          {workflowStatus || status}
-        </span>
+        {termId && (draft || (!exists && status === 'No schedule yet')) ? (
+          <AdvisingDraftAction
+            studentId={studentId}
+            termId={termId}
+            scheduleStatus={schedule.status}
+            schedule={schedule.data}
+            missing={
+              schedule.status === 'error' &&
+              schedule.failureKind === 'missing'
+            }
+            preferencesStatus={preferences.status}
+            preferences={preferences.data}
+            onCreated={onCreated}
+            compact
+          />
+        ) : (
+          <span
+            className={`guc-workflow-badge guc-workflow-badge--${
+              workflowStatus && workflowStatusTone
+                ? workflowStatusTone
+                : statusTone
+            }`}
+          >
+            {workflowStatus || status}
+          </span>
+        )}
       </div>
 
       {/* SCHEDULING PREFERENCES */}
@@ -593,9 +616,7 @@ export function SchedulingOverview({
             student's requests.
           </div>
         ) : preferences.status !== 'success' ? (
-          <p role="status">
-            Loading scheduling preferences…
-          </p>
+          <div className="so-preference-grid" role="status" aria-busy="true" aria-label="Loading scheduling preferences"><div className="so-calendar-section grid grid-cols-7 gap-2" aria-hidden="true">{Array.from({ length: 35 }, (_, i) => <SkeletonLine key={i} height={34} />)}</div><div className="so-groups so-preference-summary space-y-4" aria-hidden="true"><SkeletonText lines={4} /><SkeletonText lines={3} /></div></div>
         ) : !submitted ? (
           <div className="so-empty">
             <div className="so-empty-icon">
@@ -757,44 +778,6 @@ export function SchedulingOverview({
         )}
       </div>
 
-      {/* DRAFT ACTION */}
-
-      <div className="so-draft-row">
-        <div>
-          <h3>
-            {draft
-              ? 'Continue Draft Schedule'
-              : exists
-                ? 'Schedule Already Exists'
-                : 'Create Draft Schedule'}
-          </h3>
-
-          <p>
-            {draft
-              ? 'An open draft already exists. Continue with Mandatory, Bachelor Project, Courses, Slots and Review.'
-              : exists
-                ? 'A schedule already exists for this term. Its current status is shown above.'
-                : 'Preferences are optional. You can still create a draft if no preferences were submitted.'}
-          </p>
-        </div>
-
-        {termId && (
-          <AdvisingDraftAction
-            studentId={studentId}
-            termId={termId}
-            scheduleStatus={schedule.status}
-            schedule={schedule.data}
-            missing={
-              schedule.status === 'error' &&
-              schedule.failureKind === 'missing'
-            }
-            preferencesStatus={preferences.status}
-            preferences={preferences.data}
-            onCreated={onCreated}
-            compact
-          />
-        )}
-      </div>
     </section>
   );
 }

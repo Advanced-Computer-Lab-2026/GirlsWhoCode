@@ -1,0 +1,176 @@
+.student-graduation-plan .graduation-plan__page-header {
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.875rem;
+}
+
+.student-graduation-plan .graduation-plan__workspace,
+.student-graduation-plan .graduation-exam-requests {
+  padding: clamp(0.75rem, 1.4vw, 1rem);
+  border-color: var(--directory-espresso-border);
+}
+
+.student-graduation-plan .graduation-plan__table-space {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.student-graduation-plan .graduation-plan__no-plan {
+  gap: 0.5rem;
+  padding: 1.25rem 1rem;
+  border-color: var(--directory-espresso-border);
+}
+
+.student-graduation-plan .graduation-plan__advisor-info {
+  max-width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--directory-espresso-footer);
+  overflow-wrap: anywhere;
+}
+
+.student-graduation-plan .graduation-plan__advisor-info strong {
+  color: var(--directory-espresso-text);
+  font-weight: 650;
+}
+
+.student-graduation-plan > .graduation-exam-requests {
+  margin-top: 0.75rem;
+}
+
+.student-graduation-plan .graduation-exam-requests__heading {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--directory-espresso-border);
+}
+
+.student-graduation-plan .graduation-exam-requests__heading h2 {
+  color: var(--directory-espresso-header);
+}
+
+.student-graduation-plan .graduation-exam-requests__heading p {
+  margin-top: 0.25rem;
+  line-height: 1.45;
+}
+
+.student-graduation-plan .graduation-exam-requests__empty {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--directory-espresso-footer);
+}
+
+.student-graduation-plan .graduation-exam-requests__empty svg {
+  flex: none;
+  color: var(--directory-espresso-header);
+}
+
+.student-graduation-plan .graduation-exam-requests__empty h3 {
+  color: var(--directory-espresso-text);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.student-graduation-plan .graduation-exam-requests__empty p {
+  margin-top: 0.125rem;
+}
+
+.student-graduation-plan .graduation-exam-requests__plan {
+  margin: 0;
+  border-top: 0;
+}
+
+.student-graduation-plan :is(.graduation-exam-requests__plan, .graduation-exam-requests__item) > summary,
+.student-graduation-plan .graduation-exam-requests__unmatched {
+  padding-block: 0.625rem;
+}
+
+.student-graduation-plan :is(.graduation-plan__accepted, .graduation-exam-requests__accepted, .graduation-exam-requests__state) {
+  max-width: 100%;
+  height: auto;
+  min-height: 1.5rem;
+  margin-inline-start: 0;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+}
+
+.student-graduation-plan .graduation-exam-requests__subheading {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding-top: 0.625rem;
+  border-top: 0;
+}
+
+.student-graduation-plan .graduation-exam-requests__plan + .graduation-exam-requests__subheading {
+  border-top: 1px solid var(--directory-espresso-border);
+}
+
+.student-graduation-plan .graduation-exam-requests__plan .graduation-plan__approval-content {
+  padding-bottom: 0.625rem;
+}
+
+.student-graduation-plan .graduation-exam-requests__plan .graduation-plan__approval-meta,
+.student-graduation-plan .graduation-exam-requests__details {
+  gap: 0.625rem 1rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--directory-espresso-border);
+}
+
+.student-graduation-plan :is(.graduation-plan__approval-meta, .graduation-exam-requests__details) > div {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.student-graduation-plan .graduation-exam-requests__details {
+  padding-bottom: 0.625rem;
+}
+
+.student-graduation-plan .graduation-exam-requests__details p,
+.student-graduation-plan .graduation-exam-requests__plan .graduation-plan__coordinator-note p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.student-graduation-plan .graduation-exam-requests__plan .graduation-plan__coordinator-note {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--directory-espresso-footer);
+  border-color: var(--directory-espresso-border);
+}
+
+@media (max-width: 680px) {
+  .student-graduation-plan :is(.graduation-plan__approval-meta, .graduation-exam-requests__details) > div + div {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--directory-espresso-border);
+  }
+
+  .student-graduation-plan .graduation-exam-requests__item > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.375rem 0.5rem;
+  }
+
+  .student-graduation-plan .graduation-exam-requests__item > summary .graduation-exam-requests__chevron {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .student-graduation-plan .graduation-exam-requests__unmatched {
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .student-graduation-plan .graduation-exam-requests__unmatched .graduation-exam-requests__course {
+    flex-basis: 100%;
+  }
+}

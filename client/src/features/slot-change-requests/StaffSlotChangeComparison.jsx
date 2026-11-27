@@ -1,6 +1,8 @@
+import '../../MaiAdvisor.css';
 import { useState } from 'react';
 import { Button } from '../../components/ui/button.jsx';
-import { Badge } from '../../components/ui/badge.jsx';
+import ContextNotePopover from '../../components/shared/ContextNotePopover.jsx';
+import { SlotComparisonSkeleton } from './StaffSlotChangeSkeleton.jsx';
 import {
   Clock,
   MapPin,
@@ -8,6 +10,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   Calendar,
+  Circle,
+  Lock,
 } from 'lucide-react';
 import {
   StaffSlotChangeDecisionForm,
@@ -38,32 +42,29 @@ export function StaffSlotChangeComparison({
     refresh,
   } = useStaffSlotChangeComparison(requestId);
 
+  const [decisionView, setDecisionView] = useState(null);
   const [selectedSlotId, setSelectedSlotId] = useState('');
+  const [alternativeIndex, setAlternativeIndex] = useState(0);
 
   const loading = status === 'loading';
 
   const alternatives = data?.alternatives ?? [];
-  const availableAlternatives = alternatives.filter((g) => g.isAvailable);
+  const activeIndex = Math.min(alternativeIndex, Math.max(0, alternatives.length - 1));
+  const selectionDisabled = decisionPending || !request?.updatedAt || data?.requestStatus !== 'PENDING' || data?.scheduleState !== 'READY_FOR_STUDENT_REVIEW';
 
   return (
     <div
       aria-label="Current and alternative slot comparison"
       aria-busy={loading}
-      className="space-y-4 pt-1"
+      className="mai-slot-comparison"
     >
-      <div className="border-b border-slate-100 dark:border-border pb-2.5">
-        <h3 className="text-xs font-bold text-slate-900 dark:text-foreground">
-          Schedule &amp; Group Alternatives Comparison
-        </h3>
-        <p className="text-[11px] text-slate-500 dark:text-muted-foreground">
-          Seat counts and timetable clash checks for this offering.
-        </p>
+      <div hidden={Boolean(decisionView)}>
+      <div className="mai-slot-compare-heading">
+        <h3>Compare assignments</h3>
       </div>
 
       {loading && (
-        <p role="status" className="text-xs text-slate-500 py-2">
-          Checking timetable clashes and live seat capacities…
-        </p>
+        <SlotComparisonSkeleton />
       )}
 
       {status === 'error' && (
@@ -99,163 +100,69 @@ export function StaffSlotChangeComparison({
             </div>
           )}
 
-          {/* ── 1. CURRENT ASSIGNED GROUP (VISUAL ANCHOR #1) ── */}
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-border bg-slate-50/80 dark:bg-muted/30 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-muted-foreground flex items-center gap-1.5">
-                <Calendar className="size-3 text-slate-500" />
-                Currently Assigned Group
-              </span>
-              <Badge variant="outline" className="font-semibold text-[11px] bg-white dark:bg-card">
-                Group {data.currentGroup?.groupNumber ?? '—'} (Current)
-              </Badge>
-            </div>
-
-            {data.currentGroup?.slots && data.currentGroup.slots.length > 0 ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {data.currentGroup.slots.map((slot) => (
-                  <div
-                    key={slot.slotId}
-                    className="flex flex-wrap items-center gap-2 text-xs text-slate-800 dark:text-slate-200 p-2 rounded-lg bg-white dark:bg-card border border-slate-100 dark:border-border/60"
-                  >
-                    <span className="font-bold">
-                      {weekdayLabel(slot.day)}
-                    </span>
-                    <span className="text-slate-500">
-                      {slot.startTime}–{slot.endTime}
-                    </span>
-                    <span className="text-slate-400">·</span>
-                    <span className="text-slate-600 dark:text-slate-400">
-                      Room {slot.room}
-                    </span>
-                    <span className="ml-auto text-[11px] text-slate-500 font-medium">
-                      {slot.remainingCapacity}/{slot.maximumCapacity} seats
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-400">No meeting slots found for current group.</p>
-            )}
-          </div>
-
-          {/* ── 2. ALTERNATIVE GROUPS (VISUAL ANCHOR #2) ── */}
-          <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-muted-foreground">
-                Alternative Groups ({alternatives.length} total · {availableAlternatives.length} available)
-              </span>
-            </div>
-
-            {alternatives.length === 0 ? (
-              <p className="text-xs text-slate-500 italic p-3 bg-slate-50 rounded-lg">
-                No alternative groups exist for this component in the selected offering.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {alternatives.map((group) => {
-                  const isSelected = group.slotIds.includes(selectedSlotId);
-
-                  return (
-                    <div
-                      key={group.groupNumber}
-                      className={`p-3 rounded-xl border transition-all ${
-                        isSelected
-                          ? 'border-emerald-500 bg-emerald-50/30 dark:bg-emerald-950/20 ring-1 ring-emerald-500'
-                          : group.isAvailable
-                          ? 'border-slate-200 dark:border-border bg-white dark:bg-card hover:border-slate-300'
-                          : 'border-slate-100 dark:border-border/40 bg-slate-50/50 dark:bg-muted/10 opacity-75'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100 dark:border-border/40">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-slate-900 dark:text-foreground">
-                            Group {group.groupNumber}
-                          </span>
-
-                          {group.isAvailable ? (
-                            <Badge className="bg-emerald-500/10 text-emerald-700 border-emerald-500/30 text-[10px] font-semibold">
-                              Available · {group.remainingCapacity} seats left
-                            </Badge>
-                          ) : group.hasClash ? (
-                            <Badge className="bg-amber-500/10 text-amber-700 border-amber-500/30 text-[10px] font-semibold">
-                              Timetable Clash
-                            </Badge>
-                          ) : group.isFull ? (
-                            <Badge variant="outline" className="text-slate-400 text-[10px]">
-                              Full (0 seats)
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-slate-400 text-[10px]">
-                              Unavailable
-                            </Badge>
-                          )}
-                        </div>
-
-                        {/* Action selector button for available groups */}
-                        {request?.status === 'PENDING' && group.isAvailable && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const firstSlot = group.slots[0]?.slotId;
-                              if (firstSlot) setSelectedSlotId(firstSlot);
-                            }}
-                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
-                              isSelected
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200'
-                            }`}
-                          >
-                            {isSelected ? 'Selected ✓' : 'Select Group'}
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Meetings in this alternative group */}
-                      <div className="grid gap-1.5 sm:grid-cols-2 pt-2 text-xs">
-                        {group.slots.map((slot) => (
-                          <div
-                            key={slot.slotId}
-                            className="flex items-center gap-2 text-slate-700 dark:text-slate-300"
-                          >
-                            <span className="font-semibold">{weekdayLabel(slot.day)}</span>
-                            <span>{slot.startTime}–{slot.endTime}</span>
-                            <span className="text-slate-400">·</span>
-                            <span className="text-slate-500">Room {slot.room}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Clash details if any */}
-                      {group.hasClash && group.clashes.length > 0 && (
-                        <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-border/40 text-[11px] text-amber-700 dark:text-amber-400 space-y-0.5">
-                          {group.clashes.map((clash) => (
-                            <div
-                              key={`${clash.slotId}-${clash.conflictingSlotId}`}
-                              className="flex items-center gap-1.5"
-                            >
-                              <AlertTriangle className="size-3 text-amber-600 shrink-0" />
-                              <span>
-                                Conflicts with <strong>{clash.courseCode ?? 'Course'}</strong> ({weekdayLabel(clash.day)} {clash.startTime}–{clash.endTime})
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+          <div className="mai-slot-grid">
+            <div className="mai-slot-column">
+              <span className="mai-slot-column-label">Current assignment</span>
+              <div className="mai-slot-current">
+                <div className="mai-slot-card-heading"><strong>Group {data.currentGroup?.groupNumber ?? '—'}</strong><span className="mai-slot-status">Current</span></div>
+                <div className="mai-slot-meetings">
+                  {data.currentGroup?.slots?.length ? data.currentGroup.slots.map(slot => (
+                    <div className="mai-slot-meeting" key={slot.slotId}>
+                      <MeetingDetails slot={slot} />
+                      <div className="mai-slot-capacity"><Users size={15} />{slot.remainingCapacity} / {slot.maximumCapacity} seats available</div>
                     </div>
-                  );
-                })}
+                  )) : <p>No meeting slots found for current group.</p>}
+                </div>
               </div>
-            )}
+            </div>
+            <div className="mai-slot-column">
+              <span className="mai-slot-column-label">Alternative assignment</span>
+              {alternatives.length === 0 ? <div className="mai-slot-alternative">No alternative groups exist for this component in the selected offering.</div> : alternatives.slice(activeIndex, activeIndex + 1).map(group => (
+                <div key={group.groupNumber} className="mai-slot-alternative" data-available={group.isAvailable} data-clash={group.hasClash} data-multiple={group.slots.length > 1}>
+                  <div className="mai-slot-card-heading">
+                    <strong>Group {group.groupNumber}</strong>
+                    {group.slots.length > 1 ? <span className="mai-slot-status">{group.slots.length} meetings</span> : group.isAvailable && request?.status === 'PENDING' && group.slots[0] ? <SlotSelect slot={group.slots[0]} selected={selectedSlotId} onSelect={setSelectedSlotId} disabled={selectionDisabled} /> : !group.isAvailable ? <Lock size={16} /> : null}
+                  </div>
+                  <div className="mai-slot-meetings">
+                    {group.slots.map(slot => (
+                      <div key={slot.slotId} className="mai-slot-meeting" data-selected={group.slots.length > 1 && selectedSlotId === slot.slotId && group.isAvailable}>
+                        <div className="mai-slot-meeting-heading">
+                          <MeetingDetails slot={slot} compact={group.slots.length > 1} />
+                          {group.slots.length > 1 && group.isAvailable && request?.status === 'PENDING' && <SlotSelect slot={slot} selected={selectedSlotId} onSelect={setSelectedSlotId} disabled={selectionDisabled} />}
+                        </div>
+                        {group.slots.length > 1 && <div className="mai-slot-capacity"><Users size={15} />{slot.remainingCapacity} seats available</div>}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mai-slot-footer">
+                    <div className="mai-slot-capacity" data-positive={group.remainingCapacity > 0}><Users size={15} />{group.remainingCapacity} seats available{group.slots.length > 1 ? ' across group' : ''}</div>
+                    {group.hasClash ? <div className="mai-slot-conflict"><AlertTriangle size={15} /><span>Timetable clash</span><ContextNotePopover title="Timetable conflict" label={`View timetable conflicts for group ${group.groupNumber}`} content={<div className="mai-slot-conflict-list">{group.clashes.map((clash, i) => <div key={`${clash.slotId}-${clash.conflictingSlotId}-${i}`}><strong>{clash.courseCode ?? 'Course'}</strong> · {weekdayLabel(clash.day)} {clash.startTime}–{clash.endTime}{clash.courseName && <div>{clash.courseName}</div>}</div>)}</div>} /></div> : <div className="mai-slot-capacity" data-positive="true"><CheckCircle2 size={15} />No timetable clashes</div>}
+                    {!group.isAvailable && !group.hasClash && <div className="mai-slot-conflict"><Lock size={15} />{group.isFull ? 'Group is full' : 'Unavailable'}</div>}
+                    {group.slots.length > 1 && <small className="mai-slot-status">Approval replaces all meetings in this group.</small>}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
+          {alternatives.length > 0 && <nav className="mai-slot-navigation" aria-label="Browse alternatives">
+            <Button variant="outline" size="sm" type="button" disabled={activeIndex === 0} onClick={() => setAlternativeIndex(activeIndex - 1)}>‹</Button>
+            {alternatives.map((group, i) => <button key={group.groupNumber} type="button" className="mai-slot-dot" data-available={group.isAvailable} data-active={i === activeIndex} aria-label={`View group ${group.groupNumber}`} aria-current={i === activeIndex ? 'true' : undefined} onClick={() => setAlternativeIndex(i)} />)}
+            <Button variant="outline" size="sm" type="button" disabled={activeIndex === alternatives.length - 1} onClick={() => setAlternativeIndex(activeIndex + 1)}>›</Button>
+            <span>{activeIndex + 1} / {alternatives.length}</span>
+          </nav>}
         </>
       )}
+
+      </div>
 
       {/* ── 3. DECISION FORM (ONLY SHOWN FOR PENDING REQUESTS) ── */}
       {request?.status === 'PENDING' && (
         <StaffSlotChangeDecisionForm
+          decisionView={decisionView}
+          onDecisionViewChange={setDecisionView}
           request={request}
           comparison={status === 'success' ? data : null}
+          comparisonLoading={loading}
           selectedSlotId={selectedSlotId}
           onSelectSlotId={setSelectedSlotId}
           onDecided={onDecided}
@@ -265,4 +172,18 @@ export function StaffSlotChangeComparison({
       )}
     </div>
   );
+}
+
+function MeetingDetails({ slot, compact = false }) {
+  return <div className="mai-slot-meeting-details" data-compact={compact}>
+    <div><Calendar size={15} /><strong>{weekdayLabel(slot.day)}</strong></div>
+    <div><Clock size={15} />{slot.startTime}–{slot.endTime}</div>
+    <div><MapPin size={15} />{slot.room}</div>
+  </div>;
+}
+function SlotSelect({ slot, selected, onSelect, disabled }) {
+  const active = selected === slot.slotId;
+  return <button type="button" className="mai-slot-select-control" aria-pressed={active} disabled={disabled} onClick={() => onSelect(slot.slotId)}>
+    {active ? 'Selected' : 'Select slot'}{active ? <CheckCircle2 size={20} /> : <Circle size={20} />}
+  </button>;
 }

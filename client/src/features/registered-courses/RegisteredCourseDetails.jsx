@@ -1,3 +1,4 @@
+import { SkeletonLine } from '@/components/shared/ApprovedSkeletons.jsx';
 import { Tabs } from "@base-ui/react/tabs";
 import { BookOpen, FlaskConical, Users } from "lucide-react";
 
@@ -24,9 +25,12 @@ export default function RegisteredCourseDetails({
 }) {
   if (loading) {
     return (
-      <Card>
-        <CardContent className="p-6 text-sm text-muted-foreground">
-          <span role="status">Loading course details...</span>
+      <Card role="status" aria-busy="true" aria-label="Loading course details">
+        <span className="sr-only">Loading course details…</span>
+        <CardHeader><SkeletonLine width="12ch" height={20} /><SkeletonLine width="65%" /></CardHeader>
+        <CardContent className="space-y-4">
+          {showSlotTabs && <div className="flex gap-3">{SLOT_TABS.map(({ type }) => <SkeletonLine key={type} width="8ch" height={30} />)}</div>}
+          {Array.from({ length: 2 }, (_, i) => <div className="rounded-md border p-4 space-y-2" key={i}><SkeletonLine width="10ch" height={16} /><div className="grid gap-2 md:grid-cols-2">{Array.from({ length: 4 }, (_, j) => <SkeletonLine key={j} width="70%" />)}</div></div>)}
         </CardContent>
       </Card>
     );
@@ -63,12 +67,12 @@ export default function RegisteredCourseDetails({
       <CardContent className="space-y-4">
         {showSlotTabs ? (
           <Tabs.Root defaultValue={SLOT_TABS[0].type} className="space-y-4">
-            <Tabs.List className="academic-records-tabs pb-1" aria-label="Assigned session types">
+            <Tabs.List className="academic-records-tabs registered-course-slot-tabs pb-1" aria-label="Assigned session types">
               {SLOT_TABS.map(({ type, label, Icon }) => (
                 <Tabs.Tab
                   key={type}
                   value={type}
-                  className={({ active }) => `academic-records-tab${active ? " academic-records-tab--active" : ""}`}
+                  className={({ active }) => `academic-records-tab registered-course-slot-tab${active ? " academic-records-tab--active" : ""}`}
                 >
                   <Icon size={16} aria-hidden="true" />
                   <span>{label}</span>

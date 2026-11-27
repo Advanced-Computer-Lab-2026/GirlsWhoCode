@@ -14,7 +14,6 @@ import {
 
 import {
   listAdvisingStudents,
-  listMyAdvisorAttention,
   getAdvisingStudent,
   getAdvisingDirectoryOptions,
   toDirectoryView,
@@ -33,9 +32,6 @@ const loadDetails = (key, signal) =>
 const loadOptions = (_key, signal) =>
   getAdvisingDirectoryOptions({ signal });
 
-const loadAttention = (key, signal) =>
-  listMyAdvisorAttention(Number(key), { signal });
-
 export function AdvisingDirectoryPage() {
   const workflowRevision = useStudentWorkflowRevision();
   const [params] = useSearchParams();
@@ -48,8 +44,6 @@ export function AdvisingDirectoryPage() {
   const [listRetry, setListRetry] = useState(0);
   const [detailRetry, setDetailRetry] = useState(0);
   const [optionsRetry, setOptionsRetry] = useState(0);
-  const [attentionRetry, setAttentionRetry] = useState(0);
-  const [attentionPage, setAttentionPage] = useState(1);
   const [optionsRequested, setOptionsRequested] = useState(false);
 
   const criteria = createDirectoryState().criteria;
@@ -93,12 +87,6 @@ export function AdvisingDirectoryPage() {
     studentId || !optionsRequested ? null : 'options',
     optionsRetry,
     { sessionKey, maxAge: 300_000 }
-  );
-
-  const attention = useDirectoryResource(
-    loadAttention,
-    studentId ? null : String(attentionPage),
-    `${workflowRevision}:${attentionRetry}:${sessionKey}`
   );
 
   const active = studentId ? detail : list;
@@ -190,7 +178,6 @@ useEffect(() => {
   const refreshList = () => setListRetry((value) => value + 1);
   const refreshDetails = () => setDetailRetry((value) => value + 1);
   const refreshOptions = () => setOptionsRetry((value) => value + 1);
-  const refreshAttention = () => setAttentionRetry((value) => value + 1);
   const refreshAccess = () => {
     if (studentId) refreshDetails();
     else refreshList();
@@ -255,17 +242,6 @@ useEffect(() => {
                   list.value?.data.map(toDirectoryView) ?? [],
                 meta: list.value?.meta,
               }}
-              attention={{
-                status: attention.status,
-                students: attention.status === 'success'
-                  ? attention.value.data.map(toDirectoryView)
-                  : [],
-                meta: attention.status === 'success'
-                  ? attention.value.meta : undefined,
-              }}
-              attentionPage={attentionPage}
-              onAttentionPageChange={setAttentionPage}
-              onRetryAttention={refreshAttention}
               details={{
                 status: detail.status,
                 studentId,

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import TableWithoutCheckboxes from "../advising/TableWithoutCheckboxes.jsx";
 import { walletStatusLabel } from "./walletStatusLabel.js";
 import { Button } from "../ui/button.jsx";
@@ -129,9 +129,20 @@ function DocumentCell({ row, proofState }) {
   );
 }
 
+export const walletLedgerColumns = [
+  { key: "occurredAt", label: "Date (Cairo)" },
+  { key: "recordType", label: "Transaction" },
+  { key: "amount", label: "Amount" },
+  { key: "status", label: "Status" },
+  { key: "reference", label: "Reference / term" },
+  { key: "balanceAfter", label: "Balance after" },
+  { key: "document", label: "Document" },
+];
+
 /** Student-specific columns over the same shared table used by Administrators. */
 export default function FinancialLedger({ records = [] }) {
   const [proofs, setProofs] = useState({});
+  const location = useLocation();
   const documentRows = useMemo(() => records.filter((record) => record.status === "SUCCEEDED" &&
     ["PAYMENT_ATTEMPT", "REFUND", "DEFERRED_CHARGE"].includes(record.recordType)), [records]);
 
@@ -155,11 +166,11 @@ export default function FinancialLedger({ records = [] }) {
 
   const columns = [
     {
-      key: "occurredAt", label: "Date (Cairo)",
+      ...walletLedgerColumns[0],
       render: (record) => <span className="wallet-ledger__date">{date(record.occurredAt)}</span>,
     },
     {
-      key: "recordType", label: "Transaction",
+      ...walletLedgerColumns[1],
       render: (record) => (
         <div className="wallet-ledger__transaction">
           <span className="wallet-ledger__transaction-name">{descriptions[record.recordType] ?? record.recordType}</span>
@@ -176,7 +187,7 @@ export default function FinancialLedger({ records = [] }) {
       ),
     },
     {
-      key: "amount", label: "Amount",
+      ...walletLedgerColumns[2],
       render: (record) => {
         const direction = amountDirection(record);
         const context = amountContext(record);
@@ -189,14 +200,15 @@ export default function FinancialLedger({ records = [] }) {
       },
     },
     {
-      key: "status", label: "Status",
+      ...walletLedgerColumns[3],
       render: (record) => <span className="wallet-ledger__status">{walletStatusLabel(record)}</span>,
     },
     {
-      key: "reference", label: "Reference / term",
+      ...walletLedgerColumns[4],
       render: (record) => (
         <div className="wallet-ledger__reference">
-          <Link className="wallet-ledger__request-link" to={`/student/extra-hours/${encodeURIComponent(record.extraHoursRequestId)}/history`}>
+          <Link className="wallet-ledger__request-link" to={`/student/extra-hours?request=${encodeURIComponent(record.extraHoursRequestId)}&tab=history`}
+            state={{ returnTo: `${location.pathname}${location.search}` }}>
             View request history
           </Link>
           {record.academicTerm && <span className="wallet-ledger__muted">{record.academicTerm.season} {record.academicTerm.academicYear}</span>}
@@ -211,18 +223,18 @@ export default function FinancialLedger({ records = [] }) {
       ),
     },
     {
-      key: "balanceAfter", label: "Balance after",
+      ...walletLedgerColumns[5],
       render: (record) => <span className="wallet-ledger__balance-after">{walletMovement(record) ? money(record.balanceAfter) : "—"}</span>,
     },
     {
-      key: "document", label: "Document",
+      ...walletLedgerColumns[6],
       render: (record) => <DocumentCell row={record} proofState={proofs[record.id]} />,
     },
   ];
 
   return (
     <TableWithoutCheckboxes
-      className="academic-records-table wallet-financial-history-table"
+      className="wallet-financial-history-table"
       columns={columns}
       rows={records}
       getRowId={(record) => record.id}

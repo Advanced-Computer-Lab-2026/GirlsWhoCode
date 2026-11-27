@@ -13,7 +13,6 @@ import {
   X,
 } from "lucide-react";
 import { navigationByRole } from "./navigation.js";
-import LogoutConfirmationDialog from "./LogoutConfirmationDialog.jsx";
 
 // This is the original university logo URL from the untouched ACL repository.
 const GUC_LOGO =
@@ -24,7 +23,6 @@ const GROUP_ICONS = {
   Scheduling: CalendarCog,
   "Student Affairs": LayoutDashboard,
   Graduation: GraduationCap,
-  Other: Settings,
 };
 
 function isItemActive(item, pathname) {
@@ -132,7 +130,7 @@ function SidebarLink({ item, onNavigate }) {
   );
 }
 
-export default function Sidebar({ role, onLogout }) {
+export default function Sidebar({ role }) {
   const [expanded, setExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -220,12 +218,6 @@ export default function Sidebar({ role, onLogout }) {
           })}
         </nav>
 
-        <div className="guc-shell-sidebar-footer">
-          <LogoutConfirmationDialog
-            onLogout={onLogout}
-            iconOnly={!expanded && !mobileOpen}
-          />
-        </div>
       </aside>
     </>
   );

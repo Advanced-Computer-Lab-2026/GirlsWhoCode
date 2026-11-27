@@ -1,25 +1,20 @@
+import { toast } from 'sonner';
 
 import { useId, useRef, useState, useEffect } from 'react';
 import { Button } from '../../components/ui/button.jsx';
 import { weekdayLabel } from '../../lib/weekdays.js';
-import { Check, X, AlertTriangle } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogCancel,
-  AlertDialogAction,
-} from '../../components/ui/alert-dialog.jsx';
+import { Check, X, AlertTriangle, Info, ArrowLeft } from 'lucide-react';
+
 import {
   useStaffSlotChangeDecision,
 } from './useStaffSlotChangeDecision.js';
 
 export function StaffSlotChangeDecisionForm({
   request,
+  decisionView,
+  onDecisionViewChange,
   comparison,
+  comparisonLoading = false,
   selectedSlotId: controlledSlotId,
   onSelectSlotId,
   onDecided,
@@ -28,12 +23,10 @@ export function StaffSlotChangeDecisionForm({
 }) {
   const fieldId = useId();
   const decisionLock = useRef(false);
-  const confirmationContainer = useRef(null);
 
   // Decision toggle: 'APPROVED' or 'REJECTED'
-  const [decision, setDecision] = useState('APPROVED');
+  const decision = decisionView ?? 'APPROVED';
   const [internalSlotId, setInternalSlotId] = useState('');
-  const [confirmationOpen, setConfirmationOpen] = useState(false);
 
   const replacementSlotId =
     controlledSlotId !== undefined ? controlledSlotId : internalSlotId;
@@ -54,6 +47,12 @@ export function StaffSlotChangeDecisionForm({
     error,
     submit,
   } = useStaffSlotChangeDecision(request.id);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
 
   const groups = comparison?.alternatives ?? [];
   const availableGroups = groups.filter((group) => group.isAvailable);
@@ -96,32 +95,13 @@ export function StaffSlotChangeDecisionForm({
     Boolean(comparison.scheduleUpdatedAt) &&
     selectedGroup?.isAvailable;
 
-  function handleDecisionSubmit(e) {
+  async function handleDecisionSubmit(e) {
     e?.preventDefault();
-
     if (decisionLock.current || pending || !currentRequest) return;
 
     setSelectionError('');
 
     if (decision === 'APPROVED' && !canApprove) {
-      setSelectionError(
-        selectedGroup && !selectedGroup.isAvailable
-          ? `Group ${selectedGroup.groupNumber} cannot be assigned due to timetable clashes or capacity limits.`
-          : 'Please select an available, clash-free replacement meeting.',
-      );
-      return;
-    }
-
-    setConfirmationOpen(true);
-  }
-
-  async function confirmDecision() {
-    if (decisionLock.current || pending || !currentRequest) return;
-
-    setSelectionError('');
-
-    if (decision === 'APPROVED' && !canApprove) {
-      setConfirmationOpen(false);
       setSelectionError(
         selectedGroup && !selectedGroup.isAvailable
           ? `Group ${selectedGroup.groupNumber} cannot be assigned due to timetable clashes or capacity limits.`
@@ -149,7 +129,6 @@ export function StaffSlotChangeDecisionForm({
     try {
       const result = await submit(input);
 
-      setConfirmationOpen(false);
       if (result) {
         onDecided?.(result);
       }
@@ -162,25 +141,21 @@ export function StaffSlotChangeDecisionForm({
   return (
     <>
       <section
-        ref={confirmationContainer}
         aria-label="Decide slot-change request"
         aria-busy={pending}
-        className="space-y-4 pt-3"
+        className="mai-slot-decision space-y-3"
       >
         {/* ── SMOOTH DECISION TOGGLE (APPROVE VS REJECT) ── */}
+        {!decisionView ? (
         <div className="flex items-center gap-2 border-b border-slate-100 dark:border-border pb-3">
           <button
             type="button"
             onClick={() => {
-              setDecision('APPROVED');
+              onDecisionViewChange('APPROVED');
               setSelectionError('');
             }}
-            disabled={pending}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              decision === 'APPROVED'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-muted text-slate-600 dark:text-muted-foreground hover:bg-slate-200 dark:hover:bg-muted/80'
-            }`}
+            disabled={pending || !canApprove}
+            className="mai-slot-decision-btn px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5"
           >
             <Check className="size-3.5" />
             Approve Request
@@ -189,81 +164,33 @@ export function StaffSlotChangeDecisionForm({
           <button
             type="button"
             onClick={() => {
-              setDecision('REJECTED');
+              onDecisionViewChange('REJECTED');
               setSelectionError('');
             }}
             disabled={pending}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              decision === 'REJECTED'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-muted text-slate-600 dark:text-muted-foreground hover:bg-slate-200 dark:hover:bg-muted/80'
-            }`}
+            className="mai-slot-decision-btn px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5"
           >
             <X className="size-3.5" />
             Reject Request
           </button>
         </div>
 
+        ) : (
+          <>
+            <h3 className="text-sm font-semibold">
+              {decision === 'APPROVED' ? 'Confirm approval' : 'Confirm rejection'}
+            </h3>
         {/* ── APPROVAL VIEW ── */}
         {decision === 'APPROVED' && (
           <div className="space-y-3">
-            {groups.length === 0 ? (
+            {comparisonLoading ? null : !comparison ? (
+              <p className="mai-slot-status">Replacement comparison is unavailable.</p>
+            ) : groups.length === 0 ? (
               <p className="text-xs text-slate-500 italic p-3 bg-slate-50 dark:bg-muted/30 rounded-lg">
                 No alternative groups exist for this course component.
               </p>
             ) : (
               <div className="space-y-1.5">
-                <label
-                  htmlFor={`${fieldId}-slot`}
-                  className="text-xs font-bold text-slate-700 dark:text-slate-300 block"
-                >
-                  Exact Placement Meeting (Approval Target)
-                </label>
-
-                <select
-                  id={`${fieldId}-slot`}
-                  value={replacementSlotId}
-                  disabled={pending || !comparison || !currentRequest}
-                  onChange={(event) => {
-                    setReplacementSlotId(event.target.value);
-                    setSelectionError('');
-                  }}
-                  className="h-9 w-full rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-background px-3 text-xs text-slate-900 dark:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs"
-                >
-                  <option value="">
-                    Select an available replacement meeting
-                  </option>
-
-                  {groups.map((group) => (
-                    <optgroup
-                      key={group.groupNumber}
-                      label={`Group ${group.groupNumber} — ${
-                        group.isAvailable
-                          ? `${group.remainingCapacity} seats left`
-                          : group.hasClash
-                          ? 'Timetable Clash'
-                          : group.isFull
-                          ? 'Full (0 seats)'
-                          : 'Unavailable'
-                      }`}
-                    >
-                      {group.slots.map((slot) => (
-                        <option
-                          key={slot.slotId}
-                          value={slot.slotId}
-                        >
-                          Group {group.groupNumber} · {weekdayLabel(slot.day)} {slot.startTime}–{slot.endTime} · Room {slot.room}
-                          {!group.isAvailable
-                            ? group.hasClash
-                              ? ' · (Timetable Clash)'
-                              : ' · (Unavailable)'
-                            : ` · (${group.remainingCapacity} seats left)`}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-
                 {/* Status note if selected group has timetable clashes or no seats */}
                 {selectedGroup && !selectedGroup.isAvailable && (
                   <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
@@ -289,16 +216,18 @@ export function StaffSlotChangeDecisionForm({
 
                 {/* Selection summary confirmation when valid and clash-free */}
                 {selectedSlot && selectedGroup && selectedGroup.isAvailable && (
-                  <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 text-[11px] text-emerald-800 dark:text-emerald-300">
-                    <span className="font-semibold">Target Assignment:</span>
-                    <span>Group {selectedGroup.groupNumber}</span>
-                    <span>·</span>
-                    <span>
-                      {weekdayLabel(selectedSlot.day)} {selectedSlot.startTime}–{selectedSlot.endTime}
-                    </span>
-                    <span>·</span>
-                    <span>Room {selectedSlot.room}</span>
-                    <span>({selectedGroup.remainingCapacity} seats available)</span>
+                  <div className="mai-slot-target">
+                    <span className="mai-slot-kicker">Selected placement</span>
+                    <div className="mai-slot-target-heading">
+                      <span>Group {comparison?.currentGroup?.groupNumber ?? '—'}</span>
+                      <span aria-hidden="true">→</span>
+                      <strong>Group {selectedGroup.groupNumber}</strong>
+                      <small>{selectedGroup.remainingCapacity} seats available</small>
+                    </div>
+                    <span>{weekdayLabel(selectedSlot.day)} · {selectedSlot.startTime}–{selectedSlot.endTime} · Room {selectedSlot.room}</span>
+                    {selectedGroup.slots?.length > 1 && (
+                      <span>All {selectedGroup.slots.length} meetings of this group will be assigned together.</span>
+                    )}
                   </div>
                 )}
               </div>
@@ -308,11 +237,12 @@ export function StaffSlotChangeDecisionForm({
 
         {/* ── REJECTION VIEW ── */}
         {decision === 'REJECTED' && (
-          <div className="p-3 rounded-xl bg-red-50/50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-300">
-            <p className="font-medium">
-              The request will be rejected. The student will remain assigned
-              to their current slot without modification.
-            </p>
+          <div className="mai-slot-rejection">
+            <Info size={18} aria-hidden="true" />
+            <div>
+            <strong>Current assignment will be retained</strong>
+            <p>The student will remain in {comparison?.currentGroup?.groupNumber != null ? `Group ${comparison.currentGroup.groupNumber}` : 'their current group'}. Their schedule will not change.</p>
+            </div>
           </div>
         )}
 
@@ -372,7 +302,19 @@ export function StaffSlotChangeDecisionForm({
         )}
 
         {/* ── ACTION BUTTONS ── */}
-        <div className="pt-2 flex items-center justify-end gap-2.5">
+        <div className="mai-slot-decision-footer">
+         <button
+  type="button"
+  className="mai-slot-decision-btn px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5"
+  disabled={pending}
+  onClick={() => {
+    setSelectionError('');
+    onDecisionViewChange(null);
+  }}
+>
+  <ArrowLeft className="size-3.5" />
+  Back to comparison
+</button>
           {decision === 'APPROVED' ? (
             <Button
               type="button"
@@ -394,85 +336,10 @@ export function StaffSlotChangeDecisionForm({
             </Button>
           )}
         </div>
+          </>
+        )}
       </section>
 
-      {/* ── EXISTING SHADCN CONFIRMATION COMPONENT ── */}
-      <AlertDialog
-        open={confirmationOpen}
-        onOpenChange={(open) => {
-          if (!pending && !decisionLock.current) {
-            setConfirmationOpen(open);
-          }
-        }}
-      >
-        <AlertDialogContent portalContainer={confirmationContainer}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {decision === 'APPROVED'
-                ? 'Approve Slot Change?'
-                : 'Reject Slot Change?'}
-            </AlertDialogTitle>
-
-            <AlertDialogDescription>
-              {decision === 'APPROVED'
-                ? 'Confirm the replacement group and meeting details below.'
-                : 'The student will remain assigned to their current slot.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          {decision === 'APPROVED' && selectedGroup && selectedSlot && (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-4 text-sm">
-              <p>
-                <strong>Replacement group:</strong>{' '}
-                {selectedGroup.groupNumber}
-              </p>
-
-              <p>
-                <strong>Meeting:</strong>{' '}
-                {weekdayLabel(selectedSlot.day)},{' '}
-                {selectedSlot.startTime}–{selectedSlot.endTime}
-              </p>
-
-              <p>
-                <strong>Room:</strong> {selectedSlot.room}
-              </p>
-
-              <p className="text-muted-foreground">
-                All meetings of this group will be assigned together.
-              </p>
-            </div>
-          )}
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>
-              Cancel
-            </AlertDialogCancel>
-
-            <AlertDialogAction
-              disabled={
-                pending ||
-                !currentRequest ||
-                (decision === 'APPROVED' && !canApprove)
-              }
-              onClick={(event) => {
-                event.preventDefault();
-                void confirmDecision();
-              }}
-              className={
-                decision === 'APPROVED'
-                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                  : 'bg-destructive text-white hover:bg-destructive/90'
-              }
-            >
-              {pending
-                ? 'Saving…'
-                : decision === 'APPROVED'
-                  ? 'Yes, Approve'
-                  : 'Yes, Reject'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }

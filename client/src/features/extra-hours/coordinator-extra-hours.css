@@ -84,13 +84,18 @@
   background: var(--card);
   padding: 28px;
 }
-.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary h2 { font-size: clamp(24px, 2.1vw, 32px); font-weight: 700; letter-spacing: -.025em; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary h2 { font-size: clamp(24px, 2.1vw, 32px); font-weight: 700; letter-spacing: -.025em; margin: 0; }
+.ceh-coordinator .ceh-summary-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ceh-coordinator .ceh-summary-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; }
+.ceh-coordinator .ceh-summary-badges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.ceh-coordinator .ceh-badge-group { display: inline-flex; align-items: center; gap: 6px; background: rgba(248, 243, 234, 0.75); padding: 3px 8px 3px 8px; border-radius: 9999px; border: 1px solid rgba(220, 210, 195, 0.7); }
+.ceh-coordinator .ceh-badge-caption { font-size: 11px; font-weight: 700; color: #7A6251; text-transform: uppercase; letter-spacing: 0.05em; }
+.guc-app-layout .ceh-coordinator .ceh-summary .ceh-secondary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 13.5px; line-height: 1.5; color: #5C4738; }
+.guc-app-layout .ceh-coordinator .ceh-summary .ceh-secondary strong { font-weight: 600; color: #2D1810; }
+.guc-app-layout .ceh-coordinator .ceh-summary .ceh-secondary .ceh-dot { color: #A8988B; font-weight: 700; user-select: none; }
 .ceh-coordinator .ceh-review-organized .ceh-summary-numbers { gap: 24px; }
 .ceh-coordinator .ceh-review-organized .ceh-summary-numbers > div { padding: 14px 20px; border-radius: 12px; background: var(--muted); }
 .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary-numbers dd { font-size: 30px; color: var(--primary); line-height: 1.2; }
-.ceh-coordinator .ceh-context-strip { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr 1fr; gap: 16px; padding: 4px 8px 12px; }
-.ceh-coordinator .ceh-context-strip dt { color: var(--muted-foreground); font-size: 11px; margin-bottom: 5px; }
-.ceh-coordinator .ceh-context-strip dd { font-size: 14px; font-weight: 550; }
 .ceh-coordinator .ceh-review-organized .ceh-label { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--primary); }
 .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-card h2 { font-size: 21px; font-weight: 650; letter-spacing: -.02em; }
 .ceh-coordinator .ceh-section-description { font-size: 13px; color: var(--muted-foreground); margin-top: 6px; }
@@ -206,17 +211,21 @@
 .ceh-coordinator .ceh-context-strip .eh-badge { white-space: normal; }
 .ceh-coordinator .ceh-review-organized .ceh-card h2 { font-size: 20px; line-height: 1.35; font-weight: 650; }
 .ceh-coordinator .ceh-card-heading { align-items: flex-start; }
+.ceh-coordinator .ceh-title-with-icon { display: flex; align-items: center; gap: 9px; }
 .ceh-coordinator .ceh-course-count { flex-shrink: 0; padding: 4px 9px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 12px; }
 .ceh-coordinator .ceh-courses.ceh-itemized-courses li { display: block; padding: 18px 0; }
 .ceh-coordinator .ceh-course-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
-.ceh-coordinator .ceh-course-title h3 { font-size: 16px; font-weight: 600; line-height: 1.5; }
-.ceh-coordinator .ceh-course-code { font-size: 12px; font-weight: 650; color: var(--primary); padding: 3px 7px; background: var(--muted); border-radius: 5px; }
-.ceh-coordinator .ceh-course-facts { display: grid; grid-template-columns: .7fr 1fr 1fr 1fr 1.2fr; gap: 12px; margin-top: 16px; }
-.ceh-coordinator .ceh-course-facts dt { font-size: 11px; color: var(--muted-foreground); margin-bottom: 5px; }
-.ceh-coordinator .ceh-course-facts dd { font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ceh-coordinator .ceh-course-title h3 { font-size: 19px; font-weight: 700; line-height: 1.4; color: var(--directory-espresso-text, #2F160B); }
+.ceh-coordinator .ceh-course-code { font-size: 13px; font-weight: 700; color: #285C43; padding: 4px 8px; background: #E8F3ED; border: 1px solid #C4E2D3; border-radius: 6px; letter-spacing: 0.02em; }
+.ceh-coordinator .ceh-course-facts { display: grid; grid-template-columns: .9fr 1.1fr 1.1fr 1.3fr 1.5fr; gap: 18px; margin-top: 16px; }
+.ceh-coordinator .ceh-course-facts dt { font-size: 14px; font-weight: 600; color: var(--directory-espresso-muted, #5C4738); margin-bottom: 6px; letter-spacing: 0.01em; }
+.ceh-coordinator .ceh-course-facts dd { font-size: 17px; font-weight: 700; color: var(--directory-espresso-text, #1E0C04); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.4; }
 .ceh-coordinator .ceh-course-subtotal { text-align: right; }
-.ceh-coordinator .ceh-course-subtotal dd { font-size: 16px; font-weight: 700; }
-.ceh-coordinator .ceh-review-organized .ceh-total { background: var(--muted); padding: 16px 22px; border-radius: 0 0 14px 14px; }
+.ceh-coordinator .ceh-course-subtotal dt { font-size: 14px; font-weight: 600; color: var(--directory-espresso-muted, #5C4738); }
+.ceh-coordinator .ceh-course-subtotal dd { font-size: 20px; font-weight: 800; color: #15452C; }
+.ceh-coordinator .ceh-withdraw-section { border-top: 2px solid #C9B7A5; border-bottom: 0; }
+.ceh-coordinator .ceh-review-organized .ceh-total { background: var(--muted); padding: 20px 24px; border-radius: 0 0 14px 14px; font-size: 16px; font-weight: 650; }
+.ceh-coordinator .ceh-review-organized .ceh-total strong { font-size: 24px; font-weight: 800; color: #15452C; }
 .ceh-coordinator .ceh-review-organized .ceh-evidence .eh-eligibility { border: 0; padding: 0; background: transparent; }
 .ceh-coordinator .ceh-review-organized .ceh-action-heading h2 { color: var(--primary-foreground); }
 .ceh-coordinator .ceh-review-organized .ceh-action-heading { padding: 20px 22px; }
@@ -297,30 +306,24 @@
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table .ceh-secondary { line-height: 1.5; margin-top: 6px; }
 
 /* Compact eligibility facts within the Coordinator's available panel width. */
-.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-evidence { container-type: inline-size; container-name: ceh-eligibility; padding: 20px; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-evidence { padding: 22px; }
 .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 24px;
-  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px 24px;
+  margin-top: 16px;
 }
 .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid > div {
   min-width: 0;
-  padding: 12px 0;
+  padding: 10px 0;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
 }
-.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dt { font-size: 12px; line-height: 1.4; }
-.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dd { margin-top: 4px; font-size: 15px; font-weight: 600; line-height: 1.5; }
-.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-result { margin-top: 10px; margin-bottom: 0; font-size: 13px; }
-@container ceh-eligibility (min-width: 480px) {
-  .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container ceh-eligibility (min-width: 800px) {
-  .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dt { font-size: 13px; font-weight: 600; color: var(--directory-espresso-muted, #5C4738); line-height: 1.4; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dd { margin-top: 4px; font-size: 16px; font-weight: 700; color: var(--directory-espresso-text, #1E0C04); line-height: 1.5; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-result { margin-top: 12px; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: #1E4934; background: #E8F3ED; border: 1px solid #C4E2D3; padding: 6px 12px; border-radius: 6px; display: inline-block; }
 
 /* Keep supporting information compact without hiding any recorded details. */
 .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-payment-activity { gap: 14px; }
@@ -485,7 +488,12 @@
 :root .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary-numbers > div {
   background: var(--winter-beige-mint, #C4E2D3) !important;
 }
-:root .guc-app-layout .ceh-coordinator .ceh-review-organized :is(.ceh-total, .ceh-evidence, .ceh-settlement-details, .ceh-history) {
+:root .guc-app-layout .ceh-coordinator .ceh-review-organized :is(.ceh-total, .ceh-evidence, .ceh-settlement-details, .ceh-history, .ceh-decision-card),
+.ceh-coordinator .ceh-review-organized :is(.ceh-total, .ceh-evidence, .ceh-settlement-details, .ceh-history, .ceh-decision-card) {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-decision-card :is(.ceh-no-decision, .ceh-withdraw-section, .eh-decision, .ceh-withdraw-inner, .eh-coordinator-decision, .eh-response),
+.ceh-coordinator .ceh-decision-card :is(.ceh-no-decision, .ceh-withdraw-section, .eh-decision, .ceh-withdraw-inner, .eh-coordinator-decision, .eh-response) {
   background: var(--winter-beige-paper-muted, #F8F3EA) !important;
 }
 
@@ -525,43 +533,153 @@
   gap: 12px;
   margin-block: 4px 18px;
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions :is(.eh-approve-button, .eh-reject-button) {
+/* Tab buttons styling using theme palette: mint outline when active */
+:root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tab {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+  border: 1.5px solid var(--winter-beige-line, #E8DDCD) !important;
+  border-radius: 10px !important;
+  color: var(--directory-espresso-text, #49372B) !important;
+  transition: all 150ms ease !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tab:hover {
+  background: var(--directory-espresso-row-hover, #E9DECF) !important;
+  border-color: #D8C7B5 !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-readonly-navigation .guc-directory-tab--active {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+  border: 2px solid var(--winter-beige-mint, #C4E2D3) !important;
+  color: var(--directory-espresso-text, #49372B) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 0 1px var(--winter-beige-mint, #C4E2D3);
+}
+
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions :is(.eh-approve-button, .eh-reject-button),
+.ceh-coordinator .eh-decision-actions :is(.eh-approve-button, .eh-reject-button),
+.extra-hours .eh-decision-actions :is(.eh-approve-button, .eh-reject-button) {
   min-height: 46px;
   height: auto;
   padding: 12px 16px;
   font-size: 15px;
   font-weight: 650;
   gap: 8px;
+  border-radius: 8px !important;
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button {
-  background: var(--winter-beige-mint, #C4E2D3) !important;
-  color: var(--winter-beige-ink, #2F160B) !important;
-  border: 1px solid var(--winter-beige-mint, #C4E2D3) !important;
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button,
+.ceh-coordinator .eh-decision-actions .eh-approve-button,
+.extra-hours .eh-decision-actions .eh-approve-button,
+button.eh-approve-button {
+  background: #2D5A43 !important;
+  background-color: #2D5A43 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #244A37 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button:hover:not(:disabled) { background: color-mix(in srgb, var(--winter-beige-mint, #C4E2D3) 90%, var(--winter-beige-ink, #2F160B)) !important; }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button {
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-approve-button:hover:not(:disabled),
+.ceh-coordinator .eh-decision-actions .eh-approve-button:hover:not(:disabled),
+.extra-hours .eh-decision-actions .eh-approve-button:hover:not(:disabled),
+button.eh-approve-button:hover:not(:disabled) {
+  background: #244A37 !important;
+  background-color: #244A37 !important;
+  border-color: #1C3B2C !important;
+}
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button,
+.ceh-coordinator .eh-decision-actions .eh-reject-button,
+.extra-hours .eh-decision-actions .eh-reject-button,
+button.eh-reject-button {
   background: #FFFCF6 !important;
+  background-color: #FFFCF6 !important;
   color: #9B2226 !important;
   border: 1px solid #B35B5E !important;
 }
-:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button:hover:not(:disabled) { background: #FDE8E8 !important; }
+:root .guc-app-layout .ceh-coordinator .eh-decision-actions .eh-reject-button:hover:not(:disabled),
+.ceh-coordinator .eh-decision-actions .eh-reject-button:hover:not(:disabled),
+.extra-hours .eh-decision-actions .eh-reject-button:hover:not(:disabled),
+button.eh-reject-button:hover:not(:disabled) { background: #FDE8E8 !important; }
 @media (max-width: 520px) {
   :root .guc-app-layout .ceh-coordinator .eh-coordinator-decision .eh-decision-actions { grid-template-columns: 1fr; }
+}
+
+/* Withdraw request mint button */
+:root .guc-app-layout .ceh-coordinator .eh-withdraw-trigger-btn,
+.ceh-coordinator .eh-withdraw-trigger-btn,
+button.eh-withdraw-trigger-btn {
+  background: var(--winter-beige-mint, #C4E2D3) !important;
+  background-color: var(--winter-beige-mint, #C4E2D3) !important;
+  color: #15452C !important;
+  border: 1.5px solid #A3D5BC !important;
+  font-weight: 650 !important;
+  border-radius: 8px !important;
+  padding: 8px 18px !important;
+  transition: all 150ms ease !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+:root .guc-app-layout .ceh-coordinator .eh-withdraw-trigger-btn:hover:not(:disabled),
+.ceh-coordinator .eh-withdraw-trigger-btn:hover:not(:disabled),
+button.eh-withdraw-trigger-btn:hover:not(:disabled) {
+  background: #B2D8C3 !important;
+  background-color: #B2D8C3 !important;
+  border-color: #8FC9A8 !important;
+  color: #0E3520 !important;
+}
+
+/* Confirm withdrawal action button (consistent with destructive confirmation) */
+:root .guc-app-layout .ceh-coordinator .eh-confirm-withdraw-btn,
+.ceh-coordinator .eh-confirm-withdraw-btn,
+button.eh-confirm-withdraw-btn {
+  background: #9B2226 !important;
+  background-color: #9B2226 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #801B20 !important;
+  font-weight: 650 !important;
+  border-radius: 8px !important;
+  padding: 8px 18px !important;
+  transition: all 150ms ease !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+:root .guc-app-layout .ceh-coordinator .eh-confirm-withdraw-btn:hover:not(:disabled),
+.ceh-coordinator .eh-confirm-withdraw-btn:hover:not(:disabled),
+button.eh-confirm-withdraw-btn:hover:not(:disabled) {
+  background: #801B20 !important;
+  background-color: #801B20 !important;
+  border-color: #66151A !important;
+}
+
+/* Keep request cancel button (consistent with outline cancel buttons) */
+:root .guc-app-layout .ceh-coordinator .eh-keep-request-btn,
+.ceh-coordinator .eh-keep-request-btn,
+button.eh-keep-request-btn {
+  background: #FFFCF6 !important;
+  background-color: #FFFCF6 !important;
+  color: #4A3528 !important;
+  border: 1.5px solid #D6C7B2 !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  padding: 8px 18px !important;
+  transition: all 150ms ease !important;
+}
+:root .guc-app-layout .ceh-coordinator .eh-keep-request-btn:hover:not(:disabled),
+.ceh-coordinator .eh-keep-request-btn:hover:not(:disabled),
+button.eh-keep-request-btn:hover:not(:disabled) {
+  background: #F3ECE2 !important;
+  background-color: #F3ECE2 !important;
+  border-color: #C7B59D !important;
+  color: #2F160B !important;
 }
 
 /* Portalled reminder floats over the page without expanding the tab strip. */
 .ceh-coordinator .ceh-decision-hint-anchor { display: inline-flex; flex-shrink: 0; margin-inline-start: auto; color: var(--winter-beige-ink); }
 .ceh-floating-decision-reminder {
-  position: fixed; z-index: 1000; display: flex; align-items: flex-start; gap: 8px;
-  padding: 12px 14px; border-radius: 10px; border: 1px solid var(--winter-beige-line);
-  background: var(--winter-beige-paper-muted, #F8F3EA); color: var(--winter-beige-ink, #2F160B);
-  box-shadow: 0 6px 20px rgb(47 22 11 / 16%); animation: ceh-tab-tooltip-enter 200ms ease-out;
+  position: fixed; z-index: 1000; display: flex; align-items: flex-start; gap: 6px;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid #A2CEBA;
+  background: var(--winter-beige-mint, #C4E2D3); color: var(--directory-espresso-text, #2F160B);
+  box-shadow: 0 4px 14px rgb(47 22 11 / 14%); animation: ceh-tab-tooltip-enter 200ms ease-out;
 }
-.ceh-floating-decision-reminder::before { content: ''; position: absolute; left: -6px; top: 29px; width: 10px; height: 10px; transform: rotate(-45deg); background: var(--winter-beige-paper-muted, #F8F3EA); border-top: 1px solid var(--winter-beige-line, #E8DDCD); border-left: 1px solid var(--winter-beige-line); }
-.ceh-floating-decision-reminder strong { display: block; font-size: 14px; font-weight: 650; }
-.ceh-floating-decision-reminder p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
-.ceh-floating-decision-reminder button { flex-shrink: 0; padding: 4px; border-radius: 6px; cursor: pointer; }
-.ceh-floating-decision-reminder button:focus-visible { outline: 2px solid var(--winter-beige-ink); outline-offset: 2px; }
+.ceh-floating-decision-reminder::before { content: ''; position: absolute; left: -5px; top: 16px; width: 8px; height: 8px; transform: rotate(-45deg); background: var(--winter-beige-mint, #C4E2D3); border-top: 1px solid #A2CEBA; border-left: 1px solid #A2CEBA; }
+.ceh-floating-decision-reminder strong { display: block; font-size: 12.5px; font-weight: 700; color: var(--directory-espresso-text, #2F160B) !important; }
+.ceh-floating-decision-reminder p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.35; color: var(--directory-espresso-muted, #52494B) !important; }
+.ceh-floating-decision-reminder button { flex-shrink: 0; padding: 2px; border-radius: 4px; cursor: pointer; color: var(--directory-espresso-text, #2F160B) !important; }
+.ceh-floating-decision-reminder button:hover { background: rgba(47, 22, 11, 0.12); }
+.ceh-floating-decision-reminder button:focus-visible { outline: 2px solid var(--directory-espresso-text, #2F160B); outline-offset: 1px; }
 @keyframes ceh-tab-tooltip-enter { from { opacity: 0; } to { opacity: 1; } }
 :root .guc-app-layout .ceh-coordinator .ceh-readonly-navigation .guc-directory-tabs--workspace { overflow: visible; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .ceh-floating-decision-reminder { animation: none; } }

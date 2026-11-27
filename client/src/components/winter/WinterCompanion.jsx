@@ -7,6 +7,8 @@ import { useWinterMotion } from './winterMotion';
 import { makeCat, nearestSurface, clamp } from './companionEngine.js';
 const frames = Array.from({length:16}, (_,i)=>`${import.meta.env.BASE_URL}winter/cat-${i}.png`);
 const modalSelector='[role="dialog"], [role="alertdialog"], dialog[open], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]';
+const workspaceControlSelector='a[href], button, input, select, textarea, summary, label[for], [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"], [role="option"]';
+const inPagePopoverSelector='[role="menu"], [role="listbox"], [role="tooltip"], .guc-directory-filters-popover, .guc-directory-sort-menu, .scheduling-credit__popover, .scheduling-header-hours__popover';
 function visible(el) { if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none'; }
 const surfaceIds = new WeakMap();
 let nextSurfaceId = 0;
@@ -20,6 +22,21 @@ function environment(user) {
     return {mode:'desk',width,surfaces:[{id:'desk',left,right,y:r.bottom-width*20/340}].filter(s=>s.y>width*.6&&s.y<=h)};
   }
   if(!user||!document.querySelector('.guc-shell-topbar, .guc-shell-content'))return null;
+  const rail = document.querySelector('[data-assignment-cat-rail]')?.closest('.guc-shell-content');
+  if (rail) {
+    const { left, right, bottom } = rail.getBoundingClientRect();
+    const railHeight = parseFloat(getComputedStyle(rail).paddingBottom);
+    const railTop = bottom - railHeight;
+    const width = Math.min(92, w * .27, h * .24);
+    const safeLeft = Math.min(w - width / 2, Math.max(width / 2, left + width / 2));
+    const safeRight = Math.max(safeLeft, Math.min(right, w) - width / 2);
+    const floor = bottom - width * .08;
+    const ledge = Math.max(railTop + width * .74, floor - width * .13);
+    return {mode:'workspace', width, safeLeft, railTop, railBottom:bottom, surfaces:[
+      {id:'assignment-floor', left:safeLeft, right:safeRight, y:floor},
+      ...(ledge < floor - 3 ? [{id:'assignment-ledge', left:safeLeft, right:safeLeft + (safeRight-safeLeft)*.4, y:ledge}] : []),
+    ]};
+  }
   const width=w<600?90:136, margin=width*.48;
   const sidebar=document.querySelector('.guc-shell-sidebar')?.getBoundingClientRect();
   // Keep the whole cat inside the visible workspace, clear of the fixed rail.
@@ -40,11 +57,19 @@ function environment(user) {
   });
   const protectedRoots = document.querySelectorAll('.coordinator-advising-details, [data-winter-protect-controls]');
   const protectedRects = Array.from(protectedRoots).flatMap(root =>
-    Array.from(root.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [data-winter-protect-controls] a[href], [role="region"]'))
+    Array.from(root.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [data-winter-protect-controls] a[href], [role="region"], .ga-step-footer, .ga-next-actions, .ga-confirm-row'))
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h),
   );
-  return {mode:'workspace',width,surfaces,safeLeft,protectedRects};
+  // Every workspace control stays clickable beneath the cat, on all stakeholder pages.
+  const shell = document.querySelector('.guc-shell-content');
+  const onScreen = nodes => Array.from(nodes).map(node => node.getBoundingClientRect())
+    .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h);
+  const controlRects = shell ? onScreen(shell.querySelectorAll(workspaceControlSelector)) : [];
+  // In-page popovers share the flattened workspace layer, so the body-level cat
+  // would paint over them; the cat yields while it overlaps one.
+  const popoverRects = shell ? onScreen(shell.querySelectorAll(inPagePopoverSelector)) : [];
+  return {mode:'workspace',width,surfaces,safeLeft,protectedRects:[...protectedRects, ...controlRects],popoverRects, passive: [...protectedRoots].some(root => root.classList.contains('ga-page'))};
 }
 export default function WinterCompanion(){
   const {user}=useAuth();const {pathname}=useLocation();const [paused]=useWinterMotion();
@@ -64,25 +89,30 @@ export default function WinterCompanion(){
     const observer=new ResizeObserver(invalidate);observer.observe(document.documentElement);
     window.addEventListener('resize',invalidate);window.addEventListener('scroll',invalidate,true);
     function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;img.style.transform=`scaleX(${c.dir})`;if(frame!==c.frame){frame=c.frame;img.src=frames[frame];}el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);
-      // Keep controls legible where the workspace companion crosses a scroll region.
+      // Interactive companions yield over controls. The passive assignment companion cannot capture input.
       const left = c.x - c.width * .4;
       const right = c.x + c.width * .4;
       const top = c.y - c.width * .65;
-      const overlapsControl = env?.protectedRects?.some(rect =>
+      const overlapsControl = !env?.passive && env?.protectedRects?.some(rect =>
         left < rect.right && right > rect.left && top < rect.bottom && c.y > rect.top);
       el.toggleAttribute('data-advising-control-overlap', Boolean(overlapsControl));
+      const underPopover = env?.popoverRects?.some(rect =>
+        left < rect.right && right > rect.left && top < rect.bottom && c.y > rect.top);
+      el.toggleAttribute('data-winter-under-popover', Boolean(underPopover));
     }
     function tick(now){
       raf=requestAnimationFrame(tick);if(now-last<25)return;const dt=Math.min((now-last)/1000,.05);last=now;
       const current=live.current;const routeChanged=path!==current.pathname;
       if(dirty||now-measured>350||path!==current.pathname){env=environment(current.user);measured=now;dirty=false;path=current.pathname;}
-      blocked=[...document.querySelectorAll(modalSelector)].some(visible);
+      blocked=env?.railTop == null && [...document.querySelectorAll(modalSelector)].some(visible);
+      el.toggleAttribute('data-assignment-rail', env?.railTop != null);
+      el.tabIndex = env?.railTop != null || env?.passive ? -1 : 0;
       if(pending&&(now-pending.at>6000||current.paused||document.hidden))pending=null;
-      if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged))finishJourney();
+      if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged||env?.railTop != null))finishJourney();
       if(!env?.surfaces.length||document.hidden||blocked){el.hidden=true;if(!hiddenAt)hiddenAt=now;if(drag){drag=null;engine.rest(now);}return;}
       if(hiddenAt){const delta=Math.max(0,now-hiddenAt);if(c.state==='jump'&&c.start)c.start.time+=delta;c.until+=delta;hiddenAt=0;}
       el.hidden=false;
-      if(pending&&env.mode==='workspace'&&current.user&&!current.paused){journey={...pending,start:now};pending=null;scene.hidden=false;el.classList.add('winter-cat-travelling');}
+      if(pending&&env.railTop == null&&env.mode==='workspace'&&current.user&&!current.paused){journey={...pending,start:now};pending=null;scene.hidden=false;el.classList.add('winter-cat-travelling');}
       if(journey){
         const t=now-journey.start, travel=clamp((t-650)/2000,0,1), jump=clamp(t/650,0,1);
         scene.style.setProperty('--winter-city-reveal',String(clamp((t-150)/500,0,1)));
@@ -106,12 +136,16 @@ export default function WinterCompanion(){
       engine.step(now,dt,env.surfaces,current.paused);
       const catLeft=env.mode==='workspace'?env.safeLeft:c.width*.5;
       c.x=clamp(c.x,catLeft,Math.max(catLeft,innerWidth-c.width*.5));
-      c.y=clamp(c.y,c.width*.6,env.mode==='workspace'?innerHeight-Math.min(24,Math.max(12,innerHeight*.025)):innerHeight);paint();
+      c.y = env.railTop != null
+        ? clamp(c.y, env.railTop + c.width * 250 / 340, env.railBottom - c.width * .06)
+        : clamp(c.y,c.width*.6,env.mode==='workspace'?innerHeight-Math.min(24,Math.max(12,innerHeight*.025)):innerHeight);
+      paint();
     }
     const react=kind=>{if(!env?.surfaces.length||el.hidden)return;if(live.current.paused){if(kind==='away'||kind==='drop'){const p=kind==='away'?env.surfaces.flatMap(s=>[{x:s.left,y:s.y,surface:s.id},{x:s.right,y:s.y,surface:s.id}]).sort((a,b)=>Math.hypot(b.x-c.x,b.y-c.y)-Math.hypot(a.x-c.x,a.y-c.y))[0]:nearestSurface(env.surfaces,c);engine.place(p,performance.now());paint();}return;}engine.react(performance.now(),kind,env.surfaces);};
     runtime.current={skip:finishJourney,click(){if(performance.now()<suppressUntil)return;clearTimeout(clickTimer);clickTimer=setTimeout(()=>react('pet'),230);},away(){clearTimeout(clickTimer);react('away');},hover(){react('curious');},down(e){if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,moved:false};el.setPointerCapture(e.pointerId);},move(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;if(!drag.moved){drag.moved=true;clearTimeout(clickTimer);el.setPointerCapture(e.pointerId);engine.react(performance.now(),'drag',env?.surfaces||[]);}c.x=clamp(drag.ox+dx,env?.mode==='workspace'?env.safeLeft:c.width*.5,Math.max(env?.mode==='workspace'?env.safeLeft:c.width*.5,innerWidth-c.width*.5));c.y=clamp(drag.oy+dy,c.width*.6,innerHeight);paint();},up(e){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);if(moved){react('drop');suppressUntil=performance.now()+250;}}};
     raf=requestAnimationFrame(tick);
     return()=>{cancelAnimationFrame(raf);clearTimeout(clickTimer);observer.disconnect();window.removeEventListener('resize',invalidate);window.removeEventListener('scroll',invalidate,true);window.removeEventListener('winter:cancel-arrival',finishJourney);window.removeEventListener('winter:verified-arrival',arrival);window.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);runtime.current=null;};
   },[]);
+  if (typeof document === 'undefined' || !document.body) return null;
   return createPortal(<><button ref={journeyNode} hidden type="button" className="winter-companion-journey" onClick={()=>runtime.current?.skip()} aria-label="Skip arrival animation"><span>Skip</span></button><button ref={node} hidden type="button" className="winter-persistent-cat" aria-label="Pet the cat; double click or press Escape to move her away" onClick={()=>{runtime.current?.click();}} onDoubleClick={()=>runtime.current?.away()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();runtime.current?.away();}}} onPointerEnter={()=>runtime.current?.hover()} onPointerDown={e=>runtime.current?.down(e)} onPointerMove={e=>runtime.current?.move(e)} onPointerUp={e=>runtime.current?.up(e)} onPointerCancel={e=>runtime.current?.up(e)} onLostPointerCapture={e=>runtime.current?.up(e)}><img ref={image} src={frames[0]} alt="" draggable={false}/></button></>,document.body);
 }

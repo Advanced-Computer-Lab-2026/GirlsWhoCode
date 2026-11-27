@@ -1,3 +1,4 @@
+import "../components/mandatory-removals/mandatory-removal-table.css";
 import { useEffect, useState, useMemo } from "react";
 
 import { Button } from "@/components/ui/button.jsx";
@@ -7,14 +8,15 @@ import DirectorySearch from "../components/advising/DirectorySearch.jsx";
 import DirectoryFilters from "../components/advising/DirectoryFilters.jsx";
 import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
-import { DirectoryResultsSkeleton } from "../features/advising-directory/DirectorySkeletons.jsx";
+import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
+import { X } from "lucide-react";
 import { getExitExamRequests, decideExitExamRequest } from "../api/exitExam.js";
 
 import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 const FILTER_FIELDS = [
   ["status", "Request Status", "All Statuses"],
@@ -77,9 +79,9 @@ export function CoordinatorExitExamsPage() {
   const [error, setError] = useState(null);
   const [feedback, setFeedback] = useState("");
 
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(() => new URLSearchParams(window.location.search).get("search") ?? "");
   const [criteria, setCriteria] = useState({
-    search: "",
+    search: searchInput,
     status: "",
     advisorId: "",
   });
@@ -87,6 +89,12 @@ export function CoordinatorExitExamsPage() {
   // Decision dialog state
   const [activeDecision, setActiveDecision] = useState(null);
   const [decisionError, setDecisionError] = useState("");
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(""), 5000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   const handleOpenDecision = (request, decision) => {
     setActiveDecision({ request, decision });
@@ -116,7 +124,7 @@ export function CoordinatorExitExamsPage() {
               event.stopPropagation();
               handleOpenDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               );
             }}
           >
@@ -320,7 +328,7 @@ export function CoordinatorExitExamsPage() {
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Exit-Exam Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
         action={<PendingWorkBackLink />}
@@ -330,9 +338,21 @@ export function CoordinatorExitExamsPage() {
       {feedback && (
         <div
           role="status"
-          className="exit-exam-feedback exit-exam-feedback--success"
+          className={`exit-exam-feedback ${
+            feedback.toLowerCase().includes("reject")
+              ? "exit-exam-feedback--rejected"
+              : "exit-exam-feedback--success"
+          } flex items-center justify-between gap-3`}
         >
-          {feedback}
+          <span>{feedback}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback("")}
+            className="p-1 rounded opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -402,12 +422,13 @@ export function CoordinatorExitExamsPage() {
 
         {/* TABLE CONTENT */}
         {loading ? (
-          <DirectoryResultsSkeleton
-              requestTable
-            rows={6}
-            columns={requestColumns.map((c) => c.label)}
+          <MatchedTableSkeleton
+              embedded
+            rows={PAGE_SIZE}
+            columns={requestColumns}
+            tableClassName="coordinator-exit-requests-table"
             loadingLabel="Loading exit-exam requests"
-            showPagination={false}
+            pageButtons={total ? Math.min(5, Math.ceil(total / PAGE_SIZE)) + 2 : 7}
           />
         ) : (
           <TableWithoutCheckboxes
@@ -430,7 +451,7 @@ export function CoordinatorExitExamsPage() {
             onRowClick={(item) =>
               handleOpenDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               )
             }
           />
@@ -459,9 +480,7 @@ export function CoordinatorExitExamsPage() {
           responseNote: activeDecision.request.responseNote,
         };
         return (
-          <div className={isPending && activeDecision.decision === "APPROVED"
-            ? "[&_button[form=decision-dialog-form]]:bg-primary [&_button[form=decision-dialog-form]:hover]:bg-primary/90"
-            : undefined}>
+          <div>
             <RequestDecisionDialog
               open={Boolean(activeDecision)}
               readOnly={!isPending}
@@ -474,7 +493,7 @@ export function CoordinatorExitExamsPage() {
               }
               title={
                 isPending
-                  ? `${activeDecision.decision === "APPROVED" ? "Approve" : "Reject"} Exit-Exam Request`
+                  ? "Review Exit-Exam Request"
                   : "Exit-Exam Request Details"
               }
               courseLabel="Course to Replace"

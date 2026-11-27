@@ -1,9 +1,9 @@
 export const ROLE_DESTINATIONS = Object.freeze({
-    ADVISOR: '/advisor/students',
+    ADVISOR: '/advisor/home',
     NORMAL_STUDENT: '/student/schedule',
     STUDENT: '/student/academic-records',
     ADVISING_STUDENT: '/student/academic-records',
-    COORDINATOR: '/coordinator/pending-work',
+    COORDINATOR: '/coordinator/home',
     ADMINISTRATOR: '/admin/academic-terms',
 });
 

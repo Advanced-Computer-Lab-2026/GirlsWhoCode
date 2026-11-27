@@ -15,7 +15,7 @@ import {
 import { ArrowLeft } from "lucide-react";
 import { getAdvisingStudent, toDirectoryView } from "../api/advisingStudents.js";
 import CoordinatorStudentOverview from "../features/student-management/CoordinatorStudentOverview.jsx";
-import AccountStatusAction from "../features/student-management/AccountStatusAction.jsx";
+import AdminAccountStatusDialog from "../features/student-management/AdminAccountStatusDialog.jsx";
 import DirectoryTabs from "../components/advising/DirectoryTabs.jsx";
 import ScheduleStatusBadge from "../components/advising/ScheduleStatusBadge.jsx";
 import { displayStatus } from "../features/advising-directory/presentation.js";
@@ -31,7 +31,10 @@ import { StudentDirectoryControls } from "../features/student-management/Student
 import { StudentDirectorySkeleton } from "../features/student-management/StudentDirectorySkeleton.jsx";
 import { StudentDirectoryTable } from "../features/student-management/StudentDirectoryTable.jsx";
 import { StudentDetails, StudentDetailsSkeleton } from "../features/student-management/StudentDetails.jsx";
+import useViewportPageSize from "../features/shared/useViewportPageSize.js";
 import { useStudentDirectory } from "../features/student-management/useStudentDirectory.js";
+
+const ignoreResizePage = () => {}; // Updating pageSize already resets page in the directory criteria.
 
 export default function StudentManagementPage() {
   const workflowRevision = useStudentWorkflowRevision();
@@ -41,6 +44,7 @@ export default function StudentManagementPage() {
   const detailsRequest = useRef(null);
   const requestedStudentId = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [accountTarget, setAccountTarget] = useState(null);
 
   const [selectedStudent, setSelectedStudent] =
     useState(null);
@@ -69,6 +73,7 @@ export default function StudentManagementPage() {
     students,
     meta,
     status,
+    resizing,
     error,
     options,
     optionsStatus,
@@ -83,44 +88,16 @@ export default function StudentManagementPage() {
     workflowRevision,
   });
 
-  // Keep the pagination within the visible viewport instead of always fetching
-  // 20 rows. Recalculate on resize/zoom and when the directory becomes visible.
-  useEffect(() => {
-    if (status !== "success" || !directoryResultsRef.current) return;
-
-    const results = directoryResultsRef.current;
-    let frame;
-    const fitRowsToViewport = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (!results.isConnected) return;
-        const row = results.querySelector(".guc-student-table tbody tr");
-        const header = results.querySelector(".guc-student-table thead");
-        const footer = results.querySelector(".guc-advisor-pagination");
-        if (!row || !header || !footer) return;
-
-        // Measure the rendered table rather than assuming a fixed row height.
-        const rowHeight = Math.max(65, row.getBoundingClientRect().height);
-        // Use a stable viewport budget, not the table's position after scrolling.
-        const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-        const reservedTopHeight = Math.min(260, viewportHeight * 0.28);
-        const reservedFooterHeight = Math.max(64, footer.getBoundingClientRect().height);
-        const available = viewportHeight - reservedTopHeight
-          - header.getBoundingClientRect().height - reservedFooterHeight - 24;
-        const nextSize = Math.max(3, Math.min(30, Math.floor(available / rowHeight)));
-        if (nextSize !== criteria.pageSize) updateCriterion("pageSize", nextSize);
-      });
-    };
-
-    fitRowsToViewport();
-    window.addEventListener("resize", fitRowsToViewport);
-    window.visualViewport?.addEventListener("resize", fitRowsToViewport);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", fitRowsToViewport);
-      window.visualViewport?.removeEventListener("resize", fitRowsToViewport);
-    };
-  }, [status, criteria.pageSize]);
+  const [skeletonRows] = useState(() => Math.min(criteria.pageSize, 10));
+  const resizeDirectory = useCallback(size => updateCriterion("pageSize", size), [updateCriterion]);
+  useViewportPageSize({
+    resultsRef: directoryResultsRef,
+    enabled: status === "success",
+    estimatedRowHeight: 68,
+    pageSize: criteria.pageSize,
+    setPageSize: resizeDirectory,
+    setPage: ignoreResizePage,
+  });
 
   const handleViewStudent = useCallback(
     async (studentId, { signal } = {}) => {
@@ -296,13 +273,6 @@ export default function StudentManagementPage() {
           </header>
           <section className="coordinator-profile-content" aria-label="Student overview">
             <CoordinatorStudentOverview studentOverride={selectedStudent} isAdmin />
-            <section className="admin-student-account-card" aria-label="Account management">
-              <h2>Account management</h2>
-              <p>Activate or deactivate this student's account without deleting their academic or scheduling history.</p>
-              <AccountStatusAction userId={selectedStudent.userId}
-                accountStatus={selectedStudent.accountStatus}
-                onUpdated={handleAccountStatusUpdated} />
-            </section>
           </section>
         </main>
       );
@@ -344,7 +314,12 @@ export default function StudentManagementPage() {
   }
 
   return (
-    <main className="advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory">
+    <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory${isAdministratorView ? " admin-directory-account-status" : ""}`}>
+      {isAdministratorView && accountTarget && (
+        <AdminAccountStatusDialog student={accountTarget}
+          onClose={() => setAccountTarget(null)}
+          onRefresh={retryStudents} />
+      )}
       <AdvisorPageHeader
         eyebrow={
           isCoordinatorView
@@ -383,7 +358,7 @@ export default function StudentManagementPage() {
       )}
 
       {status === "loading" && (
-        <StudentDirectorySkeleton rows={Math.min(criteria.pageSize, 10)} />
+        <StudentDirectorySkeleton rows={skeletonRows} showAccountStatus={isAdministratorView} />
       )}
 
       {status === "error" && (
@@ -425,7 +400,7 @@ export default function StudentManagementPage() {
       )}
 
       {status === "success" && (
-        <section ref={directoryResultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Student directory results">
+        <section ref={directoryResultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Student directory results" aria-busy={resizing || undefined} inert={resizing || undefined}>
           {students.length === 0 ? (
             <TableEmptyState
               title={hasActiveSearchOrFilters
@@ -441,6 +416,7 @@ export default function StudentManagementPage() {
             <>
               <StudentDirectoryTable
                 students={students}
+                onChangeAccountStatus={isAdministratorView ? setAccountTarget : undefined}
                 onViewStudent={(studentId) => {
                   const student = students.find(
                     (item) => String(item.id) === String(studentId)

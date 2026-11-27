@@ -5,7 +5,9 @@ export default function StudentTable({
   selectable = false,
   selectedIds = [],
   isRowSelectable,
+  disableIneligibleSelection = false,
   onSelectionChange,
+  selectionIndicator,
   getRowId = (row) => row.id,
   renderActions,
   emptyMessage = "No records found.",
@@ -185,9 +187,10 @@ export default function StudentTable({
                           type="checkbox"
                           aria-label={`Select student ${id}`}
                           checked={selectedSet.has(id)}
-                          disabled={isRowSelectable ? !isRowSelectable(row) && !selectedSet.has(id) : undefined}
+                          disabled={isRowSelectable ? !isRowSelectable(row) && (disableIneligibleSelection || !selectedSet.has(id)) : undefined}
                           onChange={() => toggleRow(id)}
                         />
+                        {selectionIndicator?.(row)}
                       </td>
                     )}
 

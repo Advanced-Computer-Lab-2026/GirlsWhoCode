@@ -1,5 +1,8 @@
 import { Suspense, useLayoutEffect, useState } from 'react';
-import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '../context/useAuth.js';
+import { assignmentReceiptReturn } from '../features/student-group-assignment/receiptNavigation.js';
 import { getStudent, getStudentRequests } from '../api/students.js';
 import { getAdvisingStudent, toDirectoryView } from '../api/advisingStudents.js';
 import { Button } from '../components/ui/button.jsx';
@@ -12,6 +15,7 @@ import { Breadcrumbs } from '../components/Breadcrumbs.jsx';
 import CoordinatorStudentSchedule from '../features/student-management/CoordinatorStudentSchedule.jsx';
 import CoordinatorStudentOverview from '../features/student-management/CoordinatorStudentOverview.jsx';
 import './coordinator-advising-details.css';
+import StudentProfileSkeleton from '../features/student-management/StudentProfileSkeleton.jsx';
 import { useCoordinatorReturn } from '../features/student-management/useCoordinatorReturn.js';
 
 async function loadStudent(id, signal) {
@@ -25,7 +29,9 @@ const loadRequests = (studentId, signal) => getStudentRequests(studentId, { sign
 
 export default function CoordinatorStudentProfilePage() {
     const { studentId } = useParams();
-    const { pathname, search } = useLocation();
+    const { pathname, search, state } = useLocation();
+    const { user } = useAuth();
+    const returnToReceipt = assignmentReceiptReturn(user, studentId, state);
     const { returnTo, returnState } = useCoordinatorReturn(studentId);
     const revision = useStudentWorkflowRevision();
     const [attempt, setAttempt] = useState(0);
@@ -84,40 +90,12 @@ export default function CoordinatorStudentProfilePage() {
     }
 
     return <div className={`coordinator-group-one coordinator-profile-workspace coordinator-profile-redesign${advising ? ' coordinator-advising-details' : normal ? ' coordinator-normal-details' : ''}`}>
-        {detail.status === 'loading' && <section className="student-workspace-header coordinator-profile-identity-card coordinator-profile-new-skeleton" role="status" aria-busy="true">
-            <span className="sr-only">Loading student details...</span>
-            <div className="student-workspace-identity" aria-hidden="true">
-                <span className="acl-skeleton-line coordinator-profile-skeleton-crumb" />
-                <div className="student-workspace-person">
-                    <span className="student-workspace-avatar acl-skeleton-line" />
-                    <div className="coordinator-profile-skeleton-person">
-                        <span className="acl-skeleton-line coordinator-profile-skeleton-name" />
-                        <span className="acl-skeleton-line coordinator-profile-skeleton-email" />
-                    </div>
-                    <div className="student-workspace-status">
-                        <span className="acl-skeleton-line coordinator-profile-skeleton-status" />
-                        <span className="acl-skeleton-line coordinator-profile-skeleton-type" />
-                    </div>
-                </div>
-            </div>
-            {overview && <div className="coordinator-profile-landing-body" aria-hidden="true">
-                <div className="coordinator-profile-field-grid coordinator-profile-independent-columns">
-                    {[4, 4, 3].map((count, column) => <div key={column} className="coordinator-profile-field-column">
-                        {Array.from({ length: count }, (_, field) => <div key={field} className="coordinator-profile-field coordinator-profile-skeleton-field">
-                            <span className="acl-skeleton-line coordinator-profile-skeleton-icon" />
-                            <div>
-                                <span className="acl-skeleton-line coordinator-profile-skeleton-label" />
-                                <span className="acl-skeleton-line coordinator-profile-skeleton-value" />
-                            </div>
-                        </div>)}
-                    </div>)}
-                </div>
-                <span className="acl-skeleton-line coordinator-profile-skeleton-term" />
-                <div className="coordinator-profile-actions">
-                    {Array.from({ length: 3 }, (_, i) => <span key={i} className="acl-skeleton-line" />)}
-                </div>
-            </div>}
-        </section>}
+        {returnToReceipt && <div>
+            <Button variant="outline" nativeButton={false} render={<Link to={returnToReceipt} replace />}>
+                <ArrowLeft aria-hidden="true" /> Back to Assignment Results
+            </Button>
+        </div>}
+        {detail.status === 'loading' && <StudentProfileSkeleton overview={overview} />}
         {detail.status === 'error' && <div className="coordinator-feedback" role="alert">
             <h1>Student profile could not be loaded</h1>
             <p>{detail.error?.response?.data?.error?.message ?? detail.error?.message ?? 'Please try again.'}</p>

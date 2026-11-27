@@ -20,16 +20,16 @@ function ProfileField({ icon: Icon, label, value, note, status, children }) {
     </div>;
 }
 
-export default function CoordinatorStudentOverview() {
+export default function CoordinatorStudentOverview({ isAdmin = false } = {}) {
     const { student, toTab, returnState } = useOutletContext();
     const { terms } = useAcademicTerms();
     const [advisors, setAdvisors] = useState([]);
     const [isAssignOpen, setIsAssignOpen] = useState(false);
     const advising = student.studentType === 'ADVISING';
     useEffect(() => {
-        if (!advising) return;
+        if (!advising || isAdmin) return;
         getStudentDirectoryOptions().then(res => setAdvisors(res?.data?.advisors || [])).catch(() => {});
-    }, [advising]);
+    }, [advising, isAdmin]);
     const activeTerm = selectActiveAcademicTerm(terms);
     const assignmentQuery = new URLSearchParams(Object.entries({
         major: student.major, semester: student.currentSemester, search: student.studentNumber, termId: activeTerm?._id,
@@ -37,7 +37,9 @@ export default function CoordinatorStudentOverview() {
     const eligibility = student.bachelorProjectEligibility;
     const allowance = student.creditHourAllowance?.allowedHours;
     const hasAdvisor = Boolean(student.assignedAdvisor?.fullName || student.assignedAdvisor?.gucEmail);
-    const actions = [
+    const actions = isAdmin ? [
+        { label: 'Schedule', icon: CalendarDays, to: toTab('schedule') },
+    ] : [
         { label: 'Academic Records', icon: BookOpen, to: toTab('academic-records') },
         { label: 'Schedule', icon: CalendarDays, to: toTab('schedule') },
         ...(advising ? [
@@ -62,7 +64,7 @@ export default function CoordinatorStudentOverview() {
             </dl>
             <dl className="coordinator-profile-field-column">
                 {advising ? <ProfileField icon={UserRound} label="Assigned advisor" value={student.assignedAdvisor?.fullName ?? 'Not assigned'} note={student.assignedAdvisor?.gucEmail}>
-                    <button type="button" className="coordinator-profile-inline-action" onClick={() => setIsAssignOpen(true)}><UserRoundCog size={15} aria-hidden="true" />{hasAdvisor ? 'Reassign Advisor' : 'Assign Advisor'}</button>
+                    {!isAdmin && <button type="button" className="coordinator-profile-inline-action" onClick={() => setIsAssignOpen(true)}><UserRoundCog size={15} aria-hidden="true" />{hasAdvisor ? 'Reassign Advisor' : 'Assign Advisor'}</button>}
                 </ProfileField> : <ProfileField icon={GraduationCap} label="Faculty" value={student.faculty} />}
                 <ProfileField icon={Clock} label="Last updated (Cairo time)" value={displayUpdatedAt(student.workflowLastUpdatedAt)} />
                 <ProfileField icon={ShieldCheck} label="Enrollment status" value={displayStatus(student.enrollmentStatus)} status={student.enrollmentStatus} />
@@ -73,6 +75,6 @@ export default function CoordinatorStudentOverview() {
         <nav className="coordinator-profile-actions" aria-label="Student actions">
             {actions.map(({ label, icon: Icon, to }) => <Link key={label} to={to} state={returnState} className="coordinator-profile-action"><Icon size={24} aria-hidden="true" /><span>{label}</span><ChevronRight size={18} aria-hidden="true" /></Link>)}
         </nav>
-        {advising && <AdvisorAssignmentDialog open={isAssignOpen} student={student} mode={hasAdvisor ? 'reassign' : 'assign'} advisors={advisors} onClose={() => setIsAssignOpen(false)} onSuccess={() => notifyStudentWorkflowUpdated()} />}
+        {advising && !isAdmin && <AdvisorAssignmentDialog open={isAssignOpen} student={student} mode={hasAdvisor ? 'reassign' : 'assign'} advisors={advisors} onClose={() => setIsAssignOpen(false)} onSuccess={() => notifyStudentWorkflowUpdated()} />}
     </div>;
 }

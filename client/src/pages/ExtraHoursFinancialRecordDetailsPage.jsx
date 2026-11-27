@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { Breadcrumbs } from "../components/Breadcrumbs.jsx";
 import "../features/financial-records/admin-financial-records.css";
 import { Badge } from "../components/ui/badge.jsx";
 import { Button } from "../components/ui/button.jsx";
@@ -118,9 +119,7 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
   ] : [];
   const paymentRows = record ? [
     ["Request status", formatLabel(record.requestStatus)],
-    ["Financial status", isAdministrator
-      ? <Badge variant="outline" data-financial-status={record.status}>{formatLabel(record.status)}</Badge>
-      : formatLabel(record.status)],
+    ["Financial status", <Badge variant="outline" data-financial-status={record.status}>{formatLabel(record.status)}</Badge>],
     ["Settlement", formatLabel(record.settlementOption)],
     ["Record type", formatLabel(record.recordType)],
     ["Date and time (Cairo)", formatDate(record.occurredAt)],
@@ -147,21 +146,21 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
 
   return (
     <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-detail${isAdministrator ? " admin-financial-record-detail" : ""}`}>
-      <nav className="student-breadcrumbs" aria-label="Breadcrumb">
-        <Link to={backTo}>Extra-Hours Financial Records</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">Record Details</span>
-      </nav>
-      <AdvisorPageHeader eyebrow={isAdministrator ? "ADMINISTRATOR PORTAL" : ""} title="Financial Record Details" description="Extra-hours settlement" />
+      <Breadcrumbs
+        items={[
+          { label: "Extra-Hours Financial Records", to: backTo },
+          { label: "Record Details" },
+        ]}
+      />
+      <AdvisorPageHeader
+        eyebrow={isAdministrator ? "ADMINISTRATOR PORTAL" : "COORDINATOR PORTAL"}
+        title="Financial Record Details"
+        description="Extra-hours settlement"
+      />
 
       {feedback && <p className="eh-financial-detail-panel" role="status">{feedback}</p>}
       {loading && (
-        <div className="eh-financial-detail-panel eh-financial-detail-loading" role="status">
-          <span className="sr-only">Loading financial record…</span>
-          <span className="acl-skeleton-line" aria-hidden="true" />
-          <span className="acl-skeleton-line" aria-hidden="true" />
-          <span className="acl-skeleton-line" aria-hidden="true" />
-        </div>
+        <FinancialDetailsSkeleton />
       )}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {(error || needsVerification) && !loading && (
@@ -207,7 +206,7 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
                     <AlertDialogTrigger render={<Button variant="destructive" />}>
                       {actionLabel}
                     </AlertDialogTrigger>
-                    <AlertDialogContent>
+                    <AlertDialogContent className={isAdministrator ? "admin-confirm-dialog" : undefined}>
                       <AlertDialogHeader>
                         <AlertDialogTitle>Confirm {actionLabel.toLowerCase()}</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -226,7 +225,7 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
                         </label>
                         <AlertDialogFooter>
                           <AlertDialogCancel disabled={reversing}>Keep record</AlertDialogCancel>
-                          <Button type="submit" variant="destructive" disabled={reversing || trimmedReason.length < 3}>
+                          <Button type="submit" variant="destructive" data-confirm-submit={isAdministrator ? "danger" : undefined} disabled={reversing || trimmedReason.length < 3}>
                             {reversing ? "Submitting…" : actionLabel}
                           </Button>
                         </AlertDialogFooter>
@@ -273,5 +272,37 @@ function FinancialFields({ rows, className = "" }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+function FinancialDetailsSkeleton() {
+  const line = (width) => <span className="acl-skeleton-line acl-matched-cell" style={{ width }} />;
+  const fields = (labels) => labels.map((label) => [label, line('16ch')]);
+  return (
+    <div className="eh-financial-detail-layout acl-matched-detail-skeleton" role="status" aria-busy="true" aria-label="Loading financial record">
+      <span className="sr-only">Loading financial record…</span>
+      <div className="eh-financial-detail-stack" aria-hidden="true">
+        <section className="eh-financial-detail-panel">
+          <h2>{line('18ch')}</h2>
+          <FinancialFields rows={fields(['Student ID', 'Student email'])} />
+        </section>
+        <section className="eh-financial-detail-panel eh-financial-detail-reversal space-y-2">
+          <h2>Reversal</h2>{line('90%')}{line('65%')}
+        </section>
+      </div>
+      <div className="eh-financial-detail-stack" aria-hidden="true">
+        <section className="eh-financial-detail-panel">
+          <div className="eh-financial-detail-summary">
+            <h2>Payment details</h2>
+            <div className="eh-financial-detail-amount"><span>Amount</span><strong>{line('12ch')}</strong></div>
+          </div>
+          <FinancialFields rows={fields(['Request status', 'Financial status', 'Settlement', 'Record type', 'Date and time (Cairo)', 'Balance after'])} className="eh-financial-detail-payment" />
+        </section>
+        <section className="eh-financial-detail-panel">
+          <h2>References</h2>
+          <FinancialFields rows={fields(['Financial record ID', 'Extra-hours request number', 'Settlement code'])} className="eh-financial-detail-references" />
+        </section>
+      </div>
+    </div>
   );
 }

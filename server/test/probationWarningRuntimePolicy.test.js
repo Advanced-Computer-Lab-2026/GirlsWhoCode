@@ -12,3 +12,20 @@ test('production redirect blocked', () => assert.equal(config({ NODE_ENV: 'produ
 test('scope without redirect does not run', () => assert.equal(config({ PROBATION_WARNING_TEST_STUDENT: '64-20002' }).mode, undefined));
 test('known pre-submission failures can retry', () => { assert.equal(retry({ code:'EAUTH' }), true); assert.equal(retry({ code:'EENVELOPE', command:'RCPT TO' }), true); });
 test('ambiguous submission failures cannot retry', () => { assert.equal(retry({ code:'ETIMEDOUT', command:'DATA' }), false); assert.equal(retry({ code:'ESOCKET' }), false); });
+
+test('dual evaluation requires explicit database and recipient, rejects production and single scope', () => {
+  const env = { PROBATION_WARNING_DUAL_TEST: 'true', EMAIL_TEST_RECIPIENT: 'test@example.com', PROBATION_WARNING_EVAL_DB: 'final_eval' };
+  assert.equal(config(env).mode, 'dual');
+  assert.equal(config({ ...env, NODE_ENV: 'production' }).mode, undefined);
+  assert.equal(config({ ...env, PROBATION_WARNING_EVAL_DB: '' }).mode, undefined);
+  assert.equal(config({ ...env, PROBATION_WARNING_TEST_STUDENT: '1' }).mode, undefined);
+});
+
+test('dual routes independent and identical address is sent once', async () => {
+  const { probationWarningDeliveries, evaluationWarningFilter } = await import('../src/services/probationWarningRuntimePolicy.js');
+  const cfg = { mode: 'dual', recipient: 'test@example.com' };
+  assert.deepEqual(probationWarningDeliveries(cfg, 'student@example.com'), [{ mode: 'evaluation-student', route: 'saved' }, { mode: 'test', route: 'test' }]);
+  assert.equal(probationWarningDeliveries(cfg, 'TEST@example.com').length, 1);
+  assert.equal(evaluationWarningFilter.mode.$in.includes('live'), false);
+  assert.equal(evaluationWarningFilter.status.$in.includes('sending'), false);
+});

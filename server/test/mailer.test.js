@@ -57,3 +57,11 @@ test('standalone test verifies and sends without an OTP', async () => {
   assert.equal(calls[0].to, 'test@example.com');
   assert.match(calls[0].subject, /test/);
 });
+
+test('probation dual delivery sends saved and test addresses independently', async () => {
+  const { mailer, calls } = setup({ EMAIL_TEST_RECIPIENT: 'test@example.com' });
+  const student = { gucEmail: 'student@example.com', fullName: 'Test Student' };
+  await mailer.sendProbationWarningEmail(student, 'saved');
+  await mailer.sendProbationWarningEmail(student, 'test');
+  assert.deepEqual(calls.map(c => c.to), ['student@example.com', 'test@example.com']);
+});

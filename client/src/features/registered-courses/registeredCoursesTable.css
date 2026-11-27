@@ -1,0 +1,13 @@
+.normal-student-registered-courses-table thead th {
+  --winter-table-head: var(--directory-espresso-header);
+  --winter-table-ink: var(--directory-espresso-header-text);
+}
+
+.normal-student-registered-courses-table tbody {
+  --winter-table-hover: var(--directory-espresso-row-hover);
+}
+
+.normal-student-registered-courses-table tbody tr:not([aria-current="true"]):hover > td:first-child {
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint);
+  border-left-color: var(--directory-espresso-mint);
+}

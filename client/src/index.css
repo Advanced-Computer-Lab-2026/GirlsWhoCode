@@ -71349,9 +71349,7 @@ button[aria-current="page"],
 
 
 /* G2: inside the signed-in shell, reserve the scrollbar gutter. */
-html:has(.guc-app-layout) {
-  scrollbar-gutter: stable;
-}
+
 
 /* Prevent the Notifications list from creating a second scrollbar. */
 .notice-inbox-scroll {

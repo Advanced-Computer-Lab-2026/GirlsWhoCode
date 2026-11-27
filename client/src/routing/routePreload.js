@@ -92,9 +92,9 @@ export function useRoutePreloading(role) {
         };
         const waitForQuietPage = () => {
             if (cancelled) return;
-            // Do not compete with the current page's critical requests; give up waiting after 8s.
-            if (pageIsBusy() && Date.now() - startedAt < 8000) {
-                timer = window.setTimeout(waitForQuietPage, 300);
+            // Do not compete with the current page's critical requests; give up preloading after 8s if still busy.
+            if (pageIsBusy()) {
+                if (Date.now() - startedAt < 8000) timer = window.setTimeout(waitForQuietPage, 300);
                 return;
             }
             next();

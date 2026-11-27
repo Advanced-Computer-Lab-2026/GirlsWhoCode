@@ -6,8 +6,7 @@ export default function CoordinatorStudentSchedule({ view, advising, toTab, retu
     const views = [
         { id: 'schedule', label: advising || isAdmin ? 'Weekly schedule' : 'Standard schedule' },
         ...(advising ? [
-            ...(!isAdmin ? [{ id: 'scheduling-review', label: 'Schedule & preferences' }] : []),
-            { id: 'schedule-activity-history', label: 'Schedule history' },
+...(!isAdmin ? [{ id: 'scheduling-review', label: 'Create Schedule' }] : []),            { id: 'schedule-activity-history', label: 'Schedule history' },
         ] : []),
     ].map(tab => ({ ...tab, to: toTab(tab.id), state: returnState }));
 

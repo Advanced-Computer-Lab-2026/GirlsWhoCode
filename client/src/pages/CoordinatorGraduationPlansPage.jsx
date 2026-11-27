@@ -17,6 +17,7 @@ import DirectorySort from "../components/advising/DirectorySort.jsx";
 import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxes.jsx";
 import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
+import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
 import { useAuth } from "../context/useAuth.js";
 import {
   getSubmittedGraduationPlans,
@@ -484,7 +485,7 @@ const paginatedPlans = useMemo(() => {
             ? "Review finalized graduation plans submitted by advisors, verify degree completion within one year, and accept or return for correction."
             : "Track finalized graduation plans you submitted for your advising students, monitor coordinator decisions, and review feedback."
         }
-        action={location.state?.from && (
+        action={location.state?.from ? (
           <Button
             type="button"
             variant="outline"
@@ -495,7 +496,9 @@ const paginatedPlans = useMemo(() => {
             <ArrowLeft className="h-4 w-4" />
             Back
           </Button>
-        )}
+        ) : isCoordinator ? (
+          <PendingWorkBackLink />
+        ) : undefined}
       />
 
       {/* FEEDBACK BANNER */}

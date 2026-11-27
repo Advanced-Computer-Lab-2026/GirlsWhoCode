@@ -25,7 +25,7 @@ function getPosition(trigger, compact) {
  * Click/tap also works; move onto the note to keep it open, or press Escape.
  * The portal prevents parent tables from clipping the floating note.
  */
-export default function ContextNotePopover({ title = "Note", label = "View note", content, compact = false }) {
+export default function ContextNotePopover({ title = "Note", label = "View note", content, compact = false, triggerText, triggerIcon: TriggerIcon = Info, panelClassName = "" }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
   const triggerRef = useRef(null);
@@ -135,7 +135,7 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
       <button
         ref={triggerRef}
         type="button"
-        className={`acl-context-note__trigger${compact ? " acl-context-note__trigger--compact" : ""}`}
+        className={`acl-context-note__trigger${compact ? " acl-context-note__trigger--compact" : ""}${triggerText ? " student-plan-note-trigger" : ""}`}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -148,7 +148,8 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
           showNote();
         }}
       >
-        <Info size={compact ? 14 : 16} aria-hidden="true" />
+        <TriggerIcon size={compact ? 14 : 16} aria-hidden="true" />
+        {triggerText && <span>{triggerText}</span>}
       </button>
       {open && position && createPortal(
         <div
@@ -156,7 +157,7 @@ export default function ContextNotePopover({ title = "Note", label = "View note"
           id={titleId}
           role="dialog"
           aria-label={title}
-          className={`acl-context-note${compact ? " acl-context-note--compact" : ""}`}
+          className={`acl-context-note${compact ? " acl-context-note--compact" : ""}${panelClassName ? ` ${panelClassName}` : ""}`}
           style={{
             position: "fixed",
             left: position.left,

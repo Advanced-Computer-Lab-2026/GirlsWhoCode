@@ -85,6 +85,13 @@ export async function getAdvisingEligibleCourses(studentId, termId, { signal } =
   return response.data.data;
 }
 
+export async function getAdvisingEligibleCoursesPreview(studentId, termId, { signal } = {}) {
+  const response = await api.get(`/students/${encodeURIComponent(studentId)}/eligible-courses/preview`, {
+    params: { termId }, signal,
+  });
+  return response.data.data;
+}
+
 export async function addEligibleCourseToDraft(studentId, termId, offeringId) {
   const response = await api.post(`/students/${encodeURIComponent(studentId)}/advising-draft-courses`, {
     termId, offeringId,

@@ -202,7 +202,7 @@ export default function ExtraHoursFinancialRecordsPage() {
   return (
     <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-records${isAdministratorListing ? " admin-financial-records" : " coordinator-financial-records"}`}>
       <AdvisorPageHeader
-        eyebrow={isAdministratorListing ? "ADMINISTRATOR PORTAL" : ""}
+        eyebrow={isAdministratorListing ? "ADMINISTRATOR PORTAL" : "COORDINATOR PORTAL"}
         title="Extra-Hours Financial Records"
         description="Search by student ID, request number, settlement code, or original reference. Dates use Cairo time."
         action={

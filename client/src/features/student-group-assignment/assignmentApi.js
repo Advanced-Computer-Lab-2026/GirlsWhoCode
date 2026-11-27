@@ -15,12 +15,25 @@ export function loadAssignmentGroupAvailability(key, signal) {
 
 export async function loadAssignmentStudents(key, signal) {
   // Mode and template scope the client request. The directory accepts only roster filters.
-  const { termId, search, major, currentSemester, page } = JSON.parse(key);
-  const filters = { search, major, currentSemester, page };
-  const directory = await listStudents({ ...filters, studentType: 'NORMAL', pageSize: 10 }, { signal });
-  if (!termId) return directory;
-  const statuses = await getStandardScheduleStatuses(termId, directory.data.map(student => student.id), signal);
-  return { ...directory, data: directory.data.map(student => ({ ...student, termAssignment: statuses.get(student.id) })) };
+  const { termId, search, major, currentSemester, page, academicStanding, allPages } = JSON.parse(key);
+  const filters = { search, major, currentSemester, ...(academicStanding && { academicStanding }), studentType: 'NORMAL' };
+  const pageSize = allPages ? 100 : 10;
+  const loadPage = async page => {
+    const directory = await listStudents({ ...filters, page, pageSize }, { signal });
+    if (!termId) return directory;
+    const statuses = await getStandardScheduleStatuses(termId, directory.data.map(student => student.id), signal);
+    return { ...directory, data: directory.data.map(student => ({ ...student, termAssignment: statuses.get(student.id) })) };
+  };
+  const directory = await loadPage(allPages ? 1 : page);
+  if (!allPages) return directory;
+
+  // Eligibility is term- and destination-specific, so filter the full matching roster before paginating.
+  const data = [...directory.data];
+  for (let next = 2; next <= directory.meta.totalPages; next++) {
+    const batch = await loadPage(next);
+    data.push(...batch.data);
+  }
+  return { ...directory, data };
 }
 export async function loadAssignmentTemplates(termId, signal) {
   const templates = [];

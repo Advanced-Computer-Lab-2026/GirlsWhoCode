@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { Breadcrumbs } from "../components/Breadcrumbs.jsx";
 import "../features/financial-records/admin-financial-records.css";
 import { Badge } from "../components/ui/badge.jsx";
 import { Button } from "../components/ui/button.jsx";
@@ -145,12 +146,17 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
 
   return (
     <main className={`advisor-directory-page guc-redesigned-directory guc-attention-page eh-financial-detail${isAdministrator ? " admin-financial-record-detail" : ""}`}>
-      <nav className="student-breadcrumbs" aria-label="Breadcrumb">
-        <Link to={backTo}>Extra-Hours Financial Records</Link>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">Record Details</span>
-      </nav>
-      <AdvisorPageHeader eyebrow={isAdministrator ? "ADMINISTRATOR PORTAL" : ""} title="Financial Record Details" description="Extra-hours settlement" />
+      <Breadcrumbs
+        items={[
+          { label: "Extra-Hours Financial Records", to: backTo },
+          { label: "Record Details" },
+        ]}
+      />
+      <AdvisorPageHeader
+        eyebrow={isAdministrator ? "ADMINISTRATOR PORTAL" : "COORDINATOR PORTAL"}
+        title="Financial Record Details"
+        description="Extra-hours settlement"
+      />
 
       {feedback && <p className="eh-financial-detail-panel" role="status">{feedback}</p>}
       {loading && (

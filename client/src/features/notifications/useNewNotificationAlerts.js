@@ -34,14 +34,19 @@ export function useNewNotificationAlerts(account, navigate) {
       playNotificationSound();
     }
     async function poll() {
-      if (running || controller.signal.aborted) return;
+      if (running || controller.signal.aborted || document.hidden) return;
       running = true;
       try {
+        const probe = await listNotifications({pageSize:1,signal:controller.signal});
+        if (controller.signal.aborted) return;
+        const latest = probe.data?.[0];
+        if (baseline === null) { baseline = latest?.id ?? ''; return; }
+        if (!latest || latest.id === baseline) return;
+        // Fetch full pages only when the newest notification changes.
         const first = await listNotifications({pageSize:100,signal:controller.signal});
         if (controller.signal.aborted) return;
         const rows = first.data ?? [];
         const newest = rows[0];
-        if (baseline === null) { baseline = newest?.id ?? ''; return; }
         if (!newest || newest.id === baseline) return;
         let fresh = [], found = baseline === '';
         for (let page = 1; page <= Math.max(1, first.meta?.totalPages ?? 1); page++) {

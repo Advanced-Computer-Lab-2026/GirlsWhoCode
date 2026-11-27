@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import TableWithoutCheckboxes from "../advising/TableWithoutCheckboxes.jsx";
 import { walletStatusLabel } from "./walletStatusLabel.js";
 import { Button } from "../ui/button.jsx";
@@ -142,6 +142,7 @@ export const walletLedgerColumns = [
 /** Student-specific columns over the same shared table used by Administrators. */
 export default function FinancialLedger({ records = [] }) {
   const [proofs, setProofs] = useState({});
+  const location = useLocation();
   const documentRows = useMemo(() => records.filter((record) => record.status === "SUCCEEDED" &&
     ["PAYMENT_ATTEMPT", "REFUND", "DEFERRED_CHARGE"].includes(record.recordType)), [records]);
 
@@ -206,7 +207,8 @@ export default function FinancialLedger({ records = [] }) {
       ...walletLedgerColumns[4],
       render: (record) => (
         <div className="wallet-ledger__reference">
-          <Link className="wallet-ledger__request-link" to={`/student/extra-hours/${encodeURIComponent(record.extraHoursRequestId)}/history`}>
+          <Link className="wallet-ledger__request-link" to={`/student/extra-hours?request=${encodeURIComponent(record.extraHoursRequestId)}&tab=history`}
+            state={{ returnTo: `${location.pathname}${location.search}` }}>
             View request history
           </Link>
           {record.academicTerm && <span className="wallet-ledger__muted">{record.academicTerm.season} {record.academicTerm.academicYear}</span>}

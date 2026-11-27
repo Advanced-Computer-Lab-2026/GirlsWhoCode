@@ -1,3 +1,4 @@
+import { SkeletonRows, SkeletonText } from '@/components/shared/ApprovedSkeletons.jsx';
 import AcademicTermSelect from '../components/ui/AcademicTermSelect.jsx';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
@@ -288,7 +289,7 @@ function CurriculumPreview({ template, offerings, onRetry }) {
       {assignments.length === 0 ? (
         <p className="ga-muted">This template has no course assignments.</p>
       ) : offerings.status === 'loading' ? (
-        <p role="status">Loading course and slot details…</p>
+        <SkeletonRows count={Math.min(assignments.length, 3)} variant="card" label="Loading course and slot details" />
       ) : offerings.status === 'error' ? (
         <Feedback title="Course and slot details could not be loaded" onRetry={onRetry}>
           {assignmentError(offerings.error)}
@@ -353,7 +354,7 @@ function AssignmentSelect({ id, label, options = [], value, onChange, disabled, 
 }
 
 function StudentAvailability({ availability, mode, retry, changeMode }) {
-  if (availability.status === 'loading') return <p className="ga-availability-loading" role="status">Checking eligible students...</p>;
+  if (availability.status === 'loading') return <div role="status" aria-busy="true" aria-label="Checking eligible students" className="space-y-2"><span className="sr-only">Checking eligible students</span><SkeletonText lines={2} /></div>;
   if (availability.status === 'error') return <Feedback title="Unable to check student availability." onRetry={retry} />;
   if (availability.status !== 'success') return null;
 
@@ -1322,7 +1323,7 @@ export default function StudentGroupAssignmentPage() {
                     </Button>
                   </div>
                 ) : !groupCheckComplete ? (
-                  <p className="ga-availability-loading" role="status">Checking eligible students for Group {template.studyGroupNumber}...</p>
+                  <div className="ga-availability-loading" role="status" aria-busy="true" aria-label={`Checking eligible students for Group ${template.studyGroupNumber}`}><SkeletonText lines={2} /></div>
                 ) : groupReady ? (
                   <div className="ga-template-published" role="status">
                     <CheckCircle2 aria-hidden="true" size={20} />

@@ -56,7 +56,7 @@ describe('Coordinator Hub - 4 Pages UI/UX Consistency & Requirement Tests', () =
       for (const page of pages) {
         assert.match(
           page.src,
-          /<section\s+className="(?:[^"]* )?space-y-6(?: [^"]*)?"/,
+          /<section\s+className=(?:"(?:[^"]* )?space-y-6(?: [^"]*)?"|\{`space-y-6(?:\s|`))/,
           `${page.name} must use <section className="space-y-6"> container`
         );
         assert.doesNotMatch(

@@ -1,3 +1,4 @@
+import { SkeletonLine } from '@/components/shared/ApprovedSkeletons.jsx';
 import { useEffect, useState } from 'react';
 import { AlertCircle, Calculator } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -40,7 +41,7 @@ export function AdvisingCreditHoursPanel({ studentId, termId, scheduleStatus, re
                     </Button>
                 )}
             </div>
-            {result.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading credit-hour summary…</p>}
+            {result.status === 'loading' && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="status" aria-busy="true" aria-label="Loading credit-hour summary">{['Selected', 'Allowed', 'Extra', 'Remaining'].map(label => <div key={label} className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3"><span className="text-xs font-medium text-muted-foreground">{label} Hours</span><SkeletonLine width="4ch" height={28} /></div>)}</div>}
             {result.status === 'error' && (
                 <div role={result.code === 'ADVISING_DRAFT_REQUIRED' ? 'status' : 'alert'} className="flex items-start gap-2 text-sm text-muted-foreground">
                     <AlertCircle className="mt-0.5 size-4 shrink-0" />{result.error}

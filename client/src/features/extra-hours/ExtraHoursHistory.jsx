@@ -1,3 +1,4 @@
+import { ExtraHoursHistorySkeleton } from './ExtraHoursReadSkeletons.jsx';
 import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { getExtraHoursHistory } from '../../api/extraHours.js';
@@ -24,6 +25,6 @@ export function StudentExtraHoursHistoryPage() {
   const resource = useExtraHoursResource(loader);
   return <section className="extra-hours space-y-4">
     <RequestHeader title="Extra-hours request history" subtitle="Review the recorded decisions and payment status changes." backButton back="/student/extra-hours" />
-    {resource.loading ? <p role="status">Loading history…</p> : resource.error ? <div role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : <ExtraHoursHistory request={resource.data.data} />}
+    {resource.loading ? <ExtraHoursHistorySkeleton /> : resource.error ? <div role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : <ExtraHoursHistory request={resource.data.data} />}
   </section>;
 }

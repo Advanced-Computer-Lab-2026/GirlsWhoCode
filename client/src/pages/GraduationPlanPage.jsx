@@ -32,7 +32,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
 import {
     getGraduationPlan,
     decideSubmittedGraduationPlan,
@@ -1320,7 +1319,7 @@ const filteredCourses = useMemo(() => {
     if (loading) {
         return (
             <div className="p-8">
-                <PageLoadingFallback />
+                <DirectoryResultsSkeleton loadingLabel="Loading graduation plan" columns={['Code', 'Course Name', 'Academic Flags', 'Cr.', 'Rec. Sem', 'Offering Seasons', 'Prerequisites', 'Target Academic Term']} />
             </div>
         );
     }

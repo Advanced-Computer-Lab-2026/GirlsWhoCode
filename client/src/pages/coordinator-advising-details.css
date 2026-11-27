@@ -403,7 +403,6 @@
 :is(.coordinator-advising-details, .coordinator-normal-details) .coordinator-advising-plan-loading .acl-skeleton-line { display: block; margin-bottom: .4rem; }
 
 body:has(.coordinator-advising-details) .winter-persistent-cat { pointer-events: none; }
-body:has(.coordinator-advising-details) .winter-persistent-cat[data-advising-control-overlap] { opacity: .18; }
 
 @media (max-width: 1150px) {
     .coordinator-advising-details .coordinator-advising-term-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -340,7 +340,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           {loading && !filterError ? (
             <MatchedTableSkeleton
               embedded
-              rows={6}
+              rows={isCoordinator ? 10 : 20}
               columns={requestColumns}
               loadingLabel="Loading slot-change requests"
               showPagination={false}

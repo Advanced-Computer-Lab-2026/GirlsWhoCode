@@ -424,7 +424,7 @@ export function CoordinatorExitExamsPage() {
         {loading ? (
           <MatchedTableSkeleton
               embedded
-            rows={6}
+            rows={PAGE_SIZE}
             columns={requestColumns}
             tableClassName="coordinator-exit-requests-table"
             loadingLabel="Loading exit-exam requests"

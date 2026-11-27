@@ -70704,3 +70704,12 @@ button[aria-current="page"],
 .guc-app-layout .schedule-history .acl-matched-skeleton .acl-matched-pill {
   height: 1.5rem;
 }
+
+/* Match the student-directory mint accent on real financial and history rows.
+   Scope to loaded records in both staff portals; leave skeletons and buttons alone. */
+:root .guc-app-layout
+:is(.admin-financial-records, .coordinator-financial-records, .admin-schedule-history, .coordinator-schedule-history)
+.acl-directory-sheet:is([aria-label="Financial records"], [aria-label="Schedule activity records"])
+.guc-student-table tbody tr:is(:hover, :focus-visible, [aria-selected="true"], [data-state="selected"]) > td[data-column]:first-child {
+  box-shadow: inset 3px 0 0 var(--directory-espresso-mint) !important;
+}

@@ -16,6 +16,7 @@ const primarySchedule = { type:'STANDARD', templateId:'9'.repeat(24), revision:`
 const termStatuses = new Map();
 const setReassignStudents = () => students.slice(0,3).forEach(student => termStatuses.set(student.id, primarySchedule));
 let publishedOffering=true, denyTemplatePublication=false, templateCreationFailure=false, templatePublicationFailure=false;
+let previewOfferings=[];
 let slowGroupId='', emptyGroupId='';
 let availabilityFailure=false, availabilityDelay=15, slowMajor='';
 let optionsFailure=false, studentsFailure=false,templatesFailure=false,studentOverride=null,failMode='none',allowFakeMutations=false,mutationDelay=80;
@@ -88,7 +89,7 @@ const server=createServer(async(req,res)=>{
     {_id:'lecture',type:'LECTURE',groupNumber:2,day:1,startTime:'09:00',endTime:'10:30',maximumCapacity:20,assignedStudentCount:20},
     {_id:'tutorial',type:'TUTORIAL',groupNumber:2,day:2,startTime:'11:00',endTime:'12:30',maximumCapacity:20,assignedStudentCount:8},
    ],
-  }],meta:{totalPages:1}});
+  },...previewOfferings],meta:{totalPages:1}});
   if(route==='/students'){
    if(studentsFailure)return send({error:{message:'Directory temporarily unavailable'}},503);
    const search=(p.get('search')||'').toLowerCase();let rows=students.filter(student=>(!p.get('major')||student.major===p.get('major'))&&(!p.get('currentSemester')||student.currentSemester===Number(p.get('currentSemester')))&&(!search||[student.fullName,student.studentNumber,student.gucEmail].some(value=>value.toLowerCase().includes(search))));
@@ -130,11 +131,37 @@ const check = (condition, message) => { assert.ok(condition, message); checks++;
 const catOnRail = `(() => {
   const cat = document.querySelector('.winter-persistent-cat');
   const workspace = document.querySelector('.guc-shell-content > main');
-  if (!cat || cat.hidden || !cat.hasAttribute('data-assignment-rail')) return false;
+  if (!cat || cat.hidden) return false;
   const style = getComputedStyle(cat);
+  if (document.querySelector('.ga-page')) {
+    return !cat.hasAttribute('data-assignment-rail')
+      && Math.abs(cat.getBoundingClientRect().width - (innerWidth < 600 ? 90 : 136)) < 1
+      && style.opacity === '1' && style.pointerEvents === 'none' && style.visibility === 'visible'
+      && workspace.scrollHeight <= workspace.clientHeight + 1;
+  }
+  if (!cat.hasAttribute('data-assignment-rail')) return false;
   return cat.getBoundingClientRect().top >= workspace.getBoundingClientRect().bottom - 1
     && style.opacity === '1' && style.pointerEvents === 'none' && style.visibility === 'visible';
 })()`;
+const checkDocumentScroll = async (selector, label) => {
+  check(await evaluate(`(() => {
+    const main = document.querySelector('.guc-shell-content > main');
+    const header = document.querySelector('.guc-shell-topbar');
+    const cat = document.querySelector('.winter-persistent-cat');
+    const width = cat.getBoundingClientRect().width;
+    const before = window.scrollY;
+    window.scrollTo(0, 0);
+    if (window.scrollY !== 0 || main.scrollHeight > main.clientHeight + 1) return false;
+    window.scrollTo(0, document.scrollingElement.scrollHeight);
+    const footer = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    const reached = footer.bottom <= innerHeight + 1 && footer.bottom > header.getBoundingClientRect().bottom
+      && header.getBoundingClientRect().top === 0 && cat.getBoundingClientRect().width === width;
+    window.scrollTo(0, 0);
+    const returned = window.scrollY === 0;
+    window.scrollTo(0, before);
+    return reached && returned;
+  })()`), label);
+};
 const route='/coordinator/student-group-assignment';
 const query=new URLSearchParams({termId,major:'CS',semester:'5',groupId:templateId});
 const step = async number => {
@@ -378,6 +405,19 @@ try{
  await clickText('Continue to Study Group (Step 2) →');
  await wait("document.querySelector('.scheduling-stepper li:nth-child(2) [aria-current=step]')");
  await checkProgress(2, 'continuing to Step 2 completes only Step 1');
+ await wait("document.querySelector('.ga-group-empty')");
+ check(await evaluate("!!document.querySelector('.ga-group-empty') && document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child').disabled"), 'unselected Step 2 shows the empty state and keeps Continue disabled');
+ await evaluate("document.querySelector('.ga-group-empty').scrollIntoView({block:'center'})");
+ await checkDocumentScroll('.ga-step-panel:not(.is-hidden) .ga-step-footer', 'Unselected Step 2 scrolls to the footer and back');
+ check(await evaluate(`(() => {
+   const cat = document.querySelector('.winter-persistent-cat');
+   cat.setAttribute('data-advising-control-overlap', '');
+   const style = getComputedStyle(cat);
+   const staysOpaque = style.opacity === '1' && style.pointerEvents === 'none';
+   cat.removeAttribute('data-advising-control-overlap');
+   return staysOpaque;
+ })()`), 'a leftover overlap flag cannot fade or enable pointer events on Assignment');
+ await screenshot('study-group-empty');
  await changeSelect('#ga-group','Group 2');
  await wait("document.querySelector('.ga-group-picker-box .ga-curriculum')");
  await wait("document.querySelector('.ga-curriculum')?.innerText.includes('8/20 occupied')");
@@ -458,7 +498,39 @@ try{
  check((await text()).includes('20 selected outside this page or search.'),'hidden selections counted explicitly across pagination');
  await step(3);await choose(1);await step(4);
  check((await text()).includes('21 students selected'),'multi-page selection persists');
- await clickText('Clear Selection');check((await text()).includes('0 students selected'),'clear selection removes hidden selections');
+ await click('.ga-selected-list summary');
+ await evaluate("document.querySelector('.ga-selected-list').scrollIntoView({block:'center'})");
+ await screenshot('selected-student-table');
+ const openRemoval = async () => {
+   await click('.ga-selected-table tbody button');
+   await wait("document.querySelector('[role=alertdialog]')?.textContent.includes('Remove this student?')");
+ };
+ await openRemoval();
+ await screenshot('remove-student-confirmation');
+ check((await text()).includes('21 students selected'),'opening Remove preserves the selection');
+ for (const type of ['keyDown','keyUp']) await cdp('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await wait("!document.querySelector('[role=alertdialog]')");
+ await wait("document.activeElement===document.querySelector('.ga-selected-table tbody button')");
+ check((await text()).includes('21 students selected'),'Escape preserves the selection and restores focus to Remove');
+ await openRemoval();
+ await clickText('Keep student');
+ await wait("!document.querySelector('[role=alertdialog]')");
+ check((await text()).includes('21 students selected'),'Keep student preserves the selection');
+ await openRemoval();
+ await evaluate("(() => { const confirm = document.querySelector('[role=alertdialog] [data-slot=alert-dialog-action]'); confirm.click(); confirm.click(); })()");
+ await wait("!document.querySelector('[role=alertdialog]')");
+ check((await text()).includes('20 students selected'),'Double-clicking confirm removes exactly one selected identity');
+ await clickText('Clear Selection');
+ await wait("document.querySelector('[role=alertdialog]')?.textContent.includes('Clear selected students?')");
+ check((await text()).includes('20 students selected'),'opening Clear Selection preserves cross-page selections');
+ await clickText('Keep selection');
+ await wait("!document.querySelector('[role=alertdialog]')");
+ check((await text()).includes('20 students selected'),'cancelling clear preserves the selection');
+ await clickText('Clear Selection');
+ await wait("document.querySelector('[role=alertdialog]')");
+ await clickText('Clear selection');
+ await wait("!document.querySelector('[role=alertdialog]')");
+ check((await text()).includes('0 students selected'),'clear selection removes hidden selections');
  await step(3);
  for(const search of ['64-12345','Nour Abdelrahman','nour.abdelrahman.mohamed.elsayed@student.guc.edu.eg']){
   await changeInput('input[type=search]',search);await wait("document.querySelectorAll('tbody tr').length===1 && document.querySelector('tbody tr strong')?.textContent==='64-12345'");
@@ -486,9 +558,9 @@ try{
  await go(`${route}?${query}`);await loaded();await step(3);await choose(2);
  termStatuses.set(students[2].id, primarySchedule);
  await changeInput('input[type=search]', 'Student');
- await wait("document.querySelector('.ga-students .is-neutral')?.textContent === 'Already assigned'");
+ await wait("document.querySelector('.ga-students .is-assigned')?.textContent === 'Already assigned'");
  check(await evaluate(`[...document.querySelectorAll('.ga-students tbody tr')].some(row =>
-   row.querySelector('.is-neutral')?.title.includes('Use Reassign Schedule') && row.querySelector('input').disabled)`),
+   row.querySelector('.is-assigned')?.title.includes('Use Reassign Schedule') && row.querySelector('input').disabled && !row.querySelector('input').checked && !!row.querySelector('.ga-assigned-indicator'))`),
  'Assign: an already assigned student shows a compact badge, an explanation and a disabled checkbox');
  check(await evaluate("document.querySelector('.ga-student-counts').textContent.includes('19 eligible on this page')"),
  'counts reflect the current page eligibility');
@@ -498,7 +570,7 @@ try{
   await cdp('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});await pause(130);
   await evaluate("document.querySelector('.ga-students').scrollIntoView({block:'start'})");
   check(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),`no page horizontal overflow at ${width}px`);
-  check(await evaluate(catOnRail), `cat uses an unobstructed, non-interactive rail at ${width}px`);
+  check(await evaluate(catOnRail), `cat uses shared sizing without intercepting the page at ${width}px`);
   check(await evaluate(`(() => {
     const table = document.querySelector('.ga-students table');
     const viewport = table.parentElement;
@@ -538,6 +610,8 @@ try{
   }
  }
  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ await evaluate("document.querySelector('.ga-students').scrollIntoView({block:'start'})");
+ await screenshot('student-eligibility-rows');
  termStatuses.delete(students[2].id);
  await step(4);
  await checkSummaryFooter(320);
@@ -768,6 +842,116 @@ try{
  slowGroupId=''; emptyGroupId='';
 
  await fresh();
+ previewOfferings = Array.from({length: 4}, (_, index) => ({
+   _id: `preview-${index}`, courseId: {courseCode: `CSEN70${index + 1}`, name: `Preview course ${index + 1}`, creditHours: 4},
+   slots: [{_id: `lab-${index}`, type:'LAB', groupNumber:10, day:3, startTime:'14:00', endTime:'15:30', maximumCapacity:18, assignedStudentCount:6}],
+ }));
+ const multiGroup = {...alternateGroup, courseAssignments: [...group.courseAssignments,
+   ...previewOfferings.map(offering => ({courseOfferingId:offering._id, assignedSlotIds:[offering.slots[0]._id]}))]};
+ templates.push(multiGroup, {...group, _id:'6'.repeat(24), studyGroupNumber:6, courseAssignments:[]});
+ const carousel = '.ga-course-carousel';
+ const assertCourse = async (index, code) => {
+   const expected = `Course ${index + 1} of 5`;
+   await wait(`document.querySelector('${carousel} [role=status]')?.textContent==='${expected}'`);
+   check(await evaluate(`(() => {
+     const view = document.querySelector('${carousel}');
+     const tabs = [...view.querySelectorAll('[role=tab]')];
+     const dots = [...view.querySelectorAll('.ga-course-dots button')];
+     const panels = view.querySelectorAll('[role=tabpanel]:not([hidden])');
+     return tabs[${index}].getAttribute('aria-selected')==='true'
+       && tabs[${index}].textContent==='${code}' && dots[${index}].getAttribute('aria-current')==='true'
+       && panels.length===1 && panels[0].querySelector('strong').textContent==='${code}'
+       && view.querySelector('.ga-course-previous').disabled===${index === 0}
+       && view.querySelector('.ga-course-next').disabled===${index === 4};
+   })()`), `preview controls stay synchronized for ${expected}`);
+ };
+ await go(`${route}?${query}`);
+ await step(2);
+ await wait(`document.querySelector('${carousel} [role=status]')?.textContent==='Course 1 of 1'`);
+ check(await evaluate(`document.querySelectorAll('${carousel} button:disabled').length===2
+   && !document.querySelector('${carousel} .ga-course-dots')`), 'one-course preview has no redundant dots and both arrows are disabled');
+ await changeSelect('#ga-group','Group 4');
+ const codes = ['CSEN 501', ...previewOfferings.map(offering=>offering.courseId.courseCode)];
+ await assertCourse(0,codes[0]);
+ for (const [index, code] of codes.entries()) {
+   await click(`${carousel} [role=tab]:nth-child(${index + 1})`);
+   await assertCourse(index,code);
+ }
+ check(await evaluate(`document.querySelector('${carousel} [role=tabpanel]:not([hidden])').innerText.includes('LAB (G10)')
+   && document.querySelector('${carousel} [role=tabpanel]:not([hidden])').innerText.includes('6/18 occupied')`), 'preview preserves the assigned lab group and occupancy');
+ await click(`${carousel} .ga-course-previous`);
+ await assertCourse(3,codes[3]);
+ await click(`${carousel} .ga-course-next`);
+ await assertCourse(4,codes[4]);
+ await click(`${carousel} .ga-course-dots button:first-child`);
+ await assertCourse(0,codes[0]);
+ await evaluate(`document.querySelector('${carousel} [role=tab][aria-selected=true]').focus()`);
+ for (const type of ['keyDown','keyUp']) await cdp('Input.dispatchKeyEvent',{type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+ await assertCourse(1,codes[1]);
+ check(await evaluate('document.activeElement.getAttribute("aria-selected")==="true"'), 'course tabs support roving keyboard focus');
+ await evaluate(`document.querySelector('${carousel}').scrollIntoView({block:'center'})`);
+ await screenshot('curriculum-preview-desktop');
+ await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:780,deviceScaleFactor:1,mobile:false});
+ await pause(150);
+ await evaluate(`document.querySelector('${carousel}').scrollIntoView({block:'center'})`);
+ check(await evaluate(`document.querySelector('${carousel}').scrollWidth <= document.querySelector('${carousel}').clientWidth
+   && document.documentElement.scrollWidth<=innerWidth+1`), 'course preview fits 320px without horizontal overflow');
+ await screenshot('curriculum-preview-mobile');
+ const footerReachable = `(() => {
+   const main = document.querySelector('.guc-shell-content > main');
+   const button = document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child');
+   const cat = document.querySelector('.winter-persistent-cat');
+   const width = cat.getBoundingClientRect().width;
+   window.scrollTo(0, 0);
+   if (window.scrollY !== 0) return false;
+   window.scrollTo(0, document.scrollingElement.scrollHeight);
+   const box = button.getBoundingClientRect();
+   return box.top >= document.querySelector('.guc-shell-topbar').getBoundingClientRect().bottom && box.bottom <= innerHeight + 1
+     && (button.disabled || button.contains(document.elementFromPoint(box.x + box.width/2, box.y + box.height/2)))
+     && width === cat.getBoundingClientRect().width;
+ })()`;
+ for (const [width,height,deviceScaleFactor] of [[320,440,1],[768,700,1],[1090,640,1.25],[1440,900,1]]) {
+   await cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor,mobile:false});
+   await pause(150);
+   for (const number of [2,1,3,4]) {
+     if (number===4 && !await evaluate("!!document.querySelector('.ga-students tbody input:checked')")) await choose(1);
+     await step(number);
+     check(await evaluate(footerReachable), `Step ${number} footer is reachable at ${width} × ${height}, scale ${deviceScaleFactor}`);
+   }
+ }
+ await step(2);
+ await changeSelect('#ga-group','Group 6');
+ await wait("document.querySelector('.ga-curriculum')?.innerText.includes('This template has no course assignments.')");
+ check(await evaluate(`!document.querySelector('${carousel}')`), 'empty groups show the existing message without carousel controls');
+ await changeSelect('#ga-group','Group 4');
+ await assertCourse(0,codes[0]);
+ await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+ const verifyReviewCarousel = async mode => {
+   await step(3);
+   if (!await evaluate("!!document.querySelector('.ga-students tbody input:checked')")) await choose(1);
+   await step(4);
+   await click('.ga-step-footer--review button:last-child');
+   await wait("document.querySelector('.ga-review .ga-course-carousel')");
+   await assertCourse(0,codes[0]);
+   await click('.ga-review .ga-course-next');
+   await assertCourse(1,codes[1]);
+   await evaluate("document.querySelector('.ga-review .ga-curriculum').scrollIntoView({block:'center'})");
+   await checkDocumentScroll('.ga-confirm-row', `Detailed review scrolls down and back in ${mode} mode`);
+   await screenshot(`review-course-carousel-${mode}`);
+ };
+ await verifyReviewCarousel('assign');
+ setReassignStudents();
+ await go(`${route}?${query}&mode=reassign`);
+ await step(2);
+ await changeSelect('#ga-group','Group 4');
+ await assertCourse(0,codes[0]);
+ await click(`${carousel} .ga-course-next`);
+ await assertCourse(1,codes[1]);
+ await verifyReviewCarousel('reassign');
+ previewOfferings=[];
+
+
+ await fresh();
  optionsFailure = true;
  await go(`${route}?${query}`);
  await wait("document.body.innerText.includes('Major and semester choices unavailable')");
@@ -804,7 +988,7 @@ try{
  check(mutations.length===0, 'a change before confirmation blocks requests without losing progress');
  await clickText('Back to selection');
  await checkProgress(3, 'eligibility recovery returns to student selection');
- check(await evaluate("document.querySelector('.ga-selection-summary strong').textContent.includes('1 students selected')"), 'ineligible selections stay visible until the Coordinator removes them');
+ check(await evaluate("document.querySelector('.ga-selection-summary strong').textContent.includes('1 student selected')"), 'ineligible selections stay visible until the Coordinator removes them');
  await clickText('Remove flagged students');
  check(await evaluate("document.querySelector('.ga-selection-summary strong').textContent.includes('0 students selected')"), 'remove flagged students clears only flagged identities');
  await changeInput('input[type=search]','no matching name');
@@ -1072,20 +1256,21 @@ try{
  await click('.ga-acknowledgement input');await click('.ga-review [data-slot=alert-dialog-trigger]');await wait("document.querySelector('[role=alertdialog]')");
  await evaluate("(()=>{const button=document.querySelector('[data-slot=alert-dialog-action]');button.click();button.click();})()");
  await wait("document.querySelector('.ga-progress strong')?.textContent==='1 of 3 students processed'");
- check(await evaluate("!document.querySelector('.ga-success-mark')"), 'processing progress increases after a confirmed student result');
+ check(await evaluate("!document.querySelector('.ga-success-mark, .ga-result-totals')"), 'processing progress increases after a confirmed student result');
  await wait("document.querySelector('.ga-results h2')?.textContent==='Assignment successful!'");
  mutationDelay=80;
  check(mutations.length===3&&new Set(mutations.map(call=>call.id)).size===3,'double-click confirmation sends exactly one request per frozen student');
  check(maxActive===1,'bulk assignment processes one student at a time');
  check(await evaluate("document.querySelectorAll('.ga-result-status--success').length===3"),'all-success receipt confirms individual results');
  check(await evaluate("[...document.querySelectorAll('.ga-results tbody a')].every(link=>link.pathname.startsWith('/coordinator/students/'))"),'results link to permitted stable student profiles');
- check(await evaluate(`document.querySelector('.ga-receipt-secondary')?.textContent.trim()==='View assigned students' && document.querySelector('.ga-next-actions a[href="/coordinator/pending-work"]')?.textContent.trim()==='Return to Home'`), 'receipt links target the outcome list and Coordinator home');
+ check(await evaluate("!document.querySelector('.ga-receipt-secondary, .ga-receipt-home, .ga-result-totals') && !!document.querySelector('.ga-receipt-primary')"),'receipt keeps the primary action and omits extra links and statistics cards');
  check(await evaluate(`document.querySelector('.ga-success-mark.is-animated')
    && document.querySelectorAll('.scheduling-stepper__button.is-completed').length === 4
    && document.body.innerText.includes('3 students have been successfully assigned to Study Group 2.')
    && !!document.querySelector('.ga-receipt-primary svg')`), 'complete success shows the fresh check animation and actual count');
  await pause(1050);
- check(await evaluate(catOnRail), 'results keep the cat visible below the workspace');
+ check(await evaluate(catOnRail), 'results keep the standard-sized cat visible');
+ await checkDocumentScroll('.ga-receipt-primary', 'Completed assignment receipt scrolls down and back');
  await screenshot('successful-assignment');
  await evaluate("document.querySelector('.ga-receipt-actions').scrollIntoView({block:'end'})");
  await screenshot('successful-assignment-actions');
@@ -1102,12 +1287,7 @@ try{
  await wait("location.pathname.includes('/coordinator/students/')");
  await evaluate('history.back()');
  await wait("document.querySelector('.ga-success-mark:not(.is-animated)')");
- await click('.ga-receipt-secondary');
- await wait("location.hash==='#ga-student-outcomes' && document.activeElement.id==='ga-student-outcomes'");
- await click('.ga-results a[href$="#ga-receipt-heading"]');
- await wait("location.hash==='#ga-receipt-heading' && document.activeElement.id==='ga-receipt-heading'");
- check(mutations.length===afterSuccess,'assigned students links to receipt outcomes and back without rerunning assignments');
-
+ check(mutations.length===afterSuccess,'Browser Back from the profile restores the receipt without new requests');
  const previousDocument = await evaluate('performance.timeOrigin');
  await cdp('Page.reload');
  await wait(`performance.timeOrigin !== ${previousDocument} && document.querySelector('.ga-results .ga-next-actions button')`);
@@ -1121,18 +1301,13 @@ try{
  coordinatorEmail='coordinator@guc.edu.eg';
  await go(receiptUrl);
  await wait("document.querySelector('.ga-results')");
- await click('.ga-receipt-home');
- await wait("location.pathname==='/coordinator/pending-work'");
- await evaluate('history.back()');
- await wait("document.querySelector('.ga-results')");
- check(mutations.length===afterSuccess,'Return to Home points to the existing Coordinator page and Browser Back restores the receipt');
-
  await clickText('Assign more students');await wait("document.querySelector('.ga-editor')");check(await evaluate("document.querySelector('.ga-selection-summary strong').textContent.includes('0 students selected')"),'new operation starts with clean selection and no automatic retries');
  await fresh();await enterReview('reassign');
  await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await confirm();
  await wait("document.querySelector('.ga-results h2')?.textContent==='Reassignment successful!'");
  check(await evaluate("getComputedStyle(document.querySelector('.ga-success-mark circle')).animationName==='none'"), 'reduced motion retains a static complete-success check');
+ await checkDocumentScroll('.ga-receipt-primary', 'Completed reassignment receipt scrolls down and back');
  await screenshot('successful-reassignment');
  await cdp('Emulation.setEmulatedMedia',{features:[]});
  check(await evaluate("document.querySelectorAll('.ga-result-status--success').length===3") && mutations.every(call=>call.mode==='reassign'),
@@ -1144,7 +1319,7 @@ try{
  await clickText('Review unsuccessful students');
  await checkProgress(1, 'recovery starts at the cohort with the prior context retained');
  await step(3);
- check(await evaluate("document.querySelector('.ga-selection-summary strong').textContent.includes('1 students selected') && new URLSearchParams(location.search).get('groupId')"),'partial recovery retains only unsuccessful students and preserves the destination');
+ check(await evaluate("document.querySelector('.ga-selection-summary strong').textContent.includes('1 student selected') && new URLSearchParams(location.search).get('groupId')"),'partial recovery retains only unsuccessful students and preserves the destination');
  await fresh();await enterReview();failMode='allfail';await confirm();await wait("document.querySelector('.ga-results h2')?.textContent==='Assignment results'");
  check(await evaluate("document.querySelectorAll('.ga-result-status--failed').length===3&&!document.querySelector('.ga-result-status--success')"),'all-failure batch is never presented as success');
  await fresh();await enterReview();failMode='uncertain';await confirm();await wait("document.querySelector('.ga-results h2')?.textContent==='Assignment results'");
@@ -1159,6 +1334,7 @@ try{
  check(await evaluate(`document.querySelector('.ga-processing-spinner') && !document.querySelector('.ga-success-mark')
    && document.querySelector('.ga-progress strong').textContent === '0 of 3 students processed'`), 'processing shows real settled outcomes and no success check');
  await wait(catOnRail, 'processing keeps the cat visible outside the progress card');
+ await checkDocumentScroll('.ga-outcomes', 'Processing receipt scrolls down and back');
  await screenshot('assignment-processing');
  check(!await evaluate("document.querySelector('#ga-group')"),'operation controls are unavailable during submission');
  for(let index=0;index<50&&!mutations.length;index++)await pause(20);

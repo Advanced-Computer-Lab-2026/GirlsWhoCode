@@ -1,12 +1,12 @@
 import AcademicTermSelect from '../components/ui/AcademicTermSelect.jsx';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { showStepTransitionToast } from '../components/shared/StepTransitionToast.jsx';
 import {
   UsersRound,
   ArrowLeft,
-  Home,
+  CalendarDays,
   LoaderCircle,
   UserPlus,
   CheckCircle2,
@@ -14,6 +14,8 @@ import {
   ShieldCheck,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Plus,
   RefreshCw,
@@ -183,6 +185,98 @@ async function loadTermOfferings(termId, signal) {
   return offerings;
 }
 
+function CoursePreview({ assignment, offering }) {
+  const course = offering?.courseId;
+  const slots = new Map((offering?.slots ?? []).map(slot => [String(slot._id), slot]));
+  return (
+    <>
+      <strong>{course?.courseCode ?? 'Code unavailable'}</strong>
+      <p>{course?.name ?? 'Course details unavailable'}{course?.creditHours != null && ` · ${course.creditHours} credits`}</p>
+      <ul className="ga-slots">
+        {(assignment.assignedSlotIds ?? []).map(slotId => {
+          const slot = slots.get(String(slotId));
+          if (!slot) return <li key={slotId} className="ga-muted">Slot details unavailable</li>;
+          const capacity = slot.maximumCapacity ?? slot.capacity;
+          const count = slot.assignedStudentCount;
+          return (
+            <li key={slotId} className="ga-slot">
+              <span>{slot.type} (G{slot.groupNumber}) · {weekdayLabel(slot.day)} {slot.startTime}–{slot.endTime}</span>
+              {capacity != null && count != null && (
+                <span className={count >= capacity ? 'ga-occupancy ga-occupancy--full' : 'ga-occupancy'}>
+                  {count}/{capacity} occupied
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function CourseCarousel({ assignments, offerings }) {
+  const id = useId();
+  const [selected, setSelected] = useState(0);
+  const last = assignments.length - 1;
+  const current = Math.min(selected, last);
+  const assignment = assignments[current];
+  const getOffering = item => offerings.get(String(item.courseOfferingId));
+  const tabs = useRef(null);
+
+  function moveTab(event, index) {
+    const key = event.key;
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+    event.preventDefault();
+    const next = key === 'Home' ? 0 : key === 'End' ? last
+      : (index + (key === 'ArrowRight' ? 1 : last)) % assignments.length;
+    setSelected(next);
+    tabs.current.children[next].focus();
+  }
+
+  return (
+    <div className="ga-course-carousel">
+      <div className="ga-course-tabs" role="tablist" aria-label="Courses" ref={tabs}>
+        {assignments.map((item, index) => (
+          <button key={item.courseOfferingId} type="button" role="tab" id={`${id}-tab-${index}`}
+            aria-selected={index === current} aria-controls={`${id}-course-${index}`}
+            tabIndex={index === current ? 0 : -1}
+            onClick={() => setSelected(index)} onKeyDown={event => moveTab(event, index)}>
+            {getOffering(item)?.courseId?.courseCode ?? `Course ${index + 1}`}
+          </button>
+        ))}
+      </div>
+      {assignments.map((item, index) => (
+        <article key={item.courseOfferingId} className="ga-course" role="tabpanel"
+          id={`${id}-course-${index}`} aria-labelledby={`${id}-tab-${index}`}
+          hidden={index !== current} tabIndex={index === current ? 0 : undefined}>
+          {index === current && <CoursePreview assignment={assignment} offering={getOffering(assignment)} />}
+        </article>
+      ))}
+      <div className="ga-course-navigation">
+        <Button type="button" variant="outline" className="ga-course-previous" disabled={current === 0}
+          onClick={() => setSelected(current - 1)}>
+          <ChevronLeft aria-hidden="true" /> Previous
+        </Button>
+        <div className="ga-course-position">
+          <span role="status">Course {current + 1} of {assignments.length}</span>
+          {last > 0 && (
+            <div className="ga-course-dots" role="group" aria-label="Select a course by position">
+              {assignments.map((item, index) => (
+                <button key={item.courseOfferingId} type="button" aria-label={`Show course ${index + 1}`}
+                  aria-current={index === current ? 'true' : undefined} onClick={() => setSelected(index)} />
+              ))}
+            </div>
+          )}
+        </div>
+        <Button type="button" className="ga-course-next" disabled={current === last}
+          onClick={() => setSelected(current + 1)}>
+          Next <ChevronRight aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function CurriculumPreview({ template, offerings, onRetry }) {
   const assignments = template.courseAssignments ?? [];
   return (
@@ -202,40 +296,40 @@ function CurriculumPreview({ template, offerings, onRetry }) {
       ) : offerings.status === 'success' && (
         <>
           <p className="ga-muted">{assignments.length} {assignments.length === 1 ? 'course' : 'courses'} · Slot occupancy reflects the latest loaded data.</p>
-          <ul className="ga-courses">
-            {assignments.map(assignment => {
-              const offering = offerings.value.get(String(assignment.courseOfferingId));
-              const course = offering?.courseId;
-              const slots = new Map((offering?.slots ?? []).map(slot => [String(slot._id), slot]));
-              return (
-                <li key={assignment.courseOfferingId} className="ga-course">
-                  <strong>{course?.courseCode ?? 'Code unavailable'}</strong>
-                  <p>{course?.name ?? 'Course details unavailable'}{course?.creditHours != null && ` · ${course.creditHours} credits`}</p>
-                  <ul className="ga-slots">
-                    {(assignment.assignedSlotIds ?? []).map(slotId => {
-                      const slot = slots.get(String(slotId));
-                      if (!slot) return <li key={slotId} className="ga-muted">Slot details unavailable</li>;
-                      const capacity = slot.maximumCapacity ?? slot.capacity;
-                      const count = slot.assignedStudentCount;
-                      return (
-                        <li key={slotId} className="ga-slot">
-                          <span>{slot.type} (G{slot.groupNumber}) · {weekdayLabel(slot.day)} {slot.startTime}–{slot.endTime}</span>
-                          {capacity != null && count != null && (
-                            <span className={count >= capacity ? 'ga-occupancy ga-occupancy--full' : 'ga-occupancy'}>
-                              {count}/{capacity} occupied
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              );
-            })}
-          </ul>
+          <CourseCarousel assignments={assignments} offerings={offerings.value} />
         </>
       )}
     </section>
+  );
+}
+
+function SelectionConfirmation({ trigger, title, description, cancelLabel, actionLabel, onConfirm, finalFocus, portalContainer }) {
+  const triggerRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const confirmed = useRef(false);
+  return (
+    <AlertDialog open={open} onOpenChange={next => {
+      if (next) confirmed.current = false;
+      setOpen(next);
+    }}>
+      <AlertDialogTrigger ref={triggerRef} render={trigger} />
+      <AlertDialogContent className="ga-confirm-dialog" portalContainer={portalContainer}
+        finalFocus={() => triggerRef.current?.isConnected && !triggerRef.current.disabled ? triggerRef.current : finalFocus()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogAction onClick={() => {
+            if (confirmed.current) return;
+            confirmed.current = true;
+            setOpen(false);
+            onConfirm();
+          }}>{actionLabel}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -435,6 +529,12 @@ export default function StudentGroupAssignmentPage() {
   const heading = useRef(null);
   const reviewButton = useRef(null);
   const dialogContainer = useRef(null);
+  const selectionPortal = useRef(null);
+  const attachAssignment = useCallback(node => {
+    selectionPortal.current = node?.closest('.guc-app-layout') ?? null;
+  }, []);
+  const selectionHeading = useRef(null);
+  const selectionDetails = useRef(null);
 
   // Mount the dialog at shell level so its portal inherits the active theme.
   const attachReview = useCallback(node => {
@@ -935,6 +1035,7 @@ export default function StudentGroupAssignmentPage() {
     return status.groupNumber == null ? 'Standard schedule · group unavailable' : `Group ${status.groupNumber}`;
   }
 
+  const isAlreadyAssigned = student => !isReassign && student.termAssignment?.type === 'STANDARD' && !canSelect(student);
   const eligibleOnPage = students.filter(canSelect).length;
   const columns = [
     { key: 'studentNumber', label: 'Student ID', render: student => <strong>{student.studentNumber}</strong> },
@@ -977,7 +1078,8 @@ export default function StudentGroupAssignmentPage() {
           : issues.length === 1 && isReassign && status?.type === null && 'No standard schedule';
         return (
           <>
-            <span className={`ga-eligibility-badge ${shortStatus ? 'is-neutral' : 'is-blocked'}`} title={shortStatus ? issues[0] : undefined}>
+            <span className={`ga-eligibility-badge ${shortStatus === 'Already assigned' ? 'is-assigned' : shortStatus ? 'is-neutral' : 'is-blocked'}`} title={shortStatus ? issues[0] : undefined}>
+              {shortStatus === 'Already assigned' && <CheckCircle2 size={13} aria-hidden="true" />}
               {shortStatus || 'Ineligible'}
             </span>
             <small className={shortStatus ? 'sr-only' : 'ga-eligibility-detail'}>{issues.join(' ')}</small>
@@ -1026,7 +1128,7 @@ export default function StudentGroupAssignmentPage() {
   const progressStep = stage === 'results' ? GROUP_STEPS.length : activeStep;
 
   return (
-    <main className="ga-page" data-assignment-cat-rail="">
+    <main ref={attachAssignment} className="ga-page" data-winter-protect-controls="">
       <AdvisorPageHeader
         eyebrow="COORDINATOR · SCHEDULE OPERATIONS"
         title="Student Group Assignment"
@@ -1259,7 +1361,14 @@ export default function StudentGroupAssignmentPage() {
               {criteria.groupId && !template && templates.status === 'success' && (
                 <p role="alert">The chosen group is unavailable in this context. Choose another published group.</p>
               )}
-              {template && <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />}
+              {!criteria.groupId && !template && templates.status === 'success' && groups.length > 0 && (
+                <div className="ga-group-empty">
+                  <span><CalendarDays size={30} aria-hidden="true" /></span>
+                  <h3>No study group selected yet</h3>
+                  <p>Select a published study group above to preview its curriculum, scheduled slots and current occupancy.</p>
+                </div>
+              )}
+              {template && <CurriculumPreview key={criteria.groupId} template={template} offerings={offerings} onRetry={refresh} />}
             </section>
 
             <div className="ga-step-footer">
@@ -1407,8 +1516,13 @@ export default function StudentGroupAssignmentPage() {
                   {!displayedStudents.length && (
                     <p className="ga-table-help" role="status">No students on this page match the selected filters.</p>
                   )}
+                  {!isReassign && <p className="ga-table-help">Students already assigned for this term cannot be selected for a new assignment.</p>}
                   <StudentTable
                     columns={columns}
+                    getRowClassName={student => !canSelect(student) ? (isAlreadyAssigned(student) ? 'ga-ineligible-row ga-already-assigned' : 'ga-ineligible-row') : undefined}
+                    selectionIndicator={student => isAlreadyAssigned(student) && (
+                      <span className="ga-assigned-indicator" role="img" aria-label="Existing assignment"><Check size={13} aria-hidden="true" /></span>
+                    )}
                     rows={displayedStudents}
                     selectable
                     isRowSelectable={canSelect}
@@ -1447,33 +1561,43 @@ export default function StudentGroupAssignmentPage() {
             <section id="ga-selection-area" className="ga-action-area" aria-label="Selected students and published group">
               <div className="ga-selection-summary">
                 <div>
-                  <strong aria-live="polite">{selected.length} students selected</strong>
+                  <strong ref={selectionHeading} tabIndex={-1} aria-live="polite">{selected.length} {selected.length === 1 ? 'student' : 'students'} selected</strong>
                   <p>{hiddenCount ? `${hiddenCount} selected outside this page or search.` : 'Selections stay with you across pages and searches.'}</p>
                 </div>
-                <Button variant="ghost" size="sm" disabled={!selected.length} onClick={() => setSelection({ key, students: [] })}>
-                  Clear Selection
-                </Button>
+                <SelectionConfirmation
+                  trigger={<Button variant="ghost" size="sm" disabled={!selected.length}>Clear Selection</Button>}
+                  title="Clear selected students?"
+                  description={`Are you sure you want to remove all ${selected.length} selected ${selected.length === 1 ? 'student' : 'students'} from your current selection?`}
+                  cancelLabel="Keep selection" actionLabel="Clear selection"
+                  portalContainer={selectionPortal} finalFocus={() => selectionHeading.current}
+                  onConfirm={() => setSelection({ key, students: [] })}
+                />
               </div>
 
               {selected.length > 0 && (
                 <details className="ga-selected-list">
-                  <summary>Review selected identities · {selected.length} students</summary>
-                  <ul>
-                    {selected.map(student => (
-                      <li key={student.id}>
-                        <span>
-                          {student.fullName} <small>{student.studentNumber}</small>
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${student.fullName} from selection`}
-                          onClick={() => selectStudents(selected.filter(item => item.id !== student.id).map(item => item.id))}
-                        >
-                          Remove
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <summary ref={selectionDetails}>Review selected identities · {selected.length} {selected.length === 1 ? 'student' : 'students'}</summary>
+                  <div className="ga-review-list ga-selected-table" role="region" aria-label="Selected students" tabIndex={0}>
+                    <table>
+                      <thead><tr><th scope="col">Student ID</th><th scope="col">Normal Student</th><th scope="col">Action</th></tr></thead>
+                      <tbody>
+                        {selected.map(student => (
+                          <tr key={student.id}>
+                            <td>{student.studentNumber}</td>
+                            <td>{student.fullName}</td>
+                            <td><SelectionConfirmation
+                              trigger={<Button variant="outline" size="sm" aria-label={`Remove ${student.fullName} from selection`}>Remove</Button>}
+                              title="Remove this student?"
+                              description={`Are you sure you want to remove ${student.fullName} from your current selection?`}
+                              cancelLabel="Keep student" actionLabel="Remove student"
+                              portalContainer={selectionPortal} finalFocus={() => selectionDetails.current ?? selectionHeading.current}
+                              onConfirm={() => selectStudents(selected.filter(item => item.id !== student.id).map(item => item.id))}
+                            /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </details>
               )}
 
@@ -1562,7 +1686,7 @@ export default function StudentGroupAssignmentPage() {
           </dl>
 
           {template && templateFingerprint(template) === snapshot.fingerprint && (
-            <CurriculumPreview template={template} offerings={offerings} onRetry={refresh} />
+            <CurriculumPreview key={criteria.groupId} template={template} offerings={offerings} onRetry={refresh} />
           )}
 
           <p className="ga-policy-note">
@@ -1699,27 +1823,7 @@ export default function StudentGroupAssignmentPage() {
             </p>
           )}
 
-          <dl className="ga-result-totals" aria-label="Operation outcome counts">
-            {[
-              ['success', 'Successful'],
-              ['failed', 'Confirmed failures'],
-              ['uncertain', 'Need verification'],
-              ['not_attempted', 'Not attempted'],
-            ].map(([status, label]) => (
-              <div key={status} className={`ga-total--${status}`}>
-                <dt>{label}</dt>
-                <dd>
-                  {
-                    results.filter(
-                      result =>
-                        result.status === status ||
-                        (status === 'uncertain' && result.status === 'sending' && stage !== 'processing')
-                    ).length
-                  }
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {stage === 'results' && <p className="ga-muted">{processedCount} of {operation.students.length} students processed</p>}
 
           <p className="ga-table-help">Scroll horizontally to read every outcome and next step on smaller screens.</p>
 
@@ -1811,14 +1915,6 @@ export default function StudentGroupAssignmentPage() {
                 <Button className="ga-receipt-primary" disabled={checkingOutcomes || (uncertainCount > 0 && !verifiedUncertain)} onClick={() => startAnother()}>
                   <UserPlus aria-hidden="true" />
                   {operation.mode === 'reassign' ? 'Reassign more students' : 'Assign more students'}
-                </Button>
-                {results.some(result => result.status === 'success') && (
-                  <Button className="ga-receipt-secondary" variant="outline" nativeButton={false} render={<Link to={{ pathname, search: locationSearch, hash: '#ga-student-outcomes' }} />}>
-                    <UsersRound aria-hidden="true" /> View assigned students
-                  </Button>
-                )}
-                <Button className="ga-receipt-home" variant="outline" nativeButton={false} render={<Link to="/coordinator/pending-work" />}>
-                  <Home aria-hidden="true" /> Return to Home
                 </Button>
               </div>
             </div>

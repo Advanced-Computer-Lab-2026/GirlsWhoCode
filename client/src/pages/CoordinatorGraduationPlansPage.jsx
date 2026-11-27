@@ -602,7 +602,7 @@ const paginatedPlans = useMemo(() => {
         {/* TABLE CONTENT */}
         <div ref={resultsRef} className={isCoordinator ? "contents" : "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card"}>
         {loading ? (
-          <MatchedTableSkeleton embedded rows={6} showPagination={false}
+          <MatchedTableSkeleton embedded rows={pageSize} showPagination={false}
             loadingLabel="Loading graduation plans"
             columns={planColumns}
           />

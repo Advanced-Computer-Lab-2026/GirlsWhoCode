@@ -29,7 +29,7 @@ export function ExtraHoursListSkeleton({ role }) {
   return (
     <DirectoryResultsSkeleton
       requestTable={isCompactTable}
-      rows={6}
+      rows={isCompactTable ? 10 : 20}
       columns={columns}
       loadingLabel="Loading extra-hours requests"
       showPagination={false}

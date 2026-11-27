@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import {
     BookOpen,
+    ChevronDown,
     GraduationCap,
 } from 'lucide-react';
 
@@ -18,9 +19,19 @@ import { useAcademicTerms } from '@/features/student-scheduling/useAcademicTerms
 import RegisteredCoursesTable from '@/features/registered-courses/RegisteredCoursesTable';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
 import { SkeletonLine } from '@/features/student-scheduling/SchedulingContentSkeleton.jsx';
-import { AcademicRecordsLoading } from '@/features/advising-directory/AcademicRecordsSection.jsx';
+import { StudentCurrentCoursesLoading } from '@/features/advising-directory/AcademicRecordsSection.jsx';
 import { Button } from '@/components/ui/button';
 import RegisteredCourseDetails from '@/features/registered-courses/RegisteredCourseDetails';
+import { useAuth } from '@/context/useAuth';
+import {
+    fetchRevalidatingResource,
+    isAbortError,
+    peekRevalidatingResource,
+    rememberRevalidatingResource,
+    revalidatingIdentity,
+    revalidatingKey,
+} from '@/features/advising-directory/useDirectoryResource.js';
+import { ResourceFreshnessNote } from '@/components/shared/ResourceFreshnessNote.jsx';
 
 import {
     Card,
@@ -39,7 +50,7 @@ import {
 
 
 function CurrentCoursesLoading() {
-    return <AcademicRecordsLoading studentSection="registration" includeControls={false} />;
+    return <StudentCurrentCoursesLoading includeControls={false} />;
 }
 
 function getErrorMessage(error, fallback) {
@@ -53,8 +64,8 @@ function getErrorMessage(error, fallback) {
 
 export default function StudentRegisteredCoursesPage({ embedded = false, scheduleState = null, embeddedStudentId = null }) {
     const {
-        status: termsStatus,
-        terms,
+        status: loadedTermsStatus,
+        terms: loadedTerms,
         error: termsError,
     } = useAcademicTerms();
 
@@ -80,6 +91,22 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
 
     const [loadingCourses, setLoadingCourses] =
         useState(false);
+    const { user } = useAuth();
+    const cacheIdentity = embedded ? revalidatingIdentity(user) : null;
+    const [coursesFreshness, setCoursesFreshness] = useState(null);
+    const [coursesSavedAt, setCoursesSavedAt] = useState(null);
+    const [coursesRetry, setCoursesRetry] = useState(0);
+    // Inside Academic Records only: show the last term list while the shared
+    // terms hook reloads, so saved rows are not held behind a term skeleton.
+    const termsKey = revalidatingKey(cacheIdentity, 'registered-courses-terms');
+    const savedTerms = embedded && loadedTermsStatus === 'loading'
+        ? peekRevalidatingResource(termsKey)?.value ?? null
+        : null;
+    const termsStatus = savedTerms ? 'success' : loadedTermsStatus;
+    const terms = savedTerms ?? loadedTerms;
+    useEffect(() => {
+        if (embedded && loadedTermsStatus === 'success') rememberRevalidatingResource(termsKey, loadedTerms);
+    }, [embedded, loadedTermsStatus, loadedTerms, termsKey]);
     const [loadedScheduleState, setLoadedScheduleState] = useState(null);
 
     const [loadingDetails, setLoadingDetails] =
@@ -156,14 +183,44 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
         }
 
         const controller = new AbortController();
+        // Inside Academic Records only: show saved rows while revalidating.
+        // The standalone Registered Courses page keeps its original behavior.
+        const coursesKey = embedded
+            ? revalidatingKey(cacheIdentity, 'registered-courses', { studentId, termId: selectedTermId })
+            : null;
+        const shared = coursesKey
+            ? fetchRevalidatingResource(coursesKey, (signal) => getRegisteredCourses(studentId, selectedTermId, { signal }))
+            : null;
+
+        function applyCourses(result) {
+            setCourses(
+                result.data?.courses ?? [],
+            );
+
+            setTotalCreditHours(
+                result.data
+                    ?.totalRegisteredCreditHours ??
+                    0,
+            );
+            setLoadedScheduleState(result.data?.scheduleState ?? null);
+        }
 
         async function loadCourses() {
+            const saved = peekRevalidatingResource(coursesKey);
             try {
-                setLoadingCourses(true);
+                if (saved) {
+                    applyCourses(saved.value);
+                    setCoursesFreshness(saved.stale ? 'stale' : 'refreshing');
+                    setLoadingCourses(false);
+                } else {
+                    setCoursesFreshness(null);
+                    setLoadingCourses(true);
+                }
                 setError('');
 
-                const result =
-                    await getRegisteredCourses(
+                const result = shared
+                    ? await shared.promise
+                    : await getRegisteredCourses(
                         studentId,
                         selectedTermId,
                         {
@@ -175,22 +232,22 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                     return;
                 }
 
-                setCourses(
-                    result.data?.courses ?? [],
-                );
-
-                setTotalCreditHours(
-                    result.data
-                        ?.totalRegisteredCreditHours ??
-                        0,
-                );
-                setLoadedScheduleState(result.data?.scheduleState ?? null);
+                applyCourses(result);
+                setCoursesFreshness(coursesKey ? 'fresh' : null);
             } catch (requestError) {
                 if (
                     controller.signal.aborted ||
                     requestError?.name ===
-                        'CanceledError'
+                        'CanceledError' ||
+                    isAbortError(requestError)
                 ) {
+                    return;
+                }
+
+                // A failed refresh keeps the saved rows and reports it separately.
+                if (saved) {
+                    setCoursesFreshness('refresh-failed');
+                    setCoursesSavedAt(saved.savedAt);
                     return;
                 }
 
@@ -213,12 +270,17 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
 
         loadCourses();
 
-        return () => controller.abort();
+        return () => {
+            controller.abort();
+            shared?.release();
+        };
     }, [
         embedded,
         profileState.status,
         studentId,
         selectedTermId,
+        cacheIdentity,
+        coursesRetry,
     ]);
 
 
@@ -331,7 +393,9 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
 
     const Wrapper = embedded ? 'section' : 'main';
     const isReviewReady = embedded && (loadedScheduleState ?? scheduleState) === 'READY_FOR_STUDENT_REVIEW';
-    const showCourses = termsStatus === 'success' && !loadingCourses && selectedTermId && !error;
+    // Saved rows (embedded only) need not wait for the term list to reload.
+    const savedRowsShown = embedded && Boolean(coursesFreshness);
+    const showCourses = (termsStatus === 'success' || savedRowsShown) && !loadingCourses && selectedTermId && !error;
     const embeddedColumns = [
         { key: 'code', label: 'Course Code', render: (course) => course.code ?? '—' },
         { key: 'name', label: 'Course Name', render: (course) => course.name ?? '—' },
@@ -348,10 +412,18 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                             Academic Term
                         </label>
 
-                        {termsStatus === 'loading' ? (
+                        {termsStatus === 'loading' ? (embedded ? (
+                            // Same box as the Select trigger below, so the heading keeps its height.
+                            <div role="status" aria-label="Loading academic terms" aria-busy="true" data-slot="select-trigger" data-size="default"
+                                className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm data-[size=default]:h-8">
+                                <SkeletonLine width="9rem" />
+                                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
+                            </div>
+                        ) : (
                             <div role="status" aria-label="Loading academic terms" aria-busy="true" className="rounded-md border border-input bg-background px-3 py-3">
                                 <SkeletonLine width="12rem" height={14} />
                             </div>
+                        )
                         ) : termsStatus === 'error' ? (
                             <p
                                 role="alert"
@@ -485,7 +557,10 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
             ))}
 
 
-            {(loadingCourses || (embedded && termsStatus === 'loading')) && (embedded ? <CurrentCoursesLoading /> : (
+            {embedded && coursesFreshness !== 'fresh' && (
+                <ResourceFreshnessNote freshness={coursesFreshness} savedAt={coursesSavedAt} onRetry={() => setCoursesRetry((value) => value + 1)} />
+            )}
+            {(loadingCourses || (embedded && termsStatus === 'loading' && !savedRowsShown)) && (embedded ? <CurrentCoursesLoading /> : (
                 <Card><CardContent className="p-8 text-center"><p role="status" className="text-sm text-muted-foreground">Loading registered courses...</p></CardContent></Card>
             ))}
 

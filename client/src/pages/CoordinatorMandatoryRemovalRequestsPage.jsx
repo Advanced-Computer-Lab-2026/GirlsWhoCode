@@ -481,7 +481,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         {loading ? (
           <MatchedTableSkeleton
               embedded
-            rows={6}
+            rows={PAGE_SIZE}
             columns={requestColumns}
             tableClassName="coordinator-removal-requests-table"
             loadingLabel="Loading mandatory-course removal requests"

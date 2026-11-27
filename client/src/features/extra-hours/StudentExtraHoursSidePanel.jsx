@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './extra-hours-payment-polish.css';
 import { ArrowLeft, CreditCard, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { PaymentChoiceForm } from '../../pages/ExtraHoursPaymentChoicePage.jsx';
 import { ImmediatePaymentReview } from '../../pages/ExtraHoursImmediatePaymentPage.jsx';
 import { DeferredPaymentReview } from '../../pages/ExtraHoursDeferredPaymentPage.jsx';
@@ -75,15 +76,59 @@ function HistoryContent({ requestId, request }) {
   </section>;
 }
 
-function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'details' }) {
-  const [tab, setTab] = useState('overview');
+// Request details while loading: the loaded identity block, the real tab row and the
+// overview sections, so nothing moves when the request arrives. No action footer is
+// reserved: it only exists for actionable requests and is pinned, so content above
+// it never moves, and a placeholder must not imply a payment state.
+const skeletonCell = (width) => <span className="acl-skeleton-line acl-matched-cell" style={{ width }} />;
+function RequestDetailsSkeleton({ tab, onTabChange }) {
+  return <div className="contents" role="status" aria-busy="true" aria-label="Loading request details">
+    <span className="sr-only">Loading request details…</span>
+    <div className="eh-drawer-identity" aria-hidden="true">
+      <h2>{skeletonCell('7ch')}</h2>
+      <p>{skeletonCell('24ch')}</p>
+    </div>
+    <RequestTabs tab={tab} onTabChange={onTabChange} />
+    <div className="eh-sidepanel-body" aria-hidden="true">
+      <section className="eh-sidepanel-state">
+        <div className="eh-sidepanel-state-heading"><strong>{skeletonCell('16ch')}</strong></div>
+        <p>{skeletonCell('34ch')}<br />{skeletonCell('24ch')}</p>
+      </section>
+      <section className="eh-sidepanel-section eh-drawer-charge-section">
+        <div className="eh-drawer-section-heading"><h3>Course charges</h3><span>{skeletonCell('9ch')}</span></div>
+        <div className="eh-drawer-charges">
+          <div className="eh-drawer-charge">
+            <div className="eh-drawer-charge-head">
+              <div className="eh-drawer-course-name">
+                <strong>{skeletonCell('7ch')}</strong>
+                <span>{skeletonCell('18ch')}</span>
+                <span className="eh-drawer-charge-calculation">{skeletonCell('26ch')}</span>
+                <span className="eh-drawer-charge-credits">{skeletonCell('12ch')}</span>
+              </div>
+              <strong className="eh-drawer-amount">{skeletonCell('9ch')}</strong>
+            </div>
+          </div>
+          <div className="eh-drawer-total"><span>Total approved cost</span><strong>{skeletonCell('9ch')}</strong></div>
+        </div>
+      </section>
+    </div>
+  </div>;
+}
+
+function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'details', initialTab = 'overview' }) {
+  const [tab, setTab] = useState(initialTab);
   const [paymentStep, setPaymentStep] = useState(initialPaymentStep);
   const loader = useCallback(signal => getExtraHours(requestId, { signal }), [requestId]);
   const resource = useExtraHoursResource(loader, { keepPreviousData: true });
   const request = resource.data?.data;
   const paymentActive = paymentStep !== 'details';
 
-  if (resource.loading) return <ExtraHoursPaymentSkeleton embedded={false} variant={initialPaymentStep === 'receipt' ? 'receipt' : initialPaymentStep === 'wallet' ? 'method' : initialPaymentStep === 'choice' ? 'timing' : initialPaymentStep === 'deferral' ? 'deferral' : 'request'} />;
+  if (resource.loading) {
+    const loadingVariant = initialPaymentStep === 'receipt' ? 'receipt' : initialPaymentStep === 'wallet' ? 'method' : initialPaymentStep === 'choice' ? 'timing' : initialPaymentStep === 'deferral' ? 'deferral' : 'request';
+    return loadingVariant === 'request'
+      ? <RequestDetailsSkeleton tab={tab} onTabChange={setTab} />
+      : <ExtraHoursPaymentSkeleton embedded={false} variant={loadingVariant} />;
+  }
   if (resource.error) {
     const detailError = <div className="eh-sidepanel-feedback" role="alert">
       <p>{resource.error}</p>
@@ -187,7 +232,7 @@ function RequestContent({ requestId, onRequestUpdated, initialPaymentStep = 'det
 }
 
 /** Native right-anchored Schedule drawer; no new modal framework or shared-component edits. */
-export function StudentExtraHoursSidePanel({ requestId, onClose, onRequestUpdated, initialPaymentStep = 'details' }) {
+export function StudentExtraHoursSidePanel({ requestId, onClose, onRequestUpdated, initialPaymentStep = 'details', initialTab = 'overview', returnTo = null }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -214,12 +259,15 @@ export function StudentExtraHoursSidePanel({ requestId, onClose, onRequestUpdate
     className="eh-schedule-request-drawer fixed inset-y-0 right-0 left-auto m-0 ml-auto h-dvh max-h-dvh w-full max-w-[460px] overflow-y-auto border-l border-[#dbe5ef] bg-white p-0 text-[#253e59] shadow-[-18px_0_50px_rgba(26,54,79,0.17)] backdrop:bg-[#152f4d]/35 print:hidden"
   >
     <header className="eh-drawer-header sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#e4ebf2] bg-white px-5 py-5">
-      <p className="eh-sidepanel-eyebrow">EXTRA HOURS / REQUEST DETAILS</p>
+      <div className="grid min-w-0 gap-1.5">
+        {returnTo && <Link className="eh-payment-step-back" to={returnTo}><ArrowLeft size={15} aria-hidden="true" /> Back to Wallet &amp; Payments</Link>}
+        <p className="eh-sidepanel-eyebrow">EXTRA HOURS / REQUEST DETAILS</p>
+      </div>
       <button type="button" onClick={close} aria-label="Close request details"
         className="grid size-9 shrink-0 place-items-center rounded-lg text-[#536a80] hover:bg-[#f1f5f9] focus-visible:outline-2 focus-visible:outline-[#ee8330]">
         <X className="size-5" aria-hidden="true" />
       </button>
     </header>
-    {requestId && <RequestContent key={requestId} requestId={requestId} onRequestUpdated={onRequestUpdated} initialPaymentStep={initialPaymentStep} />}
+    {requestId && <RequestContent key={requestId} requestId={requestId} onRequestUpdated={onRequestUpdated} initialPaymentStep={initialPaymentStep} initialTab={initialTab} />}
   </dialog>;
 }

@@ -71145,3 +71145,14 @@ button[aria-current="page"],
 .guc-student-table tbody tr:is(:hover, :focus-visible, [aria-selected="true"], [data-state="selected"]) > td[data-column]:first-child {
   box-shadow: inset 3px 0 0 var(--directory-espresso-mint) !important;
 }
+
+
+/* G2: inside the signed-in shell, reserve the scrollbar gutter. */
+html:has(.guc-app-layout) {
+  scrollbar-gutter: stable;
+}
+
+/* Prevent the Notifications list from creating a second scrollbar. */
+.notice-inbox-scroll {
+  contain: paint;
+}

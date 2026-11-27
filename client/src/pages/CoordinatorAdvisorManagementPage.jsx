@@ -461,7 +461,7 @@ export default function CoordinatorAdvisorManagementPage() {
           {advisorsLoading ? (
             <DirectoryResultsSkeleton
               requestTable
-              rows={6}
+              rows={PAGE_SIZE}
               columns={advisorColumns.map((c) => c.label)}
               loadingLabel="Loading advising committee roster"
               showPagination={false}

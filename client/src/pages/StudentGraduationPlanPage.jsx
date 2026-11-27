@@ -1,11 +1,14 @@
 import { useEffect, useState, useMemo } from 'react';
-import { GraduationCap, CheckCircle2, AlertCircle, Clock3 } from 'lucide-react';
+import { GraduationCap, CheckCircle2, AlertCircle, Clock3, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
-import { SkeletonRows } from '@/components/shared/ApprovedSkeletons.jsx';
+import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
 import { getGraduationPlan } from '../api/graduationPlan.js';
+import { useAuth } from '../context/useAuth';
+import { revalidatingIdentity, useRevalidatingResource } from '../features/advising-directory/useDirectoryResource.js';
+import { ResourceFreshnessNote } from '@/components/shared/ResourceFreshnessNote.jsx';
 import { StudentExitExamRequestsSection } from '../features/graduation-plan/StudentExitExamRequestsSection.jsx';
 import './student-graduation-plan.css';
 
@@ -18,31 +21,54 @@ function formatDate(dateVal) {
     });
 }
 
+// Mirrors the loaded workspace (term toolbar + course table) so the exit-exam
+// section below does not jump when the plan arrives.
+function GraduationPlanSkeleton({ columns }) {
+    return (
+        <div className="graduation-plan__body" role="status" aria-busy="true" aria-label="Loading graduation plan">
+            <span className="sr-only">Loading graduation plan</span>
+            <section className="graduation-plan__workspace" aria-hidden="true">
+                <div className="graduation-plan__toolbar">
+                    <div className="graduation-plan__term-picker">
+                        <label>Academic term</label>
+                        {/* Same trigger classes as the Select, without an interactive control. */}
+                        <div data-slot="select-trigger" data-size="default"
+                            className="flex w-full items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm data-[size=default]:h-8 graduation-plan__select">
+                            <span className="acl-skeleton-line acl-matched-cell" style={{ width: '13rem' }} />
+                            <ChevronDown className="size-4 text-muted-foreground" />
+                        </div>
+                    </div>
+                    <div className="graduation-plan__credits">
+                        <span>Planned credit hours</span>
+                        <strong><span className="acl-skeleton-line acl-matched-cell" style={{ width: '4.5ch' }} /></strong>
+                    </div>
+                </div>
+                <div className="graduation-plan__table-space">
+                    <MatchedTableSkeleton embedded showPagination={false} rows={6} columns={columns}
+                        tableClassName="graduation-plan__table" loadingLabel="Loading planned courses" />
+                </div>
+            </section>
+        </div>
+    );
+}
+
+const COURSE_SKELETON_WIDTHS = { code: '8ch', title: '22ch', credits: '2ch' };
+
+// The student's own plan: display data only, revalidated on every visit.
+const loadOwnPlan = (_key, signal) => getGraduationPlan('me', { signal });
+
 export function StudentGraduationPlanPage() {
-    const [loading, setLoading] = useState(true);
-    const [data, setData] = useState(null);
-    const [error, setError] = useState(null);
-
-    const fetchPlan = () => {
-        setLoading(true);
-        setError(null);
-        getGraduationPlan('me')
-            .then((res) => {
-                setData(res);
-                setLoading(false);
-            })
-            .catch((err) => {
-                setError(
-                    err.response?.data?.error?.message ||
-                        'Failed to load your graduation plan.'
-                );
-                setLoading(false);
-            });
-    };
-
-    useEffect(() => {
-        fetchPlan();
-    }, []);
+    const { user } = useAuth();
+    const [retry, setRetry] = useState(0);
+    const plan$ = useRevalidatingResource(loadOwnPlan, 'me', retry, {
+        identity: revalidatingIdentity(user), resource: 'graduation-plan',
+    });
+    const loading = plan$.status === 'loading' || plan$.status === 'idle';
+    const data = plan$.status === 'success' ? plan$.value : null;
+    const error = plan$.status === 'error'
+        ? plan$.error?.response?.data?.error?.message || 'Failed to load your graduation plan.'
+        : null;
+    const fetchPlan = () => setRetry((value) => value + 1);
 
     // Legacy /student/exit-exams links land on the consolidated request history.
     useEffect(() => {
@@ -161,7 +187,8 @@ export function StudentGraduationPlanPage() {
     ];
 
     return (
-        <main className="graduation-plan student-graduation-plan" data-winter-protect-controls="">
+        <main className="graduation-plan student-graduation-plan" data-winter-protect-controls="" aria-busy={plan$.freshness === 'refreshing' || plan$.freshness === 'stale' || undefined}>
+            <ResourceFreshnessNote freshness={plan$.freshness} savedAt={plan$.savedAt} onRetry={fetchPlan} />
             <header className="graduation-plan__page-header">
                 <div className="graduation-plan__heading">
                     <GraduationCap aria-hidden="true" className="graduation-plan__title-icon" />
@@ -176,7 +203,7 @@ export function StudentGraduationPlanPage() {
             </header>
 
             {loading ? (
-                <SkeletonRows count={3} variant="card" label="Loading graduation plan" />
+                <GraduationPlanSkeleton columns={courseColumns.map((column) => ({ ...column, skeletonWidth: COURSE_SKELETON_WIDTHS[column.key] }))} />
             ) : error ? (
                 <div role="alert" className="graduation-plan__message">
                     <AlertCircle aria-hidden="true" size={27} />

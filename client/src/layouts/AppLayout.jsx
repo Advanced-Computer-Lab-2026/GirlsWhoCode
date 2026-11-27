@@ -6,9 +6,12 @@ import WorkspaceSnowfall from "../components/winter/WorkspaceSnowfall.jsx";
 import ProfessionalProfile from "../features/profile/ProfessionalProfile.jsx";
 import { profilePresentation } from "../features/profile/profilePresentation.js";
 import { useAuth } from "../context/useAuth";
+import { useRoutePreloading } from "../routing/routePreload.js";
 
 export default function AppLayout() {
   const { user, logout, loading } = useAuth();
+  // Starts only once authentication has resolved a role.
+  useRoutePreloading(loading ? null : user?.role);
 
   const isOwnProfile = useMatch("/profile");
 

@@ -9,9 +9,26 @@ import { Badge } from '../components/ui/badge.jsx';
 import { Button } from '../components/ui/button.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { getUnreadNotificationCount, listNotifications, markNotificationRead } from '../api/notifications.js';
+import {
+  fetchRevalidatingResource, invalidateRevalidatingResource, isAbortError, peekRevalidatingResource,
+  revalidatingIdentity, revalidatingKey, updateRevalidatingResource,
+} from '../features/advising-directory/useDirectoryResource.js';
+import { ResourceFreshnessNote } from '../components/shared/ResourceFreshnessNote.jsx';
 import { advisingReminder, describeNotification, notificationRowTime, notificationSections, notificationTime } from '../features/notifications/presentation.js';
 
 const loading = { status: 'loading', data: [], meta: null, error: '' };
+
+// One stable result object per saved page, so effects keyed on it do not re-run each render.
+const savedResults = new WeakMap();
+function savedResult(queryKey, saved) {
+  const freshness = saved.stale ? 'stale' : 'refreshing';
+  let value = savedResults.get(saved.value);
+  if (!value || value.queryKey !== queryKey || value.freshness !== freshness) {
+    value = { queryKey, status: 'success', data: saved.value.data, meta: saved.value.meta, error: '', freshness, savedAt: saved.savedAt };
+    savedResults.set(saved.value, value);
+  }
+  return value;
+}
 const narrowDrawer = '(max-width: 52rem)';
 const drawerDuration = 320;
 
@@ -26,11 +43,29 @@ function NotificationIcon({ presentation }) {
   </span>;
 }
 
+// Mirrors a loaded day group: real group heading and row classes, enough rows to reach the
+// list's height cap so the page keeps its loaded height (and scrollbar) while loading.
+const SKELETON_ROWS = 10;
+// listNotifications() requests 20 per page by default.
+const NOTIFICATIONS_PAGE_SIZE = 20;
+const skeletonLine = (width) => <span className="acl-skeleton-line acl-matched-cell" style={{ width }} />;
 function NotificationSkeleton() {
-  return <div className="notice-inbox-skeleton" role="status" aria-label="Loading notifications" aria-busy="true">
-    {[1, 2, 3, 4].map(row => <div key={row} aria-hidden="true">
-      <span className="acl-skeleton-line" /><span className="acl-skeleton-line" /><span className="acl-skeleton-line" />
-    </div>)}
+  return <div className="notice-inbox-loading" role="status" aria-label="Loading notifications" aria-busy="true">
+    <span className="sr-only">Loading notifications…</span>
+    <section className="notice-inbox-group" aria-hidden="true">
+      <h2><span style={{ display: 'inline-flex', alignItems: 'center', height: '1lh' }}>{skeletonLine('6ch')}</span></h2>
+      <ul>{Array.from({ length: SKELETON_ROWS }, (_, row) => <li key={row}>
+        <div className="notice-inbox-row">
+          <span className="acl-skeleton-line" style={{ width: 38, height: 38, borderRadius: 12 }} />
+          <span className="notice-inbox-summary">
+            <span className="notice-inbox-title">{skeletonLine(row % 2 ? '22ch' : '16ch')}</span>
+            <span className="notice-inbox-preview">{skeletonLine(row % 3 ? '48ch' : '36ch')}</span>
+          </span>
+          <span className="notice-inbox-meta">{skeletonLine('5ch')}</span>
+          <ChevronRight className="notice-inbox-chevron" size={15} />
+        </div>
+      </li>)}</ul>
+    </section>
   </div>;
 }
 
@@ -61,7 +96,11 @@ export default function NotificationsPage() {
   const account = user?.id ?? user?._id ?? user?.gucEmail ?? '';
   const scope = JSON.stringify([account, filter]);
   const queryKey = JSON.stringify([scope, page, retry]);
-  const result = resource.queryKey === queryKey ? resource : loading;
+  // Each filter is cached separately: marking an item read changes filtered membership.
+  const cacheIdentity = revalidatingIdentity(user);
+  const cacheKey = revalidatingKey(cacheIdentity, `notifications:${filter}`, page);
+  const saved = resource.queryKey === queryKey ? null : peekRevalidatingResource(cacheKey);
+  const result = resource.queryKey === queryKey ? resource : saved ? savedResult(queryKey, saved) : loading;
   const active = !authLoading && isAuthenticated;
   const selected = active && selection?.scope === scope
     ? result.data.find(item => item.id === selection.item.id) ?? selection.item
@@ -78,6 +117,15 @@ export default function NotificationsPage() {
   const now = new Date();
   const sections = notificationSections(result.data, visible, now);
   const listTotal = result.meta?.total ?? result.data.length;
+  // While loading, reserve the pagination footer unless a known total for this filter
+  // fits on one page (20 per page). Unknown totals reserve it, so the footer is
+  // already in place for multi-page inboxes.
+  const knownUnread = count?.account === account ? count.value : null;
+  const knownFilterTotal = filter === 'all' ? totalAll
+    : filter === 'unread' ? knownUnread
+      : totalAll !== null && knownUnread !== null ? totalAll - knownUnread : null;
+  const expectPagination = page > 1 || knownFilterTotal === null || knownFilterTotal > NOTIFICATIONS_PAGE_SIZE
+    || (filter === 'all' && knownUnread !== null && knownUnread > NOTIFICATIONS_PAGE_SIZE);
   const firstSectionTitle = sections[0]?.[0];
   const detailsId = selected?.id;
 
@@ -88,10 +136,13 @@ export default function NotificationsPage() {
   useEffect(() => {
     if (!active) return;
     currentList.current = { account, filter };
-    const controller = new AbortController();
-    listNotifications({ page, isRead: filter === 'all' ? undefined : filter === 'read', signal: controller.signal })
+    let current = true;
+    const load = signal => listNotifications({ page, isRead: filter === 'all' ? undefined : filter === 'read', signal });
+    // Always revalidates; identical concurrent requests share one call.
+    const request = fetchRevalidatingResource(cacheKey, load);
+    request.promise
       .then(response => {
-        if (controller.signal.aborted) return;
+        if (!current) return;
         if (filter === 'all' && Number.isInteger(response.meta?.total) && response.meta.total >= 0) {
           setInboxCount({ account, value: response.meta.total });
         }
@@ -106,13 +157,20 @@ export default function NotificationsPage() {
         });
       })
       .catch(error => {
-        if (!controller.signal.aborted && error.code !== 'ERR_CANCELED') setResource({
-          ...loading, queryKey, status: 'error',
-          error: error.response?.data?.error?.message || 'Notifications could not be loaded.',
-        });
+        if (!current || isAbortError(error)) return;
+        const message = error.response?.data?.error?.message || 'Notifications could not be loaded.';
+        const saved = peekRevalidatingResource(cacheKey);
+        // Keep saved rows visible when only the refresh failed.
+        setResource(saved ? {
+          queryKey, status: 'success', data: saved.value.data, meta: saved.value.meta, error: '',
+          freshness: 'refresh-failed', savedAt: saved.savedAt,
+        } : { ...loading, queryKey, status: 'error', error: message });
       });
-    return () => controller.abort();
-  }, [account, active, filter, page, queryKey, refresh]);
+    return () => {
+      current = false;
+      request.release();
+    };
+  }, [account, active, cacheKey, filter, page, queryKey, refresh]);
 
   useEffect(() => {
     if (!active) return;
@@ -243,7 +301,14 @@ export default function NotificationsPage() {
     updateRow(item => ({ ...item, isRead: true, readAt: new Date().toISOString() }), '');
     try {
       const response = await markNotificationRead(notification.id);
-      updateRow(item => ({ ...item, isRead: response.data?.isRead ?? true, readAt: response.data?.readAt ?? item.readAt }), '');
+      const confirm = item => ({ ...item, isRead: response.data?.isRead ?? true, readAt: response.data?.readAt ?? item.readAt });
+      updateRow(confirm, '');
+      // Apply the confirmed result to saved "All" pages; filtered pages change membership.
+      updateRevalidatingResource(cacheIdentity, 'notifications:all', value => ({
+        ...value, data: Array.isArray(value.data) ? value.data.map(item => item.id === notification.id ? confirm(item) : item) : value.data,
+      }));
+      invalidateRevalidatingResource(cacheIdentity, 'notifications:unread');
+      invalidateRevalidatingResource(cacheIdentity, 'notifications:read');
       const current = currentList.current;
       if (current?.account === account && (current.filter !== 'all' || current.filter !== filter)) {
         setRefresh(value => value + 1);
@@ -410,7 +475,9 @@ export default function NotificationsPage() {
 
   return (
     <section className="notice-inbox" aria-label="Notifications"
-      data-compact={active && result.status === 'success' && visible.length <= 3}>
+      data-compact={active && result.status === 'success' && visible.length <= 3}
+      aria-busy={result.freshness === 'refreshing' || result.freshness === 'stale' || undefined}>
+      <ResourceFreshnessNote freshness={result.freshness} savedAt={result.savedAt} onRetry={() => setRetry(value => value + 1)} />
       <div ref={inbox} className="notice-inbox-main" inert={mobile && drawerOpen}>
         <AdvisorPageHeader
           eyebrow={user?.role === 'ADVISOR' ? 'ADVISOR PORTAL' : ''}
@@ -454,6 +521,16 @@ export default function NotificationsPage() {
                 </section>
               ))}
             </div>
+
+            {(authLoading || result.status === 'loading') && expectPagination && (
+              <footer className="notice-inbox-pagination" aria-hidden="true">
+                <span>{skeletonLine('11ch')}</span>
+                <div>
+                  <Button variant="outline" size="sm" disabled tabIndex={-1}>Previous</Button>
+                  <Button variant="outline" size="sm" disabled tabIndex={-1}>Next</Button>
+                </div>
+              </footer>
+            )}
 
             {active && result.status === 'success' && result.meta?.totalPages > 1 && (
               <footer className="notice-inbox-pagination">

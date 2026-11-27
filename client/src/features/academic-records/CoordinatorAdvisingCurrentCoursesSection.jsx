@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { BookOpen, Clock } from 'lucide-react';
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import TableWithoutCheckboxes from '@/components/advising/TableWithoutCheckboxes.jsx';
@@ -41,7 +43,7 @@ function toCourseDetails(course) {
     };
 }
 
-export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, history, selectedTermId, onSelectTerm }) {
+export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, history, selectedTermId, onSelectTerm, advisorReviewBase = null }) {
     const [selectedCourseId, setSelectedCourseId] = useState(null);
     const [retry, setRetry] = useState(0);
     const terms = history?.availableTerms ?? [];
@@ -79,6 +81,10 @@ export default function CoordinatorAdvisingCurrentCoursesSection({ studentId, hi
                     <dd>{totalHours} Cr</dd>
                 </div>
             </dl>}
+            {advisorReviewBase && schedule && planned && <Button variant="outline" size="sm" nativeButton={false}
+                render={<Link to={`${advisorReviewBase}/scheduling-review?${new URLSearchParams({ termId: String(termId) })}`} />}>
+                Review advising schedule
+            </Button>}
         </div>
 
         {scheduleResult.status === 'loading' && <AcademicRecordsLoading studentSection="registration" includeControls={false} />}

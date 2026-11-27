@@ -1,3 +1,4 @@
+import { SkeletonText } from '@/components/shared/ApprovedSkeletons.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
     AlertCircle,
@@ -254,12 +255,7 @@ export default function SchedulingHeaderCreditHours({
                     </div>
 
                     {result.status === 'loading' && !showAllowanceOnly && (
-                        <p
-                            role="status"
-                            className="scheduling-credit__message"
-                        >
-                            Loading credit-hour details…
-                        </p>
+                        <div role="status" aria-busy="true" aria-label="Loading credit-hour details" className="space-y-2"><span className="sr-only">Loading credit-hour details</span><SkeletonText lines={4} /></div>
                     )}
 
                     {result.status === 'error' && !showAllowanceOnly && (

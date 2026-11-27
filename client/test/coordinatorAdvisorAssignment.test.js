@@ -81,5 +81,5 @@ test('Coordinator advisor management page action labels', async () => {
   assert.match(content, /coordinator-advisors-table/, 'Uses coordinator advisors table class');
   assert.match(content, /coordinator-advisor-action-pill/, 'Quick actions use unified rounded pill-shaped buttons');
   assert.match(content, /data-request-status=\{isPending \? 'PENDING' : 'WITHDRAWN'\}/, 'Outstanding requests uses same pill shape for pending and no pending');
-  assert.match(content, /<DirectoryResultsSkeleton/, 'Uses shared DirectoryResultsSkeleton loading state');
+  assert.match(content, /<MatchedTableSkeleton/, 'Uses shared MatchedTableSkeleton loading state');
 });

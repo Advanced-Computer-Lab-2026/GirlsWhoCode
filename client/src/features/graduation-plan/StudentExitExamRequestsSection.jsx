@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertCircle, ChevronDown, FileCheck2, RefreshCw, UserRoundCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SkeletonRows } from '@/components/shared/ApprovedSkeletons.jsx';
 import { getExitExamRequests } from '@/api/exitExam.js';
+import { useAuth } from '@/context/useAuth';
+import { revalidatingIdentity, useRevalidatingResource } from '@/features/advising-directory/useDirectoryResource.js';
+
+const loadOwnExitExamRequests = (_key, signal) => getExitExamRequests(null, {}, { signal });
 
 const STATUS_LABELS = {
     PENDING: 'Pending Coordinator review',
@@ -21,24 +25,20 @@ function readableDate(value) {
 
 /** Request history is independent of graduation-plan acceptance (Req 30). */
 export function StudentExitExamRequestsSection({ plan = null, student = null, exitExamAssignments = [] }) {
-    const [requests, setRequests] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const { user } = useAuth();
     const [retry, setRetry] = useState(0);
-
-    useEffect(() => {
-        let active = true;
-        setLoading(true);
-        setError('');
-        getExitExamRequests().then((items) => {
-            if (active) setRequests(Array.isArray(items) ? items : []);
-        }).catch((err) => {
-            if (active) setError(err.response?.data?.error?.message || 'Could not load exit-exam requests.');
-        }).finally(() => {
-            if (active) setLoading(false);
-        });
-        return () => { active = false; };
-    }, [retry]);
+    // Request history is display-only here; saved rows show while it revalidates.
+    const history = useRevalidatingResource(loadOwnExitExamRequests, 'me', retry, {
+        identity: revalidatingIdentity(user), resource: 'exit-exam-requests',
+    });
+    const loading = history.status === 'loading' || history.status === 'idle';
+    const requests = useMemo(
+        () => (history.status === 'success' && Array.isArray(history.value) ? history.value : []),
+        [history.status, history.value],
+    );
+    const error = history.status === 'error'
+        ? history.error?.response?.data?.error?.message || 'Could not load exit-exam requests.'
+        : '';
 
     const counts = useMemo(() => requests.reduce((result, request) => {
         if (request.status === 'PENDING') result.pending += 1;

@@ -115,7 +115,7 @@ for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false
       sink.on('finish', () => resolve(output)); sink.on('error', reject);
       const stream = renderToPipeableStream(h(App), { onAllReady() { stream.pipe(sink); }, onError: reject });
     });
-    assert.equal(html.includes('Review deferred extra-hours payment'), allowed);
+    assert.equal(html.includes('Pay with next installment'), allowed);
     assert.doesNotMatch(html, /Page not found/);
   });
 }
@@ -129,7 +129,7 @@ for (const [user, allowed] of [[null, false], [{ role: 'NORMAL_STUDENT' }, false
       sink.on('finish', () => resolve(output)); sink.on('error', reject);
       const stream = renderToPipeableStream(h(App), { onAllReady() { stream.pipe(sink); }, onError: reject });
     });
-    assert.equal(html.includes('My Extra-Hours Requests'), allowed);
+    assert.equal(html.includes('<h1>Extra Hours</h1>'), allowed);
     assert.doesNotMatch(html, /Page not found/);
   });
 }

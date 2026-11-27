@@ -1,3 +1,4 @@
+import { SkeletonLine } from '@/components/shared/ApprovedSkeletons.jsx';
 import '@/features/student-scheduling/CourseSelectionCheckbox.css';
 import { ExtraHoursGuidedCreate } from "../features/extra-hours/ExtraHoursGuidedCreate.jsx";
 import { toast } from 'sonner';
@@ -879,12 +880,7 @@ useEffect(() => {
             />
 
             {termsStatus === 'loading' && (
-                <p
-                    role="status"
-                    className="text-xs text-muted-foreground"
-                >
-                    Loading academic terms…
-                </p>
+                <div role="status" aria-busy="true" aria-label="Loading academic terms"><SkeletonLine width="14rem" height={36} /></div>
             )}
 
             {termsStatus === 'error' && (

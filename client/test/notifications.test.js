@@ -141,7 +141,7 @@ test('pagination loads only the requested page and hides old data while loading'
 test('unmount aborts requests and late success cannot update state', async () => {
     let finish;
     const app = setup({ get: () => new Promise(resolve => { finish = resolve; }) });
-    await app.flush(); app.unmount(); assert.equal(app.calls[0].signal.aborted, true);
+    await app.flush(); app.unmount(); await Promise.resolve(); assert.equal(app.calls[0].signal.aborted, true);
     finish(response()); await new Promise(resolve => setImmediate(resolve)); assert.match(app.html(), /Loading notifications/);
 });
 test('messages are escaped and invalid dates remain renderable', async () => {

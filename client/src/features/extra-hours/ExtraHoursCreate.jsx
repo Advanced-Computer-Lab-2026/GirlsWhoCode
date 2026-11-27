@@ -1,3 +1,4 @@
+import { ExtraHoursStepSkeleton } from './ExtraHoursStepSkeleton.jsx';
 import { toast } from 'sonner';
 import { AdvisingErrorAlert } from '@/features/error-feedback/AdvisingErrorAlert';
 import { advisingErrorMessage } from '@/features/error-feedback/AdvisorErrorMessages';
@@ -624,9 +625,7 @@ function Context({
 
   if (resource.loading) {
     return (
-      <p role="status">
-        Loading student eligibility and courses…
-      </p>
+      <ExtraHoursStepSkeleton step={2} variant="full" />
     );
   }
 
@@ -700,9 +699,7 @@ export function ExtraHoursCreate() {
       />
 
       {terms.loading ? (
-        <p role="status">
-          Loading terms…
-        </p>
+        <ExtraHoursStepSkeleton variant="term" />
       ) : terms.error ? (
         <div role="alert">
           {terms.error}

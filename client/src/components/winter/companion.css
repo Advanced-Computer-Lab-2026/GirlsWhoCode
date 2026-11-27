@@ -26,9 +26,14 @@ body:has([role="dialog"][data-state="open"], [data-slot="dialog-content"][data-o
 @media(prefers-reduced-motion:reduce) { .winter-persistent-cat img {animation:none !important;} }
 
 
-/* Assignment uses a passive cat. A leftover overlap flag must not fade it. */
-body:has([data-winter-protect-controls]):not(:has(.ga-page)) .winter-persistent-cat[data-advising-control-overlap] {
-  opacity: .18;
+/* While crossing a control the cat stays fully opaque but lets clicks through. */
+.winter-persistent-cat[data-advising-control-overlap] {
+  pointer-events: none;
+}
+
+/* In-page popovers sit in the workspace layer; the cat yields while over one. */
+.winter-persistent-cat[data-winter-under-popover]:not([data-assignment-rail]) {
+  visibility: hidden;
   pointer-events: none;
 }
 

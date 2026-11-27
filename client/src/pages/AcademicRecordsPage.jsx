@@ -20,7 +20,13 @@ import {
     getTranscript,
 } from '../api/advisingStudents.js';
 
-import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
+import {
+    revalidatingIdentity,
+    useDirectoryResource,
+    useRevalidatingResource,
+} from '../features/advising-directory/useDirectoryResource.js';
+import { useAuth } from '../context/useAuth';
+import { ResourceFreshnessNote } from '@/components/shared/ResourceFreshnessNote.jsx';
 import { StudentBreadcrumbs } from '../features/advising-directory/StudentBreadcrumbs.jsx';
 import { Button } from '@/components/ui/button';
 import ScheduleStatusBadge from '@/components/advising/ScheduleStatusBadge.jsx';
@@ -28,9 +34,13 @@ import { SkeletonLine } from '../features/student-scheduling/SchedulingContentSk
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Badge } from '@/components/ui/badge';
-import { AcademicRecordsError, AcademicRecordsLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
+import { AcademicRecordsError, AcademicRecordsLoading, StudentCurrentCoursesLoading } from '../features/advising-directory/AcademicRecordsSection.jsx';
 import { groupRemainingCourses } from '../features/advising-directory/courseGrouping.js';
 import { resolveTranscriptYear } from '../features/academic-records/resolveTranscriptYear.js';
+import { CompletedCoursesSection } from '../features/advising-directory/CompletedCoursesSection.jsx';
+import { Transcript } from '../features/advising-directory/Transcript.jsx';
+import StudentRegisteredCoursesPage from './StudentRegisteredCoursesPage.jsx';
+import StudentRemainingCoursesSection from '../features/academic-records/StudentRemainingCoursesSection.jsx';
 
 import {
     displayStatus,
@@ -40,12 +50,6 @@ import {
 const RegisteredCoursesSection = lazy(() =>
     import('../features/advising-directory/RegisteredCoursesSection.jsx').then((m) => ({
         default: m.RegisteredCoursesSection,
-    }))
-);
-
-const CompletedCoursesSection = lazy(() =>
-    import('../features/advising-directory/CompletedCoursesSection.jsx').then((m) => ({
-        default: m.CompletedCoursesSection,
     }))
 );
 
@@ -61,16 +65,10 @@ const ElectiveChoicesSection = lazy(() =>
     }))
 );
 
+// Staff-only sections stay split; the sections every student tab renders are bundled with the page
+// so opening Academic Records does not wait for a second chunk after its data arrives.
 const MandatoryCourseCandidatesPage = lazy(() => import('./MandatoryCourseCandidatesPage.jsx'));
-const StudentRegisteredCoursesPage = lazy(() => import('./StudentRegisteredCoursesPage.jsx'));
-const StudentRemainingCoursesSection = lazy(() => import('../features/academic-records/StudentRemainingCoursesSection.jsx'));
 const CoordinatorAdvisingCurrentCoursesSection = lazy(() => import('../features/academic-records/CoordinatorAdvisingCurrentCoursesSection.jsx'));
-
-const Transcript = lazy(() =>
-    import('../features/advising-directory/Transcript.jsx').then((m) => ({
-        default: m.Transcript,
-    }))
-);
 
 const courseSections = {
     registration: RegisteredCoursesSection,
@@ -101,6 +99,7 @@ const loadTranscript = (key, signal) => {
 
 export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSection = 'academic-records' }) {
     const { studentId = 'me' } = useParams();
+    const { user } = useAuth();
     const { pathname } = useLocation();
     const studentWorkspace = useOutletContext();
     const refined = studentWorkspace?.coordinatorAdvising;
@@ -135,16 +134,19 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     const ownAdvisingRecords = !inStudentWorkspace && Boolean(studentRecordsRoute);
     // Fetch only student identity and attended years on initial load. The full
     // curriculum/history query is needed only when viewing Remaining Courses.
-    const history = useDirectoryResource(
-        loadHistory,
-        JSON.stringify({ studentId, ...(ownAdvisingRecords ? { overview: true } : {}) }),
-        retry
-    );
-    const auditHistory = useDirectoryResource(
+    // A student's own records show saved data while revalidating; staff views are unchanged.
+    const cacheIdentity = revalidatingIdentity(user);
+    const historyKey = JSON.stringify({ studentId, ...(ownAdvisingRecords ? { overview: true } : {}) });
+    const staffHistory = useDirectoryResource(loadHistory, ownAdvisingRecords ? null : historyKey, retry);
+    const ownHistory = useRevalidatingResource(loadHistory, ownAdvisingRecords ? historyKey : null, retry,
+        { identity: cacheIdentity, resource: 'academic-history' });
+    const history = ownAdvisingRecords ? ownHistory : staffHistory;
+    const auditHistory = useRevalidatingResource(
         loadHistory,
         ownAdvisingRecords && ['audit', 'completed'].includes(requestedActiveTab)
             ? JSON.stringify({ studentId }) : null,
-        retry
+        retry,
+        { identity: cacheIdentity, resource: 'academic-history' }
     );
 
     const student = history.value?.data;
@@ -177,16 +179,20 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
         ? selectedTermRegistration.value.data
         : student;
 
-    const transcript = useDirectoryResource(
-        loadTranscript,
-        activeTab === 'transcript' && year && history.status === 'success'
-            ? JSON.stringify({
-                  studentId,
-                  year,
-              })
-            : null,
-        retry
-    );
+    const transcriptKey = activeTab === 'transcript' && year && history.status === 'success'
+        ? JSON.stringify({
+              studentId,
+              year,
+          })
+        : null;
+    const staffTranscript = useDirectoryResource(loadTranscript, ownAdvisingRecords ? null : transcriptKey, retry);
+    const ownTranscript = useRevalidatingResource(loadTranscript, ownAdvisingRecords ? transcriptKey : null, retry,
+        { identity: cacheIdentity, resource: 'transcript' });
+    const transcript = ownAdvisingRecords ? ownTranscript : staffTranscript;
+    // The page-level refresh state the student sees: the least-fresh visible resource.
+    const ownFreshness = [ownHistory, auditHistory, ownTranscript].map((item) => item.freshness);
+    const pageFreshness = ['refresh-failed', 'stale', 'refreshing'].find((state) => ownFreshness.includes(state));
+    const failedResource = [ownHistory, auditHistory, ownTranscript].find((item) => item.freshness === 'refresh-failed');
 
     const refresh = () =>
         setRetry((value) => value + 1);
@@ -341,11 +347,16 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     // Preserve the same Advising Student tab structure during initial loading.
     if (ownAdvisingRecords && history.status === 'loading') {
         return <div className="academic-records-page academic-records-page--advising-student space-y-3 px-4 pb-4 text-foreground sm:px-8">
-            <AdvisingStudentRecordsHeading student={student} />
+            <AdvisingStudentRecordsHeading student={student} loading />
             <div className="academic-records-layout">
                 <DirectoryTabs views={studentViews} selectedId={activeTab} onSelect={switchTab}
                     label="Academic records sections" variant="academic" />
-                <AcademicRecordsLoading studentSection={activeTab} />
+                {/* Same column wrapper as the loaded layout. */}
+                <div className="min-w-0 space-y-3">
+                    {activeTab === 'registration'
+                        ? <StudentCurrentCoursesLoading />
+                        : <AcademicRecordsLoading studentSection={activeTab} />}
+                </div>
             </div>
         </div>;
     }
@@ -492,6 +503,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
 
     return (
         <div className={`academic-records-page space-y-3 px-4 pb-4 text-foreground sm:px-8 ${consolidatedStudent ? 'academic-records-page--advising-student' : 'mx-auto max-w-7xl'}${ownAdvisingRecords ? ' student-own-academic-records' : ''}`}>
+            {ownAdvisingRecords && <ResourceFreshnessNote freshness={pageFreshness} savedAt={failedResource?.savedAt} onRetry={refresh} />}
             {backPath && !isCoordinator && !inStudentWorkspace && (
                 <StudentBreadcrumbs
                     directoryPath={`/${staffPortal}/students`}
@@ -547,10 +559,23 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     );
 }
 
-function AdvisingStudentRecordsHeading({ student, inlineMetrics = false }) {
+function AdvisingStudentRecordsHeading({ student, inlineMetrics = false, loading = false }) {
     return (
         <header className="academic-records-student-heading">
             <h1>Academic Records</h1>
+            {!student && loading && (
+                // Reserves the metrics row so the heading keeps its loaded height.
+                <dl className="academic-records-student-metrics" aria-hidden="true">
+                    <div>
+                        <dt>Cumulative GPA</dt>
+                        <dd><span className="acl-skeleton-line acl-matched-cell" style={{ width: '3ch' }} /></dd>
+                    </div>
+                    <div>
+                        <dt>Completed Hours</dt>
+                        <dd><span className="acl-skeleton-line acl-matched-cell" style={{ width: '5ch' }} /></dd>
+                    </div>
+                </dl>
+            )}
             {student && (
                 <dl className="academic-records-student-metrics" aria-label="Academic progress summary">
                     <div>

@@ -69,7 +69,7 @@ export const studentExtraHoursColumns = [
   },
 ];
 
-export function StudentExtraHoursTable({ items, onOpenDetails, selectedId }) {
+export function StudentExtraHoursTable({ items, onOpenDetails, selectedId, emptyMessage = "No requests on this page. Your Advisor can initiate an Extra Hours request." }) {
   return <section className="eh-student-ledger acl-directory-table-scroll" aria-label="My Extra Hours requests">
     <TableWithoutCheckboxes
       className="eh-student-ledger-table"
@@ -83,7 +83,7 @@ export function StudentExtraHoursTable({ items, onOpenDetails, selectedId }) {
         return `Open Extra Hours request for ${codes.join(', ') || studentTerm(item.term)}; ${status}`;
       }}
       getRowClassName={item => selectedId === item.requestId ? 'eh-student-ledger-selected' : ''}
-      emptyMessage="No requests on this page. Your Advisor can initiate an Extra Hours request."
+      emptyMessage={emptyMessage}
       scrollLabel="Extra Hours requests table — scroll horizontally to see all columns"
     />
   </section>;

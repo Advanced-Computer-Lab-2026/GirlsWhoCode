@@ -1,0 +1,37 @@
+/* Scoped to the scheduling course selection workspace. */
+.unified-course-list.mai-adaptive-courses input[type="checkbox"].mai-course-checkbox {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 1px solid var(--directory-espresso-muted, #806c5d);
+  border-radius: 3px !important;
+  background: var(--card, #fcf9f3);
+  cursor: pointer;
+}
+.unified-course-list.mai-adaptive-courses input.mai-course-checkbox:is(:checked, :indeterminate) {
+  background: var(--directory-espresso-header, #49372b);
+  border-color: var(--directory-espresso-header, #49372b);
+}
+.unified-course-list.mai-adaptive-courses input.mai-course-checkbox:checked::before {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.unified-course-list.mai-adaptive-courses input.mai-course-checkbox:indeterminate::before {
+  content: "";
+  width: 9px;
+  height: 2px;
+  background: white;
+  border: 0;
+  transform: none;
+}
+.unified-course-list.mai-adaptive-courses input.mai-course-checkbox:disabled { opacity: .55; cursor: not-allowed; }
+.unified-course-list.mai-adaptive-courses input.mai-course-checkbox:focus-visible { outline: 2px solid var(--directory-espresso-mint, #806c5d); outline-offset: 3px; }

@@ -7,6 +7,7 @@ export default function StudentTable({
   isRowSelectable,
   disableIneligibleSelection = false,
   onSelectionChange,
+  selectionIndicator,
   getRowId = (row) => row.id,
   renderActions,
   emptyMessage = "No records found.",
@@ -189,6 +190,7 @@ export default function StudentTable({
                           disabled={isRowSelectable ? !isRowSelectable(row) && (disableIneligibleSelection || !selectedSet.has(id)) : undefined}
                           onChange={() => toggleRow(id)}
                         />
+                        {selectionIndicator?.(row)}
                       </td>
                     )}
 

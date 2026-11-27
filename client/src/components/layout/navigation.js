@@ -63,6 +63,7 @@ ADVISING_STUDENT: [
 
 
     ADVISOR: [
+        { to: "/advisor/home", label: "Home", icon: House },
         { to: '/advisor/extra-hours', label: 'Extra Hours', icon: ClipboardList },
         {
             to: '/advisor/students',
@@ -82,7 +83,7 @@ ADVISING_STUDENT: [
     ],
 
     COORDINATOR: [
-        { to: '/coordinator/pending-work', label: 'Home', icon: House },
+        { to: '/coordinator/home', label: 'Home', icon: House },
         { to: '/coordinator/students', label: 'Students', icon: Users },
 
         { to: '/coordinator/slot-change-requests', label: 'Slot Change', icon: ArrowRightLeft, group: 'Requests' },

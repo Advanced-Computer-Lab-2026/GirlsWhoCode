@@ -3,7 +3,6 @@ import { useEffect, useRef, lazy, Suspense } from 'react';
 
 import { AdvisingDirectoryControls } from './AdvisingDirectoryControls.jsx';
 import { AdvisingDirectoryResults } from './AdvisingDirectoryResults.jsx';
-import { AdvisorAttentionQueue } from './AdvisorAttentionQueue.jsx';
 import { DirectoryResultsSkeleton } from './DirectorySkeletons.jsx';
 
 import { StudentDetailsSkeleton } from '../student-management/StudentDetails.jsx';
@@ -23,10 +22,6 @@ export function AdvisingDirectory({
     onRequestOptions,
     onRetryOptions,
     results,
-    attention,
-    attentionPage,
-    onAttentionPageChange,
-    onRetryAttention,
     details,
     onRetryList,
     onRetryDetails,
@@ -119,19 +114,6 @@ export function AdvisingDirectory({
                 </Suspense>
             ) : (
                 <>
-                    <AdvisorAttentionQueue
-                        resource={attention}
-                        page={attentionPage}
-                        onPageChange={onAttentionPageChange}
-                        onRetry={onRetryAttention}
-                        onSelectStudent={(id) =>
-                            dispatch({
-                                type: 'studentSelected',
-                                id,
-                            })
-                        }
-                    />
-
                     <div className="guc-advising-directory-listing">
                         <AdvisingDirectoryControls
                             state={state}

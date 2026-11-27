@@ -1,3 +1,4 @@
+import { CourseListPagination, COURSE_PAGE_SIZE } from './CourseListPagination.jsx';
 import { SchedulingEmptyState } from '@/features/student-scheduling/SchedulingEmptyState.jsx';
 import { SkeletonLine, SkeletonRows } from './SchedulingContentSkeleton.jsx';
 import { useEffect, useState, useImperativeHandle } from 'react';
@@ -217,6 +218,11 @@ export function EligibleCoursesPanel({
           : [];
       })
     : normalAvailable;
+
+  const [coursePage, setCoursePage] = useState(0);
+  const page = Math.min(coursePage, Math.max(0, Math.ceil(available.length / COURSE_PAGE_SIZE) - 1));
+  useEffect(() => { setCoursePage(page); }, [page]);
+  const pageCourses = available.slice(page * COURSE_PAGE_SIZE, (page + 1) * COURSE_PAGE_SIZE);
 
   const selected = available.filter(c =>
     checkedIds.includes(c.courseOfferingId)
@@ -491,7 +497,7 @@ export function EligibleCoursesPanel({
           )}
 
           {mandatoryState.status === 'success' &&
-            available.map(course => {
+            pageCourses.map(course => {
               const isChecked =
                 checkedIds.includes(
                   course.courseOfferingId
@@ -511,7 +517,7 @@ export function EligibleCoursesPanel({
                   className="mc-guided-row"
                 >
                   <input
-                    type="checkbox"
+                    type="checkbox" className="mai-course-checkbox"
                     aria-label={`Select ${course.name}`}
                     checked={isChecked}
                     disabled={isDisabled}
@@ -604,6 +610,7 @@ export function EligibleCoursesPanel({
                 </Tooltip>
               );
             })}
+          {ready && <CourseListPagination count={available.length} page={page} onPageChange={setCoursePage} />}
         </div>
       </TooltipProvider>
     );

@@ -29,7 +29,7 @@ test.beforeEach(()=>{calls=[];templateList=[template];freshStudent=student;missi
 const snapshot=()=>workflow.freezeOperation({mode:'assign',termId,major:'CS',semester:'5'},{academicYear:'2026/2027',season:'Winter'},template,[student]);
 test('discovery sends supported search, major, semester and page plus Normal type only',async()=>{
  await api.loadAssignmentStudents(JSON.stringify({search:'nour@guc.edu.eg',major:'CS',currentSemester:'5',page:2}));
- assert.deepEqual(calls[0].params,{search:'nour@guc.edu.eg',major:'CS',currentSemester:'5',page:2,studentType:'NORMAL',pageSize:20});
+ assert.deepEqual(calls[0].params,{search:'nour@guc.edu.eg',major:'CS',currentSemester:'5',page:2,studentType:'NORMAL',pageSize:10});
  assert.ok(!('faculty' in calls[0].params)); assert.ok(!('workflowStatus' in calls[0].params));
 });
 test('availability requests aggregate term counts without a destination or a student list', async () => {

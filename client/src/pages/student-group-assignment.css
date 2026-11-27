@@ -178,11 +178,6 @@
   flex-wrap: wrap;
   gap: .5rem;
 }
-.ga-courses {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .75rem;
-}
 .ga-course {
   min-width: 0;
   padding: .875rem;
@@ -395,18 +390,16 @@
 .ga-start-state p { max-width: 45ch; margin: .375rem auto 0; }
 .ga-selection-summary strong { font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
 .ga-selected-list summary { width: fit-content; cursor: pointer; font-weight: 650; color: var(--primary); }
-.ga-selected-list ul { max-height: 12.5rem; overflow: auto; margin-top: .5rem; }
-.ga-selected-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: .75rem;
-  padding: .375rem .125rem;
-  border-top: 1px solid var(--ga-line);
-  overflow-wrap: anywhere;
+.ga-selected-list .ga-selected-table {
+  max-height: 14rem;
+  margin-top: .5rem;
 }
-.ga-selected-list small { display: inline; margin-inline-start: .375rem; }
-.ga-selected-list button { flex-shrink: 0; color: var(--primary); text-decoration: underline; }
+.ga-selected-list .ga-selected-table table { min-width: 0; table-layout: fixed; }
+.ga-page .ga-selected-table :is(th, td) { padding: .5rem; white-space: normal; }
+.ga-selected-table th:first-child { width: 26%; }
+.ga-selected-table th:last-child { width: 6rem; }
+.ga-page .ga-selected-table td button { padding-inline: .5rem; }
+.ga-selected-table th:last-child, .ga-selected-table td:last-child { white-space: normal; }
 
 .ga-policy-note,
 .ga-selection-notice,
@@ -431,8 +424,7 @@
 .ga-editor .ga-feedback button { margin-top: .625rem; }
 
 
-.ga-operation-summary,
-.ga-result-totals {
+.ga-operation-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1rem;
@@ -443,7 +435,6 @@
 }
 :is(.ga-editor, .ga-review, .ga-results) dt { color: var(--ga-secondary); font-size: .75rem; }
 :is(.ga-editor, .ga-review, .ga-results) dd { margin-top: .25rem; font-weight: 650; overflow-wrap: anywhere; }
-.ga-result-totals dd { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .ga-result-status { display: inline-flex; align-items: center; gap: .375rem; font-weight: 600; }
 .ga-result-status svg { flex-shrink: 0; }
 .ga-result-status--success { color: var(--ga-success); }
@@ -545,14 +536,12 @@
 
 @container (max-width: 46rem) {
   .ga-context-fields,
-  .ga-operation-summary,
-  .ga-result-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-operation-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @container (max-width: 34rem) {
   :is(.ga-editor, .ga-review, .ga-results) .ga-mode .guc-directory-tab { white-space: normal; }
-  .ga-mode,
-  .ga-courses { grid-template-columns: minmax(0, 1fr); }
+  .ga-mode { grid-template-columns: minmax(0, 1fr); }
   .ga-step-footer,
   .ga-footer-actions,
   .ga-confirm-row { align-items: stretch; flex-direction: column; }
@@ -783,20 +772,6 @@
   @keyframes ga-spin { to { transform: rotate(1turn); } }
 }
 
-.ga-results .ga-result-totals {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  gap: .75rem;
-}
-.ga-result-totals > div {
-  padding: .75rem 1rem;
-  border: 1px solid #e8dac8;
-  border-radius: var(--radius-lg);
-  background: #f6ecdf;
-}
-.ga-total--success :is(dt, dd) { color: var(--ga-success); }
-
 .ga-results .ga-outcomes {
   border-color: var(--directory-espresso-border, #e2d2bd);
   contain: paint;
@@ -818,6 +793,7 @@
 
 .ga-receipt-actions {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   flex-wrap: wrap;
   gap: .625rem;
@@ -831,26 +807,167 @@
 }
 .ga-page .ga-receipt-actions .ga-receipt-primary { background: #a24521; color: #fff; }
 .ga-page .ga-receipt-actions .ga-receipt-primary:hover:not(:disabled) { background: #853716; }
-.ga-page .ga-receipt-actions .ga-receipt-secondary { background: #f1e1cd; color: #513827; border-color: #d3bba3; }
-.ga-page .ga-receipt-actions .ga-receipt-home { background: #fffaf2; color: #513827; border-color: #e2d2bd; margin-inline-start: auto; }
-.ga-page .ga-receipt-actions :is(.ga-receipt-secondary, .ga-receipt-home):hover { background: #e8d5bd; }
-
-@container (max-width: 34rem) {
-  .ga-receipt-actions > [data-slot="button"] { width: 100%; }
-}
-
 /* Feed the shared Winter table palette for these two assignment tables. */
-.ga-page :is(.ga-students .guc-student-table, .ga-outcomes table) {
+.ga-page :is(.ga-students .guc-student-table, .ga-outcomes table, .ga-selected-table table) {
   --winter-table-head: var(--directory-espresso-header, #513827);
   --winter-table-paper: var(--directory-espresso-row-odd, #fffaf3);
   --winter-table-alt: var(--directory-espresso-row-even, #f5ebdf);
   --winter-table-hover: var(--directory-espresso-row-hover, #efe0d0);
   --winter-table-rule: var(--directory-espresso-border, #e2d2bd);
 }
-.ga-page :is(.ga-students .guc-student-table, .ga-outcomes table) thead th {
+.ga-page :is(.ga-students .guc-student-table, .ga-outcomes table, .ga-selected-table table) thead th {
   --winter-table-ink: #fff;
 }
 .ga-students tbody tr:has(input:checked) {
   --winter-table-paper: var(--winter-table-hover);
   --winter-table-alt: var(--winter-table-hover);
 }
+
+.ga-course-carousel {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+.ga-course-carousel .ga-course { min-height: 9rem; }
+.ga-course-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+}
+.ga-curriculum .ga-course-tabs button,
+.ga-curriculum .ga-course-navigation .ga-course-previous {
+  border: 1px solid var(--ga-line);
+  border-radius: var(--radius-md);
+  background: #f4e9da;
+  color: #513827;
+}
+.ga-curriculum .ga-course-tabs button {
+  padding: .375rem .625rem;
+  font-size: .8125rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.ga-curriculum .ga-course-tabs button:hover,
+.ga-curriculum .ga-course-navigation .ga-course-previous:hover:not(:disabled) { background: #ebdac6; }
+.ga-curriculum .ga-course-tabs button[aria-selected="true"],
+.ga-curriculum .ga-course-navigation .ga-course-next {
+  background: #60402c;
+  color: #fff;
+}
+.ga-curriculum .ga-course-navigation .ga-course-next:hover:not(:disabled) { background: #4c3020; }
+.ga-course-navigation {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .375rem;
+}
+.ga-curriculum .ga-course-navigation [data-slot="button"] { padding-inline: .5rem; min-width: 0; }
+.ga-course-previous { justify-self: start; }
+.ga-course-next { justify-self: end; }
+.ga-course-position {
+  min-width: 0;
+  font-size: .8125rem;
+  color: var(--ga-secondary);
+  text-align: center;
+}
+.ga-course-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 8rem;
+  margin-inline: auto;
+}
+.ga-curriculum .ga-course-dots button {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  min-height: 1.5rem;
+  border-radius: 50%;
+}
+.ga-course-dots button::after {
+  content: "";
+  width: .4375rem;
+  height: .4375rem;
+  border-radius: 50%;
+  background: #ab8e76;
+}
+.ga-course-dots button:is(:hover, [aria-current="true"])::after { background: #60402c; }
+.ga-course-carousel :is(button, [role="tabpanel"]):focus-visible {
+  outline: 2px solid #60402c;
+  outline-offset: 2px;
+}
+
+@container (max-width: 34rem) {
+  .ga-course-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-course-position {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+
+
+.ga-group-empty {
+  display: grid;
+  justify-items: center;
+  gap: .5rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem) 1rem;
+  border: 1px solid var(--ga-line);
+  border-radius: var(--radius-lg);
+  background: var(--ga-raised);
+  color: var(--ga-heading);
+  text-align: center;
+}
+.ga-group-empty > span {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f1e1cd;
+  color: #60402c;
+}
+.ga-group-empty p { max-width: 45ch; color: var(--ga-secondary); }
+
+.ga-students tbody tr.ga-ineligible-row {
+  --winter-table-paper: #e5e3e1;
+  --winter-table-alt: #e5e3e1;
+  --winter-table-hover: #e5e3e1;
+  --winter-table-ink: #54514f;
+  cursor: not-allowed;
+}
+.ga-page .ga-students .guc-student-table tr.ga-ineligible-row td { background: #e5e3e1; color: #54514f; }
+.ga-page .ga-students .guc-student-table tr.ga-ineligible-row small { color: #5f5b58; }
+.ga-students .ga-ineligible-row input:disabled { cursor: not-allowed; }
+.ga-students .ga-already-assigned td.guc-student-table-checkbox { position: relative; }
+.ga-students .ga-already-assigned input { opacity: 0; }
+.ga-assigned-indicator {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  width: 1.125rem;
+  aspect-ratio: 1;
+  border: 1px solid #96908b;
+  border-radius: 50%;
+  color: #54514f;
+  background: #d7d4d1;
+  pointer-events: none;
+}
+.ga-eligibility-badge.is-assigned {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  background: #d7d4d1;
+  color: #4b4846;
+}
+.ga-eligibility-badge.is-assigned svg { flex-shrink: 0; }
+
+
+.guc-app-layout[data-workspace-theme="winter-light"] .guc-shell-content:has(.ga-page) > .guc-shell-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+body:has(.ga-page) .winter-persistent-cat { pointer-events: none; }

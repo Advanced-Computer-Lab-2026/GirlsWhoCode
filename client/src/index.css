@@ -70576,6 +70576,44 @@ button[aria-current="page"],
 .template-compact-event > span { margin:0; line-height:1.15; font-size:.65rem; }
 .template-compact-event > span:first-child { font-size:.7rem; }
 
+
+.so-note.so-note--under-groups {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* ==========================================
+   GLOBAL SHARED TABLE INTERACTION FIX
+   ========================================== */
+
+/* Remove legacy row accent lines */
+:root .guc-app-layout
+.guc-student-table tbody tr > td:first-child {
+  box-shadow: none !important;
+}
+
+/* Remove stale focus accent lines */
+:root .guc-app-layout
+.guc-student-table tbody tr:focus-within > td:first-child,
+:root .guc-app-layout
+.guc-student-table tbody tr:focus-visible > td:first-child {
+  box-shadow: none !important;
+}
+
+/* Consistent mint accent on clickable row hover */
+:root .guc-app-layout
+.guc-student-table tbody tr[data-clickable="true"]:hover > td:first-child {
+  box-shadow: inset 3px 0 0
+    var(--directory-espresso-mint) !important;
+}
+
+/* Accessible keyboard focus using the current theme */
+:root .guc-app-layout
+.guc-student-table tbody tr:focus-visible {
+  outline: 2px solid var(--directory-espresso-mint) !important;
+  outline-offset: -2px;
+}
 /* Shared results geometry: one warm surface, without clipping focus or menus. */
 .guc-app-layout[data-workspace-theme="winter-light"] .guc-directory-results.acl-directory-sheet:has(> .guc-advisor-pagination) {
   border-radius: var(--directory-table-radius);
@@ -70585,4 +70623,20 @@ button[aria-current="page"],
 .guc-app-layout[data-workspace-theme="winter-light"] .guc-directory-results.acl-directory-sheet > .guc-advisor-pagination:last-child {
   border-end-start-radius: var(--directory-table-radius);
   border-end-end-radius: var(--directory-table-radius);
+}
+
+/* Staff homepage visualization palette. */
+:root {
+  --staff-chart-1: #93684c;
+  --staff-chart-2: #bb986d;
+  --staff-chart-3: #80958a;
+  --staff-chart-4: #ad8d9f;
+  --staff-chart-5: #80869d;
+  --staff-chart-6: #cbb89d;
+}
+:root {
+  --staff-notebook-paper: #fcf5e6;
+  --staff-notebook-rule: #a1b9c5;
+  --staff-notebook-star: #bd8c43;
+  --staff-notebook-font: 'Segoe Print', 'Bradley Hand', cursive;
 }

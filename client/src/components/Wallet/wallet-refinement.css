@@ -14,7 +14,11 @@
 .wallet-page .wallet-balance {
   max-width: 100%;
   margin-inline-start: auto;
+  padding: 0.75rem 1.25rem;
   text-align: end;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   color: var(--directory-espresso-text);
 }
 
@@ -28,7 +32,7 @@
 
 .wallet-page .wallet-balance__amount {
   color: var(--directory-espresso-header);
-  font-size: 40px;
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.025em;
@@ -82,3 +86,55 @@
 .wallet-page .wallet-ledger__request-link { color: var(--directory-espresso-text); font-weight: 650; text-decoration: underline; text-decoration-color: var(--directory-espresso-muted); text-underline-offset: 3px; }
 .wallet-page .wallet-ledger__request-link:hover { text-decoration-color: currentColor; }
 .wallet-page .wallet-ledger__request-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 2px; }
+
+
+/* Wallet header and toolbar spacing */
+.guc-app-layout .wallet-page .wallet-header {
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding-block: 0;
+  gap: 1rem;
+}
+
+.guc-app-layout .wallet-page .wallet-balance {
+  padding: 0.625rem 1rem;
+}
+
+.guc-app-layout .wallet-page .wallet-balance__amount {
+  font-size: 1.875rem;
+}
+
+.guc-app-layout .wallet-page > section.guc-directory-filter-panel {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.guc-app-layout .wallet-page > section.guc-directory-filter-panel > .guc-directory-toolbar {
+  padding: 0;
+  background: transparent;
+  gap: 0.625rem;
+}
+
+.guc-app-layout .wallet-page .wallet-history--refined {
+  margin-top: 1rem;
+}
+
+
+/* Wallet search background correction */
+:root .guc-app-layout .wallet-page .guc-directory-search-form {
+  background: transparent !important;
+  border: none;
+  box-shadow: none;
+}
+
+:root .guc-app-layout .wallet-page .guc-directory-search-wrap {
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+:root .guc-app-layout .wallet-page .guc-directory-search-wrap input {
+  background: transparent !important;
+}

@@ -82,7 +82,7 @@ export default function DirectoryFilters({
   restrictDateRange = true,
 }) {
   const isAdminRoute = Boolean(useMatch("/admin/*"));
-  const DateInput = isAdminRoute ? AdminDatePicker : "input";
+  const DateInput = AdminDatePicker;
   const filterFields = fields;
   const generatedId = useId();
   const filterId = id ?? generatedId;

@@ -7,6 +7,7 @@ import {
     Navigate,
     Route,
     Routes,
+    useLocation,
 } from 'react-router-dom';
 import { StaffBachelorProjectSelectionPage } from './pages/StaffBachelorProjectSelectionPage.jsx';
 import ScheduleActivityHistoryPage from './pages/ScheduleActivityHistoryPage.jsx';
@@ -175,9 +176,15 @@ const CoordinatorGraduationPlansPage = lazy(() =>
     }))
 );
 
-const CoordinatorPendingWorkPage = lazy(() =>
-    import('./pages/CoordinatorPendingWorkPage.jsx')
-);
+const CoordinatorHomePage = lazy(() => import('./pages/CoordinatorHomePage.jsx'));
+const AdvisorHomePage = lazy(() => import('./pages/AdvisorHomePage.jsx'));
+
+function LegacyPendingWorkRedirect() {
+    const { search } = useLocation();
+    const params = new URLSearchParams(search);
+    params.set('workflows', '1');
+    return <Navigate replace to={`/coordinator/students?${params}`} />;
+}
 
 const CoordinatorMandatoryRemovalRequestsPage = lazy(() =>
     import('./pages/CoordinatorMandatoryRemovalRequestsPage.jsx')
@@ -390,6 +397,7 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route path="/advisor/home" element={<AdvisorHomePage />} />
                                 <Route
                                     path="/advisor/students"
                                     element={<Suspense fallback={<AdvisingPageSkeleton />}><AdvisingDirectoryPage /></Suspense>}
@@ -562,10 +570,15 @@ export default function App() {
                                 />
 
                                 <Route
+                                    path="/coordinator/home"
+                                    element={<CoordinatorHomePage />}
+                                />
+
+                                <Route
                                     path="/coordinator/pending-work"
                                     element={
                                         <Suspense fallback={<CoordinatorTablePageSkeleton />}>
-                                            <CoordinatorPendingWorkPage />
+                                            <LegacyPendingWorkRedirect />
                                         </Suspense>
                                     }
                                 />

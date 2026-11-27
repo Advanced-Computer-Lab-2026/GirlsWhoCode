@@ -6,6 +6,6 @@ import { usePendingWorkReturn } from './usePendingWorkReturn.js';
 export default function PendingWorkBackLink({ fallback = null }) {
   const returnTo = usePendingWorkReturn();
   return returnTo ? <Link to={returnTo} className={`${buttonVariants({ variant: 'outline', size: 'sm' })} coordinator-pending-back`}>
-    <ArrowLeft size={15} aria-hidden="true" />Back to Pending Work
+    <ArrowLeft size={15} aria-hidden="true" />{returnTo.startsWith("/coordinator/home") ? "Back to Home" : "Back to student workflows"}
   </Link> : fallback;
 }

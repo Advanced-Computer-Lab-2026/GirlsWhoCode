@@ -1,6 +1,6 @@
 # University Scheduling System
 
-**German University in Cairo (GUC) · Advanced Computer Lab · Sprint 2**
+**German University in Cairo (GUC) · Advanced Computer Lab **
 
 The University Scheduling System is a full-stack academic advising and scheduling application that connects normal students, advising students, academic advisors, coordinators and administrators. It centralizes course management, schedule creation, academic records, petitions, extra-hours payments and notifications in a role-based web application.
 

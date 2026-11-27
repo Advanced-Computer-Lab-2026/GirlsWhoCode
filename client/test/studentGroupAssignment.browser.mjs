@@ -825,13 +825,17 @@ try{
  await go(`${route}?${query}`);
  await wait("document.querySelector('.ga-context')?.innerText.includes('non-standard schedules')");
  check(await evaluate("!Array.from(document.querySelectorAll('.ga-context button')).some(button=>button.textContent.includes('Switch to'))"), 'non-standard schedules explain the block and offer no invalid operation switch');
+ templates.push({...group,_id:'5'.repeat(24),studyGroupNumber:5});
  for(const student of students) termStatuses.set(student.id,{...primarySchedule,templateId});
  await go(`${route}?${query}&mode=reassign`);
  await step(2);
  await wait("document.body.innerText.includes('No eligible students for this group')");
  check(await evaluate("document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child').disabled && document.querySelector('.ga-step-panel:not(.is-hidden)').innerText.includes('already in this study group')"), 'preliminary Reassign eligibility cannot bypass a same-group result');
- await clickText('Choose another study group');
- check(await evaluate("document.activeElement.id==='ga-group'"), 'destination-group recovery focuses the study group picker');
+ check(await evaluate("document.querySelector('.ga-feedback .ga-template-primary')?.textContent.trim()==='Create schedule template' && !!document.querySelector('.ga-feedback .ga-template-primary svg')"), 'same-group recovery offers creation with a plus icon even when another published group exists');
+ await changeSelect('#ga-group','Group 5');
+ await step(3);
+ check(await evaluate("!document.querySelector('.ga-group-picker-box .ga-feedback .ga-template-primary')"), 'another published destination can proceed through normal eligibility');
+
 
  await fresh();
  const alternateGroup = {...group,_id:'4'.repeat(24),studyGroupNumber:4};
@@ -1096,6 +1100,46 @@ try{
    await step(3);
    check(mutations.length===0,`${mode}: Continue loads students after published group validation without assigning anyone`);
  };
+
+ // Same-group recovery remains available alongside a working published destination.
+ await fresh();
+ const currentDestination = {...group,_id:'4'.repeat(24),major:'DMET',studyGroupNumber:40};
+ const soleStudent=students[0];
+ const originalMajor=soleStudent.major;
+ soleStudent.major='DMET';
+ termStatuses.set(soleStudent.id,{...primarySchedule,templateId:currentDestination._id,groupNumber:40});
+ const otherDestination = {...currentDestination,_id:'1'.repeat(24),studyGroupNumber:1};
+ templates=[currentDestination,otherDestination];
+ const sameGroupQuery=new URLSearchParams({mode:'reassign',termId,major:'DMET',semester:'5',groupId:currentDestination._id});
+ await go(`${route}?${sameGroupQuery}`);
+ await step(2);
+ await wait("document.querySelector('.ga-feedback .ga-template-primary')?.textContent.trim()==='Create schedule template'");
+ await changeSelect('#ga-group','Group 1');
+ await step(3);
+ await go(`${route}?${sameGroupQuery}`);
+ await step(2);
+ await wait("document.querySelector('.ga-feedback .ga-template-primary')?.textContent.trim()==='Create schedule template'");
+ check(await evaluate("document.querySelector('.ga-step-panel:not(.is-hidden) .ga-step-footer button:last-child').disabled && !document.querySelector('.ga-feedback').innerText.includes('Choose another study group')"),'Group 40 offers creation while Continue remains blocked');
+ await click('.ga-feedback .ga-template-primary');
+ await wait("document.querySelector('#template-search-Major')");
+ check(await evaluate(`history.state.usr.assignmentRecovery.mode==='reassign'
+   && history.state.usr.assignmentRecovery.termId==='${termId}'
+   && document.querySelector('#template-search-Major').value==='DMET'
+   && document.querySelector('#template-search-Semester').value==='5'`), 'replacement builder opens with the same academic details despite the existing published group');
+ if (await evaluate("!document.querySelector('#template-new-study-group')")) await clickText('Create new group');
+ await changeInput('#template-new-study-group','2');
+ await addCourse();
+ await saveDraft('Schedule template created successfully!');
+ await publishAndReturn('reassign');
+ check(templates.some(item=>item._id===currentDestination._id && item.publicationStatus==='PUBLISHED'), 'replacement publication preserves the existing group');
+ templates=[currentDestination,otherDestination,{...currentDestination,_id:'d'.repeat(24),studyGroupNumber:41,publicationStatus:'DRAFT'}];
+ await go(`${route}?${sameGroupQuery}`);
+ await step(2);
+ await wait("document.querySelector('.ga-feedback .ga-template-primary')?.textContent==='Complete or update Group 41'");
+ await click('.ga-feedback .ga-template-primary');
+ await wait("document.querySelector('h1')?.textContent==='Edit Template' && document.querySelector('.template-builder')");
+ check(await evaluate("document.querySelector('.template-builder').innerText.includes('Group 41')"), 'Group 40 reuses the compatible existing draft');
+ soleStudent.major=originalMajor;
 
  await fresh(); templates=[];
  await openRecovery();

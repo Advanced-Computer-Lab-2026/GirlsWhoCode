@@ -122,10 +122,11 @@ export default function CoordinatorStandardScheduleTemplatesPage() {
   const { state } = useLocation();
   const recovery = readAssignmentRecovery(state?.assignmentRecovery);
   const draftId = recovery && typeof state?.draftId === "string" ? state.draftId : null;
-  return <ScheduleTemplates key={recovery ? `${assignmentRecoveryParams(recovery)}:${draftId ?? ""}` : "directory"} recovery={recovery} draftId={draftId} />;
+  const replacementFor = recovery?.mode === "reassign" && typeof state?.replacementFor === "string" ? state.replacementFor : null;
+  return <ScheduleTemplates key={recovery ? `${assignmentRecoveryParams(recovery)}:${draftId ?? ""}:${replacementFor ?? ""}` : "directory"} recovery={recovery} draftId={draftId} replacementFor={replacementFor} />;
 }
 
-function ScheduleTemplates({ recovery, draftId }) {
+function ScheduleTemplates({ recovery, draftId, replacementFor }) {
   const navigate = useNavigate();
   const recoveryInitialized = useRef(false);
   const writeInFlight = useRef(false);
@@ -212,10 +213,11 @@ function ScheduleTemplates({ recovery, draftId }) {
           if (recovery && !recoveryInitialized.current) {
             const drafts = compatibleTemplateDrafts(templateData, recovery);
             const existingDraft = draftId ? drafts.find(item => String(item._id) === draftId) : drafts[0];
-            const published = templateData.some(item => item.publicationStatus === "PUBLISHED" && matchesAssignmentCohort(item, recovery));
+            const published = !replacementFor && templateData.some(item => item.publicationStatus === "PUBLISHED"
+              && matchesAssignmentCohort(item, recovery));
             if (draftId && !existingDraft) {
               setRecoveryUnavailable("This draft is no longer available. Return to assignment to check the latest groups.");
-            } else if (!existingDraft && published) {
+            } else if (published && !existingDraft) {
               setRecoveryUnavailable("A published group is already available for the selected term, major, and semester. Return to assignment to select it.");
             } else {
               const prefilled = existingDraft ? templateForm(existingDraft) : { ...emptyForm, major: recovery.major, semester: recovery.semester };
@@ -249,7 +251,7 @@ function ScheduleTemplates({ recovery, draftId }) {
     loadData();
 
     return () => controller.abort();
-  }, [selectedTermId, recoveryTermId, recovery, draftId, loadAttempt]);
+  }, [selectedTermId, recoveryTermId, recovery, draftId, replacementFor, loadAttempt]);
 
 
   useEffect(() => {

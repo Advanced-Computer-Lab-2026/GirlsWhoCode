@@ -393,7 +393,7 @@ function StudentAvailability({ availability, mode, retry, changeMode }) {
   );
 }
 
-function TemplateRecovery({ cohort, drafts, onChangeContext, onAvailabilityChanged }) {
+function TemplateRecovery({ cohort, drafts, onChangeContext, onAvailabilityChanged, replacementFor }) {
   const navigate = useNavigate();
   const request = useRef(null);
   const [checking, setChecking] = useState(false);
@@ -407,14 +407,14 @@ function TemplateRecovery({ cohort, drafts, onChangeContext, onAvailabilityChang
     setChecking(true);
     setAvailabilityFailed(false);
     try {
-      const counts = await getStandardScheduleAvailability(cohort, controller.signal);
+      const counts = await getStandardScheduleAvailability({ ...cohort, groupId: replacementFor }, controller.signal);
       if (controller.signal.aborted) return;
-      if (!counts[cohort.mode]) {
+      if (replacementFor ? !counts.sameGroup || counts.reassign !== 0 : !counts[cohort.mode]) {
         onAvailabilityChanged();
         return;
       }
       navigate('/coordinator/standard-schedule-templates', {
-        state: { assignmentRecovery: cohort, draftId: draft ? String(draft._id) : undefined },
+        state: { assignmentRecovery: cohort, draftId: draft ? String(draft._id) : undefined, replacementFor },
       });
     } catch {
       if (!controller.signal.aborted) setAvailabilityFailed(true);
@@ -428,6 +428,16 @@ function TemplateRecovery({ cohort, drafts, onChangeContext, onAvailabilityChang
   const [draftId, setDraftId] = useState('');
   const toggle = useRef(null);
   const draft = drafts.find(item => String(item._id) === draftId) ?? drafts[0];
+  const actionLabel = checking ? 'Checking eligible students...' : availabilityFailed ? 'Try again'
+    : draft ? `Complete or update Group ${draft.studyGroupNumber}` : 'Create schedule template';
+
+  if (replacementFor) {
+    return <Button type="button" className="ga-template-primary" disabled={checking} onClick={openTemplateEditor}>
+      {!draft && !checking && !availabilityFailed && <Plus aria-hidden="true" />}
+      {actionLabel}
+    </Button>;
+  }
+
   const steps = [
     ['Create or update a schedule template.', 'Add a compatible study group, course offerings and their required slots.'],
     ['Ensure the template is published.', 'Only published templates are available for student assignment.'],
@@ -469,8 +479,7 @@ function TemplateRecovery({ cohort, drafts, onChangeContext, onAvailabilityChang
         <div className="ga-footer-actions">
           <Button type="button" className="ga-template-primary" disabled={checking} onClick={openTemplateEditor}>
             {!draft && !checking && !availabilityFailed && <Plus aria-hidden="true" />}
-            {checking ? 'Checking eligible students...' : availabilityFailed ? 'Try again'
-              : draft ? `Complete or update Group ${draft.studyGroupNumber}` : 'Create schedule template'}
+            {actionLabel}
           </Button>
           <Button type="button" variant="ghost" disabled={checking} onClick={() => { setExpanded(false); toggle.current?.focus(); }}>Close guidance</Button>
         </div>
@@ -1341,7 +1350,16 @@ export default function StudentGroupAssignmentPage() {
                           ? 'Matching students do not have a standard schedule for this term.'
                           : 'Matching students already have schedules for this term.'}</p>
                     <div className="ga-footer-actions">
-                      {!noMatchingStudents && isReassign && groupCounts.sameGroup > 0 && <Button type="button" variant="outline" onClick={() => document.getElementById('ga-group')?.focus()}>Choose another study group</Button>}
+                      {!noMatchingStudents && isReassign && groupCounts.sameGroup > 0 && hasEligibleStudents && (
+                        <TemplateRecovery
+                          key={groupKey}
+                          replacementFor={criteria.groupId}
+                          cohort={{ mode: criteria.mode, termId, major: criteria.major, semester: criteria.semester,
+                            termLabel: `${term.academicYear} · ${term.season}` }}
+                          drafts={compatibleTemplateDrafts(templates.value, context)}
+                          onAvailabilityChanged={retryStudents}
+                        />
+                      )}
                       <Button type="button" variant="outline" onClick={() => goBackTo(0)}>Change academic details</Button>
                       <Button type="button" variant="outline" onClick={retryStudents}>Check again</Button>
                     </div>

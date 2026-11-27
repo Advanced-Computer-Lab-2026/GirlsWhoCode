@@ -294,7 +294,7 @@ export default function CoordinatorPendingWorkPage() {
   const summaryReturn = summaryOrigin && new URL(summaryOrigin, 'https://portal.invalid').searchParams.get('view') === 'summary' ? summaryOrigin : null;
 
   return <main className="coordinator-group-one coordinator-pending guc-redesigned-directory">
-    <AdvisorPageHeader eyebrow="COORDINATOR WORKSPACE" title="Student workflows" description="Review requests, blockers and student workflow progress." />
+    <AdvisorPageHeader eyebrow="" title="Student workflows" description="Review requests, blockers and student workflow progress." />
     <div className="coordinator-work-view-heading"><Link to="/coordinator/students">← Student directory</Link><Link to="/coordinator/home">Home</Link></div>
     {view === "summary" && <section className="coordinator-work-summary" aria-label="Matching workflow totals" aria-busy={status === 'loading'}>
       <div className="coordinator-overview-title"><span className="coordinator-section-kicker">Workload overview</span><p>Across the current filters</p></div>

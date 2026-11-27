@@ -6,7 +6,7 @@ import DirectorySearch from '../components/advising/DirectorySearch.jsx';
 import DirectoryFilters from '../components/advising/DirectoryFilters.jsx';
 import DirectorySort from '../components/advising/DirectorySort.jsx';
 import TableWithoutCheckboxes from '../components/advising/TableWithoutCheckboxes.jsx';
-import { DirectoryResultsSkeleton } from '../features/advising-directory/DirectorySkeletons.jsx';
+import MatchedTableSkeleton from '../components/shared/MatchedTableSkeleton.jsx';
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
@@ -361,7 +361,7 @@ export default function CoordinatorAdvisorManagementPage() {
   return (
     <section className="coordinator-advisor-management space-y-6" aria-label="Advisor Management">
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Advisor Management"
         description="Manage academic advisors, monitor committee caseloads, and adjust assignments."
       />
@@ -459,10 +459,11 @@ export default function CoordinatorAdvisorManagementPage() {
           )}
 
           {advisorsLoading ? (
-            <DirectoryResultsSkeleton
-              requestTable
-              rows={6}
-              columns={advisorColumns.map((c) => c.label)}
+            <MatchedTableSkeleton
+              embedded
+              rows={PAGE_SIZE}
+              tableClassName="coordinator-advisors-table"
+              columns={advisorColumns.map((c, i) => ({ ...c, skeletonWidth: i === 1 ? '85%' : '70%', skeletonPill: i >= 3 }))}
               loadingLabel="Loading advising committee roster"
               showPagination={false}
             />

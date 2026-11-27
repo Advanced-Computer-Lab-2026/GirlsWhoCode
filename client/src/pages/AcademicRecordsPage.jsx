@@ -1,5 +1,6 @@
 import AcademicTermSelect from '@/components/ui/AcademicTermSelect.jsx';
 import './student-academic-records-pagination.css';
+import './coordinator-advising-details.css';
 import { lazy, Suspense, useState } from 'react';
 import { Navigate, useLocation, useMatch, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -15,12 +16,15 @@ import {
 
 import {
     getAcademicHistory,
+    getAdvisingStudent,
     getTranscript,
 } from '../api/advisingStudents.js';
 
 import { useDirectoryResource } from '../features/advising-directory/useDirectoryResource.js';
 import { StudentBreadcrumbs } from '../features/advising-directory/StudentBreadcrumbs.jsx';
 import { Button } from '@/components/ui/button';
+import ScheduleStatusBadge from '@/components/advising/ScheduleStatusBadge.jsx';
+import { SkeletonLine } from '../features/student-scheduling/SchedulingContentSkeleton.jsx';
 import DirectoryTabs from '@/components/advising/DirectoryTabs.jsx';
 import AdvisorPageHeader from '@/components/advising/AdvisorPageHeader.jsx';
 import { Badge } from '@/components/ui/badge';
@@ -85,6 +89,8 @@ const loadHistory = (key, signal) => {
     });
 };
 
+const loadAdvisorProfile = (id, signal) => getAdvisingStudent(id, { signal });
+
 const loadTranscript = (key, signal) => {
     const { studentId, year } = JSON.parse(key);
 
@@ -108,6 +114,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     const transcriptWorkspace = inStudentWorkspace && workspaceSection === 'transcript';
     const isCoordinator = pathname.startsWith('/coordinator/');
     const advisorAcademicRecords = pathname.startsWith('/advisor/') && !inStudentWorkspace;
+    const advisorProfile = useDirectoryResource(loadAdvisorProfile, advisorAcademicRecords ? studentId : null, retry);
 
     const defaultTab = requestedYear ? 'transcript' : 'registration';
     const requestedTab = params.get('tab');
@@ -147,14 +154,17 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
     // Parent workspace data resolves the type during the academic-history skeleton.
     const coordinatorStudentRecords = coordinatorAcademicRecords
         && ['NORMAL', 'ADVISING'].includes(student?.studentType ?? studentWorkspace?.student?.studentType);
-    const consolidatedRecords = consolidatedStudent || coordinatorStudentRecords;
+    const staffRecords = coordinatorStudentRecords || advisorAcademicRecords;
+    const consolidatedRecords = consolidatedStudent || staffRecords;
     const advisingTabs = ['registration', 'completed', 'audit', mandatoryTab, 'transcript'];
-    const activeTab = coordinatorAcademicRecords && requestedActiveTab === 'completed'
+    const activeTab = (coordinatorAcademicRecords || advisorAcademicRecords) && requestedActiveTab === 'completed'
         ? 'transcript'
+        : advisorAcademicRecords && requestedActiveTab === 'electives'
+            ? 'audit'
         : consolidatedRecords && !advisingTabs.includes(requestedActiveTab)
             ? 'registration' : requestedActiveTab;
     const availableYears = student?.availableYears ?? [];
-    const year = resolveTranscriptYear(requestedYear, availableYears, inStudentWorkspace || consolidatedStudent);
+    const year = resolveTranscriptYear(requestedYear, availableYears, inStudentWorkspace || consolidatedStudent || advisorAcademicRecords);
     const canSelectRegistrationTerm = isCoordinator && Boolean(student);
     const selectedTermRegistration = useDirectoryResource(
         loadHistory,
@@ -264,15 +274,16 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
             </div>
         )}
 
-        <Suspense fallback={<AcademicRecordsLoading studentSection={consolidatedRecords ? activeTab : null} refined={refined} mandatoryTable={coordinatorStudentRecords} />}>
+        <Suspense fallback={<AcademicRecordsLoading studentSection={consolidatedRecords ? activeTab : null} refined={refined} mandatoryTable={staffRecords} />}>
             {activeTab === mandatoryTab && <MandatoryCourseCandidatesPage key={studentId} inStudentWorkspace inDegreeProgress />}
             {consolidatedStudent && activeTab === 'registration' && (
                 <StudentRegisteredCoursesPage embedded scheduleState={student?.scheduleState} embeddedStudentId={student?.studentId} />
             )}
-            {coordinatorStudentRecords && activeTab === 'registration' && (
+            {staffRecords && activeTab === 'registration' && (
                 <CoordinatorAdvisingCurrentCoursesSection key={`${studentId}-${termId}`}
                     studentId={studentId} history={student} selectedTermId={termId}
-                    onSelectTerm={(id) => select('termId', id)} />
+                    onSelectTerm={(id) => select('termId', id)}
+                    advisorReviewBase={advisorAcademicRecords ? backPath : null} />
             )}
             {consolidatedRecords && activeTab === 'completed' && (
                 <CompletedCoursesSection
@@ -280,7 +291,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
                     history={consolidatedStudent ? auditHistory.value?.data : student}
                     loading={consolidatedStudent ? auditHistory.status === 'loading' : history.status === 'loading'}
                     error={consolidatedStudent ? auditHistory.status === 'error' : history.status === 'error'}
-                    onRetry={refresh} showCount={false} refined={sharedPresentation}
+                    onRetry={refresh} showCount={false} refined={sharedPresentation || advisorAcademicRecords}
                     viewportPagination={consolidatedStudent} />
             )}
             {consolidatedRecords && activeTab === 'audit' && (
@@ -288,7 +299,7 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
                     history={consolidatedStudent ? auditHistory.value?.data : student}
                     loading={consolidatedStudent ? auditHistory.status === 'loading' : history.status === 'loading'}
                     error={consolidatedStudent ? auditHistory.status === 'error' : history.status === 'error'}
-                    onRetry={refresh} refined={sharedPresentation} />
+                    onRetry={refresh} refined={sharedPresentation || advisorAcademicRecords} />
             )}
             {CourseSection && (
                 <CourseSection
@@ -313,10 +324,10 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
                     key={`${studentId}-${year}`}
                     studentId={studentId}
                     availableYears={availableYears}
-                    pageSize={inStudentWorkspace ? 10 : undefined}
+                    pageSize={inStudentWorkspace || advisorAcademicRecords ? 10 : undefined}
                     selectedYear={year}
                     studentConsolidated={consolidatedRecords}
-                    refined={sharedPresentation}
+                    refined={sharedPresentation || advisorAcademicRecords}
                     onSelectYear={(value) => select('year', value)}
                     transcript={transcript.value?.data}
                     loading={transcript.status === 'loading'}
@@ -359,33 +370,74 @@ export function AcademicRecordsPage({ inStudentWorkspace = false, workspaceSecti
                 {!sharedPresentation && tabs}
                 <div className="min-w-0 space-y-3">
                     {history.status === 'loading'
-                        ? <AcademicRecordsLoading studentSection={activeTab} refined={refined} mandatoryTable={coordinatorStudentRecords} />
+                        ? <AcademicRecordsLoading studentSection={activeTab} refined={refined} mandatoryTable={staffRecords} />
                         : recordContent}
                 </div>
             </div>}
         </div>;
     }
 
-    // Advisor presentation only: retain the original advisor tabs and recordContent.
-    if (staffPortal === 'advisor' && !inStudentWorkspace) {
-        return <div className="academic-records-page academic-records-page--advising-student academic-records-page--coordinator-advising mai-advisor-academic-records space-y-3">
-            <section className="mai-records-identity-card">
-                {backPath && <StudentBreadcrumbs directoryPath="/advisor/students"
-                    studentName={student?.fullName} studentPath={backPath} />}
-                {!accessDenied && student && <AcademicRecordSummary student={student} hideProgressMetrics advisorPresentation />}
-            </section>
-            <div className="coordinator-advising-records-header">
-                <AdvisingStudentRecordsHeading inlineMetrics student={student} />
-                {!accessDenied && <DirectoryTabs views={views} selectedId={activeTab}
-                    onSelect={switchTab} label="Academic records sections" variant="academic" />}
-            </div>
-            {accessDenied ? <AcademicRecordsError onRetry={refresh}>
-                {error?.response?.data?.error?.message || 'Access denied.'}
-            </AcademicRecordsError> : <div className="academic-records-layout">
-                <div className="min-w-0 space-y-3">
-                    {recordContent}
+    // Match the Coordinator presentation, keeping Advisor-only information reachable.
+    if (advisorAcademicRecords) {
+        const mainTabs = [
+            ...studentViews.filter(view => !['completed', 'transcript'].includes(view.id)),
+            { id: mandatoryTab, label: 'Mandatory Courses', icon: GraduationCap },
+            studentViews.find(view => view.id === 'transcript'),
+        ];
+        const profile = advisorProfile.value?.data;
+        const initials = student?.fullName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
+        return <div className="coordinator-profile-workspace coordinator-profile-redesign coordinator-advising-details">
+            <section className="student-workspace-header coordinator-profile-identity-card print:hidden">
+                <div className="student-workspace-identity">
+                    <StudentBreadcrumbs directoryPath="/advisor/students"
+                        studentName={student?.studentNumber} studentPath={backPath} />
+                    {!accessDenied && (student ? <>
+                        <div className="student-workspace-person">
+                            <span className="student-workspace-avatar" aria-hidden="true">{initials}</span>
+                            <div><h1>{student.fullName}</h1>
+                                <p>{[student.studentNumber, student.gucEmail].filter(Boolean).join(' · ')}</p></div>
+                            <div className="student-workspace-status">
+                                {profile?.scheduleStatus && <ScheduleStatusBadge status={profile.scheduleStatus} />}
+                                <p>Advising student</p>
+                            </div>
+                        </div>
+                        <details className="mt-3 text-sm">
+                            <summary className="cursor-pointer text-muted-foreground">Student academic details</summary>
+                            <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                                {[
+                                    ['Current Semester', student.currentSemester == null ? '—' : `Sem ${student.currentSemester}`],
+                                    ['Academic Standing', displayStatus(student.academicStanding)],
+                                    ['Academic Advisor', student.advisor?.fullName || 'Unassigned'],
+                                    ['Faculty', displayValue(student.faculty)],
+                                    ['Major', displayValue(student.major)],
+                                ].map(([label, value]) => <div key={label} className="min-w-0">
+                                    <dt className="text-muted-foreground">{label}</dt><dd className="font-semibold wrap-anywhere">{value}</dd>
+                                </div>)}
+                            </dl>
+                        </details>
+                    </> : history.status === 'loading' ? <div className="student-workspace-person" aria-hidden="true">
+                        <SkeletonLine width="3rem" height={48} /><div className="space-y-2"><SkeletonLine width="min(20rem, 80%)" height={24} /><SkeletonLine width="min(24rem, 90%)" /></div>
+                    </div> : null)}
                 </div>
-            </div>}
+            </section>
+            <section className="coordinator-profile-content">
+                <div className="academic-records-page academic-records-page--advising-student academic-records-page--coordinator-advising space-y-3">
+                    <div className="coordinator-advising-records-header">
+                        <AdvisingStudentRecordsHeading inlineMetrics student={student} />
+                        {!accessDenied && <DirectoryTabs views={mainTabs} selectedId={activeTab}
+                            onSelect={switchTab} label="Academic records sections" variant="academic" />}
+                    </div>
+                    {accessDenied || history.status === 'error' ? <AcademicRecordsError onRetry={refresh}>
+                        {error?.response?.data?.error?.message || 'Unable to load academic records.'}
+                    </AcademicRecordsError> : <div className="academic-records-layout">
+                        <div className="min-w-0 space-y-3">
+                            {history.status === 'loading'
+                                ? <AcademicRecordsLoading studentSection={activeTab} refined mandatoryTable />
+                                : recordContent}
+                        </div>
+                    </div>}
+                </div>
+            </section>
         </div>;
     }
 

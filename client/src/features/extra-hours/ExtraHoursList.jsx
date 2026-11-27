@@ -135,10 +135,10 @@ export function ExtraHoursList({ role }) {
   );
 
   return (
-    <section className={`space-y-6 advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' || role === 'advisor' ? 'ceh-coordinator' : ''}`}>
+    <section className={`space-y-6 advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing extra-hours-list ${role === 'coordinator' || role === 'advisor' ? 'ceh-coordinator' : ''} ${role === 'coordinator' ? 'acl-coordinator-request-tables' : ''}`}>
       {role === 'coordinator' && <PendingWorkBackLink />}
       <AdvisorPageHeader
-        eyebrow={`${role.toUpperCase()} PORTAL`}
+        eyebrow={role === 'coordinator' ? '' : `${role.toUpperCase()} PORTAL`}
         title={title}
         description={description}
         action={role === 'advisor' ? (

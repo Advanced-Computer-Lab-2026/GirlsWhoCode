@@ -1,3 +1,4 @@
+import { SkeletonLine } from '@/components/shared/ApprovedSkeletons.jsx';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useMatch } from "react-router-dom";
 import AdminDatePicker from "../shared/AdminDatePicker.jsx";
@@ -357,9 +358,7 @@ export default function DirectoryFilters({
           <span className="guc-directory-filters-pointer" aria-hidden="true" />
 
           {loading && (
-            <p className="acl-filter-loading" role="status">
-              Loading filter choices…
-            </p>
+            <div className="acl-filter-loading space-y-2" role="status" aria-busy="true" aria-label="Loading filter choices"><SkeletonLine width="70%" height={28} /><SkeletonLine width="90%" height={28} /></div>
           )}
 
           {error && (

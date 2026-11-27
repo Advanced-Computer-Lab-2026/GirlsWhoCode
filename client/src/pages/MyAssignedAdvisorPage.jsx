@@ -2,13 +2,21 @@ import { useEffect, useState, lazy, Suspense } from 'react';
 import { CircleUserRound, AlertCircle, RotateCcw } from 'lucide-react';
 import { getMyAssignedAdvisor } from '../api/advisingStudents.js';
 import { Button } from '../components/ui/button.jsx';
-import PageLoadingFallback from '../components/shared/PageLoadingFallback.jsx';
+import { SkeletonLine, SkeletonText } from '@/components/shared/ApprovedSkeletons.jsx';
 
 const MyAssignedAdvisorCard = lazy(() =>
   import('../components/Advisors/MyAssignedAdvisorCard.jsx').then((module) => ({
     default: module.MyAssignedAdvisorCard,
   }))
 );
+
+function AssignedAdvisorLoading() {
+  return <div className="rounded-xl border border-border bg-card overflow-hidden" role="status" aria-busy="true" aria-label="Loading assigned advisor">
+    <span className="sr-only">Loading assigned advisor…</span>
+    <div className="flex flex-wrap items-center gap-4 border-b border-border p-6" aria-hidden="true"><SkeletonLine width={56} height={56} /><div className="flex-1 space-y-2"><SkeletonLine width="55%" height={22} /><SkeletonLine width="75%" /></div><SkeletonLine width="13ch" height={32} /></div>
+    <div className="grid gap-4 p-6 md:grid-cols-2" aria-hidden="true">{Array.from({ length: 2 }, (_, i) => <div key={i} className="rounded-xl border border-border p-4 space-y-3"><SkeletonLine width="45%" /><SkeletonText lines={3} /></div>)}</div>
+  </div>;
+}
 
 export function MyAssignedAdvisorPage() {
   const [advisor, setAdvisor] = useState(null);
@@ -69,7 +77,7 @@ export function MyAssignedAdvisorPage() {
         </div>
       </div>
 
-      {loading && <PageLoadingFallback />}
+      {loading && <AssignedAdvisorLoading />}
 
       {!loading && error && (
         <div
@@ -96,7 +104,7 @@ export function MyAssignedAdvisorPage() {
       )}
 
       {!loading && !error && (
-        <Suspense fallback={<PageLoadingFallback />}>
+        <Suspense fallback={<AssignedAdvisorLoading />}>
           <MyAssignedAdvisorCard advisor={advisor} />
         </Suspense>
       )}

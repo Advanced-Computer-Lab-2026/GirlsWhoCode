@@ -1,3 +1,4 @@
+import { SkeletonLine, SkeletonText } from '@/components/shared/ApprovedSkeletons.jsx';
 
 import {
   CalendarDays,
@@ -615,9 +616,7 @@ export function SchedulingOverview({
             student's requests.
           </div>
         ) : preferences.status !== 'success' ? (
-          <p role="status">
-            Loading scheduling preferences…
-          </p>
+          <div className="so-preference-grid" role="status" aria-busy="true" aria-label="Loading scheduling preferences"><div className="so-calendar-section grid grid-cols-7 gap-2" aria-hidden="true">{Array.from({ length: 35 }, (_, i) => <SkeletonLine key={i} height={34} />)}</div><div className="so-groups so-preference-summary space-y-4" aria-hidden="true"><SkeletonText lines={4} /><SkeletonText lines={3} /></div></div>
         ) : !submitted ? (
           <div className="so-empty">
             <div className="so-empty-icon">

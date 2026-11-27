@@ -8,6 +8,7 @@ import { DeferredPaymentReview } from '../../pages/ExtraHoursDeferredPaymentPage
 import { getExtraHours, getExtraHoursHistory } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
+import { ExtraHoursHistorySkeleton } from './ExtraHoursReadSkeletons.jsx';
 import { ExtraHoursConfirmationDownload } from './ExtraHoursConfirmationDownload.jsx';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
 import { ExtraHoursPaymentSkeleton } from './ExtraHoursPaymentSkeleton.jsx';
@@ -51,7 +52,7 @@ function HistoryContent({ requestId, request }) {
   const resource = useExtraHoursResource(loader);
   const history = resource.data?.data;
 
-  if (resource.loading) return <p className="eh-sidepanel-feedback" role="status">Loading history…</p>;
+  if (resource.loading) return <ExtraHoursHistorySkeleton drawer hasRequest={Boolean(request)} />;
   if (resource.error) return <div className="eh-sidepanel-feedback" role="alert">
     <p>{resource.error}</p>
     <Button variant="outline" type="button" onClick={resource.retry}>Try again</Button>
@@ -89,7 +90,8 @@ function RequestDetailsSkeleton({ tab, onTabChange }) {
       <p>{skeletonCell('24ch')}</p>
     </div>
     <RequestTabs tab={tab} onTabChange={onTabChange} />
-    <div className="eh-sidepanel-body" aria-hidden="true">
+    <div className="eh-sidepanel-body">
+      {tab === 'history' ? <ExtraHoursHistorySkeleton drawer /> : <div className="contents" aria-hidden="true">
       <section className="eh-sidepanel-state">
         <div className="eh-sidepanel-state-heading"><strong>{skeletonCell('16ch')}</strong></div>
         <p>{skeletonCell('34ch')}<br />{skeletonCell('24ch')}</p>
@@ -111,6 +113,7 @@ function RequestDetailsSkeleton({ tab, onTabChange }) {
           <div className="eh-drawer-total"><span>Total approved cost</span><strong>{skeletonCell('9ch')}</strong></div>
         </div>
       </section>
+      </div>}
     </div>
   </div>;
 }

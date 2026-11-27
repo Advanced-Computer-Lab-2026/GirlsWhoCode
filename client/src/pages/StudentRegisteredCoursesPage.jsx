@@ -346,9 +346,7 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                 className="mx-auto max-w-6xl p-6"
                 role="status"
             >
-                <p className="text-sm text-muted-foreground">
-                    Loading your student profile...
-                </p>
+                <StudentCurrentCoursesLoading />
             </main>
         );
     }
@@ -561,7 +559,7 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
                 <ResourceFreshnessNote freshness={coursesFreshness} savedAt={coursesSavedAt} onRetry={() => setCoursesRetry((value) => value + 1)} />
             )}
             {(loadingCourses || (embedded && termsStatus === 'loading' && !savedRowsShown)) && (embedded ? <CurrentCoursesLoading /> : (
-                <Card><CardContent className="p-8 text-center"><p role="status" className="text-sm text-muted-foreground">Loading registered courses...</p></CardContent></Card>
+                <CurrentCoursesLoading />
             ))}
 
 

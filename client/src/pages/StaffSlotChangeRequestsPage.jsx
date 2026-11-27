@@ -246,8 +246,6 @@ export default function StaffSlotChangeRequestsPage({ role }) {
 
   return (
     <section className="space-y-6" aria-label="Slot-Change Requests">
-      {isCoordinator && <PendingWorkBackLink />}
-
       <AdvisorPageHeader
         eyebrow={isCoordinator ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
         title="Slot-Change Requests"
@@ -256,6 +254,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
             ? "Review and manage slot-change requests from all advising students."
             : "Review and manage slot-change requests from your assigned advising students."
         }
+        action={isCoordinator ? <PendingWorkBackLink /> : undefined}
       />
 
       <div className="guc-advising-directory-listing grid min-w-0 gap-3">

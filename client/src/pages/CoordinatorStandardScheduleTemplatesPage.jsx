@@ -635,7 +635,7 @@ function ScheduleTemplates({ recovery, draftId }) {
           </nav>
           )}
           <AdvisorPageHeader
-            eyebrow=""
+            eyebrow="COORDINATOR PORTAL"
             title={editorLabel}
             description={termLabel ?? ""}
             headingRef={editorTitle}
@@ -645,7 +645,7 @@ function ScheduleTemplates({ recovery, draftId }) {
       ) : (
         <>
           <AdvisorPageHeader
-            eyebrow=""
+            eyebrow="COORDINATOR PORTAL"
             title="Standard Schedule Templates"
             description="Manage reusable schedules for Normal Students."
             action={

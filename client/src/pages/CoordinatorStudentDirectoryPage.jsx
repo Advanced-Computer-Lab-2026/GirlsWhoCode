@@ -65,7 +65,7 @@ function Directory() {
 
   return (
     <main className="coordinator-directory advisor-directory-page guc-redesigned-directory guc-attention-page guc-advising-directory-listing student-management-directory">
-      <AdvisorPageHeader eyebrow="STUDENT RECORDS" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
+      <AdvisorPageHeader eyebrow="COORDINATOR PORTAL" title="Student Directory" description="Find the right student. Review their academic record and scheduling progress." />
       <div className="guc-directory-controls acl-directory-controls">
         <StudentDirectoryControls criteria={criteria} options={options} optionsStatus={optionsStatus} updateCriterion={updateCriterion}
           updateCriteria={filters => setParams(current => directoryParams({ ...readDirectoryCriteria(current), pageSize: criteria.pageSize, ...filters, page: 1 }))}

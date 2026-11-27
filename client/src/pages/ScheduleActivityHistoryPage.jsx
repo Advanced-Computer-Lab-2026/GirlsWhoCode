@@ -238,7 +238,7 @@ export default function ScheduleActivityHistoryPage({
       )}
 
       <AdvisorPageHeader
-        eyebrow=""
+        eyebrow={isAdminHistory ? "ADMINISTRATOR PORTAL" : "COORDINATOR PORTAL"}
         title="Schedule Activity History"
         description={
           isStudentHistory

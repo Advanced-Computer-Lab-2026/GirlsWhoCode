@@ -1,12 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { AcademicTermSelector } from '../../components/scheduling/AcademicTermSelector.jsx';
 import { ScheduleHeader } from '../../components/scheduling/ScheduleHeader.jsx';
 import { ScheduleListSkeleton, WeeklyTimetableSkeleton } from '../../components/scheduling/WeeklyTimetableSkeleton.jsx';
 import { ScheduleStatusIndicator } from '../../components/scheduling/ScheduleStatusIndicator.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { CalendarSyncPanel } from '../student-scheduling/CalendarSyncPanel.jsx';
+import { NormalStudentSwapRequests } from '../../pages/StudentSwapRequestsPage.jsx';
 import { NormalStudentTimetable } from './NormalStudentTimetable.jsx';
 
 export function NormalStudentScheduleContent({
@@ -27,7 +27,6 @@ export function NormalStudentScheduleContent({
   const preview = groups.find(group => group.templateId === previewId);
   const term = terms.find(item => String(item._id) === selectedTermId);
   const pending = submission.status === 'submitting';
-  const historyUrl = `/student/swap-requests?termId=${encodeURIComponent(selectedTermId)}`;
 
   async function submit() {
     if (submissionLock.current) return;
@@ -74,18 +73,22 @@ export function NormalStudentScheduleContent({
         </div>
       )}
       {scheduleState.status === 'success' && !schedule && <p>No schedule is available for this term.</p>}
-      {preview ? (
-        <section id="normal-destination-preview" className="scroll-mt-24 space-y-3 print:hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 key={preview.templateId} ref={focusPreview} tabIndex={-1} className="text-lg font-semibold">Destination schedule preview · Group {preview.studyGroupNumber}</h2>
-            <Button variant="outline" onClick={() => {
-              setPreviewId(null);
-              previewButton.current?.focus();
-            }}>Back to my schedule</Button>
-          </div>
-          <NormalStudentTimetable key={preview.templateId} schedule={preview} />
-        </section>
-      ) : schedule && <NormalStudentTimetable key={selectedTermId} schedule={schedule} onRetry={pending ? undefined : onRetry} />}
+      <NormalStudentSwapRequests key={selectedTermId} termId={selectedTermId} refreshKey={submission.status === 'success' ? submission : undefined}>
+        {requestsButton => preview ? (
+          <section id="normal-destination-preview" className="scroll-mt-24 space-y-3 print:hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 key={preview.templateId} ref={focusPreview} tabIndex={-1} className="text-lg font-semibold">Destination schedule preview · Group {preview.studyGroupNumber}</h2>
+              <Button variant="outline" onClick={() => {
+                setPreviewId(null);
+                previewButton.current?.focus();
+              }}>Back to my schedule</Button>
+            </div>
+            <NormalStudentTimetable key={preview.templateId} schedule={preview} toolbar={requestsButton} />
+          </section>
+        ) : schedule ? (
+          <NormalStudentTimetable key={selectedTermId} schedule={schedule} toolbar={requestsButton} onRetry={pending ? undefined : onRetry} />
+        ) : requestsButton && <div className="flex justify-end">{requestsButton}</div>}
+      </NormalStudentSwapRequests>
       {selectedTermId && (
         <section aria-labelledby="destination-groups-title" className="space-y-4 rounded-2xl border border-[color:var(--guc-schedule-line)] bg-card p-4 sm:p-6 print:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -124,7 +127,6 @@ export function NormalStudentScheduleContent({
           )}
           {submission.status === 'error' && <p role="alert" className="text-sm text-[color:var(--guc-schedule-error-text)]">{submission.error}</p>}
           {submission.status === 'success' && <p role="status" className="text-sm text-[color:var(--guc-schedule-success-text)]">{submission.message}</p>}
-          <Link className="inline-block text-sm font-semibold underline underline-offset-4" to={historyUrl}>{submission.status === 'success' ? 'View my swap requests' : 'View swap requests'}</Link>
         </section>
       )}
     </main>

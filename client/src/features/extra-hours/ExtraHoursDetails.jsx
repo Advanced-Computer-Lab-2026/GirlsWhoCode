@@ -1,3 +1,4 @@
+import { ExtraHoursReadSkeleton } from './ExtraHoursReadSkeletons.jsx';
 import { DecisionForm } from './DecisionForm.jsx';
 import { CoordinatorExtraHoursReview } from './CoordinatorExtraHoursReview.jsx';
 import { usePendingWorkReturn } from '../student-management/usePendingWorkReturn.js';
@@ -36,7 +37,7 @@ export function ExtraHoursDetails({ role }) {
     <section className="extra-hours eh-request-details space-y-4 ceh-coordinator">
       {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
       {resource.loading ? (
-        <p role="status">Loading request...</p>
+        <ExtraHoursReadSkeleton />
       ) : resource.error ? (
         <div role="alert" className="text-destructive">
           <p>{resource.error}</p>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
@@ -23,6 +23,9 @@ import {
   getSubmittedGraduationPlans,
   decideSubmittedGraduationPlan,
 } from "../api/graduationPlan.js";
+
+import AdvisorDirectoryPagination from "../components/advising/AdvisorDirectoryPagination.jsx";
+import useViewportPageSize, { getEstimatedViewportPageSize } from "../features/shared/useViewportPageSize.js";
 
 const PAGE_SIZE = 10;
 
@@ -103,6 +106,9 @@ export function CoordinatorGraduationPlansPage() {
   const isCoordinator = user?.role === "COORDINATOR";
 
   const [page, setPage] = useState(1);
+  const resultsRef = useRef(null);
+  const [advisorPageSize, setAdvisorPageSize] = useState(() => getEstimatedViewportPageSize(68));
+  const pageSize = isCoordinator ? PAGE_SIZE : advisorPageSize;
   const [sortBy, setSortBy] = useState("student-number");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -183,7 +189,7 @@ export function CoordinatorGraduationPlansPage() {
             {typeof plan.student?.gpa === "number"
               ? plan.student.gpa.toFixed(2)
               : "—"}{" "}
-            · {plan.student?.academicStanding || "Good"}
+            · {isCoordinator ? (plan.student?.academicStanding || "Good").replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase()) : (plan.student?.academicStanding || "Good").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}
           </small>
         </span>
       ),
@@ -218,7 +224,7 @@ export function CoordinatorGraduationPlansPage() {
       label: "Status",
       render: (plan) => <PlanStatus value={plan.status} />,
     },
-  ];
+  ].filter((column) => isCoordinator || column.key !== "advisor");
 
   const fetchPlans = () => {
     setLoading(true);
@@ -357,7 +363,12 @@ export function CoordinatorGraduationPlansPage() {
   }, [plans, criteria, isCoordinator]);
 
   const total = filteredPlans.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = isCoordinator ? page : Math.min(page, totalPages);
+  useViewportPageSize({
+    resultsRef, enabled: !isCoordinator && !loading && total > 0,
+    pageSize: advisorPageSize, setPageSize: setAdvisorPageSize, setPage,
+  });
 
 
 const paginatedPlans = useMemo(() => {
@@ -391,9 +402,9 @@ const paginatedPlans = useMemo(() => {
     );
   });
 
-  const start = (page - 1) * PAGE_SIZE;
-  return sortedPlans.slice(start, start + PAGE_SIZE);
-}, [filteredPlans, page, sortBy]);
+  const start = (currentPage - 1) * pageSize;
+  return sortedPlans.slice(start, start + pageSize);
+}, [filteredPlans, currentPage, pageSize, sortBy]);
 
 
   const handleSelectDecision = (action) => {
@@ -462,12 +473,12 @@ const paginatedPlans = useMemo(() => {
 
   return (
     <section
-      className="space-y-6"
+      className={`space-y-6 ${isCoordinator ? "acl-coordinator-request-footer acl-coordinator-graduation-plans" : ""}`}
       aria-labelledby="graduation-plans-heading"
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow={isCoordinator ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
+        eyebrow={isCoordinator ? "" : "ADVISOR PORTAL"}
         title="Submitted Graduation Plans"
         description={
           isCoordinator
@@ -512,7 +523,7 @@ const paginatedPlans = useMemo(() => {
       <div
   className={
     isCoordinator
-      ? "overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm"
+      ? "grid min-w-0 gap-3"
       : "space-y-3"
   }
 >
@@ -521,12 +532,12 @@ const paginatedPlans = useMemo(() => {
 <div
   className={
     isCoordinator
-      ? "flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4"
+      ? "guc-directory-filter-panel guc-directory-toolbar flex-wrap"
       : "flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm"
   }
 >
 
-          <div className="min-w-[240px] flex-1">
+          <div className={isCoordinator ? "min-w-0 flex-1" : "min-w-[240px] flex-1"}>
             <DirectorySearch
               id="graduation-plans"
               state={{ searchInput }}
@@ -592,13 +603,16 @@ const paginatedPlans = useMemo(() => {
         )}
 
         {/* TABLE CONTENT */}
+        <div ref={resultsRef} className={isCoordinator ? "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card" : "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card"}>
         {loading ? (
-          <MatchedTableSkeleton embedded rows={6} showPagination={false}
+          <MatchedTableSkeleton embedded rows={pageSize} showPagination={false}
+            tableClassName={isCoordinator ? "coordinator-submitted-plans-table" : ""}
             loadingLabel="Loading graduation plans"
-            columns={isCoordinator ? planColumns : [...planColumns, { key: "actions", label: "Actions" }]}
+            columns={planColumns}
           />
         ) : (
           <TableWithoutCheckboxes
+            className={isCoordinator ? "coordinator-submitted-plans-table" : "advisor-submitted-plans-table"}
             columns={planColumns}
             rows={paginatedPlans}
             getRowId={(plan) => plan._id}
@@ -616,42 +630,11 @@ const paginatedPlans = useMemo(() => {
               )
             }
             onRowClick={(plan) => handleOpenReview(plan)}
-            renderActions={isCoordinator ? undefined : (plan) => (
-              <div className="flex items-center justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    navigate(
-                      isCoordinator
-                        ? `/coordinator/students/${encodeURIComponent(
-                            plan.student?._id
-                          )}/graduation-plan`
-                        : `/advisor/students/${encodeURIComponent(
-                            plan.student?._id
-                          )}/graduation-plan`,
-                      {
-                        state: {
-                          from: isCoordinator
-                            ? "/coordinator/graduation-plans"
-                            : "/advisor/graduation-plans",
-                        },
-                      }
-                    );
-                  }}
-                  className="h-8 text-xs gap-1"
-                >
-                  Inspect Plan
-                </Button>
-              </div>
-            )}
           />
         )}
 
         {/* PAGINATION FOOTER */}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
+        {isCoordinator ? (<footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EADACD] px-5 py-4 text-sm text-[#52494B]">
           <span>
             {total
               ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(
@@ -684,12 +667,95 @@ const paginatedPlans = useMemo(() => {
               Next
             </Button>
           </div>
-        </footer>
+        </footer>) : (!loading && !error && total > 0 && (
+          <AdvisorDirectoryPagination
+            page={currentPage}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={setPage}
+            itemLabel="plans"
+            ariaLabel="Submitted graduation plans pagination"
+          />
+        ))}
+        </div>
          
       </div>
 
+      {/* Advisor-only submitted plan overview: reuse the graduation planning dialog. */}
+      {!isCoordinator && selectedPlan && (
+        <Dialog open onOpenChange={(open) => { if (!open) setSelectedPlan(null); }}>
+          <DialogContent className="advisor-graduation-dialog">
+            <DialogHeader className="advisor-graduation-dialog-header">
+              <div className="flex items-center gap-3 pr-7">
+                <span className="advisor-graduation-dialog-icon"><GraduationCap className="size-6" /></span>
+                <div className="min-w-0">
+                  <DialogTitle className="text-xl font-bold">Submitted Graduation Plan</DialogTitle>
+                  <DialogDescription>{selectedPlan.student?.fullName || "Student"} · {selectedPlan.student?.studentNumber || "—"} · {selectedPlan.student?.major || "—"} · Semester {selectedPlan.student?.currentSemester || "—"}</DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+            <div className="advisor-graduation-dialog-body space-y-4">
+              <div className="advisor-graduation-dialog-stats grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div><span>Planned courses</span><strong>{selectedPlan.courseCount}</strong></div>
+                <div><span>Total credit hours</span><strong>{selectedPlan.totalCreditHours}</strong></div>
+                <div><span>Plan status</span><strong className="advisor-graduation-dialog-status"><PlanStatus value={selectedPlan.status} /></strong></div>
+              </div>
+              <section className="advisor-graduation-term-panel p-3 space-y-1 text-sm">
+                <h3 className="font-semibold">Student profile</h3>
+                <p className="advisor-graduation-dialog-muted">GPA: {typeof selectedPlan.student?.gpa === "number" ? selectedPlan.student.gpa.toFixed(2) : "—"} · {String(selectedPlan.student?.academicStanding || "Good").toLowerCase().replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}</p>
+                <p className="advisor-graduation-dialog-muted break-words">Submitted by: {selectedPlan.advisor?.fullName || "Advisor"}{selectedPlan.advisor?.gucEmail ? ` (${selectedPlan.advisor.gucEmail})` : ""}</p>
+                <p className="advisor-graduation-dialog-muted">Submitted: {dateInCairo(selectedPlan.submittedAt)} (Cairo)</p>
+              </section>
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase tracking-wide">Planned course schedule</h3>
+                {(() => {
+                  const groups = new Map();
+                  for (const assignment of selectedPlan.courseAssignments || []) {
+                    const exitExam = assignment.fulfillmentType === "APPROVED_EXIT_EXAM";
+                    const term = assignment.targetAcademicTermId;
+                    const season = String(term?.season || "").toLowerCase();
+                    const label = exitExam ? "Approved exit exam" : term ? `${season.charAt(0).toUpperCase()}${season.slice(1)} ${term.academicYear || ""}`.trim() || "Scheduled term" : "Unassigned terms";
+                    const key = exitExam ? "exit-exam" : String(term?._id || label);
+                    if (!groups.has(key)) groups.set(key, { label, exitExam, items: [] });
+                    groups.get(key).items.push(assignment);
+                  }
+                  if (!groups.size) return <p className="advisor-graduation-dialog-muted text-sm">No course assignments recorded.</p>;
+                  return Array.from(groups.entries()).map(([key, { label, exitExam, items }]) => {
+                    const totalCr = items.reduce((sum, item) => sum + (Number(item.courseId?.creditHours) || 0), 0);
+                    return (
+                      <details key={key} className="advisor-graduation-term-panel group">
+                        <summary className="advisor-graduation-term-toggle list-none [&::-webkit-details-marker]:hidden">
+                          <span className="advisor-graduation-dialog-icon">{exitExam ? <FileCheck2 className="size-5" /> : <Calendar className="size-5" />}</span>
+                          <span className="min-w-0 flex-1 text-left">
+                            <strong className="block">{label}</strong>
+                            <span className="advisor-graduation-dialog-muted text-xs">{items.length} {items.length === 1 ? "course" : "courses"}</span>
+                          </span>
+                          <span className="advisor-graduation-term-credit">{totalCr} Cr.</span>
+                          <span aria-hidden="true" className="group-open:rotate-180">⌄</span>
+                        </summary>
+                        <div className="advisor-graduation-term-courses">
+                          {items.map((item, index) => <div key={item._id || index} className="advisor-graduation-course-line"><strong>{item.courseId?.courseCode || "Course"}</strong><span>{item.courseId?.name || ""}</span><span>{item.courseId?.creditHours || 0} Cr.</span></div>)}
+                        </div>
+                      </details>
+                    );
+                  });
+                })()}
+              </section>
+              {selectedPlan.responseNote && <section className="advisor-graduation-term-panel p-3 space-y-1 text-sm"><h3 className="font-semibold">Coordinator feedback</h3><p className="whitespace-pre-wrap break-words">{selectedPlan.responseNote}</p></section>}
+            </div>
+            <div className="advisor-graduation-dialog-footer flex flex-wrap items-center justify-between gap-2">
+              <span className="advisor-graduation-dialog-muted text-xs">Submitted graduation plan</span>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={() => setSelectedPlan(null)}>Close</Button>
+                {selectedPlan.student?._id && <Button type="button" className="advisor-graduation-dialog-close gap-1.5" onClick={() => navigate(`/advisor/students/${encodeURIComponent(selectedPlan.student._id)}/graduation-plan`, { state: { from: "/advisor/graduation-plans" } })}><Eye className="size-4" /> Inspect Plan</Button>}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
       {/* PLAN REVIEW & DECISION MODAL */}
-      {selectedPlan && (
+      {isCoordinator && selectedPlan && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs overflow-y-auto animate-in fade-in duration-150"
           onMouseDown={(e) => {
@@ -711,7 +777,7 @@ const paginatedPlans = useMemo(() => {
                 </div>
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-muted-foreground block">
-                    Coordinator Graduation Plan Review
+                    {isCoordinator ? "Coordinator Graduation Plan Review" : "Submitted Graduation Plan"}
                   </span>
                   <h2 className="text-base font-bold text-slate-900 dark:text-foreground tracking-tight">
                     {selectedPlan.student?.fullName || "Student"}
@@ -1056,6 +1122,22 @@ return (
                 Close
               </Button>
 
+              {!isCoordinator && selectedPlan.student?._id && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={submitting}
+                  onClick={() => navigate(
+                    `/advisor/students/${encodeURIComponent(selectedPlan.student._id)}/graduation-plan`,
+                    { state: { from: "/advisor/graduation-plans" } }
+                  )}
+                  className="gap-1.5"
+                >
+                  <Eye className="size-4" />
+                  Inspect Plan
+                </Button>
+              )}
+
               {isCoordinator &&
                 selectedPlan.status === "SUBMITTED" &&
                 decisionAction && (
@@ -1085,5 +1167,8 @@ return (
     </section>
   );
 }
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Calendar, FileCheck2 } from "lucide-react";
 
 export default CoordinatorGraduationPlansPage;

@@ -421,7 +421,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
     </div>
 
     <AlertDialog open={Boolean(slotToRemove)} onOpenChange={(open) => { if (!open && !pending && !busy) setSlotToRemove(null); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className="admin-confirm-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>Remove teaching slot?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -445,7 +445,7 @@ export function OfferingUpdateForm({ offering, busy = false, onUpdated, onCancel
     </AlertDialog>
 
     <AlertDialog open={confirmUnpublish} onOpenChange={(open) => { if (!open && !pending) setConfirmUnpublish(false); }}>
-      <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Unpublish this offering?</AlertDialogTitle>
+      <AlertDialogContent className="admin-confirm-dialog"><AlertDialogHeader><AlertDialogTitle>Unpublish this offering?</AlertDialogTitle>
         <AlertDialogDescription>Schedules or published templates referencing this offering may prevent unpublishing. All edited slots and offering details will be saved using the existing update operations.</AlertDialogDescription>
       </AlertDialogHeader><AlertDialogFooter>
         <AlertDialogCancel type="button" disabled={Boolean(pending) || busy}>Keep editing</AlertDialogCancel>

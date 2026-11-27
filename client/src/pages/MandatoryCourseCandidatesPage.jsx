@@ -563,12 +563,7 @@ setBulkBusy(true);
         </div>}
 
         {!compactRecords && termsStatus === 'loading' && (
-          <p
-            role="status"
-            className="mt-3 text-sm text-muted-foreground"
-          >
-            Loading academic terms…
-          </p>
+          <div className="mt-3" role="status" aria-busy="true" aria-label="Loading academic terms"><SkeletonLine width="14rem" height={36} /></div>
         )}
 
         {termsStatus === 'error' && (

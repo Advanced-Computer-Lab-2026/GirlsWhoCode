@@ -1,3 +1,4 @@
+import { AcademicReadSkeleton } from './AcademicReadSkeleton.jsx';
 import { Button } from '@/components/ui/button';
 import { displayAdvisor, displayValue } from './presentation.js';
 import { AcademicCourseTable } from './AcademicCourseTable.jsx';
@@ -6,7 +7,7 @@ export function AcademicHistory({ history, loading = false, error = false, onRet
     return <section className="space-y-6" aria-label="Academic history">
         <Button type="button" variant="outline" onClick={onBack} disabled={!onBack}>Back</Button>
         <h1 className="text-2xl font-semibold">Academic history</h1>
-        {loading ? <p role="status">Loading academic history…</p> : error ? <div role="alert">
+        {loading ? <AcademicReadSkeleton /> : error ? <div role="alert">
             <p>Unable to load academic history.</p>
             {onRetry && <Button type="button" onClick={onRetry}>Try again</Button>}
         </div> : !history ? <p role="status">Academic history is not available.</p> : <>

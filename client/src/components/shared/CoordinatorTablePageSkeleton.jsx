@@ -25,10 +25,12 @@ export function CoordinatorTablePageSkeleton({
       aria-label={loadingLabel}
     >
       <div className="acl-skeleton-heading" aria-hidden="true">
-        <span
-          className="acl-skeleton-line"
-          style={{ width: `${eyebrowWidth}px`, height: '12px' }}
-        />
+        {eyebrowWidth > 0 && (
+          <span
+            className="acl-skeleton-line"
+            style={{ width: `${eyebrowWidth}px`, height: '12px' }}
+          />
+        )}
         <span
           className="acl-skeleton-line acl-skeleton-heading-title"
           style={{ width: `${titleWidth}px`, height: '32px' }}

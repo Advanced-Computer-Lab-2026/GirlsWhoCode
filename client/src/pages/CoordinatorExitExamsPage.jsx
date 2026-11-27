@@ -328,7 +328,7 @@ export function CoordinatorExitExamsPage() {
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Exit-Exam Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
         action={<PendingWorkBackLink />}
@@ -424,7 +424,7 @@ export function CoordinatorExitExamsPage() {
         {loading ? (
           <MatchedTableSkeleton
               embedded
-            rows={6}
+            rows={PAGE_SIZE}
             columns={requestColumns}
             tableClassName="coordinator-exit-requests-table"
             loadingLabel="Loading exit-exam requests"

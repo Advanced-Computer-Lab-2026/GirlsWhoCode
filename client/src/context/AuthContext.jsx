@@ -9,10 +9,25 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/api';
 import { endSession } from '../lib/logoutFlow.js';
 import { AuthContext } from './authContextValue';
+import { resetRevalidatingResources, revalidatingIdentity } from '../features/advising-directory/useDirectoryResource.js';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setStoredUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const cacheIdentity = useRef(null);
+
+  // Cached page data belongs to one account. Clear it whenever the signed-in
+  // identity changes so another account can never see it.
+  const setUser = useCallback((next) => {
+    if (typeof next !== 'function') {
+      const identity = revalidatingIdentity(next);
+      if (identity !== cacheIdentity.current) {
+        cacheIdentity.current = identity;
+        resetRevalidatingResources();
+      }
+    }
+    setStoredUser(next);
+  }, []);
 
   // Prevent older authentication requests from
   // overwriting newer login/logout state.
@@ -44,7 +59,7 @@ export function AuthProvider({ children }) {
         setLoading(false);
       }
     }
-  }, []);
+  }, [setUser]);
 
   const initAuth = useCallback(() => {
     const current = ++version.current;
@@ -78,11 +93,13 @@ export function AuthProvider({ children }) {
     setUser(account => account && account.gucEmail === email && account.profilePicture !== picture
       ? { ...account, profilePicture: picture }
       : account);
-  }, []);
+  }, [setUser]);
 
   const logout = () => {
     if (logoutRequest.current) return logoutRequest.current;
     const current = ++version.current;
+    // Abandon cached data and in-flight requests before the session ends.
+    resetRevalidatingResources();
     window.dispatchEvent(new Event('winter:cancel-arrival'));
     const task = endSession(api).then(() => {
       if (current === version.current) {

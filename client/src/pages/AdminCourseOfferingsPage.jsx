@@ -1,3 +1,4 @@
+import MatchedTableSkeleton from '@/components/shared/MatchedTableSkeleton.jsx';
 import { useEffect, useState } from "react";
 
 import CourseOfferingsTable from "@/features/course-offerings/CourseOfferingsTable";
@@ -129,9 +130,7 @@ export default function AdminCourseOfferingsPage() {
           Enter an academic term ID to view its course offerings.
         </div>
       ) : loading ? (
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
-          Loading course offerings...
-        </div>
+        <MatchedTableSkeleton embedded columns={['Course Code', 'Course Name', 'Credit Hours', 'Status', 'Action'].map((label, index) => ({ key: String(index), label }))} rows={7} showPagination={false} loadingLabel="Loading course offerings" />
       ) : (
         <CourseOfferingsTable
           offerings={offerings}

@@ -1,5 +1,6 @@
+import { SkeletonText } from '@/components/shared/ApprovedSkeletons.jsx';
 import { useState } from 'react';
-import { FilePlus2, FilePen, Loader2, RefreshCw } from 'lucide-react';
+import { FilePlus2, Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -35,7 +36,7 @@ export function AdvisingDraftAction({ studentId, termId, scheduleStatus, schedul
             {pending ? 'Creating draft…' : 'Create Open Draft'}
             {!pending && <span aria-hidden="true"></span>}
         </Button>}
-        {scheduleStatus === 'success' && schedule?.state === 'DRAFT' && <span className="so-draft-ready" role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 14px', borderRadius: '999px', background: '#eae2d5', color: '#70513b', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}><FilePen className="size-4" aria-hidden="true" />Open Draft</span>}
+        {scheduleStatus === 'success' && schedule?.state === 'DRAFT' && <span className="so-draft-ready" role="status">Open draft</span>}
         {error && <Button type="button" variant="outline" size="sm" onClick={onCreated}>Refresh schedule</Button>}
     </div>;
 
@@ -48,7 +49,7 @@ export function AdvisingDraftAction({ studentId, termId, scheduleStatus, schedul
                 </div>
                 {schedule && <Badge variant="secondary">{schedule.state?.replaceAll('_', ' ')}</Badge>}
             </div>
-            {preferencesStatus === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading submitted preferences…</p>}
+            {preferencesStatus === 'loading' && <div role="status" aria-busy="true" aria-label="Loading submitted preferences" className="space-y-2"><span className="sr-only">Loading submitted preferences</span><SkeletonText lines={4} /></div>}
             {preferencesStatus === 'error' && <p className="text-sm text-destructive" role="alert">Preferences could not be loaded. Review them before proceeding or reload the page.</p>}
             {preferencesStatus === 'success' && (
                 <div className="rounded-lg border border-border/60 bg-muted/20 p-3 text-sm">

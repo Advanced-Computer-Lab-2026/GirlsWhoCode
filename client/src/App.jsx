@@ -9,13 +9,9 @@ import {
     Routes,
     useLocation,
 } from 'react-router-dom';
-import { StaffBachelorProjectSelectionPage } from './pages/StaffBachelorProjectSelectionPage.jsx';
-import ScheduleActivityHistoryPage from './pages/ScheduleActivityHistoryPage.jsx';
-import {
-    StaffAdvisingStudentDetailsPage,
-} from './pages/StaffAdvisingStudentDetailsPage.jsx';
 
 import { AuthProvider } from './context/AuthContext.jsx';
+import { lazyRoute, preloadPath } from './routing/routePreload.js';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
@@ -25,12 +21,15 @@ import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
 
-import { StaffBachelorProjectPage } from './pages/StaffBachelorProjectPage.jsx';
-import ExtraHoursFinancialHistoryPage from "./pages/ExtraHoursFinancialHistoryPage.jsx";
-import ExtraHoursFinancialRecordsPage from "./pages/ExtraHoursFinancialRecordsPage.jsx";
-import ExtraHoursFinancialRecordDetailsPage from "./pages/ExtraHoursFinancialRecordDetailsPage.jsx";
+// Staff-only pages stay out of the initial bundle that every role downloads.
+const StaffBachelorProjectSelectionPage = lazyRoute(() => import('./pages/StaffBachelorProjectSelectionPage.jsx').then(module => ({ default: module.StaffBachelorProjectSelectionPage })), ['/advisor/bachelor-project', '/coordinator/bachelor-project']);
+const StaffBachelorProjectPage = lazy(() => import('./pages/StaffBachelorProjectPage.jsx').then(module => ({ default: module.StaffBachelorProjectPage })));
+const ScheduleActivityHistoryPage = lazyRoute(() => import('./pages/ScheduleActivityHistoryPage.jsx'), ['/coordinator/schedule-activity-history', '/admin/schedule-activity-history']);
+const ExtraHoursFinancialHistoryPage = lazy(() => import('./pages/ExtraHoursFinancialHistoryPage.jsx'));
+const ExtraHoursFinancialRecordsPage = lazyRoute(() => import('./pages/ExtraHoursFinancialRecordsPage.jsx'), ['/coordinator/extra-hours-financial-records', '/admin/extra-hours-financial-records']);
+const ExtraHoursFinancialRecordDetailsPage = lazy(() => import('./pages/ExtraHoursFinancialRecordDetailsPage.jsx'));
 // Public pages
-const CoordinatorStudentDirectoryPage = lazy(() => import('./pages/CoordinatorStudentDirectoryPage.jsx'));
+const CoordinatorStudentDirectoryPage = lazyRoute(() => import('./pages/CoordinatorStudentDirectoryPage.jsx'), ['/coordinator/students']);
 const CoordinatorStudentProfilePage = lazy(() => import('./pages/CoordinatorStudentProfilePage.jsx'));
 const AdminStudentProfilePage = lazy(() => import('./pages/AdminStudentProfilePage.jsx'));
 const AdminStudentOverviewRoute = lazy(() => import('./pages/AdminStudentProfilePage.jsx').then(m => ({ default: m.AdminStudentOverviewRoute })));
@@ -50,9 +49,8 @@ const ResetPassword = lazy(() =>
 
 
 // Shared pages
-const NotificationsPage = lazy(() =>
-    import('./pages/NotificationsPage.jsx')
-);
+const NotificationsPage = lazyRoute(() =>
+    import('./pages/NotificationsPage.jsx'), ['/notifications']);
 
 
 // Student pages
@@ -60,53 +58,45 @@ const ExtraHoursPaymentChoicePage = lazy(() => import('./pages/ExtraHoursPayment
 const ExtraHoursConfirmationPage = lazy(() => import('./pages/ExtraHoursConfirmationPage.jsx'));
 const ExtraHoursImmediatePaymentPage = lazy(() => import('./pages/ExtraHoursImmediatePaymentPage.jsx'));
 const ExtraHoursDeferredPaymentPage = lazy(() => import('./pages/ExtraHoursDeferredPaymentPage.jsx'));
-const StudentExtraHoursPage = lazy(() => import('./pages/StudentExtraHoursPage.jsx'));
-const ExtraHoursListPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })));
+const StudentExtraHoursPage = lazyRoute(() => import('./pages/StudentExtraHoursPage.jsx'), ['/student/extra-hours']);
+const ExtraHoursListPage = lazyRoute(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursListPage })), ['/advisor/extra-hours', '/coordinator/extra-hours']);
 const StudentExtraHoursHistoryPage = lazy(() => import('./features/extra-hours/ExtraHoursHistory.jsx').then(module => ({ default: module.StudentExtraHoursHistoryPage })));
 const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
 const ExtraHoursCreatePage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursCreatePage })));
-const StudentSchedulePage = lazy(() =>
-    import('./pages/StudentSchedulePage.jsx')
-);
+const StudentSchedulePage = lazyRoute(() =>
+    import('./pages/StudentSchedulePage.jsx'), ['/student/schedule', '/student/request-schedule-swap/:destinationId?', '/advisor/students/:studentId/schedule']);
 
-const StudentRegisteredCoursesPage = lazy(() =>
-    import('./pages/StudentRegisteredCoursesPage.jsx')
-);
+const StudentRegisteredCoursesPage = lazyRoute(() =>
+    import('./pages/StudentRegisteredCoursesPage.jsx'), ['/student/registered-courses']);
 
-const StudentWalletPage = lazy(() =>
+const StudentWalletPage = lazyRoute(() =>
     import('./pages/StudentWalletPage.jsx').then((module) => ({
         default: module.StudentWalletPage,
-    }))
-);
+    })), ['/student/wallet']);
 
-const StudentSwapRequestsPage = lazy(() =>
-    import('./pages/StudentSwapRequestsPage.jsx')
-);
+const StudentSwapRequestsPage = lazyRoute(() =>
+    import('./pages/StudentSwapRequestsPage.jsx'), ['/student/swap-requests']);
 
-const AcademicRecordsPage = lazy(() =>
+const AcademicRecordsPage = lazyRoute(() =>
     import('./pages/AcademicRecordsPage.jsx').then((module) => ({
         default: module.AcademicRecordsPage,
-    }))
-);
+    })), ['/student/academic-records', '/advisor/students/:studentId/academic-records']);
 
-const StudentPreferencesPage = lazy(() =>
+const StudentPreferencesPage = lazyRoute(() =>
     import('./pages/StudentPreferencesPage.jsx').then((module) => ({
         default: module.StudentPreferencesPage,
-    }))
-);
+    })), ['/student/scheduling-preferences'], { idle: false });
 
-const StudentGraduationPlanPage = lazy(() =>
+const StudentGraduationPlanPage = lazyRoute(() =>
     import('./pages/StudentGraduationPlanPage.jsx').then((module) => ({
         default: module.StudentGraduationPlanPage,
-    }))
-);
+    })), ['/student/graduation-plan']);
 
 
 
 // Student management
-const StudentManagementPage = lazy(() =>
-    import('./pages/StudentManagementPage.jsx')
-);
+const StudentManagementPage = lazyRoute(() =>
+    import('./pages/StudentManagementPage.jsx'), ['/admin/students']);
 
 const MandatoryCourseCandidatesPage = lazy(() =>
     import('./pages/MandatoryCourseCandidatesPage.jsx')
@@ -118,17 +108,15 @@ const StaffStudentSchedulingPage = lazy(() =>
     }))
 );
 
-const StaffSlotChangeRequestsPage = lazy(() =>
-  import('./pages/StaffSlotChangeRequestsPage.jsx')
-);
+const StaffSlotChangeRequestsPage = lazyRoute(() =>
+  import('./pages/StaffSlotChangeRequestsPage.jsx'), ['/advisor/slot-change-requests', '/coordinator/slot-change-requests']);
 
 
 // Advisor pages
-const AdvisingDirectoryPage = lazy(() =>
+const AdvisingDirectoryPage = lazyRoute(() =>
     import('./pages/AdvisingDirectoryPage.jsx').then((module) => ({
         default: module.AdvisingDirectoryPage,
-    }))
-);
+    })), ['/advisor/students', '/advisor/students/:studentId']);
 
 const GraduationPlanPage = lazy(() =>
     import('./pages/GraduationPlanPage.jsx').then((module) => ({
@@ -138,9 +126,8 @@ const GraduationPlanPage = lazy(() =>
 
 
 // Coordinator pages
-const CoordinatorAdvisorManagementPage = lazy(() =>
-    import('./pages/CoordinatorAdvisorManagementPage.jsx')
-);
+const CoordinatorAdvisorManagementPage = lazyRoute(() =>
+    import('./pages/CoordinatorAdvisorManagementPage.jsx'), ['/coordinator/advisors', '/coordinator/advisors/add', '/coordinator/advisors/remove']);
 
 const AddAdvisorPage = lazy(() =>
     import('./pages/AddAdvisorPage.jsx').then((module) => ({
@@ -160,24 +147,21 @@ const AssignAdvisorPage = lazy(() =>
     }))
 );
 
-const StudentGroupAssignmentPage = lazy(() =>
-    import('./pages/StudentGroupAssignmentPage.jsx')
-);
+const StudentGroupAssignmentPage = lazyRoute(() =>
+    import('./pages/StudentGroupAssignmentPage.jsx'), ['/coordinator/student-group-assignment']);
 
-const CoordinatorExitExamsPage = lazy(() =>
+const CoordinatorExitExamsPage = lazyRoute(() =>
     import('./pages/CoordinatorExitExamsPage.jsx').then((module) => ({
         default: module.CoordinatorExitExamsPage,
-    }))
-);
+    })), ['/coordinator/exit-exams']);
 
-const CoordinatorGraduationPlansPage = lazy(() =>
+const CoordinatorGraduationPlansPage = lazyRoute(() =>
     import('./pages/CoordinatorGraduationPlansPage.jsx').then((module) => ({
         default: module.CoordinatorGraduationPlansPage,
-    }))
-);
+    })), ['/advisor/graduation-plans', '/coordinator/graduation-plans']);
 
-const CoordinatorHomePage = lazy(() => import('./pages/CoordinatorHomePage.jsx'));
-const AdvisorHomePage = lazy(() => import('./pages/AdvisorHomePage.jsx'));
+const CoordinatorHomePage = lazyRoute(() => import('./pages/CoordinatorHomePage.jsx'), ['/coordinator/home']);
+const AdvisorHomePage = lazyRoute(() => import('./pages/AdvisorHomePage.jsx'), ['/advisor/home']);
 
 function LegacyPendingWorkRedirect() {
     const { search } = useLocation();
@@ -186,23 +170,20 @@ function LegacyPendingWorkRedirect() {
     return <Navigate replace to={`/coordinator/students?${params}`} />;
 }
 
-const CoordinatorMandatoryRemovalRequestsPage = lazy(() =>
-    import('./pages/CoordinatorMandatoryRemovalRequestsPage.jsx')
-);
+const CoordinatorMandatoryRemovalRequestsPage = lazyRoute(() =>
+    import('./pages/CoordinatorMandatoryRemovalRequestsPage.jsx'), ['/coordinator/mandatory-course-removals']);
 
 
 // Administrator pages
-const AdminAcademicTermsPage = lazy(() =>
+const AdminAcademicTermsPage = lazyRoute(() =>
     import('./pages/AdminAcademicTermsPage.jsx').then((module) => ({
         default: module.AdminAcademicTermsPage,
-    }))
-);
+    })), ['/admin/academic-terms']);
 
-const AdminCoursesPage = lazy(() =>
+const AdminCoursesPage = lazyRoute(() =>
     import('./pages/AdminCoursesPage.jsx').then((module) => ({
         default: module.AdminCoursesPage,
-    }))
-);
+    })), ['/admin/courses']);
 
 const CreateCourseOfferingPage = lazy(() =>
     import('./pages/CreateCourseOfferingPage.jsx').then((module) => ({
@@ -214,11 +195,10 @@ const DuplicateCourseOfferingsPage = lazy(() =>
     import('./pages/DuplicateCourseOfferingsPage.jsx').then(module => ({ default: module.DuplicateCourseOfferingsPage }))
 );
 
-const CourseOfferingsPage = lazy(() =>
+const CourseOfferingsPage = lazyRoute(() =>
     import('./pages/CourseOfferingsPage.jsx').then((module) => ({
         default: module.CourseOfferingsPage,
-    }))
-);
+    })), ['/admin/course-offerings/view']);
 
 
 const STUDENT_ROLES = [
@@ -252,6 +232,12 @@ function NotFoundPage() {
     );
 }
 
+
+// On a full page load, download the requested route's JavaScript while the session check
+// runs. Static code only: no data is requested and AppLayout/RoleGuard still decide access.
+if (typeof window !== 'undefined') {
+    preloadPath(window.location.pathname);
+}
 
 export default function App() {
     return (
@@ -338,6 +324,23 @@ export default function App() {
                                     element={
                                         <StudentRegisteredCoursesPage />
                                     }
+                                />
+                            </Route>
+
+
+                            {/* Normal Student swap requests */}
+                            <Route
+                                element={
+                                    <RoleGuard roles={['NORMAL_STUDENT']} />
+                                }
+                            >
+                                <Route
+                                    path="/student/request-schedule-swap/:destinationId?"
+                                    element={<StudentSchedulePage key="request-schedule-swap" requestSwap />}
+                                />
+                                <Route
+                                    path="/student/swap-requests"
+                                    element={<StudentSwapRequestsPage />}
                                 />
                             </Route>
 
@@ -496,7 +499,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/extra-hours"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student", "Extra hours", "Advisor", "Request / decision", "Settlement", "Submitted (Cairo)"]} loadingLabel="Loading extra-hours requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student", "Extra hours", "Advisor", "Request / decision", "Settlement", "Submitted (Cairo)"]} loadingLabel="Loading extra-hours requests" />}>
                                             <ExtraHoursListPage role="coordinator" />
                                         </Suspense>
                                     }
@@ -510,7 +513,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/extra-hours-financial-records"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <ExtraHoursFinancialRecordsPage />
                                         </Suspense>
                                     }
@@ -519,7 +522,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/advisors"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
                                             <CoordinatorAdvisorManagementPage />
                                         </Suspense>
                                     }
@@ -528,7 +531,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/slot-change-requests"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Advisor", "Course", "Submitted (Cairo)", "Status"]} loadingLabel="Loading slot-change requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Advisor", "Course", "Submitted (Cairo)", "Status"]} loadingLabel="Loading slot-change requests" />}>
                                             <StaffSlotChangeRequestsPage
                                                 key="coordinator-slot-change-requests"
                                                 role="coordinator"
@@ -540,7 +543,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/advisors/add"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
                                             <CoordinatorAdvisorManagementPage initialTask="add" initialExpanded={true} />
                                         </Suspense>
                                     }
@@ -549,7 +552,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/advisors/remove"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
                                             <CoordinatorAdvisorManagementPage initialTask="remove" initialExpanded={true} />
                                         </Suspense>
                                     }
@@ -563,7 +566,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/students"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <CoordinatorStudentDirectoryPage />
                                         </Suspense>
                                     }
@@ -577,7 +580,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/pending-work"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <LegacyPendingWorkRedirect />
                                         </Suspense>
                                     }
@@ -587,7 +590,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/mandatory-course-removals"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading mandatory-course removal requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading mandatory-course removal requests" />}>
                                             <CoordinatorMandatoryRemovalRequestsPage />
                                         </Suspense>
                                     }
@@ -609,7 +612,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/schedule-activity-history"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <ScheduleActivityHistoryPage />
                                         </Suspense>
                                     }
@@ -634,7 +637,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/student-group-assignment"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <StudentGroupAssignmentPage />
                                         </Suspense>
                                     }
@@ -648,7 +651,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/exit-exams"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading exit-exam requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading exit-exam requests" />}>
                                             <CoordinatorExitExamsPage />
                                         </Suspense>
                                     }
@@ -657,7 +660,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/graduation-plans"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <CoordinatorGraduationPlansPage />
                                         </Suspense>
                                     }
@@ -725,19 +728,6 @@ export default function App() {
 
 
                             </Route>
-                        </Route>
-
-
-                        {/* Normal Student swap requests */}
-                        <Route
-                            element={
-                                <RoleGuard roles={['NORMAL_STUDENT']} />
-                            }
-                        >
-                            <Route
-                                path="/student/swap-requests"
-                                element={<StudentSwapRequestsPage />}
-                            />
                         </Route>
 
 

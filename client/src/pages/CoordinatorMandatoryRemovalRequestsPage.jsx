@@ -392,12 +392,12 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
 
   return (
     <section
-      className="space-y-6"
+      className="space-y-6 acl-coordinator-request-tables"
       aria-labelledby="removal-heading"
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Mandatory Course Removal Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
         action={<PendingWorkBackLink />}
@@ -495,7 +495,7 @@ export default function CoordinatorMandatoryRemovalRequestsPage() {
         {loading ? (
           <MatchedTableSkeleton
               embedded
-            rows={6}
+            rows={PAGE_SIZE}
             columns={requestColumns}
             tableClassName="coordinator-removal-requests-table"
             loadingLabel="Loading mandatory-course removal requests"

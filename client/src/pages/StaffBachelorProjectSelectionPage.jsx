@@ -1,3 +1,4 @@
+import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -90,12 +91,20 @@ export function StaffBachelorProjectSelectionPage() {
 
   return (
     <section className="space-y-6" aria-label="Bachelor Project Assignment">
-      <AdvisorPageHeader
-        eyebrow={rolePrefix === "/coordinator" ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
-        title="Bachelor Project"
-        description="Select an advising student to assign their bachelor project for Winter or Spring."
-      />
-
+      {rolePrefix === "/coordinator" ? (
+        <AdvisorPageHeader
+          eyebrow=""
+          title="Bachelor Project"
+          description="Select an advising student to assign their bachelor project for Winter or Spring."
+        />
+      ) : (
+        <>
+          <h1 className="text-2xl font-bold">Bachelor Project</h1>
+          <p className="mt-2 text-gray-600">
+            Select an advising student to assign their bachelor project for Winter or Spring.
+          </p>
+        </>
+      )}
       <div className="overflow-hidden rounded-xl border border-[#EADACD] bg-white p-6 shadow-sm max-w-2xl">
         <form onSubmit={handleContinue} className="space-y-5">
           <div>

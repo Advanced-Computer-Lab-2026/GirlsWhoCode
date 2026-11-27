@@ -2,7 +2,7 @@ import { RegisteredCoursesSection } from './RegisteredCoursesSection.jsx';
 import { CompletedCoursesSection } from './CompletedCoursesSection.jsx';
 import { RemainingRequirementsSection } from './RemainingRequirementsSection.jsx';
 import { ElectiveChoicesSection } from './ElectiveChoicesSection.jsx';
-import PageLoadingFallback from '@/components/shared/PageLoadingFallback.jsx';
+import { AcademicRecordsLoading } from './AcademicRecordsSection.jsx';
 import { Button } from '@/components/ui/button';
 
 export { RegisteredCoursesSection } from './RegisteredCoursesSection.jsx';
@@ -13,8 +13,11 @@ export { ElectiveChoicesSection } from './ElectiveChoicesSection.jsx';
 export function AcademicHistory({ history, loading, error, onRetry }) {
     if (loading) {
         return (
-            <div className="rounded-xl border border-border bg-card p-12">
-                <PageLoadingFallback />
+            <div className="space-y-6">
+                <AcademicRecordsLoading studentSection="registration" />
+                <AcademicRecordsLoading studentSection="completed" />
+                <AcademicRecordsLoading studentSection="audit" />
+                <AcademicRecordsLoading />
             </div>
         );
     }

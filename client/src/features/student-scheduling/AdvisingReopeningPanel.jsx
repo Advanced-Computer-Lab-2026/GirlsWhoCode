@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { AdvisingErrorAlert } from '@/features/error-feedback/AdvisingErrorAlert';
 import { advisingErrorMessage } from '@/features/error-feedback/AdvisorErrorMessages';
@@ -44,7 +45,7 @@ export function AdvisingReopeningPanel({ studentId, termId, onReopened }) {
         cleanedReason
       );
 
-      onReopened();
+      onReopened(cleanedReason);
 
     } catch (err) {
       setError(err);
@@ -56,6 +57,12 @@ export function AdvisingReopeningPanel({ studentId, termId, onReopened }) {
   }
 
   return (
+    <div className="mai-review-panel rounded-lg border p-4 space-y-3">
+      <h3 className="font-semibold">Schedule processed · read only</h3>
+      <p className="text-sm text-muted-foreground">The final schedule is available to the student. Reopen it only if further changes are needed.</p>
+      <Dialog>
+        <div className="mai-review-actions mai-review-footer"><DialogTrigger asChild><Button type="button">Reopen Schedule</Button></DialogTrigger></div>
+        <DialogContent><DialogHeader><DialogTitle>Reopen Schedule</DialogTitle></DialogHeader>
     <form
       noValidate
       onSubmit={handleReopen}
@@ -124,9 +131,12 @@ export function AdvisingReopeningPanel({ studentId, termId, onReopened }) {
         />
       )}
 
-      <Button type="submit" disabled={loading}>
+      <Button type="submit" disabled={loading || !cleanedReason}>
         {loading ? 'Reopening…' : 'Reopen Advising Schedule'}
       </Button>
     </form>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

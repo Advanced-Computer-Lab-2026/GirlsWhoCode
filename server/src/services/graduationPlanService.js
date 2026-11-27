@@ -434,6 +434,15 @@ export async function getGraduationPlanContext(studentId, currentUserId, current
     return {
         currentSemesterRecord,
         exitExamEligibility: getExitExamEligibility(student),
+        completedCourseKeys: (student.courseRecords || [])
+    .filter((r) =>
+        r.status?.toLowerCase() === 'completed' && r.courseId
+    )
+    .flatMap((r) => [
+        String(r.courseId._id || r.courseId),
+        r.courseId.courseCode
+    ])
+    .filter(Boolean),
         student: {
             _id: String(student._id),
             studentNumber: student.studentNumber,

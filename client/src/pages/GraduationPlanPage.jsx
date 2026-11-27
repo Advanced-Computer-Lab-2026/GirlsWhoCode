@@ -170,6 +170,14 @@ const [courseSort, setCourseSort] = useState('DEFAULT');
     }, [allTerms, context?.plan?.courseAssignments, student?.currentSemester, extraTerms]);
     const editableTerms = useMemo(() => upcomingTerms.filter((term) => !term.isLocked), [upcomingTerms]);
     const approvedExitExams = context?.approvedExitExams || EMPTY_LIST;
+    const completedCourseKeys = useMemo(
+    () => new Set(context?.completedCourseKeys || []),
+    [context]
+);
+
+const advisorWorkspace =
+    !inStudentWorkspace &&
+    location.pathname.startsWith('/advisor/');
     const remainingCountLabel = refined ? countWithNoun(remainingCourses.length, 'course') : `${remainingCourses.length} courses`;
     const existingPlan = context?.plan;
    const isPlanAccepted =
@@ -601,7 +609,124 @@ if (
                 toSchedule.push(c);
             }
         }
+if (advisorWorkspace) {
+    const satisfied = new Set([
+        ...completedCourseKeys,
+        ...approvedExitExamSet
+    ]);
 
+    const chronology = new Map();
+
+    const loads = new Map(
+        termsSorted.map((term) => [String(term._id), 0])
+    );
+
+    for (const assignment of lockedAssignments) {
+        const term = termsById.get(
+            String(assignment.targetAcademicTermId)
+        );
+
+        const course = remainingById.get(
+            String(assignment.courseId)
+        );
+
+        if (!term || term.isPast || !course) continue;
+
+        chronology.set(String(course._id), term.chronoKey);
+        chronology.set(course.courseCode, term.chronoKey);
+
+        const key = String(term._id);
+
+        if (loads.has(key)) {
+            loads.set(
+                key,
+                loads.get(key) + Number(course.creditHours || 0)
+            );
+        }
+    }
+
+    let pending = [...toSchedule].sort(
+        (a, b) =>
+            (a.recommendedSemester ?? 99) -
+            (b.recommendedSemester ?? 99)
+    );
+
+    let progress = true;
+
+    while (pending.length && progress) {
+        progress = false;
+
+        pending = pending.filter((course) => {
+            const credits = Number(course.creditHours || 0);
+
+            const chosen = termsSorted.find((term) => {
+                if (term.isPast || term.isLocked) return false;
+
+                if (
+                    course.offeringSeasons?.length &&
+                    !course.offeringSeasons.includes(term.season)
+                ) return false;
+
+                const limit = term.season === 'SUMMER'
+                    ? 10
+                    : (term.allowance ?? defaultAllowance);
+
+                if (
+                    loads.get(String(term._id)) + credits > limit
+                ) return false;
+
+                return (course.prerequisites || []).every((p) => {
+                    const id = String(p._id);
+
+                    if (
+                        satisfied.has(id) ||
+                        satisfied.has(p.courseCode)
+                    ) return true;
+
+                    const earlier =
+                        chronology.get(id) ??
+                        chronology.get(p.courseCode);
+
+                    return earlier !== undefined &&
+                        earlier < term.chronoKey;
+                });
+            });
+
+            if (!chosen) return true;
+
+            const key = String(chosen._id);
+
+            loads.set(key, loads.get(key) + credits);
+
+            chronology.set(String(course._id), chosen.chronoKey);
+            chronology.set(course.courseCode, chosen.chronoKey);
+
+            newAssignments.push({
+                courseId: String(course._id),
+                targetAcademicTermId: key,
+                fulfillmentType: 'COURSE',
+                exitExamRequestId: null,
+            });
+
+            progress = true;
+
+            return false;
+        });
+    }
+
+    setAssignments(newAssignments);
+    setFeedback(null);
+
+    if (pending.length) {
+        toast.warning(
+            `${pending.length} courses remain unassigned because no valid academic term was found.`
+        );
+    } else {
+        toast.success('Recommended plan generated successfully.');
+    }
+
+    return;
+}
         // Sort toSchedule:
         // 1. Courses that are prerequisites to other courses come first
         // 2. Courses with tightly restricted seasons (e.g. Winter-only) come before flexible multi-season courses
@@ -815,7 +940,19 @@ if (
                 message: `Populated ${newAssignments.length} course(s) respecting prerequisite order, offering seasons, and credit limits.`,
             });
         }
-    }, [upcomingTerms, editableTerms, lockedAssignments, lockedCourseIds, remainingCourses, approvedExitExams, defaultAllowance]);
+    }, [
+    upcomingTerms,
+    editableTerms,
+    lockedAssignments,
+    lockedCourseIds,
+    remainingCourses,
+    approvedExitExams,
+    defaultAllowance,
+    advisorWorkspace,
+    completedCourseKeys,
+    termsById,
+    remainingById
+]);
 
     // Save action: draft vs finalized
     const handleSave = async (isDraft) => {
@@ -887,15 +1024,201 @@ if (
             setDeleting(false);
         }
     };
+const exceedsOneYear = useMemo(() => {
+    const deadline = new Date();
+    deadline.setUTCFullYear(deadline.getUTCFullYear() + 1);
 
-    // Filter courses by search
-    const filteredCourses = useMemo(() => {
-        if (!searchTerm.trim()) return remainingCourses;
-        const q = searchTerm.toLowerCase();
-        return remainingCourses.filter(
-            (c) => c.courseCode.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)
+    return assignments.some((assignment) => {
+        if (assignment.fulfillmentType === 'APPROVED_EXIT_EXAM') {
+            return false;
+        }
+
+        const term = termsById.get(
+            String(assignment.targetAcademicTermId)
         );
-    }, [remainingCourses, searchTerm]);
+
+        const end = term?.termEndDate
+            ? new Date(term.termEndDate).getTime()
+            : NaN;
+
+        return !Number.isFinite(end) ||
+            end > deadline.getTime();
+    });
+}, [assignments, termsById]);
+    // Filter courses by search
+   // Filter courses by eligibility, search and sorting
+const filteredCourses = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+
+    let result = remainingCourses.filter((course) =>
+        course.courseCode.toLowerCase().includes(q) ||
+        course.name.toLowerCase().includes(q)
+    );
+
+    if (
+        inStudentWorkspace ||
+        !location.pathname.startsWith('/advisor/') ||
+        isSubmitted
+    ) {
+        return result;
+    }
+
+    const activeTermId = String(
+        selectedAcademicTerm ||
+        editableTerms[0]?._id ||
+        ''
+    );
+
+    const activeTerm = termsById.get(activeTermId);
+
+    // Display only eligible courses for the selected term
+    if (activeTerm) {
+        result = result.filter((course) => {
+            const courseId = String(course._id);
+
+            const existing =
+                assignmentByCourseId.get(courseId);
+
+            const isIncluded =
+                String(existing?.targetAcademicTermId) ===
+                activeTermId;
+
+            // Keep included courses visible for removal
+            if (isIncluded) return true;
+
+            // Hide locked courses and approved exit exams
+            if (lockedCourseIds.has(courseId)) return false;
+
+            if (
+                existing?.fulfillmentType === 'APPROVED_EXIT_EXAM'
+            ) {
+                return false;
+            }
+
+            // Check offering season
+            if (
+                course.offeringSeasons?.length &&
+                !course.offeringSeasons.includes(activeTerm.season)
+            ) {
+                return false;
+            }
+
+            // Check prerequisite eligibility
+            for (const prereq of course.prerequisites || []) {
+                const prereqId = String(prereq._id);
+
+                if (
+                    completedCourseKeys.has(prereqId) ||
+                    completedCourseKeys.has(prereq.courseCode) ||
+                    approvedExitExamCourseMap.has(prereqId) ||
+                    approvedExitExamCourseMap.has(prereq.courseCode)
+                ) {
+                    continue;
+                }
+
+                const prereqAssignment =
+                    assignmentByCourseId.get(prereqId);
+
+                const prereqTerm = termsById.get(
+                    String(prereqAssignment?.targetAcademicTermId)
+                );
+
+                if (
+                    !prereqTerm ||
+                    prereqTerm.chronoKey >= activeTerm.chronoKey
+                ) {
+                    return false;
+                }
+            }
+
+            // Prevent invalid prerequisite reassignment
+            for (const dependent of remainingCourses) {
+                const requiresCourse =
+                    dependent.prerequisites?.some(
+                        (p) =>
+                            String(p._id) === courseId ||
+                            p.courseCode === course.courseCode
+                    );
+
+                if (!requiresCourse) continue;
+
+                const dependentAssignment =
+                    assignmentByCourseId.get(
+                        String(dependent._id)
+                    );
+
+                const dependentTerm = termsById.get(
+                    String(dependentAssignment?.targetAcademicTermId)
+                );
+
+                if (
+                    dependentTerm &&
+                    activeTerm.chronoKey >= dependentTerm.chronoKey
+                ) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+    }
+
+    // Existing course view filter
+    if (courseFilter === 'SELECTED') {
+        result = result.filter((course) =>
+            String(
+                assignmentByCourseId.get(
+                    String(course._id)
+                )?.targetAcademicTermId
+            ) === activeTermId
+        );
+    }
+
+    if (courseFilter === 'UNASSIGNED') {
+        result = result.filter((course) =>
+            !assignmentByCourseId.has(String(course._id))
+        );
+    }
+
+    // Existing semester filter
+    if (semesterFilter !== 'ALL') {
+        result = result.filter((course) =>
+            String(course.recommendedSemester) === semesterFilter
+        );
+    }
+
+    // Existing sorting
+    if (courseSort === 'CODE') {
+        result.sort((a, b) =>
+            a.courseCode.localeCompare(b.courseCode)
+        );
+    }
+
+    if (courseSort === 'SEMESTER') {
+        result.sort((a, b) =>
+            (a.recommendedSemester ?? 99) -
+            (b.recommendedSemester ?? 99)
+        );
+    }
+
+    return result;
+}, [
+    remainingCourses,
+    searchTerm,
+    courseFilter,
+    semesterFilter,
+    courseSort,
+    selectedAcademicTerm,
+    editableTerms,
+    assignmentByCourseId,
+    inStudentWorkspace,
+    location.pathname,
+    isSubmitted,
+    termsById,
+    lockedCourseIds,
+    completedCourseKeys,
+    approvedExitExamCourseMap
+]);
 
     if (loading && refined) {
         return <div className="coordinator-advising-plan-loading space-y-4" aria-busy="true">
@@ -1128,10 +1451,18 @@ location.pathname.startsWith('/advisor/') ? (
                         <p>{unassignedCourses.length} unassigned courses</p>
                     </>
                 ) : (
-                    'All validation checks passed.'
+                    exceedsOneYear
+    ? 'Course assignments are valid for saving as a private draft.'
+    : 'All validation checks passed.'
                 )}
             </div>
-
+{exceedsOneYear && (
+    <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        This graduation plan exceeds the one-year
+        completion limit. You can save it as a private
+        draft, but it cannot be submitted for approval.
+    </div>
+)}
             {/* Courses grouped by academic term */}
             <div className="divide-y divide-border">
                 {upcomingTerms.map((term) => {
@@ -1205,12 +1536,13 @@ location.pathname.startsWith('/advisor/') ? (
 
                 <Button
                     type="button"
-                    disabled={
-                        saving ||
-                        deleting ||
-                        validationWarnings.length > 0 ||
-                        unassignedCourses.length > 0
-                    }
+                   disabled={
+    saving ||
+    deleting ||
+    validationWarnings.length > 0 ||
+    unassignedCourses.length > 0 ||
+    exceedsOneYear
+}
                     onClick={() => {
                         setShowFinalizeConfirm(false);
                         handleSave(false);
@@ -1723,7 +2055,7 @@ location.pathname.startsWith('/advisor/') ? (
         <strong>{remainingCourses.length}</strong> remaining courses
       </p>
 <PaginatedRows
-  rows={remainingCourses}
+  rows={filteredCourses}
   itemLabel="courses"
   ariaLabel="Remaining degree requirements pagination"
 >
@@ -1778,23 +2110,32 @@ location.pathname.startsWith('/advisor/') ? (
   !isSubmitted && (
     <div className="flex flex-wrap items-stretch gap-3">
 
-     <Card className="w-56 h-24 p-3 gap-2 flex flex-col justify-between">
-        <label className="text-xs font-semibold text-muted-foreground">
-          Academic Term
-        </label>
+    <div className="w-56 flex flex-col gap-2">
+    <AcademicTermSelect
+        terms={editableTerms.map((term) => ({
+            ...term,
+            _id: String(term._id),
+        }))}
+        value={
+            selectedAcademicTerm ||
+            String(editableTerms[0]?._id || '')
+        }
+        onChange={setSelectedAcademicTerm}
+        label="Academic term"
+        placeholder="Select academic term"
+        disabled={saving || deleting}
+    />
 
-        <select
-          value={selectedAcademicTerm || String(editableTerms[0]?._id || '')}
-          onChange={(e) => setSelectedAcademicTerm(e.target.value)}
-          className="w-full bg-transparent text-sm font-semibold text-foreground outline-none"
+    {hasMoreTerms && unassignedCourses.length > 0 && (
+        <button
+            type="button"
+            onClick={() => setExtraTerms((count) => count + 1)}
+            className="text-xs font-medium text-primary hover:underline"
         >
-          {editableTerms.map((term) => (
-            <option key={term._id} value={String(term._id)}>
-              {term.academicYear} · {term.season}
-            </option>
-          ))}
-        </select>
-      </Card>
+            + Add academic term
+        </button>
+    )}
+</div>
       <Card className="w-56 h-24 p-3 gap-2 flex flex-col justify-between">
   <label className="text-xs font-semibold text-muted-foreground">
     Credit Hours
@@ -2440,18 +2781,21 @@ const isIncluded =
     !isSubmitted && (
         <Card className="sticky bottom-0 z-20 flex flex-row flex-wrap items-center justify-between gap-3 p-3 shadow-sm">
 
-            <span className={`text-sm font-medium ${
-                validationWarnings.length > 0 ||
-                unassignedCourses.length > 0
-                    ? 'text-destructive'
-                    : 'text-guc-success'
-            }`}>
-                {validationWarnings.length > 0 ||
-                unassignedCourses.length > 0
-                    ? 'Resolve issues before submitting.'
-                    : 'Your graduation plan is ready for submission.'}
-            </span>
-
+          <span className={`text-sm font-medium ${
+    validationWarnings.length > 0 ||
+    unassignedCourses.length > 0 ||
+    exceedsOneYear
+        ? 'text-destructive'
+        : 'text-guc-success'
+}`}>
+    {validationWarnings.length > 0
+        ? 'Resolve academic issues before submitting.'
+        : unassignedCourses.length > 0
+            ? 'Assign all remaining courses before submitting.'
+            : exceedsOneYear
+                ? 'Plan exceeds one year. Save as a private draft only.'
+                : 'Your graduation plan is ready for submission.'}
+</span>
             <Button
                 type="button"
                 disabled={saving || deleting}

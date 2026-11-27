@@ -26,8 +26,8 @@ body:has([role="dialog"][data-state="open"], [data-slot="dialog-content"][data-o
 @media(prefers-reduced-motion:reduce) { .winter-persistent-cat img {animation:none !important;} }
 
 
-/* Keep recovery controls usable while the cat crosses them. */
-body:has([data-winter-protect-controls]) .winter-persistent-cat[data-advising-control-overlap] {
+/* Assignment uses a passive cat. A leftover overlap flag must not fade it. */
+body:has([data-winter-protect-controls]):not(:has(.ga-page)) .winter-persistent-cat[data-advising-control-overlap] {
   opacity: .18;
   pointer-events: none;
 }

@@ -22,9 +22,10 @@ function environment(user) {
   if(!user||!document.querySelector('.guc-shell-topbar, .guc-shell-content'))return null;
   const rail = document.querySelector('[data-assignment-cat-rail]')?.closest('.guc-shell-content');
   if (rail) {
-    const width = Math.min(92, w * .27, h * .24);
     const { left, right, bottom } = rail.getBoundingClientRect();
-    const railTop = bottom - parseFloat(getComputedStyle(rail).paddingBottom);
+    const railHeight = parseFloat(getComputedStyle(rail).paddingBottom);
+    const railTop = bottom - railHeight;
+    const width = Math.min(92, w * .27, h * .24);
     const safeLeft = Math.min(w - width / 2, Math.max(width / 2, left + width / 2));
     const safeRight = Math.max(safeLeft, Math.min(right, w) - width / 2);
     const floor = bottom - width * .08;
@@ -54,11 +55,11 @@ function environment(user) {
   });
   const protectedRoots = document.querySelectorAll('.coordinator-advising-details, [data-winter-protect-controls]');
   const protectedRects = Array.from(protectedRoots).flatMap(root =>
-    Array.from(root.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [data-winter-protect-controls] a[href], [role="region"]'))
+    Array.from(root.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [data-winter-protect-controls] a[href], [role="region"], .ga-step-footer, .ga-next-actions, .ga-confirm-row'))
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h),
   );
-  return {mode:'workspace',width,surfaces,safeLeft,protectedRects};
+  return {mode:'workspace',width,surfaces,safeLeft,protectedRects, passive: [...protectedRoots].some(root => root.classList.contains('ga-page'))};
 }
 export default function WinterCompanion(){
   const {user}=useAuth();const {pathname}=useLocation();const [paused]=useWinterMotion();
@@ -78,11 +79,11 @@ export default function WinterCompanion(){
     const observer=new ResizeObserver(invalidate);observer.observe(document.documentElement);
     window.addEventListener('resize',invalidate);window.addEventListener('scroll',invalidate,true);
     function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;img.style.transform=`scaleX(${c.dir})`;if(frame!==c.frame){frame=c.frame;img.src=frames[frame];}el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);
-      // Keep controls legible where the workspace companion crosses a scroll region.
+      // Interactive companions yield over controls. The passive assignment companion cannot capture input.
       const left = c.x - c.width * .4;
       const right = c.x + c.width * .4;
       const top = c.y - c.width * .65;
-      const overlapsControl = env?.protectedRects?.some(rect =>
+      const overlapsControl = !env?.passive && env?.protectedRects?.some(rect =>
         left < rect.right && right > rect.left && top < rect.bottom && c.y > rect.top);
       el.toggleAttribute('data-advising-control-overlap', Boolean(overlapsControl));
     }
@@ -92,7 +93,7 @@ export default function WinterCompanion(){
       if(dirty||now-measured>350||path!==current.pathname){env=environment(current.user);measured=now;dirty=false;path=current.pathname;}
       blocked=env?.railTop == null && [...document.querySelectorAll(modalSelector)].some(visible);
       el.toggleAttribute('data-assignment-rail', env?.railTop != null);
-      el.tabIndex = env?.railTop != null ? -1 : 0;
+      el.tabIndex = env?.railTop != null || env?.passive ? -1 : 0;
       if(pending&&(now-pending.at>6000||current.paused||document.hidden))pending=null;
       if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged||env?.railTop != null))finishJourney();
       if(!env?.surfaces.length||document.hidden||blocked){el.hidden=true;if(!hiddenAt)hiddenAt=now;if(drag){drag=null;engine.rest(now);}return;}

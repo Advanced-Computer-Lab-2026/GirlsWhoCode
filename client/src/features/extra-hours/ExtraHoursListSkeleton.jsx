@@ -24,10 +24,11 @@ const generalColumns = [
 ];
 
 export function ExtraHoursListSkeleton({ role }) {
-  const columns = role === 'coordinator' ? coordinatorColumns : generalColumns;
+  const isCompactTable = role === 'coordinator' || role === 'advisor';
+  const columns = isCompactTable ? coordinatorColumns : generalColumns;
   return (
     <DirectoryResultsSkeleton
-      requestTable={role === 'coordinator'}
+      requestTable={isCompactTable}
       rows={6}
       columns={columns}
       loadingLabel="Loading extra-hours requests"

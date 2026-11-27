@@ -6,7 +6,8 @@ import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
 import { CoordinatorResponse } from './DecisionFeedback.jsx';
 import { PaymentStatus } from './PaymentStatus.jsx';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
-import { displayStatus, money } from './presentation.js';
+import { RequestBadge } from './ExtraHoursUI.jsx';
+import { displayStatus, money, cairoDate } from './presentation.js';
 import './coordinator-extra-hours.css';
 
 export function CoordinatorExtraHoursReview({ request, children, canDecide }) {
@@ -26,6 +27,15 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide }) {
       </div>
       <dl className="ceh-summary-numbers"><div><dt>Requested hours</dt><dd>{request.requestedHours}<span> extra {request.requestedHours === 1 ? 'hour' : 'hours'}</span></dd></div><div><dt>Requested total</dt><dd>{money(request.totalAmountPiasters)}</dd></div></dl>
     </section>
+    <dl className="ceh-context-strip">
+      <div><dt>Requesting Advisor</dt><dd>{request.requestingAdvisor?.name ?? 'Unavailable'}</dd></div>
+      <div><dt>Submitted</dt><dd>{cairoDate(request.submittedAt)}</dd></div>
+      <div><dt>Request status</dt><dd><RequestBadge value={request.requestStatus} /></dd></div>
+      <div><dt>Coordinator decision</dt><dd><RequestBadge value={request.coordinatorDecision} /></dd></div>
+      <div><dt>Settlement status</dt><dd><RequestBadge value={request.settlementStatus} /></dd></div>
+      <div><dt>Settlement option</dt><dd>{displayStatus(request.settlementOption)}</dd></div>
+      <div><dt>Approved total</dt><dd>{money(request.approvedAmountPiasters) ?? '—'}</dd></div>
+    </dl>
     {request.paymentReviewRequired && <p className="ceh-payment-review-notice" role="alert">Payment requires review. Extra-hours authorization is paused while the payment is being reviewed.</p>}
     <section className="ceh-review-workflow" aria-label={canDecide ? "Review request and record decision" : "Read-only request details"}>
       <div className="ceh-readonly-navigation">
@@ -71,7 +81,7 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide }) {
           {request.coordinatorDecision === 'approved' ? <PaymentStatus request={request} compact /> : <p className="ceh-help">Approval and settlement are separate steps. Approved hours become usable only after settlement is confirmed.</p>}
         </section>
 
-      <section className="ceh-card ceh-history"><ExtraHoursHistory request={request} hideStatusSummary /></section>
+      <section className="ceh-card ceh-history"><ExtraHoursHistory request={request} /></section>
     </section>
     </section>
   </div>;

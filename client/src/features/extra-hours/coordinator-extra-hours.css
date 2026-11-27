@@ -299,30 +299,24 @@
 .guc-app-layout .ceh-coordinator .coordinator-extra-hours-table .ceh-secondary { line-height: 1.5; margin-top: 6px; }
 
 /* Compact eligibility facts within the Coordinator's available panel width. */
-.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-evidence { container-type: inline-size; container-name: ceh-eligibility; padding: 20px; }
+.guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-evidence { padding: 22px; }
 .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0 24px;
-  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px 24px;
+  margin-top: 16px;
 }
 .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid > div {
   min-width: 0;
-  padding: 12px 0;
+  padding: 10px 0;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
 }
-.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dt { font-size: 12px; line-height: 1.4; }
-.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dd { margin-top: 4px; font-size: 15px; font-weight: 600; line-height: 1.5; }
-.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-result { margin-top: 10px; margin-bottom: 0; font-size: 13px; }
-@container ceh-eligibility (min-width: 480px) {
-  .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container ceh-eligibility (min-width: 800px) {
-  .guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dt { font-size: 13px; font-weight: 600; color: var(--directory-espresso-muted, #5C4738); line-height: 1.4; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-grid dd { margin-top: 4px; font-size: 16px; font-weight: 700; color: var(--directory-espresso-text, #1E0C04); line-height: 1.5; }
+.guc-app-layout .ceh-coordinator .ceh-evidence .eh-check-result { margin-top: 12px; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: #1E4934; background: #E8F3ED; border: 1px solid #C4E2D3; padding: 6px 12px; border-radius: 6px; display: inline-block; }
 
 /* Keep supporting information compact without hiding any recorded details. */
 .guc-app-layout .ceh-coordinator .ceh-tabbed-review .ceh-payment-activity { gap: 14px; }

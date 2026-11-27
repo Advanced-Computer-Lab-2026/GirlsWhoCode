@@ -4,8 +4,14 @@ import DirectoryFilters from '../../components/advising/DirectoryFilters.jsx';
 import DirectorySort from '../../components/advising/DirectorySort.jsx';
 import { displayStatus } from './presentation.js';
 
-const fields = [
+const coordinatorFields = [
   ['advisorId', 'Requesting Advisor', 'All'],
+  ['decision', 'Coordinator decision', 'All'],
+  ['settlementOption', 'Settlement option', 'All'],
+  ['settlementStatus', 'Settlement status', 'All'],
+];
+
+const advisorFields = [
   ['decision', 'Coordinator decision', 'All'],
   ['settlementOption', 'Settlement option', 'All'],
   ['settlementStatus', 'Settlement status', 'All'],
@@ -26,12 +32,13 @@ const settlementStatuses = choices([
   'deferred_to_next_installment', 'failed', 'cancelled', 'refunded',
 ]);
 
-export function ExtraHoursListControls({ search, dispatch, advisors, loading, error, onRetry, sortBy = 'submitted-desc', onSortChange }) {
+export function ExtraHoursListControls({ search, dispatch, advisors, loading, error, onRetry, sortBy = 'submitted-desc', onSortChange, role = 'coordinator' }) {
   const id = useId();
   const state = {
     criteria: Object.fromEntries(search),
     searchInput: search.get('studentNumber') ?? '',
   };
+  const fields = role === 'advisor' ? advisorFields : coordinatorFields;
   return (
     <section className="guc-directory-filter-panel" aria-label="Search and filter extra-hours requests">
       <div className="guc-directory-toolbar">

@@ -406,7 +406,7 @@ export default function App() {
                                 <Route
                                     path="/advisor/extra-hours"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student", "Extra hours", "Advisor", "Request / decision", "Settlement", "Submitted (Cairo)"]} loadingLabel="Loading extra-hours requests" />}>
                                             <ExtraHoursListPage role="advisor" />
                                         </Suspense>
                                     }

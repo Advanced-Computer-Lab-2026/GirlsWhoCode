@@ -1,0 +1,144 @@
+.staff-desk {padding: 24px 28px; color:var(--foreground); min-width:0;}
+.staff-desk-page-heading,.staff-desk-heading,.staff-calendar-tools {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.staff-desk-page-heading {margin-bottom:20px;}
+.staff-desk-page-heading h1 {font-size:1.75rem;font-weight:650;}
+.staff-desk-layout {display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:20px;align-items:start;}
+.staff-desk-main,.staff-desk-top {display:grid;gap:20px;min-width:0;align-content:start;}
+.staff-desk-top {grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);}
+.staff-desk-panel {background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;min-width:0;}
+.staff-desk-panel h2 {font-size:1.15rem;font-weight:650;}
+.staff-desk-panel h3 {font-size:1rem;font-weight:600;}
+.staff-desk-panel p,.staff-desk-panel small {color:var(--muted-foreground);font-size:.875rem;}
+.staff-desk-panel a {display:inline-flex;align-items:center;gap:5px;font-size:.875rem;}
+.staff-desk-panel :is(a,button,select):focus-visible {outline:2px solid var(--ring);outline-offset:2px;}
+.staff-desk-panel select {border:1px solid var(--border);background:var(--card);border-radius:var(--radius);padding:8px;}
+.staff-desk-panel .staff-inbox-row {display:grid;grid-template-columns:22px minmax(0,1fr) auto 15px;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);}
+.staff-inbox-row span {min-width:0;overflow-wrap:anywhere;}
+.staff-inbox-row strong,.staff-inbox-row small {display:block;}
+.staff-inbox-row:hover,.staff-breakdown button:hover {background:var(--muted);}
+.staff-inbox-note {margin-top:12px;}
+.staff-distribution {display:grid;grid-template-columns:minmax(150px,245px) minmax(0,640px);justify-content:center;align-items:center;gap:clamp(20px,4vw,56px);padding:16px 0;}
+.staff-distribution svg {width:100%;max-width:245px;justify-self:center;overflow:visible;}
+.staff-chart-slice {cursor:pointer;transition:opacity .15s,stroke-width .15s;}
+.staff-chart-number {font-size:23px;font-weight:650;fill:var(--foreground);}
+.staff-chart-caption {font-size:9px;fill:var(--muted-foreground);}
+.staff-breakdown {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;max-height:260px;overflow:auto;}
+.staff-breakdown button {display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;padding:10px 4px;border-radius:var(--radius);font-size:.875rem;}
+.staff-breakdown button[aria-pressed=true] {background:var(--muted);}
+.staff-swatch {width:10px;height:10px;border-radius:2px;}
+.staff-desk-footer {border-top:1px solid var(--border);padding-top:12px;display:flex;justify-content:flex-end;}
+.staff-calendar .rdp-root {margin:12px auto;--rdp-accent-color:var(--primary);--rdp-accent-background-color:var(--muted);--rdp-day-height:38px;--rdp-day-width:38px;--rdp-day_button-height:36px;--rdp-day_button-width:36px;}
+.staff-calendar .rdp-month_grid {width:100%;table-layout:fixed;}
+.staff-calendar .rdp-day_button {position:relative;display:grid;place-items:center;width:100%;min-height:38px;}
+.staff-calendar .rdp-selected .rdp-day_button {background:var(--primary);color:var(--primary-foreground);border-radius:var(--radius);}
+.staff-calendar-event-day .rdp-day_button:after {content:'';position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:currentColor;}
+.staff-calendar-tools button,.staff-agenda>button {padding:8px;font-size:.875rem;}
+.staff-agenda {border-top:1px solid var(--border);padding-top:12px;margin-top:8px;}
+.staff-event {display:grid;gap:3px;background:var(--muted);border-inline-start:3px solid var(--primary);border-radius:var(--radius);padding:10px;margin-top:8px;}
+.staff-event strong {font-size:.9rem;}
+.staff-notebook-placeholder p {margin-top:12px;}
+@media(max-width:1250px){.staff-desk-top{grid-template-columns:1fr}.staff-breakdown{grid-template-columns:1fr}.staff-distribution{gap:16px;}}
+@media(max-width:900px){.staff-desk-layout{grid-template-columns:1fr}.staff-desk{padding:16px}.staff-calendar{max-width:420px;width:100%;}}
+@media(max-width:600px){.staff-distribution{grid-template-columns:1fr}.staff-desk-panel .staff-inbox-row{grid-template-columns:20px minmax(0,1fr) 15px}.staff-inbox-row>small{grid-column:2}.staff-inbox-row>svg:last-child{grid-column:3;grid-row:1;}}
+@media(prefers-reduced-motion:reduce){.staff-chart-slice{transition:none;}}
+/* Scoped calendar reset: application table striping must not affect DayPicker. */
+.staff-desk {padding:12px 12px;}
+.staff-desk-page-heading {margin-bottom:14px;}
+.staff-desk-layout,.staff-desk-top,.staff-desk-main {gap:16px;}
+.staff-desk-panel {padding:18px;}
+.staff-desk-panel .staff-inbox-row {padding:11px 0;grid-template-columns:34px minmax(0,1fr) auto 15px;}
+.staff-inbox-icon {background:var(--muted);border-radius:var(--radius);display:grid;place-items:center;height:34px;}
+.staff-distribution {padding:8px 0;grid-template-columns:minmax(150px,210px) minmax(0,580px);}
+.staff-distribution svg {max-width:210px;}
+.staff-calendar .rdp-root {margin:10px auto;}
+.staff-calendar .rdp-root .rdp-months,.staff-calendar .rdp-root .rdp-month {width:100%;}
+.staff-calendar .rdp-root .rdp-month_grid {border:1px solid var(--border)!important;border-radius:var(--radius);border-collapse:separate!important;border-spacing:0!important;}
+.staff-calendar .rdp-root .rdp-month_grid :is(thead,tbody,tr,th,td) {background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;text-align:center!important;}
+.staff-calendar .rdp-root .rdp-weekday {font-size:.75rem;font-weight:400;color:var(--muted-foreground);}
+.staff-calendar .rdp-root .rdp-day_button {width:34px;min-height:34px;height:34px;margin:auto;font-weight:400;font-size:.875rem;}
+.staff-calendar .rdp-root .rdp-outside {opacity:.45;}
+.staff-calendar .rdp-root .rdp-selected .rdp-day_button {background:var(--primary)!important;color:var(--primary-foreground)!important;}
+.staff-calendar .rdp-root .rdp-month_caption {min-height:40px;font-size:.9rem;}
+.staff-calendar .rdp-root .rdp-chevron {width:16px;height:16px;fill:var(--foreground);}
+.staff-event-editor {display:grid;gap:8px;padding:10px 0;}
+.staff-event-editor label {display:grid;gap:4px;}
+.staff-event-editor input,.staff-task-add input,.staff-task input {min-width:0;width:100%;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);padding:8px;}
+.staff-notebook {background:var(--staff-notebook-paper);box-shadow:0 4px 0 var(--border);}
+.staff-notebook h2 {font-family:var(--staff-notebook-font);font-size:1.55rem;font-weight:400;}
+.staff-task-list {max-height:210px;overflow:auto;}
+.staff-task {display:grid;grid-template-columns:24px minmax(0,1fr) 20px;gap:8px;align-items:center;min-height:44px;font-family:var(--staff-notebook-font);}
+.staff-task>button:nth-child(2) {text-align:left;border-bottom:1px solid var(--staff-notebook-rule);overflow-wrap:anywhere;padding:8px 0;}
+.staff-task-done {text-decoration:line-through;color:var(--muted-foreground);}
+.staff-star {display:grid;place-items:center;color:var(--staff-notebook-star);}
+.staff-star span {width:17px;height:17px;border:2px solid var(--staff-notebook-rule);border-radius:2px;transform:rotate(-3deg);}
+.staff-task-add {display:flex;gap:8px;margin-top:14px;}
+.staff-task-add input {background:transparent;border:0;border-bottom:1px solid var(--staff-notebook-rule);font-family:var(--staff-notebook-font);}
+@media(max-width:600px){.staff-distribution{grid-template-columns:1fr}.staff-desk-panel .staff-inbox-row{grid-template-columns:30px minmax(0,1fr) 15px}}
+
+/* Local affordances; retain shared theme tokens. */
+.staff-desk :is(button,a,select):not(:disabled) {cursor:pointer;}
+.staff-calendar .rdp-root .rdp-month_grid tbody tr:nth-child(n), .staff-calendar .rdp-root .rdp-month_grid tbody tr:nth-child(n)>td {background:transparent!important;}
+.staff-calendar .rdp-day_button:hover {background:var(--muted);border-radius:var(--radius);}
+.staff-calendar-tools button:hover,.staff-task button:hover,.staff-desk-footer a:hover {background:var(--muted);border-radius:var(--radius);}
+.staff-task>button:nth-child(2) {font-family:var(--staff-notebook-font);}
+.staff-task input,.staff-task-add input {border-radius:0;}
+.staff-task button:not(:disabled):active,.staff-breakdown button:active {transform:translateY(1px);}
+.staff-breakdown button {border:1px solid transparent;}
+.staff-breakdown button:hover,.staff-breakdown button[aria-pressed=true] {border-color:var(--border);}
+.staff-event [data-slot=button] {justify-self:start;}
+.staff-event-editor [data-slot=dialog-footer] {margin-top:8px;}
+
+/* Calendar stays in its own rail, with a locally anchored editor. */
+.staff-calendar {display:flex;flex-direction:column;min-height:0;position:relative;}
+.staff-calendar .rdp-root {flex:none;--rdp-day-height:32px;--rdp-day-width:32px;}
+.staff-calendar .rdp-root .rdp-day_button {height:32px;min-height:32px;width:32px;}
+:root .guc-app-layout .staff-desk .staff-calendar .rdp-root table.rdp-month_grid :is(thead,tbody,tr,th,td):nth-child(n) {background:transparent!important;background-image:none!important;box-shadow:none!important;}
+.staff-calendar .rdp-month_caption {justify-content:center;}
+.staff-agenda {min-height:0;display:flex;flex-direction:column;position:relative;gap:4px;}
+.staff-agenda-list {min-height:0;overflow:auto;scrollbar-width:thin;}
+.staff-calendar .staff-event {padding:8px 10px;margin-top:6px;gap:2px;text-align:left;}
+.staff-calendar .staff-event-action {display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;color:var(--foreground);}
+.staff-event-action strong,.staff-event-action small {grid-column:1;}
+.staff-event-action svg {grid-column:2;grid-row:1 / 3;align-self:center;}
+.staff-event-action:hover {outline:1px solid var(--primary);outline-offset:-1px;}
+.staff-event-popover {position:absolute;z-index:20;top:0;inset-inline-end:0;width:min(340px,100%);padding:14px;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 8px 24px color-mix(in srgb,var(--foreground) 18%,transparent);}
+.staff-event-actions {display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;}
+@media(min-width:901px){.staff-desk-layout{align-items:stretch}.staff-calendar{height:0;min-height:100%;}.staff-agenda{flex:1;}.staff-agenda-list{flex:1;}}
+@media(max-width:900px){.staff-agenda-list{max-height:300px;}}
+
+/* Keep the workspace compact without hiding the complete agenda. */
+.staff-desk .staff-inbox-row {border-radius:var(--radius);}
+.staff-desk .staff-inbox-row:hover {outline:1px solid var(--border);outline-offset:-1px;}
+.staff-desk .staff-desk-heading a,.staff-desk .staff-desk-footer a {padding:6px 9px;border:1px solid var(--border);border-radius:var(--radius);}
+.staff-desk .staff-calendar-tools button {border:1px solid var(--border);border-radius:var(--radius);}
+.staff-desk .staff-notebook .staff-task-list {max-height:210px;overflow:auto;}
+.staff-desk .staff-calendar .rdp-root table.rdp-month_grid {border:0!important;}
+.staff-desk .staff-calendar .rdp-root .rdp-month_grid tr {height:auto!important;min-height:0!important;}
+.staff-desk .staff-calendar .rdp-root .rdp-month_grid td {height:34px!important;}
+.staff-desk .staff-event-popover {top:auto;bottom:0;}
+.staff-desk .staff-distribution {gap:20px;grid-template-columns:minmax(130px,210px) minmax(0,470px);}
+@media(max-width:600px){.staff-desk .staff-distribution{grid-template-columns:1fr;}}
+.staff-workload-controls {display:flex;gap:6px;flex-wrap:wrap;}
+.staff-workload-controls select {font-size:.8rem;}
+
+/* Final local refinements; no global theme or mascot overrides. */
+.staff-desk .staff-desk-page-heading {margin-bottom:12px;}
+.staff-desk .staff-calendar .rdp-root .rdp-nav {inset-inline:0;display:flex;justify-content:space-between;pointer-events:none;}
+.staff-desk .staff-calendar .rdp-root .rdp-nav button {pointer-events:auto;}
+.staff-desk .staff-calendar .rdp-root .rdp-today:not(.rdp-selected) .rdp-day_button {outline:1px solid var(--primary);outline-offset:-2px;}
+.staff-desk .staff-calendar .staff-calendar-personal-day:not(.rdp-selected) .rdp-day_button:after {background:var(--staff-notebook-rule);}
+.staff-desk .staff-calendar .staff-calendar-academic-day:not(.rdp-selected) .rdp-day_button:after {background:var(--primary);}
+.staff-desk .staff-calendar .staff-calendar-personal-day.staff-calendar-academic-day .rdp-day_button:after {width:8px;border-radius:3px;}
+@media(min-width:1251px){.staff-desk .staff-inbox-row>small{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.75rem;}.staff-desk .staff-distribution{padding:4px 0;}}
+
+/* Local navigation chooser: no duplicate request page or shared styles. */
+.staff-desk .staff-destinations {position:relative;flex:none;max-width:100%;}
+.staff-desk .staff-destinations-trigger {display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--border);border-radius:var(--radius);font-size:.875rem;cursor:pointer;}
+.staff-desk .staff-destinations-trigger:hover:not(:disabled),.staff-desk .staff-destinations-trigger[aria-expanded=true] {background:var(--muted);}
+.staff-desk .staff-destinations-trigger:disabled {opacity:.55;cursor:not-allowed;}
+.staff-desk .staff-destinations-popup {position:absolute;z-index:30;right:0;top:calc(100% + 6px);width:min(264px,78vw);padding:8px;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 6px 20px color-mix(in srgb,var(--foreground) 12%,transparent);display:grid;gap:3px;}
+.staff-desk .staff-destinations-up .staff-destinations-popup {top:auto;bottom:calc(100% + 6px);}
+.staff-desk .staff-destinations-popup>strong,.staff-desk .staff-destinations-popup>small {padding:5px 7px;font-size:.75rem;}
+.staff-desk .staff-destinations-popup a {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px;border:0;border-radius:var(--radius);text-align:left;}
+.staff-desk .staff-destinations-popup a:hover {background:var(--muted);}
+.staff-desk .staff-destinations-popup a small {display:block;font-size:.75rem;}

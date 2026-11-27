@@ -349,6 +349,10 @@ export default function App() {
                                 }
                             >
                                 <Route
+                                    path="/student/request-schedule-swap"
+                                    element={<StudentSchedulePage key="request-schedule-swap" requestSwap />}
+                                />
+                                <Route
                                     path="/student/swap-requests"
                                     element={<StudentSwapRequestsPage />}
                                 />

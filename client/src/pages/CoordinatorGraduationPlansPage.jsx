@@ -188,7 +188,7 @@ export function CoordinatorGraduationPlansPage() {
             {typeof plan.student?.gpa === "number"
               ? plan.student.gpa.toFixed(2)
               : "—"}{" "}
-            · {isCoordinator ? (plan.student?.academicStanding || "Good") : (plan.student?.academicStanding || "Good").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}
+            · {isCoordinator ? (plan.student?.academicStanding || "Good").replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase()) : (plan.student?.academicStanding || "Good").replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())}
           </small>
         </span>
       ),
@@ -472,12 +472,12 @@ const paginatedPlans = useMemo(() => {
 
   return (
     <section
-      className="space-y-6"
+      className={`space-y-6 ${isCoordinator ? "acl-coordinator-request-footer acl-coordinator-graduation-plans" : ""}`}
       aria-labelledby="graduation-plans-heading"
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow={isCoordinator ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
+        eyebrow={isCoordinator ? "" : "ADVISOR PORTAL"}
         title="Submitted Graduation Plans"
         description={
           isCoordinator
@@ -520,7 +520,7 @@ const paginatedPlans = useMemo(() => {
       <div
   className={
     isCoordinator
-      ? "overflow-hidden rounded-xl border border-[#EADACD] bg-white shadow-sm"
+      ? "grid min-w-0 gap-3"
       : "space-y-3"
   }
 >
@@ -529,12 +529,12 @@ const paginatedPlans = useMemo(() => {
 <div
   className={
     isCoordinator
-      ? "flex flex-wrap items-center gap-3 border-b border-[#EADACD] px-5 py-4"
+      ? "guc-directory-filter-panel guc-directory-toolbar flex-wrap"
       : "flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm"
   }
 >
 
-          <div className="min-w-[240px] flex-1">
+          <div className={isCoordinator ? "min-w-0 flex-1" : "min-w-[240px] flex-1"}>
             <DirectorySearch
               id="graduation-plans"
               state={{ searchInput }}
@@ -600,15 +600,16 @@ const paginatedPlans = useMemo(() => {
         )}
 
         {/* TABLE CONTENT */}
-        <div ref={resultsRef} className={isCoordinator ? "contents" : "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card"}>
+        <div ref={resultsRef} className={isCoordinator ? "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card" : "guc-directory-results acl-directory-sheet overflow-hidden rounded-xl border border-border bg-card"}>
         {loading ? (
-          <MatchedTableSkeleton embedded rows={6} showPagination={false}
+          <MatchedTableSkeleton embedded rows={isCoordinator ? PAGE_SIZE : 6} showPagination={false}
+            tableClassName={isCoordinator ? "coordinator-submitted-plans-table" : ""}
             loadingLabel="Loading graduation plans"
             columns={planColumns}
           />
         ) : (
           <TableWithoutCheckboxes
-            className={isCoordinator ? "" : "advisor-submitted-plans-table"}
+            className={isCoordinator ? "coordinator-submitted-plans-table" : "advisor-submitted-plans-table"}
             columns={planColumns}
             rows={paginatedPlans}
             getRowId={(plan) => plan._id}

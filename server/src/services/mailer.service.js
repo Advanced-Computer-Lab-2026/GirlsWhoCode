@@ -88,6 +88,11 @@ export function createMailer({ transport, env = process.env, logger = console })
       subject: 'Removed from GUC Advising System',
       text: `Dear ${advisor.fullName},\n\nYou have been removed from the GUC advising system.\n\nGUC ACL Support`,
     }),
+    sendProbationWarningEmail: (student) => send({
+      to: student.gucEmail,
+      subject: 'Academic Probation Warning',
+      text: `Dear ${student.fullName},\n\nYou have remained on academic probation for two consecutive semesters. If you do not leave probation in the following semester, you may be exposed to termination from the university. Please contact your academic advisor for guidance.\n\nGUC ACL Support`,
+    }),
     sendTestEmail: () => {
       const recipient = testRecipient();
       if (env.NODE_ENV === 'production' || !recipient) {
@@ -104,4 +109,5 @@ export const {
   sendAdvisorAddedEmail,
   sendAdvisorRemovedEmail,
   sendTestEmail,
+  sendProbationWarningEmail,
 } = createMailer({ transport });

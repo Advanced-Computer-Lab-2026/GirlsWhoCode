@@ -10,7 +10,7 @@ import { RequestBadge } from './ExtraHoursUI.jsx';
 import { displayStatus, money, cairoDate } from './presentation.js';
 import './coordinator-extra-hours.css';
 
-export function CoordinatorExtraHoursReview({ request, children, canDecide }) {
+export function CoordinatorExtraHoursReview({ request, children, canDecide, role = 'coordinator' }) {
   const [activeTab, setActiveTab] = useState(0);
   const [decisionHintDismissed, setDecisionHintDismissed] = useState(false);
   const visiblePanel = activeTab;
@@ -41,13 +41,13 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide }) {
       <div className="ceh-readonly-navigation">
         <DirectoryTabs views={views} selectedId={activeTab} onSelect={id => { setActiveTab(id); if (id === 2) setDecisionHintDismissed(true); }} label="Request information sections" variant="workspace"
           renderSuffix={id => id === 2 && canDecide ? <DecisionTabReminder open={!decisionHintDismissed} onToggle={() => setDecisionHintDismissed(value => !value)} onDismiss={() => setDecisionHintDismissed(true)} /> : null} />
-        <p className="ceh-help">{canDecide ? 'Open any section. Use Record decision to approve or reject this request.' : 'Read-only request record. The coordinator decision cannot be changed here.'}</p>
+        <p className="ceh-help">{canDecide ? 'Open any section. Use Record decision to approve or reject this request.' : role === 'advisor' ? 'Review request details, eligibility snapshot, and coordinator decision.' : 'Read-only request record. The coordinator decision cannot be changed here.'}</p>
       </div>
       {/* Keep panels mounted so navigation preserves the response note and any in-flight decision. */}
       <div hidden={visiblePanel !== 0} className="ceh-step-panel" role="region" aria-label="Review request">
         <section className="ceh-card" aria-labelledby="ceh-courses">
           <div className="ceh-card-heading"><div><p className="ceh-label"><BookOpen size={16} aria-hidden="true" /> Request details</p><h2 id="ceh-courses">Courses & cost breakdown</h2><p className="ceh-section-description">Requested hours, the recorded rate, and the charge for each course.</p></div><span className="ceh-course-count">{request.requestedCourses.length} {request.requestedCourses.length === 1 ? 'course' : 'courses'}</span></div>
-          <ul className="ceh-courses ceh-itemized-courses">{request.requestedCourses.map(course => <li key={course.courseId}>
+          <ul className="ceh-courses ceh-itemized-courses" aria-label="Itemized course charges">{request.requestedCourses.map(course => <li key={course.courseId}>
             <div className="ceh-course-title"><span className="ceh-course-code">{course.courseCode ?? 'Course unavailable'}</span><h3>{course.name}</h3></div>
             <dl className="ceh-course-facts">
               <div><dt>Course credits</dt><dd>{course.creditHours ?? '—'}</dd></div>
@@ -65,7 +65,10 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide }) {
       <div ref={decisionPanelRef} tabIndex={-1} hidden={visiblePanel !== 2} className="ceh-step-panel" role="region" aria-label="Decision and response">
         <section className="ceh-card ceh-decision-card" data-decision-required={canDecide || undefined} aria-label="Decision">
           <div className="ceh-action-heading">{canDecide ? <AlertCircle size={24} aria-hidden="true" /> : <ClipboardCheck size={22} aria-hidden="true" />}<div><p>{canDecide ? 'Coordinator decision' : 'Recorded decision'}</p><h2>{canDecide ? 'Decision required' : 'Decision & response'}</h2></div></div>
-          {canDecide ? children : (request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) ? <CoordinatorResponse request={request} hideDecisionSummary /> : <><h2>No decision available</h2><p className="ceh-help">This request cannot be approved or rejected in its current state.</p></>}
+          {canDecide ? children : <>
+            {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) ? <CoordinatorResponse request={request} hideDecisionSummary /> : <div className="ceh-no-decision p-6"><h2>No decision available</h2><p className="ceh-help">This request cannot be approved or rejected in its current state.</p></div>}
+            {role === 'advisor' && children && <div className="ceh-withdraw-section p-6 border-t border-[#E8DDCD]">{children}</div>}
+          </>}
         </section>
       </div>
       <div hidden={visiblePanel !== 1} className="ceh-step-panel" role="region" aria-label="Check eligibility">

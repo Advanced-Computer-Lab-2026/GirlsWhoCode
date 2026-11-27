@@ -27,10 +27,41 @@ export function ExtraHoursWithdrawal({ request, onSaved }) {
     }
   }
   if (!canWithdrawExtraHours(request)) return null;
-  return <section className="eh-decision space-y-4" aria-busy={pending}>
+  return <section className="eh-decision ceh-withdraw-inner space-y-4" aria-busy={pending}>
     <h2 className="eh-section-title">Withdraw request</h2>
-    <p>Withdrawal releases the reserved hours and preserves the request history. This is available only before a Coordinator decision.</p>
-    {error && <p role="alert" className="text-destructive">{error}</p>}
-    {confirming ? <><p>Withdraw this extra-hours request?</p><div className="flex gap-2"><Button disabled={pending} onClick={withdraw}>{pending ? 'Withdrawing…' : 'Confirm withdrawal'}</Button><Button variant="outline" disabled={pending} onClick={() => setConfirming(false)}>Keep request</Button></div></> : <Button variant="outline" onClick={() => setConfirming(true)}>Withdraw request</Button>}
+    <p className="text-sm text-[#725B4B]">Withdrawal releases the reserved hours and preserves the request history. This is available only before a Coordinator decision.</p>
+    {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+    {confirming ? (
+      <div className="space-y-3 pt-2">
+        <p className="text-sm font-semibold text-[#2F160B]">Withdraw this extra-hours request?</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            disabled={pending}
+            className="eh-confirm-withdraw-btn"
+            onClick={withdraw}
+          >
+            {pending ? 'Withdrawing…' : 'Confirm withdrawal'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            className="eh-keep-request-btn"
+            onClick={() => setConfirming(false)}
+          >
+            Keep request
+          </Button>
+        </div>
+      </div>
+    ) : (
+      <Button
+        type="button"
+        className="eh-withdraw-trigger-btn"
+        onClick={() => setConfirming(true)}
+      >
+        Withdraw request
+      </Button>
+    )}
   </section>;
 }

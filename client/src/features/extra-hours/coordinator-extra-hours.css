@@ -481,7 +481,12 @@
 :root .guc-app-layout .ceh-coordinator .ceh-review-organized .ceh-summary-numbers > div {
   background: var(--winter-beige-mint, #C4E2D3) !important;
 }
-:root .guc-app-layout .ceh-coordinator .ceh-review-organized :is(.ceh-total, .ceh-evidence, .ceh-settlement-details, .ceh-history) {
+:root .guc-app-layout .ceh-coordinator .ceh-review-organized :is(.ceh-total, .ceh-evidence, .ceh-settlement-details, .ceh-history, .ceh-decision-card),
+.ceh-coordinator .ceh-review-organized :is(.ceh-total, .ceh-evidence, .ceh-settlement-details, .ceh-history, .ceh-decision-card) {
+  background: var(--winter-beige-paper-muted, #F8F3EA) !important;
+}
+:root .guc-app-layout .ceh-coordinator .ceh-decision-card :is(.ceh-no-decision, .ceh-withdraw-section, .eh-decision, .ceh-withdraw-inner, .eh-coordinator-decision, .eh-response),
+.ceh-coordinator .ceh-decision-card :is(.ceh-no-decision, .ceh-withdraw-section, .eh-decision, .ceh-withdraw-inner, .eh-coordinator-decision, .eh-response) {
   background: var(--winter-beige-paper-muted, #F8F3EA) !important;
 }
 
@@ -585,6 +590,73 @@ button.eh-reject-button {
 button.eh-reject-button:hover:not(:disabled) { background: #FDE8E8 !important; }
 @media (max-width: 520px) {
   :root .guc-app-layout .ceh-coordinator .eh-coordinator-decision .eh-decision-actions { grid-template-columns: 1fr; }
+}
+
+/* Withdraw request mint button */
+:root .guc-app-layout .ceh-coordinator .eh-withdraw-trigger-btn,
+.ceh-coordinator .eh-withdraw-trigger-btn,
+button.eh-withdraw-trigger-btn {
+  background: var(--winter-beige-mint, #C4E2D3) !important;
+  background-color: var(--winter-beige-mint, #C4E2D3) !important;
+  color: #15452C !important;
+  border: 1.5px solid #A3D5BC !important;
+  font-weight: 650 !important;
+  border-radius: 8px !important;
+  padding: 8px 18px !important;
+  transition: all 150ms ease !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+:root .guc-app-layout .ceh-coordinator .eh-withdraw-trigger-btn:hover:not(:disabled),
+.ceh-coordinator .eh-withdraw-trigger-btn:hover:not(:disabled),
+button.eh-withdraw-trigger-btn:hover:not(:disabled) {
+  background: #B2D8C3 !important;
+  background-color: #B2D8C3 !important;
+  border-color: #8FC9A8 !important;
+  color: #0E3520 !important;
+}
+
+/* Confirm withdrawal action button (consistent with destructive confirmation) */
+:root .guc-app-layout .ceh-coordinator .eh-confirm-withdraw-btn,
+.ceh-coordinator .eh-confirm-withdraw-btn,
+button.eh-confirm-withdraw-btn {
+  background: #9B2226 !important;
+  background-color: #9B2226 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #801B20 !important;
+  font-weight: 650 !important;
+  border-radius: 8px !important;
+  padding: 8px 18px !important;
+  transition: all 150ms ease !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+:root .guc-app-layout .ceh-coordinator .eh-confirm-withdraw-btn:hover:not(:disabled),
+.ceh-coordinator .eh-confirm-withdraw-btn:hover:not(:disabled),
+button.eh-confirm-withdraw-btn:hover:not(:disabled) {
+  background: #801B20 !important;
+  background-color: #801B20 !important;
+  border-color: #66151A !important;
+}
+
+/* Keep request cancel button (consistent with outline cancel buttons) */
+:root .guc-app-layout .ceh-coordinator .eh-keep-request-btn,
+.ceh-coordinator .eh-keep-request-btn,
+button.eh-keep-request-btn {
+  background: #FFFCF6 !important;
+  background-color: #FFFCF6 !important;
+  color: #4A3528 !important;
+  border: 1.5px solid #D6C7B2 !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  padding: 8px 18px !important;
+  transition: all 150ms ease !important;
+}
+:root .guc-app-layout .ceh-coordinator .eh-keep-request-btn:hover:not(:disabled),
+.ceh-coordinator .eh-keep-request-btn:hover:not(:disabled),
+button.eh-keep-request-btn:hover:not(:disabled) {
+  background: #F3ECE2 !important;
+  background-color: #F3ECE2 !important;
+  border-color: #C7B59D !important;
+  color: #2F160B !important;
 }
 
 /* Portalled reminder floats over the page without expanding the tab strip. */

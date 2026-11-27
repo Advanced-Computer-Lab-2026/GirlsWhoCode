@@ -30,28 +30,30 @@ export function ExtraHoursDetails({ role }) {
   const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
   return <>
-    {role === 'coordinator' && <div className="mb-4"><Link to="/coordinator/extra-hours" className={buttonVariants({ variant: 'outline', size: 'sm' })}><ArrowLeft size={16} aria-hidden="true" />Back to Extra Hours Requests</Link></div>}
-    <section className={`extra-hours eh-request-details space-y-4 ${role === 'coordinator' ? 'ceh-coordinator' : ''}`}>
-    {role !== 'coordinator' && <RequestHeader title="Extra-hours request" subtitle="Review the student, course charges and Coordinator response." backButton back={pendingReturn ?? `/${role}/extra-hours`} backLabel={pendingReturn ? 'Back to Pending Work' : undefined} />}
-    {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
-    {resource.loading ? <p role="status">Loading request...</p> : resource.error ? <div role="alert" className="text-destructive"><p>{resource.error}</p><Button variant="outline" onClick={resource.retry}>Try again</Button></div> : role === 'coordinator' ? <CoordinatorExtraHoursReview key={requestId} request={request} canDecide={canDecide}>
-      {canDecide && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
-    </CoordinatorExtraHoursReview> : <>
-      <dl className="eh-metadata">
-        {[
-          ['Student', `${request.studentName ?? 'Student'} · ${request.studentNumber ?? 'Unavailable'}`], ['Requesting Advisor', request.requestingAdvisor.name ?? 'Unavailable'], ['Term', request.termLabel ?? 'Unavailable'],
-          ['Submitted', cairoDate(request.submittedAt)], ['Request status', <RequestBadge key="requestStatus" value={request.requestStatus} />], ['Coordinator decision', <RequestBadge key="coordinatorDecision" value={request.coordinatorDecision} />], ['Settlement status', <RequestBadge key="settlementStatus" value={request.settlementStatus} />],
-          ['Settlement option', displayStatus(request.settlementOption)], ['Requested hours', request.requestedHours], ['Approved total', money(request.approvedAmountPiasters)],
-        ].map(([label, value]) => <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="font-medium">{value}</dd></div>)}
-      </dl>
-      <h2 className="eh-section-title">Course charges</h2><ExtraHoursItems courses={request.requestedCourses} total={request.totalAmountPiasters} />
-      {role !== 'student' && <EligibilitySnapshot eligibility={request.eligibility} pending={request.coordinatorDecision === 'pending' && request.requestStatus === 'submitted'} />}
-      {canDecide && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
-      {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) && <CoordinatorResponse request={request} />}
-      <PaymentStatus request={request} />
-      <ExtraHoursHistory request={request} />
-      {role === 'advisor' && <ExtraHoursWithdrawal key={request.updatedAt} request={request} onSaved={resource.retry} />}
-    </>}
-  </section>
+    <div className="mb-4">
+      <Link
+        to={pendingReturn ?? `/${role}/extra-hours`}
+        className={`eh-back-button ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        {pendingReturn ? 'Back to Pending Work' : 'Back to Extra-Hours Requests'}
+      </Link>
+    </div>
+    <section className="extra-hours eh-request-details space-y-4 ceh-coordinator">
+      {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
+      {resource.loading ? (
+        <p role="status">Loading request...</p>
+      ) : resource.error ? (
+        <div role="alert" className="text-destructive">
+          <p>{resource.error}</p>
+          <Button variant="outline" onClick={resource.retry}>Try again</Button>
+        </div>
+      ) : (
+        <CoordinatorExtraHoursReview key={requestId} request={request} canDecide={canDecide} role={role}>
+          {canDecide && <DecisionForm key={request.updatedAt} request={request} onSaved={decision => { setSaved({ requestId, decision }); resource.retry(); }} />}
+          {role === 'advisor' && <ExtraHoursWithdrawal key={request.updatedAt} request={request} onSaved={resource.retry} />}
+        </CoordinatorExtraHoursReview>
+      )}
+    </section>
   </>;
 }

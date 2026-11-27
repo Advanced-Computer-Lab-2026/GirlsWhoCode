@@ -64,7 +64,7 @@ const StudentExtraHoursHistoryPage = lazy(() => import('./features/extra-hours/E
 const ExtraHoursDetailsPage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursDetailsPage })));
 const ExtraHoursCreatePage = lazy(() => import('./pages/ExtraHoursPages.jsx').then(module => ({ default: module.ExtraHoursCreatePage })));
 const StudentSchedulePage = lazyRoute(() =>
-    import('./pages/StudentSchedulePage.jsx'), ['/student/schedule', '/student/request-schedule-swap', '/advisor/students/:studentId/schedule']);
+    import('./pages/StudentSchedulePage.jsx'), ['/student/schedule', '/student/request-schedule-swap/:destinationId?', '/advisor/students/:studentId/schedule']);
 
 const StudentRegisteredCoursesPage = lazyRoute(() =>
     import('./pages/StudentRegisteredCoursesPage.jsx'), ['/student/registered-courses']);
@@ -335,7 +335,7 @@ export default function App() {
                                 }
                             >
                                 <Route
-                                    path="/student/request-schedule-swap"
+                                    path="/student/request-schedule-swap/:destinationId?"
                                     element={<StudentSchedulePage key="request-schedule-swap" requestSwap />}
                                 />
                                 <Route
@@ -499,7 +499,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/extra-hours"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student", "Extra hours", "Advisor", "Request / decision", "Settlement", "Submitted (Cairo)"]} loadingLabel="Loading extra-hours requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student", "Extra hours", "Advisor", "Request / decision", "Settlement", "Submitted (Cairo)"]} loadingLabel="Loading extra-hours requests" />}>
                                             <ExtraHoursListPage role="coordinator" />
                                         </Suspense>
                                     }
@@ -513,7 +513,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/extra-hours-financial-records"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <ExtraHoursFinancialRecordsPage />
                                         </Suspense>
                                     }
@@ -522,7 +522,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/advisors"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
                                             <CoordinatorAdvisorManagementPage />
                                         </Suspense>
                                     }
@@ -531,7 +531,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/slot-change-requests"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Advisor", "Course", "Submitted (Cairo)", "Status"]} loadingLabel="Loading slot-change requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Advisor", "Course", "Submitted (Cairo)", "Status"]} loadingLabel="Loading slot-change requests" />}>
                                             <StaffSlotChangeRequestsPage
                                                 key="coordinator-slot-change-requests"
                                                 role="coordinator"
@@ -543,7 +543,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/advisors/add"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
                                             <CoordinatorAdvisorManagementPage initialTask="add" initialExpanded={true} />
                                         </Suspense>
                                     }
@@ -552,7 +552,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/advisors/remove"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Advisor Name", "GUC Email", "Assigned Students", "Outstanding Requests", "Committee Status", "Quick Actions"]} loadingLabel="Loading advising committee roster" />}>
                                             <CoordinatorAdvisorManagementPage initialTask="remove" initialExpanded={true} />
                                         </Suspense>
                                     }
@@ -566,7 +566,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/students"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <CoordinatorStudentDirectoryPage />
                                         </Suspense>
                                     }
@@ -580,7 +580,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/pending-work"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <LegacyPendingWorkRedirect />
                                         </Suspense>
                                     }
@@ -590,7 +590,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/mandatory-course-removals"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading mandatory-course removal requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading mandatory-course removal requests" />}>
                                             <CoordinatorMandatoryRemovalRequestsPage />
                                         </Suspense>
                                     }
@@ -612,7 +612,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/schedule-activity-history"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <ScheduleActivityHistoryPage />
                                         </Suspense>
                                     }
@@ -637,7 +637,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/student-group-assignment"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <StudentGroupAssignmentPage />
                                         </Suspense>
                                     }
@@ -651,7 +651,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/exit-exams"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading exit-exam requests" />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} requestTable rows={6} showPagination={false} columns={["Student ID", "Student", "Course", "Requested By", "Submitted (Cairo)", "Status"]} loadingLabel="Loading exit-exam requests" />}>
                                             <CoordinatorExitExamsPage />
                                         </Suspense>
                                     }
@@ -660,7 +660,7 @@ export default function App() {
                                 <Route
                                     path="/coordinator/graduation-plans"
                                     element={
-                                        <Suspense fallback={<CoordinatorTablePageSkeleton />}>
+                                        <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
                                             <CoordinatorGraduationPlansPage />
                                         </Suspense>
                                     }

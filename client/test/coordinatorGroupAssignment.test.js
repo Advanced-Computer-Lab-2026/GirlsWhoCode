@@ -92,7 +92,7 @@ test('shared step toast retains the existing Staff countdown defaults', async ()
 test('assignment workspace renders a main landmark, coordinator header and workflow sections', () => {
   const html = render();
   assert.match(html, /<main class="ga-page" data-winter-protect-controls="">/);
-  assert.match(html, /COORDINATOR · SCHEDULE OPERATIONS/);
+  assert.doesNotMatch(html, /COORDINATOR · SCHEDULE OPERATIONS/);
   assert.match(html, /<h1[^>]*>Student Group Assignment<\/h1>/);
   assert.match(html, /<section class="scheduling-stepper" aria-label="Group assignment workflow">/);
   assert.equal((html.match(/class="scheduling-stepper__connector(?: is-completed)?"/g) ?? []).length, 3);

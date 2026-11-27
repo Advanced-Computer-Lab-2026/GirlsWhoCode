@@ -1130,7 +1130,7 @@ export default function StudentGroupAssignmentPage() {
   return (
     <main ref={attachAssignment} className="ga-page" data-winter-protect-controls="">
       <AdvisorPageHeader
-        eyebrow="COORDINATOR · SCHEDULE OPERATIONS"
+        eyebrow=""
         title="Student Group Assignment"
         description="Select Normal Students, choose a published group, and review every schedule change before confirming."
       />

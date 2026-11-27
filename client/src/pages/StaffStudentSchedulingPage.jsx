@@ -850,7 +850,7 @@ useEffect(() => {
         {/* ADVISOR HEADER */}
         <AdvisorPageHeader
             
-                eyebrow="STUDENT SCHEDULING"
+                eyebrow={actor === 'coordinator' ? '' : "STUDENT SCHEDULING"}
                 title="Student Schedule Review"
                 description={inStudentWorkspace ? "Review and manage the academic schedule." : `${studentDisplayName} · Review and manage the academic schedule.`}
                 action={

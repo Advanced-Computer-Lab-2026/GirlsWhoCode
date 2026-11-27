@@ -328,7 +328,7 @@ export function CoordinatorExitExamsPage() {
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Exit-Exam Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
         action={<PendingWorkBackLink />}

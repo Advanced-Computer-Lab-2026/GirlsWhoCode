@@ -42,9 +42,11 @@ export function createMailer({ transport, env = process.env, logger = console })
     }
   }
 
-  async function send({ to, subject, text, html }) {
+  async function send({ to, subject, text, html, route = 'default' }) {
     try {
-      const override = testRecipient();
+      const configured = testRecipient();
+      if (route === 'test' && !configured) throw new Error('Test recipient required');
+      const override = route === 'saved' ? undefined : configured;
       const recipient = override || to;
       logger.info('[email] Sending', { subject, testRedirect: Boolean(override) });
       const info = await transport.sendMail({
@@ -88,7 +90,8 @@ export function createMailer({ transport, env = process.env, logger = console })
       subject: 'Removed from GUC Advising System',
       text: `Dear ${advisor.fullName},\n\nYou have been removed from the GUC advising system.\n\nGUC ACL Support`,
     }),
-    sendProbationWarningEmail: (student) => send({
+    sendProbationWarningEmail: (student, route = 'default') => send({
+      route,
       to: student.gucEmail,
       subject: 'Academic Probation Warning',
       text: `Dear ${student.fullName},\n\nYou have remained on academic probation for two consecutive semesters. If you do not leave probation in the following semester, you may be exposed to termination from the university. Please contact your academic advisor for guidance.\n\nGUC ACL Support`,

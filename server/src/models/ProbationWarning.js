@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const schema = new mongoose.Schema({
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
   academicTermId: { type: mongoose.Schema.Types.ObjectId, ref: 'AcademicTerm', required: true },
-  mode: { type: String, enum: ['test', 'live'], required: true },
+  mode: { type: String, enum: ['test', 'live', 'evaluation-student'], required: true },
   status: { type: String, enum: ['sending', 'sent', 'failed', 'retry'], required: true },
   sentAt: Date,
   attempts: { type: Number, default: 1 },

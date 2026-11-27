@@ -165,6 +165,15 @@ const [courseSort, setCourseSort] = useState('DEFAULT');
     const defaultAllowance = context?.allowance || 24;
     const remainingCourses = context?.remainingCourses || EMPTY_LIST;
     const allTerms = context?.upcomingTerms || EMPTY_LIST;
+    const currentSemesterRecord = context?.currentSemesterRecord;
+    const currentScheduleIsProcessed = currentSemesterRecord?.scheduleState === 'PROCESSED';
+    const currentScheduleCredits = useMemo(
+        () => (currentSemesterRecord?.courses || []).reduce(
+            (total, course) => total + (Number(course?.creditHours) || 0),
+            0
+        ),
+        [currentSemesterRecord]
+    );
     const { upcomingTerms, hasMoreTerms } = useMemo(() => {
         const savedIds = new Set((context?.plan?.courseAssignments || []).map((a) => String(a.targetAcademicTermId?._id || a.targetAcademicTermId)));
         const baseSemester = Math.max(10, Number(student?.currentSemester) || 10);
@@ -1466,6 +1475,19 @@ const filteredCourses = useMemo(() => {
 )}
   {advisorWorkspace && (
     <div className="advisor-graduation-overview">
+    <section className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm" aria-label="Current semester schedule">
+        <div className="flex flex-wrap items-center gap-2">
+            <Lock className="size-4 text-muted-foreground" aria-hidden="true" />
+            <span className="font-semibold">Current semester</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Locked</span>
+            {currentSemesterRecord?.term && <span className="text-muted-foreground">{currentSemesterRecord.term.academicYear} · {currentSemesterRecord.term.season}</span>}
+        </div>
+        <p className="mt-1 text-muted-foreground">
+            {currentScheduleIsProcessed
+                ? `${currentScheduleCredits} Cr. from the processed schedule${currentSemesterRecord.courses?.length ? ` · ${currentSemesterRecord.courses.length} course${currentSemesterRecord.courses.length === 1 ? '' : 's'}` : ''}`
+                : 'No processed schedule is available for this semester, so it is not counted in this graduation plan.'}
+        </p>
+    </section>
     <div className="advisor-graduation-overview-grid">
 
     <div className="min-w-0 flex flex-col gap-2 justify-center">

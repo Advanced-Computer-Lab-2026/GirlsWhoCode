@@ -7,7 +7,7 @@ test('actionable backend blocker codes use short, specific wording', () => {
     ['ADVISOR_DRAFT_REQUIRED','Create draft'],
     ['ADVISOR_REVIEW_REQUIRED','Review draft'],
     ['ADVISOR_CHANGE_REVIEW_REQUIRED','Review changes'],
-    ['STUDENT_REVIEW_REQUIRED','Review schedule'],
+    ['STUDENT_REVIEW_REQUIRED','Awaiting Student Review'],
     ['COORDINATOR_APPROVAL_REQUIRED','Approve request'],
     ['PAYMENT_CHOICE_REQUIRED','Choose payment'],
     ['PROCESSING_REQUIRED','Process schedule'],
@@ -22,7 +22,7 @@ test('the current advisor receives ownership only for their own students', () =>
 test('null blockers never become imaginary urgent advisor work', () => {
   assert.deepEqual(workflowNextStep({ workflowStatus:'not_started', blockingStep:null }),{ text:'No step recorded', owner:'',tone:'muted',confirmed:false });
   assert.equal(workflowNextStep({ workflowStatus:'processed',blockingStep:null }).text,'No action needed');
-  assert.equal(workflowNextStep({ workflowStatus:'ready_for_student_review', blockingStep:null }).text,'Student to review');
+  assert.equal(workflowNextStep({ workflowStatus:'ready_for_student_review', blockingStep:null }).text,'Awaiting Student Review');
   assert.equal(workflowNextStep({ workflowStatus:'draft',blockingStep:null }).owner,'');
 });
 test('new or unrecognized codes remain legible rather than invented', () => {

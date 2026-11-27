@@ -1,5 +1,3 @@
-import AdvisorPageHeader from "../components/advising/AdvisorPageHeader.jsx";
-
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { listAdvisingStudents } from "../api/advisingStudents.js";

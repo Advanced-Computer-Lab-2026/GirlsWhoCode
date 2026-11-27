@@ -4,6 +4,15 @@
 .winter-persistent-cat { position:fixed; top:0; left:0; z-index:40; padding:0; border:0; background:transparent; cursor:grab; touch-action:none; user-select:none; isolation:isolate; line-height:0; clip-path:inset(10% 10% 6% 10% round 20%); }
 .winter-persistent-cat[hidden] { display:none !important; }
 .winter-persistent-cat img { display:block; width:100%; height:auto; pointer-events:none; }
+.winter-cat-visual { position:relative; display:block; pointer-events:none; }
+.winter-persistent-cat .winter-cat-hat {
+  position:absolute;
+  left:var(--hat-x);
+  top:var(--hat-y);
+  width:var(--hat-width);
+  transform:translate(-65%, -44.5%) rotate(var(--hat-angle));
+  transform-origin:65% 44.5%;
+}
 .winter-persistent-cat:active { cursor:grabbing; }
 .winter-persistent-cat:focus-visible { outline:2px solid var(--winter-focus); outline-offset:-12px; }
 .winter-persistent-cat::before { content:''; position:absolute; bottom:7%; left:15%; right:15%; height:5%; border-radius:50%; background:var(--winter-cat-shadow); filter:blur(4px); z-index:-1; pointer-events:none; }
@@ -21,9 +30,9 @@
 /* Open modal surfaces must always take precedence over the pet. */
 body:has([role="dialog"][data-state="open"], [data-slot="dialog-content"][data-open], [data-slot="alert-dialog-content"][data-open], dialog[open]) .winter-persistent-cat:not([data-assignment-rail]) {visibility:hidden;pointer-events:none;}
 
-.winter-persistent-cat[data-behavior="sleep"][data-paused="false"] img { transform-origin:50% 93%; animation:winter-pet-breathe 3.6s ease-in-out infinite; }
+.winter-persistent-cat[data-behavior="sleep"][data-paused="false"] .winter-cat-visual { transform-origin:50% 93%; animation:winter-pet-breathe 3.6s ease-in-out infinite; }
 @keyframes winter-pet-breathe { 50% {scale:1 1.025;} }
-@media(prefers-reduced-motion:reduce) { .winter-persistent-cat img {animation:none !important;} }
+@media(prefers-reduced-motion:reduce) { .winter-cat-visual {animation:none !important;} }
 
 
 /* While crossing a control the cat stays fully opaque but lets clicks through. */

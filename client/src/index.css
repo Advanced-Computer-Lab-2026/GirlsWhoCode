@@ -71349,11 +71349,31 @@ button[aria-current="page"],
 
 
 /* G2: inside the signed-in shell, reserve the scrollbar gutter. */
-html:has(.guc-app-layout) {
-  scrollbar-gutter: stable;
-}
+
 
 /* Prevent the Notifications list from creating a second scrollbar. */
 .notice-inbox-scroll {
   contain: paint;
+}
+
+/* Coordinator assignment is an explicit workflow action, not supporting text. */
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-inline-action {
+  border-color: var(--directory-espresso-mint);
+  background: var(--directory-espresso-mint);
+  color: var(--directory-espresso-header);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--directory-espresso-header) 16%, transparent);
+}
+.guc-app-layout .coordinator-profile-redesign .coordinator-profile-inline-action:hover {
+  background: color-mix(in srgb, var(--directory-espresso-mint) 76%, var(--directory-espresso-row-odd));
+  border-color: var(--directory-espresso-header);
+}
+.advisor-management-v2 .advisor-assignment-actions .advisor-primary-button {
+  background: var(--directory-espresso-mint);
+  color: var(--directory-espresso-header);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--directory-espresso-header) 16%, transparent);
+}
+.advisor-management-v2 .advisor-assignment-actions .advisor-secondary-button {
+  border-color: var(--directory-espresso-mint);
+  background: color-mix(in srgb, var(--directory-espresso-mint) 28%, var(--advisor-surface));
+  color: var(--directory-espresso-header);
 }

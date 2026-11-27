@@ -971,3 +971,20 @@
 }
 
 body:has(.ga-page) .winter-persistent-cat { pointer-events: none; }
+
+.ga-page .ga-students #ga-directory-filters .guc-directory-clear-filters {
+  min-height: 24px;
+  padding: 3px 12px;
+  border: 1px solid var(--directory-espresso-border);
+  border-radius: 6px;
+  background-color: var(--directory-espresso-row-even) !important;
+  color: var(--directory-espresso-header);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.ga-page .ga-students #ga-directory-filters .guc-directory-clear-filters:hover {
+  background-color: var(--directory-espresso-row-hover) !important;
+}

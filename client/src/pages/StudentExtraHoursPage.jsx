@@ -1,9 +1,13 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/button.jsx';
 import { StudentExtraHoursTable, studentExtraHoursColumns } from '../features/extra-hours/StudentExtraHoursTable.jsx';
 import MatchedTableSkeleton from '../components/shared/MatchedTableSkeleton.jsx';
+import DirectorySearch from '../components/advising/DirectorySearch.jsx';
+import DirectoryFilters from '../components/advising/DirectoryFilters.jsx';
+import DirectorySort from '../components/advising/DirectorySort.jsx';
+import { requestHistoryFields, requestHistoryOptions, requestHistorySortOptions, selectRequestHistory } from '../features/extra-hours/studentRequestHistory.js';
 import AdvisorDirectoryPagination from '../components/advising/AdvisorDirectoryPagination.jsx';
 import { StudentExtraHoursSidePanel } from '../features/extra-hours/StudentExtraHoursSidePanel.jsx';
 import { getStudentExtraHours } from '../api/studentExtraHours.js';
@@ -30,6 +34,21 @@ export default function StudentExtraHoursPage() {
     return id && /^[a-f\d]{24}$/i.test(id) ? id : null;
   });
   const [attempt, setAttempt] = useState(0);
+  const [search, setSearch] = useState('');
+  const [criteria, setCriteria] = useState({});
+  const [sort, setSort] = useState('date-desc');
+  const [historyMode, setHistoryMode] = useState(false);
+  const hasCriteria = Boolean(search.trim()) || Object.values(criteria).some(Boolean) || sort !== 'date-desc';
+  function updateCriteria(action) {
+    if (!['searchEdited', 'filtersApplied', 'criteriaCleared'].includes(action.type)) return;
+    if (action.type === 'searchEdited') setSearch(action.value);
+    if (action.type === 'filtersApplied') setCriteria(action.filters ?? {});
+    if (action.type === 'criteriaCleared') setCriteria({});
+    setHistoryMode(true);
+    setPage(1);
+  }
+  function changeSort(value) { setSort(value); setHistoryMode(true); setPage(1); }
+
   const [pageSize, setPageSize] = useState(() => getEstimatedViewportPageSize(EXTRA_HOURS_ROW_ESTIMATE));
   const resultsRef = useRef(null);
   // The API serves fixed-size pages. Cache them and slice to the viewport size,
@@ -73,15 +92,18 @@ export default function StudentExtraHoursPage() {
   }, [searchParams, setSearchParams]);
 
   const serverPageSize = store.serverPageSize;
-  const firstIndex = (page - 1) * pageSize;
-  const firstServerPage = serverPageSize ? Math.floor(firstIndex / serverPageSize) + 1 : 1;
   const lastServerPage = serverPageSize ? Math.max(1, Math.ceil(store.total / serverPageSize)) : 1;
+  const defaultPage = Math.min(page, Math.max(1, Math.ceil(store.total / pageSize)));
+  const firstIndex = (defaultPage - 1) * pageSize;
+  const firstServerPage = serverPageSize ? Math.floor(firstIndex / serverPageSize) + 1 : 1;
   const wanted = serverPageSize
-    ? range(firstServerPage, Math.min(lastServerPage, Math.ceil((firstIndex + pageSize) / serverPageSize)))
-    : [1];
-  const failed = store.failure?.key === `${attempt}:${page}:${pageSize}`;
+    ? range(firstServerPage, Math.min(lastServerPage, Math.ceil((firstIndex + pageSize) / serverPageSize))) : [1];
+  const allPages = range(1, lastServerPage);
   const stale = store.attempt !== attempt;
-  const toFetch = failed ? [] : !serverPageSize ? [1] : stale ? wanted : wanted.filter(number => !store.pages[number]);
+  const failed = store.failure?.key === `${attempt}`;
+  const targetPages = historyMode ? allPages : wanted;
+  // Refresh from page one in history mode to discover the current total before loading remaining pages.
+  const toFetch = failed ? [] : !serverPageSize ? [1] : stale ? (historyMode ? [1] : wanted) : targetPages.filter(number => !store.pages[number]).slice(0, 4);
   const fetchKey = toFetch.join(',');
 
   useEffect(() => {
@@ -100,27 +122,32 @@ export default function StudentExtraHoursPage() {
     }).catch(error => {
       if (controller.signal.aborted) return;
       setStore(previous => ({ ...previous, failure: {
-        key: `${attempt}:${page}:${pageSize}`,
+        key: `${attempt}`,
         message: error.response?.data?.error?.message || 'Unable to load your Extra Hours requests. Please try again.',
       } }));
     });
     return () => controller.abort();
-  }, [fetchKey, attempt, page, pageSize]);
+  }, [fetchKey, attempt]);
 
-  // Keep cached rows visible during a refresh or while a larger viewport loads
-  // the remainder. Show a skeleton only when the page has no cached rows yet.
   const available = [];
   for (const number of wanted) { if (!store.pages[number]) break; available.push(number); }
   const complete = available.length === wanted.length;
+  const fullHistoryReady = !stale && Boolean(serverPageSize) && allPages.every(number => Array.isArray(store.pages[number]));
+  const historyItems = useMemo(() => Object.values(store.pages).flat(), [store.pages]);
+  const filterOptions = useMemo(() => requestHistoryOptions(historyItems), [historyItems]);
+  const filtered = useMemo(() => selectRequestHistory(historyItems, search, criteria, sort), [historyItems, search, criteria, sort]);
+  const effectivePage = hasCriteria ? Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize))) : defaultPage;
   const offset = serverPageSize ? firstIndex - (firstServerPage - 1) * serverPageSize : 0;
-  const items = available.flatMap(number => store.pages[number]).slice(offset, offset + pageSize);
-  const loading = wanted.length > 0 && !available.length && !failed;
-  const busy = !complete || Boolean(fetchKey);
-  const data = !loading && !(failed && !complete) ? { items, total: store.total } : null;
+  const items = hasCriteria ? filtered.slice((effectivePage - 1) * pageSize, effectivePage * pageSize)
+    : available.flatMap(number => store.pages[number]).slice(offset, offset + pageSize);
+  const loading = !failed && (hasCriteria ? !fullHistoryReady : !available.length);
+  const busy = !failed && (loading || Boolean(fetchKey));
+  const data = !loading && !(failed && (hasCriteria || !complete)) ? { items, total: hasCriteria ? filtered.length : store.total } : null;
+  useEffect(() => { if (data && effectivePage !== page) setPage(effectivePage); }, [data, effectivePage, page]);
 
   // Same hook as Wallet: measures the rendered header, row and pagination
   // footer, and only recalculates when the viewport changes.
-  useViewportPageSize({ resultsRef, enabled: page === 1 && complete && !failed && items.length > 0,
+  useViewportPageSize({ resultsRef, enabled: page === 1 && !loading && !failed && items.length > 0,
     pageSize, setPageSize, setPage });
 
   function handleRequestUpdated(update) {
@@ -159,6 +186,17 @@ export default function StudentExtraHoursPage() {
       <h1>Extra Hours</h1>
     </header>
 
+    <section className="guc-directory-controls guc-directory-filter-panel mt-4" aria-label="Search and filter Extra Hours requests">
+      <div className="guc-directory-toolbar flex-wrap">
+        <DirectorySearch id="extra-hours-history" state={{ searchInput: search }} dispatch={updateCriteria}
+          maxLength={100} placeholder="Search course or request reference" ariaLabel="Search your Extra Hours requests" />
+        <DirectoryFilters id="extra-hours-history" state={{ criteria }} dispatch={updateCriteria}
+          fields={requestHistoryFields} options={filterOptions} onOpen={() => setHistoryMode(true)}
+          loading={historyMode && !fullHistoryReady && !failed} disabled={!fullHistoryReady}
+          error={historyMode && failed} onRetry={() => setAttempt(value => value + 1)} />
+        <DirectorySort value={sort} onChange={changeSort} options={requestHistorySortOptions} />
+      </div>
+    </section>
     <div className="eh-student-list-workspace">
         <section ref={resultsRef} className="guc-directory-results acl-directory-sheet" aria-label="Extra Hours results">
         {loading ? <MatchedTableSkeleton embedded loadingLabel="Loading your Extra Hours requests" columns={extraHoursSkeletonColumns} rows={pageSize} tableClassName="eh-student-ledger-table" scrollClassName="eh-student-ledger acl-directory-table-scroll" />
@@ -166,10 +204,11 @@ export default function StudentExtraHoursPage() {
               <p>{store.failure?.message}</p>
               <Button type="button" variant="outline" onClick={() => setAttempt(value => value + 1)}>Try again</Button>
             </div>
-          : <StudentExtraHoursTable items={data.items} onOpenDetails={setSelectedId} selectedId={selectedId} />}
+          : <StudentExtraHoursTable items={data.items} onOpenDetails={setSelectedId} selectedId={selectedId} emptyMessage={hasCriteria ? <div className="space-y-2"><p>No matching requests.</p><Button type="button" variant="outline" onClick={() => { setSearch(''); setCriteria({}); setSort('date-desc'); setPage(1); }}>Clear search and filters</Button></div> : undefined} />}
+        {failed && data && <div role="alert" className="eh-student-workspace-feedback"><p>{store.failure?.message}</p><Button type="button" variant="outline" onClick={() => setAttempt(value => value + 1)}>Try again</Button></div>}
 
         {data && data.total > 0 && <AdvisorDirectoryPagination
-          page={page} pageSize={pageSize} total={data.total}
+          page={effectivePage} pageSize={pageSize} total={data.total}
           itemLabel="requests" ariaLabel="Extra Hours pages" onPageChange={changePage}
         />}
         </section>

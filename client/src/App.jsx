@@ -14,12 +14,13 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { lazyRoute, preloadPath } from './routing/routePreload.js';
 import AppLayout from './layouts/AppLayout.jsx';
 import RoleGuard from './components/RoleGuard.jsx';
-import ProfilePage from './pages/ProfilePage.jsx';
 // An open assignment wizard must be able to hand off after a build replaces its assets.
 import CoordinatorStandardScheduleTemplatesPage from './pages/CoordinatorStandardScheduleTemplatesPage.jsx';
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
+
+const ProfilePage = lazyRoute(() => import('./pages/ProfilePage.jsx'), ['/profile'], { idle: false });
 
 // Staff-only pages stay out of the initial bundle that every role downloads.
 const StaffBachelorProjectSelectionPage = lazyRoute(() => import('./pages/StaffBachelorProjectSelectionPage.jsx').then(module => ({ default: module.StaffBachelorProjectSelectionPage })), ['/advisor/bachelor-project', '/coordinator/bachelor-project']);

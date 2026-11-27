@@ -208,7 +208,7 @@ try {
     background: await colorToken('.notice-inbox', '--notice-accent-wash'),
     accent: await colorToken('.notice-inbox', '--notice-unread-edge'), weight: 750, label: 'Unread',
   });
-  assert.equal(rowStyles.read.background, 'rgb(255, 255, 255)');
+  assert.equal(rowStyles.read.background, await colorToken('.notice-inbox', '--directory-espresso-row-odd'));
   assert.equal(rowStyles.read.label, 'Read');
   assert.ok(rowStyles.read.weight < rowStyles.unread.weight);
   assert.equal(rowStyles.dots, 0);
@@ -266,7 +266,7 @@ try {
   assert.ok(await evaluate(drawerAligned));
   assert.ok(await evaluate("document.querySelector('.notice-inbox-drawer').getBoundingClientRect().right <= innerWidth"));
   assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true]')).borderInlineStartColor"), await colorToken('.notice-inbox', '--notice-accent'));
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true][data-unread=false]')).backgroundColor"), await colorToken('.notice-inbox', '--notice-surface'));
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.notice-inbox-item[aria-expanded=true][data-unread=false]')).backgroundColor"), await colorToken('.notice-inbox', '--directory-espresso-row-odd'));
   await screenshot('04-desktop-drawer.png');
 
   await item('Additional information is available');

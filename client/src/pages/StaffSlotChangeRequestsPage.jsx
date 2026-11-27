@@ -245,11 +245,11 @@ export default function StaffSlotChangeRequestsPage({ role }) {
   const hasCriteria = Boolean(searchInput.trim() || hasFilters);
 
   return (
-    <section className="space-y-6" aria-label="Slot-Change Requests">
+    <section className={`space-y-6 ${isCoordinator ? "acl-coordinator-request-footer" : ""}`} aria-label="Slot-Change Requests">
       {isCoordinator && <PendingWorkBackLink />}
 
       <AdvisorPageHeader
-        eyebrow={isCoordinator ? "COORDINATOR PORTAL" : "ADVISOR PORTAL"}
+        eyebrow={isCoordinator ? "" : "ADVISOR PORTAL"}
         title="Slot-Change Requests"
         description={
           isCoordinator
@@ -340,7 +340,7 @@ export default function StaffSlotChangeRequestsPage({ role }) {
           {loading && !filterError ? (
             <MatchedTableSkeleton
               embedded
-              rows={6}
+              rows={isCoordinator ? 10 : 20}
               columns={requestColumns}
               loadingLabel="Loading slot-change requests"
               showPagination={false}

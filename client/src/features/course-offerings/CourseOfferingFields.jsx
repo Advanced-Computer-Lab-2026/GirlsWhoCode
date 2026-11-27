@@ -63,7 +63,7 @@ export function EligibleGroupsFields({ groups, setGroups, error, onFieldChange }
     </div>)}
     <Button type="button" variant="outline" onClick={() => setGroups((items) => [...items, { key: crypto.randomUUID(), major: '', semester: 1 }])}><Plus className="size-4" aria-hidden="true" />Add eligible group</Button>
     <AlertDialog open={Boolean(groupToRemove)} onOpenChange={(open) => { if (!open) setGroupToRemove(null); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className="admin-confirm-dialog">
         <AlertDialogHeader>
           <AlertDialogTitle>Remove eligible group?</AlertDialogTitle>
           <AlertDialogDescription>

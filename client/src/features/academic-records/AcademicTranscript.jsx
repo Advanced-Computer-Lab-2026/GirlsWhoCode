@@ -1,3 +1,4 @@
+import { AcademicReadSkeleton } from './AcademicReadSkeleton.jsx';
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { displayStatus } from './presentation.js';
@@ -23,7 +24,7 @@ export function AcademicTranscript({ studentId, years = [], selectedYear = '', o
                 {years.map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
         </div>
-        {loading ? <p role="status">Loading transcript…</p> : error ? <div role="alert">
+        {loading ? <AcademicReadSkeleton transcript /> : error ? <div role="alert">
             <p>Unable to load the transcript.</p>
             {onRetry && <Button type="button" onClick={onRetry}>Try again</Button>}
         </div> : !years.length ? <p>No academic years are available.</p> : !selectedYear ? <p>Select a year to view its results.</p> : !ready ? <p role="status">The selected transcript is not available.</p> : <>

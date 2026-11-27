@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import DirectoryTabs from '../../components/advising/DirectoryTabs.jsx';
 import { BookOpen, ShieldCheck, ClipboardCheck, CreditCard, AlertCircle, X } from 'lucide-react';
@@ -8,6 +8,7 @@ import { PaymentStatus } from './PaymentStatus.jsx';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
 import { RequestBadge } from './ExtraHoursUI.jsx';
 import { displayStatus, money, cairoDate } from './presentation.js';
+import { playNotificationSound } from '../notifications/notificationSound.js';
 import './coordinator-extra-hours.css';
 
 export function CoordinatorExtraHoursReview({ request, children, canDecide, role = 'coordinator' }) {
@@ -114,13 +115,22 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, role
 function DecisionTabReminder({ open, onToggle, onDismiss }) {
   const anchor = useRef(null);
   const [position, setPosition] = useState(null);
+  const soundPlayedRef = useRef(false);
+
+  useEffect(() => {
+    if (open && !soundPlayedRef.current) {
+      soundPlayedRef.current = true;
+      playNotificationSound();
+    }
+  }, [open]);
+
   useLayoutEffect(() => {
     if (!open) return;
     function update() {
       const rect = anchor.current?.getBoundingClientRect();
       if (!rect) return;
-      const width = Math.min(240, window.innerWidth - 32);
-      setPosition({ left: Math.max(16, Math.min(rect.right + 20, window.innerWidth - width - 16)), top: Math.max(16, rect.top - 24), width });
+      const width = Math.min(180, window.innerWidth - 32);
+      setPosition({ left: Math.max(16, Math.min(rect.right + 12, window.innerWidth - width - 16)), top: Math.max(16, rect.top - 14), width });
     }
     update();
     window.addEventListener('resize', update);
@@ -137,7 +147,7 @@ function DecisionTabReminder({ open, onToggle, onDismiss }) {
     <button type="button" className="ceh-reminder-toggle" aria-label="Toggle decision reminder" aria-expanded={open} onClick={onToggle}><AlertCircle size={18} aria-hidden="true" /></button>
     {open && position && createPortal(<div className="ceh-floating-decision-reminder" style={position}>
       <div role="status"><strong>Decision required</strong><p>This request needs your attention. Select Record decision to respond.</p></div>
-      <button type="button" aria-label="Dismiss decision reminder" onClick={event => { event.stopPropagation(); onDismiss(); }}><X size={16} aria-hidden="true" /></button>
+      <button type="button" aria-label="Dismiss decision reminder" onClick={event => { event.stopPropagation(); onDismiss(); }}><X size={13} aria-hidden="true" /></button>
     </div>, document.body)}
   </span>;
 }

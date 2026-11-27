@@ -15,6 +15,11 @@ import { Button } from "../components/ui/button.jsx";
 
 const SEARCH_DELAY_MS = 250;
 const WALLET_ROW_HEIGHT = 90;
+// Transaction and reference cells carry three text lines when loaded; four placeholder
+// lines in the smaller skeleton line box give the same (typical) row height.
+const walletSkeletonColumns = walletLedgerColumns.map((column) => (
+  column.key === "recordType" || column.key === "reference" ? { ...column, skeletonLines: 4 } : column
+));
 
 const filterFields = [
   ["recordType", "Transaction type", "All transaction types"],
@@ -184,7 +189,11 @@ export function StudentWalletPage() {
         <section className="wallet-balance" aria-label="Wallet balance">
           <p className="wallet-balance__label">Available balance</p>
           {walletLoading ? (
-            <p role="status" className="text-sm text-muted-foreground">Loading balance…</p>
+            // Same line box as the loaded amount, so the header keeps its height.
+            <p role="status" className="wallet-balance__amount">
+              <span className="sr-only">Loading balance…</span>
+              <span className="acl-skeleton-line acl-matched-cell" style={{ width: '4.5em' }} aria-hidden="true" />
+            </p>
           ) : walletError ? (
             <div role="alert" className="mt-2 flex flex-wrap items-center justify-end gap-3 text-destructive">
               <AlertCircle className="size-4" aria-hidden="true" />
@@ -233,7 +242,7 @@ export function StudentWalletPage() {
         <section className="wallet-history--refined" aria-label="Financial history">
 
 
-        {loading && <MatchedTableSkeleton columns={walletLedgerColumns} rows={pageSize}
+        {loading && <MatchedTableSkeleton columns={walletSkeletonColumns} rows={pageSize}
           loadingLabel="Loading Wallet financial history" tableClassName="wallet-financial-history-table"
           scrollClassName="acl-directory-table-scroll" />}
         {!loading && ledgerError && (

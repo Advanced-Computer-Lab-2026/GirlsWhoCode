@@ -57,7 +57,7 @@ test('registered management screen provides the existing create navigation contr
   assert.match(html, /Course Offerings/);
   assert.match(html, /href="\/admin\/course-offerings"/);
   assert.match(html, /data-slot="button"[^>]*|data-slot="button"/);
-  assert.match(html, /Create Course Offering/);
+  assert.match(html, /Add Offering/);
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.match(app, /path="\/admin\/course-offerings\/view"\s+element=\{<CourseOfferingsPage \/>\}/);
 });
@@ -65,7 +65,7 @@ test('registered management screen provides the existing create navigation contr
 test('Course Offering routes retain the shared page-level lazy loading strategy', async () => {
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   for (const page of ['CourseOfferingsPage', 'CreateCourseOfferingPage']) {
-    assert.ok(app.includes(`const ${page} = lazy(`));
+    assert.ok(app.includes(`const ${page} = lazy(`) || app.includes(`const ${page} = lazyRoute(`));
     assert.ok(app.includes(`import('./pages/${page}.jsx')`));
   }
   assert.match(app, /<Suspense fallback=\{<PageLoadingFallback \/>\}>/);

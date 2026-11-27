@@ -11,6 +11,7 @@ import TableWithoutCheckboxes from "../components/advising/TableWithoutCheckboxe
 import MatchedTableSkeleton from "../components/shared/MatchedTableSkeleton.jsx";
 import RequestDecisionDialog from "../components/shared/RequestDecisionDialog.jsx";
 import FilterResetEmptyState from "../components/shared/FilterResetEmptyState.jsx";
+import { X } from "lucide-react";
 import { getExitExamRequests, decideExitExamRequest } from "../api/exitExam.js";
 
 import PendingWorkBackLink from "../features/student-management/PendingWorkBackLink.jsx";
@@ -89,6 +90,12 @@ export function CoordinatorExitExamsPage() {
   const [activeDecision, setActiveDecision] = useState(null);
   const [decisionError, setDecisionError] = useState("");
 
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(""), 5000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
   const handleOpenDecision = (request, decision) => {
     setActiveDecision({ request, decision });
     setDecisionError("");
@@ -117,7 +124,7 @@ export function CoordinatorExitExamsPage() {
               event.stopPropagation();
               handleOpenDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               );
             }}
           >
@@ -321,7 +328,7 @@ export function CoordinatorExitExamsPage() {
     >
       {/* PAGE HEADER */}
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Exit-Exam Requests"
         description="Review requests submitted by academic advisors and approve or reject pending requests."
         action={<PendingWorkBackLink />}
@@ -331,9 +338,21 @@ export function CoordinatorExitExamsPage() {
       {feedback && (
         <div
           role="status"
-          className="exit-exam-feedback exit-exam-feedback--success"
+          className={`exit-exam-feedback ${
+            feedback.toLowerCase().includes("reject")
+              ? "exit-exam-feedback--rejected"
+              : "exit-exam-feedback--success"
+          } flex items-center justify-between gap-3`}
         >
-          {feedback}
+          <span>{feedback}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback("")}
+            className="p-1 rounded opacity-75 hover:opacity-100 transition-opacity cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -405,7 +424,7 @@ export function CoordinatorExitExamsPage() {
         {loading ? (
           <MatchedTableSkeleton
               embedded
-            rows={6}
+            rows={PAGE_SIZE}
             columns={requestColumns}
             tableClassName="coordinator-exit-requests-table"
             loadingLabel="Loading exit-exam requests"
@@ -432,7 +451,7 @@ export function CoordinatorExitExamsPage() {
             onRowClick={(item) =>
               handleOpenDecision(
                 item,
-                item.status === "PENDING" ? "APPROVED" : item.status
+                item.status === "PENDING" ? null : item.status
               )
             }
           />
@@ -461,9 +480,7 @@ export function CoordinatorExitExamsPage() {
           responseNote: activeDecision.request.responseNote,
         };
         return (
-          <div className={isPending && activeDecision.decision === "APPROVED"
-            ? "[&_button[form=decision-dialog-form]]:bg-primary [&_button[form=decision-dialog-form]:hover]:bg-primary/90"
-            : undefined}>
+          <div>
             <RequestDecisionDialog
               open={Boolean(activeDecision)}
               readOnly={!isPending}
@@ -476,7 +493,7 @@ export function CoordinatorExitExamsPage() {
               }
               title={
                 isPending
-                  ? `${activeDecision.decision === "APPROVED" ? "Approve" : "Reject"} Exit-Exam Request`
+                  ? "Review Exit-Exam Request"
                   : "Exit-Exam Request Details"
               }
               courseLabel="Course to Replace"

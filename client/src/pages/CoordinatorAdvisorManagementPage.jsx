@@ -6,9 +6,10 @@ import DirectorySearch from '../components/advising/DirectorySearch.jsx';
 import DirectoryFilters from '../components/advising/DirectoryFilters.jsx';
 import DirectorySort from '../components/advising/DirectorySort.jsx';
 import TableWithoutCheckboxes from '../components/advising/TableWithoutCheckboxes.jsx';
-import { DirectoryResultsSkeleton } from '../features/advising-directory/DirectorySkeletons.jsx';
+import MatchedTableSkeleton from '../components/shared/MatchedTableSkeleton.jsx';
 import FilterResetEmptyState from '../components/shared/FilterResetEmptyState.jsx';
 import { Button } from '@/components/ui/button';
+import { X } from 'lucide-react';
 import { getPendingWork } from '../api/pendingWork.js';
 import { getStudentDirectoryOptions } from '../api/students.js';
 import { notifyStudentWorkflowUpdated } from '../api/studentWorkflowUpdates.js';
@@ -61,6 +62,18 @@ export default function CoordinatorAdvisorManagementPage() {
   const [processingEmail, setProcessingEmail] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
   const [actionError, setActionError] = useState('');
+
+  useEffect(() => {
+    if (!actionSuccess) return;
+    const timer = setTimeout(() => setActionSuccess(''), 5000);
+    return () => clearTimeout(timer);
+  }, [actionSuccess]);
+
+  useEffect(() => {
+    if (!actionError) return;
+    const timer = setTimeout(() => setActionError(''), 5000);
+    return () => clearTimeout(timer);
+  }, [actionError]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -348,7 +361,7 @@ export default function CoordinatorAdvisorManagementPage() {
   return (
     <section className="coordinator-advisor-management space-y-6" aria-label="Advisor Management">
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Advisor Management"
         description="Manage academic advisors, monitor committee caseloads, and adjust assignments."
       />
@@ -356,18 +369,34 @@ export default function CoordinatorAdvisorManagementPage() {
       {actionSuccess && (
         <div
           role="status"
-          className="rounded-lg border border-[#2D5A43]/20 bg-[#EAF3ED] p-4 text-sm text-[#2D5A43]"
+          className="flex items-center justify-between rounded-lg border border-[#B8DEC9] bg-[#EAF4EF] p-4 text-sm text-[#1E4D38] shadow-sm animate-in fade-in duration-200"
         >
-          {actionSuccess}
+          <span>{actionSuccess}</span>
+          <button
+            type="button"
+            onClick={() => setActionSuccess('')}
+            className="text-[#1E4D38]/70 hover:text-[#1E4D38] p-1 rounded transition-colors cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 
       {actionError && (
         <div
           role="alert"
-          className="rounded-lg border border-[#9B2226]/30 bg-[#FDE8E8] p-4 text-sm text-[#9B2226]"
+          className="flex items-center justify-between rounded-lg border border-[#EACFB2] bg-[#FDF3E7] p-4 text-sm text-[#7A3E1D] shadow-sm animate-in fade-in duration-200"
         >
-          {actionError}
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError('')}
+            className="text-[#7A3E1D]/70 hover:text-[#7A3E1D] p-1 rounded transition-colors cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
         </div>
       )}
 
@@ -430,10 +459,11 @@ export default function CoordinatorAdvisorManagementPage() {
           )}
 
           {advisorsLoading ? (
-            <DirectoryResultsSkeleton
-              requestTable
-              rows={6}
-              columns={advisorColumns.map((c) => c.label)}
+            <MatchedTableSkeleton
+              embedded
+              rows={PAGE_SIZE}
+              tableClassName="coordinator-advisors-table"
+              columns={advisorColumns.map((c, i) => ({ ...c, skeletonWidth: i === 1 ? '85%' : '70%', skeletonPill: i >= 3 }))}
               loadingLabel="Loading advising committee roster"
               showPagination={false}
             />

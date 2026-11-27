@@ -26,11 +26,6 @@ export const navigationByRole = {
         label: 'Registered Courses',
         icon: BookOpen,
     },
-    {
-        to: '/student/swap-requests',
-        label: 'Swap Requests',
-        icon: ArrowRightLeft,
-    },
 ],
 
 ADVISING_STUDENT: [
@@ -96,7 +91,6 @@ ADVISING_STUDENT: [
 
         { to: '/coordinator/exit-exams', label: 'Exit Exams', icon: FileCheck2, group: 'Graduation' },
         { to: '/coordinator/graduation-plans', label: 'Graduation Plans', icon: GraduationCap, group: 'Graduation' },
-        { to: '/coordinator/bachelor-project', label: 'Bachelor Project', icon: BookOpen, group: 'Graduation' },
 
         { to: '/coordinator/advisors', matchPrefix: '/coordinator/advisors', label: 'Advisor Management', icon: UserRoundCog },
         { to: '/coordinator/extra-hours-financial-records', label: 'Financial Records', icon: WalletCards },

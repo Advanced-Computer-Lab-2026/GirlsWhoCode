@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useId, useRef, useState, useEffect } from 'react';
 import { Button } from '../../components/ui/button.jsx';
 import { weekdayLabel } from '../../lib/weekdays.js';
-import { Check, X, AlertTriangle, Info } from 'lucide-react';
+import { Check, X, AlertTriangle, Info, ArrowLeft } from 'lucide-react';
 
 import {
   useStaffSlotChangeDecision,
@@ -11,6 +11,8 @@ import {
 
 export function StaffSlotChangeDecisionForm({
   request,
+  decisionView,
+  onDecisionViewChange,
   comparison,
   comparisonLoading = false,
   selectedSlotId: controlledSlotId,
@@ -23,7 +25,7 @@ export function StaffSlotChangeDecisionForm({
   const decisionLock = useRef(false);
 
   // Decision toggle: 'APPROVED' or 'REJECTED'
-  const [decision, setDecision] = useState('APPROVED');
+  const decision = decisionView ?? 'APPROVED';
   const [internalSlotId, setInternalSlotId] = useState('');
 
   const replacementSlotId =
@@ -144,19 +146,16 @@ export function StaffSlotChangeDecisionForm({
         className="mai-slot-decision space-y-3"
       >
         {/* ── SMOOTH DECISION TOGGLE (APPROVE VS REJECT) ── */}
+        {!decisionView ? (
         <div className="flex items-center gap-2 border-b border-slate-100 dark:border-border pb-3">
           <button
             type="button"
             onClick={() => {
-              setDecision('APPROVED');
+              onDecisionViewChange('APPROVED');
               setSelectionError('');
             }}
-            disabled={pending}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              decision === 'APPROVED'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-muted text-slate-600 dark:text-muted-foreground hover:bg-slate-200 dark:hover:bg-muted/80'
-            }`}
+            disabled={pending || !canApprove}
+            className="mai-slot-decision-btn px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5"
           >
             <Check className="size-3.5" />
             Approve Request
@@ -165,21 +164,22 @@ export function StaffSlotChangeDecisionForm({
           <button
             type="button"
             onClick={() => {
-              setDecision('REJECTED');
+              onDecisionViewChange('REJECTED');
               setSelectionError('');
             }}
             disabled={pending}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              decision === 'REJECTED'
-                ? 'bg-red-600 text-white shadow-xs'
-                : 'bg-slate-100 dark:bg-muted text-slate-600 dark:text-muted-foreground hover:bg-slate-200 dark:hover:bg-muted/80'
-            }`}
+            className="mai-slot-decision-btn px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5"
           >
             <X className="size-3.5" />
             Reject Request
           </button>
         </div>
 
+        ) : (
+          <>
+            <h3 className="text-sm font-semibold">
+              {decision === 'APPROVED' ? 'Confirm approval' : 'Confirm rejection'}
+            </h3>
         {/* ── APPROVAL VIEW ── */}
         {decision === 'APPROVED' && (
           <div className="space-y-3">
@@ -302,7 +302,19 @@ export function StaffSlotChangeDecisionForm({
         )}
 
         {/* ── ACTION BUTTONS ── */}
-        <div className="pt-2 flex items-center justify-end gap-2.5">
+        <div className="mai-slot-decision-footer">
+         <button
+  type="button"
+  className="mai-slot-decision-btn px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5"
+  disabled={pending}
+  onClick={() => {
+    setSelectionError('');
+    onDecisionViewChange(null);
+  }}
+>
+  <ArrowLeft className="size-3.5" />
+  Back to comparison
+</button>
           {decision === 'APPROVED' ? (
             <Button
               type="button"
@@ -324,6 +336,8 @@ export function StaffSlotChangeDecisionForm({
             </Button>
           )}
         </div>
+          </>
+        )}
       </section>
 
     </>

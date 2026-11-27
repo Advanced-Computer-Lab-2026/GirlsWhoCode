@@ -20,8 +20,8 @@ export const WORKSPACE_STEPS = [
     },
     {
         id: 'courses',
-        label: 'Courses',
-        description: 'Build the draft',
+        label: 'Course selection',
+        description: 'Required and eligible courses',
         tab: 'eligible',
     },
     {
@@ -153,6 +153,7 @@ export function useSchedulingStepNavigation({
     }, [currentIndex, scheduleStatus, schedule?.state, slotGateKey, studentId, termId]);
 
     const isProcessed = schedule?.state === 'PROCESSED';
+    const isReadOnly = scheduleStatus === 'success' && schedule?.scheduleType === 'ADVISING' && ['READY_FOR_STUDENT_REVIEW', 'PROCESSED'].includes(schedule.state);
 
     const [state, setState] = useState({
         key: '',
@@ -181,7 +182,7 @@ export function useSchedulingStepNavigation({
             };
 
     function navigateTo(index) {
-        if (isProcessed || (pendingMandatoryRemoval && index > 1)) return;
+        if (!isReadOnly && (isProcessed || (pendingMandatoryRemoval && index > 1))) return;
         if (
             index < 0 ||
             index >= WORKSPACE_STEPS.length
@@ -190,7 +191,7 @@ export function useSchedulingStepNavigation({
         }
 
         if (
-            index > currentIndex &&
+            !isReadOnly && index > currentIndex &&
             index > currentState.completedThrough + 1
         ) {
             return;
@@ -200,13 +201,17 @@ export function useSchedulingStepNavigation({
     }
 
     function goBack() {
-        if (isProcessed) return;
+        if (isProcessed && !isReadOnly) return;
         if (currentIndex > 0) {
             navigateTo(currentIndex - 1);
         }
     }
 
     async function goNext() {
+        if (isReadOnly) {
+            if (currentIndex < WORKSPACE_STEPS.length - 1) navigateTo(currentIndex + 1);
+            return;
+        }
         if (isProcessed || (pendingMandatoryRemoval && currentIndex === 1)) return;
         if (currentIndex >= WORKSPACE_STEPS.length - 1) {
             return;
@@ -301,7 +306,8 @@ export function useSchedulingStepNavigation({
         slotGate: slotGate.key === slotGateKey ? slotGate : { status: 'loading' },
         currentIndex,
         isProcessed,
-        completedThrough: currentState.completedThrough,
+        isReadOnly,
+        completedThrough: isReadOnly ? WORKSPACE_STEPS.length - 1 : currentState.completedThrough,
         checking: currentState.checking,
         error: currentState.error,
         navigateTo,
@@ -331,7 +337,7 @@ export default function SchedulingWorkspaceNavigation({
                             index <= navigation.completedThrough &&
                             index < currentIndex;
 
-                        const isLocked = navigation.isProcessed &&
+                        const isLocked = navigation.isProcessed && !navigation.isReadOnly &&
                             index < WORKSPACE_STEPS.length - 1;
                         const isAccessible = !isLocked && (
                             index <= currentIndex ||
@@ -414,6 +420,7 @@ export function SchedulingBottomNavigation({
     navigation,
     onSaveDraft,
     savingDraft = false,
+    saveDraftDisabled = false,
     draftSaveFeedback,
     schedule,
     scheduleStatus,
@@ -447,8 +454,8 @@ const needsAtLeastOneCourse =
     (schedule.courses ?? []).length === 0;
 
 const needsSlots = currentIndex === 2 && schedule?.state === 'DRAFT' && (navigation.slotGate?.status === 'loading' || navigation.slotGate?.missing);
-const nextBlocked = needsSlots ||
-    needsDraft || needsMandatoryCourses || needsAtLeastOneCourse || (currentIndex === 1 && pendingMandatoryRemoval);
+const nextBlocked = !navigation.isReadOnly && (needsSlots ||
+    needsDraft || needsMandatoryCourses || needsAtLeastOneCourse || (currentIndex === 1 && pendingMandatoryRemoval));
 
 const gateTitle = needsSlots ? (navigation.slotGate?.missing ? "Required slots missing" : "Checking slot assignments") : pendingMandatoryRemoval && currentIndex === 1 ? "Awaiting Coordinator decision" : needsMandatoryCourses
     ? mandatoryCoursesLoading
@@ -487,15 +494,15 @@ const gateMessage = needsSlots ? (navigation.slotGate?.missing ? "Assign all req
             )}
 
             <div className="scheduling-bottom-navigation__actions">
-                <span className={navigation.isProcessed ? 'scheduling-processed-back' : undefined}
+                <span className={(navigation.isProcessed && !navigation.isReadOnly) ? 'scheduling-processed-back' : undefined}
                     
-                    tabIndex={navigation.isProcessed ? 0 : undefined}>
+                    tabIndex={(navigation.isProcessed && !navigation.isReadOnly) ? 0 : undefined}>
                 <Button
                     type="button"
                     variant="outline"
                     onClick={navigation.goBack}
                     disabled={
-                        navigation.isProcessed ||
+                        (navigation.isProcessed && !navigation.isReadOnly) ||
                         currentIndex === 0 ||
                         checking
                     }
@@ -503,7 +510,7 @@ const gateMessage = needsSlots ? (navigation.slotGate?.missing ? "Assign all req
                     <ArrowLeft className="size-4" />
                     Back
                 </Button>
-                {navigation.isProcessed && (<span className="processed-lock-tooltip" role="tooltip">
+                {navigation.isProcessed && !navigation.isReadOnly && (<span className="processed-lock-tooltip" role="tooltip">
     <span className="processed-lock-tooltip__icon"><Lock size={16} /></span>
     <span className="processed-lock-tooltip__copy"><strong>Schedule locked</strong><span>Reopen the schedule to make changes.</span></span>
 </span>)}
@@ -520,7 +527,7 @@ const gateMessage = needsSlots ? (navigation.slotGate?.missing ? "Assign all req
             type="button"
             variant="outline"
             onClick={onSaveDraft}
-            disabled={checking || savingDraft}
+            disabled={checking || savingDraft || saveDraftDisabled || scheduleStatus !== 'success'}
         >
             {draftSaveFeedback?.status === 'success'
                 ? 'Draft saved'

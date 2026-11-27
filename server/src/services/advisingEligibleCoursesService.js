@@ -11,7 +11,7 @@ function fail(status, code, message) {
   throw Object.assign(new Error(message), { status, code });
 }
 
-export async function getAdvisingEligibleCourses({ studentId, termId, session = null }) {
+export async function getAdvisingEligibleCourses({ studentId, termId, session = null, requireDraft = true }) {
   const [student, term] = await Promise.all([
     Student.findById(studentId).select('_id studentType faculty major currentSemester courseRecords').session(session).lean(),
     AcademicTerm.findById(termId).select('_id season').session(session).lean(),
@@ -21,8 +21,8 @@ export async function getAdvisingEligibleCourses({ studentId, termId, session = 
 
   const schedule = await Schedule.findOne({ studentId, academicTermId: termId, scheduleType: 'ADVISING' })
     .select('state courseAssignments.courseOfferingId').session(session).lean();
-  if (!schedule) fail(409, 'ADVISING_DRAFT_REQUIRED', 'Create an advising draft for this term first.');
-  if (schedule.state !== 'DRAFT') fail(409, 'DRAFT_NOT_EDITABLE', 'Eligible course planning requires an open advising draft.');
+  if (requireDraft && !schedule) fail(409, 'ADVISING_DRAFT_REQUIRED', 'Create an advising draft for this term first.');
+  if (requireDraft && schedule.state !== 'DRAFT') fail(409, 'DRAFT_NOT_EDITABLE', 'Eligible course planning requires an open advising draft.');
 
   const approvedRemovals = await MandatoryCourseRemovalRequest.find({
     studentId, academicTermId: termId, status: 'APPROVED',
@@ -40,7 +40,7 @@ export async function getAdvisingEligibleCourses({ studentId, termId, session = 
     .select('_id academicTermId courseId isPublished eligibleGroups')
     .populate({ path: 'courseId', select: '_id courseCode name creditHours courseType curriculumPlacements prerequisites offeringSeasons' })
     .session(session).lean();
-  const assignedOfferingIds = schedule.courseAssignments.map(a => a.courseOfferingId);
+  const assignedOfferingIds = schedule?.courseAssignments?.map(a => a.courseOfferingId) ?? [];
   const assignedOfferings = assignedOfferingIds.length
     ? await CourseOffering.find({ _id: { $in: assignedOfferingIds } }).select('courseId').session(session).lean()
     : [];

@@ -8,7 +8,7 @@ export function AdvisorManagementLayout({ children, assignment = false }) {
   return (
     <div className="advisor-directory-page guc-redesigned-directory advisor-management-page advisor-management-v2">
       <AdvisorPageHeader
-        eyebrow="COORDINATOR PORTAL"
+        eyebrow=""
         title="Advisor Management"
         description="Manage academic advisors and student assignments."
       />

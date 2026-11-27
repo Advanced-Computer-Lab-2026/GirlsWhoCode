@@ -1,8 +1,8 @@
 /* Match the Slot Change review's compact layout using the same theme tokens. */
 .request-review-dialog.action-dialog[data-slot="dialog-content"] {
-  width: min(94vw, 820px) !important;
-  max-width: 820px !important;
-  max-height: 92dvh;
+  width: min(94vw, 680px) !important;
+  max-width: 680px !important;
+  max-height: 88dvh;
   overflow-y: auto;
   background: var(--directory-espresso-footer, #FFFCF7);
   color: var(--directory-espresso-text, #2F160B);
@@ -10,10 +10,10 @@
   scrollbar-color: var(--directory-espresso-mint, #C4E2D3) transparent;
 }
 .request-review-dialog .action-dialog-body { padding: 0; }
-.request-review-content { display: grid; gap: 12px; font-size: 13px; }
+.request-review-content { display: grid; gap: 10px; font-size: 13px; }
 .request-review-metadata {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px;
-  padding: 14px; border-radius: 12px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px;
+  padding: 12px; border-radius: 10px;
   background: var(--directory-espresso-row-hover, #EBE0CF);
 }
 .request-review-metadata > div { min-width: 0; overflow-wrap: anywhere; }
@@ -30,15 +30,17 @@
 .request-review-metadata [class*="text-base"] { font-size: 14px; }
 .request-review-justification { padding: 8px 0; border-bottom: 1px solid var(--directory-espresso-border, #E8DDCD); }
 .request-review-dialog .request-review-justification p { border-color: var(--directory-espresso-border, #E8DDCD); font-size: 13px; }
-.request-review-decisions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--directory-espresso-border, #E8DDCD); }
+.request-review-decisions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 0 12px; border-bottom: 1px solid var(--directory-espresso-border, #E8DDCD); }
+.request-review-decision-label { flex-basis: 100%; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--directory-espresso-muted, #725B4B); }
 .request-review-decisions button {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
-  border: 1px solid transparent; border-radius: 8px; font-size: 12px; font-weight: 650;
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px;
+  border: 1px solid var(--directory-espresso-border, #E8DDCD); border-radius: 999px; font-size: 12px; font-weight: 650;
   background: var(--directory-espresso-row-even, #F4EDE3); color: var(--directory-espresso-text, #2F160B); cursor: pointer;
 }
-.request-review-decisions button[aria-pressed="true"] {
-  background: var(--directory-espresso-header, #543A28); color: var(--directory-espresso-header-text, #FFFCF7);
+.request-review-decisions button[aria-checked="true"] {
+  background: #EAF3ED; color: #285C43; border-color: #8FC5A8;
 }
+.request-review-decisions button:last-child[aria-checked="true"] { background: #FDE8E8; color: #9B2226; border-color: #E6A6A6; }
 .request-review-decisions button:focus-visible { outline: 2px solid var(--directory-espresso-mint, #C4E2D3); outline-offset: 2px; }
 .request-review-decisions button:disabled { opacity: .5; cursor: wait; }
 .request-review-dialog textarea {
@@ -46,10 +48,10 @@
   border-color: var(--directory-espresso-border, #E8DDCD);
 }
 .request-review-dialog textarea:focus-visible { outline: 2px solid var(--directory-espresso-mint, #C4E2D3); outline-offset: 2px; }
-.request-review-dialog .action-dialog-submit {
-  background: var(--directory-espresso-header, #543A28) !important;
-  color: var(--directory-espresso-header-text, #FFFCF7) !important;
-}
+.request-review-dialog .request-review-submit--approve { background: #285C43 !important; color: #FFFFFF !important; }
+.request-review-dialog .request-review-submit--approve:hover { background: #1E4934 !important; }
+.request-review-dialog .request-review-submit--reject { background: #9B2226 !important; color: #FFFFFF !important; }
+.request-review-dialog .request-review-submit--reject:hover { background: #7A1B21 !important; }
 .request-review-dialog .action-dialog-footer { margin-top: 0; padding-top: 12px; }
 .request-review-recorded { padding: 14px; border-radius: 12px; background: var(--directory-espresso-row-hover, #EBE0CF); }
 @media (max-width: 520px) { .request-review-metadata { grid-template-columns: 1fr; } }

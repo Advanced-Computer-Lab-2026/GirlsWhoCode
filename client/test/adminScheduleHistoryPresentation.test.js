@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { createServer } from 'vite';
 
-test('Administrator global and student history share styling while Coordinator routes remain excluded', async t => {
+test('Administrator and Coordinator history retain role classes and share seven-column loading layout', async t => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const vite = await createServer({ root, configFile: `${root}vite.config.js`, envDir: false,
     logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false, watch: null } });
@@ -30,6 +30,10 @@ test('Administrator global and student history share styling while Coordinator r
     assert.match(html, /Export current page/);
     assert.match(html, /Search by student ID, staff name or GUC email/);
     assert.match(html, /Loading schedule activity history/);
+    assert.equal(/schedule-history coordinator-schedule-history/.test(html), !scoped, path);
+    assert.equal((html.match(/scope="col"/g) ?? []).length, 7);
+    assert.equal((html.match(/<tbody>[\s\S]*?<\/tbody>/)?.[0].match(/<tr\b/g) ?? []).length, 10);
+    assert.doesNotMatch(html, /admin-schedule-history-table-region/);
     if (path.includes('/students/')) {
       assert.match(html, /aria-label="Breadcrumb"/);
       assert.match(html, /Student Details/);
@@ -41,7 +45,7 @@ test('Administrator global and student history share styling while Coordinator r
     studentId: 'record', action: 'REOPENED', scheduleVersion: 3, staffName: 'Test Staff',
     staffEmail: 'staff@example.test', staffRole: 'ADMINISTRATOR', occurredAt: '2026-01-02T10:00:00Z',
     reopeningReason: 'Review requested' }] }));
-  assert.equal((html.match(/scope="col"/g) ?? []).length, 8);
+  assert.equal((html.match(/scope="col"/g) ?? []).length, 7);
   for (const value of ['TEST42', 'Reopened', 'Test Staff', 'staff@example.test', 'Review requested', 'Date and time (Cairo)']) {
     assert.ok(html.includes(value), value);
   }

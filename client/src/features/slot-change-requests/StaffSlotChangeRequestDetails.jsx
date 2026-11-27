@@ -86,6 +86,7 @@ export function StaffSlotChangeRequestDetails({
   const isPending = data?.status === 'PENDING';
   const isApproved = data?.status === 'APPROVED';
   const isRejected = data?.status === 'REJECTED';
+  const isWithdrawn = data?.status === 'WITHDRAWN';
 
   const content = (
     <>
@@ -178,6 +179,8 @@ export function StaffSlotChangeRequestDetails({
                         ? 'bg-amber-500/10 text-amber-700 border-amber-500/30'
                         : data.status === 'APPROVED'
                         ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'
+                        : data.status === 'WITHDRAWN'
+                        ? 'bg-slate-500/10 text-slate-700 border-slate-500/30'
                         : 'bg-red-500/10 text-red-700 border-red-500/30'
                     }
                   >
@@ -206,21 +209,31 @@ export function StaffSlotChangeRequestDetails({
                   className={`p-4 rounded-xl border flex items-start gap-3 ${
                     isApproved
                       ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                      : isWithdrawn
+                      ? 'bg-slate-50 border-slate-200 text-slate-800 dark:bg-muted/40 dark:border-border dark:text-foreground'
                       : 'bg-red-50/70 border-red-200 text-red-900'
                   }`}
                 >
                   {isApproved ? (
                     <CheckCircle2 className="size-5 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : isWithdrawn ? (
+                    <AlertCircle className="size-5 text-slate-500 shrink-0 mt-0.5" />
                   ) : (
                     <XCircle className="size-5 text-red-600 shrink-0 mt-0.5" />
                   )}
                   <div className="space-y-1 text-xs">
                     <span className="font-bold text-sm block">
-                      Petition {isApproved ? 'Approved' : 'Rejected'}
+                      Petition {isApproved ? 'Approved' : isWithdrawn ? 'Withdrawn' : 'Rejected'}
                     </span>
-                    <p className="text-slate-600 dark:text-slate-400">
-                      Processed by <strong>{data.responderName ?? 'Staff'}</strong> on {formatDate(data.respondedAt)}.
-                    </p>
+                    {isWithdrawn ? (
+                      <p className="text-slate-600 dark:text-slate-400">
+                        This request was withdrawn by the student{data.withdrawnAt ? ` on ${formatDate(data.withdrawnAt)}` : ''}.
+                      </p>
+                    ) : (
+                      <p className="text-slate-600 dark:text-slate-400">
+                        Processed by <strong>{data.responderName ?? 'Staff'}</strong> on {formatDate(data.respondedAt)}.
+                      </p>
+                    )}
                     {data.responseNote && (
                       <p className="italic pt-1 text-slate-800 dark:text-slate-200">
                         "{data.responseNote}"

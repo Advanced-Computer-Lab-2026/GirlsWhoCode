@@ -202,7 +202,7 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
                     <AlertDialogTrigger render={<Button variant="destructive" />}>
                       {actionLabel}
                     </AlertDialogTrigger>
-                    <AlertDialogContent>
+                    <AlertDialogContent className={isAdministrator ? "admin-confirm-dialog" : undefined}>
                       <AlertDialogHeader>
                         <AlertDialogTitle>Confirm {actionLabel.toLowerCase()}</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -221,7 +221,7 @@ function FinancialRecordDetails({ recordId, backTo, isAdministrator }) {
                         </label>
                         <AlertDialogFooter>
                           <AlertDialogCancel disabled={reversing}>Keep record</AlertDialogCancel>
-                          <Button type="submit" variant="destructive" disabled={reversing || trimmedReason.length < 3}>
+                          <Button type="submit" variant="destructive" data-confirm-submit={isAdministrator ? "danger" : undefined} disabled={reversing || trimmedReason.length < 3}>
                             {reversing ? "Submitting…" : actionLabel}
                           </Button>
                         </AlertDialogFooter>

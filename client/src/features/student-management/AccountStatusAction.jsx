@@ -67,7 +67,7 @@ export default function AccountStatusAction({
                         </Button>
                     </AlertDialogTrigger>
 
-                    <AlertDialogContent>
+                    <AlertDialogContent className="admin-confirm-dialog">
                         <AlertDialogHeader>
                             <AlertDialogTitle>
                                 Deactivate account?

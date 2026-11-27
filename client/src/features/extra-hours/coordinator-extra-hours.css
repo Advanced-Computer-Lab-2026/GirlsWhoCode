@@ -211,6 +211,7 @@
 .ceh-coordinator .ceh-context-strip .eh-badge { white-space: normal; }
 .ceh-coordinator .ceh-review-organized .ceh-card h2 { font-size: 20px; line-height: 1.35; font-weight: 650; }
 .ceh-coordinator .ceh-card-heading { align-items: flex-start; }
+.ceh-coordinator .ceh-title-with-icon { display: flex; align-items: center; gap: 9px; }
 .ceh-coordinator .ceh-course-count { flex-shrink: 0; padding: 4px 9px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font-size: 12px; }
 .ceh-coordinator .ceh-courses.ceh-itemized-courses li { display: block; padding: 18px 0; }
 .ceh-coordinator .ceh-course-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
@@ -222,6 +223,7 @@
 .ceh-coordinator .ceh-course-subtotal { text-align: right; }
 .ceh-coordinator .ceh-course-subtotal dt { font-size: 14px; font-weight: 600; color: var(--directory-espresso-muted, #5C4738); }
 .ceh-coordinator .ceh-course-subtotal dd { font-size: 20px; font-weight: 800; color: #15452C; }
+.ceh-coordinator .ceh-withdraw-section { border-top: 2px solid #C9B7A5; border-bottom: 0; }
 .ceh-coordinator .ceh-review-organized .ceh-total { background: var(--muted); padding: 20px 24px; border-radius: 0 0 14px 14px; font-size: 16px; font-weight: 650; }
 .ceh-coordinator .ceh-review-organized .ceh-total strong { font-size: 24px; font-weight: 800; color: #15452C; }
 .ceh-coordinator .ceh-review-organized .ceh-evidence .eh-eligibility { border: 0; padding: 0; background: transparent; }

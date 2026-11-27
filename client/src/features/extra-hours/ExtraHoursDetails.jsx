@@ -9,9 +9,8 @@ import { CoordinatorResponse, DecisionConfirmation } from './DecisionFeedback.js
 import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
 import { RequestHeader, RequestBadge } from './ExtraHoursUI.jsx';
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { buttonVariants } from '../../components/ui/button-variants.js';
+import { useParams } from 'react-router-dom';
+import { Breadcrumbs } from '../../components/Breadcrumbs.jsx';
 import { getExtraHours } from '../../api/extraHours.js';
 import { Button } from '../../components/ui/button.jsx';
 import { useExtraHoursResource } from './useExtraHoursResource.js';
@@ -30,15 +29,10 @@ export function ExtraHoursDetails({ role }) {
   const canDecide = role === 'coordinator' && request?.coordinatorDecision === 'pending' && request?.requestStatus === 'submitted' && request?.settlementStatus === 'not_started';
   if (role === 'student') return <StudentExtraHoursDetails resource={resource} />;
   return <>
-    <div className="mb-4">
-      <Link
-        to={pendingReturn ?? `/${role}/extra-hours`}
-        className={`eh-back-button ${buttonVariants({ variant: 'outline', size: 'sm' })}`}
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        {pendingReturn ? 'Back to Pending Work' : 'Back to Extra-Hours Requests'}
-      </Link>
-    </div>
+    <Breadcrumbs className="mb-4" items={[
+      { label: pendingReturn ? 'Pending work' : 'Extra-hours requests', to: pendingReturn ?? `/${role}/extra-hours` },
+      { label: 'Request details' },
+    ]} />
     <section className="extra-hours eh-request-details space-y-4 ceh-coordinator">
       {saved && saved.requestId === requestId && <DecisionConfirmation decision={saved.decision} />}
       {resource.loading ? (

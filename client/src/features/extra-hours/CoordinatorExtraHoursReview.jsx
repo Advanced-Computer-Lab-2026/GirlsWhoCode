@@ -68,7 +68,7 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, role
       {/* Keep panels mounted so navigation preserves the response note and any in-flight decision. */}
       <div hidden={visiblePanel !== 0} className="ceh-step-panel" role="region" aria-label="Review request">
         <section className="ceh-card" aria-labelledby="ceh-courses">
-          <div className="ceh-card-heading"><div><p className="ceh-label"><BookOpen size={16} aria-hidden="true" /> Request details</p><h2 id="ceh-courses">Courses & cost breakdown</h2><p className="ceh-section-description">Requested hours, the recorded rate, and the charge for each course.</p></div><span className="ceh-course-count">{request.requestedCourses.length} {request.requestedCourses.length === 1 ? 'course' : 'courses'}</span></div>
+          <div className="ceh-card-heading"><div><h2 id="ceh-courses" className="ceh-title-with-icon"><BookOpen size={18} aria-hidden="true" /> Courses & cost breakdown</h2></div><span className="ceh-course-count">{request.requestedCourses.length} {request.requestedCourses.length === 1 ? 'course' : 'courses'}</span></div>
           <ul className="ceh-courses ceh-itemized-courses" aria-label="Itemized course charges">{request.requestedCourses.map(course => <li key={course.courseId}>
             <div className="ceh-course-title"><span className="ceh-course-code">{course.courseCode ?? 'Course unavailable'}</span><h3>{course.name}</h3></div>
             <dl className="ceh-course-facts">
@@ -86,17 +86,16 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, role
       </div>
       <div ref={decisionPanelRef} tabIndex={-1} hidden={visiblePanel !== 2} className="ceh-step-panel" role="region" aria-label="Decision and response">
         <section className="ceh-card ceh-decision-card" data-decision-required={canDecide || undefined} aria-label="Decision">
-          <div className="ceh-action-heading">{canDecide ? <AlertCircle size={24} aria-hidden="true" /> : <ClipboardCheck size={22} aria-hidden="true" />}<div><p>{canDecide ? 'Coordinator decision' : 'Recorded decision'}</p><h2>{canDecide ? 'Decision required' : 'Decision & response'}</h2></div></div>
+          <div className="ceh-action-heading">{canDecide ? <AlertCircle size={24} aria-hidden="true" /> : <ClipboardCheck size={22} aria-hidden="true" />}<h2>{canDecide ? 'Decision required' : 'Decision and response'}</h2></div>
           {canDecide ? children : <>
             {(request.responseNote || ['approved', 'rejected'].includes(request.coordinatorDecision)) ? <CoordinatorResponse request={request} hideDecisionSummary /> : <div className="ceh-no-decision p-6"><h2>No decision available</h2><p className="ceh-help">This request cannot be approved or rejected in its current state.</p></div>}
-            {role === 'advisor' && children && <div className="ceh-withdraw-section p-6 border-t border-[#E8DDCD]">{children}</div>}
+            {role === 'advisor' && children && <div className="ceh-withdraw-section p-6">{children}</div>}
           </>}
         </section>
       </div>
       <div hidden={visiblePanel !== 1} className="ceh-step-panel" role="region" aria-label="Check eligibility">
         <section className="ceh-card ceh-evidence" aria-label="Academic eligibility review">
-          <p className="ceh-label"><ShieldCheck size={16} aria-hidden="true" /> Eligibility evidence</p>
-          <EligibilitySnapshot eligibility={request.eligibility} pending={canDecide} />
+          <EligibilitySnapshot eligibility={request.eligibility} pending={canDecide} headingIcon={<ShieldCheck size={18} aria-hidden="true" />} showPolicyNote={false} />
         </section>
       </div>
     <section hidden={activeTab !== 3} className="ceh-supporting ceh-payment-activity" aria-label="Payment and activity">
@@ -106,7 +105,7 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, role
           {request.coordinatorDecision === 'approved' ? <PaymentStatus request={request} compact /> : <p className="ceh-help">Approval and settlement are separate steps. Approved hours become usable only after settlement is confirmed.</p>}
         </section>
 
-      <section className="ceh-card ceh-history"><ExtraHoursHistory request={request} /></section>
+      <section className="ceh-card ceh-history"><ExtraHoursHistory request={request} hideStatusSummary /></section>
     </section>
     </section>
   </div>;

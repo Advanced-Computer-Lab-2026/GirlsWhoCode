@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { listNotifications } from '../../api/notifications.js';
+import { playNotificationSound } from './notificationSound.js';
 
 export function useNewNotificationAlerts(account, navigate) {
   const key = `acl:notification-muted:${account ?? ''}`;
@@ -29,16 +30,8 @@ export function useNewNotificationAlerts(account, navigate) {
       try { context.current ??= new Audio(); context.current.resume().catch(() => {}); } catch { /* audio unavailable */ }
     }
     function chime() {
-      const ctx = context.current;
-      if (mute.current || !ctx || ctx.state !== 'running') return;
-      try {
-        [523.25, 659.25].forEach((hz, i) => {
-          const tone = ctx.createOscillator(), gain = ctx.createGain(), start = ctx.currentTime + i * .13;
-          tone.type = 'sine'; tone.frequency.value = hz;
-          gain.gain.setValueAtTime(0.001, start); gain.gain.exponentialRampToValueAtTime(.065, start + .03); gain.gain.exponentialRampToValueAtTime(.001, start + .38);
-          tone.connect(gain); gain.connect(ctx.destination); tone.start(start); tone.stop(start + .4);
-        });
-      } catch { /* sound must never interrupt a notification */ }
+      if (mute.current) return;
+      playNotificationSound();
     }
     async function poll() {
       if (running || controller.signal.aborted) return;

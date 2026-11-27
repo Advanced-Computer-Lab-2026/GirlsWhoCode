@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { toast } from 'sonner';
 import DirectoryTabs from '../../components/advising/DirectoryTabs.jsx';
 import { BookOpen, ShieldCheck, ClipboardCheck, CreditCard, AlertCircle, X } from 'lucide-react';
 import { EligibilitySnapshot } from './EligibilitySnapshot.jsx';
@@ -8,6 +9,7 @@ import { PaymentStatus } from './PaymentStatus.jsx';
 import { ExtraHoursHistory } from './ExtraHoursHistory.jsx';
 import { RequestBadge } from './ExtraHoursUI.jsx';
 import { displayStatus, money, cairoDate } from './presentation.js';
+import { playNotificationSound } from '../notifications/notificationSound.js';
 import './coordinator-extra-hours.css';
 
 export function CoordinatorExtraHoursReview({ request, children, canDecide, role = 'coordinator' }) {
@@ -15,6 +17,22 @@ export function CoordinatorExtraHoursReview({ request, children, canDecide, role
   const [decisionHintDismissed, setDecisionHintDismissed] = useState(false);
   const visiblePanel = activeTab;
   const decisionPanelRef = useRef(null);
+
+  useEffect(() => {
+    if (canDecide) {
+      playNotificationSound();
+      toast('Decision required: This extra-hours request needs your attention.', {
+        description: 'Select Record decision to respond.',
+        action: {
+          label: 'Review',
+          onClick: () => {
+            setActiveTab(2);
+            setDecisionHintDismissed(true);
+          },
+        },
+      });
+    }
+  }, [canDecide, request?.id]);
   const views = [
     { id: 0, label: 'Request details', icon: BookOpen },
     { id: 1, label: 'Eligibility', icon: ShieldCheck },

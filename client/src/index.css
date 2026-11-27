@@ -70640,3 +70640,22 @@ button[aria-current="page"],
   --staff-notebook-star: #bd8c43;
   --staff-notebook-font: 'Segoe Print', 'Bradley Hand', cursive;
 }
+
+/* Inline, non-interactive advising draft status. */
+.so-draft-action .so-draft-ready {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #725297;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.so-draft-action .so-draft-ready::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: currentColor;
+}

@@ -498,9 +498,8 @@ async function handleSaveDraft() {
         studentDetails.studentId === studentId;
 
     const workflowStatus = hasCurrentStudentDetails
-        ? String(studentDetails.data?.workflowStatus ?? '').trim().toLowerCase()
-        : '';
-
+    ? String(studentDetails.data?.scheduleStatus ?? '').trim().toLowerCase()
+    : '';
     useEffect(() => {
         if (!studentId || !selectedTermId || !actor) {
             return undefined;
@@ -511,6 +510,7 @@ async function handleSaveDraft() {
         }
 
         const opening = openingStepRef.current;
+        
 
         if (opening.settled || visibleSchedule.status === 'loading') {
             return undefined;
@@ -529,7 +529,7 @@ async function handleSaveDraft() {
             setResolvedOpeningStepKey(openingStepKey);
         }
 
-        if (opensPreferences || !openingSchedule) {
+        if (!openingSchedule) {
             openTab('preferences');
             return undefined;
         }
@@ -543,7 +543,7 @@ async function handleSaveDraft() {
         }
 
         if (openingSchedule.state === 'REOPENED') {
-            openTab('mandatory');
+            openTab(opensPreferences ? 'preferences' : 'mandatory');
             return undefined;
         }
 
@@ -575,7 +575,8 @@ async function handleSaveDraft() {
             return undefined;
         }
 
-        openTab('mandatory');
+        // Keep ordinary Coordinator drafts in the guided Overview flow.
+        openTab(opensPreferences ? 'preferences' : 'mandatory');
         return undefined;
     }, [
         actor,

@@ -134,8 +134,8 @@ const STUDENT_FILTER_FIELDS = [
 
 const STUDENT_FILTER_OPTIONS = {
   academicStanding: [
-    { value: 'GOOD_STANDING', label: 'Good Standing' },
-    { value: 'PROBATION', label: 'Probation' },
+    { value: 'good_academic_standing', label: 'Good Standing' },
+    { value: 'probation', label: 'Probation' },
   ],
   eligibility: [
     { value: 'ELIGIBLE', label: 'Eligible for Review' },
@@ -572,21 +572,25 @@ export default function StudentGroupAssignmentPage() {
   const template = groups.find(item => String(item._id ?? item.id) === criteria.groupId);
   const publishedOnReturn = Boolean(template && criteria.groupId === returnedTemplateId);
   const studentRevision = `${attempt}:${studentAttempt}`;
+  const activeFilters = activeStep >= 2 ? studentFilters : null;
+  const eligibilityFilter = activeFilters?.eligibility;
+  const filtersApplied = Boolean(activeFilters?.academicStanding || eligibilityFilter);
   const studentKey = ready && (hasEligibleStudents || activeStep >= 2) ? JSON.stringify({
     termId, search: activeStep === 1 ? '' : search, major: criteria.major, currentSemester: criteria.semester,
-    page: activeStep === 1 ? 1 : criteria.page,
+    page: activeStep === 1 ? 1 : eligibilityFilter ? undefined : criteria.page,
+    academicStanding: activeFilters?.academicStanding || undefined, allPages: Boolean(eligibilityFilter),
     groupId: template ? criteria.groupId : '', mode: criteria.mode,
   }) : null;
   const directory = useDirectoryResource(loadAssignmentStudents, studentKey, studentRevision);
-  const students = directory.status === 'success' ? directory.value.data : emptyStudents;
-  const meta = directory.status === 'success' ? directory.value.meta : null;
+  const rosterStudents = directory.status === 'success' ? directory.value.data : emptyStudents;
+  const rosterMeta = directory.status === 'success' ? directory.value.meta : null;
   const loadingStudents = ready && (hasEligibleStudents || activeStep >= 2) && (directory.status === 'loading' || activeStep !== 1 && search !== criteria.search);
   const groupKey = ready && template && activeStep >= 1
     ? JSON.stringify([criteria.mode, termId, criteria.major, criteria.semester, criteria.groupId])
     : null;
   const groupAvailability = useDirectoryResource(loadAssignmentGroupAvailability, groupKey, studentRevision);
   const groupCounts = groupAvailability.status === 'success' ? groupAvailability.value : null;
-  const noMatchingStudents = groupCounts?.matching === 0 || meta?.total === 0;
+  const noMatchingStudents = groupCounts?.matching === 0 || rosterMeta?.total === 0;
   const groupCheckFailed = directory.status === 'error' || groupAvailability.status === 'error';
   const groupCheckComplete = Boolean(groupCounts && !loadingStudents && directory.status === 'success');
   const groupReady = groupCheckComplete && !noMatchingStudents && groupCounts[criteria.mode] > 0;
@@ -597,32 +601,24 @@ export default function StudentGroupAssignmentPage() {
     ...compatibilityIssues(student, template, context),
     scheduleEligibilityIssue(student.termAssignment, criteria.mode, criteria.groupId),
   ].filter(Boolean);
-  const visibleStudents = new Map(students.map(student => [student.id, student]));
-  const incompatible = selected.filter(student => studentIssues(visibleStudents.get(student.id) ?? student).length);
   const canSelect = student => studentIssues(student).length === 0;
-  const displayedStudents = (() => {
-    const filtered = students.filter(student => {
-      if (studentFilters.academicStanding && student.academicStanding !== studentFilters.academicStanding) {
-        return false;
-      }
-      if (studentFilters.eligibility === 'ELIGIBLE' && studentIssues(student).length > 0) {
-        return false;
-      }
-      if (studentFilters.eligibility === 'INELIGIBLE' && studentIssues(student).length === 0) {
-        return false;
-      }
-      return true;
-    });
-    return [...filtered].sort((a, b) => {
-      if (studentSort === 'name-asc') {
-        return String(a.fullName ?? '').localeCompare(String(b.fullName ?? ''));
-      }
-      if (studentSort === 'name-desc') {
-        return String(b.fullName ?? '').localeCompare(String(a.fullName ?? ''));
-      }
-      return String(a.studentNumber ?? '').localeCompare(String(b.studentNumber ?? ''), undefined, { numeric: true });
-    });
-  })();
+  const matches = eligibilityFilter
+    ? rosterStudents.filter(student => canSelect(student) === (eligibilityFilter === 'ELIGIBLE'))
+    : rosterStudents;
+  const filteredPage = Math.min(criteria.page, Math.max(1, Math.ceil(matches.length / 10)));
+  const students = eligibilityFilter ? matches.slice((filteredPage - 1) * 10, filteredPage * 10) : matches;
+  const meta = eligibilityFilter && rosterMeta ? { page: filteredPage, total: matches.length } : rosterMeta;
+  const visibleStudents = new Map(rosterStudents.map(student => [student.id, student]));
+  const incompatible = selected.filter(student => studentIssues(visibleStudents.get(student.id) ?? student).length);
+  const displayedStudents = [...students].sort((a, b) => {
+    if (studentSort === 'name-asc') {
+      return String(a.fullName ?? '').localeCompare(String(b.fullName ?? ''));
+    }
+    if (studentSort === 'name-desc') {
+      return String(b.fullName ?? '').localeCompare(String(a.fullName ?? ''));
+    }
+    return String(a.studentNumber ?? '').localeCompare(String(b.studentNumber ?? ''), undefined, { numeric: true });
+  });
   const switchMode = criteria.mode === 'assign' ? 'reassign' : 'assign';
   const canSwitchMode = template && students.some(student =>
     !compatibilityIssues(student, template, context).length &&
@@ -1457,9 +1453,11 @@ export default function StudentGroupAssignmentPage() {
                   dispatch={action => {
                     if (action.type === 'filtersApplied') {
                       setStudentFilters(cur => ({ ...cur, ...action.filters }));
+                      update('page', '');
                     }
                     if (action.type === 'criteriaCleared') {
                       setStudentFilters({ academicStanding: '', eligibility: '' });
+                      update('page', '');
                     }
                   }}
                   fields={STUDENT_FILTER_FIELDS}
@@ -1501,6 +1499,8 @@ export default function StudentGroupAssignmentPage() {
                 <Feedback title="Students could not be loaded" retryLabel="Retry loading students" onRetry={retryStudents}>
                   {assignmentError(directory.error)}
                 </Feedback>
+              ) : !students.length && filtersApplied ? (
+                <p className="ga-table-help" role="status">No students match the selected filters.</p>
               ) : !students.length ? (
                 <div className="ga-start-state" role="status">
                   <h3>No matching Normal Students</h3>
@@ -1531,9 +1531,6 @@ export default function StudentGroupAssignmentPage() {
                     </div>
                   )}
                   <p className="ga-table-help">Select All applies to eligible students on this page only. On smaller screens, scroll sideways for more columns.</p>
-                  {!displayedStudents.length && (
-                    <p className="ga-table-help" role="status">No students on this page match the selected filters.</p>
-                  )}
                   {!isReassign && <p className="ga-table-help">Students already assigned for this term cannot be selected for a new assignment.</p>}
                   <StudentTable
                     columns={columns}

@@ -9,7 +9,7 @@ const dist=fileURLToPath(new URL('../dist/',import.meta.url));
 const artifacts=process.env.GWC_SCREENSHOTS||'/private/tmp/gwc-group-five';
 await mkdir(artifacts,{recursive:true});
 const termId='b'.repeat(24), templateId='c'.repeat(24), nextTerm='d'.repeat(24), summerTerm='7'.repeat(24);
-const students=Array.from({length:45},(_,i)=>({id:(i+1).toString(16).padStart(24,'0'),studentNumber:`64-${12345+i}`,fullName:i===0?'Nour Abdelrahman Mohamed El-Sayed — Long Student Name':`Student ${String(i+1).padStart(2,'0')}`,gucEmail:i===0?'nour.abdelrahman.mohamed.elsayed@student.guc.edu.eg':`student${i+1}@student.guc.edu.eg`,studentType:'NORMAL',major:'CS',currentSemester:5,academicStanding:'GOOD_STANDING',workflowStatus:'schedule_assigned',accountStatus:'active',faculty:'MET'}));
+const students=Array.from({length:45},(_,i)=>({id:(i+1).toString(16).padStart(24,'0'),studentNumber:`64-${12345+i}`,fullName:i===0?'Nour Abdelrahman Mohamed El-Sayed — Long Student Name':`Student ${String(i+1).padStart(2,'0')}`,gucEmail:i===0?'nour.abdelrahman.mohamed.elsayed@student.guc.edu.eg':`student${i+1}@student.guc.edu.eg`,studentType:'NORMAL',major:'CS',currentSemester:5,academicStanding:'good_academic_standing',workflowStatus:'schedule_assigned',accountStatus:'active',faculty:'MET'}));
 const group={_id:templateId,academicTermId:termId,major:'CS',semester:5,studyGroupNumber:2,publicationStatus:'PUBLISHED',updatedAt:'2026-11-16',courseAssignments:[{courseOfferingId:'offering',assignedSlotIds:['lecture','tutorial']}]};
 let templates=[group,{...group,_id:'e'.repeat(24),studyGroupNumber:3,publicationStatus:'DRAFT'},{...group,_id:'f'.repeat(24),studyGroupNumber:4,major:'DMET'}];
 const primarySchedule = { type:'STANDARD', templateId:'9'.repeat(24), revision:`${'8'.repeat(24)}:1`, groupNumber:1 };
@@ -98,7 +98,7 @@ const server=createServer(async(req,res)=>{
   },...previewOfferings],meta:{totalPages:1}});
   if(route==='/students'){
    if(studentsFailure)return send({error:{message:'Directory temporarily unavailable'}},503);
-   const search=(p.get('search')||'').toLowerCase();let rows=students.filter(student=>(!p.get('major')||student.major===p.get('major'))&&(!p.get('currentSemester')||student.currentSemester===Number(p.get('currentSemester')))&&(!search||[student.fullName,student.studentNumber,student.gucEmail].some(value=>value.toLowerCase().includes(search))));
+   const search=(p.get('search')||'').toLowerCase();let rows=students.filter(student=>(!p.get('major')||student.major===p.get('major'))&&(!p.get('currentSemester')||student.currentSemester===Number(p.get('currentSemester')))&&(!p.get('academicStanding')||student.academicStanding===p.get('academicStanding'))&&(!search||[student.fullName,student.studentNumber,student.gucEmail].some(value=>value.toLowerCase().includes(search))));
    const total=rows.length,page=Number(p.get('page')||1),pageSize=Number(p.get('pageSize')||20);
    return send({data:rows.slice((page-1)*pageSize,page*pageSize),meta:{total,page,pageSize,totalPages:Math.ceil(total/pageSize)}},200,search==='student'?700:directoryDelay);
   }
@@ -315,6 +315,81 @@ const fresh=async()=>{await evaluate('sessionStorage.clear()');mutations.length=
 try{
  await cdp('Page.enable');await cdp('Runtime.enable');
  await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
+
+ const originalRoster = students.slice(0,12);
+ const filterGroup = {...group,major:'DMET',semester:7};
+ templates=[filterGroup];
+ students.splice(0,12,...originalRoster.map((student,index)=>({
+   ...student,major:'DMET',currentSemester:7,academicStanding:index<8?'probation':'good_academic_standing',
+ })));
+ for (const index of [1,2,10,11]) termStatuses.set(students[index].id,primarySchedule);
+ const filterQuery = new URLSearchParams({mode:'reassign',termId,major:'DMET',semester:'7',groupId:templateId});
+ const rows = async indices => {
+   const expected = indices.map(index => students[index].studentNumber);
+   await wait(`JSON.stringify([...document.querySelectorAll('.ga-students tbody tr td:nth-child(2) strong')].map(cell=>cell.textContent))===${JSON.stringify(JSON.stringify(expected))}`);
+ };
+ const openFilters = () => clickText('Filters');
+ const filterOption = async (field,label) => {
+   await click(`#ga-directory-${field}`);
+   await wait(`[...document.querySelectorAll('[role=option]')].some(option=>option.textContent.trim().toLowerCase()===${JSON.stringify(label.toLowerCase())})`);
+   await evaluate(`[...document.querySelectorAll('[role=option]')].find(option=>option.textContent.trim().toLowerCase()===${JSON.stringify(label.toLowerCase())}).click()`);
+ };
+ await go(`${route}?${filterQuery}`);
+ await step(3);
+ await loaded();
+ await click('button[aria-label="Next page"]');
+ await rows([10,11]);
+ await choose(1);
+ await openFilters();
+ await filterOption('academicStanding','Good Standing');
+ await filterOption('eligibility','Eligible for Review');
+ await clickText('Apply Filters');
+ await rows([10,11]);
+ check(await evaluate("!new URLSearchParams(location.search).has('page') && document.querySelector('.ga-student-counts').innerText.includes('2 matching students') && document.querySelector('.ga-students tbody input').checked && !document.querySelector('button[aria-label=\"Next page\"]:enabled')"),'combined filters reset page 2 and preserve selection with the filtered count');
+ await openFilters();
+ await filterOption('eligibility','All Students');
+ await clickText('Apply Filters');
+ await rows([8,9,10,11]);
+ check(await evaluate("document.querySelectorAll('.ga-students tbody input:disabled').length===2"),'standing alone returns eligible and ineligible matching students');
+ await openFilters();
+ await filterOption('academicStanding','All Standings');
+ await filterOption('eligibility','Eligible for Review');
+ await clickText('Apply Filters');
+ await rows([1,2,10,11]);
+ check(await evaluate("document.querySelector('.ga-student-counts').innerText.includes('4 matching students')"),'eligibility alone returns matching students from both directory pages');
+ await clickText('Sort');
+ await clickText('Student Name (Z–A)');
+ await rows([11,10,2,1]);
+ await clickText('Sort');
+ await clickText('Student number');
+ await changeInput('.ga-search-row input[type="search"]',students[11].studentNumber);
+ await rows([11]);
+ check(await evaluate("document.querySelector('.ga-student-counts').innerText.includes('1 matching students')"),'search and sort still operate with eligibility filtering active');
+ await changeInput('.ga-search-row input[type="search"]','');
+ await rows([1,2,10,11]);
+ await openFilters();
+ check(await evaluate(`(() => {
+   const clear = getComputedStyle(document.querySelector('#ga-directory-filters .guc-directory-clear-filters'));
+   const apply = getComputedStyle(document.querySelector('#ga-directory-filters .guc-directory-apply-filters'));
+   return clear.height===apply.height && clear.fontSize===apply.fontSize && clear.padding===apply.padding
+     && clear.borderRadius===apply.borderRadius && clear.textDecorationLine==='none'
+     && clear.borderTopStyle==='solid' && clear.backgroundColor!=='rgba(0, 0, 0, 0)';
+ })()`),'Step 3 Clear Filters uses a matching outlined button');
+ await clickText('Clear Filters');
+ await loaded();
+ check(await evaluate("document.querySelector('.ga-student-counts').innerText.includes('12 matching students') && document.querySelector('.ga-student-counts').innerText.includes('1 selected') && !document.querySelector('button[aria-label=\"Next page\"]').disabled"),'clearing filters restores the unfiltered roster, pagination and selection');
+ filterQuery.set('mode','assign');
+ await go(`${route}?${filterQuery}`);
+ await step(3);
+ await loaded();
+ await openFilters();
+ await filterOption('academicStanding','Good Standing');
+ await filterOption('eligibility','Eligible for Review');
+ await clickText('Apply Filters');
+ await rows([8,9]);
+ check(await evaluate("document.querySelectorAll('.ga-students tbody input:enabled').length===2"),'Assign uses its own eligibility rules with the same combined filters');
+ students.splice(0,12,...originalRoster);
+ await fresh();
  templateDelay = 650;
  templatesFailure = true;
  await go(`${route}?${query}`);

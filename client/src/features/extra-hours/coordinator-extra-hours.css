@@ -669,17 +669,17 @@ button.eh-keep-request-btn:hover:not(:disabled) {
 /* Portalled reminder floats over the page without expanding the tab strip. */
 .ceh-coordinator .ceh-decision-hint-anchor { display: inline-flex; flex-shrink: 0; margin-inline-start: auto; color: var(--winter-beige-ink); }
 .ceh-floating-decision-reminder {
-  position: fixed; z-index: 1000; display: flex; align-items: flex-start; gap: 8px;
-  padding: 12px 14px; border-radius: 10px; border: 1px solid #A2CEBA;
+  position: fixed; z-index: 1000; display: flex; align-items: flex-start; gap: 6px;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid #A2CEBA;
   background: var(--winter-beige-mint, #C4E2D3); color: var(--directory-espresso-text, #2F160B);
-  box-shadow: 0 6px 20px rgb(47 22 11 / 16%); animation: ceh-tab-tooltip-enter 200ms ease-out;
+  box-shadow: 0 4px 14px rgb(47 22 11 / 14%); animation: ceh-tab-tooltip-enter 200ms ease-out;
 }
-.ceh-floating-decision-reminder::before { content: ''; position: absolute; left: -6px; top: 29px; width: 10px; height: 10px; transform: rotate(-45deg); background: var(--winter-beige-mint, #C4E2D3); border-top: 1px solid #A2CEBA; border-left: 1px solid #A2CEBA; }
-.ceh-floating-decision-reminder strong { display: block; font-size: 14px; font-weight: 700; color: var(--directory-espresso-text, #2F160B) !important; }
-.ceh-floating-decision-reminder p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--directory-espresso-muted, #52494B) !important; }
-.ceh-floating-decision-reminder button { flex-shrink: 0; padding: 4px; border-radius: 6px; cursor: pointer; color: var(--directory-espresso-text, #2F160B) !important; }
-.ceh-floating-decision-reminder button:hover { background: rgba(47, 22, 11, 0.1); }
-.ceh-floating-decision-reminder button:focus-visible { outline: 2px solid var(--directory-espresso-text, #2F160B); outline-offset: 2px; }
+.ceh-floating-decision-reminder::before { content: ''; position: absolute; left: -5px; top: 16px; width: 8px; height: 8px; transform: rotate(-45deg); background: var(--winter-beige-mint, #C4E2D3); border-top: 1px solid #A2CEBA; border-left: 1px solid #A2CEBA; }
+.ceh-floating-decision-reminder strong { display: block; font-size: 12.5px; font-weight: 700; color: var(--directory-espresso-text, #2F160B) !important; }
+.ceh-floating-decision-reminder p { margin: 2px 0 0; font-size: 11.5px; line-height: 1.35; color: var(--directory-espresso-muted, #52494B) !important; }
+.ceh-floating-decision-reminder button { flex-shrink: 0; padding: 2px; border-radius: 4px; cursor: pointer; color: var(--directory-espresso-text, #2F160B) !important; }
+.ceh-floating-decision-reminder button:hover { background: rgba(47, 22, 11, 0.12); }
+.ceh-floating-decision-reminder button:focus-visible { outline: 2px solid var(--directory-espresso-text, #2F160B); outline-offset: 1px; }
 @keyframes ceh-tab-tooltip-enter { from { opacity: 0; } to { opacity: 1; } }
 :root .guc-app-layout .ceh-coordinator .ceh-readonly-navigation .guc-directory-tabs--workspace { overflow: visible; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .ceh-floating-decision-reminder { animation: none; } }

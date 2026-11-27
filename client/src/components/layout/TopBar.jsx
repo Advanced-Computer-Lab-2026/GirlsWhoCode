@@ -45,10 +45,19 @@ export default function TopBar({ user, onLogout }) {
   const [logoutError, setLogoutError] = useState("");
   const logoutPending = useRef(false);
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const notificationAccount = user?.id ?? user?._id ?? user?.gucEmail;
 
-    async function refreshUnread() {
+  useEffect(() => {
+    setUnreadCount(0);
+    if (!notificationAccount) return;
+    const controller = new AbortController();
+    let running = false;
+    let queued = false;
+
+    async function refreshUnread(force = false) {
+      if (controller.signal.aborted || document.hidden) return;
+      if (running) { if (force) queued = true; return; }
+      running = true;
       try {
         const count = await getUnreadNotificationCount({
           signal: controller.signal,
@@ -71,6 +80,12 @@ export default function TopBar({ user, onLogout }) {
           error.response?.status,
           error.response?.data ?? error.message
         );
+      } finally {
+        running = false;
+        if (queued && !controller.signal.aborted) {
+          queued = false;
+          refreshUnread();
+        }
       }
     }
 
@@ -81,7 +96,7 @@ export default function TopBar({ user, onLogout }) {
     }
 
     function handleNotificationsUpdated() {
-      refreshUnread();
+      refreshUnread(true);
     }
 
     refreshUnread();
@@ -115,7 +130,7 @@ export default function TopBar({ user, onLogout }) {
         handleNotificationsUpdated
       );
     };
-  }, []);
+  }, [notificationAccount]);
 
   const role =
     user?.role

@@ -130,11 +130,30 @@ function SidebarLink({ item, onNavigate }) {
   );
 }
 
-export default function Sidebar({ role }) {
+export default function Sidebar({ role, loading = false, pathname = "" }) {
   const [expanded, setExpanded] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const items = navigationByRole[role] ?? [];
+
+  if (loading) {
+    // Destination hints select public navigation geometry, never permissions.
+    const hint = pathname.startsWith('/advisor/') ? 'ADVISOR'
+      : pathname.startsWith('/coordinator/') ? 'COORDINATOR'
+      : pathname.startsWith('/admin/') ? 'ADMINISTRATOR'
+      : pathname === '/student/registered-courses' || pathname.startsWith('/student/request-schedule-swap') || pathname === '/student/swap-requests' ? 'NORMAL_STUDENT'
+      : pathname.startsWith('/student/') && pathname !== '/student/schedule' ? 'ADVISING_STUDENT' : null;
+    const entries = hint ? buildEntries(navigationByRole[hint] ?? []) : [];
+    return <aside className="guc-shell-sidebar" aria-hidden="true" inert>
+      <div className="guc-shell-brand"><div className="guc-shell-brand-logo"><img src={GUC_LOGO} alt="" /></div></div>
+      <nav className="guc-shell-navigation">
+        {entries.length ? entries.map((entry, index) => {
+          const Icon = entry.type === 'group' ? GROUP_ICONS[entry.name] ?? Settings : entry.item.icon;
+          return <span key={index} className="guc-shell-nav-link"><Icon size={19} strokeWidth={1.9} aria-hidden="true"/></span>;
+        }) : Array.from({length:5}, (_, i) => <span key={i} className="guc-shell-nav-link"><span className="acl-skeleton-line" style={{width:19,height:19}}/></span>)}
+      </nav>
+    </aside>;
+  }
 
   return (
     <>

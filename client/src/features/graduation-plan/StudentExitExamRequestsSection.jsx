@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, ChevronDown, FileCheck2, RefreshCw, UserRoundCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, History, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import ContextNotePopover from '@/components/shared/ContextNotePopover.jsx';
 import { SkeletonRows } from '@/components/shared/ApprovedSkeletons.jsx';
 import { getExitExamRequests } from '@/api/exitExam.js';
 import { useAuth } from '@/context/useAuth';
@@ -40,158 +41,56 @@ export function StudentExitExamRequestsSection({ plan = null, student = null, ex
         ? history.error?.response?.data?.error?.message || 'Could not load exit-exam requests.'
         : '';
 
-    const counts = useMemo(() => requests.reduce((result, request) => {
-        if (request.status === 'PENDING') result.pending += 1;
-        return result;
-    }, { pending: 0 }), [requests]);
-
-    const requestIds = new Set(requests.map((request) => String(request._id)).filter(Boolean));
-    // A plan assignment links to its request by exitExamRequestId, never by a displayed label.
-    // Preserve unmatched accepted-plan arrangements rather than silently omitting them.
-    const unmatchedAssignments = exitExamAssignments.filter((assignment) => {
-        const id = assignment.exitExamRequestId?._id || assignment.exitExamRequestId;
-        return !id || !requestIds.has(String(id));
-    });
     const showPlan = plan?.status === 'ACCEPTED';
-    const hasRequestHistory = requests.length > 0 || unmatchedAssignments.length > 0;
-
+    const approved = exitExamAssignments;
+    // Keep the latest actual request per course visible, including rejected decisions.
+    // Match accepted arrangements by request ID, never infer a response from an arrangement.
+    const latestByCourse = new Map();
+    const requestTime = request => Date.parse(request.submittedAt || request.createdAt || '') || 0;
+    for (const request of requests) {
+        const key = String(request.course?._id || request.course?.courseCode || request._id);
+        const previous = latestByCourse.get(key);
+        if (!previous || requestTime(request) > requestTime(previous)) latestByCourse.set(key, request);
+    }
+    const arrangementRequestId = assignment => String(assignment.exitExamRequestId?._id || assignment.exitExamRequestId || '');
+    const latest = [...latestByCourse.values()].filter(request => !approved.some(assignment => arrangementRequestId(assignment) === String(request._id)));
+    const response = request => request && request.status !== 'PENDING' ? <ContextNotePopover compact title="Coordinator response" label={`View Coordinator response for ${request.course?.courseCode || 'exit exam'}`} triggerText="Response" panelClassName="student-plan-note" content={<div className="student-plan-history-list"><article><strong>{STATUS_LABELS[request.status] || 'Status unavailable'}</strong><p>{request.responseNote || 'No response note provided.'}</p><p>{request.respondedByUser?.fullName || 'Coordinator'}{readableDate(request.respondedAt) ? ` · ${readableDate(request.respondedAt)}` : ''}</p></article></div>} /> : null;
+    const historyContent = loading ? <SkeletonRows count={2} label="Loading exit-exam requests" /> : error ? <p>{error}</p> : requests.length === 0 ? <p>No separate exit-exam requests have been submitted for you.</p> : (
+        <div className="student-plan-history-list">
+            {requests.map((request, index) => (
+                <article key={String(request._id || index)}>
+                    <strong>{request.course?.name || 'Course title unavailable'}</strong>
+                    <p>{request.course?.courseCode || 'Course code unavailable'}{request.course?.creditHours != null ? ` · ${request.course.creditHours} Cr` : ''} · {STATUS_LABELS[request.status] || 'Status unavailable'}</p>
+                    <p>Advisor: {request.requestedByAdvisor?.fullName || 'Advisor'}{readableDate(request.submittedAt) ? ` · ${readableDate(request.submittedAt)}` : ''}</p>
+                    <p>{request.reason || 'No reason provided.'}</p>
+                    <p>Coordinator: {request.status === 'PENDING' ? 'Awaiting review' : request.respondedByUser?.fullName || 'Coordinator'}{readableDate(request.respondedAt) ? ` · ${readableDate(request.respondedAt)}` : ''}</p>
+                    {request.status !== 'PENDING' && <p>{request.responseNote || 'No response note provided.'}</p>}
+                    {approved.some(a => String(a.exitExamRequestId?._id || a.exitExamRequestId || '') === String(request._id)) && <p>Included in accepted plan.</p>}
+                </article>
+            ))}
+        </div>
+    );
     return (
-        <section id="exit-exam-requests" className="graduation-exam-requests" role="region" aria-labelledby="graduation-exam-requests-title">
-            <div className="graduation-exam-requests__heading">
-                <div>
-                    <h2 id="graduation-exam-requests-title"><FileCheck2 size={18} aria-hidden="true" /> Plan approvals &amp; exit exams</h2>
-                    <p>Coordinator decisions and alternative course arrangements.</p>
-                </div>
+        <section id="exit-exam-requests" className="graduation-exam-requests student-plan-decisions" role="region" aria-label="Plan decisions and exit exams">
+            {showPlan && <div className="student-plan-decision-row student-plan-approval-summary">
+                <CheckCircle2 size={22} aria-hidden="true" />
+                <div className="student-plan-decision-copy"><h2>Plan accepted</h2><p>Your graduation plan has been approved.</p></div>
+                <ContextNotePopover compact title="Approval details" label="View approval details" triggerText="Details" panelClassName="student-plan-note" content={<div className="student-plan-history-list"><article><strong>Prepared by advisor</strong><p>{plan.createdByAdvisorId?.fullName || student?.assignedAdvisor?.fullName || 'Academic Advisor'}</p>{plan.submittedAt && <p>Submitted {readableDate(plan.submittedAt) || 'Date unavailable'}</p>}</article><article><strong>Accepted by coordinator</strong><p>{plan.respondedByUserId?.fullName || 'Advising Coordinator'}</p>{plan.respondedAt && <p>Accepted {readableDate(plan.respondedAt) || 'Date unavailable'}</p>}{plan.responseNote && <p>{plan.responseNote}</p>}</article></div>} />
+            </div>}
+            <div className="student-plan-decision-row student-plan-exam-heading">
+                <h3>Exit exams</h3>
+                <ContextNotePopover compact title="Exit-exam request history" label="View exit-exam request history" triggerText="History" triggerIcon={History} panelClassName="student-plan-note" content={historyContent} />
             </div>
-            {showPlan && (
-                <details className="graduation-plan__approval graduation-exam-requests__plan">
-                    <summary>
-                        <span><UserRoundCheck size={17} aria-hidden="true" /> Graduation plan approval <Badge variant="outline" className="graduation-exam-requests__accepted">Accepted</Badge></span>
-                        <ChevronDown size={17} aria-hidden="true" className="graduation-plan__approval-chevron" />
-                    </summary>
-                    <div className="graduation-plan__approval-content">
-                        <div className="graduation-plan__approval-meta">
-                            <div>
-                                <span>Prepared by advisor</span>
-                                <strong>{plan.createdByAdvisorId?.fullName || student?.assignedAdvisor?.fullName || 'Academic Advisor'}</strong>
-                                {plan.submittedAt && <small>Submitted {readableDate(plan.submittedAt) || 'Date unavailable'}</small>}
-                            </div>
-                            <div>
-                                <span>Accepted by coordinator</span>
-                                <strong>{plan.respondedByUserId?.fullName || 'Advising Coordinator'}</strong>
-                                {plan.respondedAt && <small>Accepted {readableDate(plan.respondedAt) || 'Date unavailable'}</small>}
-                            </div>
-                        </div>
-                        {plan.responseNote && (
-                            <div className="graduation-plan__coordinator-note">
-                                <strong>Coordinator's note</strong>
-                                <p>{plan.responseNote}</p>
-                            </div>
-                        )}
-                    </div>
-                </details>
-            )}
-            {(loading || error || hasRequestHistory) && (
-                <div className="graduation-exam-requests__subheading">
-                    <span>Exit-exam requests</span>
-                    {!loading && !error && (
-                        <span className="graduation-exam-requests__count">
-                            {requests.length} {requests.length === 1 ? 'request' : 'requests'}
-                            {counts.pending ? ` · ${counts.pending} pending` : ''}
-                        </span>
-                    )}
+            {approved.map((assignment, index) => (
+                <div key={String(assignment._id || assignment.exitExamRequestId?._id || assignment.exitExamRequestId || assignment.courseId?._id || index)} className="student-plan-decision-row student-plan-exam-row">
+                    <span className="student-plan-decision-copy"><strong>{assignment.courseId?.name || 'Course title unavailable'}</strong><small>{assignment.courseId?.courseCode || 'Course code unavailable'} · {assignment.courseId?.creditHours ?? '—'} credits</small></span>
+                    <span className="student-plan-exam-status">Approved arrangement</span>
+                    {response(requests.find(request => String(request._id) === arrangementRequestId(assignment)))}
+                    <ContextNotePopover compact title="Approved arrangement" label="About approved exit-exam arrangement" panelClassName="student-plan-note" content="Included in your accepted plan. Approval does not mean the exam was passed or its credits earned." />
                 </div>
-            )}
-            {loading ? (
-                <SkeletonRows count={2} variant="card" label="Loading exit-exam requests" />
-            ) : error ? (
-                <>
-                    <div className="graduation-exam-requests__notice" role="alert">
-                        <AlertCircle size={18} aria-hidden="true" />
-                        <span>{error}</span>
-                        <Button type="button" size="sm" variant="outline" onClick={() => setRetry((value) => value + 1)}>
-                            <RefreshCw size={14} aria-hidden="true" /> Retry
-                        </Button>
-                    </div>
-                    {unmatchedAssignments.length > 0 && (
-                        <div className="graduation-exam-requests__list">
-                            {unmatchedAssignments.map((assignment, index) => (
-                                <div key={String(assignment.exitExamRequestId?._id || assignment.exitExamRequestId || assignment.courseId?._id || index)} className="graduation-exam-requests__unmatched">
-                                    <span className="graduation-exam-requests__course">
-                                        <strong>{assignment.courseId?.name || 'Course title unavailable'}</strong>
-                                        <small>{assignment.courseId?.courseCode || 'Course code unavailable'} · {assignment.courseId?.creditHours ?? '—'} Cr · Included in accepted plan</small>
-                                    </span>
-                                    <Badge variant="outline" className="graduation-exam-requests__state">Approved arrangement</Badge>
-                                </div>
-                            ))}
-                            <p className="graduation-exam-requests__disclaimer">An approved exit-exam arrangement does not mean the exam was passed or its credits earned.</p>
-                        </div>
-                    )}
-                </>
-            ) : !hasRequestHistory ? (
-                <div className="graduation-exam-requests__empty">
-                    <FileCheck2 size={20} aria-hidden="true" />
-                    <div>
-                        <h3>Exit-exam requests</h3>
-                        <p>No exit-exam requests have been submitted for you.</p>
-                    </div>
-                </div>
-            ) : (
-                <div className="graduation-exam-requests__list">
-                    {requests.map((request, index) => {
-                        const code = request.course?.courseCode || 'Course code unavailable';
-                        const title = request.course?.name || 'Course title unavailable';
-                        const status = STATUS_LABELS[request.status] || 'Status unavailable';
-                        const submitted = readableDate(request.submittedAt);
-                        const responded = readableDate(request.respondedAt);
-                        const included = exitExamAssignments.some((assignment) =>
-                            String(assignment.exitExamRequestId?._id || assignment.exitExamRequestId || '') === String(request._id)
-                        );
-                        return (
-                            <details key={String(request._id || `${code}-${index}`)} className="graduation-exam-requests__item">
-                                <summary>
-                                    <span className="graduation-exam-requests__course">
-                                        <strong>{title}</strong>
-                                        <small>{code}{request.course?.creditHours != null ? ` · ${request.course.creditHours} Cr` : ''}{included ? ' · Included in accepted plan' : ''}</small>
-                                    </span>
-                                    <Badge variant="outline" className="graduation-exam-requests__state" data-status={request.status} data-request-status={request.status}>{status}</Badge>
-                                    <ChevronDown size={16} className="graduation-exam-requests__chevron" aria-hidden="true" />
-                                </summary>
-                                <div className="graduation-exam-requests__details">
-                                    <div>
-                                        <span>Advisor's request</span>
-                                        <p>{request.reason || 'No reason provided.'}</p>
-                                        <small>{request.requestedByAdvisor?.fullName || 'Advisor'}{submitted ? ` · Submitted ${submitted}` : ''}</small>
-                                    </div>
-                                    <div>
-                                        <span>Coordinator's response</span>
-                                        {request.status === 'PENDING' ? (
-                                            <p>Awaiting Coordinator review.</p>
-                                        ) : (
-                                            <>
-                                                <p>{request.responseNote || 'No response note provided.'}</p>
-                                                <small>{request.respondedByUser?.fullName || 'Coordinator'}{responded ? ` · Responded ${responded}` : ''}</small>
-                                            </>
-                                        )}
-                                    </div>
-                                </div>
-                            </details>
-                        );
-                    })}
-                    {unmatchedAssignments.map((assignment, index) => (
-                        <div key={String(assignment.exitExamRequestId?._id || assignment.exitExamRequestId || assignment.courseId?._id || index)} className="graduation-exam-requests__unmatched">
-                            <span className="graduation-exam-requests__course">
-                                <strong>{assignment.courseId?.name || 'Course title unavailable'}</strong>
-                                <small>{assignment.courseId?.courseCode || 'Course code unavailable'} · {assignment.courseId?.creditHours ?? '—'} Cr · Included in accepted plan</small>
-                            </span>
-                            <Badge variant="outline" className="graduation-exam-requests__state">Approved arrangement</Badge>
-                        </div>
-                    ))}
-                    {exitExamAssignments.length > 0 && (
-                        <p className="graduation-exam-requests__disclaimer">An approved exit-exam arrangement does not mean the exam was passed or its credits earned.</p>
-                    )}
-                </div>
-            )}
+            ))}
+            {latest.map((request, index) => <div key={String(request._id || index)} className="student-plan-decision-row student-plan-exam-row"><span className="student-plan-decision-copy"><strong>{request.course?.name || 'Course title unavailable'}</strong><small>{request.course?.courseCode || 'Course code unavailable'}</small></span><Badge variant="outline" data-status={request.status}>{STATUS_LABELS[request.status] || 'Status unavailable'}</Badge>{response(request)}</div>)}
+            {loading ? <SkeletonRows count={1} label="Loading exit-exam requests" /> : error ? <div className="graduation-exam-requests__notice" role="alert"><AlertCircle size={18} aria-hidden="true" /><span>{error}</span><Button type="button" size="sm" variant="outline" onClick={() => setRetry(value => value + 1)}><RefreshCw size={14} aria-hidden="true" /> Retry</Button></div> : !approved.length && !latest.length ? <p className="student-plan-exam-empty">{requests.length ? 'No current exit-exam arrangements or pending requests.' : 'No exit-exam arrangements or requests.'}</p> : null}
         </section>
     );
 }

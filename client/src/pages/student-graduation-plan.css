@@ -174,3 +174,80 @@
     flex-basis: 100%;
   }
 }
+
+/* Student-only roadmap. Existing shared table and workspace tokens are retained. */
+.student-plan-roadmap .graduation-plan__page-header { margin-bottom: 1.5rem; }
+.student-plan-status { display: grid; justify-items: end; gap: .25rem; font-size: .75rem; color: var(--directory-espresso-muted); }
+.student-plan-grid { display: grid; grid-template-columns: minmax(11rem, 21%) minmax(0, 1fr); gap: clamp(1rem, 2vw, 2rem); align-items: start; }
+.student-plan-semesters { display: grid; gap: .5rem; min-width: 0; }
+.student-plan-semesters h2 { font-size: .75rem; font-weight: 650; text-transform: uppercase; color: var(--directory-espresso-muted); margin-bottom: .25rem; }
+.student-plan-term { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: start; padding: .75rem; border: 1px solid transparent; border-radius: .75rem; color: var(--directory-espresso-text); }
+.student-plan-term[aria-pressed="true"] { background: var(--directory-espresso-row-odd); border-color: var(--directory-espresso-border); }
+.student-plan-term:hover { background: var(--directory-espresso-footer); }
+.student-plan-term-number { display: grid; place-items: center; flex: 0 0 2rem; height: 2rem; border-radius: 50%; background: var(--directory-espresso-row-odd); font-weight: 650; }
+.student-plan-term[aria-pressed="true"] .student-plan-term-number { background: var(--directory-espresso-header); color: var(--background); }
+.student-plan-term strong, .student-plan-term small { display: block; }
+.student-plan-term small, .student-plan-semester-note, .student-plan-panel-heading p, .student-plan-course-count { font-size: .8125rem; color: var(--directory-espresso-muted); }
+.student-plan-term .student-plan-current { font-weight: 650; }
+.student-plan-semester-note { border-top: 1px solid var(--directory-espresso-border); padding-top: 1rem; margin-top: .5rem; }
+.student-plan-roadmap .student-plan-panel { min-width: 0; padding: clamp(1rem, 2vw, 1.75rem); }
+.student-plan-panel-heading { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
+.student-plan-panel-heading h2 { font-size: 1.5rem; font-weight: 650; color: var(--directory-espresso-text); }
+.student-plan-panel-heading p { margin-top: .25rem; }
+.student-plan-credit-limit { min-width: 9rem; }
+.student-plan-credit-limit progress { width: 100%; height: .375rem; accent-color: var(--directory-espresso-header); }
+.student-plan-tabs { display: flex; flex-wrap: wrap; gap: 1.25rem; border-bottom: 1px solid var(--directory-espresso-border); margin-top: 1.25rem; }
+.student-plan-tabs button { padding: .5rem 0 .75rem; border-bottom: 2px solid transparent; color: var(--directory-espresso-muted); font-weight: 600; font-size: .875rem; }
+.student-plan-tabs button[aria-pressed="true"] { border-color: currentColor; color: var(--directory-espresso-header); }
+.student-plan-roadmap button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.student-plan-roadmap .student-plan-panel .graduation-plan__table-space { border: 0; padding-top: 0; }
+.student-plan-course-count { margin-top: .75rem; }
+.student-plan-roadmap .student-plan-panel .graduation-exam-requests { background: transparent; border: 0; box-shadow: none; padding: 1rem 0 0; margin: 0; }
+.student-plan-roadmap [hidden] { display: none !important; }
+.student-plan-independent-history { margin-top: 1rem; }
+.student-plan-roadmap .guc-freshness-note { position: static; margin-bottom: .75rem; box-shadow: none; max-width: 100%; }
+@media (max-width: 760px) { .student-plan-grid { grid-template-columns: minmax(0,1fr); } .student-plan-semesters { display: flex; flex-wrap: wrap; } .student-plan-semesters h2, .student-plan-semester-note { flex-basis: 100%; } .student-plan-term { width: auto; flex: 1 1 9rem; } }
+
+/* Student decisions: primary outcomes visible; secondary details on demand. */
+.student-plan-roadmap .student-plan-panel .student-plan-tabs:first-child { margin-top: 0; }
+.student-plan-decisions .student-plan-decision-row { display: flex; align-items: center; gap: .625rem; }
+.student-plan-decisions .student-plan-approval-summary { padding: .25rem 0 1rem; border-bottom: 1px solid var(--directory-espresso-border); }
+.student-plan-approval-summary > svg { flex: none; color: var(--directory-espresso-header); }
+.student-plan-decision-copy { flex: 1; min-width: 0; display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.student-plan-decision-copy h2 { font-size: 1.125rem; font-weight: 650; color: var(--directory-espresso-text); }
+.student-plan-decision-copy :is(p,small), .student-plan-exam-empty { font-size: .8125rem; color: var(--directory-espresso-muted); }
+.student-plan-exam-heading { margin-top: .875rem; justify-content: space-between; }
+.student-plan-exam-heading h3 { font-weight: 650; color: var(--directory-espresso-text); }
+.student-plan-exam-row { padding-block: .625rem; }
+.student-plan-exam-status { font-size: .8125rem; font-weight: 650; color: var(--directory-espresso-header); }
+.student-plan-decisions .acl-context-note__trigger.student-plan-note-trigger { display: inline-flex; width: auto; height: auto; flex: none; gap: .25rem; padding: .35rem .5rem; border: 0; border-radius: .375rem; background: transparent; color: var(--directory-espresso-muted); font-size: .8125rem; }
+.student-plan-decisions .acl-context-note__trigger.student-plan-note-trigger:hover { background: var(--directory-espresso-footer); color: var(--directory-espresso-text); }
+.acl-context-note.student-plan-note { background: var(--directory-espresso-surface, var(--card)); color: var(--directory-espresso-text, var(--foreground)); border-color: var(--directory-espresso-border, var(--border)); }
+.student-plan-history-list { display: grid; gap: .75rem; white-space: normal; }
+.student-plan-history-list article + article { border-top: 1px solid var(--directory-espresso-border, var(--border)); padding-top: .75rem; }
+.student-plan-history-list p { margin: .2rem 0; }
+.student-plan-exam-empty { padding-block: .5rem; }
+
+/* Final student-only refinements: stable tabs, muted native progress, connected terms. */
+.student-plan-roadmap .student-plan-status { background: var(--directory-espresso-row-odd); border-radius: .75rem; padding: .25rem .5rem; }
+.student-plan-roadmap .student-plan-panel > .student-plan-panel-heading { margin-top: 1rem; margin-bottom: 1rem; }
+.student-plan-roadmap .student-plan-credit-limit progress { appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: var(--directory-espresso-border); }
+.student-plan-roadmap .student-plan-credit-limit progress::-webkit-progress-bar { background: var(--directory-espresso-border); }
+.student-plan-roadmap .student-plan-credit-limit progress::-webkit-progress-value { background: var(--directory-espresso-header); border-radius: 999px; }
+.student-plan-roadmap .student-plan-credit-limit progress::-moz-progress-bar { background: var(--directory-espresso-header); border-radius: 999px; }
+@media (min-width: 761px) {
+  .student-plan-roadmap .student-plan-term { position: relative; }
+  .student-plan-roadmap .student-plan-term:has(+ .student-plan-term)::after { content: ''; position: absolute; top: 100%; left: calc(.75rem + 1rem); height: .5rem; width: 1px; background: var(--directory-espresso-border); pointer-events: none; }
+}
+.student-plan-roadmap .student-plan-exam-row { flex-wrap: wrap; }
+
+/* Same geometry as the loaded student roadmap; placeholders are noninteractive. */
+.student-plan-loading .student-plan-loading-frame { min-width: 0; }
+.student-plan-loading .student-plan-term[data-selected] { background: var(--directory-espresso-row-odd); border-color: var(--directory-espresso-border); }
+.student-plan-loading .student-plan-term[data-placeholder] { pointer-events: none; }
+.student-plan-loading .student-plan-term-number { background: transparent; }
+.student-plan-loading .student-plan-loading-term-copy { display: grid; gap: .3rem; min-width: 0; flex: 1; }
+.student-plan-loading .student-plan-tabs > span { padding: .5rem 0 .75rem; border-bottom: 2px solid transparent; color: var(--directory-espresso-muted); font-weight: 600; font-size: .875rem; }
+.student-plan-loading .student-plan-tabs > span[data-active="true"] { border-color: currentColor; color: var(--directory-espresso-header); }
+.student-plan-loading .student-plan-panel-heading h2 { min-height: 1.5rem; }
+.student-plan-loading .student-plan-credit-limit { min-width: 9rem; }

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { BookOpen, CheckCircle2, CircleDashed, CalendarCheck, Trash2, ChevronDown, Check } from 'lucide-react';
-import { removeNonMandatoryCourseFromDraft } from '@/api/studentFeatures';
+
+import { RemoveDraftCourseDialog } from './RemoveDraftCourseDialog.jsx';
+import { removeDraftCourse, courseRemovalMessage } from './removeDraftCourse.js';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DAYS } from '@/features/course-offerings/offeringPresentation';
@@ -50,10 +52,9 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, schedule, prefe
     if (!courseRemoval || pending || request.current || !removable(courseRemoval)) return;
     setPending(true); setCourseRemovalError('');
     try {
-      await removeNonMandatoryCourseFromDraft(studentId, termId, courseRemoval.courseOfferingId);
-      toast.success(`${courseRemoval.courseCode} removed from draft.`);
+      await removeDraftCourse(studentId, termId, courseRemoval);
       setCourseRemoval(null); setSelected([]); setTarget(''); setRevision(v => v + 1); onAssigned?.();
-    } catch (err) { setCourseRemovalError(message(err)); }
+    } catch (err) { setCourseRemovalError(courseRemovalMessage(err)); }
     finally { setPending(false); }
   }
 
@@ -192,7 +193,7 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, schedule, prefe
         </section>
       </div>
     </div> : null}
-    <AlertDialog open={Boolean(courseRemoval)} onOpenChange={open=>{if(!open&&!pending){setCourseRemoval(null);setCourseRemovalError('');}}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove course?</AlertDialogTitle><AlertDialogDescription>Remove {courseRemoval?.courseCode} from this draft? Any assigned slot reservations for this course will also be released. Other courses remain unchanged.</AlertDialogDescription></AlertDialogHeader>{courseRemovalError&&<p role="alert" className="mai-slot-error">{courseRemovalError}</p>}<AlertDialogFooter><AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel><AlertDialogAction disabled={pending} onClick={e=>{e.preventDefault();confirmCourseRemoval();}}>{pending?'Removing…':'Remove course'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+    <RemoveDraftCourseDialog course={courseRemoval} isRemoving={pending} error={courseRemovalError} onOpenChange={open=>{if(!open&&!pending){setCourseRemoval(null);setCourseRemovalError('');}}} onConfirm={confirmCourseRemoval} />
     <AlertDialog open={removeOpen} onOpenChange={open=>{if(!pending){setRemoveOpen(open);if(!open)setRemoveTarget(null);setError('');}}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Remove assigned slot?</AlertDialogTitle><AlertDialogDescription>Remove {removeTarget?.course.courseCode} {labels[removeTarget?.type]} Group {removeTarget?.group.number}? All meetings in this group will be unassigned and reserved seats released. Other assignments remain unchanged.</AlertDialogDescription></AlertDialogHeader>{error&&<p role="alert" className="mai-slot-error">{error}</p>}<AlertDialogFooter><AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel><AlertDialogAction disabled={pending} onClick={e=>{e.preventDefault();save('remove');}}>{pending?'Removing…':'Remove slot'}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>;
 }

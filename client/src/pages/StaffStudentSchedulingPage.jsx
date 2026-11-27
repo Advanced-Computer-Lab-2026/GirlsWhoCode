@@ -42,6 +42,7 @@ import {
 import { getAdvisingStudent } from '../api/advisingStudents.js';
 import { useAuth } from '../context/useAuth';
 
+import { WeeklyTimetable } from '@/components/scheduling/WeeklyTimetable.jsx';
 import { EditableScheduleCalendar } from '../features/student-scheduling/EditableScheduleCalendar.jsx';
 import { DraftCoursesPanel } from '../features/student-scheduling/DraftCoursesPanel.jsx';
 import { DraftPersistencePanel } from '../features/student-scheduling/DraftPersistencePanel.jsx';
@@ -50,7 +51,6 @@ import { AdvisingProcessingPanel } from '../features/student-scheduling/Advising
 import { AdvisingReopeningPanel } from '../features/student-scheduling/AdvisingReopeningPanel.jsx';
 import { SchedulingOverview } from '../features/student-scheduling/SchedulingOverview.jsx';
 import { EligibleCoursesPanel } from '../features/student-scheduling/EligibleCoursesPanel.jsx';
-import { AdvisingAvailableSlotsPanel } from '../features/student-scheduling/AdvisingAvailableSlotsPanel.jsx';
 import { AdvisingSlotAssignmentPanel } from '../features/student-scheduling/AdvisingSlotAssignmentPanel.jsx';
 import { AdvisingCreditHoursPanel } from '../features/student-scheduling/AdvisingCreditHoursPanel.jsx';
 import { describeScheduleFailure } from '../features/student-scheduling/scheduleFailure.js';
@@ -218,7 +218,6 @@ useEffect(() => {
     const [reopenedNotice, setReopenedNotice] = useState(null);
     const [slotRemovalNotice, setSlotRemovalNotice] = useState(null);
     const [courseAddNotice, setCourseAddNotice] = useState(null);
-    const [courseRemoveNotice, setCourseRemoveNotice] = useState(null);
 
     const [schedule, setSchedule] = useState({
         status: 'idle',
@@ -812,7 +811,7 @@ useEffect(() => {
                             onChange={setTermId}
                             disabled={termsStatus !== 'success'}
                         />
-                        <SchedulingHeaderCreditHours
+                        {activeTab !== 'schedule' && <SchedulingHeaderCreditHours
                             studentId={studentId}
                             termId={selectedTermId}
                             scheduleStatus={visibleSchedule.status}
@@ -822,7 +821,7 @@ useEffect(() => {
                                     ? studentDetails.data?.creditHourAllowance
                                     : null
                             }
-                        />
+                        />}
                     </div>
                 }
             />
@@ -923,27 +922,6 @@ useEffect(() => {
                 </div>
             )}
 
-            {courseRemoveNotice?.key === `${studentId}:${selectedTermId}` && (
-                <div className="flex items-start gap-2">
-                    <div className="flex-1">
-                        <OfferingFeedback kind="success">
-                            {courseRemoveNotice.courseLabel} was removed
-                            from the draft. Any reserved slots were
-                            released.
-                        </OfferingFeedback>
-                    </div>
-
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setCourseRemoveNotice(null)}
-                    >
-                        Dismiss
-                    </Button>
-                </div>
-            )}
-
             {/* TOP STEPPER */}
             <div ref={stepperAnchorRef} className="scroll-mt-5">
             <SchedulingWorkspaceNavigation
@@ -1030,14 +1008,7 @@ useEffect(() => {
                                     studentId={studentId}
                                     termId={selectedTermId}
                                     actor={actor}
-                                    onRemoved={(courseLabel) => {
-                                        setCourseRemoveNotice({
-                                            key: `${studentId}:${selectedTermId}`,
-                                            courseLabel,
-                                        });
-
-                                        setRetry((value) => value + 1);
-                                    }}
+                                    onRemoved={() => setRetry(value => value + 1)}
                                 />
                             ) : (
                                 <Card className="p-5 text-sm text-muted-foreground">
@@ -1098,11 +1069,6 @@ useEffect(() => {
                     )}
                         onAssigned={() => setRetry(value => value + 1)}
                     />
-                    {visibleSchedule.data?.state === 'DRAFT' && ['advisor', 'coordinator'].includes(actor) && (
-                        <details className="mai-slot-eligible"><summary>View slots for other eligible courses</summary>
-                            <AdvisingAvailableSlotsPanel key={`${studentId}:${selectedTermId}:${retry}`} studentId={studentId} termId={selectedTermId} schedule={visibleSchedule.data} />
-                        </details>
-                    )}
                 </section>
             ))}
 
@@ -1120,7 +1086,7 @@ useEffect(() => {
 
             {/* STEP 5 — REVIEW */}
             {activeTab === 'schedule' && (visibleSchedule.status === 'loading' ? <SchedulingStepSkeleton step="schedule" /> : (
-                <section className="space-y-4">
+                <section className="mai-final-review space-y-4">
                     {visibleSchedule.status === 'loading' && (
                         <Card
                             role="status"
@@ -1157,6 +1123,11 @@ useEffect(() => {
                     {visibleSchedule.status === 'success' &&
                         visibleSchedule.data && (
                         <>
+                            <header className="mai-review-heading">
+                                <div><h2>Review Schedule</h2><p>Review the weekly timetable and schedule status.</p></div>
+                                <Badge variant="outline">{({ DRAFT: 'Draft', READY_FOR_STUDENT_REVIEW: 'Ready for Student Review', PROCESSED: 'Processed' })[visibleSchedule.data.state] ?? visibleSchedule.data.state}</Badge>
+                            </header>
+                            <WeeklyTimetable schedule={visibleSchedule.data} onRetry={() => setRetry(value => value + 1)} />
                             {visibleSchedule.data.state === 'DRAFT' && (
                                 <DraftPersistencePanel
                                     key={`${studentId}:${selectedTermId}`}
@@ -1218,6 +1189,9 @@ useEffect(() => {
 />
                             )}
 
+                            {visibleSchedule.data.state === 'DRAFT' && ['advisor', 'coordinator'].includes(actor) && (
+                            <details className="mai-review-edit-slots">
+                                <summary>Manage assigned slots</summary>
                             <EditableScheduleCalendar
                                 schedule={visibleSchedule.data}
                                 studentId={studentId}
@@ -1232,6 +1206,8 @@ useEffect(() => {
                                     setRetry((value) => value + 1);
                                 }}
                             />
+                            </details>
+                            )}
                         </>
                     )}
                 </section>

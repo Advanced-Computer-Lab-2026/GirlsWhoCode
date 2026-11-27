@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, ClipboardCheck, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClipboardCheck, RefreshCw, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { validateDraftSchedule, markAdvisingDraftReady } from '@/api/sprint2Scheduling';
@@ -27,7 +27,7 @@ export function AdvisingDraftValidationPanel({ studentId, termId, onReady }) {
     }
   }
   return (
-    <Card className="space-y-4 p-4 sm:p-5">
+    <Card className="mai-review-panel space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <h2 className="flex items-center gap-2 text-base font-semibold"><ClipboardCheck className="size-4" />Schedule Validation</h2>
@@ -37,9 +37,6 @@ export function AdvisingDraftValidationPanel({ studentId, termId, onReady }) {
           <RefreshCw className={`mr-2 size-4 ${state.loading ? 'animate-spin' : ''}`} />{state.loading ? 'Validating…' : 'Validate Draft'}
         </Button>
       </div>
-      {state.result?.valid && !state.loading && (
-        <Button type="button" onClick={markReady}>Mark Ready for Student Review</Button>
-      )}
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       {state.result && (state.result.valid ? (
         <p role="status" className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4" />No validation issues found.</p>
@@ -57,6 +54,15 @@ export function AdvisingDraftValidationPanel({ studentId, termId, onReady }) {
           <p className="text-xs text-muted-foreground">Correct the issues, then validate the updated draft again.</p>
         </div>
       ))}
+      <div className="mai-review-actions">
+        <span className="scheduling-next-gate" tabIndex={!state.result?.valid || state.loading ? 0 : undefined}>
+          <Button type="button" onClick={markReady} disabled={!state.result?.valid || state.loading}>Mark Ready for Student Review</Button>
+          {(!state.result?.valid || state.loading) && <span className="scheduling-next-gate__tooltip" role="tooltip">
+            <span className="scheduling-next-gate__icon"><Lock size={16} /></span>
+            <span className="scheduling-next-gate__copy"><strong>Schedule not ready</strong><span>{state.loading ? 'Wait for the current operation to finish.' : state.result ? 'Resolve all validation issues and validate again.' : 'Validate the saved draft before continuing.'}</span></span>
+          </span>}
+        </span>
+      </div>
     </Card>
   );
 }

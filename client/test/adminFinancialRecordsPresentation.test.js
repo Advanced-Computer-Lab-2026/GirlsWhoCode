@@ -14,7 +14,7 @@ async function setup(t, path='/admin/extra-hours-financial-records', search='', 
   let cursor=0, nextTimer=0;
   const states=[], effects=[], pending=[], timers=new Map();
   const runtime={states, location:{pathname:path,search}, calls:[], exports:[], navigations:[], writes:[], jobs:[],
-    response:{records:[record],pagination:{page:1,pageSize:20,total:21,totalPages:2}},
+    response:{records:[record],pagination:{page:1,pageSize:10,total:21,totalPages:3}},
     useState(initial){const i=cursor++;if(!(i in states))states[i]=typeof initial==='function'?initial():initial;
       return [states[i],value=>{states[i]=typeof value==='function'?value(states[i]):value;}];},
     useEffect(fn,deps){const i=cursor++;if(!effects[i]||deps.some((v,j)=>v!==effects[i].deps[j])){
@@ -41,7 +41,7 @@ async function setup(t, path='/admin/extra-hours-financial-records', search='', 
     }]});
   t.after(async()=>{effects.forEach(e=>e?.cleanup?.());await vite.close();delete globalThis.__financialPresentation;});
   const {default:Page}=await vite.ssrLoadModule(details ? '/src/pages/ExtraHoursFinancialRecordDetailsPage.jsx' : '/src/pages/ExtraHoursFinancialRecordsPage.jsx');
-  function tree(){cursor=0;const page=Page();return details ? page.type(page.props) : page;}
+  function tree(){cursor=0;const page=Page();return page;}
   function find(node,predicate){if(!node||typeof node!=='object')return;if(predicate(node))return node;
     for(const child of [node.props?.children,node.props?.action].flat(Infinity)){const found=find(child,predicate);if(found)return found;}}
   async function flush(){tree();pending.splice(0).forEach(fn=>fn());const jobs=[...timers.values()];timers.clear();jobs.forEach(fn=>fn());await Promise.all(runtime.jobs);await Promise.resolve();}
@@ -57,7 +57,8 @@ test('Administrator listing retains nine columns, exact data, badges and query-p
   const html=app.html();
   assert.match(html,/eh-financial-records admin-financial-records/);
   assert.match(html,/ADMINISTRATOR PORTAL/);
-  assert.match(html,/aria-label="Financial records table" tabindex="0"/);
+  assert.doesNotMatch(html,/admin-financial-records-scroll/);
+  assert.equal(app.runtime.calls[0].filters.pageSize,10);
   assert.equal((html.match(/scope="col"/g)??[]).length,9);
   for(const text of ['TEST42','800 EGP','Request No.'])assert.ok(html.includes(text),text);
   assert.match(html,/data-column="requestNumber">7<\/td>/);
@@ -66,15 +67,15 @@ test('Administrator listing retains nine columns, exact data, badges and query-p
   assert.doesNotMatch(html,/Show original/);
   assert.doesNotMatch(html,/transaction-complete-reference|Copy transaction reference|<summary/);
   assert.doesNotMatch(html,/request-123456789/);
-  assert.match(html,/bg-\[#EAF3ED\][^>]*>Succeeded<\//);
+  assert.match(html,/acl-status-tone--success[^>]*>Succeeded<\//);
   assert.equal(app.runtime.calls[0].filters.page,2);
   assert.equal(app.runtime.calls[0].filters.search,'TEST42');
   app.find(app.tree(),n=>Array.isArray(n.props?.rows)).props.onRowClick(record);
   assert.deepEqual(app.runtime.navigations,[{pathname:'/admin/extra-hours-financial-records/record-1',search:query}]);
   const table=app.find(app.tree(),n=>Array.isArray(n.props?.rows));
   const status=table.props.columns.find(c=>c.key==='status');
-  for(const [value,color] of [['PENDING','#FFF3D7'],['SUCCEEDED','#EAF3ED'],['FAILED','#FDE8E8'],['CANCELLED','#FDE8E8']]){
-    assert.ok(renderToStaticMarkup(status.render({...record,status:value})).includes(`bg-[${color}]`));
+  for(const [value,tone] of [['PENDING','warning'],['SUCCEEDED','success'],['FAILED','danger'],['CANCELLED','danger']]){
+    assert.ok(renderToStaticMarkup(status.render({...record,status:value})).includes(`acl-status-tone--${tone}`));
   }
 });
 
@@ -82,9 +83,11 @@ test('Coordinator listing shares the financial status badges',async t=>{
   const app=await setup(t,'/coordinator/extra-hours-financial-records');await app.flush();
   const html=app.html();
   assert.doesNotMatch(html,/admin-financial-records|ADMINISTRATOR PORTAL|data-financial-status/);
+  assert.match(html,/coordinator-financial-records/);
+  assert.equal(app.runtime.calls[0].filters.pageSize,10);
   assert.equal((html.match(/scope="col"/g)??[]).length,9);
   const table=app.find(app.tree(),n=>Array.isArray(n.props?.rows));
-  assert.match(html,/bg-\[#EAF3ED\][^>]*>Succeeded<\//);
+  assert.match(html,/acl-status-tone--success[^>]*>Succeeded<\//);
   table.props.onRowClick(record);
   assert.equal(app.runtime.navigations[0].pathname,'/coordinator/extra-hours-financial-records/record-1');
 });
@@ -112,7 +115,7 @@ test('search, filters, pagination and server export preserve current query seman
 });
 
 test('empty, read failure, retry and export failure remain distinct',async t=>{
-  const app=await setup(t);app.runtime.response={records:[],pagination:{page:1,pageSize:20,total:0,totalPages:0}};
+  const app=await setup(t);app.runtime.response={records:[],pagination:{page:1,pageSize:10,total:0,totalPages:0}};
   await app.flush();assert.match(app.html(),/No extra-hours financial records found/);
   app.runtime.failure=new Error('Records unavailable');
   app.find(app.tree(),n=>n.props?.ariaLabel==='Search financial records').props.dispatch({type:'searchEdited',value:'retry'});
@@ -138,9 +141,10 @@ test('Administrator details preserve header, breadcrumb query, fields and exact 
   assert.match(html,/href="\/admin\/extra-hours-financial-records\?page=2&amp;search=TEST42"/);
   for(const status of ['PENDING','SUCCEEDED','FAILED','CANCELLED']){app.runtime.states[0]={...detailRecord,status};assert.ok(app.html().includes('data-financial-status="'+status+'"'));}
 });
-test('Coordinator details retain original header and plain financial status',async t=>{
+test('Coordinator details retain original header and share Administrator financial status badge',async t=>{
   const app=await details(t,'coordinator');await app.flush();const html=app.html();
-  assert.doesNotMatch(html,/admin-financial-record-detail|ADMINISTRATOR PORTAL|data-financial-status/);
+  assert.doesNotMatch(html,/admin-financial-record-detail|ADMINISTRATOR PORTAL/);
+  assert.match(html,/data-financial-status="SUCCEEDED"/);
   assert.match(html,/Extra-hours request number/);
   assert.doesNotMatch(html,/request-123456789/);
   assert.match(html,/Succeeded/);assert.match(html,/\/coordinator\/extra-hours-financial-records\?page=2/);

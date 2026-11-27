@@ -1,17 +1,4 @@
-/* Administrator history routes only. Coordinator views retain shared styles. */
-.guc-app-layout .schedule-history.admin-schedule-history {
-  width: 100%; min-width: 0; color: var(--acl-ink, var(--admin-legacy-233951));
-}
-.guc-app-layout .admin-schedule-history > .guc-reference-advisor-header {
-  padding: 8px 0 22px; margin-bottom: 20px; gap: 20px; align-items: center;
-}
-.guc-app-layout .admin-schedule-history .guc-reference-advisor-copy h1 {
-  color: var(--acl-ink, var(--admin-legacy-233951)); font-size: clamp(26px, 2.4vw, 32px);
-  line-height: 1.2; font-weight: 700; letter-spacing: -.025em;
-}
-.guc-app-layout .admin-schedule-history .guc-reference-advisor-description {
-  margin-top: 8px; color: var(--acl-ink-secondary, var(--admin-legacy-526a81)); font-size: 14px; line-height: 1.6;
-}
+/* Preserve administrator action styling; table and layout use shared index.css. */
 .guc-app-layout .admin-schedule-history .guc-reference-advisor-action [data-slot="button"] {
   min-height: 42px; padding-inline: 18px; border-radius: 10px;
   background: var(--acl-orange, var(--admin-legacy-f4771b)); color: var(--admin-legacy-233951); border: 1px solid var(--admin-legacy-dc6509); font-weight: 700;
@@ -20,60 +7,8 @@
 .guc-app-layout .admin-schedule-history .guc-reference-advisor-action [data-slot="button"]:hover:not(:disabled) {
   background: var(--admin-legacy-ff8b26);
 }
-.guc-app-layout .admin-schedule-history > .guc-directory-controls {
-  padding: 16px; margin: 0 0 20px; background: var(--acl-surface, var(--admin-legacy-fff));
-  border: 1px solid var(--acl-line, var(--admin-legacy-dfe7ef)); border-radius: 12px;
-  box-shadow: var(--acl-shadow-control, 0 2px 6px var(--admin-legacy-23395108));
-}
-.guc-app-layout .admin-schedule-history .guc-directory-toolbar { gap: 12px; flex-wrap: wrap; }
-.guc-app-layout .admin-schedule-history .guc-directory-search-form { flex: 1 1 360px; min-width: 0; }
-.guc-app-layout .admin-schedule-history .guc-directory-search-wrap {
-  min-height: 42px; background: var(--admin-legacy-f7f9fc); border: 1px solid var(--admin-legacy-cbd9e5); border-radius: 9px; box-shadow: none;
-}
-.guc-app-layout .admin-schedule-history .guc-directory-search-wrap input { font-size: 13px; }
-.guc-app-layout .admin-schedule-history .guc-directory-search-wrap:focus-within { border-color: var(--admin-legacy-527593); box-shadow: 0 0 0 3px var(--admin-legacy-315f8d19); }
-.guc-app-layout .admin-schedule-history > .guc-directory-results {
-  min-width: 0; border: 1px solid var(--acl-line, var(--admin-legacy-dfe7ef)); border-radius: 12px;
-  background: var(--acl-surface, var(--admin-legacy-fff)); box-shadow: var(--acl-shadow-sheet, 0 3px 14px var(--admin-legacy-23395109));
-}
-.guc-app-layout .admin-schedule-history .admin-schedule-history-table-region { min-width: 0; max-width: 100%; overflow-x: auto; border-radius: 12px 12px 0 0; }
-/* Let wide cells reach the focusable outer scroller instead of clipping inside it. */
-.guc-app-layout .admin-schedule-history .admin-schedule-history-table-region .guc-shared-table { overflow: visible; }
-.guc-app-layout .admin-schedule-history .admin-schedule-history-table-region .guc-reference-table-scroll { overflow: visible; max-width: none; }
-.guc-app-layout .admin-schedule-history .guc-student-table { min-width: 1100px; width: 100%; }
-.guc-app-layout .admin-schedule-history .guc-student-table thead th {
-  padding: 13px 12px; height: auto; background: var(--admin-legacy-e0eef7); color: var(--admin-legacy-244963);
-  font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--admin-legacy-cbddeb); white-space: nowrap;
-}
-.guc-app-layout .admin-schedule-history .guc-student-table tbody td {
-  padding: 12px; font-size: 13px; line-height: 1.5; color: var(--acl-ink, var(--admin-legacy-233951));
-  border-bottom: 1px solid var(--admin-legacy-e6edf4); vertical-align: top;
-}
-.guc-app-layout .admin-schedule-history .guc-student-table tbody tr:nth-child(odd) td { background: var(--admin-legacy-f8fbfd); }
-.guc-app-layout .admin-schedule-history .guc-student-table tbody tr:nth-child(even) td { background: var(--admin-legacy-fff); }
-.guc-app-layout .admin-schedule-history .guc-student-table tbody tr:hover td { background: var(--admin-legacy-edf5fb); }
-.guc-app-layout .admin-schedule-history .guc-student-table [data-column="reopeningReason"] { min-width: 230px; white-space: normal; }
-.guc-app-layout .admin-schedule-history .guc-student-table [data-column="studentNumber"] {
-  width: 115px;
-  min-width: 115px;
-  white-space: nowrap;
-}
-.guc-app-layout .admin-schedule-history .guc-student-table [data-column="action"] {
-  width: 115px;
-  min-width: 115px;
-  white-space: nowrap;
-}
-.guc-app-layout .admin-schedule-history .guc-student-table [data-column="studentNumber"] strong { font-weight: 700; }
-.guc-app-layout .admin-schedule-history .guc-student-table [data-column="staffEmail"] { min-width: 220px; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
-.guc-app-layout .admin-schedule-history .schedule-history-badge { padding: 4px 9px; font-size: 12px; border-radius: 5px; background: var(--admin-legacy-e4eefb); color: var(--admin-legacy-315783); }
-.guc-app-layout .admin-schedule-history .schedule-history-badge[data-action="REOPENED"] { background: var(--admin-legacy-fff0d5); color: var(--admin-legacy-795008); }
-.guc-app-layout .admin-schedule-history .schedule-history-footer { padding: 12px 16px; gap: 8px 20px; background: var(--admin-legacy-f8fafd); border-radius: 0 0 12px 12px; }
-.guc-app-layout .admin-schedule-history .schedule-history-input { background: var(--admin-legacy-fff); border-color: var(--admin-legacy-cbd9e5); }
 .guc-app-layout .admin-schedule-history :is(button, input, select, a, [tabindex]):focus-visible { outline: 2px solid var(--admin-legacy-2c435c); outline-offset: 3px; }
 @media (max-width: 767px) {
-  .guc-app-layout .admin-schedule-history > .guc-reference-advisor-header { align-items: flex-start; flex-wrap: wrap; }
   .guc-app-layout .admin-schedule-history .guc-reference-advisor-action { width: 100%; }
   .guc-app-layout .admin-schedule-history .guc-reference-advisor-action [data-slot="button"] { white-space: normal; }
-  .guc-app-layout .admin-schedule-history > .guc-directory-controls { padding: 12px; }
-  .guc-app-layout .admin-schedule-history .schedule-history-footer { padding: 12px; }
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireFeatureActors, requireFeatureUser } from '../../middleware/requireFeatureUser.js';
-import { applicationDecisionSchema, applicationSchema, invitationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
+import { applicationDecisionSchema, applicationSchema, invitationDecisionSchema, invitationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -46,6 +46,10 @@ router.post('/projects/:projectId/close', route((req, studentId) => service.clos
 router.get('/projects/:projectId/recommendations/teammates', route((req, studentId) =>
     service.recommendTeammates(studentId, parameter(req, 'projectId'), id.parse(req.query.roleId))));
 router.get('/recommendations/projects', route((req, studentId) => service.recommendProjects(studentId)));
+router.get('/applications/me', route((req, studentId) => service.listMyApplications(studentId)));
+router.get('/invitations/me', route((req, studentId) => service.listMyInvitations(studentId)));
+router.post('/invitations/:invitationId/decision', route((req, studentId) =>
+    service.decideInvitation(studentId, parameter(req, 'invitationId'), invitationDecisionSchema.parse(req.body).decision)));
 router.get('/teams', route((req, studentId) => service.listMyTeams(studentId)));
 router.get('/teams/:teamId/availability', route((req, studentId) =>
     service.teamAvailability(studentId, parameter(req, 'teamId'), date.optional().parse(req.query.from), id.optional().parse(req.query.meetingId))));

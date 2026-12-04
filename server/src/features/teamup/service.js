@@ -262,7 +262,7 @@ function presentApplication(record) {
         createdAt: record.createdAt, updatedAt: record.updatedAt };
 }
 
-// Shared by application acceptance and the future invitation acceptance workflow.
+// Shared by application and invitation acceptance workflows.
 // Caller must hold the project lock and use the same transaction for the decision.
 export async function acceptRecruitmentMember(project, studentId, roleId, session) {
     const members = await acceptedMembers(project._id, session);
@@ -308,6 +308,36 @@ export async function decideApplication(ownerId, projectId, applicationId, decis
         application.status = decision;
         await application.save({ session });
         return presentApplication(application);
+    });
+}
+
+// Personal recruitment history remains available even after recruitment closes.
+async function personalRecruitment(Model, studentId) {
+    const records = await Model.find({ studentId }).sort({ createdAt: -1, _id: -1 }).lean();
+    const projects = await Project.find({ _id: { $in: records.map(record => record.projectId) } }).select('title').lean();
+    const titles = new Map(projects.map(project => [String(project._id), project.title]));
+    return records.map(record => ({ ...presentApplication(record),
+        projectTitle: titles.get(String(record.projectId)) || 'Unavailable project' }));
+}
+
+export const listMyApplications = studentId => personalRecruitment(Application, studentId);
+export const listMyInvitations = studentId => personalRecruitment(Invitation, studentId);
+
+export async function decideInvitation(studentId, invitationId, decision) {
+    // Resolve the project only through the authenticated recipient's invitation.
+    const target = await Invitation.findOne({ _id: invitationId, studentId }).select('projectId').lean();
+    if (!target) throw unavailable();
+    return teamUpTransaction(async session => {
+        const project = await lockProject(target.projectId, session);
+        const invitation = await Invitation.findOne({ _id: invitationId, studentId, projectId: project._id }).session(session);
+        if (!invitation) throw unavailable();
+        if (invitation.status !== 'PENDING') throw conflict('This invitation has already been resolved.');
+        if (decision === 'ACCEPTED') {
+            await acceptRecruitmentMember(project, studentId, invitation.roleId, session);
+        } else if (decision !== 'DECLINED') throw invalid('Invalid invitation decision.');
+        invitation.status = decision;
+        await invitation.save({ session });
+        return presentApplication(invitation);
     });
 }
 

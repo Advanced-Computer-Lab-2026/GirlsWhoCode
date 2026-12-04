@@ -74,3 +74,9 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 - `POST /projects/:projectId/applications/:applicationId/decision` takes `{ decision: "ACCEPTED" | "REJECTED" }`. The project lock serializes decisions with project changes and competing acceptances. Acceptance locks affected students, revalidates enrollment, academic eligibility, capacity and confirmed meetings, then creates membership and records the outcome in one transaction. Rejection retains history even after recruitment closes.
 - `acceptRecruitmentMember` is shared with future invitation acceptance (caller must hold the project lock and transaction). Other pending applications/invitations remain pending and cannot be accepted if membership or capacity no longer permits it.
 - In project details as owner, review Project applications, confirm Accept or Reject in the shared ActionDialog, and verify the outcome and team capacity after refresh. A rejected application does not consume capacity.
+
+### Requirement 178 — Personal recruitment history
+
+- `GET /applications/me` and `GET /invitations/me` return only the authenticated student's records, including resolved outcomes and project titles.
+- `POST /invitations/:invitationId/decision` accepts `ACCEPTED` or `DECLINED` only. The recipient alone can decide; acceptance uses the same project transaction and membership checks as requirement 177. Decline preserves history without consuming capacity.
+- My Teams displays personal applications and received invitations even when the student has no accepted teams. No global navigation changes.

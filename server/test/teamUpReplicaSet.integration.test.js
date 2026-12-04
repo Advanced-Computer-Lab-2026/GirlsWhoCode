@@ -281,6 +281,44 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         await models.TeamUpProject.deleteOne({ _id: target.id });
     });
 
+    await t.test('178 personal history and recipient-only invitation decisions', async () => {
+        await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: true });
+        const target = (await call(owner, '/projects', 'POST', { ...announcement, title: 'Invitation decision test', maxTeamSize: 2,
+            roles: [{ ...announcement.roles[0], openings: 1 }] })).data;
+        const path = `/projects/${target.id}`;
+        const application = await call(candidate, `${path}/applications`, 'POST', { roleId: target.roles[0].id, message: 'Experience' });
+        assert.equal(application.status, 201);
+        assert.ok((await call(candidate, '/applications/me')).data.some(item => item.id === application.data.id));
+        assert.ok(!(await call(owner, '/applications/me')).data.some(item => item.id === application.data.id));
+        const input = { studentId: String(candidate.student), roleId: target.roles[0].id, message: 'Join us' };
+        const first = await call(owner, `${path}/invitations`, 'POST', input);
+        assert.equal(first.status, 201);
+        const decide = (person, record, decision) => call(person, `/invitations/${record.data.id}/decision`, 'POST', { decision });
+        assert.equal((await decide(owner, first, 'ACCEPTED')).status, 404);
+        assert.ok(!(await call(owner, '/invitations/me')).data.some(item => item.id === first.data.id));
+        assert.equal((await decide(candidate, first, 'DECLINED')).data.status, 'DECLINED');
+        assert.equal((await decide(candidate, first, 'ACCEPTED')).status, 409);
+        assert.equal((await call(owner, path)).data.remaining, 1);
+        const second = await call(owner, `${path}/invitations`, 'POST', input);
+        assert.equal(second.status, 201);
+        // Race the invitation against application acceptance for the same final seat.
+        const outcomes = await Promise.all([decide(candidate, second, 'ACCEPTED'),
+            call(owner, `${path}/applications/${application.data.id}/decision`, 'POST', { decision: 'ACCEPTED' })]);
+        assert.deepEqual(outcomes.map(item => item.status).sort(), [200, 409], JSON.stringify(outcomes));
+        assert.equal(await models.TeamUpMembership.countDocuments({ projectId: target.id, status: 'ACCEPTED' }), 2);
+        assert.ok((await call(candidate, '/teams')).data.some(item => item.id === target.id));
+        const history = (await call(candidate, '/invitations/me')).data;
+        assert.equal(history.find(item => item.id === first.data.id).status, 'DECLINED');
+        assert.equal(history.find(item => item.id === second.data.id).status, outcomes[0].status === 200 ? 'ACCEPTED' : 'PENDING');
+        await call(owner, `${path}/close`, 'POST');
+        assert.ok((await call(candidate, '/applications/me')).data.some(item => item.id === application.data.id));
+        await models.TeamUpInvitation.deleteMany({ projectId: target.id });
+        await models.TeamUpApplication.deleteMany({ projectId: target.id });
+        await models.TeamUpMembership.deleteMany({ projectId: target.id });
+        await models.TeamUpProject.deleteOne({ _id: target.id });
+        await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: false });
+    });
+
     await t.test('171 and 181 respect accepted membership, preserve roles and return privacy-safe availability', async () => {
         assert.deepEqual((await call(candidate, '/teams')).data, []);
         assert.equal((await call(candidate, `/teams/${project.id}/availability`)).status, 404);

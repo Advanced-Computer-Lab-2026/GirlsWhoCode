@@ -26,6 +26,7 @@ export const navigationByRole = {
         label: 'Registered Courses',
         icon: BookOpen,
     },
+    { to: '/student/teamup', label: 'TeamUp', icon: Users },
 ],
 
 ADVISING_STUDENT: [
@@ -54,6 +55,7 @@ ADVISING_STUDENT: [
         label: 'Extra Hours',
         icon: ClipboardList,
     },
+    { to: '/student/teamup', label: 'TeamUp', icon: Users },
 ],
 
 

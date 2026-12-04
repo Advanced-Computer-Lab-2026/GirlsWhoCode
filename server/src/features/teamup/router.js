@@ -1,0 +1,52 @@
+import { Router } from 'express';
+import { requireFeatureActors, requireFeatureUser } from '../../middleware/requireFeatureUser.js';
+import { date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
+import * as service from './service.js';
+
+const router = Router();
+const parameter = (req, name) => id.parse(req.params[name]);
+const route = (handler, status = 200) => async (req, res, next) => {
+    try {
+        const studentId = req.user.studentId;
+        await service.assertActiveStudent(studentId);
+        res.status(status).json({ data: await handler(req, studentId) });
+    } catch (error) {
+        if (error.name === 'ZodError') {
+            res.status(400).json({ error: { code: 'TEAMUP_INVALID', message: 'Check the fields and try again.',
+                errors: error.issues.map(issue => ({ field: issue.path.join('.'), message: issue.message })) } });
+        } else if (error.status && error.code?.startsWith('TEAMUP_')) {
+            res.status(error.status).json({ error: { code: error.code, message: error.message } });
+        } else {
+            // Unexpected storage errors can contain query values and private inputs.
+            next(new Error('TeamUp could not complete the operation.'));
+        }
+    }
+};
+
+router.use(requireFeatureUser, requireFeatureActors('normal_student', 'advising_student'));
+router.get('/profile/me', route((req, studentId) => service.readProfile(studentId)));
+router.put('/profile/me', route((req, studentId) => service.saveProfile(studentId, profileSchema.parse(req.body))));
+router.get('/terms', route(() => service.readTerms()));
+router.get('/academic-options', route(() => service.academicOptions()));
+router.get('/projects', route((req, studentId) => service.listProjects(studentId, listSchema.parse(req.query))));
+router.get('/projects/summary', route((req, studentId) => service.ownedProjectSummary(studentId)));
+router.post('/projects', route((req, studentId) => service.saveProject(studentId, projectSchema.parse(req.body)), 201));
+router.get('/projects/:projectId', route((req, studentId) => service.projectDetails(studentId, parameter(req, 'projectId'))));
+router.patch('/projects/:projectId', route((req, studentId) =>
+    service.saveProject(studentId, projectSchema.parse(req.body), parameter(req, 'projectId'))));
+router.post('/projects/:projectId/close', route((req, studentId) => service.closeProject(studentId, parameter(req, 'projectId'))));
+router.get('/projects/:projectId/recommendations/teammates', route((req, studentId) =>
+    service.recommendTeammates(studentId, parameter(req, 'projectId'), id.parse(req.query.roleId))));
+router.get('/recommendations/projects', route((req, studentId) => service.recommendProjects(studentId)));
+router.get('/teams', route((req, studentId) => service.listMyTeams(studentId)));
+router.get('/teams/:teamId/availability', route((req, studentId) =>
+    service.teamAvailability(studentId, parameter(req, 'teamId'), date.optional().parse(req.query.from), id.optional().parse(req.query.meetingId))));
+router.get('/teams/:teamId/meetings', route((req, studentId) => service.listMeetings(studentId, parameter(req, 'teamId'))));
+router.post('/teams/:teamId/meetings', route((req, studentId) =>
+    service.writeMeeting(studentId, parameter(req, 'teamId'), null, meetingSchema.parse(req.body)), 201));
+router.patch('/teams/:teamId/meetings/:meetingId', route((req, studentId) =>
+    service.writeMeeting(studentId, parameter(req, 'teamId'), parameter(req, 'meetingId'), meetingSchema.parse(req.body))));
+router.post('/teams/:teamId/meetings/:meetingId/cancel', route((req, studentId) =>
+    service.writeMeeting(studentId, parameter(req, 'teamId'), parameter(req, 'meetingId'), null)));
+
+export default router;

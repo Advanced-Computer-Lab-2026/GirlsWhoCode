@@ -59,3 +59,7 @@ Sign in as a Normal Student or Advising Student and select **TeamUp**. Use an ex
 For multi-person team testing, use Farida’s integrated acceptance flow when available. The isolated server suite uses test-only accepted-membership fixtures. Sprint 2 had no TeamUp navigation or workspace.
 
 The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The runner expects a dedicated instance on loopback port 27097 with replica-set name `gwc-teamup-isolated` and generates a fresh database for each run. The browser suite uses a mock HTTP server, a build created with `GWC_LOCAL_API_PORT=59999`, and an isolated Chrome debugging instance on port 9223.
+
+## Requirement 175 — applications
+
+`POST /projects/:projectId/applications` accepts `{ roleId, message }` and returns the created pending application (201). The authenticated student is the applicant; a saved collaboration profile is required, but discoverability is not. A student may apply for different vacant roles, with at most one pending application per project and role. Academic criteria are mandatory; self-reported skill gaps are not automatic disqualifiers. Pending applications do not reserve capacity. The write locks the project then the applicant, and revalidates recruitment, membership, capacity and eligibility. Project details expose only the signed-in student's pending role IDs. Owners cannot yet review applications (177); status history and withdrawal follow in 178–179. The application collection is managed by Mongoose; retain resolved records for later requirements.

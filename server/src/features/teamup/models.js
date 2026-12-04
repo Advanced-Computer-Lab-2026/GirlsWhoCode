@@ -62,3 +62,18 @@ export const TeamUpMembership = mongoose.model('TeamUpMembership', membershipSch
 export const TeamUpMeeting = mongoose.model('TeamUpMeeting', meetingSchema);
 export const TeamUpMeetingEvent = mongoose.model('TeamUpMeetingEvent', eventSchema);
 export const TeamUpBookingLock = mongoose.model('TeamUpBookingLock', bookingLockSchema);
+
+// Pending applications never reserve a seat. Resolved records remain as history.
+const applicationSchema = new Schema({
+    projectId: reference('TeamUpProject'), studentId: reference('Student'),
+    roleId: { type: Schema.Types.ObjectId, required: true },
+    roleTitle: { type: String, required: true },
+    message: { type: String, required: true, trim: true, maxlength: 4000 },
+    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'], default: 'PENDING' },
+}, options);
+applicationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
+    unique: true, partialFilterExpression: { status: 'PENDING' },
+});
+applicationSchema.index({ studentId: 1, status: 1 });
+applicationSchema.index({ projectId: 1, status: 1 });
+export const TeamUpApplication = mongoose.model('TeamUpApplication', applicationSchema);

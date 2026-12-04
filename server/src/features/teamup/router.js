@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireFeatureActors, requireFeatureUser } from '../../middleware/requireFeatureUser.js';
-import { date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
+import { applicationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -32,6 +32,8 @@ router.get('/projects', route((req, studentId) => service.listProjects(studentId
 router.get('/projects/summary', route((req, studentId) => service.ownedProjectSummary(studentId)));
 router.post('/projects', route((req, studentId) => service.saveProject(studentId, projectSchema.parse(req.body)), 201));
 router.get('/projects/:projectId', route((req, studentId) => service.projectDetails(studentId, parameter(req, 'projectId'))));
+router.post('/projects/:projectId/applications', route((req, studentId) =>
+    service.applyForProject(studentId, parameter(req, 'projectId'), applicationSchema.parse(req.body)), 201));
 router.patch('/projects/:projectId', route((req, studentId) =>
     service.saveProject(studentId, projectSchema.parse(req.body), parameter(req, 'projectId'))));
 router.post('/projects/:projectId/close', route((req, studentId) => service.closeProject(studentId, parameter(req, 'projectId'))));

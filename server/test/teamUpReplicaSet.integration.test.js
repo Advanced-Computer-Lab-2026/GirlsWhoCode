@@ -156,6 +156,57 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.deepEqual((await call(owner, endpoint)).data, []);
     });
 
+    await t.test('175 validates applications, preserves capacity and rejects concurrent duplicates', async () => {
+        const endpoint = `/projects/${project.id}/applications`;
+        const input = { roleId: project.roles[0].id, message: 'I have experience building React applications.' };
+        assert.equal((await call(null, endpoint, 'POST', input)).status, 401);
+        assert.equal((await call(advisor, endpoint, 'POST', input)).status, 403);
+        assert.equal((await call(inactive, endpoint, 'POST', input)).status, 403);
+        assert.equal((await call(candidate, endpoint, 'POST', input, false)).status, 403);
+        assert.equal((await call(candidate, endpoint, 'POST', { ...input, message: '   ' })).status, 400);
+        assert.equal((await call(candidate, endpoint, 'POST', { ...input, studentId: hidden.student })).status, 400);
+        assert.equal((await call(candidate, endpoint, 'POST', { ...input, roleId: String(oid()) })).status, 409);
+        assert.equal((await call(owner, endpoint, 'POST', input)).status, 409);
+        assert.equal((await call(otherMajor, endpoint, 'POST', input)).status, 403);
+        const writes = await Promise.all([call(candidate, endpoint, 'POST', input), call(candidate, endpoint, 'POST', input)]);
+        assert.deepEqual(writes.map(item => item.status).sort(), [201, 409], JSON.stringify(writes));
+        const created = writes.find(item => item.status === 201).data;
+        assert.equal(created.status, 'PENDING');
+        assert.equal(created.message, input.message);
+        assert.equal(await models.TeamUpApplication.countDocuments({ projectId: project.id, studentId: candidate.student }), 1);
+        const details = (await call(candidate, `/projects/${project.id}`)).data;
+        assert.deepEqual(details.pendingApplicationRoleIds, [input.roleId]);
+        assert.equal(details.remaining, 3);
+        assert.deepEqual((await call(hidden, `/projects/${project.id}`)).data.pendingApplicationRoleIds, []);
+        assert.equal((await call(hidden, endpoint, 'POST', input)).status, 201, 'A private collaboration profile may still apply');
+        assert.equal(await models.TeamUpMembership.countDocuments({ projectId: project.id }), 1);
+        const create = async overrides => {
+            const response = await call(owner, '/projects', 'POST', { ...announcement, ...overrides });
+            assert.equal(response.status, 201, JSON.stringify(response));
+            return response.data;
+        };
+        const attempt = target => call(candidate, `/projects/${target.id}/applications`, 'POST', { ...input, roleId: target.roles[0].id });
+        const full = await create({ maxTeamSize: 1, roles: [{ ...announcement.roles[0], openings: 1 }] });
+        assert.equal((await attempt(full)).status, 409);
+        const filled = await create({ roles: [{ ...announcement.roles[0], openings: 1 }] });
+        await models.TeamUpMembership.create({ projectId: filled.id, studentId: hidden.student, roleId: filled.roles[0].id });
+        assert.equal((await attempt(filled)).status, 409);
+        const expired = await create({});
+        await models.TeamUpProject.updateOne({ _id: expired.id }, { deadline: new Date(0) });
+        assert.equal((await attempt(expired)).status, 409);
+        const closed = await create({});
+        assert.equal((await call(owner, `/projects/${closed.id}/close`, 'POST')).status, 200);
+        assert.equal((await attempt(closed)).status, 409);
+        await models.TeamUpCollaborationProfile.deleteOne({ studentId: otherOwner.student });
+        assert.equal((await call(otherOwner, endpoint, 'POST', input)).status, 403);
+        assert.equal((await call(otherOwner, '/profile/me', 'PUT', { ...profile, discoverable: false })).status, 200);
+        // Keep later Karen regression cases independent of these temporary fixtures.
+        for (const target of [full, filled, expired, closed]) {
+            await models.TeamUpMembership.deleteMany({ projectId: target.id });
+            await models.TeamUpProject.deleteOne({ _id: target.id });
+        }
+    });
+
     await t.test('171 and 181 respect accepted membership, preserve roles and return privacy-safe availability', async () => {
         assert.deepEqual((await call(candidate, '/teams')).data, []);
         assert.equal((await call(candidate, `/teams/${project.id}/availability`)).status, 404);

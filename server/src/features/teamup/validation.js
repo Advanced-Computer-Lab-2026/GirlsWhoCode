@@ -40,3 +40,5 @@ export const listSchema = z.strictObject({
 export const meetingSchema = z.strictObject({
     title: text(120), start: z.string().datetime({ offset: true }), end: z.string().datetime({ offset: true }),
 });
+
+export const applicationSchema = z.strictObject({ roleId: id, message: text(4000) });

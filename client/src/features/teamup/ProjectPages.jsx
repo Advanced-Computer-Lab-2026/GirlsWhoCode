@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, Users, X } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
 import { Confirm, Empty, Field, Formation, LinkButton, MatchDetails, Panel, ProjectCard, State, Tags } from './shared.jsx';
@@ -206,6 +207,10 @@ export function ProjectDetails() {
                     <div className="teamup-section-head"><strong>{role.title}</strong><span>{project.status === 'OPEN' ? role.remaining : 0} of {role.openings} seats available</span></div>
                     <div className="teamup-fields"><div><strong>Required skills</strong>{role.requiredSkills.length ? <Tags values={role.requiredSkills} /> : <p>None specified.</p>}</div>
                         <div><strong>Preferred skills</strong>{role.preferredSkills.length ? <Tags values={role.preferredSkills} /> : <p>None specified.</p>}</div></div>
+                    {!project.isOwner && !project.isMember && (project.pendingApplicationRoleIds?.includes(role.id)
+                        ? <p role="status">Application pending</p>
+                        : project.status === 'OPEN' && role.remaining > 0 && <ApplyForRole project={project} role={role}
+                            onApplied={() => setRefresh(value => value + 1)} />)}
                 </div>)}</div>
             </section>
         </div>

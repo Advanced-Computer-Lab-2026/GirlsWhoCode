@@ -7,7 +7,7 @@ import { Student } from '../../models/Student.js';
 import { User } from '../../models/User.js';
 import { isScheduleVisibleToStudent } from '../../services/studentFeaturePolicy.js';
 import {
-    TeamUpBookingLock as BookingLock, TeamUpCollaborationProfile as Profile,
+    TeamUpApplication as Application, TeamUpBookingLock as BookingLock, TeamUpCollaborationProfile as Profile,
     TeamUpMeeting as Meeting, TeamUpMeetingEvent as MeetingEvent,
     TeamUpMembership as Membership, TeamUpProject as Project,
 } from './models.js';
@@ -174,7 +174,41 @@ export async function projectDetails(studentId, projectId) {
     if (!project) throw unavailable();
     const view = presentProject(project, await acceptedMembers(projectId), studentId);
     if (!view.isMember && !view.isOwner && !inRecruitment(project)) throw unavailable();
-    return view;
+    const pending = await Application.find({ projectId, studentId, status: 'PENDING' }).select('roleId').lean();
+    return { ...view, pendingApplicationRoleIds: pending.map(item => String(item.roleId)) };
+}
+
+export async function applyForProject(studentId, projectId, { roleId, message }) {
+    return teamUpTransaction(async session => {
+        // Serialize with project edits, closure and future membership acceptance.
+        const project = await lockProject(projectId, session);
+        await lockParticipants([studentId], session);
+        const student = await Student.findOne({ _id: studentId, studentType: { $in: ['NORMAL', 'ADVISING'] },
+            enrollmentStatus: 'active' }).session(session).lean();
+        if (!student || !await User.exists({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).session(session)) {
+            throw problem(403, 'TEAMUP_ACTIVE_STUDENT_REQUIRED', 'TeamUp requires active student enrollment.');
+        }
+        if (!await Profile.exists({ studentId }).session(session)) {
+            throw problem(403, 'TEAMUP_PROFILE_REQUIRED', 'Create your collaboration profile before applying.');
+        }
+        const members = await acceptedMembers(projectId, session);
+        if (same(project.ownerStudentId, studentId) || members.some(member => same(member.studentId, studentId))) {
+            throw conflict('You already belong to this project.');
+        }
+        if (!inRecruitment(project)) throw conflict('Recruitment is closed or the deadline has passed.');
+        const capacity = recruitment(project, members);
+        if (!capacity.remaining) throw conflict('This team is full.');
+        const role = capacity.roles.find(item => same(item.id, roleId));
+        if (!role || !role.remaining) throw conflict('This role is no longer available.');
+        const gaps = academicGaps(project.criteria, await academicEvidence(student, session));
+        if (gaps.length) throw problem(403, 'TEAMUP_INELIGIBLE', `Academic requirements not met: ${gaps.join(', ')}.`);
+        if (await Application.exists({ projectId, studentId, roleId, status: 'PENDING' }).session(session)) {
+            throw conflict('You already have a pending application for this role.');
+        }
+        const [application] = await Application.create([{ projectId, studentId, roleId, roleTitle: role.title, message }], { session });
+        return { id: String(application._id), projectId: String(projectId), roleId: String(roleId),
+            roleTitle: application.roleTitle, message: application.message, status: application.status, createdAt: application.createdAt };
+    });
 }
 
 function listingPipeline(filter, scope) {
@@ -232,9 +266,9 @@ export async function listMyTeams(studentId) {
     });
 }
 
-async function academicEvidence(student) {
+async function academicEvidence(student, session) {
     const courses = await Course.find({ _id: { $in: (student.courseRecords ?? []).filter(record => record.status === 'completed').map(record => record.courseId) } })
-        .select('courseCode name').lean();
+        .select('courseCode name').session(session ?? null).lean();
     return { major: student.major, currentSemester: student.currentSemester, completedCourses: courses.map(course => course.courseCode),
         courseNames: courses.map(course => normalize(course.name)) };
 }

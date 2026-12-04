@@ -6,6 +6,8 @@ const requests = { icon: ClipboardList, label: 'Requests', tone: 'amber' };
 const decisions = { icon: CheckCircle2, label: 'Decision recorded', tone: 'green' };
 const finance = { icon: CreditCard, label: 'Payments', tone: 'blue' };
 const events = new Map([
+  ...['APPLICATION_RECEIVED', 'APPLICATION_DECIDED', 'APPLICATION_WITHDRAWN', 'INVITATION_RECEIVED', 'INVITATION_DECIDED', 'MEMBER_JOINED', 'MEMBERSHIP_CHANGED'].map(type => [`TEAMUP_${type}`, { ...groups, label: 'TeamUp' }]),
+  ...['MEETING_CHANGED', 'MEETING_REMINDER'].map(type => [`TEAMUP_${type}`, { ...schedule, label: 'TeamUp meeting' }]),
   ['SCHEDULE_PROCESSED', schedule],
   ['ADVISING_DEADLINE_REMINDER', { icon: Timer, label: 'Advising deadline', tone: 'amber' }],
   ['GROUP_SWAP_OPEN', groups],

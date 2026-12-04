@@ -24,6 +24,7 @@ export default function TeamUpWorkspace() {
         { label: project[2] === 'edit' ? 'Edit project' : 'Recommended teammates' }]
         : team ? [{ label: 'My Teams', to: `${base}/my-teams` }, { label: team[1] === 'meetings' ? 'Meetings' : 'Common availability' }]
         : route === '/projects/new' ? [{ label: 'My Projects', to: `${base}/my-projects` }, { label: 'Create project' }]
+        : route.startsWith('/my-projects/') ? [{ label: 'My Projects', to: `${base}/my-projects` }, { label: 'Project details' }]
         : route.startsWith('/projects/') ? [{ label: 'Discover', to: base }, { label: 'Project details' }] : null;
     useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname]);
     return <div className="teamup-workspace" data-winter-protect-controls="">
@@ -38,6 +39,7 @@ export default function TeamUpWorkspace() {
             <Route index element={<ProjectsPage key="discover" />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="my-projects" element={<ProjectsPage key="owned" owned />} />
+            <Route path="my-projects/:projectId" element={<ProjectDetails />} />
             <Route path="my-teams" element={<MyTeamsPage />} />
             <Route path="projects/new" element={<ProjectWizard key="new" />} />
             <Route path="projects/:projectId" element={<ProjectDetails />} />

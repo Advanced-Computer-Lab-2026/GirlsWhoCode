@@ -59,3 +59,44 @@ Sign in as a Normal Student or Advising Student and select **TeamUp**. Use an ex
 For multi-person team testing, use Farida’s integrated acceptance flow when available. The isolated server suite uses test-only accepted-membership fixtures. Sprint 2 had no TeamUp navigation or workspace.
 
 The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The runner expects a dedicated instance on loopback port 27097 with replica-set name `gwc-teamup-isolated` and generates a fresh database for each run. The browser suite uses a mock HTTP server, a build created with `GWC_LOCAL_API_PORT=59999`, and an isolated Chrome debugging instance on port 9223.
+
+## Requirement 175 — applications
+
+`POST /projects/:projectId/applications` accepts `{ roleId, message }` and returns the created pending application (201). The authenticated student is the applicant; a saved collaboration profile is required, but discoverability is not. A student may apply for different vacant roles, with at most one pending application per project and role. Academic criteria are mandatory; self-reported skill gaps are not automatic disqualifiers. Pending applications do not reserve capacity. The write locks the project then the applicant, and revalidates recruitment, membership, capacity and eligibility. Project details expose only the signed-in student's pending role IDs. Owners cannot yet review applications (177); status history and withdrawal follow in 178–179. The application collection is managed by Mongoose; retain resolved records for later requirements.
+
+## Requirement 176 — invitations
+
+`POST /projects/:projectId/invitations` accepts `{ studentId, roleId, message? }` from the project owner only. The target must be active, discoverable, academically eligible and not an accepted member. Project and participant locks protect the vacancy and duplicate checks. Pending invitations do not reserve seats. The teammate recommendation response includes `invitationPending: true` for candidates with a pending invitation for the selected role. Invitations remain stored for recipient decisions in 178; delivery notifications follow in 183.
+
+## Requirement 177 — owner application decisions
+
+- `GET /projects/:projectId/applications` lists pending and resolved applications for the owner only, including applicant name, role, message and timestamps; no academic records.
+- `POST /projects/:projectId/applications/:applicationId/decision` takes `{ decision: "ACCEPTED" | "REJECTED" }`. The project lock serializes decisions with project changes and competing acceptances. Acceptance locks affected students, revalidates enrollment, academic eligibility, capacity and confirmed meetings, then creates membership and records the outcome in one transaction. Rejection retains history even after recruitment closes.
+- `acceptRecruitmentMember` is shared with future invitation acceptance (caller must hold the project lock and transaction). Other pending applications/invitations remain pending and cannot be accepted if membership or capacity no longer permits it.
+- In project details as owner, review Project applications, confirm Accept or Reject in the shared ActionDialog, and verify the outcome and team capacity after refresh. A rejected application does not consume capacity.
+
+### Requirement 178 — Personal recruitment history
+
+- `GET /applications/me` and `GET /invitations/me` return only the authenticated student's records, including resolved outcomes and project titles.
+- `POST /invitations/:invitationId/decision` accepts `ACCEPTED` or `DECLINED` only. The recipient alone can decide; acceptance uses the same project transaction and membership checks as requirement 177. Decline preserves history without consuming capacity.
+- My Teams displays personal applications and received invitations even when the student has no accepted teams. No global navigation changes.
+
+### Requirement 179 — Withdraw applications
+
+`POST /applications/:applicationId/withdraw` is restricted to the authenticated applicant and transitions only PENDING records to WITHDRAWN. The project lock serializes withdrawal with owner decisions. Resolved records remain in both personal and owner history; no membership or capacity changes occur. Withdrawal is allowed after recruitment closes. A new application is allowed if all existing application checks pass. Use My Teams → My applications → Withdraw application and confirm in the shared ActionDialog.
+
+### Requirement 180 — Team membership management
+
+`GET /teams/:teamId/members` returns accepted members' names, membership IDs, roles and owner/self flags to accepted members only. `POST /teams/:teamId/members/:membershipId/end` lets an owner remove a non-owner member or lets a non-owner member leave. Project and participant locks serialize changes with acceptance and meeting bookings. Membership status becomes REMOVED or LEFT; recruitment history remains intact and capacity is calculated from accepted members. Closed recruitment stays closed. Existing meetings remain confirmed for remaining members. The owner cannot leave without an ownership-transfer workflow. Manage roles reuses the existing project editor and its occupied-role guards. Team members is available in the existing project action row and My Teams cards.
+
+### Requirement 184 — tasks and milestones
+- `GET /teams/:teamId/work-items` is restricted to accepted members; `POST` is owner-only and uses the project transaction lock shared with membership removal.
+- `TeamUpWorkItem` stores milestones and tasks, optionally grouped by a milestone from the same project. Tasks reference an accepted membership ID, not just a student ID. Former-member assignments remain historical and cannot be selected for new tasks.
+- Tasks start `TODO`; status changes are reserved for requirement 185. Milestones are shared goals. UI deadlines are end-of-day Cairo time.
+
+### 185 — Task progress
+
+`PATCH /teams/:teamId/work-items/:itemId/status` accepts only `TODO`, `IN_PROGRESS`, or `DONE`. The project owner or current accepted assignee can update a task; former members cannot. Updates share the project transaction lock with membership writes. Milestone progress is derived from its child tasks; milestones are not directly editable via this endpoint. All status transitions, including reopening completed tasks, are allowed. The project work section shows completion counts and a personal task filter.
+
+### Requirement 183 — in-app notifications
+Recruitment, membership and meeting mutations write to the existing Notification collection in the same transaction. Both student types are supported; recipients are resolved from authoritative student and membership records. Event keys deduplicate delivery per user. The server checks confirmed meetings on startup and every minute and delivers a reminder during the 30 minutes before start, once per meeting revision and current accepted recipient. Rescheduled meetings have a new revision; cancelled meetings do not generate reminders. Existing historical actions are not backfilled. No email delivery is required. Previously delivered messages remain history.

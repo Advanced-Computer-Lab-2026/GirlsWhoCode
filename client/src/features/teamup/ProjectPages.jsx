@@ -1,10 +1,16 @@
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, Users, X } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { InviteStudent } from './InviteStudent.jsx';
+import { ProjectWork } from './ProjectWork.jsx';
+import { TeamMembers } from './TeamMembers.jsx';
+import { ProjectApplications } from './ProjectApplications.jsx';
+import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
+import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
-import { Confirm, Empty, Field, Formation, LinkButton, MatchDetails, Panel, ProjectCard, State, Tags } from './shared.jsx';
+import { Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, State, Tags } from './shared.jsx';
 import teamwork from './teamwork.svg';
 import telescopeCat from './telescope-cat.svg';
 import { CategoryPicker } from './Inputs.jsx';
@@ -50,7 +56,7 @@ function ManagedCard({ project, refresh }) {
         } catch (error) { setMessage(errorMessage(error)); }
         finally { setSaving(false); }
     }
-    return <ProjectCard project={project}>
+    return <ProjectCard project={project} owned>
         <Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} />
         <div className="teamup-actions">
             <LinkButton to={`${base}/projects/${project.id}/edit`}>Edit project</LinkButton>
@@ -149,12 +155,16 @@ export function ProjectsPage({ owned = false }) {
 
 export function ProjectDetails() {
     const { projectId } = useParams();
+    const [searchParams] = useSearchParams();
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp(`/projects/${projectId}`, refresh);
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
     if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project details" />;
     const project = result.data;
+    const showWork = project.isMember && searchParams.get('tab') === 'work';
+    const showMembers = project.isMember && searchParams.get('tab') === 'members';
+    const showApplications = project.isOwner && searchParams.get('tab') === 'applications';
     async function close() {
         setSaving(true);
         setMessage('');
@@ -188,10 +198,17 @@ export function ProjectDetails() {
                 {project.isOwner && project.status === 'OPEN' && project.roles.some(role => role.remaining) &&
                     <LinkButton to={`${base}/projects/${project.id}/recommendations`}>Recommended teammates</LinkButton>}
                 {project.isMember && <LinkButton to={`${base}/teams/${project.id}/availability`}>Team availability</LinkButton>}
+                {project.isMember && <LinkButton to={showMembers ? "?tab=overview" : "?tab=members"}
+                    variant={showMembers ? "default" : "outline"}>{showMembers ? "Back to project" : "Team members"}</LinkButton>}
+                {project.isMember && <LinkButton to={showWork ? "?tab=overview" : "?tab=work"}
+                    variant={showWork ? "default" : "outline"}>{showWork ? "Back to project" : "Tasks & milestones"}</LinkButton>}
+                {project.isOwner && <LinkButton to={showApplications ? "?tab=overview" : "?tab=applications"}
+                    variant={showApplications ? "default" : "outline"}>{showApplications ? "Back to project" : "Project applications"}</LinkButton>}
             </div>
             {message && <p className="teamup-error" role="alert">{message}</p>}
         </div>}
         <div className="teamup-announcement-body">
+            {showWork ? <ProjectWork key={project.id} project={project} /> : showMembers ? <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} /> : showApplications ? <ProjectApplications project={project} onDecision={() => setRefresh(value => value + 1)} /> : <>
             <section><h3>About the project</h3><p className="teamup-description">{project.description}</p></section>
             <section><h3>Academic requirements</h3>
                 <dl className="teamup-definition">
@@ -206,8 +223,13 @@ export function ProjectDetails() {
                     <div className="teamup-section-head"><strong>{role.title}</strong><span>{project.status === 'OPEN' ? role.remaining : 0} of {role.openings} seats available</span></div>
                     <div className="teamup-fields"><div><strong>Required skills</strong>{role.requiredSkills.length ? <Tags values={role.requiredSkills} /> : <p>None specified.</p>}</div>
                         <div><strong>Preferred skills</strong>{role.preferredSkills.length ? <Tags values={role.preferredSkills} /> : <p>None specified.</p>}</div></div>
+                    {!project.isOwner && !project.isMember && (project.pendingApplicationRoleIds?.includes(role.id)
+                        ? <p role="status">Application pending</p>
+                        : project.status === 'OPEN' && role.remaining > 0 && <ApplyForRole project={project} role={role}
+                            onApplied={() => setRefresh(value => value + 1)} />)}
                 </div>)}</div>
             </section>
+            </>}
         </div>
     </article>;
 }
@@ -223,8 +245,12 @@ export function TeammatesPage() {
     if (!project.data) return <State result={project} retry={() => setRefresh(refresh + 1)} label="Loading project roles" />;
     return <div className="teamup-stack">
         <Panel className="teamup-recruitment-heading"><h2>Recommended teammates</h2><p><strong>{project.data.title}</strong> · Choose a vacant role to compare eligible, discoverable students. Open a match explanation to see how the score was calculated.</p>
-            {selectedRole ? <Field label="Vacant role"><select value={selectedRole.id} onChange={event => setRole(event.target.value)}>
-                {available.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></Field>
+            {selectedRole ? <div className="teamup-field">
+                <label htmlFor="teamup-vacant-role">Vacant role</label>
+                <SearchableDropdown id="teamup-vacant-role" value={selectedRole.id}
+                    options={available.map(item => ({ value: item.id, label: item.title }))}
+                    onChange={setRole} placeholder="Choose a vacant role" allowEmpty={false} />
+            </div>
                 : <p>Recommendations are available to the project owner for vacant roles during open recruitment.</p>}
         </Panel>
         <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading teammate recommendations" />
@@ -235,6 +261,8 @@ export function TeammatesPage() {
             {!!candidate.preferredRoles.length && <p><strong>Preferred roles:</strong> {candidate.preferredRoles.join(', ')}</p>}
             {candidate.experience && <p className="teamup-description"><strong>Self-reported experience:</strong> {candidate.experience}</p>}
             <MatchDetails score={candidate.score} factors={candidate.factors} missing={candidate.factors.required.missing} />
+            <InviteStudent key={`${candidate.id}-${selectedRole.id}`} project={project.data} role={selectedRole}
+                candidate={candidate} onInvited={() => setRefresh(value => value + 1)} />
         </Panel>)}</div>}
     </div>;
 }

@@ -62,3 +62,46 @@ export const TeamUpMembership = mongoose.model('TeamUpMembership', membershipSch
 export const TeamUpMeeting = mongoose.model('TeamUpMeeting', meetingSchema);
 export const TeamUpMeetingEvent = mongoose.model('TeamUpMeetingEvent', eventSchema);
 export const TeamUpBookingLock = mongoose.model('TeamUpBookingLock', bookingLockSchema);
+
+// Pending applications never reserve a seat. Resolved records remain as history.
+const applicationSchema = new Schema({
+    projectId: reference('TeamUpProject'), studentId: reference('Student'),
+    roleId: { type: Schema.Types.ObjectId, required: true },
+    roleTitle: { type: String, required: true },
+    message: { type: String, required: true, trim: true, maxlength: 4000 },
+    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'], default: 'PENDING' },
+}, options);
+applicationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
+    unique: true, partialFilterExpression: { status: 'PENDING' },
+});
+applicationSchema.index({ studentId: 1, status: 1 });
+applicationSchema.index({ projectId: 1, status: 1 });
+export const TeamUpApplication = mongoose.model('TeamUpApplication', applicationSchema);
+
+// Invitations are offers, not reservations. Keep resolved outcomes for recruitment history.
+const invitationSchema = new Schema({
+    projectId: reference('TeamUpProject'), studentId: reference('Student'),
+    invitedByStudentId: reference('Student'),
+    roleId: { type: Schema.Types.ObjectId, required: true },
+    roleTitle: { type: String, required: true },
+    message: { type: String, trim: true, maxlength: 4000, default: '' },
+    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'DECLINED'], default: 'PENDING' },
+}, options);
+invitationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
+    unique: true, partialFilterExpression: { status: 'PENDING' },
+});
+invitationSchema.index({ studentId: 1, status: 1 });
+export const TeamUpInvitation = mongoose.model('TeamUpInvitation', invitationSchema);
+
+// Milestones and tasks share the project scope; tasks may belong to a milestone.
+const workItemSchema = new Schema({
+    projectId: reference('TeamUpProject'),
+    kind: { type: String, enum: ['TASK', 'MILESTONE'], required: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    assigneeMembershipId: { type: Schema.Types.ObjectId, ref: 'TeamUpMembership', default: null },
+    milestoneId: { type: Schema.Types.ObjectId, ref: 'TeamUpWorkItem', default: null },
+    deadline: { type: Date, required: true },
+    status: { type: String, enum: ['TODO', 'IN_PROGRESS', 'DONE'], default: 'TODO' },
+}, options);
+workItemSchema.index({ projectId: 1, kind: 1, deadline: 1 });
+export const TeamUpWorkItem = mongoose.model('TeamUpWorkItem', workItemSchema);

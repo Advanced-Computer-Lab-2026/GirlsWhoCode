@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireFeatureActors, requireFeatureUser } from '../../middleware/requireFeatureUser.js';
-import { date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
+import { workItemStatusSchema, workItemSchema, applicationDecisionSchema, applicationSchema, invitationDecisionSchema, invitationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -32,13 +32,33 @@ router.get('/projects', route((req, studentId) => service.listProjects(studentId
 router.get('/projects/summary', route((req, studentId) => service.ownedProjectSummary(studentId)));
 router.post('/projects', route((req, studentId) => service.saveProject(studentId, projectSchema.parse(req.body)), 201));
 router.get('/projects/:projectId', route((req, studentId) => service.projectDetails(studentId, parameter(req, 'projectId'))));
+router.get('/projects/:projectId/applications', route((req, studentId) =>
+    service.listProjectApplications(studentId, parameter(req, 'projectId'))));
+router.post('/projects/:projectId/applications/:applicationId/decision', route((req, studentId) =>
+    service.decideApplication(studentId, parameter(req, 'projectId'), parameter(req, 'applicationId'), applicationDecisionSchema.parse(req.body).decision)));
+router.post('/projects/:projectId/applications', route((req, studentId) =>
+    service.applyForProject(studentId, parameter(req, 'projectId'), applicationSchema.parse(req.body)), 201));
+router.post('/projects/:projectId/invitations', route((req, studentId) =>
+    service.inviteStudent(studentId, parameter(req, 'projectId'), invitationSchema.parse(req.body)), 201));
 router.patch('/projects/:projectId', route((req, studentId) =>
     service.saveProject(studentId, projectSchema.parse(req.body), parameter(req, 'projectId'))));
 router.post('/projects/:projectId/close', route((req, studentId) => service.closeProject(studentId, parameter(req, 'projectId'))));
 router.get('/projects/:projectId/recommendations/teammates', route((req, studentId) =>
     service.recommendTeammates(studentId, parameter(req, 'projectId'), id.parse(req.query.roleId))));
 router.get('/recommendations/projects', route((req, studentId) => service.recommendProjects(studentId)));
+router.get('/applications/me', route((req, studentId) => service.listMyApplications(studentId)));
+router.post('/applications/:applicationId/withdraw', route((req, studentId) =>
+    service.withdrawApplication(studentId, parameter(req, 'applicationId'))));
+router.get('/invitations/me', route((req, studentId) => service.listMyInvitations(studentId)));
+router.post('/invitations/:invitationId/decision', route((req, studentId) =>
+    service.decideInvitation(studentId, parameter(req, 'invitationId'), invitationDecisionSchema.parse(req.body).decision)));
 router.get('/teams', route((req, studentId) => service.listMyTeams(studentId)));
+router.get('/teams/:teamId/work-items', route((req, studentId) => service.listWorkItems(studentId, parameter(req, 'teamId'))));
+router.post('/teams/:teamId/work-items', route((req, studentId) => service.createWorkItem(studentId, parameter(req, 'teamId'), workItemSchema.parse(req.body)), 201));
+router.patch('/teams/:teamId/work-items/:itemId/status', route((req, studentId) =>
+    service.updateWorkItemStatus(studentId, parameter(req, 'teamId'), parameter(req, 'itemId'), workItemStatusSchema.parse(req.body).status)));
+router.get('/teams/:teamId/members', route((req, studentId) => service.listTeamMembers(studentId, parameter(req, 'teamId'))));
+router.post('/teams/:teamId/members/:membershipId/end', route((req, studentId) => service.endMembership(studentId, parameter(req, 'teamId'), parameter(req, 'membershipId'))));
 router.get('/teams/:teamId/availability', route((req, studentId) =>
     service.teamAvailability(studentId, parameter(req, 'teamId'), date.optional().parse(req.query.from), id.optional().parse(req.query.meetingId))));
 router.get('/teams/:teamId/meetings', route((req, studentId) => service.listMeetings(studentId, parameter(req, 'teamId'))));

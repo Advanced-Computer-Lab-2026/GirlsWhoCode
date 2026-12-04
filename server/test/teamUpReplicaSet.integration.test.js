@@ -1,3 +1,5 @@
+import { Notification } from '../src/models/Notification.js';
+import { deliverTeamUpMeetingReminders } from '../src/features/teamup/service.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
@@ -30,7 +32,7 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         await mongoose.connection.dropDatabase();
         await mongoose.disconnect();
     });
-    await Promise.all(Object.values(models).map(model => model.init()));
+    await Promise.all([...Object.values(models), Notification].map(model => model.init()));
 
     const oid = () => new mongoose.Types.ObjectId();
     const termId = oid(), courseId = oid(), offeringId = oid(), slotId = oid();
@@ -172,6 +174,9 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.deepEqual(writes.map(item => item.status).sort(), [201, 409], JSON.stringify(writes));
         const created = writes.find(item => item.status === 201).data;
         assert.equal(created.status, 'PENDING');
+        const notification = { type: 'TEAMUP_APPLICATION_RECEIVED', relatedEntityId: project.id };
+        assert.equal(await Notification.countDocuments({ ...notification, recipientUserId: owner.user }), 1);
+        assert.equal(await Notification.countDocuments({ ...notification, recipientUserId: candidate.user }), 0);
         assert.equal(created.message, input.message);
         assert.equal(await models.TeamUpApplication.countDocuments({ projectId: project.id, studentId: candidate.student }), 1);
         const details = (await call(candidate, `/projects/${project.id}`)).data;
@@ -488,7 +493,17 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
 
         assert.equal((await call(hidden, path)).status, 404);
         assert.equal((await call(manager, `${path}/${id}`, 'PATCH', meeting('18:00', '19:00'))).status, 200);
+        const reminderTime = new Date(new Date(clock('18:00')).getTime() - 15 * 60_000);
+        await deliverTeamUpMeetingReminders(reminderTime);
+        await deliverTeamUpMeetingReminders(reminderTime);
+        const reminder = { type: 'TEAMUP_MEETING_REMINDER', relatedEntityId: teamId };
+        assert.equal(await Notification.countDocuments({ ...reminder, recipientUserId: candidate.user }), 1);
+        assert.equal(await Notification.countDocuments({ ...reminder, recipientUserId: manager.user }), 1);
+        assert.equal(await Notification.countDocuments({ ...reminder, recipientUserId: hidden.user }), 0);
         assert.equal((await call(manager, `${path}/${id}/cancel`, 'POST')).data.status, 'CANCELLED');
+        await deliverTeamUpMeetingReminders(reminderTime);
+        assert.equal(await Notification.countDocuments({ ...reminder, recipientUserId: candidate.user }), 1);
+        assert.equal(await Notification.countDocuments({ type: 'TEAMUP_MEETING_CHANGED', relatedEntityId: teamId, recipientUserId: candidate.user }), 3);
         assert.equal((await call(manager, `${path}/${id}/cancel`, 'POST')).status, 409);
         assert.deepEqual((await models.TeamUpMeetingEvent.find({ meetingId: id }).sort({ revision: 1 }).lean()).map(event => event.type),
             ['CREATED', 'RESCHEDULED', 'CANCELLED']);

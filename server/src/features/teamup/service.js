@@ -1,3 +1,4 @@
+import { notifyTeamUp, meetingTime } from './notifications.js';
 import mongoose from 'mongoose';
 import { AcademicTerm } from '../../models/AcademicTerm.js';
 import { Course } from '../../models/Course.js';
@@ -206,6 +207,7 @@ export async function applyForProject(studentId, projectId, { roleId, message })
             throw conflict('You already have a pending application for this role.');
         }
         const [application] = await Application.create([{ projectId, studentId, roleId, roleTitle: role.title, message }], { session });
+        await notifyTeamUp([project.ownerStudentId], 'APPLICATION_RECEIVED', `New application for ${role.title} in ${project.title}.`, projectId, `application:${application._id}:submitted`, session);
         return { id: String(application._id), projectId: String(projectId), roleId: String(roleId),
             roleTitle: application.roleTitle, message: application.message, status: application.status, createdAt: application.createdAt };
     });
@@ -237,6 +239,7 @@ export async function inviteStudent(ownerId, projectId, { studentId, roleId, mes
         }
         const [invitation] = await Invitation.create([{ projectId, studentId, invitedByStudentId: ownerId,
             roleId, roleTitle: role.title, message }], { session });
+        await notifyTeamUp([studentId], 'INVITATION_RECEIVED', `You were invited to join ${project.title} as ${role.title}.`, projectId, `invitation:${invitation._id}:submitted`, session);
         return { id: String(invitation._id), projectId: String(projectId), studentId: String(studentId),
             roleId: String(roleId), roleTitle: invitation.roleTitle, message: invitation.message,
             status: invitation.status, createdAt: invitation.createdAt };
@@ -292,6 +295,7 @@ export async function acceptRecruitmentMember(project, studentId, roleId, sessio
         }
     }
     const [membership] = await Membership.create([{ projectId: project._id, studentId, roleId }], { session });
+    await notifyTeamUp(members.map(member => member.studentId), 'MEMBER_JOINED', `A new ${role.title} joined ${project.title}.`, project._id, `membership:${membership._id}:joined`, session);
     return membership;
 }
 
@@ -307,6 +311,7 @@ export async function decideApplication(ownerId, projectId, applicationId, decis
         } else if (decision !== 'REJECTED') throw invalid('Invalid application decision.');
         application.status = decision;
         await application.save({ session });
+        await notifyTeamUp([application.studentId], 'APPLICATION_DECIDED', `Your application for ${application.roleTitle} in ${project.title} was ${decision.toLowerCase()}.`, projectId, `application:${application._id}:${decision}`, session);
         return presentApplication(application);
     });
 }
@@ -327,12 +332,13 @@ export async function withdrawApplication(studentId, applicationId) {
     const target = await Application.findOne({ _id: applicationId, studentId }).select('projectId').lean();
     if (!target) throw unavailable();
     return teamUpTransaction(async session => {
-        await lockProject(target.projectId, session);
+        const project = await lockProject(target.projectId, session);
         const application = await Application.findOne({ _id: applicationId, studentId, projectId: target.projectId }).session(session);
         if (!application) throw unavailable();
         if (application.status !== 'PENDING') throw conflict('Only pending applications can be withdrawn.');
         application.status = 'WITHDRAWN';
         await application.save({ session });
+        await notifyTeamUp([project.ownerStudentId], 'APPLICATION_WITHDRAWN', `An application for ${application.roleTitle} in ${project.title} was withdrawn.`, project._id, `application:${application._id}:withdrawn`, session);
         return presentApplication(application);
     });
 }
@@ -351,6 +357,7 @@ export async function decideInvitation(studentId, invitationId, decision) {
         } else if (decision !== 'DECLINED') throw invalid('Invalid invitation decision.');
         invitation.status = decision;
         await invitation.save({ session });
+        await notifyTeamUp([project.ownerStudentId], 'INVITATION_DECIDED', `Your invitation for ${invitation.roleTitle} in ${project.title} was ${decision.toLowerCase()}.`, project._id, `invitation:${invitation._id}:${decision}`, session);
         return presentApplication(invitation);
     });
 }
@@ -437,6 +444,8 @@ export async function endMembership(studentId, projectId, membershipId) {
         const status = leaving ? 'LEFT' : 'REMOVED';
         const changed = await Membership.updateOne({ _id: member._id, projectId, status: 'ACCEPTED' }, { $set: { status } }, { session });
         if (changed.modifiedCount !== 1) throw conflict('Membership is no longer active.');
+        await notifyTeamUp(members.filter(item => !same(item.studentId, member.studentId)).map(item => item.studentId), 'MEMBERSHIP_CHANGED', `A member ${leaving ? 'left' : 'was removed from'} ${project.title}.`, projectId, `membership:${member._id}:${status}:team`, session);
+        if (!leaving) await notifyTeamUp([member.studentId], 'MEMBERSHIP_CHANGED', `You were removed from ${project.title}.`, projectId, `membership:${member._id}:${status}:member`, session);
         return { id: String(member._id), status };
     });
 }
@@ -574,6 +583,8 @@ export async function writeMeeting(studentId, projectId, meetingId, input) {
         await MeetingEvent.create([{ meetingId: meeting._id, projectId, revision: meeting.revision,
             type: !input ? 'CANCELLED' : existing ? 'RESCHEDULED' : 'CREATED', studentIds,
             title: meeting.title, start: meeting.start, end: meeting.end }], { session });
+        const action = !input ? 'CANCELLED' : existing ? 'RESCHEDULED' : 'CREATED';
+        await notifyTeamUp(studentIds, 'MEETING_CHANGED', `Meeting ${meeting.title} in ${project.title} was ${action.toLowerCase()} (${meetingTime(meeting.start)}).`, projectId, `meeting:${meeting._id}:${meeting.revision}:change`, session);
         return presentMeeting(meeting);
     });
 }
@@ -714,4 +725,34 @@ export async function updateWorkItemStatus(studentId, projectId, itemId, status)
         }
         return { id: String(item._id), status: item.status };
     });
+}
+
+// A reminder is delivered once per recipient and meeting revision, only while
+// the meeting is confirmed and the recipient is still an accepted member.
+export async function deliverTeamUpMeetingReminders(now = new Date()) {
+    const candidates = await Meeting.find({ status: 'CONFIRMED', start: { $gt: now, $lte: new Date(now.getTime() + 30 * 60_000) } }).select('projectId').lean();
+    for (const candidate of candidates) {
+        await teamUpTransaction(async session => {
+            const project = await lockProject(candidate.projectId, session);
+            const meeting = await Meeting.findOne({ _id: candidate._id, status: 'CONFIRMED', start: { $gt: now, $lte: new Date(now.getTime() + 30 * 60_000) } }).session(session).lean();
+            if (!meeting || meeting.start <= new Date()) return;
+            const members = await acceptedMembers(project._id, session);
+            await notifyTeamUp(members.map(member => member.studentId), 'MEETING_REMINDER', `Upcoming meeting ${meeting.title} in ${project.title}: ${meetingTime(meeting.start)}.`, project._id, `meeting:${meeting._id}:${meeting.revision}:reminder`, session);
+        });
+    }
+}
+
+export function startTeamUpMeetingReminders() {
+    let running = false;
+    const check = async () => {
+        if (running) return;
+        running = true;
+        try { await deliverTeamUpMeetingReminders(); }
+        catch (error) { console.error('TeamUp meeting reminder check failed:', error.message); }
+        finally { running = false; }
+    };
+    void check();
+    const timer = setInterval(check, 60_000);
+    timer.unref?.();
+    return () => clearInterval(timer);
 }

@@ -97,3 +97,6 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 ### 185 — Task progress
 
 `PATCH /teams/:teamId/work-items/:itemId/status` accepts only `TODO`, `IN_PROGRESS`, or `DONE`. The project owner or current accepted assignee can update a task; former members cannot. Updates share the project transaction lock with membership writes. Milestone progress is derived from its child tasks; milestones are not directly editable via this endpoint. All status transitions, including reopening completed tasks, are allowed. The project work section shows completion counts and a personal task filter.
+
+### Requirement 183 — in-app notifications
+Recruitment, membership and meeting mutations write to the existing Notification collection in the same transaction. Both student types are supported; recipients are resolved from authoritative student and membership records. Event keys deduplicate delivery per user. The server checks confirmed meetings on startup and every minute and delivers a reminder during the 30 minutes before start, once per meeting revision and current accepted recipient. Rescheduled meetings have a new revision; cancelled meetings do not generate reminders. Existing historical actions are not backfilled. No email delivery is required. Previously delivered messages remain history.

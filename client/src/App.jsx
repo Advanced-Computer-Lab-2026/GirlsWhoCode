@@ -21,6 +21,8 @@ import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
 
+const TeamUpWorkspace = lazyRoute(() => import('./features/teamup/TeamUpWorkspace.jsx'), ['/student/teamup']);
+
 const ProfilePage = lazyRoute(() => import('./pages/ProfilePage.jsx'), ['/profile'], { idle: false });
 
 // Staff-only pages stay out of the initial bundle that every role downloads.
@@ -322,6 +324,7 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route path="/student/teamup/*" element={<TeamUpWorkspace />} />
                                 <Route
                                     path="/student/registered-courses"
                                     element={

@@ -1,0 +1,240 @@
+import { useState } from 'react';
+import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, Users, X } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Button } from '../../components/ui/button.jsx';
+import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
+import { Confirm, Empty, Field, Formation, LinkButton, MatchDetails, Panel, ProjectCard, State, Tags } from './shared.jsx';
+import teamwork from './teamwork.svg';
+import telescopeCat from './telescope-cat.svg';
+import { CategoryPicker } from './Inputs.jsx';
+import { base, categoryLabels, formatDate, profileProgress, teamUp, useDebouncedValue, useTeamUp, errorMessage } from './resources.js';
+
+function Recommendations() {
+    const [refresh, setRefresh] = useState(0);
+    const profile = useTeamUp('/profile/me', refresh);
+    const fields = profileProgress(profile.data ?? {});
+    const canMatch = fields.some(field => field.label !== 'Project experience' && field.complete);
+    const result = useTeamUp(profile.data && canMatch ? '/recommendations/projects' : null, refresh);
+    const next = fields.filter(field => !field.complete).slice(0, 2).map(field => field.label.toLowerCase());
+    return <section className="teamup-recommendations" aria-labelledby="teamup-recommended">
+        <div className="teamup-section-head"><h2 id="teamup-recommended"><Sparkles size={19} aria-hidden="true" /> Picked for you</h2></div>
+        <State result={profile.loading || profile.error ? profile : result} retry={() => setRefresh(refresh + 1)} label="Loading project recommendations" />
+        {!profile.loading && !profile.error && (!profile.data || !canMatch) && <div className="teamup-help-row teamup-recommend-empty"><img src={telescopeCat} alt="" />
+            <div><h3>{profile.data ? 'Add a little more to your profile' : 'Make Discover more relevant to you'}</h3>
+                <p>{profile.data ? `Add ${next.join(' or ')} so we can match you with relevant projects.`
+                    : 'Tell us what you enjoy and what you can contribute. We’ll use that to surface relevant roles.'}</p></div>
+            <LinkButton to={`${base}/profile`}>{profile.data ? 'Complete profile' : 'Build my profile'} <ArrowRight aria-hidden="true" /></LinkButton>
+        </div>}
+        {result.data?.length === 0 && <div className="teamup-help-row teamup-recommend-empty"><img src={telescopeCat} alt="" />
+            <div><h3>Your next adventure is waiting.</h3><p>We haven't found a matching project just yet. Keep your skills and interests up to date to discover more opportunities.</p></div>
+            <LinkButton to={`${base}/profile`}>Update my profile</LinkButton>
+        </div>}
+        {!!result.data?.length && <div className="teamup-grid">{result.data.map(project => <section className="teamup-recommendation" key={project.id}>
+            <ProjectCard project={project} /><div className="teamup-match-wrap"><p><strong>Suggested role:</strong> {project.recommendation.role}</p>
+                <MatchDetails score={project.score} factors={project.recommendation.factors} missing={project.recommendation.missingRequirements} /></div>
+        </section>)}</div>}
+    </section>;
+}
+
+function ManagedCard({ project, refresh }) {
+    const [saving, setSaving] = useState(false);
+    const [message, setMessage] = useState('');
+    async function close() {
+        setSaving(true);
+        setMessage('');
+        try {
+            await teamUp(`/projects/${project.id}/close`, { method: 'post' });
+            toast.success('Recruitment closed.');
+            refresh();
+        } catch (error) { setMessage(errorMessage(error)); }
+        finally { setSaving(false); }
+    }
+    return <ProjectCard project={project}>
+        <Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} />
+        <div className="teamup-actions">
+            <LinkButton to={`${base}/projects/${project.id}/edit`}>Edit project</LinkButton>
+            {project.status === 'OPEN' && project.roles.some(role => role.remaining) &&
+                <LinkButton to={`${base}/projects/${project.id}/recommendations`}>Recommended teammates</LinkButton>}
+            {project.status !== 'CLOSED' && <Confirm button="Close recruitment" title="Close recruitment?"
+                description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving} />}
+        </div>
+        {message && <p role="alert" className="teamup-error">{message}</p>}
+    </ProjectCard>;
+}
+
+export function ProjectsPage({ owned = false }) {
+    const [draft, setDraft] = useState('');
+    const [category, setCategory] = useState('');
+    const [page, setPage] = useState(1);
+    const [refresh, setRefresh] = useState(0);
+    const [suggest, setSuggest] = useState(false);
+    const search = useDebouncedValue(draft.trim());
+    const params = new URLSearchParams({ scope: owned ? 'owned' : 'open', search, page });
+    if (category) params.set('category', category);
+    const result = useTeamUp(`/projects?${params}`, refresh);
+    const stats = useTeamUp(owned ? '/projects/summary' : null, refresh);
+    const projects = result.data?.projects ?? [];
+    const suggestions = [...new Set(projects.flatMap(project => [
+        project.title, ...project.roles.filter(role => role.remaining).flatMap(role => [role.title, ...role.requiredSkills, ...role.preferredSkills]),
+    ]))].filter(text => text.toLowerCase().includes(search.toLowerCase()) && text.toLowerCase() !== draft.trim().toLowerCase()).slice(0, 5);
+    function updateSearch(next) {
+        setDraft(next);
+        setPage(1);
+    }
+    return <div className="teamup-stack">
+        <section className={`teamup-intro ${owned ? 'teamup-intro-compact' : ''}`}>
+            <div className="teamup-intro-copy">
+                <h2>{owned ? 'My project workspace' : 'Great ideas start with great teams.'}</h2>
+                <p>{owned ? 'From your first idea to your next great team.'
+                    : 'Find your people, share your ideas and create something extraordinary together.'}</p>
+                <div className="teamup-actions">
+                    <LinkButton to={`${base}/projects/new`} variant="default"><Plus aria-hidden="true" /> Create project</LinkButton>
+                    {!owned && <LinkButton to={`${base}/profile`}>My collaboration profile</LinkButton>}
+                </div>
+            </div>
+            {!owned && <img className="teamup-intro-art" src={teamwork} alt="University students sharing ideas around a cozy winter table" />}
+        </section>
+        {owned && (stats.data ? <dl className="teamup-stats">
+            <div><dt>My projects</dt><dd>{stats.data.total}</dd></div>
+            <div><dt>Recruiting</dt><dd>{stats.data.recruiting}</dd></div>
+            <div><dt>Recruitment closed</dt><dd>{stats.data.closed}</dd></div>
+        </dl> : <State result={stats} label="Loading project totals" retry={() => setRefresh(value => value + 1)} />)}
+        <section className="teamup-panel teamup-discovery" aria-labelledby="teamup-results">
+            <div className="teamup-section-head"><h2 id="teamup-results">{owned ? 'Your announcements' : 'Explore open projects'}</h2>
+                {result.data && <span role="status" className="teamup-muted">{result.data.total} {result.data.total === 1 ? 'project' : 'projects'}</span>}</div>
+            <div className="teamup-search" role="search">
+                <div className="teamup-search-control" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSuggest(false); }}>
+                    <Search size={18} aria-hidden="true" />
+                    <input type="search" aria-label="Search projects" value={draft} maxLength={120}
+                        placeholder="Search by project, role or skill" onFocus={() => setSuggest(true)}
+                        onChange={event => { updateSearch(event.target.value); setSuggest(true); }}
+                        onKeyDown={event => { if (event.key === 'Escape') setSuggest(false); }} />
+                    {!!draft && <Button type="button" size="icon" variant="ghost" aria-label="Clear project search" onClick={() => { updateSearch(''); setSuggest(false); }}><X aria-hidden="true" /></Button>}
+                    {!owned && suggest && search === draft.trim() && !!suggestions.length && <div className="teamup-search-suggestions">
+                        <p>From open projects</p>
+                        {suggestions.map(value => <button type="button" key={value} onClick={() => { updateSearch(value); setSuggest(false); }}>{value}</button>)}
+                    </div>}
+                </div>
+                <CategoryPicker value={category} allLabel="All categories" onChange={value => { setCategory(value); setPage(1); }} />
+            </div>
+            {!!category && <div className="teamup-active-filter">
+                <Button type="button" variant="outline" size="sm" aria-label={`Remove category filter: ${categoryLabels[category]}`}
+                    onClick={() => { setCategory(''); setPage(1); }}>{categoryLabels[category]} <X aria-hidden="true" /></Button>
+            </div>}
+            <div className="teamup-discovery-content">
+                <div className="teamup-results">
+            <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project announcements" />
+            {result.data?.projects.length === 0 && <div className="teamup-empty teamup-inline-empty">
+                <span className="teamup-empty-icon">{owned ? <FolderKanban aria-hidden="true" /> : <Compass aria-hidden="true" />}</span>
+                <h3>{search || category ? 'No projects match your search' : owned ? 'Your first project starts here' : 'No open projects right now'}</h3>
+                <p>{search || category ? 'Try a different title, role, skill, or category.'
+                    : owned ? 'Publish an announcement to tell students about your idea and the teammates you need.'
+                    : 'Have an idea? Create a project and give other students a chance to find it. Example searches when projects are available: React, design, robotics.'}</p>
+                {search || category ? <Button variant="outline" onClick={() => { updateSearch(''); setCategory(''); }}>Reset search and category</Button>
+                    : <LinkButton to={`${base}/projects/new`} variant={owned ? 'default' : 'outline'}>Create a project</LinkButton>}
+            </div>}
+            {!!projects.length && <>
+                <div className="teamup-grid">{projects.map(project => owned ? <ManagedCard key={project.id} project={project} refresh={() => setRefresh(value => value + 1)} />
+                    : <ProjectCard key={project.id} project={project} />)}</div>
+                <AdvisorDirectoryPagination page={result.data.page} pageSize={result.data.pageSize} total={result.data.total}
+                    itemLabel="projects" ariaLabel="Project results pages" onPageChange={setPage} />
+            </>}
+                </div>
+                {!owned && <Recommendations />}
+            </div>
+        </section>
+    </div>;
+}
+
+export function ProjectDetails() {
+    const { projectId } = useParams();
+    const [refresh, setRefresh] = useState(0);
+    const result = useTeamUp(`/projects/${projectId}`, refresh);
+    const [message, setMessage] = useState('');
+    const [saving, setSaving] = useState(false);
+    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project details" />;
+    const project = result.data;
+    async function close() {
+        setSaving(true);
+        setMessage('');
+        try {
+            await teamUp(`/projects/${projectId}/close`, { method: 'post' });
+            toast.success('Recruitment closed.');
+            setRefresh(refresh + 1);
+        } catch (error) {
+            setMessage(errorMessage(error));
+        } finally {
+            setSaving(false);
+        }
+    }
+    return <article className="teamup-panel teamup-announcement">
+        <header className="teamup-announcement-head">
+            <div>
+                <div className="teamup-card-top"><span className="teamup-category">{categoryLabels[project.category]}</span>
+                    <span className="teamup-status" data-status={project.status}>{project.status.toLowerCase()}</span></div>
+                <h2>{project.title}</h2><Tags values={project.interests} />
+            </div>
+            <div className="teamup-announcement-facts">
+                <span><CalendarDays size={16} aria-hidden="true" /> <span><strong>Recruitment deadline</strong><br />{formatDate(project.deadline)} · Cairo</span></span>
+                <span><Users size={16} aria-hidden="true" /> <span><strong>{project.remaining} of {project.maxTeamSize} seats left</strong><br />{project.maxTeamSize - project.remaining} accepted</span></span>
+            </div>
+        </header>
+        {(project.isOwner || project.isMember) && <div className="teamup-announcement-actions">
+            <div className="teamup-actions">
+                {project.isOwner && <LinkButton to={`${base}/projects/${project.id}/edit`}>Edit project</LinkButton>}
+                {project.isOwner && project.status !== 'CLOSED' && <Confirm title="Close recruitment?" button="Close recruitment"
+                    description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving} />}
+                {project.isOwner && project.status === 'OPEN' && project.roles.some(role => role.remaining) &&
+                    <LinkButton to={`${base}/projects/${project.id}/recommendations`}>Recommended teammates</LinkButton>}
+                {project.isMember && <LinkButton to={`${base}/teams/${project.id}/availability`}>Team availability</LinkButton>}
+            </div>
+            {message && <p className="teamup-error" role="alert">{message}</p>}
+        </div>}
+        <div className="teamup-announcement-body">
+            <section><h3>About the project</h3><p className="teamup-description">{project.description}</p></section>
+            <section><h3>Academic requirements</h3>
+                <dl className="teamup-definition">
+                    <div><dt>Eligible majors</dt><dd>{project.criteria.majors.join(', ') || 'All majors'}</dd></div>
+                    <div><dt>Minimum semester</dt><dd>{project.criteria.minimumSemester ?? 'Any semester'}</dd></div>
+                    <div><dt>Completed courses</dt><dd>{project.criteria.completedCourses.join(', ') || 'None specified'}</dd></div>
+                </dl>
+            </section>
+            <section><h3>Project roles</h3>
+                {!project.roles.length && <p>No roles have been listed.</p>}
+                <div className="teamup-role-list">{project.roles.map(role => <div className="teamup-review-role" key={role.id}>
+                    <div className="teamup-section-head"><strong>{role.title}</strong><span>{project.status === 'OPEN' ? role.remaining : 0} of {role.openings} seats available</span></div>
+                    <div className="teamup-fields"><div><strong>Required skills</strong>{role.requiredSkills.length ? <Tags values={role.requiredSkills} /> : <p>None specified.</p>}</div>
+                        <div><strong>Preferred skills</strong>{role.preferredSkills.length ? <Tags values={role.preferredSkills} /> : <p>None specified.</p>}</div></div>
+                </div>)}</div>
+            </section>
+        </div>
+    </article>;
+}
+
+export function TeammatesPage() {
+    const { projectId } = useParams();
+    const [role, setRole] = useState('');
+    const [refresh, setRefresh] = useState(0);
+    const project = useTeamUp(`/projects/${projectId}`, refresh);
+    const available = project.data?.isOwner && project.data.status === 'OPEN' ? project.data.roles.filter(item => item.remaining) : [];
+    const selectedRole = available.find(item => item.id === role) ?? available[0];
+    const result = useTeamUp(selectedRole ? `/projects/${projectId}/recommendations/teammates?roleId=${selectedRole.id}` : null, refresh);
+    if (!project.data) return <State result={project} retry={() => setRefresh(refresh + 1)} label="Loading project roles" />;
+    return <div className="teamup-stack">
+        <Panel className="teamup-recruitment-heading"><h2>Recommended teammates</h2><p><strong>{project.data.title}</strong> · Choose a vacant role to compare eligible, discoverable students. Open a match explanation to see how the score was calculated.</p>
+            {selectedRole ? <Field label="Vacant role"><select value={selectedRole.id} onChange={event => setRole(event.target.value)}>
+                {available.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></Field>
+                : <p>Recommendations are available to the project owner for vacant roles during open recruitment.</p>}
+        </Panel>
+        <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading teammate recommendations" />
+        {result.data?.length === 0 && <Empty title="No eligible teammates found"><p>Only active, discoverable students who meet the project’s academic requirements appear here.</p></Empty>}
+        {!!result.data?.length && <div className="teamup-grid">{result.data.map(candidate => <Panel key={candidate.id}>
+            <h3>{candidate.name}</h3><p>{candidate.recruiting ? 'Available to join projects' : 'Recruitment availability not indicated'}</p>
+            <Tags values={candidate.skills} />
+            {!!candidate.preferredRoles.length && <p><strong>Preferred roles:</strong> {candidate.preferredRoles.join(', ')}</p>}
+            {candidate.experience && <p className="teamup-description"><strong>Self-reported experience:</strong> {candidate.experience}</p>}
+            <MatchDetails score={candidate.score} factors={candidate.factors} missing={candidate.factors.required.missing} />
+        </Panel>)}</div>}
+    </div>;
+}

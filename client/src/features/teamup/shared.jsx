@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, CalendarDays, Check, Code2, GraduationCap, Lightbulb, Trophy, Users } from 'lucide-react';
+import { Button } from '../../components/ui/button.jsx';
+import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
+import {
+    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+    AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '../../components/ui/alert-dialog.jsx';
+import { base, categoryLabels, formatDate } from './resources.js';
+
+export function LinkButton({ to, children, variant = 'outline' }) {
+    return <Button variant={variant} nativeButton={false} render={<Link to={to} />}>{children}</Button>;
+}
+
+export function Panel({ children, className = '' }) {
+    return <section className={`teamup-panel ${className}`}>{children}</section>;
+}
+
+export function State({ result, retry, label = 'Loading TeamUp' }) {
+    if (result.loading) return <Panel><SkeletonRows count={3} label={label} variant="card" /></Panel>;
+    if (result.error) return <Panel><p role="alert" className="teamup-error">{result.error}</p>
+        {retry && <Button variant="outline" onClick={retry}>Try again</Button>}</Panel>;
+    return null;
+}
+
+export function Empty({ title, children }) {
+    return <Panel className="teamup-empty"><h2>{title}</h2>{children}</Panel>;
+}
+
+export function Field({ label, hint, children }) {
+    return <label className="teamup-field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+}
+
+export function Tags({ values = [] }) {
+    return values.length > 0 && <ul className="teamup-tags">{values.map((value, index) => <li key={`${index}-${value}`}>{value}</li>)}</ul>;
+}
+
+export function Confirm({ button, title, description, onConfirm, busy }) {
+    const [open, setOpen] = useState(false);
+    return <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogTrigger render={<Button variant="outline" disabled={busy} />}>{button}</AlertDialogTrigger>
+        <AlertDialogContent className="teamup-confirm">
+            <AlertDialogHeader><AlertDialogTitle>{title}</AlertDialogTitle><AlertDialogDescription>{description}</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Keep current</AlertDialogCancel>
+                <AlertDialogAction disabled={busy} onClick={() => { setOpen(false); onConfirm(); }}>{button}</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>;
+}
+
+const categoryIcons = { ACADEMIC: GraduationCap, COMPETITION: Trophy, HACKATHON: Code2, PERSONAL: Lightbulb };
+export function CategoryArt({ category, status }) {
+    const Icon = categoryIcons[category] ?? GraduationCap;
+    return <div className="teamup-category-art" data-category={category}>
+        <span className="teamup-category"><Icon size={24} aria-hidden="true" />{categoryLabels[category]}</span>
+        {status && <span className="teamup-status" data-status={status}>{status.toLowerCase()}</span>}
+    </div>;
+}
+
+export function Formation({ accepted, maximum }) {
+    if (!Number.isInteger(accepted) || !Number.isInteger(maximum) || maximum < 1) return null;
+    return <div className="teamup-formation"><span>{accepted} of {maximum} seats filled</span>
+        <progress aria-label="Team formation" value={accepted} max={maximum} /></div>;
+}
+
+export function SuccessMark() {
+    return <div className="teamup-success-mark" aria-hidden="true"><Check size={38} /><i>✦</i><i>+</i><i>✧</i></div>;
+}
+
+export function ProjectCard({ project, children }) {
+    const open = project.roles.filter(role => role.remaining && project.status === 'OPEN');
+    const skills = [...new Set(open.flatMap(role => [...role.requiredSkills, ...role.preferredSkills]))].slice(0, 5);
+    return <article className="teamup-panel teamup-card">
+        <CategoryArt category={project.category} status={project.status} />
+        <h3><Link to={`${base}/projects/${project.id}`}>{project.title}</Link></h3>
+        <p className="teamup-excerpt">{project.description}</p>
+        {!!open.length && <p className="teamup-card-roles"><strong>Open roles:</strong> {open.map(role => role.title).join(', ')}</p>}
+        <Tags values={skills} />
+        <div className="teamup-card-meta">
+            <span><CalendarDays size={16} aria-hidden="true" /> {formatDate(project.deadline)}</span>
+            <span><Users size={16} aria-hidden="true" /> {project.remaining} {project.remaining === 1 ? 'position' : 'positions'} left</span>
+        </div>
+        {children}
+        <Link className="teamup-view-project" to={`${base}/projects/${project.id}`}>View project <ArrowRight size={16} aria-hidden="true" /></Link>
+    </article>;
+}
+
+const labels = {
+    required: 'Required skills', complementary: 'Skills that complement the team', academic: 'Relevant verified experience',
+    interests: 'Shared interests', availability: 'Common availability', roles: 'Preferred role', skills: 'Skill compatibility',
+};
+
+export function MatchDetails({ score, factors, missing = [] }) {
+    return <div className="teamup-match">
+        {Number.isFinite(score) && <strong className="teamup-score">{score}% match</strong>}
+        <details><summary>Why this matches</summary><ul>{Object.entries(factors).map(([key, factor]) => <li key={key}><strong>{labels[key]}:</strong>{' '}
+            {factor.value === null ? 'Unknown or not specified'
+                : key === 'availability' ? `${factor.minutes} verified shared minutes in the next 7 days`
+                    : factor.matched?.length ? factor.matched.join(', ') : factor.value > 0 ? 'Matched' : 'No match'}</li>)}</ul>
+        </details>
+        {!!missing.length && <p><strong>Missing requirements:</strong> {missing.join(', ')}</p>}
+    </div>;
+}

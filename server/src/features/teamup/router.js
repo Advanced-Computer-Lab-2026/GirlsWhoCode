@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireFeatureActors, requireFeatureUser } from '../../middleware/requireFeatureUser.js';
-import { workItemSchema, applicationDecisionSchema, applicationSchema, invitationDecisionSchema, invitationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
+import { workItemStatusSchema, workItemSchema, applicationDecisionSchema, applicationSchema, invitationDecisionSchema, invitationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -55,6 +55,8 @@ router.post('/invitations/:invitationId/decision', route((req, studentId) =>
 router.get('/teams', route((req, studentId) => service.listMyTeams(studentId)));
 router.get('/teams/:teamId/work-items', route((req, studentId) => service.listWorkItems(studentId, parameter(req, 'teamId'))));
 router.post('/teams/:teamId/work-items', route((req, studentId) => service.createWorkItem(studentId, parameter(req, 'teamId'), workItemSchema.parse(req.body)), 201));
+router.patch('/teams/:teamId/work-items/:itemId/status', route((req, studentId) =>
+    service.updateWorkItemStatus(studentId, parameter(req, 'teamId'), parameter(req, 'itemId'), workItemStatusSchema.parse(req.body).status)));
 router.get('/teams/:teamId/members', route((req, studentId) => service.listTeamMembers(studentId, parameter(req, 'teamId'))));
 router.post('/teams/:teamId/members/:membershipId/end', route((req, studentId) => service.endMembership(studentId, parameter(req, 'teamId'), parameter(req, 'membershipId'))));
 router.get('/teams/:teamId/availability', route((req, studentId) =>

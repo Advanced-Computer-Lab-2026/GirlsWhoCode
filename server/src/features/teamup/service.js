@@ -695,3 +695,23 @@ export async function createWorkItem(studentId, projectId, input) {
         return { id: String(item._id), status: item.status };
     });
 }
+
+// Serialize status changes with membership removal and other project writes.
+export async function updateWorkItemStatus(studentId, projectId, itemId, status) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        const members = await acceptedMembers(projectId, session);
+        const member = members.find(entry => same(entry.studentId, studentId));
+        if (!member) throw unavailable();
+        const item = await WorkItem.findOne({ _id: itemId, projectId, kind: 'TASK' }).session(session);
+        if (!item) throw unavailable();
+        if (!same(project.ownerStudentId, studentId) && !same(item.assigneeMembershipId, member._id)) {
+            throw problem(403, 'TEAMUP_TASK_PERMISSION', 'Only the project owner or assigned member can update this task.');
+        }
+        if (item.status !== status) {
+            item.status = status;
+            await item.save({ session });
+        }
+        return { id: String(item._id), status: item.status };
+    });
+}

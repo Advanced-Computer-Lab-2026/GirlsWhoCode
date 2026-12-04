@@ -57,3 +57,5 @@ export const workItemSchema = z.strictObject({
     if (item.kind === 'TASK' && !item.assigneeMembershipId) context.addIssue({ code: 'custom', path: ['assigneeMembershipId'], message: 'Select an accepted team member.' });
     if (item.kind === 'MILESTONE' && (item.assigneeMembershipId || item.milestoneId)) context.addIssue({ code: 'custom', path: ['kind'], message: 'Milestones are shared team goals.' });
 });
+
+export const workItemStatusSchema = z.strictObject({ status: z.enum(['TODO', 'IN_PROGRESS', 'DONE']) });

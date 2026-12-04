@@ -93,3 +93,7 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 - `GET /teams/:teamId/work-items` is restricted to accepted members; `POST` is owner-only and uses the project transaction lock shared with membership removal.
 - `TeamUpWorkItem` stores milestones and tasks, optionally grouped by a milestone from the same project. Tasks reference an accepted membership ID, not just a student ID. Former-member assignments remain historical and cannot be selected for new tasks.
 - Tasks start `TODO`; status changes are reserved for requirement 185. Milestones are shared goals. UI deadlines are end-of-day Cairo time.
+
+### 185 — Task progress
+
+`PATCH /teams/:teamId/work-items/:itemId/status` accepts only `TODO`, `IN_PROGRESS`, or `DONE`. The project owner or current accepted assignee can update a task; former members cannot. Updates share the project transaction lock with membership writes. Milestone progress is derived from its child tasks; milestones are not directly editable via this endpoint. All status transitions, including reopening completed tasks, are allowed. The project work section shows completion counts and a personal task filter.

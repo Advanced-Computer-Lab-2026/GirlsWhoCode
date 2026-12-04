@@ -207,6 +207,28 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         }
     });
 
+    await t.test('176 invitations enforce ownership, discoverability and vacancy without reserving capacity', async () => {
+        const endpoint = `/projects/${project.id}/invitations`;
+        const input = { studentId: String(candidate.student), roleId: project.roles[0].id, message: 'Join our team' };
+        assert.equal((await call(candidate, endpoint, 'POST', input)).status, 403);
+        assert.equal((await call(owner, endpoint, 'POST', input, false)).status, 403);
+        assert.equal((await call(owner, endpoint, 'POST', input)).status, 404);
+        assert.equal((await call(owner, endpoint, 'POST', { ...input, studentId: inactive.student })).status, 404);
+        assert.equal((await call(owner, endpoint, 'POST', { ...input, studentId: otherMajor.student })).status, 409);
+        assert.equal((await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: true })).status, 200);
+        assert.equal((await call(owner, endpoint, 'POST', { ...input, roleId: String(oid()) })).status, 409);
+        const writes = await Promise.all([call(owner, endpoint, 'POST', input), call(owner, endpoint, 'POST', input)]);
+        assert.deepEqual(writes.map(item => item.status).sort(), [201, 409], JSON.stringify(writes));
+        assert.equal(writes.find(item => item.status === 201).data.status, 'PENDING');
+        assert.equal(await models.TeamUpInvitation.countDocuments({ projectId: project.id }), 1);
+        assert.equal((await call(owner, `/projects/${project.id}`)).data.remaining, 3);
+        assert.equal(await models.TeamUpMembership.countDocuments({ projectId: project.id }), 1);
+        const recommendations = await call(owner, `/projects/${project.id}/recommendations/teammates?roleId=${input.roleId}`);
+        assert.equal(recommendations.data.find(item => item.id === String(candidate.student)).invitationPending, true);
+        await models.TeamUpInvitation.deleteMany({ projectId: project.id });
+        await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: false });
+    });
+
     await t.test('171 and 181 respect accepted membership, preserve roles and return privacy-safe availability', async () => {
         assert.deepEqual((await call(candidate, '/teams')).data, []);
         assert.equal((await call(candidate, `/teams/${project.id}/availability`)).status, 404);

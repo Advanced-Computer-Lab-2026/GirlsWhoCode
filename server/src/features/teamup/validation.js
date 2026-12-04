@@ -42,3 +42,5 @@ export const meetingSchema = z.strictObject({
 });
 
 export const applicationSchema = z.strictObject({ roleId: id, message: text(4000) });
+
+export const invitationSchema = z.strictObject({ roleId: id, studentId: id, message: z.string().trim().max(4000).default('') });

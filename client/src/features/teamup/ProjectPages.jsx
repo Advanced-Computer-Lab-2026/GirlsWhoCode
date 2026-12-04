@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, Users, X } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { InviteStudent } from './InviteStudent.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
+import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
-import { Confirm, Empty, Field, Formation, LinkButton, MatchDetails, Panel, ProjectCard, State, Tags } from './shared.jsx';
+import { Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, State, Tags } from './shared.jsx';
 import teamwork from './teamwork.svg';
 import telescopeCat from './telescope-cat.svg';
 import { CategoryPicker } from './Inputs.jsx';
@@ -228,8 +230,12 @@ export function TeammatesPage() {
     if (!project.data) return <State result={project} retry={() => setRefresh(refresh + 1)} label="Loading project roles" />;
     return <div className="teamup-stack">
         <Panel className="teamup-recruitment-heading"><h2>Recommended teammates</h2><p><strong>{project.data.title}</strong> · Choose a vacant role to compare eligible, discoverable students. Open a match explanation to see how the score was calculated.</p>
-            {selectedRole ? <Field label="Vacant role"><select value={selectedRole.id} onChange={event => setRole(event.target.value)}>
-                {available.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></Field>
+            {selectedRole ? <div className="teamup-field">
+                <label htmlFor="teamup-vacant-role">Vacant role</label>
+                <SearchableDropdown id="teamup-vacant-role" value={selectedRole.id}
+                    options={available.map(item => ({ value: item.id, label: item.title }))}
+                    onChange={setRole} placeholder="Choose a vacant role" allowEmpty={false} />
+            </div>
                 : <p>Recommendations are available to the project owner for vacant roles during open recruitment.</p>}
         </Panel>
         <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading teammate recommendations" />
@@ -240,6 +246,8 @@ export function TeammatesPage() {
             {!!candidate.preferredRoles.length && <p><strong>Preferred roles:</strong> {candidate.preferredRoles.join(', ')}</p>}
             {candidate.experience && <p className="teamup-description"><strong>Self-reported experience:</strong> {candidate.experience}</p>}
             <MatchDetails score={candidate.score} factors={candidate.factors} missing={candidate.factors.required.missing} />
+            <InviteStudent key={`${candidate.id}-${selectedRole.id}`} project={project.data} role={selectedRole}
+                candidate={candidate} onInvited={() => setRefresh(value => value + 1)} />
         </Panel>)}</div>}
     </div>;
 }

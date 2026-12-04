@@ -63,3 +63,7 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 ## Requirement 175 — applications
 
 `POST /projects/:projectId/applications` accepts `{ roleId, message }` and returns the created pending application (201). The authenticated student is the applicant; a saved collaboration profile is required, but discoverability is not. A student may apply for different vacant roles, with at most one pending application per project and role. Academic criteria are mandatory; self-reported skill gaps are not automatic disqualifiers. Pending applications do not reserve capacity. The write locks the project then the applicant, and revalidates recruitment, membership, capacity and eligibility. Project details expose only the signed-in student's pending role IDs. Owners cannot yet review applications (177); status history and withdrawal follow in 178–179. The application collection is managed by Mongoose; retain resolved records for later requirements.
+
+## Requirement 176 — invitations
+
+`POST /projects/:projectId/invitations` accepts `{ studentId, roleId, message? }` from the project owner only. The target must be active, discoverable, academically eligible and not an accepted member. Project and participant locks protect the vacancy and duplicate checks. Pending invitations do not reserve seats. The teammate recommendation response includes `invitationPending: true` for candidates with a pending invitation for the selected role. Invitations remain stored for recipient decisions in 178; delivery notifications follow in 183.

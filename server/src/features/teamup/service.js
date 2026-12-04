@@ -7,7 +7,7 @@ import { Student } from '../../models/Student.js';
 import { User } from '../../models/User.js';
 import { isScheduleVisibleToStudent } from '../../services/studentFeaturePolicy.js';
 import {
-    TeamUpApplication as Application, TeamUpBookingLock as BookingLock, TeamUpCollaborationProfile as Profile,
+    TeamUpApplication as Application, TeamUpInvitation as Invitation, TeamUpBookingLock as BookingLock, TeamUpCollaborationProfile as Profile,
     TeamUpMeeting as Meeting, TeamUpMeetingEvent as MeetingEvent,
     TeamUpMembership as Membership, TeamUpProject as Project,
 } from './models.js';
@@ -208,6 +208,38 @@ export async function applyForProject(studentId, projectId, { roleId, message })
         const [application] = await Application.create([{ projectId, studentId, roleId, roleTitle: role.title, message }], { session });
         return { id: String(application._id), projectId: String(projectId), roleId: String(roleId),
             roleTitle: application.roleTitle, message: application.message, status: application.status, createdAt: application.createdAt };
+    });
+}
+
+export async function inviteStudent(ownerId, projectId, { studentId, roleId, message }) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        ownerOnly(project, ownerId);
+        await lockParticipants([ownerId, studentId], session);
+        const student = await Student.findOne({ _id: studentId, studentType: { $in: ['NORMAL', 'ADVISING'] },
+            enrollmentStatus: 'active' }).session(session).lean();
+        if (!student || !await User.exists({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).session(session)
+            || !await Profile.exists({ studentId, discoverable: true }).session(session)) throw unavailable();
+        const members = await acceptedMembers(projectId, session);
+        if (same(ownerId, studentId) || members.some(member => same(member.studentId, studentId))) {
+            throw conflict('This student already belongs to the project.');
+        }
+        if (!inRecruitment(project)) throw conflict('Recruitment is closed or the deadline has passed.');
+        const capacity = recruitment(project, members);
+        if (!capacity.remaining) throw conflict('This team is full.');
+        const role = capacity.roles.find(item => same(item.id, roleId));
+        if (!role || !role.remaining) throw conflict('This role is no longer available.');
+        if (academicGaps(project.criteria, await academicEvidence(student, session)).length) {
+            throw conflict('This student does not meet the project requirements.');
+        }
+        if (await Invitation.exists({ projectId, studentId, roleId, status: 'PENDING' }).session(session)) {
+            throw conflict('An invitation is already pending for this student and role.');
+        }
+        const [invitation] = await Invitation.create([{ projectId, studentId, invitedByStudentId: ownerId,
+            roleId, roleTitle: role.title, message }], { session });
+        return { id: String(invitation._id), projectId: String(projectId), studentId: String(studentId),
+            roleId: String(roleId), roleTitle: invitation.roleTitle, message: invitation.message,
+            status: invitation.status, createdAt: invitation.createdAt };
     });
 }
 
@@ -455,7 +487,10 @@ export async function recommendTeammates(studentId, projectId, roleId) {
             preferredRoles: profile.preferredRoles, experience: profile.experience, recruiting: profile.recruiting,
             score: rankScore(WEIGHTS.teammates, factors), factors }]).slice(0, PAGE_SIZE);
     }
-    return results;
+    const pending = await Invitation.find({ projectId, roleId, status: 'PENDING',
+        studentId: { $in: results.map(item => item.id) } }).select('studentId').lean();
+    const invited = new Set(pending.map(item => String(item.studentId)));
+    return results.map(item => invited.has(item.id) ? { ...item, invitationPending: true } : item);
 }
 
 export async function recommendProjects(studentId) {

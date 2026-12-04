@@ -77,3 +77,18 @@ applicationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
 applicationSchema.index({ studentId: 1, status: 1 });
 applicationSchema.index({ projectId: 1, status: 1 });
 export const TeamUpApplication = mongoose.model('TeamUpApplication', applicationSchema);
+
+// Invitations are offers, not reservations. Keep resolved outcomes for recruitment history.
+const invitationSchema = new Schema({
+    projectId: reference('TeamUpProject'), studentId: reference('Student'),
+    invitedByStudentId: reference('Student'),
+    roleId: { type: Schema.Types.ObjectId, required: true },
+    roleTitle: { type: String, required: true },
+    message: { type: String, trim: true, maxlength: 4000, default: '' },
+    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'DECLINED'], default: 'PENDING' },
+}, options);
+invitationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
+    unique: true, partialFilterExpression: { status: 'PENDING' },
+});
+invitationSchema.index({ studentId: 1, status: 1 });
+export const TeamUpInvitation = mongoose.model('TeamUpInvitation', invitationSchema);

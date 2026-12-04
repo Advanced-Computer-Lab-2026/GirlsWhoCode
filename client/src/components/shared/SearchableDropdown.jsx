@@ -10,6 +10,7 @@ export default function SearchableDropdown({
   onChange,
   disabled = false,
   placeholder = "All Options",
+  allowEmpty = true,
 }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
@@ -207,23 +208,25 @@ function updatePosition() {
               ),
             }}
           >
-            <button
-              type="button"
-              role="option"
-              aria-selected={!value}
-              className={`guc-course-dropdown-option ${
-                !value
-                  ? "guc-course-dropdown-option--selected"
-                  : ""
-              }`}
-              onClick={() => selectOption("")}
-            >
-              <span>{placeholder}</span>
+            {allowEmpty && (
+              <button
+                type="button"
+                role="option"
+                aria-selected={!value}
+                className={`guc-course-dropdown-option ${
+                  !value
+                    ? "guc-course-dropdown-option--selected"
+                    : ""
+                }`}
+                onClick={() => selectOption("")}
+              >
+                <span>{placeholder}</span>
 
-              {!value && (
-                <Check size={15} aria-hidden="true" />
-              )}
-            </button>
+                {!value && (
+                  <Check size={15} aria-hidden="true" />
+                )}
+              </button>
+            )}
 
             {normalizedOptions.map((option) => {
               const selected =

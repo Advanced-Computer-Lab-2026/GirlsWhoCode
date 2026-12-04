@@ -243,6 +243,74 @@ export async function inviteStudent(ownerId, projectId, { studentId, roleId, mes
     });
 }
 
+// Recruitment history is visible only to the project owner. Never return academic records.
+export async function listProjectApplications(ownerId, projectId) {
+    const project = await Project.findById(projectId).lean();
+    if (!project) throw unavailable();
+    ownerOnly(project, ownerId);
+    const records = await Application.find({ projectId }).sort({ createdAt: -1, _id: -1 }).lean();
+    const students = await Student.find({ _id: { $in: records.map(record => record.studentId) } }).select('userId').lean();
+    const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
+    const names = new Map(users.map(user => [String(user._id), user.fullName]));
+    const byStudent = new Map(students.map(student => [String(student._id), names.get(String(student.userId))]));
+    return records.map(record => ({ ...presentApplication(record), name: byStudent.get(String(record.studentId)) || 'Student' }));
+}
+
+function presentApplication(record) {
+    return { id: String(record._id), projectId: String(record.projectId), roleId: String(record.roleId),
+        roleTitle: record.roleTitle, message: record.message, status: record.status,
+        createdAt: record.createdAt, updatedAt: record.updatedAt };
+}
+
+// Shared by application acceptance and the future invitation acceptance workflow.
+// Caller must hold the project lock and use the same transaction for the decision.
+export async function acceptRecruitmentMember(project, studentId, roleId, session) {
+    const members = await acceptedMembers(project._id, session);
+    await lockParticipants([...members.map(member => member.studentId), studentId], session);
+    const student = await Student.findOne({ _id: studentId, studentType: { $in: ['NORMAL', 'ADVISING'] },
+        enrollmentStatus: 'active' }).session(session).lean();
+    if (!student || !await User.exists({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).session(session)
+        || !await Profile.exists({ studentId }).session(session)) throw conflict('The applicant is no longer eligible.');
+    if (members.some(member => same(member.studentId, studentId))) throw conflict('This student already belongs to the project.');
+    if (!inRecruitment(project)) throw conflict('Recruitment is closed or the deadline has passed.');
+    const capacity = recruitment(project, members);
+    if (!capacity.remaining) throw conflict('This team is full.');
+    const role = capacity.roles.find(item => same(item.id, roleId));
+    if (!role?.remaining) throw conflict('This role is no longer available.');
+    if (academicGaps(project.criteria, await academicEvidence(student, session)).length) {
+        throw conflict('The student no longer meets the academic requirements.');
+    }
+    const meetings = await Meeting.find({ projectId: project._id, status: 'CONFIRMED', end: { $gt: new Date() } }).session(session).lean();
+    if (meetings.length) {
+        const term = await readTerm(project.termId, session);
+        for (const meeting of meetings) {
+            const day = localDate(meeting.start);
+            const context = await availabilityContext([studentId], term, day, day, session);
+            if (context.unknown || !availabilityDays(context, day, day)[0].intervals.some(interval => contains(interval, meeting))) {
+                throw conflict('The student cannot be verified as available for an existing team meeting.');
+            }
+        }
+    }
+    const [membership] = await Membership.create([{ projectId: project._id, studentId, roleId }], { session });
+    return membership;
+}
+
+export async function decideApplication(ownerId, projectId, applicationId, decision) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        ownerOnly(project, ownerId);
+        const application = await Application.findOne({ _id: applicationId, projectId }).session(session);
+        if (!application) throw unavailable();
+        if (application.status !== 'PENDING') throw conflict('This application has already been resolved.');
+        if (decision === 'ACCEPTED') {
+            await acceptRecruitmentMember(project, application.studentId, application.roleId, session);
+        } else if (decision !== 'REJECTED') throw invalid('Invalid application decision.');
+        application.status = decision;
+        await application.save({ session });
+        return presentApplication(application);
+    });
+}
+
 function listingPipeline(filter, scope) {
     return [
         { $match: filter },

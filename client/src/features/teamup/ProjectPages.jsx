@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, Users, X } from 'lucide-react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
+import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
@@ -53,7 +54,7 @@ function ManagedCard({ project, refresh }) {
         } catch (error) { setMessage(errorMessage(error)); }
         finally { setSaving(false); }
     }
-    return <ProjectCard project={project}>
+    return <ProjectCard project={project} owned>
         <Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} />
         <div className="teamup-actions">
             <LinkButton to={`${base}/projects/${project.id}/edit`}>Edit project</LinkButton>
@@ -152,12 +153,14 @@ export function ProjectsPage({ owned = false }) {
 
 export function ProjectDetails() {
     const { projectId } = useParams();
+    const [searchParams] = useSearchParams();
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp(`/projects/${projectId}`, refresh);
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
     if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project details" />;
     const project = result.data;
+    const showApplications = project.isOwner && searchParams.get('tab') === 'applications';
     async function close() {
         setSaving(true);
         setMessage('');
@@ -191,10 +194,13 @@ export function ProjectDetails() {
                 {project.isOwner && project.status === 'OPEN' && project.roles.some(role => role.remaining) &&
                     <LinkButton to={`${base}/projects/${project.id}/recommendations`}>Recommended teammates</LinkButton>}
                 {project.isMember && <LinkButton to={`${base}/teams/${project.id}/availability`}>Team availability</LinkButton>}
+                {project.isOwner && <LinkButton to={showApplications ? "?tab=overview" : "?tab=applications"}
+                    variant={showApplications ? "default" : "outline"}>{showApplications ? "Back to project" : "Project applications"}</LinkButton>}
             </div>
             {message && <p className="teamup-error" role="alert">{message}</p>}
         </div>}
         <div className="teamup-announcement-body">
+            {showApplications ? <ProjectApplications project={project} onDecision={() => setRefresh(value => value + 1)} /> : <>
             <section><h3>About the project</h3><p className="teamup-description">{project.description}</p></section>
             <section><h3>Academic requirements</h3>
                 <dl className="teamup-definition">
@@ -215,6 +221,7 @@ export function ProjectDetails() {
                             onApplied={() => setRefresh(value => value + 1)} />)}
                 </div>)}</div>
             </section>
+            </>}
         </div>
     </article>;
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireFeatureActors, requireFeatureUser } from '../../middleware/requireFeatureUser.js';
-import { applicationSchema, invitationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
+import { applicationDecisionSchema, applicationSchema, invitationSchema, date, id, listSchema, meetingSchema, profileSchema, projectSchema } from './validation.js';
 import * as service from './service.js';
 
 const router = Router();
@@ -32,6 +32,10 @@ router.get('/projects', route((req, studentId) => service.listProjects(studentId
 router.get('/projects/summary', route((req, studentId) => service.ownedProjectSummary(studentId)));
 router.post('/projects', route((req, studentId) => service.saveProject(studentId, projectSchema.parse(req.body)), 201));
 router.get('/projects/:projectId', route((req, studentId) => service.projectDetails(studentId, parameter(req, 'projectId'))));
+router.get('/projects/:projectId/applications', route((req, studentId) =>
+    service.listProjectApplications(studentId, parameter(req, 'projectId'))));
+router.post('/projects/:projectId/applications/:applicationId/decision', route((req, studentId) =>
+    service.decideApplication(studentId, parameter(req, 'projectId'), parameter(req, 'applicationId'), applicationDecisionSchema.parse(req.body).decision)));
 router.post('/projects/:projectId/applications', route((req, studentId) =>
     service.applyForProject(studentId, parameter(req, 'projectId'), applicationSchema.parse(req.body)), 201));
 router.post('/projects/:projectId/invitations', route((req, studentId) =>

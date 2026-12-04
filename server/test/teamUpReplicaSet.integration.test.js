@@ -229,6 +229,58 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: false });
     });
 
+    await t.test('177 owner decisions preserve history and serialize acceptance for the last seat', async () => {
+        const created = await call(owner, '/projects', 'POST', { ...announcement, title: 'Decision test', maxTeamSize: 2,
+            roles: [{ ...announcement.roles[0], openings: 1 }] });
+        assert.equal(created.status, 201);
+        const target = created.data;
+        const path = `/projects/${target.id}/applications`;
+        const input = { roleId: target.roles[0].id, message: 'Relevant experience' };
+        const first = await call(candidate, path, 'POST', input);
+        const second = await call(hidden, path, 'POST', input);
+        assert.equal(first.status, 201);
+        assert.equal(second.status, 201);
+        assert.equal((await call(candidate, path)).status, 403);
+        const history = await call(owner, path);
+        assert.equal(history.data.length, 2);
+        assert.doesNotMatch(JSON.stringify(history.data), /courseRecords|scheduleType|grade/);
+        const decide = (person, record, decision) => call(person, `${path}/${record.data.id}/decision`, 'POST', { decision });
+        assert.equal((await decide(candidate, first, 'ACCEPTED')).status, 403);
+        const outcomes = await Promise.all([decide(owner, first, 'ACCEPTED'), decide(owner, second, 'ACCEPTED')]);
+        assert.deepEqual(outcomes.map(item => item.status).sort(), [200, 409], JSON.stringify(outcomes));
+        const winner = outcomes[0].status === 200 ? first : second;
+        const loser = winner === first ? second : first;
+        assert.equal((await decide(owner, winner, 'ACCEPTED')).status, 409);
+        assert.equal((await decide(owner, loser, 'REJECTED')).data.status, 'REJECTED');
+        assert.equal((await call(owner, `/projects/${target.id}`)).data.remaining, 0);
+        assert.equal(await models.TeamUpMembership.countDocuments({ projectId: target.id, status: 'ACCEPTED' }), 2);
+        assert.deepEqual((await call(owner, path)).data.map(item => item.status).sort(), ['ACCEPTED', 'REJECTED']);
+        await models.TeamUpApplication.deleteMany({ projectId: target.id });
+        await models.TeamUpMembership.deleteMany({ projectId: target.id });
+        await models.TeamUpProject.deleteOne({ _id: target.id });
+    });
+
+    await t.test('177 acceptance revalidates existing meetings and recruitment', async () => {
+        const target = (await call(owner, '/projects', 'POST', { ...announcement, title: 'Meeting acceptance test' })).data;
+        const path = `/projects/${target.id}/applications`;
+        const application = await call(candidate, path, 'POST', { roleId: target.roles[0].id, message: 'Relevant experience' });
+        assert.equal(application.status, 201);
+        const decision = `${path}/${application.data.id}/decision`;
+        const booked = await call(owner, `/teams/${target.id}/meetings`, 'POST', meeting('16:15', '16:45'));
+        assert.equal(booked.status, 201);
+        assert.equal((await call(owner, decision, 'POST', { decision: 'ACCEPTED' })).status, 409);
+        assert.equal((await call(owner, path)).data[0].status, 'PENDING');
+        await call(owner, `/teams/${target.id}/meetings/${booked.data.id}/cancel`, 'POST');
+        await call(owner, `/projects/${target.id}/close`, 'POST');
+        assert.equal((await call(owner, decision, 'POST', { decision: 'ACCEPTED' })).status, 409);
+        assert.equal((await call(owner, decision, 'POST', { decision: 'REJECTED' })).status, 200);
+        await models.TeamUpMeetingEvent.deleteMany({ projectId: target.id });
+        await models.TeamUpMeeting.deleteMany({ projectId: target.id });
+        await models.TeamUpApplication.deleteMany({ projectId: target.id });
+        await models.TeamUpMembership.deleteMany({ projectId: target.id });
+        await models.TeamUpProject.deleteOne({ _id: target.id });
+    });
+
     await t.test('171 and 181 respect accepted membership, preserve roles and return privacy-safe availability', async () => {
         assert.deepEqual((await call(candidate, '/teams')).data, []);
         assert.equal((await call(candidate, `/teams/${project.id}/availability`)).status, 404);

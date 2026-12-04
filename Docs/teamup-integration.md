@@ -67,3 +67,10 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 ## Requirement 176 — invitations
 
 `POST /projects/:projectId/invitations` accepts `{ studentId, roleId, message? }` from the project owner only. The target must be active, discoverable, academically eligible and not an accepted member. Project and participant locks protect the vacancy and duplicate checks. Pending invitations do not reserve seats. The teammate recommendation response includes `invitationPending: true` for candidates with a pending invitation for the selected role. Invitations remain stored for recipient decisions in 178; delivery notifications follow in 183.
+
+## Requirement 177 — owner application decisions
+
+- `GET /projects/:projectId/applications` lists pending and resolved applications for the owner only, including applicant name, role, message and timestamps; no academic records.
+- `POST /projects/:projectId/applications/:applicationId/decision` takes `{ decision: "ACCEPTED" | "REJECTED" }`. The project lock serializes decisions with project changes and competing acceptances. Acceptance locks affected students, revalidates enrollment, academic eligibility, capacity and confirmed meetings, then creates membership and records the outcome in one transaction. Rejection retains history even after recruitment closes.
+- `acceptRecruitmentMember` is shared with future invitation acceptance (caller must hold the project lock and transaction). Other pending applications/invitations remain pending and cannot be accepted if membership or capacity no longer permits it.
+- In project details as owner, review Project applications, confirm Accept or Reject in the shared ActionDialog, and verify the outcome and team capacity after refresh. A rejected application does not consume capacity.

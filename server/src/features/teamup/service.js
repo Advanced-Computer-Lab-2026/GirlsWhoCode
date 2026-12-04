@@ -410,6 +410,37 @@ export async function listMyTeams(studentId) {
     });
 }
 
+// The roster exposes only accepted members and their project roles.
+export async function listTeamMembers(studentId, projectId) {
+    const { project, members } = await teamAccess(studentId, projectId);
+    const students = await Student.find({ _id: { $in: members.map(member => member.studentId) } }).select('userId').lean();
+    const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
+    const names = new Map(users.map(user => [String(user._id), user.fullName]));
+    const byStudent = new Map(students.map(student => [String(student._id), names.get(String(student.userId))]));
+    return members.map(member => ({ id: String(member._id), name: byStudent.get(String(member.studentId)) || 'Student',
+        isOwner: same(member.studentId, project.ownerStudentId), isMe: same(member.studentId, studentId),
+        roleTitle: same(member.studentId, project.ownerStudentId) ? 'Project owner' :
+            project.roles.find(role => same(role._id, member.roleId))?.title ?? 'Team member' }));
+}
+
+export async function endMembership(studentId, projectId, membershipId) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        const members = await acceptedMembers(projectId, session);
+        if (!members.some(member => same(member.studentId, studentId))) throw unavailable();
+        const member = members.find(item => same(item._id, membershipId));
+        if (!member) throw unavailable();
+        const leaving = same(member.studentId, studentId);
+        if (!leaving) ownerOnly(project, studentId);
+        if (same(member.studentId, project.ownerStudentId)) throw conflict('The project owner cannot leave or be removed.');
+        await lockParticipants(members.map(item => item.studentId), session);
+        const status = leaving ? 'LEFT' : 'REMOVED';
+        const changed = await Membership.updateOne({ _id: member._id, projectId, status: 'ACCEPTED' }, { $set: { status } }, { session });
+        if (changed.modifiedCount !== 1) throw conflict('Membership is no longer active.');
+        return { id: String(member._id), status };
+    });
+}
+
 async function academicEvidence(student, session) {
     const courses = await Course.find({ _id: { $in: (student.courseRecords ?? []).filter(record => record.status === 'completed').map(record => record.courseId) } })
         .select('courseCode name').session(session ?? null).lean();

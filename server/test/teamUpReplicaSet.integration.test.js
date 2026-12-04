@@ -361,6 +361,34 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         await models.TeamUpProject.deleteOne({ _id: closed.id });
     });
 
+    await t.test('180 roster access, member removal, leaving and capacity history', async () => {
+        const target = (await call(owner, '/projects', 'POST', { ...announcement, title: 'Membership test' })).data;
+        const path = `/teams/${target.id}/members`;
+        const roleId = target.roles[0].id;
+        const first = await models.TeamUpMembership.create({ projectId: target.id, studentId: candidate.student, roleId });
+        const second = await models.TeamUpMembership.create({ projectId: target.id, studentId: otherOwner.student, roleId });
+        const roster = await call(candidate, path);
+        assert.equal(roster.status, 200);
+        assert.equal(roster.data.length, 3);
+        assert.equal(roster.data.find(item => item.id === String(first._id)).roleTitle, 'Developer');
+        assert.equal((await call(hidden, path)).status, 404);
+        const end = (person, member) => call(person, `${path}/${member}/end`, 'POST');
+        assert.equal((await end(candidate, second._id)).status, 403);
+        assert.equal((await end(owner, roster.data.find(item => item.isOwner).id)).status, 409);
+        assert.equal((await end(owner, first._id)).data.status, 'REMOVED');
+        assert.equal((await call(candidate, path)).status, 404);
+        assert.equal((await call(candidate, `/teams/${target.id}/meetings`)).status, 404);
+        assert.equal((await call(owner, `/projects/${target.id}`)).data.remaining, 2);
+        assert.equal((await end(otherOwner, second._id)).data.status, 'LEFT');
+        assert.equal((await call(owner, path)).data.length, 1);
+        assert.equal((await call(owner, `/projects/${target.id}`)).data.remaining, 3);
+        assert.equal((await models.TeamUpMembership.findById(first._id)).status, 'REMOVED');
+        assert.equal((await models.TeamUpMembership.findById(second._id)).status, 'LEFT');
+        assert.equal((await end(owner, first._id)).status, 404);
+        await models.TeamUpMembership.deleteMany({ projectId: target.id });
+        await models.TeamUpProject.deleteOne({ _id: target.id });
+    });
+
     await t.test('171 and 181 respect accepted membership, preserve roles and return privacy-safe availability', async () => {
         assert.deepEqual((await call(candidate, '/teams')).data, []);
         assert.equal((await call(candidate, `/teams/${project.id}/availability`)).status, 404);

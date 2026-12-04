@@ -57,7 +57,7 @@ export function MyTeamsPage() {
                 <p className="teamup-inline"><Users size={16} aria-hidden="true" />{team.isOwner ? 'Project owner' : 'Team member'}</p>
                 <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} />
                 {team.nextMeeting && <div className="teamup-next-meeting"><strong>{team.nextMeeting.title}</strong><p>{meetingTimes(team.nextMeeting)}</p></div>}
-                <div className="teamup-actions"><LinkButton to={`${base}/teams/${team.id}/availability`}>Find a meeting time</LinkButton>
+                <div className="teamup-actions"><LinkButton to={`${base}/projects/${team.id}?tab=members`}>Team members</LinkButton><LinkButton to={`${base}/teams/${team.id}/availability`}>Find a meeting time</LinkButton>
                     <LinkButton to={`${base}/teams/${team.id}/meetings`}>Team meetings</LinkButton></div>
             </article>)}</div>
         </>}

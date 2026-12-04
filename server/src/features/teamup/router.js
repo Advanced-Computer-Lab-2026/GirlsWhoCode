@@ -53,6 +53,8 @@ router.get('/invitations/me', route((req, studentId) => service.listMyInvitation
 router.post('/invitations/:invitationId/decision', route((req, studentId) =>
     service.decideInvitation(studentId, parameter(req, 'invitationId'), invitationDecisionSchema.parse(req.body).decision)));
 router.get('/teams', route((req, studentId) => service.listMyTeams(studentId)));
+router.get('/teams/:teamId/members', route((req, studentId) => service.listTeamMembers(studentId, parameter(req, 'teamId'))));
+router.post('/teams/:teamId/members/:membershipId/end', route((req, studentId) => service.endMembership(studentId, parameter(req, 'teamId'), parameter(req, 'membershipId'))));
 router.get('/teams/:teamId/availability', route((req, studentId) =>
     service.teamAvailability(studentId, parameter(req, 'teamId'), date.optional().parse(req.query.from), id.optional().parse(req.query.meetingId))));
 router.get('/teams/:teamId/meetings', route((req, studentId) => service.listMeetings(studentId, parameter(req, 'teamId'))));

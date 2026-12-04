@@ -84,3 +84,7 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 ### Requirement 179 — Withdraw applications
 
 `POST /applications/:applicationId/withdraw` is restricted to the authenticated applicant and transitions only PENDING records to WITHDRAWN. The project lock serializes withdrawal with owner decisions. Resolved records remain in both personal and owner history; no membership or capacity changes occur. Withdrawal is allowed after recruitment closes. A new application is allowed if all existing application checks pass. Use My Teams → My applications → Withdraw application and confirm in the shared ActionDialog.
+
+### Requirement 180 — Team membership management
+
+`GET /teams/:teamId/members` returns accepted members' names, membership IDs, roles and owner/self flags to accepted members only. `POST /teams/:teamId/members/:membershipId/end` lets an owner remove a non-owner member or lets a non-owner member leave. Project and participant locks serialize changes with acceptance and meeting bookings. Membership status becomes REMOVED or LEFT; recruitment history remains intact and capacity is calculated from accepted members. Closed recruitment stays closed. Existing meetings remain confirmed for remaining members. The owner cannot leave without an ownership-transfer workflow. Manage roles reuses the existing project editor and its occupied-role guards. Team members is available in the existing project action row and My Teams cards.

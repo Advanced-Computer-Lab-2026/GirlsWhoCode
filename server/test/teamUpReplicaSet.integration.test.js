@@ -319,6 +319,48 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: false });
     });
 
+    await t.test('179 only applicants can withdraw pending applications, including after closure', async () => {
+        const target = (await call(owner, '/projects', 'POST', { ...announcement, title: 'Withdrawal test' })).data;
+        const path = `/projects/${target.id}`;
+        const apply = () => call(candidate, `${path}/applications`, 'POST', { roleId: target.roles[0].id, message: 'Experience' });
+        const first = await apply();
+        assert.equal(first.status, 201);
+        const withdraw = (person, record) => call(person, `/applications/${record.data.id}/withdraw`, 'POST');
+        const decide = (record, decision) => call(owner, `${path}/applications/${record.data.id}/decision`, 'POST', { decision });
+        assert.equal((await withdraw(owner, first)).status, 404);
+        assert.equal((await withdraw(candidate, first)).data.status, 'WITHDRAWN');
+        assert.equal((await withdraw(candidate, first)).status, 409);
+        assert.equal((await decide(first, 'ACCEPTED')).status, 409);
+        assert.equal((await call(owner, path)).data.remaining, target.remaining);
+        assert.ok(!(await call(candidate, path)).data.pendingApplicationRoleIds.includes(target.roles[0].id));
+        const second = await apply();
+        assert.equal(second.status, 201);
+        assert.equal((await decide(second, 'REJECTED')).status, 200);
+        assert.equal((await withdraw(candidate, second)).status, 409);
+        const third = await apply();
+        assert.equal(third.status, 201);
+        const results = await Promise.all([withdraw(candidate, third), decide(third, 'ACCEPTED')]);
+        assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+        const history = (await call(owner, `${path}/applications`)).data;
+        assert.equal(history.find(item => item.id === first.data.id).status, 'WITHDRAWN');
+        assert.equal(history.find(item => item.id === third.data.id).status, results[0].status === 200 ? 'WITHDRAWN' : 'ACCEPTED');
+        assert.equal(await models.TeamUpMembership.countDocuments({ projectId: target.id, status: 'ACCEPTED' }), results[0].status === 200 ? 1 : 2);
+        if (results[0].status === 409) assert.equal((await withdraw(candidate, third)).status, 409);
+        await models.TeamUpApplication.deleteMany({ projectId: target.id });
+        await models.TeamUpMembership.deleteMany({ projectId: target.id });
+        await models.TeamUpProject.deleteOne({ _id: target.id });
+
+        const closed = (await call(owner, '/projects', 'POST', { ...announcement, title: 'Closed withdrawal test' })).data;
+        const pending = await call(candidate, `/projects/${closed.id}/applications`, 'POST', { roleId: closed.roles[0].id, message: 'Experience' });
+        assert.equal(pending.status, 201);
+        assert.equal((await call(owner, `/projects/${closed.id}/close`, 'POST')).status, 200);
+        assert.equal((await withdraw(candidate, pending)).data.status, 'WITHDRAWN');
+        assert.equal((await call(candidate, '/applications/me')).data.find(item => item.id === pending.data.id).status, 'WITHDRAWN');
+        await models.TeamUpApplication.deleteMany({ projectId: closed.id });
+        await models.TeamUpMembership.deleteMany({ projectId: closed.id });
+        await models.TeamUpProject.deleteOne({ _id: closed.id });
+    });
+
     await t.test('171 and 181 respect accepted membership, preserve roles and return privacy-safe availability', async () => {
         assert.deepEqual((await call(candidate, '/teams')).data, []);
         assert.equal((await call(candidate, `/teams/${project.id}/availability`)).status, 404);

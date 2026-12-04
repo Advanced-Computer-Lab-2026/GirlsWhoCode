@@ -47,6 +47,8 @@ router.get('/projects/:projectId/recommendations/teammates', route((req, student
     service.recommendTeammates(studentId, parameter(req, 'projectId'), id.parse(req.query.roleId))));
 router.get('/recommendations/projects', route((req, studentId) => service.recommendProjects(studentId)));
 router.get('/applications/me', route((req, studentId) => service.listMyApplications(studentId)));
+router.post('/applications/:applicationId/withdraw', route((req, studentId) =>
+    service.withdrawApplication(studentId, parameter(req, 'applicationId'))));
 router.get('/invitations/me', route((req, studentId) => service.listMyInvitations(studentId)));
 router.post('/invitations/:invitationId/decision', route((req, studentId) =>
     service.decideInvitation(studentId, parameter(req, 'invitationId'), invitationDecisionSchema.parse(req.body).decision)));

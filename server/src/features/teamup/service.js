@@ -323,6 +323,20 @@ async function personalRecruitment(Model, studentId) {
 export const listMyApplications = studentId => personalRecruitment(Application, studentId);
 export const listMyInvitations = studentId => personalRecruitment(Invitation, studentId);
 
+export async function withdrawApplication(studentId, applicationId) {
+    const target = await Application.findOne({ _id: applicationId, studentId }).select('projectId').lean();
+    if (!target) throw unavailable();
+    return teamUpTransaction(async session => {
+        await lockProject(target.projectId, session);
+        const application = await Application.findOne({ _id: applicationId, studentId, projectId: target.projectId }).session(session);
+        if (!application) throw unavailable();
+        if (application.status !== 'PENDING') throw conflict('Only pending applications can be withdrawn.');
+        application.status = 'WITHDRAWN';
+        await application.save({ session });
+        return presentApplication(application);
+    });
+}
+
 export async function decideInvitation(studentId, invitationId, decision) {
     // Resolve the project only through the authenticated recipient's invitation.
     const target = await Invitation.findOne({ _id: invitationId, studentId }).select('projectId').lean();

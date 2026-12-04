@@ -80,3 +80,7 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 - `GET /applications/me` and `GET /invitations/me` return only the authenticated student's records, including resolved outcomes and project titles.
 - `POST /invitations/:invitationId/decision` accepts `ACCEPTED` or `DECLINED` only. The recipient alone can decide; acceptance uses the same project transaction and membership checks as requirement 177. Decline preserves history without consuming capacity.
 - My Teams displays personal applications and received invitations even when the student has no accepted teams. No global navigation changes.
+
+### Requirement 179 — Withdraw applications
+
+`POST /applications/:applicationId/withdraw` is restricted to the authenticated applicant and transitions only PENDING records to WITHDRAWN. The project lock serializes withdrawal with owner decisions. Resolved records remain in both personal and owner history; no membership or capacity changes occur. Withdrawal is allowed after recruitment closes. A new application is allowed if all existing application checks pass. Use My Teams → My applications → Withdraw application and confirm in the shared ActionDialog.

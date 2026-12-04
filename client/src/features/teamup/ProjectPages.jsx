@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles
 import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
+import { ProjectWork } from './ProjectWork.jsx';
 import { TeamMembers } from './TeamMembers.jsx';
 import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
@@ -161,6 +162,7 @@ export function ProjectDetails() {
     const [saving, setSaving] = useState(false);
     if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project details" />;
     const project = result.data;
+    const showWork = project.isMember && searchParams.get('tab') === 'work';
     const showMembers = project.isMember && searchParams.get('tab') === 'members';
     const showApplications = project.isOwner && searchParams.get('tab') === 'applications';
     async function close() {
@@ -198,13 +200,15 @@ export function ProjectDetails() {
                 {project.isMember && <LinkButton to={`${base}/teams/${project.id}/availability`}>Team availability</LinkButton>}
                 {project.isMember && <LinkButton to={showMembers ? "?tab=overview" : "?tab=members"}
                     variant={showMembers ? "default" : "outline"}>{showMembers ? "Back to project" : "Team members"}</LinkButton>}
+                {project.isMember && <LinkButton to={showWork ? "?tab=overview" : "?tab=work"}
+                    variant={showWork ? "default" : "outline"}>{showWork ? "Back to project" : "Tasks & milestones"}</LinkButton>}
                 {project.isOwner && <LinkButton to={showApplications ? "?tab=overview" : "?tab=applications"}
                     variant={showApplications ? "default" : "outline"}>{showApplications ? "Back to project" : "Project applications"}</LinkButton>}
             </div>
             {message && <p className="teamup-error" role="alert">{message}</p>}
         </div>}
         <div className="teamup-announcement-body">
-            {showMembers ? <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} /> : showApplications ? <ProjectApplications project={project} onDecision={() => setRefresh(value => value + 1)} /> : <>
+            {showWork ? <ProjectWork key={project.id} project={project} /> : showMembers ? <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} /> : showApplications ? <ProjectApplications project={project} onDecision={() => setRefresh(value => value + 1)} /> : <>
             <section><h3>About the project</h3><p className="teamup-description">{project.description}</p></section>
             <section><h3>Academic requirements</h3>
                 <dl className="teamup-definition">

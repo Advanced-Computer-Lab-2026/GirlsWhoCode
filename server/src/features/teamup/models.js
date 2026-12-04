@@ -92,3 +92,16 @@ invitationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
 });
 invitationSchema.index({ studentId: 1, status: 1 });
 export const TeamUpInvitation = mongoose.model('TeamUpInvitation', invitationSchema);
+
+// Milestones and tasks share the project scope; tasks may belong to a milestone.
+const workItemSchema = new Schema({
+    projectId: reference('TeamUpProject'),
+    kind: { type: String, enum: ['TASK', 'MILESTONE'], required: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    assigneeMembershipId: { type: Schema.Types.ObjectId, ref: 'TeamUpMembership', default: null },
+    milestoneId: { type: Schema.Types.ObjectId, ref: 'TeamUpWorkItem', default: null },
+    deadline: { type: Date, required: true },
+    status: { type: String, enum: ['TODO', 'IN_PROGRESS', 'DONE'], default: 'TODO' },
+}, options);
+workItemSchema.index({ projectId: 1, kind: 1, deadline: 1 });
+export const TeamUpWorkItem = mongoose.model('TeamUpWorkItem', workItemSchema);

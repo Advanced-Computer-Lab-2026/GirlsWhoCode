@@ -88,3 +88,8 @@ The replica-set tests are opt-in using `TEAMUP_RUN_DISPOSABLE_TESTS=yes`. The ru
 ### Requirement 180 — Team membership management
 
 `GET /teams/:teamId/members` returns accepted members' names, membership IDs, roles and owner/self flags to accepted members only. `POST /teams/:teamId/members/:membershipId/end` lets an owner remove a non-owner member or lets a non-owner member leave. Project and participant locks serialize changes with acceptance and meeting bookings. Membership status becomes REMOVED or LEFT; recruitment history remains intact and capacity is calculated from accepted members. Closed recruitment stays closed. Existing meetings remain confirmed for remaining members. The owner cannot leave without an ownership-transfer workflow. Manage roles reuses the existing project editor and its occupied-role guards. Team members is available in the existing project action row and My Teams cards.
+
+### Requirement 184 — tasks and milestones
+- `GET /teams/:teamId/work-items` is restricted to accepted members; `POST` is owner-only and uses the project transaction lock shared with membership removal.
+- `TeamUpWorkItem` stores milestones and tasks, optionally grouped by a milestone from the same project. Tasks reference an accepted membership ID, not just a student ID. Former-member assignments remain historical and cannot be selected for new tasks.
+- Tasks start `TODO`; status changes are reserved for requirement 185. Milestones are shared goals. UI deadlines are end-of-day Cairo time.

@@ -389,6 +389,34 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         await models.TeamUpProject.deleteOne({ _id: target.id });
     });
 
+    await t.test('184 creates tasks and milestones only for accepted members of the owned project', async () => {
+        const target = (await call(owner, '/projects', 'POST', { ...announcement, title: 'Work test' })).data;
+        const path = `/teams/${target.id}/work-items`;
+        const member = await models.TeamUpMembership.create({ projectId: target.id, studentId: candidate.student, roleId: target.roles[0].id });
+        const milestone = { kind: 'MILESTONE', title: 'First release', deadline: clock('20:00'), assigneeMembershipId: null, milestoneId: null };
+        assert.equal((await call(candidate, path, 'POST', milestone)).status, 403);
+        assert.equal((await call(hidden, path)).status, 404);
+        const created = await call(owner, path, 'POST', milestone);
+        assert.equal(created.status, 201);
+        const task = { ...milestone, kind: 'TASK', title: 'Build API', assigneeMembershipId: String(member._id), milestoneId: created.data.id };
+        assert.equal((await call(owner, path, 'POST', { ...task, assigneeMembershipId: String(oid()) })).status, 409);
+        assert.equal((await call(owner, path, 'POST', { ...task, milestoneId: String(oid()) })).status, 400);
+        assert.equal((await call(owner, path, 'POST', { ...task, title: '  ' })).status, 400);
+        assert.equal((await call(owner, path, 'POST', { ...task, deadline: '2000-01-01T00:00:00Z' })).status, 400);
+        assert.equal((await call(owner, path, 'POST', task)).status, 201);
+        const items = (await call(candidate, path)).data;
+        assert.equal(items.length, 2);
+        assert.equal(items.find(item => item.kind === 'TASK').assignedToMe, true);
+        assert.equal(items.find(item => item.kind === 'TASK').status, 'TODO');
+        await call(owner, `/teams/${target.id}/members/${member._id}/end`, 'POST');
+        assert.equal((await call(candidate, path)).status, 404);
+        assert.equal((await call(owner, path, 'POST', task)).status, 409);
+        assert.equal((await call(owner, path)).data.find(item => item.kind === 'TASK').assigneeActive, false);
+        await models.TeamUpWorkItem.deleteMany({ projectId: target.id });
+        await models.TeamUpMembership.deleteMany({ projectId: target.id });
+        await models.TeamUpProject.deleteOne({ _id: target.id });
+    });
+
     await t.test('171 and 181 respect accepted membership, preserve roles and return privacy-safe availability', async () => {
         assert.deepEqual((await call(candidate, '/teams')).data, []);
         assert.equal((await call(candidate, `/teams/${project.id}/availability`)).status, 404);

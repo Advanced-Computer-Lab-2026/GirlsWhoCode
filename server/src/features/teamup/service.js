@@ -9,7 +9,7 @@ import { isScheduleVisibleToStudent } from '../../services/studentFeaturePolicy.
 import {
     TeamUpApplication as Application, TeamUpInvitation as Invitation, TeamUpBookingLock as BookingLock, TeamUpCollaborationProfile as Profile,
     TeamUpMeeting as Meeting, TeamUpMeetingEvent as MeetingEvent,
-    TeamUpMembership as Membership, TeamUpProject as Project,
+    TeamUpMembership as Membership, TeamUpProject as Project, TeamUpWorkItem as WorkItem,
 } from './models.js';
 import {
     TIME_ZONE, WEIGHTS, academicGaps, addDays, commonFree, contains, dayWindows, distinct,
@@ -659,4 +659,39 @@ export async function recommendProjects(studentId) {
         results = ranked([...results, { ...view, recommendation: best, score: best.score }]).slice(0, PAGE_SIZE);
     }
     return results;
+}
+
+export async function listWorkItems(studentId, projectId) {
+    const { members } = await teamAccess(studentId, projectId);
+    const items = await WorkItem.find({ projectId }).sort({ deadline: 1, _id: 1 }).lean();
+    const assignees = await Membership.find({ projectId, _id: { $in: items.flatMap(item => item.assigneeMembershipId ? [item.assigneeMembershipId] : []) } }).lean();
+    const students = await Student.find({ _id: { $in: assignees.map(member => member.studentId) } }).select('userId').lean();
+    const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
+    const names = new Map(users.map(user => [String(user._id), user.fullName]));
+    const studentNames = new Map(students.map(student => [String(student._id), names.get(String(student.userId))]));
+    const byId = new Map(assignees.map(member => [String(member._id), member]));
+    return items.map(item => {
+        const assignee = byId.get(String(item.assigneeMembershipId));
+        return { id: String(item._id), kind: item.kind, title: item.title, deadline: item.deadline, status: item.status,
+            milestoneId: item.milestoneId ? String(item.milestoneId) : null,
+            assigneeName: assignee ? studentNames.get(String(assignee.studentId)) || 'Student' : null,
+            assigneeActive: members.some(member => same(member._id, item.assigneeMembershipId)),
+            assignedToMe: members.some(member => same(member._id, item.assigneeMembershipId) && same(member.studentId, studentId)) };
+    });
+}
+
+export async function createWorkItem(studentId, projectId, input) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        ownerOnly(project, studentId);
+        const members = await acceptedMembers(projectId, session);
+        if (!members.some(member => same(member.studentId, studentId))) throw unavailable();
+        if (new Date(input.deadline) <= new Date()) throw invalid('Choose a future deadline.');
+        if (input.kind === 'TASK') {
+            if (!members.some(member => same(member._id, input.assigneeMembershipId))) throw conflict('Assign tasks only to accepted team members.');
+            if (input.milestoneId && !await WorkItem.exists({ _id: input.milestoneId, projectId, kind: 'MILESTONE' }).session(session)) throw invalid('Select a milestone from this project.');
+        }
+        const [item] = await WorkItem.create([{ ...input, projectId }], { session });
+        return { id: String(item._id), status: item.status };
+    });
 }

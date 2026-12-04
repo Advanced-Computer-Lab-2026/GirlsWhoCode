@@ -58,7 +58,7 @@ export function MyTeamsPage() {
                 <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} />
                 {team.nextMeeting && <div className="teamup-next-meeting"><strong>{team.nextMeeting.title}</strong><p>{meetingTimes(team.nextMeeting)}</p></div>}
                 <div className="teamup-actions"><LinkButton to={`${base}/projects/${team.id}?tab=members`}>Team members</LinkButton><LinkButton to={`${base}/teams/${team.id}/availability`}>Find a meeting time</LinkButton>
-                    <LinkButton to={`${base}/teams/${team.id}/meetings`}>Team meetings</LinkButton></div>
+                    <LinkButton to={`${base}/teams/${team.id}/meetings`}>Team meetings</LinkButton><LinkButton to={`${base}/projects/${team.id}?tab=work`}>Tasks & milestones</LinkButton></div>
             </article>)}</div>
         </>}
         <MyRecruitment onDecision={() => setRefresh(value => value + 1)} />

@@ -48,3 +48,12 @@ export const invitationSchema = z.strictObject({ roleId: id, studentId: id, mess
 export const applicationDecisionSchema = z.strictObject({ decision: z.enum(['ACCEPTED', 'REJECTED']) });
 
 export const invitationDecisionSchema = z.strictObject({ decision: z.enum(['ACCEPTED', 'DECLINED']) });
+
+export const workItemSchema = z.strictObject({
+    kind: z.enum(['TASK', 'MILESTONE']), title: text(120),
+    deadline: z.string().datetime({ offset: true }),
+    assigneeMembershipId: id.nullable(), milestoneId: id.nullable(),
+}).superRefine((item, context) => {
+    if (item.kind === 'TASK' && !item.assigneeMembershipId) context.addIssue({ code: 'custom', path: ['assigneeMembershipId'], message: 'Select an accepted team member.' });
+    if (item.kind === 'MILESTONE' && (item.assigneeMembershipId || item.milestoneId)) context.addIssue({ code: 'custom', path: ['kind'], message: 'Milestones are shared team goals.' });
+});

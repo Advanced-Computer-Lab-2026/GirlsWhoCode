@@ -11,6 +11,7 @@ export default function SearchableDropdown({
   disabled = false,
   placeholder = "All Options",
   allowEmpty = true,
+  inlineMenu = false,
 }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState(null);
@@ -153,6 +154,8 @@ function updatePosition() {
     setOpen((current) => !current);
   }
 
+  const renderMenu = menu => inlineMenu ? menu : createPortal(menu, document.body);
+
   return (
     <>
       <button
@@ -190,7 +193,7 @@ function updatePosition() {
 
       {open &&
         position &&
-        createPortal(
+        renderMenu(
           <div
             ref={menuRef}
             id={listId}
@@ -198,7 +201,7 @@ function updatePosition() {
             role="listbox"
             aria-label={placeholder}
             className="guc-course-dropdown-menu guc-course-dropdown-menu--portal"
-            style={{
+            style={inlineMenu ? { position: "static", width: "100%", maxHeight: 180, overflowY: "auto" } : {
               top: position.top,
               left: position.left,
               width: position.width,
@@ -258,8 +261,7 @@ function updatePosition() {
                 </button>
               );
             })}
-          </div>,
-          document.body
+          </div>
         )}
     </>
   );

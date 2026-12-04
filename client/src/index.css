@@ -71377,3 +71377,40 @@ button[aria-current="page"],
   background: color-mix(in srgb, var(--directory-espresso-mint) 28%, var(--advisor-surface));
   color: var(--directory-espresso-header);
 }
+
+/* TeamUp work dialogs are portaled outside the workspace. Reuse the existing
+   espresso palette for controls without changing other shared dialog users. */
+:root .teamup-work-dialog .action-dialog-field :is(input, .guc-course-dropdown-trigger),
+:root .teamup-work-dialog .guc-course-dropdown-menu {
+    background: var(--directory-espresso-row-odd) !important;
+    color: var(--directory-espresso-text) !important;
+    border: 1px solid var(--directory-espresso-border) !important;
+    border-radius: 10px;
+    font-size: 13px;
+}
+:root .teamup-work-dialog .action-dialog-field :is(input, .guc-course-dropdown-trigger) {
+    min-height: 42px;
+    padding-inline: 12px;
+}
+:root .teamup-work-dialog .admin-date-picker input[type="date"] {
+    padding-inline-end: 42px;
+}
+:root .teamup-work-dialog .action-dialog-field :is(input:focus, .guc-course-dropdown-trigger:focus-visible, .guc-course-dropdown-trigger--open) {
+    outline: none !important;
+    border-color: var(--directory-espresso-header) !important;
+    box-shadow: 0 0 0 1px var(--directory-espresso-header) !important;
+    --tw-ring-color: transparent;
+}
+:root .teamup-work-dialog .action-dialog-field input::placeholder {
+    color: var(--directory-espresso-muted);
+}
+:root .teamup-work-dialog :is(.guc-course-dropdown-trigger svg, .admin-date-picker-trigger) {
+    color: var(--directory-espresso-header) !important;
+}
+:root .teamup-work-dialog .admin-date-picker-trigger:focus-visible {
+    outline: 2px solid var(--directory-espresso-header);
+}
+:root .teamup-work-dialog .guc-course-dropdown-option:focus-visible {
+    outline: 2px solid var(--directory-espresso-header);
+    outline-offset: -2px;
+}

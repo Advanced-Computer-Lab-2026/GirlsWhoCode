@@ -1,3 +1,4 @@
+import AdvisingChatShortcut from "../../features/advising-connect/AdvisingChatShortcut.jsx";
 import { logoutFeedback } from "../../lib/logoutFlow.js";
 
 import { useEffect, useRef, useState } from "react";
@@ -209,6 +210,7 @@ export default function TopBar({ user, onLogout }) {
       </span>
 
       <div className="guc-shell-topbar-actions">
+        <AdvisingChatShortcut user={user} />
         {/* Notifications */}
         <Button
           type="button"

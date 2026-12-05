@@ -10,7 +10,7 @@ import {
     Routes,
     useLocation,
 } from 'react-router-dom';
-
+import AdvisingConnect from './features/advising-connect/AdvisingConnect.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { lazyRoute, preloadPath } from './routing/routePreload.js';
 import AppLayout from './layouts/AppLayout.jsx';
@@ -395,7 +395,13 @@ export default function App() {
                                     path="/student/exit-exams"
                                     element={<Navigate to="/student/graduation-plan#exit-exam-requests" replace />}
                                 />
+
+                                <Route
+    path="/student/advising-connect"
+    element={<AdvisingConnect />}
+/>
                             </Route>
+
 
 
                             {/* Advisor only */}
@@ -479,6 +485,11 @@ export default function App() {
                                     path="/advisor/graduation-plans"
                                     element={<CoordinatorGraduationPlansPage />}
                                 />
+
+                                <Route
+    path="/advisor/advising-connect"
+    element={<AdvisingConnect advisor />}
+/>
                             </Route>
 
                             <Route

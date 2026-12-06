@@ -36,10 +36,12 @@ export function Tags({ values = [] }) {
     return values.length > 0 && <ul className="teamup-tags">{values.map((value, index) => <li key={`${index}-${value}`}>{value}</li>)}</ul>;
 }
 
-export function Confirm({ button, title, description, onConfirm, busy }) {
-    const [open, setOpen] = useState(false);
+export function Confirm({ button, title, description, onConfirm, busy, open: controlledOpen, onOpenChange }) {
+    const [localOpen, setLocalOpen] = useState(false);
+    const open = controlledOpen ?? localOpen;
+    const setOpen = onOpenChange ?? setLocalOpen;
     return <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogTrigger render={<Button variant="outline" disabled={busy} />}>{button}</AlertDialogTrigger>
+        {controlledOpen === undefined && <AlertDialogTrigger render={<Button variant="outline" disabled={busy} />}>{button}</AlertDialogTrigger>}
         <AlertDialogContent className="teamup-confirm">
             <AlertDialogHeader><AlertDialogTitle>{title}</AlertDialogTitle><AlertDialogDescription>{description}</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter><AlertDialogCancel>Keep current</AlertDialogCancel>

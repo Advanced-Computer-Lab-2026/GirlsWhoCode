@@ -565,12 +565,4 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
     color: #3b5c42; background: #e3ebdc; border: 1px solid #c9d9c4; font-weight: 650; font-size: .72rem;
 }
 .teamup-workspace .teamup-roster > .teamup-roster-vacant { background: transparent; border-style: dashed; }
-.teamup-workspace .teamup-more-actions { position: relative; }
-.teamup-workspace .teamup-more-actions summary {
-    display: grid; place-items: center; cursor: pointer; list-style: none; height: 2.25rem; width: 2.25rem;
-    border: 1px solid var(--teamup-line); border-radius: .45rem;
-}
-.teamup-workspace .teamup-more-actions summary::-webkit-details-marker { display: none; }
-.teamup-workspace .teamup-more-actions button {
-    position: absolute; top: calc(100% + .25rem); right: 0; z-index: 2; background: var(--teamup-paper);
-}
+

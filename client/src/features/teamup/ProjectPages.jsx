@@ -8,6 +8,7 @@ import { TeamMembers } from './TeamMembers.jsx';
 import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../../components/ui/dropdown-menu.jsx';
 import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
 import { CategoryArt, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
@@ -44,6 +45,7 @@ function Recommendations({ recruitingCount }) {
 }
 
 function ManagedCard({ project, refresh }) {
+    const [confirmOpen, setConfirmOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
     async function close() {
@@ -74,11 +76,21 @@ function ManagedCard({ project, refresh }) {
                 <LinkButton to={`${link}/recommendations`} variant="default">Find teammates</LinkButton>}
             <LinkButton to={`${link}/edit`}>Edit project</LinkButton>
             <LinkButton to={`${base}/my-projects/${project.id}`}>View project</LinkButton>
-            {project.status !== 'CLOSED' && <details className="teamup-more-actions">
-                <summary aria-label="More project actions"><MoreHorizontal size={18} aria-hidden="true" /></summary>
+            {project.status !== 'CLOSED' && <>
+                <DropdownMenu>
+                    <DropdownMenuTrigger render={<Button variant="outline" size="icon" />} aria-label="More project actions" disabled={saving}>
+                        <MoreHorizontal size={18} aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto min-w-44">
+                        <DropdownMenuItem disabled={saving} onClick={() => setConfirmOpen(true)}>
+                            Close recruitment
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
                 <Confirm button="Close recruitment" title="Close recruitment?"
-                    description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving} />
-            </details>}
+                    description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving}
+                    open={confirmOpen} onOpenChange={setConfirmOpen} />
+            </>}
         </div>
         {message && <p role="alert" className="teamup-error">{message}</p>}
         </div>

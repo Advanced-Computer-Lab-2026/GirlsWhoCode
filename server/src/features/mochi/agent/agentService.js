@@ -29,7 +29,7 @@ async function bounded(work, signal) {
     }
 }
 
-export function createAgentService({ provider, registry, limits = {}, maxInputBytes = 16000, publicChatOnly = false } = {}) {
+export function createAgentService({ provider, registry, limits = {}, maxInputBytes = 16000, publicChatOnly = false, proposalOnly = false } = {}) {
     if (typeof provider?.complete !== 'function' || typeof registry?.listForActor !== 'function'
         || typeof registry?.execute !== 'function') throw new TypeError('Provider and registry are required.');
     const settings = { ...MOCHI_LIMITS, ...limits };
@@ -54,13 +54,16 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         if (publicChatOnly && tools.length !== 0) {
             throw new AgentError('Academic tools are not available in public-context mode.');
         }
-        const prior = publicChatOnly && Array.isArray(publicHistory)
+        if (proposalOnly && tools.some(tool => !tool.function.name.startsWith('propose_'))) {
+            throw new AgentError('Only proposal tools are available in proposal-only mode.');
+        }
+        const prior = (publicChatOnly || proposalOnly) && Array.isArray(publicHistory)
             ? publicHistory.slice(-MOCHI_LIMITS.MAX_HISTORY_MESSAGES).filter(entry =>
                 ['user', 'assistant'].includes(entry?.role) && typeof entry.content === 'string'
                 && entry.content.length <= 20000).map(({ role, content }) => ({ role, content }))
             : [];
-        const system = buildSystemPrompt({ actor }) + (publicChatOnly
-            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : '');
+        const system = buildSystemPrompt({ actor, limitedMode: publicChatOnly || proposalOnly }) + (publicChatOnly
+            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : proposalOnly ? '\nOnly the listed proposal tools are available. Academic read tools are not available. When introducing yourself or describing your capabilities, explicitly distinguish general conversation and the currently listed proposal tools from unavailable academic read features. If no proposal tools are listed, only general conversation is supported. Ask for missing real IDs and dates instead of guessing. Never claim an action was executed or attempt to confirm it in chat.' : '');
         const messages = [
             { role: 'system', content: system },
             ...prior,
@@ -70,7 +73,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         ];
         // Discard oldest context first rather than rejecting a valid short message
         // merely because previous messages consume the input budget.
-        while (publicChatOnly && messages.length > 2
+        while ((publicChatOnly || proposalOnly) && messages.length > 2
             && Buffer.byteLength(JSON.stringify({ messages, tools }), 'utf8') > maxInputBytes) {
             messages.splice(1, 1);
         }
@@ -87,7 +90,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         // replayed until the team agrees on record-specific provenance and revalidation.
         function result(content, pendingAction = null, stopReason = 'completed') {
             return { content, cards: cards.slice(0, 20), pendingAction, usage, iterations,
-                toolCalls: calls, stopReason, requiresPermissionRevalidation: !publicChatOnly || calls > 0,
+                toolCalls: calls, stopReason, requiresPermissionRevalidation: (!publicChatOnly && !proposalOnly) || calls > 0,
                 executedToolNames: [...toolNames] };
         }
         for (; iterations < settings.MAX_ITERATIONS;) {

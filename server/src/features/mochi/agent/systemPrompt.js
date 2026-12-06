@@ -112,11 +112,11 @@ const HISTORY_INSTRUCTIONS = [
     'Use the latest verified backend outcome when describing an academic action.',
 ];
 
-export function buildSystemPrompt({ actor }) {
+export function buildSystemPrompt({ actor, limitedMode = false }) {
     const validatedActor = actorSchema.parse(actor);
 
     const roleInstructions =
-        ROLE_INSTRUCTIONS[validatedActor];
+        limitedMode ? [`You are assisting the authenticated stakeholder: ${validatedActor}.`, 'Your current capabilities are defined exclusively by the tools actually supplied to you and the current mode instructions below. Do not advertise unavailable academic capabilities.'] : ROLE_INSTRUCTIONS[validatedActor];
 
     return [
         '# Identity and general behavior',

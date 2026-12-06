@@ -14,7 +14,7 @@ const context = { id: OWNER, conversationId: CONVERSATION, actor: 'administrator
 const input = { context, requestId: 'request-one', message: 'Hello Mochi' };
 const successful = { content: 'Hello!', cards: [], pendingAction: null, toolCalls: 0, requiresPermissionRevalidation: false };
 
-function setup({ run = async () => successful, initial = [], failAppend, finishError = false } = {}) {
+function setup({ run = async () => successful, initial = [], failAppend, finishError = false, allowProposals = false } = {}) {
     const ledger = new Map(); const entries = [...initial]; const calls = [];
     const history = {
         async getAuthorizedAgentContext(ownerId, conversationId) {
@@ -38,7 +38,7 @@ function setup({ run = async () => successful, initial = [], failAppend, finishE
         },
         async finish(id, status) { if (finishError) throw new Error('DB unavailable'); ledger.get(id).status = status; },
     };
-    const send = createPublicChatService({ history, requestStore: store, createAgent: () => ({ run: async args => { calls.push(args); return run(args); } }) });
+    const send = createPublicChatService({ history, allowProposals, requestStore: store, createAgent: () => ({ run: async args => { calls.push(args); return run(args); } }) });
     return { send, ledger, entries, calls, history, store };
 }
 
@@ -122,4 +122,23 @@ test('public agent refuses registered academic tools before provider execution',
     const tool = { name: 'get_academic_terms', description: 'Get terms.', allowedActors: ['administrator'], kind: 'read', inputSchema: emptyInputSchema, execute: async () => toolSuccess({}) };
     const agent = createAgentService({ publicChatOnly: true, registry: createToolRegistry([tool]), provider: { complete: async () => assert.fail('Must not call provider') } });
     await assert.rejects(agent.run({ context, message: 'Show terms' }), /not available/);
+});
+
+
+test('stores proposal with protected provenance and backend-generated text', async () => {
+    const action = { id: OWNER, type: 'CREATE_ACADEMIC_TERM', title: 'Create term', summary: 'Preview term',
+        details: [], status: 'PENDING', expiresAt: '2099-01-01T00:00:00Z' };
+    const s = setup({ allowProposals: true, run: async () => ({ ...successful, content: 'Invented success',
+        pendingAction: action, toolCalls: 1, requiresPermissionRevalidation: true, stopReason: 'confirmation_required' }) });
+    const reply = await s.send(input);
+    assert.deepEqual(reply.pendingAction, action);
+    assert.match(reply.content, /confirm or cancel/);
+    assert.doesNotMatch(reply.content, /Invented success/);
+    assert.deepEqual(s.entries[1].provenance, { kind: 'protected', references: [{ resource: 'mochi-pending-action', recordId: OWNER, permission: 'read-owned-action' }] });
+});
+test('proposal mode never stores failed tool content as public', async () => {
+    const s = setup({ allowProposals: true, run: async () => ({ ...successful, content: 'Sensitive unverified tool output',
+        toolCalls: 1, requiresPermissionRevalidation: true, stopReason: 'tool_failure' }) });
+    assert.doesNotMatch((await s.send(input)).content, /Sensitive/);
+    assert.equal(s.entries[1].provenance.kind, 'public');
 });

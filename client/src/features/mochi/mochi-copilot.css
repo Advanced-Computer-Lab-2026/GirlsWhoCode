@@ -1,0 +1,195 @@
+/* Keep the dialog trigger outside the top bar's direct-child icon button rules. */
+.mochi-copilot-launcher-slot {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding-inline-end: 16px;
+}
+
+/* Match TeamUp's focus outline alongside the shared primary Button styles. */
+.mochi-copilot-launcher-slot .mochi-copilot-launcher:focus-visible {
+  outline: 2px solid var(--directory-espresso-header, var(--foreground));
+  outline-offset: 2px;
+}
+
+.mochi-copilot-launcher img {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  object-fit: contain;
+}
+
+.mochi-copilot-panel[data-slot="dialog-content"] {
+  --mochi-navy: #1f3148;
+  --mochi-mint: #d8efe6;
+  --mochi-line: #d1dfdf;
+  top: auto;
+  left: auto;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: min(27rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(37rem, calc(100dvh - 2rem));
+  translate: none;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--mochi-line);
+  border-radius: 1.1rem;
+  background: #fffefa;
+  color: var(--mochi-navy);
+  box-shadow: 0 12px 42px #1f31483b;
+}
+
+.mochi-copilot-header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .85rem 3rem .85rem 1rem;
+  border-bottom: 1px solid var(--mochi-line);
+  background: var(--mochi-mint);
+}
+
+.mochi-copilot-avatar {
+  flex: none;
+  width: clamp(3.5rem, 15vw, 4.25rem);
+  aspect-ratio: 340 / 270;
+  border: 1px solid #b8d8cc;
+  border-radius: .75rem;
+}
+
+.mochi-copilot-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
+.mochi-copilot-header [data-slot="dialog-title"] { font-size: 1.05rem; font-weight: 700; }
+.mochi-copilot-header [data-slot="dialog-description"] { margin-top: .25rem; color: #375468; }
+.mochi-copilot-panel [data-slot="dialog-close"] { color: var(--mochi-navy); }
+
+.mochi-copilot-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  background: #f7faf9;
+}
+
+.mochi-copilot-preview {
+  margin-bottom: 1rem;
+  color: #375468;
+  font-size: .78rem;
+}
+
+.mochi-copilot-history-toolbar {
+  position: sticky;
+  top: -1rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  padding-block: .4rem;
+  margin-bottom: .35rem;
+  background: #f7faf9;
+}
+.mochi-copilot-history {
+  display: grid;
+  gap: .5rem;
+  padding: .65rem;
+  margin-bottom: .75rem;
+  border: 1px solid var(--mochi-line);
+  border-radius: .8rem;
+}
+.mochi-copilot-history h2 { font-weight: 700; }
+.mochi-copilot-history ul { display: grid; gap: .35rem; }
+.mochi-copilot-history .mochi-copilot-history-entry {
+  width: 100%;
+  height: auto;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  white-space: normal;
+  text-align: left;
+}
+.mochi-copilot-history-entry[aria-current="true"] { background: var(--mochi-mint); }
+.mochi-copilot-history-entry time { color: #375468; font-size: .75rem; }
+
+.mochi-copilot-welcome {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  max-width: 17rem;
+  margin: 1.25rem auto;
+  text-align: center;
+  color: #375468;
+}
+
+.mochi-copilot-welcome h2 { font-size: 1.2rem; font-weight: 700; color: var(--mochi-navy); }
+.mochi-copilot-thread { display: flex; flex-direction: column; gap: .85rem; }
+.mochi-copilot-thread[hidden] { display: none; }
+
+.mochi-copilot-message {
+  align-self: flex-start;
+  max-width: 90%;
+}
+
+.mochi-copilot-message--user { align-self: flex-end; }
+.mochi-copilot-message span { display: block; margin-bottom: .2rem; font-size: .75rem; font-weight: 650; }
+.mochi-copilot-message--user span { text-align: right; }
+
+.mochi-copilot-message p {
+  padding: .6rem .8rem;
+  border: 1px solid var(--mochi-line);
+  border-radius: .8rem;
+  background: white;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mochi-copilot-message--user p { background: var(--mochi-mint); }
+.mochi-copilot-status, .mochi-copilot-error { margin-top: .85rem; font-size: .85rem; }
+.mochi-copilot-error { color: #8b2739; }
+
+.mochi-copilot-composer {
+  display: grid;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-top: 1px solid var(--mochi-line);
+}
+
+.mochi-copilot-composer label { font-weight: 650; }
+.mochi-copilot-composer textarea { min-height: 3.25rem; max-height: 6rem; resize: none; background: white; }
+.mochi-copilot-controls { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; }
+.mochi-copilot-controls > span { color: #375468; font-size: .75rem; }
+.mochi-copilot-composer-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
+.mochi-copilot-controls button[type="submit"] { background: var(--mochi-navy); color: white; }
+.mochi-copilot-controls button[type="submit"]:hover { background: #304d69; }
+
+.mochi-copilot-microphone[data-slot="button"],
+.mochi-copilot-playback[data-slot="button"] {
+  border-color: #b8d8cc;
+  background: var(--mochi-mint);
+  color: var(--mochi-navy);
+}
+
+.mochi-copilot-microphone[data-slot="button"]:hover,
+.mochi-copilot-playback[data-slot="button"]:hover { background: #c4e4d8; }
+.mochi-copilot-playback { margin-top: .35rem; }
+.mochi-copilot-voice-info { color: #375468; font-size: .75rem; }
+.mochi-copilot-voice-info p + p { margin-top: .2rem; }
+
+@media (max-width: 40rem) {
+  .mochi-copilot-panel[data-slot="dialog-content"] {
+    right: max(.5rem, env(safe-area-inset-right));
+    bottom: max(.5rem, env(safe-area-inset-bottom));
+    width: calc(100vw - max(.5rem, env(safe-area-inset-right)) - max(.5rem, env(safe-area-inset-left)));
+    height: min(37rem, calc(100dvh - 1rem));
+  }
+}
+
+@media print {
+  .mochi-copilot-launcher-slot,
+  .mochi-copilot-panel[data-slot="dialog-content"] { display: none; }
+}

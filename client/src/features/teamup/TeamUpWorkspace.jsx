@@ -10,6 +10,7 @@ import { Empty, LinkButton } from './shared.jsx';
 import { base } from './resources.js';
 import './teamup.css';
 import './discover.css';
+import './project-details.css';
 
 const navigation = [
     ['', 'Discover', Search], ['/my-projects', 'My Projects', FolderKanban],

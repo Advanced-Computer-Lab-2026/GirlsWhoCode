@@ -1,0 +1,110 @@
+/* Project details only; shared project controls keep their existing behavior. */
+.teamup-workspace .teamup-project-details .teamup-announcement-head {
+    background: var(--teamup-paper);
+    border-bottom: 1px solid var(--teamup-line);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+    align-items: center;
+    gap: 1.25rem;
+}
+.teamup-workspace .teamup-project-details .teamup-announcement-head .teamup-card-top {
+    justify-content: flex-start;
+}
+.teamup-workspace .teamup-project-details .teamup-announcement-head h2 {
+    font-size: clamp(1.25rem, 2vw, 1.65rem);
+    margin-block: 0 .4rem;
+}
+.teamup-workspace .teamup-detail-identity {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    min-width: 0;
+}
+.teamup-workspace .teamup-detail-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: var(--radius-md);
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+}
+.teamup-workspace .teamup-detail-identity-content { min-width: 0; }
+.teamup-workspace .teamup-detail-category {
+    color: var(--teamup-muted);
+    font-size: .9rem;
+}
+.teamup-workspace .teamup-detail-recruitment { display: flex; align-items: center; }
+.teamup-workspace .teamup-detail-interests { margin-block-start: .65rem; }
+.teamup-workspace .teamup-detail-interests h4 {
+    color: var(--teamup-muted);
+    font-size: .85rem;
+    font-weight: 600;
+}
+.teamup-workspace .teamup-detail-interests .teamup-tags { margin-block: .25rem 0; }
+.teamup-workspace .teamup-project-details .teamup-announcement-facts {
+    border-inline-start: 1px solid var(--teamup-line);
+    padding-inline-start: 1rem;
+}
+.teamup-workspace .teamup-detail-formation > span {
+    display: block;
+    font-size: .8rem;
+    color: var(--teamup-muted);
+    margin-top: .25rem;
+}
+.teamup-workspace .teamup-project-details :is(.teamup-announcement-head, .teamup-announcement-body > section) .teamup-tags li:nth-child(n) {
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+}
+.teamup-workspace .teamup-project-details .teamup-detail-criteria {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem 1rem;
+    margin-top: .5rem;
+}
+.teamup-workspace .teamup-detail-criteria > div { min-width: 0; }
+.teamup-workspace .teamup-detail-criteria dt,
+.teamup-workspace .teamup-detail-skills strong {
+    color: var(--teamup-muted);
+    font-size: .85rem;
+    font-weight: 600;
+}
+.teamup-workspace .teamup-detail-criteria dd { margin-top: .2rem; }
+.teamup-workspace .teamup-detail-criteria .teamup-tags { margin: 0; }
+.teamup-workspace .teamup-detail-role-header,
+.teamup-workspace .teamup-detail-role-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem .75rem;
+}
+.teamup-workspace .teamup-detail-role-header { justify-content: space-between; }
+.teamup-workspace .teamup-detail-role-header h4 {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.teamup-workspace .teamup-detail-role-actions > span,
+.teamup-workspace .teamup-detail-role-actions > p {
+    color: var(--teamup-muted);
+    font-size: .85rem;
+    margin: 0;
+}
+.teamup-workspace .teamup-project-details .teamup-detail-skills {
+    margin-block: .4rem 0;
+    gap: .5rem 1rem;
+}
+.teamup-workspace .teamup-detail-skills .teamup-tags { margin-block: .15rem 0; }
+.teamup-workspace .teamup-detail-skills p { margin-block: .15rem 0; font-size: .85rem; }
+@media (max-width: 700px) {
+    .teamup-workspace .teamup-project-details .teamup-announcement-head,
+    .teamup-workspace .teamup-project-details .teamup-detail-criteria {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .teamup-workspace .teamup-project-details .teamup-announcement-facts {
+        border-inline-start: 0;
+        padding-inline-start: 0;
+        border-top: 1px solid var(--teamup-line);
+        padding-top: .65rem;
+    }
+}

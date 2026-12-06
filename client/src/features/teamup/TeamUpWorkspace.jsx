@@ -20,19 +20,21 @@ export default function TeamUpWorkspace() {
     const route = pathname.slice(base.length);
     const project = route.match(/^\/projects\/([^/]+)\/(edit|recommendations)$/);
     const team = route.match(/^\/teams\/[^/]+\/(availability|meetings)$/);
-    const trail = project ? [{ label: 'My Projects', to: `${base}/my-projects` }, { label: 'Project details', to: `${base}/projects/${project[1]}` },
+    const ownedDetail = route.startsWith('/my-projects/') || state?.fromOwned;
+    const projectDetails = ownedDetail || route.startsWith('/projects/');
+    const parentTab = state?.fromTeams ? '/my-teams' : ownedDetail ? '/my-projects' : '';
+    const parentLabel = state?.fromTeams ? 'My Teams' : ownedDetail ? 'My Projects' : 'Discover';
+    const trail = project ? [{ label: 'My Projects', to: `${base}/my-projects` }, { label: 'Project details', to: `${base}/my-projects/${project[1]}` },
         { label: project[2] === 'edit' ? 'Edit project' : 'Recommended teammates' }]
         : team ? [{ label: 'My Teams', to: `${base}/my-teams` }, { label: team[1] === 'meetings' ? 'Meetings' : 'Common availability' }]
         : route === '/projects/new' ? [{ label: 'My Projects', to: `${base}/my-projects` }, { label: 'Create project' }]
-        : route.startsWith('/projects/') ? [state?.fromOwned
-            ? { label: 'My Projects', to: `${base}/my-projects` }
-            : { label: 'Discover', to: base }, { label: 'Project details' }] : null;
-    const nestedTab = team ? '/my-teams' : project || route === '/projects/new' || state?.fromOwned ? '/my-projects' : route.startsWith('/projects/') ? '' : null;
+        : projectDetails ? [{ label: parentLabel, to: base + parentTab }, { label: 'Project details' }] : null;
+    const nestedTab = team ? '/my-teams' : project || route === '/projects/new' ? '/my-projects' : projectDetails ? parentTab : null;
     useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [pathname]);
     return <div className="teamup-workspace" data-winter-protect-controls="">
         <header className="teamup-workspace-title"><h1>TeamUp</h1></header>
         <nav className="teamup-nav" aria-label="TeamUp workspace">
-            {navigation.map(([path, label, Icon]) => <NavLink key={path} to={base + path} end={!path} className={nestedTab === path ? "teamup-parent-tab" : undefined}>
+            {navigation.map(([path, label, Icon]) => <NavLink key={path} to={base + path} end className={nestedTab === path ? "teamup-parent-tab" : undefined}>
                 <Icon size={17} aria-hidden="true" /> {label}
             </NavLink>)}
         </nav>
@@ -41,6 +43,7 @@ export default function TeamUpWorkspace() {
             <Route index element={<ProjectsPage key="discover" />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="my-projects" element={<ProjectsPage key="owned" owned />} />
+            <Route path="my-projects/:projectId" element={<ProjectDetails />} />
             <Route path="my-teams" element={<MyTeamsPage />} />
             <Route path="projects/new" element={<ProjectWizard key="new" />} />
             <Route path="projects/:projectId" element={<ProjectDetails />} />

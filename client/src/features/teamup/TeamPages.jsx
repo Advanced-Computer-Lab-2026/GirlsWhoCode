@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
 import { CategoryArt, Confirm, Field, Formation, LinkButton, Panel, State, SuccessMark } from './shared.jsx';
+import { MyRecruitment } from './MyRecruitment.jsx';
 import calendarArt from './calendar.svg';
 import { base, formatDate, fromCairoInput, teamUp, toCairoInput, useTeamUp, errorMessage } from './resources.js';
 
@@ -44,10 +45,9 @@ function CalendarEmpty({ title, children }) {
 export function MyTeamsPage() {
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp('/teams', refresh);
-    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading your teams" />;
     return <div className="teamup-stack">
         <Panel className="teamup-workspace-heading"><h2>Better together.</h2><p>Your teams and the things you're building together.</p></Panel>
-        {!result.data.length ? <Panel><CalendarEmpty title="Make room for your first team">
+        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading your teams" /> : !result.data.length ? <Panel><CalendarEmpty title="Make room for your first team">
             <p>Start a team around your own idea or explore projects other students are building. Accepted teams appear here.</p>
             <div className="teamup-actions"><LinkButton to={base}>Explore projects</LinkButton>
                 <LinkButton to={`${base}/projects/new`} variant="default">Create a project</LinkButton></div>
@@ -64,9 +64,13 @@ export function MyTeamsPage() {
                     <LinkButton to={`${base}/teams/${team.id}/availability`} variant={team.isOwner ? 'default' : 'outline'}>
                         {team.isOwner ? <><Plus aria-hidden="true" /> Schedule a meeting</> : 'View common availability'}
                     </LinkButton>
-                    <LinkButton to={`${base}/teams/${team.id}/meetings`}>View team meetings</LinkButton></div>
+                    <LinkButton to={`${base}/teams/${team.id}/meetings`}>View team meetings</LinkButton>
+                    <LinkButton to={`${base}/projects/${team.id}?tab=members`} state={{ fromTeams: true }}>Team members</LinkButton>
+                    <LinkButton to={`${base}/projects/${team.id}?tab=work`} state={{ fromTeams: true }}>Tasks & milestones</LinkButton>
+                </div>
             </article>)}</div>
         </>}
+        <MyRecruitment onDecision={() => setRefresh(value => value + 1)} />
     </div>;
 }
 

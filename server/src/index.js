@@ -47,6 +47,7 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 import courseOfferingsRouter from "./routes/courseOfferings.js";
 import standardScheduleTemplatesRouter from './routes/standardScheduleTemplates.js';
 import studentSchedulesRouter from './routes/studentSchedules.js';
+import { startTeamUpMeetingReminders } from './features/teamup/service.js';
 import teamUpRouter from './features/teamup/router.js';
 import { calendarIntegrationRouter } from './routes/calendarIntegrationRoutes.js';
 import usersRouter from './routes/users.js';
@@ -65,6 +66,7 @@ import slotChangeRequestsRouter from './routes/slotChangeRequests.js';
 import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 import extraHoursFinancialRoutes from "./routes/extraHoursFinancialRoutes.js";
+import { advisingConnectRouter } from './features/advising-connect/conversationRoutes.js';
 const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
@@ -168,6 +170,7 @@ app.use(
 );
 
 app.use('/api/calendar', calendarIntegrationRouter);
+app.use('/api/advising-connect', advisingConnectRouter);
 app.use('/api/teamup', teamUpRouter);
 app.use('/api/students', studentSchedulesRouter);
 app.use('/api/students', studentsRouter);
@@ -252,6 +255,7 @@ export async function startServer({ paymentProvider } = {}) {
       if (!req91Config && !req92Config) {
         const stopProbationWarnings = startProbationWarnings();
         server.once('close', stopProbationWarnings);
+        server.once('close', startTeamUpMeetingReminders());
         const stopReminders = startAdvisingDeadlineReminders();
         server.once('close', stopReminders);
         const stopSwapExpiry = startSwapRequestExpiry();

@@ -83,7 +83,10 @@ export default function AdminDatePicker({ ref, value = '', onChange, onInput, mi
       if (disabled || readOnly || inputRef.current?.matches(':disabled')) return;
       const initial = selected ?? today;
       setMonth(initial < startMonth ? startMonth : initial > endMonth ? endMonth : initial);
-      setTheme(anchorRef.current?.closest('[data-workspace-theme]')?.getAttribute('data-workspace-theme') ?? '');
+      const workspace = anchorRef.current?.closest('[data-workspace-theme]')
+        ?? (anchorRef.current?.closest('.action-dialog')
+          ? document.querySelector('.guc-app-layout[data-workspace-theme]') : null);
+      setTheme(workspace?.getAttribute('data-workspace-theme') ?? '');
     }
     setOpen(next);
   }

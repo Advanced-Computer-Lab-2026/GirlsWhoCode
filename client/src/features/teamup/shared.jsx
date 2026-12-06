@@ -82,14 +82,15 @@ export function SuccessMark() {
     return <div className="teamup-success-mark" aria-hidden="true"><Check size={38} /><i>✦</i><i>+</i><i>✧</i></div>;
 }
 
-export function ProjectCard({ project }) {
+export function ProjectCard({ project, children, owned = false }) {
+    const projectPath = `${base}/${owned ? 'my-projects' : 'projects'}/${project.id}`;
     const open = project.roles.filter(role => role.remaining && project.status === 'OPEN');
     const skills = [...new Set(open.flatMap(role => [...role.requiredSkills, ...role.preferredSkills]))].slice(0, 5);
     return <article className="teamup-panel teamup-card">
         <CategoryArt category={project.category} />
         <div className="teamup-card-top"><span className="teamup-category">{categoryLabels[project.category]}</span>
             <ProjectStatus status={project.status} /></div>
-        <h3><Link to={`${base}/projects/${project.id}`}>{project.title}</Link></h3>
+        <h3><Link to={projectPath}>{project.title}</Link></h3>
         <p className="teamup-excerpt">{project.description}</p>
         {!!open.length && <p className="teamup-card-roles"><strong>Looking for</strong> · {open.map(role => role.title).join(', ')}</p>}
         <Tags values={skills} />
@@ -97,7 +98,8 @@ export function ProjectCard({ project }) {
             <span><CalendarDays size={16} aria-hidden="true" /> {formatDate(project.deadline)}</span>
             <span><Users size={16} aria-hidden="true" /> {project.remaining} {project.remaining === 1 ? 'position' : 'positions'} left</span>
         </div>
-        <Link className="teamup-view-project" to={`${base}/projects/${project.id}`}>View project <ArrowRight size={16} aria-hidden="true" /></Link>
+        {children}
+        <Link className="teamup-view-project" to={projectPath}>View project <ArrowRight size={16} aria-hidden="true" /></Link>
     </article>;
 }
 

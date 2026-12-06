@@ -1,3 +1,4 @@
+import { notifyTeamUp, meetingTime } from './notifications.js';
 import mongoose from 'mongoose';
 import { AcademicTerm } from '../../models/AcademicTerm.js';
 import { Course } from '../../models/Course.js';
@@ -7,9 +8,9 @@ import { Student } from '../../models/Student.js';
 import { User } from '../../models/User.js';
 import { isScheduleVisibleToStudent } from '../../services/studentFeaturePolicy.js';
 import {
-    TeamUpBookingLock as BookingLock, TeamUpCollaborationProfile as Profile,
+    TeamUpApplication as Application, TeamUpInvitation as Invitation, TeamUpBookingLock as BookingLock, TeamUpCollaborationProfile as Profile,
     TeamUpMeeting as Meeting, TeamUpMeetingEvent as MeetingEvent,
-    TeamUpMembership as Membership, TeamUpProject as Project,
+    TeamUpMembership as Membership, TeamUpProject as Project, TeamUpWorkItem as WorkItem,
 } from './models.js';
 import {
     TIME_ZONE, WEIGHTS, academicGaps, addDays, commonFree, contains, dayWindows, distinct,
@@ -171,7 +172,190 @@ export async function projectDetails(studentId, projectId) {
     if (!project) throw unavailable();
     const view = presentProject(project, await acceptedMembers(projectId), studentId);
     if (!view.isMember && !view.isOwner && !inRecruitment(project)) throw unavailable();
-    return view;
+    const pending = await Application.find({ projectId, studentId, status: 'PENDING' }).select('roleId').lean();
+    return { ...view, pendingApplicationRoleIds: pending.map(item => String(item.roleId)) };
+}
+
+export async function applyForProject(studentId, projectId, { roleId, message }) {
+    return teamUpTransaction(async session => {
+        // Serialize with project edits, closure and future membership acceptance.
+        const project = await lockProject(projectId, session);
+        await lockParticipants([studentId], session);
+        const student = await Student.findOne({ _id: studentId, studentType: { $in: ['NORMAL', 'ADVISING'] },
+            enrollmentStatus: 'active' }).session(session).lean();
+        if (!student || !await User.exists({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).session(session)) {
+            throw problem(403, 'TEAMUP_ACTIVE_STUDENT_REQUIRED', 'TeamUp requires active student enrollment.');
+        }
+        if (!await Profile.exists({ studentId }).session(session)) {
+            throw problem(403, 'TEAMUP_PROFILE_REQUIRED', 'Create your collaboration profile before applying.');
+        }
+        const members = await acceptedMembers(projectId, session);
+        if (same(project.ownerStudentId, studentId) || members.some(member => same(member.studentId, studentId))) {
+            throw conflict('You already belong to this project.');
+        }
+        if (!inRecruitment(project)) throw conflict('Recruitment is closed or the deadline has passed.');
+        const capacity = recruitment(project, members);
+        if (!capacity.remaining) throw conflict('This team is full.');
+        const role = capacity.roles.find(item => same(item.id, roleId));
+        if (!role || !role.remaining) throw conflict('This role is no longer available.');
+        const gaps = academicGaps(project.criteria, await academicEvidence(student, session));
+        if (gaps.length) throw problem(403, 'TEAMUP_INELIGIBLE', `Academic requirements not met: ${gaps.join(', ')}.`);
+        if (await Application.exists({ projectId, studentId, roleId, status: 'PENDING' }).session(session)) {
+            throw conflict('You already have a pending application for this role.');
+        }
+        const [application] = await Application.create([{ projectId, studentId, roleId, roleTitle: role.title, message }], { session });
+        await notifyTeamUp([project.ownerStudentId], 'APPLICATION_RECEIVED', `New application for ${role.title} in ${project.title}.`, projectId, `application:${application._id}:submitted`, session);
+        return { id: String(application._id), projectId: String(projectId), roleId: String(roleId),
+            roleTitle: application.roleTitle, message: application.message, status: application.status, createdAt: application.createdAt };
+    });
+}
+
+export async function inviteStudent(ownerId, projectId, { studentId, roleId, message }) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        ownerOnly(project, ownerId);
+        await lockParticipants([ownerId, studentId], session);
+        const student = await Student.findOne({ _id: studentId, studentType: { $in: ['NORMAL', 'ADVISING'] },
+            enrollmentStatus: 'active' }).session(session).lean();
+        if (!student || !await User.exists({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).session(session)
+            || !await Profile.exists({ studentId, discoverable: true }).session(session)) throw unavailable();
+        const members = await acceptedMembers(projectId, session);
+        if (same(ownerId, studentId) || members.some(member => same(member.studentId, studentId))) {
+            throw conflict('This student already belongs to the project.');
+        }
+        if (!inRecruitment(project)) throw conflict('Recruitment is closed or the deadline has passed.');
+        const capacity = recruitment(project, members);
+        if (!capacity.remaining) throw conflict('This team is full.');
+        const role = capacity.roles.find(item => same(item.id, roleId));
+        if (!role || !role.remaining) throw conflict('This role is no longer available.');
+        if (academicGaps(project.criteria, await academicEvidence(student, session)).length) {
+            throw conflict('This student does not meet the project requirements.');
+        }
+        if (await Invitation.exists({ projectId, studentId, roleId, status: 'PENDING' }).session(session)) {
+            throw conflict('An invitation is already pending for this student and role.');
+        }
+        const [invitation] = await Invitation.create([{ projectId, studentId, invitedByStudentId: ownerId,
+            roleId, roleTitle: role.title, message }], { session });
+        await notifyTeamUp([studentId], 'INVITATION_RECEIVED', `You were invited to join ${project.title} as ${role.title}.`, projectId, `invitation:${invitation._id}:submitted`, session);
+        return { id: String(invitation._id), projectId: String(projectId), studentId: String(studentId),
+            roleId: String(roleId), roleTitle: invitation.roleTitle, message: invitation.message,
+            status: invitation.status, createdAt: invitation.createdAt };
+    });
+}
+
+// Recruitment history is visible only to the project owner. Never return academic records.
+export async function listProjectApplications(ownerId, projectId) {
+    const project = await Project.findById(projectId).lean();
+    if (!project) throw unavailable();
+    ownerOnly(project, ownerId);
+    const records = await Application.find({ projectId }).sort({ createdAt: -1, _id: -1 }).lean();
+    const students = await Student.find({ _id: { $in: records.map(record => record.studentId) } }).select('userId').lean();
+    const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
+    const names = new Map(users.map(user => [String(user._id), user.fullName]));
+    const byStudent = new Map(students.map(student => [String(student._id), names.get(String(student.userId))]));
+    return records.map(record => ({ ...presentApplication(record), name: byStudent.get(String(record.studentId)) || 'Student' }));
+}
+
+function presentApplication(record) {
+    return { id: String(record._id), projectId: String(record.projectId), roleId: String(record.roleId),
+        roleTitle: record.roleTitle, message: record.message, status: record.status,
+        createdAt: record.createdAt, updatedAt: record.updatedAt };
+}
+
+// Shared by application and invitation acceptance workflows.
+// Caller must hold the project lock and use the same transaction for the decision.
+export async function acceptRecruitmentMember(project, studentId, roleId, session) {
+    const members = await acceptedMembers(project._id, session);
+    await lockParticipants([...members.map(member => member.studentId), studentId], session);
+    const student = await Student.findOne({ _id: studentId, studentType: { $in: ['NORMAL', 'ADVISING'] },
+        enrollmentStatus: 'active' }).session(session).lean();
+    if (!student || !await User.exists({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).session(session)
+        || !await Profile.exists({ studentId }).session(session)) throw conflict('The applicant is no longer eligible.');
+    if (members.some(member => same(member.studentId, studentId))) throw conflict('This student already belongs to the project.');
+    if (!inRecruitment(project)) throw conflict('Recruitment is closed or the deadline has passed.');
+    const capacity = recruitment(project, members);
+    if (!capacity.remaining) throw conflict('This team is full.');
+    const role = capacity.roles.find(item => same(item.id, roleId));
+    if (!role?.remaining) throw conflict('This role is no longer available.');
+    if (academicGaps(project.criteria, await academicEvidence(student, session)).length) {
+        throw conflict('The student no longer meets the academic requirements.');
+    }
+    const meetings = await Meeting.find({ projectId: project._id, status: 'CONFIRMED', end: { $gt: new Date() } }).session(session).lean();
+    if (meetings.length) {
+        for (const meeting of meetings) {
+            const day = localDate(meeting.start);
+            const { days: [{ intervals }] } = await dateAvailability([studentId], day, day, session);
+            if (!intervals.some(interval => contains(interval, meeting))) {
+                throw conflict('The student cannot be verified as available for an existing team meeting.');
+            }
+        }
+    }
+    const [membership] = await Membership.create([{ projectId: project._id, studentId, roleId }], { session });
+    await notifyTeamUp(members.map(member => member.studentId), 'MEMBER_JOINED', `A new ${role.title} joined ${project.title}.`, project._id, `membership:${membership._id}:joined`, session);
+    return membership;
+}
+
+export async function decideApplication(ownerId, projectId, applicationId, decision) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        ownerOnly(project, ownerId);
+        const application = await Application.findOne({ _id: applicationId, projectId }).session(session);
+        if (!application) throw unavailable();
+        if (application.status !== 'PENDING') throw conflict('This application has already been resolved.');
+        if (decision === 'ACCEPTED') {
+            await acceptRecruitmentMember(project, application.studentId, application.roleId, session);
+        } else if (decision !== 'REJECTED') throw invalid('Invalid application decision.');
+        application.status = decision;
+        await application.save({ session });
+        await notifyTeamUp([application.studentId], 'APPLICATION_DECIDED', `Your application for ${application.roleTitle} in ${project.title} was ${decision.toLowerCase()}.`, projectId, `application:${application._id}:${decision}`, session);
+        return presentApplication(application);
+    });
+}
+
+// Personal recruitment history remains available even after recruitment closes.
+async function personalRecruitment(Model, studentId) {
+    const records = await Model.find({ studentId }).sort({ createdAt: -1, _id: -1 }).lean();
+    const projects = await Project.find({ _id: { $in: records.map(record => record.projectId) } }).select('title').lean();
+    const titles = new Map(projects.map(project => [String(project._id), project.title]));
+    return records.map(record => ({ ...presentApplication(record),
+        projectTitle: titles.get(String(record.projectId)) || 'Unavailable project' }));
+}
+
+export const listMyApplications = studentId => personalRecruitment(Application, studentId);
+export const listMyInvitations = studentId => personalRecruitment(Invitation, studentId);
+
+export async function withdrawApplication(studentId, applicationId) {
+    const target = await Application.findOne({ _id: applicationId, studentId }).select('projectId').lean();
+    if (!target) throw unavailable();
+    return teamUpTransaction(async session => {
+        const project = await lockProject(target.projectId, session);
+        const application = await Application.findOne({ _id: applicationId, studentId, projectId: target.projectId }).session(session);
+        if (!application) throw unavailable();
+        if (application.status !== 'PENDING') throw conflict('Only pending applications can be withdrawn.');
+        application.status = 'WITHDRAWN';
+        await application.save({ session });
+        await notifyTeamUp([project.ownerStudentId], 'APPLICATION_WITHDRAWN', `An application for ${application.roleTitle} in ${project.title} was withdrawn.`, project._id, `application:${application._id}:withdrawn`, session);
+        return presentApplication(application);
+    });
+}
+
+export async function decideInvitation(studentId, invitationId, decision) {
+    // Resolve the project only through the authenticated recipient's invitation.
+    const target = await Invitation.findOne({ _id: invitationId, studentId }).select('projectId').lean();
+    if (!target) throw unavailable();
+    return teamUpTransaction(async session => {
+        const project = await lockProject(target.projectId, session);
+        const invitation = await Invitation.findOne({ _id: invitationId, studentId, projectId: project._id }).session(session);
+        if (!invitation) throw unavailable();
+        if (invitation.status !== 'PENDING') throw conflict('This invitation has already been resolved.');
+        if (decision === 'ACCEPTED') {
+            await acceptRecruitmentMember(project, studentId, invitation.roleId, session);
+        } else if (decision !== 'DECLINED') throw invalid('Invalid invitation decision.');
+        invitation.status = decision;
+        await invitation.save({ session });
+        await notifyTeamUp([project.ownerStudentId], 'INVITATION_DECIDED', `Your invitation for ${invitation.roleTitle} in ${project.title} was ${decision.toLowerCase()}.`, project._id, `invitation:${invitation._id}:${decision}`, session);
+        return presentApplication(invitation);
+    });
 }
 
 function listingPipeline(filter, scope) {
@@ -249,9 +433,42 @@ export async function listMyTeams(studentId) {
     });
 }
 
-async function academicEvidence(student) {
+// The roster exposes only accepted members and their project roles.
+export async function listTeamMembers(studentId, projectId) {
+    const { project, members } = await teamAccess(studentId, projectId);
+    const students = await Student.find({ _id: { $in: members.map(member => member.studentId) } }).select('userId').lean();
+    const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
+    const names = new Map(users.map(user => [String(user._id), user.fullName]));
+    const byStudent = new Map(students.map(student => [String(student._id), names.get(String(student.userId))]));
+    return members.map(member => ({ id: String(member._id), name: byStudent.get(String(member.studentId)) || 'Student',
+        isOwner: same(member.studentId, project.ownerStudentId), isMe: same(member.studentId, studentId),
+        roleTitle: same(member.studentId, project.ownerStudentId) ? 'Project owner' :
+            project.roles.find(role => same(role._id, member.roleId))?.title ?? 'Team member' }));
+}
+
+export async function endMembership(studentId, projectId, membershipId) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        const members = await acceptedMembers(projectId, session);
+        if (!members.some(member => same(member.studentId, studentId))) throw unavailable();
+        const member = members.find(item => same(item._id, membershipId));
+        if (!member) throw unavailable();
+        const leaving = same(member.studentId, studentId);
+        if (!leaving) ownerOnly(project, studentId);
+        if (same(member.studentId, project.ownerStudentId)) throw conflict('The project owner cannot leave or be removed.');
+        await lockParticipants(members.map(item => item.studentId), session);
+        const status = leaving ? 'LEFT' : 'REMOVED';
+        const changed = await Membership.updateOne({ _id: member._id, projectId, status: 'ACCEPTED' }, { $set: { status } }, { session });
+        if (changed.modifiedCount !== 1) throw conflict('Membership is no longer active.');
+        await notifyTeamUp(members.filter(item => !same(item.studentId, member.studentId)).map(item => item.studentId), 'MEMBERSHIP_CHANGED', `A member ${leaving ? 'left' : 'was removed from'} ${project.title}.`, projectId, `membership:${member._id}:${status}:team`, session);
+        if (!leaving) await notifyTeamUp([member.studentId], 'MEMBERSHIP_CHANGED', `You were removed from ${project.title}.`, projectId, `membership:${member._id}:${status}:member`, session);
+        return { id: String(member._id), status };
+    });
+}
+
+async function academicEvidence(student, session) {
     const courses = await Course.find({ _id: { $in: (student.courseRecords ?? []).filter(record => record.status === 'completed').map(record => record.courseId) } })
-        .select('courseCode name').lean();
+        .select('courseCode name').session(session ?? null).lean();
     return { major: student.major, currentSemester: student.currentSemester, completedCourses: courses.map(course => course.courseCode),
         courseNames: courses.map(course => normalize(course.name)) };
 }
@@ -399,6 +616,8 @@ export async function writeMeeting(studentId, projectId, meetingId, input) {
         await MeetingEvent.create([{ meetingId: meeting._id, projectId, revision: meeting.revision,
             type: !input ? 'CANCELLED' : existing ? 'RESCHEDULED' : 'CREATED', studentIds,
             title: meeting.title, start: meeting.start, end: meeting.end }], { session });
+        const action = !input ? 'CANCELLED' : existing ? 'RESCHEDULED' : 'CREATED';
+        await notifyTeamUp(studentIds, 'MEETING_CHANGED', `Meeting ${meeting.title} in ${project.title} was ${action.toLowerCase()} (${meetingTime(meeting.start)}).`, projectId, `meeting:${meeting._id}:${meeting.revision}:change`, session);
         return presentMeeting(meeting);
     });
 }
@@ -464,7 +683,10 @@ export async function recommendTeammates(studentId, projectId, roleId) {
             preferredRoles: profile.preferredRoles, experience: profile.experience, recruiting: profile.recruiting,
             score: rankScore(WEIGHTS.teammates, factors), factors }]).slice(0, PAGE_SIZE);
     }
-    return results;
+    const pending = await Invitation.find({ projectId, roleId, status: 'PENDING',
+        studentId: { $in: results.map(item => item.id) } }).select('studentId').lean();
+    const invited = new Set(pending.map(item => String(item.studentId)));
+    return results.map(item => invited.has(item.id) ? { ...item, invitationPending: true } : item);
 }
 
 export async function recommendProjects(studentId) {
@@ -490,4 +712,89 @@ export async function recommendProjects(studentId) {
         results = ranked([...results, { ...view, recommendation: best, score: best.score }]).slice(0, PAGE_SIZE);
     }
     return results;
+}
+
+export async function listWorkItems(studentId, projectId) {
+    const { members } = await teamAccess(studentId, projectId);
+    const items = await WorkItem.find({ projectId }).sort({ deadline: 1, _id: 1 }).lean();
+    const assignees = await Membership.find({ projectId, _id: { $in: items.flatMap(item => item.assigneeMembershipId ? [item.assigneeMembershipId] : []) } }).lean();
+    const students = await Student.find({ _id: { $in: assignees.map(member => member.studentId) } }).select('userId').lean();
+    const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
+    const names = new Map(users.map(user => [String(user._id), user.fullName]));
+    const studentNames = new Map(students.map(student => [String(student._id), names.get(String(student.userId))]));
+    const byId = new Map(assignees.map(member => [String(member._id), member]));
+    return items.map(item => {
+        const assignee = byId.get(String(item.assigneeMembershipId));
+        return { id: String(item._id), kind: item.kind, title: item.title, deadline: item.deadline, status: item.status,
+            milestoneId: item.milestoneId ? String(item.milestoneId) : null,
+            assigneeName: assignee ? studentNames.get(String(assignee.studentId)) || 'Student' : null,
+            assigneeActive: members.some(member => same(member._id, item.assigneeMembershipId)),
+            assignedToMe: members.some(member => same(member._id, item.assigneeMembershipId) && same(member.studentId, studentId)) };
+    });
+}
+
+export async function createWorkItem(studentId, projectId, input) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        ownerOnly(project, studentId);
+        const members = await acceptedMembers(projectId, session);
+        if (!members.some(member => same(member.studentId, studentId))) throw unavailable();
+        if (new Date(input.deadline) <= new Date()) throw invalid('Choose a future deadline.');
+        if (input.kind === 'TASK') {
+            if (!members.some(member => same(member._id, input.assigneeMembershipId))) throw conflict('Assign tasks only to accepted team members.');
+            if (input.milestoneId && !await WorkItem.exists({ _id: input.milestoneId, projectId, kind: 'MILESTONE' }).session(session)) throw invalid('Select a milestone from this project.');
+        }
+        const [item] = await WorkItem.create([{ ...input, projectId }], { session });
+        return { id: String(item._id), status: item.status };
+    });
+}
+
+// Serialize status changes with membership removal and other project writes.
+export async function updateWorkItemStatus(studentId, projectId, itemId, status) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        const members = await acceptedMembers(projectId, session);
+        const member = members.find(entry => same(entry.studentId, studentId));
+        if (!member) throw unavailable();
+        const item = await WorkItem.findOne({ _id: itemId, projectId, kind: 'TASK' }).session(session);
+        if (!item) throw unavailable();
+        if (!same(project.ownerStudentId, studentId) && !same(item.assigneeMembershipId, member._id)) {
+            throw problem(403, 'TEAMUP_TASK_PERMISSION', 'Only the project owner or assigned member can update this task.');
+        }
+        if (item.status !== status) {
+            item.status = status;
+            await item.save({ session });
+        }
+        return { id: String(item._id), status: item.status };
+    });
+}
+
+// A reminder is delivered once per recipient and meeting revision, only while
+// the meeting is confirmed and the recipient is still an accepted member.
+export async function deliverTeamUpMeetingReminders(now = new Date()) {
+    const candidates = await Meeting.find({ status: 'CONFIRMED', start: { $gt: now, $lte: new Date(now.getTime() + 30 * 60_000) } }).select('projectId').lean();
+    for (const candidate of candidates) {
+        await teamUpTransaction(async session => {
+            const project = await lockProject(candidate.projectId, session);
+            const meeting = await Meeting.findOne({ _id: candidate._id, status: 'CONFIRMED', start: { $gt: now, $lte: new Date(now.getTime() + 30 * 60_000) } }).session(session).lean();
+            if (!meeting || meeting.start <= new Date()) return;
+            const members = await acceptedMembers(project._id, session);
+            await notifyTeamUp(members.map(member => member.studentId), 'MEETING_REMINDER', `Upcoming meeting ${meeting.title} in ${project.title}: ${meetingTime(meeting.start)}.`, project._id, `meeting:${meeting._id}:${meeting.revision}:reminder`, session);
+        });
+    }
+}
+
+export function startTeamUpMeetingReminders() {
+    let running = false;
+    const check = async () => {
+        if (running) return;
+        running = true;
+        try { await deliverTeamUpMeetingReminders(); }
+        catch (error) { console.error('TeamUp meeting reminder check failed:', error.message); }
+        finally { running = false; }
+    };
+    void check();
+    const timer = setInterval(check, 60_000);
+    timer.unref?.();
+    return () => clearInterval(timer);
 }

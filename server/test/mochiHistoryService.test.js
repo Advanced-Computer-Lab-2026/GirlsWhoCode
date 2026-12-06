@@ -232,3 +232,25 @@ test('returns only the most recent 20 authorized messages in chronological order
     assert.deepEqual((await service.getAuthorizedAgentContext(owner, id)).map(entry => entry.content),
         Array.from({ length: 20 }, (_, index) => `Reply ${index + 4}`));
 });
+
+test('production proposal history excludes protected context and renders verified outcomes', async () => {
+    const action = { id: missing, type: 'CREATE_ACADEMIC_TERM', status: 'PENDING',
+        title: 'Term', summary: 'Preview', details: [], expiresAt: new Date(Date.now() + 600_000).toISOString() };
+    let current = action;
+    let permitted = true;
+    const { service } = fixture({ includeProtectedAgentHistory: false,
+        revalidatePermission: async () => permitted,
+        readCurrentAction: async () => current,
+        renderActionContent: fresh => `Backend status: ${fresh.status}`,
+    });
+    const { id } = await service.createConversation(owner);
+    const saved = await service.appendMessage(owner, id, message(1, { pendingAction: action }), protectedEntry('one'));
+    assert.equal(saved.content, 'Backend status: PENDING');
+    assert.deepEqual(await service.getAuthorizedAgentContext(owner, id), []);
+    current = { ...action, status: 'SUCCEEDED' };
+    const [updated] = (await service.getConversation(owner, id)).messages;
+    assert.equal(updated.content, 'Backend status: SUCCEEDED');
+    assert.equal(updated.pendingAction.status, 'SUCCEEDED');
+    permitted = false;
+    assert.deepEqual((await service.getConversation(owner, id)).messages, []);
+});

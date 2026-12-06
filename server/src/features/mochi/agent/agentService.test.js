@@ -107,3 +107,18 @@ test('failed tool cannot cause fabricated success', async () => {
     const s = setup([call(), finish('Successfully changed schedule')], [{ ...read, execute: async () => toolFailure('FORBIDDEN', 'Denied') }]);
     assert.doesNotMatch((await s.run()).content, /Successfully/);
 });
+
+test('proposal-only introduction instructions exclude unavailable read capabilities', async () => {
+    const s = setup([finish('Hello')], [proposal], { proposalOnly: true });
+    await s.run({ message: 'Introduce yourself' });
+    const prompt = s.requests[0].messages[0].content;
+    assert.match(prompt, /Academic read tools are not available/);
+    assert.match(prompt, /When introducing yourself/);
+    assert.doesNotMatch(prompt, /Help with their authorized schedule, academic history/);
+});
+test('limited mode with no tools describes general conversation only', async () => {
+    const s = setup([finish('Hello')], [], { proposalOnly: true });
+    await s.run({ message: 'What can you do?' });
+    assert.equal(s.requests[0].tools.length, 0);
+    assert.match(s.requests[0].messages[0].content, /If no proposal tools are listed, only general conversation is supported/);
+});

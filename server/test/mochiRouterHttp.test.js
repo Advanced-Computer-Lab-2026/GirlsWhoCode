@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import test from 'node:test';
 import express from 'express';
 import session from 'express-session';
+import { createActionHttpHandlers } from '../src/features/mochi/actions/router.js';
 import { createMochiRouter } from '../src/features/mochi/router.js';
 import { issueCsrfToken } from '../src/middleware/csrfProtection.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
@@ -10,6 +11,7 @@ import { User } from '../src/models/User.js';
 
 const owner = '100000000000000000000001';
 const stranger = '100000000000000000000002';
+const advisorId = '100000000000000000000004';
 const inactive = '100000000000000000000003';
 const conversationId = '200000000000000000000001';
 const messageId = '300000000000000000000001';
@@ -20,10 +22,10 @@ const date = '2026-12-06T12:00:00.000Z';
 const assistant = { id: messageId, role: 'assistant', content: 'Hello', cards: [], pendingAction: null, createdAt: date };
 const summary = { id: conversationId, title: 'New conversation', createdAt: date, updatedAt: date };
 
-async function setup(t, { sendMessage } = {}) {
+async function setup(t, { sendMessage, actionHandlers } = {}) {
     const calls = [];
     t.mock.method(User, 'findById', id => ({ select: () => ({ lean: async () => ({
-        _id: id, role: 'ADMINISTRATOR', accountStatus: id === inactive ? 'INACTIVE' : 'ACTIVE',
+        _id: id, role: id === advisorId ? 'ADVISOR' : 'ADMINISTRATOR', advisorMembership: { isActive: true }, accountStatus: id === inactive ? 'INACTIVE' : 'ACTIVE',
     }) }) }));
     const history = {
         async getAuthorizedAgentContext(id, conversation) {
@@ -44,6 +46,7 @@ async function setup(t, { sendMessage } = {}) {
         issueCsrfToken(req, res, next);
     });
     const options = { history };
+    if (actionHandlers) options.actionHandlers = actionHandlers;
     if (sendMessage) options.sendMessage = async args => { calls.push(args); return sendMessage(args); };
     app.use('/api/mochi', createMochiRouter(options));
     app.use(errorHandler);
@@ -128,4 +131,91 @@ test('chat rejects malformed or non-assistant service results', async t => {
     const response = await s.request({ auth });
     assert.equal(response.status, 500);
     assert.equal(response.body.error.code, 'INTERNAL_ERROR');
+});
+
+const actionId = '400000000000000000000001';
+const actionPath = `/api/mochi/actions/${actionId}`;
+const actionPreview = { id: actionId, type: 'CREATE_ACADEMIC_TERM', title: 'Create term',
+    summary: 'Create academic term.', details: [], status: 'SUCCEEDED', expiresAt: date };
+
+function fakeActions() {
+    const calls = [];
+    return { calls, handlers: {
+        async confirm(input) { calls.push(input); return actionPreview; },
+        async cancel(input) { calls.push(input); return { ...actionPreview, status: 'CANCELLED' }; },
+    } };
+}
+
+test('action routes require active authentication and CSRF', async t => {
+    const a = fakeActions();
+    const s = await setup(t, { actionHandlers: a.handlers });
+    for (const operation of ['confirm', 'cancel']) {
+        const url = `${actionPath}/${operation}`;
+        assert.equal((await s.request({ url, body: {} })).status, 401);
+        assert.equal((await s.request({ url, body: {}, auth: await s.signIn(inactive) })).status, 401);
+        assert.equal((await s.request({ url, body: {}, auth: await s.signIn(owner), token: null })).status, 403);
+    }
+    assert.equal(a.calls.length, 0);
+});
+
+test('action routes reject unsupported stakeholder roles', async t => {
+    const a = fakeActions();
+    const s = await setup(t, { actionHandlers: a.handlers });
+    const auth = await s.signIn(advisorId);
+    assert.equal((await s.request({ auth, url: `${actionPath}/confirm`, body: {} })).status, 403);
+    assert.equal(a.calls.length, 0);
+});
+
+test('action routes reject replacement arguments and invalid IDs', async t => {
+    const a = fakeActions();
+    const s = await setup(t, { actionHandlers: a.handlers });
+    const auth = await s.signIn(owner);
+    for (const body of [{ actor: 'administrator' }, { conversationId }, { args: {} }]) {
+        assert.equal((await s.request({ auth, url: `${actionPath}/confirm`, body })).status, 400);
+    }
+    assert.equal((await s.request({ auth, url: '/api/mochi/actions/invalid/cancel', body: {} })).status, 400);
+    assert.equal(a.calls.length, 0);
+});
+
+test('action routes return authoritative confirmation and cancellation status', async t => {
+    const a = fakeActions();
+    const s = await setup(t, { actionHandlers: a.handlers });
+    const auth = await s.signIn(owner);
+    const confirmed = await s.request({ auth, url: `${actionPath}/confirm`, body: {} });
+    assert.deepEqual(confirmed, { status: 200, body: { data: { action: actionPreview } } });
+    const cancelled = await s.request({ auth, url: `${actionPath}/cancel`, body: {} });
+    assert.equal(cancelled.body.data.action.status, 'CANCELLED');
+    assert.equal(a.calls[0].user.id, owner);
+    assert.equal(a.calls[0].actionId, actionId);
+});
+
+test('action dispatch scopes lookup to current identity and resolves conversation server-side', async () => {
+    const calls = [];
+    const user = { id: owner, actor: 'administrator', studentId: null };
+    const handlers = createActionHttpHandlers({
+        store: { async findOwned(scope) {
+            calls.push(scope);
+            return scope.ownerId === owner ? { conversationId } : null;
+        } },
+        service: { async confirm(input) { calls.push(input); return actionPreview; } },
+    });
+    assert.deepEqual(await handlers.confirm({ user, actionId }), actionPreview);
+    assert.deepEqual(calls[0], { _id: actionId, ownerId: owner, actor: 'administrator', studentId: null });
+    assert.equal(calls[1].context.conversationId, conversationId);
+    await assert.rejects(handlers.confirm({ user: { ...user, id: stranger }, actionId }), e => e.status === 404);
+    assert.equal(calls.length, 3);
+});
+
+test('action confirmation fails closed without an execution adapter', async () => {
+    const handlers = createActionHttpHandlers({
+        history: { async getAuthorizedAgentContext() { return []; } },
+        store: { async findOwned() { return { conversationId }; } },
+    });
+    await assert.rejects(handlers.confirm({ user: { id: owner, actor: 'administrator' }, actionId }), e => e.status === 503);
+});
+
+test('action routes reject malformed or mismatched action responses', async t => {
+    const s = await setup(t, { actionHandlers: { confirm: async () => ({ ...actionPreview, id: stranger }) } });
+    const auth = await s.signIn(owner);
+    assert.equal((await s.request({ auth, url: `${actionPath}/confirm`, body: {} })).status, 500);
 });

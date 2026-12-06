@@ -82,6 +82,8 @@ export function createMochiHistoryService({
     repository = mochiHistoryRepository,
     revalidatePermission,
     readCurrentAction,
+    includeProtectedAgentHistory = true,
+    renderActionContent,
 } = {}) {
     async function readOwned(ownerId, conversationId) {
         const owner = validateOwner(ownerId);
@@ -112,6 +114,7 @@ export function createMochiHistoryService({
         if (!provenance.success) return null;
         const context = { ownerId: String(record.ownerId), conversationId: String(record._id) };
         if (provenance.data.kind === 'protected') {
+            if (forAgent && !includeProtectedAgentHistory) return null;
             for (const reference of provenance.data.references) {
                 if (!await permits(revalidatePermission, { ...context, reference })) return null;
             }
@@ -122,7 +125,10 @@ export function createMochiHistoryService({
         if (forAgent) return { id, role, content, createdAt };
         // Per-card replay DTOs need a tool-specific contract. Generic data and
         // navigation are withheld instead of serializing unchecked historical fields.
-        return { id, role, content, createdAt, cards: [], pendingAction: await currentAction(context, pendingAction) };
+        const freshAction = await currentAction(context, pendingAction);
+        if (pendingAction && renderActionContent && !freshAction) return null;
+        return { id, role, content: freshAction && renderActionContent ? renderActionContent(freshAction) : content,
+            createdAt, cards: [], pendingAction: freshAction };
     }
 
     return {

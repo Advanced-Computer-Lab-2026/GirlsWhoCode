@@ -8,6 +8,11 @@ import { emptyInputSchema, toolContextSchema } from './toolContracts.js';
 import { createMochiHistoryRouter } from './history/router.js';
 import { createMochiHistoryService } from './history/service.js';
 import { createPublicChatService } from './chat/chatService.js';
+import { createActionHttpHandlers, createMochiActionRouter } from './actions/router.js';
+import { createActionRuntime, actionMessageContent } from './actions/runtime.js';
+import { createAgentService } from './agent/agentService.js';
+import { createToolRegistry } from './agent/toolRegistry.js';
+import { createLLMProvider } from './agent/providerFactory.js';
 
 // The HTTP envelope extends the shared agent input. The client must keep this
 // ID unchanged when retrying the same submission. The persistence layer will
@@ -31,6 +36,7 @@ export function createMochiRouter({
     // Fail closed until the persistent, idempotent chat service is connected.
     // Never call Groq directly from the route or substitute preview fixtures.
     sendMessage = unavailable,
+    actionHandlers = createActionHttpHandlers({ history }),
 } = {}) {
     const router = Router();
     router.post('/conversations/:id/messages',
@@ -64,12 +70,24 @@ export function createMochiRouter({
             res.json(response.data);
         },
     );
+    router.use('/actions', createMochiActionRouter(actionHandlers));
     router.use('/conversations', createMochiHistoryRouter(history));
     return router;
 }
 
-// Deliberately no permission revalidator or academic tool registration until
-// the academic provenance contract is ready. The injectable router factory
-// still fails closed if a chat service is not supplied.
-const history = createMochiHistoryService();
-export const mochiRouter = createMochiRouter({ history, sendMessage: createPublicChatService({ history }) });
+// The only production tools currently exposed are proposal tools. Academic
+// read tools and their record-specific provenance are a separate integration.
+const actions = createActionRuntime();
+const history = createMochiHistoryService({
+    revalidatePermission: actions.revalidatePermission,
+    readCurrentAction: actions.readCurrentAction,
+    includeProtectedAgentHistory: false,
+    renderActionContent: actionMessageContent,
+});
+const registry = createToolRegistry(actions.tools);
+export const mochiRouter = createMochiRouter({
+    history,
+    sendMessage: createPublicChatService({ history, allowProposals: true,
+        createAgent: () => createAgentService({ provider: createLLMProvider(), registry, proposalOnly: true }) }),
+    actionHandlers: createActionHttpHandlers({ history, store: actions.store, service: actions.service }),
+});

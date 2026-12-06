@@ -10,7 +10,7 @@ function fail(status, code, message) {
   throw Object.assign(new Error(message), { status, code });
 }
 
-export async function submitSlotChangeRequest(studentId, input) {
+export async function submitSlotChangeRequest(studentId, input, { beforeMutation } = {}) {
   return Schedule.db.transaction(async (session) => {
     const { termId, courseOfferingId, currentSlotId, preferenceNote } = input;
     const term = await AcademicTerm.findById(termId).select('advisingDeadline').session(session).lean();
@@ -39,6 +39,8 @@ export async function submitSlotChangeRequest(studentId, input) {
       .select('slots').session(session).lean();
     const slot = offering?.slots.find((candidate) => String(candidate._id) === currentSlotId.toLowerCase());
     if (!slot) fail(409, 'SLOT_NOT_AVAILABLE', 'The assigned slot is unavailable in this term.');
+
+    if (beforeMutation) await beforeMutation(session);
 
     const [request] = await SlotChangeRequest.create([{
       studentId,
@@ -95,9 +97,20 @@ export async function listSlotChangeRequests(studentId, termId) {
   }));
 }
 
-export async function withdrawSlotChangeRequest(studentId, requestId) {
+export async function withdrawSlotChangeRequest(studentId, requestId, { beforeMutation } = {}) {
   return Schedule.db.transaction(async (session) => {
     const ownedRequest = { _id: requestId, studentId };
+    if (beforeMutation) {
+      const request = await SlotChangeRequest.findOne({ ...ownedRequest, status: 'PENDING' })
+        .select('scheduleId').session(session).lean();
+      if (!request) fail(409, 'REQUEST_NOT_PENDING', 'No owned pending request was found.');
+      const schedule = await Schedule.findOneAndUpdate(
+        { _id: request.scheduleId, studentId, scheduleType: 'ADVISING', state: 'READY_FOR_STUDENT_REVIEW' },
+        { $currentDate: { updatedAt: true } }, { session, timestamps: false },
+      ).select('_id').lean();
+      if (!schedule) fail(409, 'SLOT_NOT_AVAILABLE', 'The schedule is not ready for student review.');
+      await beforeMutation(session);
+    }
     const result = await SlotChangeRequest.updateOne(
       { ...ownedRequest, status: 'PENDING' },
       { $set: { status: 'WITHDRAWN', withdrawnAt: new Date() } },

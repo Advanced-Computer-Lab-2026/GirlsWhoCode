@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog.jsx';
-import { CalendarDays, Check, Eye, Lock, Plus, ShieldCheck, X } from 'lucide-react';
+import { Eye, Lock, Plus, ShieldCheck, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog.jsx';
+import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { useAuth } from '../../context/useAuth.js';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table.jsx';
 import campus from './winter-campus.jpg';
 import { profilePresentation } from '../profile/profilePresentation.js';
 import ProfilePicture from '../profile/ProfilePicture.jsx';
-import { ChipPicker } from './Inputs.jsx';
+import { ChipPicker, TimePicker } from './Inputs.jsx';
 import { Field, LinkButton, Panel, State, SuccessMark, Tags } from './shared.jsx';
 import { base, errorMessage, interestSuggestions, profileProgress, roleSuggestions, skillSuggestions, teamUp, useTeamUp, weekdays } from './resources.js';
 
@@ -24,7 +25,6 @@ function PrivacySwitch({ title, description, checked, onChange }) {
 }
 
 function ProfileForm({ profile, onSaved }) {
-    const { user } = useAuth();
     const navigate = useNavigate();
     const [form, setForm] = useState(profile);
     const [saving, setSaving] = useState(false);
@@ -61,6 +61,11 @@ function ProfileForm({ profile, onSaved }) {
         event.preventDefault();
         if (pending.current) return;
         setMessage('');
+        const incompleteWindow = form.availability.findIndex(({ start, end }) => !start || !end);
+        if (incompleteWindow >= 0) {
+            setMessage(`Time window ${incompleteWindow + 1} needs a start and end time.`);
+            return;
+        }
         if (invalidWindow >= 0) {
             setMessage(`Time window ${invalidWindow + 1} must end after it starts.`);
             return;
@@ -77,62 +82,71 @@ function ProfileForm({ profile, onSaved }) {
             setSaving(false);
         }
     }
-    return <><form className="teamup-profile" onSubmit={save}>
-        <aside className="teamup-panel teamup-profile-aside" aria-label="Profile progress">
-            <span className="teamup-profile-avatar" data-profile-picture={user?.profilePicture ? true : undefined}>
-                <ProfilePicture picture={user?.profilePicture}>{user?.fullName?.trim()?.[0]?.toUpperCase() ?? 'S'}</ProfilePicture>
-            </span>
-            <h2>{user?.fullName ?? 'My collaboration profile'}</h2>
-            <p>{completed} of {progress.length} profile sections complete</p>
-            <progress value={completed} max={progress.length} aria-label="Collaboration profile completion" />
-            <ul className="teamup-profile-checklist">{progress.map(field => <li key={field.label} data-complete={field.complete}>
-                <span aria-hidden="true">{field.complete ? <Check size={14} /> : '○'}</span>{field.label}
-                <span className="sr-only">{field.complete ? 'Complete' : 'Incomplete'}</span>
-            </li>)}</ul>
-            <p className="teamup-muted">Profile completion and discoverability are separate. You decide whether other students can find you.</p>
-        </aside>
-        <div className="teamup-panel teamup-profile-main" role="region" aria-label="Collaboration profile fields">
-            <div className="teamup-profile-section">
-                <h2>My collaboration profile</h2>
-                <p>Tell teams what you can bring and what you’d like to work on. Every section is optional.</p>
-                <div className="teamup-fields">
-                    <ChipPicker label="Technical skills" values={form.skills} onChange={value => update('skills', value)} options={skillSuggestions} placeholder="e.g. Python or Git" />
-                    <ChipPicker label="Preferred roles" values={form.preferredRoles} onChange={value => update('preferredRoles', value)} options={roleSuggestions} placeholder="e.g. Researcher" />
-                    <ChipPicker label="Interests" values={form.interests} onChange={value => update('interests', value)} options={interestSuggestions} placeholder="e.g. Sustainability" />
-                    <Field label="Previous project experience" hint="Self-reported experience. Your verified academic records stay private.">
-                        <textarea rows={4} maxLength={4000} placeholder="What did your team build? What was your role, and what did you contribute?"
-                            value={form.experience} onChange={event => update('experience', event.target.value)} />
-                    </Field>
-                </div>
+    return <><form className="teamup-profile teamup-profile-edit" onSubmit={save}>
+        <aside className="teamup-panel teamup-profile-aside teamup-edit-aside" aria-label="Profile settings">
+            <h2>Profile settings</h2>
+            <div className="teamup-summary-block teamup-formation">
+                <span className="teamup-muted">Profile completeness</span>
+                <strong className="teamup-summary-percent">{Math.round(completed / progress.length * 100)}%</strong>
+                <progress value={completed} max={progress.length} aria-label="Collaboration profile completion" />
+                <span className="teamup-muted">{completed} of {progress.length} sections complete</span>
             </div>
-            <div className="teamup-profile-section">
-                <h3><ShieldCheck size={19} aria-hidden="true" /> Recruitment and privacy</h3>
-                <PrivacySwitch title="Available to join projects" description="Tell project owners whether you’re open to taking on a new project."
-                    checked={form.recruiting} onChange={value => update('recruiting', value)} />
+            <div className="teamup-summary-block">
+                <h3>Recruitment and privacy</h3>
                 <PrivacySwitch title="Discoverable by eligible project owners" description="Eligible owners can see your name, skills, preferred roles, self-reported experience, and recruitment status."
                     checked={form.discoverable} onChange={value => update('discoverable', value)} />
+                <PrivacySwitch title="Available to join projects" description="Tell project owners whether you’re open to taking on a new project."
+                    checked={form.recruiting} onChange={value => update('recruiting', value)} />
                 <p className="teamup-muted">Your grades, private records, and individual timetable stay private.</p>
             </div>
-            <div className="teamup-profile-section">
-                <h3><CalendarDays size={19} aria-hidden="true" /> Weekly meeting availability</h3>
-                <p>Choose when you can meet in Cairo time. TeamUp checks these windows against your authorized academic schedule and confirmed meetings.</p>
-                {!form.availability.length && <p className="teamup-muted">No time windows added. Your meeting availability will be unknown.</p>}
-                {form.availability.map((window, index) => ({ window, index })).sort((a, b) => a.window.day - b.window.day || a.window.start.localeCompare(b.window.start))
-                    .map(({ window, index }) => <div className="teamup-window" key={index}>
-                        <Field label="Day"><select value={window.day} onChange={event => updateWindow(index, 'day', Number(event.target.value))}>{weekdays.map((day, position) => <option key={day} value={position + 1}>{day}</option>)}</select></Field>
-                        <Field label="From"><input type="time" required value={window.start} onChange={event => updateWindow(index, 'start', event.target.value)} /></Field>
-                        <Field label="Until"><input type="time" required value={window.end} aria-invalid={Boolean(window.start && window.end && window.start >= window.end)} onChange={event => updateWindow(index, 'end', event.target.value)} /></Field>
-                        <Button type="button" variant="ghost" size="icon" aria-label={`Remove availability window ${index + 1}`}
-                            onClick={() => update('availability', form.availability.filter((_, position) => position !== index))}><X aria-hidden="true" /></Button>
-                    </div>)}
-                <Button type="button" variant="outline" disabled={form.availability.length >= 42}
-                    onClick={() => update('availability', [...form.availability, { day: 1, start: '', end: '' }])}><Plus aria-hidden="true" /> Add time window</Button>
-            </div>
-            <footer id="teamup-profile-save" className="teamup-profile-section teamup-save-bar">
-                <div>{message && <p role="alert" className="teamup-error">{message}</p>}</div>
-                <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save collaboration profile'}</Button>
+            <footer id="teamup-profile-save" className="teamup-edit-actions">
+                {message && <p role="alert" className="teamup-error">{message}</p>}
+                <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</Button>
             </footer>
+        </aside>
+        <div className="teamup-panel teamup-profile-main" role="region" aria-label="Collaboration profile fields">
+            <header className="teamup-summary-section">
+                <h2>Edit collaboration profile</h2>
+                <p className="teamup-muted">Update your skills, interests and preferences. Every section is optional.</p>
+            </header>
+            <section className="teamup-summary-section teamup-edit-fields">
+                <ChipPicker inlineTags label="Technical skills" values={form.skills} onChange={value => update('skills', value)} options={skillSuggestions} placeholder="e.g. Python or Git" />
+                <ChipPicker inlineTags label="Preferred roles" values={form.preferredRoles} onChange={value => update('preferredRoles', value)} options={roleSuggestions} placeholder="e.g. Researcher" />
+                <ChipPicker inlineTags label="Interests" values={form.interests} onChange={value => update('interests', value)} options={interestSuggestions} placeholder="e.g. Sustainability" />
+                <Field label="Previous project experience" hint="Self-reported experience. Your verified academic records stay private.">
+                    <textarea rows={3} maxLength={4000} placeholder="What did your team build? What was your role, and what did you contribute?"
+                        value={form.experience} onChange={event => update('experience', event.target.value)} />
+                </Field>
+            </section>
         </div>
+        <section className="teamup-panel teamup-summary-section teamup-edit-weekly" aria-label="Weekly availability">
+            <div className="teamup-section-head">
+                <h3>Weekly availability</h3>
+                <Button type="button" variant="outline" disabled={form.availability.length >= 42}
+                    onClick={() => update('availability', [...form.availability, { day: 1, start: '', end: '' }])}><Plus aria-hidden="true" /> Add time slot</Button>
+            </div>
+            <p className="teamup-muted">Choose when you can meet in Cairo time. TeamUp checks these windows against your authorized academic schedule and confirmed meetings.</p>
+            {!form.availability.length ? <p className="teamup-muted">No time windows added. Your meeting availability will be unknown.</p> :
+                <div className="teamup-summary-table teamup-edit-availability" tabIndex={0} role="region" aria-label="Edit weekly availability">
+                    <Table aria-label="Weekly availability time slots">
+                        <TableHeader><TableRow><TableHead>Day</TableHead><TableHead>From</TableHead><TableHead>Until</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+                        <TableBody>{form.availability.map((window, index) => ({ window, index })).sort((a, b) => a.window.day - b.window.day || a.window.start.localeCompare(b.window.start))
+                            .map(({ window, index }) => <TableRow key={index}>
+                                <TableCell><Select value={String(window.day)} onValueChange={value => { if (value) updateWindow(index, 'day', Number(value)); }}>
+                                    <SelectTrigger type="button" aria-label={`Day for window ${index + 1}`}>{weekdays[window.day - 1]}</SelectTrigger>
+                                    <SelectContent className="acl-academic-term-dropdown teamup-choice-popup" align="start" alignItemWithTrigger={false}>
+                                        {weekdays.map((day, position) => <SelectItem key={day} value={String(position + 1)}>{day}</SelectItem>)}
+                                    </SelectContent>
+                                </Select></TableCell>
+                                <TableCell><TimePicker label={`Start of window ${index + 1}`} value={window.start} onChange={value => updateWindow(index, 'start', value)} /></TableCell>
+                                <TableCell><TimePicker label={`End of window ${index + 1}`} value={window.end} invalid={Boolean(window.start && window.end && window.start >= window.end)} onChange={value => updateWindow(index, 'end', value)} /></TableCell>
+                                <TableCell><Button type="button" variant="ghost" size="icon" aria-label={`Remove availability window ${index + 1}`}
+                                    onClick={() => update('availability', form.availability.filter((_, position) => position !== index))}><X aria-hidden="true" /></Button></TableCell>
+                            </TableRow>)}</TableBody>
+                    </Table>
+                </div>}
+            <p className="teamup-muted">Declared availability, not confirmed meetings.</p>
+        </section>
     </form>
         <AlertDialog open={Boolean(leave)} onOpenChange={open => { if (!open) setLeave(''); }}>
             <AlertDialogContent className="teamup-confirm"><AlertDialogHeader>

@@ -29,7 +29,7 @@ async function bounded(work, signal) {
     }
 }
 
-export function createAgentService({ provider, registry, limits = {}, maxInputBytes = 16000 } = {}) {
+export function createAgentService({ provider, registry, limits = {}, maxInputBytes = 16000, publicChatOnly = false } = {}) {
     if (typeof provider?.complete !== 'function' || typeof registry?.listForActor !== 'function'
         || typeof registry?.execute !== 'function') throw new TypeError('Provider and registry are required.');
     const settings = { ...MOCHI_LIMITS, ...limits };
@@ -40,9 +40,9 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
     }
     if (!Number.isSafeInteger(maxInputBytes) || maxInputBytes < 1) throw new TypeError('Invalid input budget.');
 
-    // Context must originate from authenticated server middleware. History is deliberately
-    // not accepted yet: permission revalidation and provenance contracts are pending.
-    async function run({ message, pageContext, context, signal: externalSignal } = {}) {
+    // Ordinary history remains disabled. Public-only mode receives history from
+    // a fail-closed server history service and must never expose academic tools.
+    async function run({ message, pageContext, context, publicHistory = [], signal: externalSignal } = {}) {
         const identity = toolContextSchema.safeParse(context);
         if (!identity.success || (STUDENT_ACTORS.includes(identity.data.actor) && !identity.data.studentId)) {
             throw new AgentError('Valid authenticated context is required.', 'FORBIDDEN', 403);
@@ -51,12 +51,29 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         if (!input.success) throw new AgentError('Invalid chat message.', 'VALIDATION_ERROR', 400);
         const actor = identity.data.actor;
         const tools = registry.listForActor(actor);
+        if (publicChatOnly && tools.length !== 0) {
+            throw new AgentError('Academic tools are not available in public-context mode.');
+        }
+        const prior = publicChatOnly && Array.isArray(publicHistory)
+            ? publicHistory.slice(-MOCHI_LIMITS.MAX_HISTORY_MESSAGES).filter(entry =>
+                ['user', 'assistant'].includes(entry?.role) && typeof entry.content === 'string'
+                && entry.content.length <= 20000).map(({ role, content }) => ({ role, content }))
+            : [];
+        const system = buildSystemPrompt({ actor }) + (publicChatOnly
+            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : '');
         const messages = [
-            { role: 'system', content: buildSystemPrompt({ actor }) },
+            { role: 'system', content: system },
+            ...prior,
             { role: 'user', content: input.data.pageContext
                 ? JSON.stringify({ message: input.data.message, pageContext: input.data.pageContext })
                 : input.data.message },
         ];
+        // Discard oldest context first rather than rejecting a valid short message
+        // merely because previous messages consume the input budget.
+        while (publicChatOnly && messages.length > 2
+            && Buffer.byteLength(JSON.stringify({ messages, tools }), 'utf8') > maxInputBytes) {
+            messages.splice(1, 1);
+        }
         const timeout = AbortSignal.timeout(settings.REQUEST_TIMEOUT_MS);
         const signal = externalSignal ? AbortSignal.any([timeout, externalSignal]) : timeout;
         const cards = [];
@@ -70,7 +87,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         // replayed until the team agrees on record-specific provenance and revalidation.
         function result(content, pendingAction = null, stopReason = 'completed') {
             return { content, cards: cards.slice(0, 20), pendingAction, usage, iterations,
-                toolCalls: calls, stopReason, requiresPermissionRevalidation: true,
+                toolCalls: calls, stopReason, requiresPermissionRevalidation: !publicChatOnly || calls > 0,
                 executedToolNames: [...toolNames] };
         }
         for (; iterations < settings.MAX_ITERATIONS;) {
@@ -96,6 +113,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 if (hadToolFailure) return result('I could not verify all the requested academic information. Please refine your question or try again.', null, 'tool_failure');
                 return result(response.content.slice(0, 20000));
             }
+            if (publicChatOnly) throw new AgentError('Academic tools are not available yet.');
             if (response.finishReason !== 'tool_calls' || response.toolCalls.length !== 1) {
                 throw new AgentError('The LLM returned an unsupported tool-call response.');
             }

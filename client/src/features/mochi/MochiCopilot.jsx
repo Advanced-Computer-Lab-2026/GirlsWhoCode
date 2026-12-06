@@ -10,6 +10,7 @@ import { useAuth } from '../../context/useAuth';
 import { createChatState, MAX_MESSAGE_LENGTH } from './chatState.js';
 import { appendDictation, recognitionMessages, useMochiVoice } from './useMochiVoice.js';
 import MochiConversationHistory from './MochiConversationHistory.jsx';
+import MochiMessageCards from './cards/MochiMessageCards.jsx';
 import './mochi-copilot.css';
 
 function createPreviewChat() {
@@ -23,7 +24,7 @@ function createPreviewChat() {
     return createChatState(call('send'), { create: call('create'), list: call('list'), get: call('get') });
 }
 
-function CopilotSession({ preview }) {
+function CopilotSession({ preview, role }) {
     const { pathname } = useLocation();
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
@@ -151,6 +152,7 @@ function CopilotSession({ preview }) {
                             <li key={index} className={`mochi-copilot-message mochi-copilot-message--${message.role}`}>
                                 <span>{message.role === 'user' ? 'You' : 'Mochi'}</span>
                                 <p>{message.content}</p>
+                                {preview && <MochiMessageCards key={message.id} message={message} role={role} />}
                                 {message.role === 'assistant' && message.content.trim() && (
                                     <Button
                                         type="button"
@@ -244,5 +246,5 @@ export default function MochiCopilot({ preview = false }) {
     const accountId = user?.id ?? user?._id ?? user?.gucEmail;
     if (loading || !accountId) return null;
     const previewEnabled = Boolean(import.meta.env.DEV && import.meta.hot && preview === true);
-    return <CopilotSession key={`${accountId}:${user.role}:${previewEnabled}`} preview={previewEnabled} />;
+    return <CopilotSession key={`${accountId}:${user.role}:${previewEnabled}`} preview={previewEnabled} role={user.role} />;
 }

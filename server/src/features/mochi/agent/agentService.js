@@ -1,0 +1,133 @@
+import { MOCHI_LIMITS, sendMessageSchema } from '../contracts.js';
+import { STUDENT_ACTORS, toolContextSchema } from '../toolContracts.js';
+import { buildSystemPrompt } from './systemPrompt.js';
+
+export class AgentError extends Error {
+    constructor(message, code = 'LLM_UNAVAILABLE', status = 503) {
+        super(message);
+        this.name = 'AgentError';
+        this.code = code;
+        this.status = status;
+    }
+}
+
+const STOP_TEXT = 'I could not complete this request within the available execution limits. Please try a more specific question.';
+
+// A deadline bounds the entire turn, even if a dependency ignores cancellation.
+// Underlying tools must still cooperate; proposals must never perform academic writes.
+async function bounded(work, signal) {
+    if (signal.aborted) throw new AgentError('Mochi request timed out or was cancelled.');
+    let onAbort;
+    const abort = new Promise((_, reject) => {
+        onAbort = () => reject(new AgentError('Mochi request timed out or was cancelled.'));
+        signal.addEventListener('abort', onAbort, { once: true });
+    });
+    try {
+        return await Promise.race([Promise.resolve().then(work), abort]);
+    } finally {
+        signal.removeEventListener('abort', onAbort);
+    }
+}
+
+export function createAgentService({ provider, registry, limits = {}, maxInputBytes = 16000 } = {}) {
+    if (typeof provider?.complete !== 'function' || typeof registry?.listForActor !== 'function'
+        || typeof registry?.execute !== 'function') throw new TypeError('Provider and registry are required.');
+    const settings = { ...MOCHI_LIMITS, ...limits };
+    for (const key of ['MAX_TOOL_CALLS', 'MAX_ITERATIONS', 'REQUEST_TIMEOUT_MS']) {
+        if (!Number.isSafeInteger(settings[key]) || settings[key] < 1 || settings[key] > MOCHI_LIMITS[key]) {
+            throw new TypeError(`Invalid agent limit: ${key}`);
+        }
+    }
+    if (!Number.isSafeInteger(maxInputBytes) || maxInputBytes < 1) throw new TypeError('Invalid input budget.');
+
+    // Context must originate from authenticated server middleware. History is deliberately
+    // not accepted yet: permission revalidation and provenance contracts are pending.
+    async function run({ message, pageContext, context, signal: externalSignal } = {}) {
+        const identity = toolContextSchema.safeParse(context);
+        if (!identity.success || (STUDENT_ACTORS.includes(identity.data.actor) && !identity.data.studentId)) {
+            throw new AgentError('Valid authenticated context is required.', 'FORBIDDEN', 403);
+        }
+        const input = sendMessageSchema.safeParse({ message, pageContext });
+        if (!input.success) throw new AgentError('Invalid chat message.', 'VALIDATION_ERROR', 400);
+        const actor = identity.data.actor;
+        const tools = registry.listForActor(actor);
+        const messages = [
+            { role: 'system', content: buildSystemPrompt({ actor }) },
+            { role: 'user', content: input.data.pageContext
+                ? JSON.stringify({ message: input.data.message, pageContext: input.data.pageContext })
+                : input.data.message },
+        ];
+        const timeout = AbortSignal.timeout(settings.REQUEST_TIMEOUT_MS);
+        const signal = externalSignal ? AbortSignal.any([timeout, externalSignal]) : timeout;
+        const cards = [];
+        const toolNames = [];
+        const seenIds = new Set();
+        const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+        let calls = 0;
+        let iterations = 0;
+        let hadToolFailure = false;
+        // Conservative classification for future persistence. No protected turn may be
+        // replayed until the team agrees on record-specific provenance and revalidation.
+        function result(content, pendingAction = null, stopReason = 'completed') {
+            return { content, cards: cards.slice(0, 20), pendingAction, usage, iterations,
+                toolCalls: calls, stopReason, requiresPermissionRevalidation: true,
+                executedToolNames: [...toolNames] };
+        }
+        for (; iterations < settings.MAX_ITERATIONS;) {
+            if (signal.aborted) throw new AgentError('Mochi request timed out or was cancelled.');
+            // Byte budget is a conservative payload bound, not a provider token count.
+            if (Buffer.byteLength(JSON.stringify({ messages, tools }), 'utf8') > maxInputBytes) {
+                return result(STOP_TEXT, null, 'input_limit');
+            }
+            const response = await bounded(() => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), signal }), signal);
+            iterations += 1;
+            for (const key of Object.keys(usage)) {
+                const count = response?.usage?.[key];
+                if (Number.isSafeInteger(count) && count >= 0) usage[key] += count;
+            }
+            if (!response || !Array.isArray(response.toolCalls) || typeof response.content !== 'string') {
+                throw new AgentError('The LLM returned an invalid response.');
+            }
+            if (response.toolCalls.length === 0) {
+                if (response.finishReason !== 'stop' || !response.content.trim()) {
+                    return result(STOP_TEXT, null, 'incomplete_response');
+                }
+                // Do not present a model-generated answer after failed-only retrieval.
+                if (hadToolFailure) return result('I could not verify all the requested academic information. Please refine your question or try again.', null, 'tool_failure');
+                return result(response.content.slice(0, 20000));
+            }
+            if (response.finishReason !== 'tool_calls' || response.toolCalls.length !== 1) {
+                throw new AgentError('The LLM returned an unsupported tool-call response.');
+            }
+            if (calls >= settings.MAX_TOOL_CALLS) return result(STOP_TEXT, null, 'tool_limit');
+            const call = response.toolCalls[0];
+            if (!call || typeof call.id !== 'string' || !call.id || call.id.length > 200
+                || typeof call.name !== 'string' || !call.name || call.name.length > 64
+                || typeof call.arguments !== 'string' || seenIds.has(call.id)) {
+                throw new AgentError('The LLM returned an invalid or duplicate tool call.');
+            }
+            seenIds.add(call.id);
+            calls += 1;
+            // Registry is the authority, including for calls the model invents.
+            const output = await bounded(() => registry.execute(call, identity.data, { signal }), signal);
+            toolNames.push(call.name);
+            if (output.success) {
+                cards.push(...output.cards);
+                if (output.pendingAction) {
+                    // Stop immediately. No second proposal or write can be triggered in this turn.
+                    // Use backend-generated preview rather than an LLM claim of success.
+                    return result(`${output.pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`, output.pendingAction, 'confirmation_required');
+                }
+            } else {
+                hadToolFailure = true;
+            }
+            messages.push({ role: 'assistant', content: response.content || null,
+                tool_calls: [{ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } }] });
+            // Cards and pending-action metadata are for the UI, not the provider.
+            messages.push({ role: 'tool', tool_call_id: call.id,
+                content: JSON.stringify(output.success ? { success: true, data: output.data } : { success: false, error: { code: output.error.code, message: 'The tool could not complete the request.' } }) });
+        }
+        return result(STOP_TEXT, null, 'iteration_limit');
+    }
+    return Object.freeze({ run });
+}

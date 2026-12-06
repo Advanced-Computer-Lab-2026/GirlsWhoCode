@@ -251,7 +251,22 @@
 .teamup-workspace .teamup-milestones [data-step="current"] > span { background: var(--teamup-ink); color: var(--directory-espresso-header-text); }
 .teamup-workspace .teamup-milestones [data-step="current"] > strong { color: var(--teamup-ink); }
 .teamup-workspace .teamup-milestones strong { font-size: clamp(.7rem, 1.3vw, .88rem); }
+/* Reuse the advisor scheduling stepper; it is progress-only in this wizard. */
+.teamup-workspace .teamup-project-stepper { min-width: 0; }
+.teamup-workspace .teamup-project-stepper .scheduling-stepper__button { cursor: default; min-width: 0; text-align: center; }
+.teamup-workspace .teamup-project-stepper .scheduling-stepper__button:not(.is-active, .is-completed):hover .scheduling-stepper__circle { border-color: var(--ui-border); }
+.teamup-workspace .teamup-project-stepper .scheduling-stepper__label { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+    .teamup-workspace .teamup-project-stepper { padding-inline: .4rem; }
+    .teamup-workspace .teamup-project-stepper .scheduling-stepper__item:last-child { flex: 0 1 auto; }
+}
 .teamup-workspace .teamup-wizard-form { padding: 0; }
+.teamup-workspace .teamup-wizard-form .teamup-required,
+.teamup-workspace .teamup-wizard-form .teamup-field .teamup-error { color: var(--destructive); }
+.teamup-workspace .teamup-wizard-form .teamup-required-note { color: var(--teamup-muted); }
+.teamup-workspace .teamup-wizard-form [aria-invalid="true"] { border-color: var(--destructive); }
+.teamup-workspace .teamup-wizard-form .teamup-field .teamup-error { font-weight: 400; }
+.teamup-workspace .teamup-wizard-form .teamup-deadline { align-items: start; }
 .teamup-workspace :is(.teamup-wizard-heading, .teamup-wizard-body, .teamup-wizard-footer) { padding: .85rem clamp(.9rem, 2.4vw, 1.5rem); }
 .teamup-workspace .teamup-wizard-heading { border-bottom: 1px solid var(--teamup-line); }
 .teamup-workspace .teamup-wizard-heading > span { font-size: .8rem; color: var(--teamup-muted); }
@@ -575,11 +590,17 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
     border: 1px solid var(--teamup-line); border-radius: var(--radius-md);
     background: var(--teamup-paper); color: var(--teamup-ink); font: inherit;
 }
-.teamup-workspace .teamup-edit-availability .teamup-time-trigger {
+.teamup-workspace :is(.teamup-edit-availability, .teamup-wizard-form) .teamup-time-trigger {
     display: flex; align-items: center; justify-content: space-between; gap: .4rem;
     width: 100%; min-height: 2rem; padding: .3rem .45rem; cursor: pointer;
     border: 1px solid var(--teamup-line); border-radius: var(--radius-md);
     background: var(--teamup-paper); color: var(--teamup-ink); font: inherit;
+}
+.teamup-workspace .teamup-wizard-form .teamup-time-trigger { min-height: 2.55rem; padding: .5rem .65rem; font-weight: 450; }
+.teamup-workspace .teamup-wizard-form .teamup-time-trigger[aria-invalid="true"],
+.teamup-workspace .teamup-wizard-form .teamup-picker-inline:has(input[aria-invalid="true"]) { border-color: var(--destructive); }
+.teamup-workspace .teamup-wizard-form .teamup-picker-inline .teamup-tags li {
+    background: var(--teamup-tint); color: var(--teamup-ink); max-width: 100%; overflow-wrap: anywhere;
 }
 .teamup-workspace .teamup-time-trigger svg { flex: none; }
 .teamup-time-positioner { z-index: 50; }

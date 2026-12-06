@@ -6,9 +6,9 @@ import { Button } from '../../components/ui/button.jsx';
 import { CategoryIcon } from './shared.jsx';
 import { categoryLabels, categoryDescriptions } from './resources.js';
 
-export function CategoryPicker({ value, onChange, allLabel }) {
+export function CategoryPicker({ value, onChange, allLabel, required, ...triggerProps }) {
     return <Select value={value || 'all'} onValueChange={next => { if (next) onChange(next === 'all' ? '' : next); }}>
-        <SelectTrigger aria-label="Category" className="teamup-category-trigger">
+        <SelectTrigger {...triggerProps} aria-required={required || undefined} aria-label="Category" className="teamup-category-trigger">
             <span className="teamup-inline">{value && <CategoryIcon category={value} size={17} />}{categoryLabels[value] ?? allLabel ?? 'Choose a category'}</span>
         </SelectTrigger>
         <SelectContent className="acl-academic-term-dropdown teamup-choice-popup" align="start" alignItemWithTrigger={false}>
@@ -33,7 +33,7 @@ function toTimeValue({ hour, minute, period }) {
     return `${twoDigits(Number(hour) % 12 + (period === 'PM' ? 12 : 0))}:${minute}`;
 }
 
-export function TimePicker({ label, value, onChange, invalid = false }) {
+export function TimePicker({ label, value, onChange, invalid = false, id, required, 'aria-invalid': ariaInvalid, 'aria-describedby': describedBy }) {
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState(() => timeParts(value));
     const popupRef = useRef(null);
@@ -54,7 +54,7 @@ export function TimePicker({ label, value, onChange, invalid = false }) {
         if (next) setDraft(timeParts(value));
         setOpen(next);
     }}>
-        <Popover.Trigger type="button" className="teamup-time-trigger" aria-label={`${label}: ${value ? `${current.hour}:${current.minute} ${current.period}` : 'Select time'}`} aria-invalid={invalid || undefined}>
+        <Popover.Trigger id={id} type="button" className="teamup-time-trigger" aria-describedby={describedBy} aria-required={required || undefined} aria-label={`${label}: ${value ? `${current.hour}:${current.minute} ${current.period}` : 'Select time'}`} aria-invalid={invalid || ariaInvalid || undefined}>
             <span>{value ? `${current.hour}:${current.minute} ${current.period}` : 'Select time'}</span>
             <Clock size={16} aria-hidden="true" />
         </Popover.Trigger>
@@ -82,7 +82,7 @@ export function TimePicker({ label, value, onChange, invalid = false }) {
 const optionValue = option => typeof option === 'string' ? option : option.value;
 const optionLabel = option => typeof option === 'string' ? option : option.label;
 
-export function ChipPicker({ label, values, onChange, options = [], placeholder, hint, custom = true, disabled = false, inlineTags = false }) {
+export function ChipPicker({ label, values, onChange, options = [], placeholder, hint, custom = true, disabled = false, inlineTags = false, error }) {
     const [input, setInput] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(-1);
@@ -164,7 +164,8 @@ export function ChipPicker({ label, values, onChange, options = [], placeholder,
             {inlineTags && tags}
             <input id={id} role="combobox" aria-autocomplete="list" aria-expanded={expanded} aria-controls={`${id}-choices`}
                 aria-activedescendant={expanded && active >= 0 ? `${id}-option-${active}` : undefined}
-                aria-describedby={[hint && `${id}-hint`, inlineTags && `${id}-entry-help`, entryError && `${id}-entry-error`].filter(Boolean).join(' ') || undefined} placeholder={values.length >= 25 ? '25 selections added' : placeholder}
+                aria-invalid={Boolean(error || entryError) || undefined}
+                aria-describedby={[error && `${id}-error`, hint && `${id}-hint`, inlineTags && `${id}-entry-help`, entryError && `${id}-entry-error`].filter(Boolean).join(' ') || undefined} placeholder={values.length >= 25 ? '25 selections added' : placeholder}
                 disabled={disabled || values.length >= 25} value={input} maxLength={inlineTags ? 1800 : 70}
                 onFocus={() => setOpen(true)} onChange={event => { setInput(event.target.value); setEntryError(''); setOpen(true); setActive(-1); }} onKeyDown={keyboard} />
             <Button type="button" variant="ghost" size="icon" disabled={disabled || values.length >= 25}
@@ -180,7 +181,8 @@ export function ChipPicker({ label, values, onChange, options = [], placeholder,
         </div>
         {open && query && !custom && !choices.length && !disabled && <small role="status">No matching options.</small>}
         {inlineTags && <small id={`${id}-entry-help`}>Press Enter to add, or separate multiple entries with commas.</small>}
-        {entryError && <small id={`${id}-entry-error`} role="alert">{entryError}</small>}
+        {error && <small id={`${id}-error`} className="teamup-error" role="alert">{error}</small>}
+        {entryError && <small className="teamup-error" id={`${id}-entry-error`} role="alert">{entryError}</small>}
         {hint && <small id={`${id}-hint`}>{hint}</small>}
     </div>;
 }

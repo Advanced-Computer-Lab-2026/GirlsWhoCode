@@ -205,6 +205,19 @@
     color: var(--teamup-ink); overflow-wrap: anywhere; font-weight: 500;
 }
 .teamup-workspace :is(.teamup-search-suggestions button:hover, .teamup-combobox-menu li:hover, .teamup-combobox-menu li[aria-selected=true]) { background: var(--teamup-tint); }
+/* Academic catalogue menus share the semester popup theme. */
+.teamup-academic-popup { max-width: none; }
+.teamup-workspace .teamup-academic-menu:not([hidden]) {
+    z-index: 50; inset: calc(100% + 4px) 0 auto;
+    box-shadow: 0 4px 8px color-mix(in srgb, var(--teamup-ink) 15%, transparent);
+}
+.teamup-workspace .teamup-academic-menu li {
+    padding: .3rem .4rem; font-size: .875rem; font-weight: 400;
+    border-radius: var(--radius-md);
+}
+.teamup-workspace .teamup-academic-menu li:is(:hover, [aria-selected=true]) {
+    background: var(--accent); color: var(--accent-foreground);
+}
 .teamup-workspace .teamup-picker { position: relative; display: flex; align-items: center; gap: .3rem; }
 .teamup-workspace .teamup-picker input { flex: 1; }
 .teamup-workspace .teamup-chip-field .teamup-tags { margin-block: .05rem; }
@@ -251,10 +264,10 @@
 .teamup-workspace .teamup-milestones [data-step="current"] > span { background: var(--teamup-ink); color: var(--directory-espresso-header-text); }
 .teamup-workspace .teamup-milestones [data-step="current"] > strong { color: var(--teamup-ink); }
 .teamup-workspace .teamup-milestones strong { font-size: clamp(.7rem, 1.3vw, .88rem); }
-/* Reuse the advisor scheduling stepper; it is progress-only in this wizard. */
+/* Reuse the advisor scheduling stepper. */
 .teamup-workspace .teamup-project-stepper { min-width: 0; }
-.teamup-workspace .teamup-project-stepper .scheduling-stepper__button { cursor: default; min-width: 0; text-align: center; }
-.teamup-workspace .teamup-project-stepper .scheduling-stepper__button:not(.is-active, .is-completed):hover .scheduling-stepper__circle { border-color: var(--ui-border); }
+.teamup-workspace .teamup-project-stepper .scheduling-stepper__button { min-width: 0; text-align: center; }
+.teamup-workspace .teamup-project-stepper .scheduling-stepper__button:disabled:hover .scheduling-stepper__circle { border-color: var(--ui-border); }
 .teamup-workspace .teamup-project-stepper .scheduling-stepper__label { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 640px) {
     .teamup-workspace .teamup-project-stepper { padding-inline: .4rem; }
@@ -276,10 +289,23 @@
 .teamup-workspace .teamup-wizard-footer { border-top: 1px solid var(--teamup-line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: .55rem; }
 .teamup-workspace .teamup-deadline { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: .5rem; }
 .teamup-workspace .teamup-number { max-width: 8rem; }
-.teamup-workspace .teamup-capacity { display: flex; flex-wrap: wrap; gap: .5rem; }
-.teamup-workspace .teamup-capacity > div { flex: 1 1 6rem; padding: .5rem; border-radius: var(--radius-md); background: var(--teamup-tint); }
-.teamup-workspace .teamup-capacity dt { font-size: .76rem; }
-.teamup-workspace .teamup-capacity dd { font-size: 1.2rem; color: var(--teamup-ink); }
+.teamup-workspace .teamup-team-summary { display: grid; gap: .35rem; padding-block: .6rem; border-bottom: 1px solid var(--teamup-line); }
+.teamup-workspace .teamup-team-summary p { margin: 0; }
+.teamup-workspace .teamup-team-summary progress { width: 100%; height: .6rem; accent-color: var(--teamup-ink); }
+.teamup-workspace .teamup-role-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.teamup-workspace .teamup-role-accordion { border: 1px solid var(--teamup-line); border-radius: var(--radius-lg); min-width: 0; }
+.teamup-workspace .teamup-role-card-header { display: flex; align-items: center; gap: .25rem; padding-inline-end: .5rem; }
+.teamup-workspace .teamup-role-card-header .teamup-role-remove { flex: none; }
+.teamup-workspace .teamup-role-toggle { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; text-align: start; cursor: pointer; color: var(--teamup-ink); }
+.teamup-workspace .teamup-role-toggle > span { min-width: 0; overflow-wrap: anywhere; }
+.teamup-workspace .teamup-role-toggle small { display: block; color: var(--teamup-muted); font-size: .8rem; }
+.teamup-workspace .teamup-role-toggle small.teamup-error { color: var(--destructive); }
+.teamup-workspace .teamup-role-toggle svg { flex: none; }
+.teamup-workspace .teamup-role-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.teamup-workspace .teamup-role-toggle:hover { background: var(--teamup-hover); border-radius: var(--radius-lg); }
+.teamup-workspace .teamup-role-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; border-radius: var(--radius-lg); }
+.teamup-workspace .teamup-role-content { padding: .75rem 1rem; border-top: 1px solid var(--teamup-line); }
+.teamup-workspace .teamup-role-content[hidden] { display: none; }
 .teamup-workspace .teamup-tip { display: flex; gap: .5rem; align-items: start; font-size: .86rem; color: var(--teamup-muted); }
 .teamup-workspace .teamup-tip svg { flex: none; }
 .teamup-workspace .teamup-preview > section + section { border-top: 1px solid var(--teamup-line); margin-block-start: .8rem; padding-block-start: .7rem; }

@@ -1,7 +1,8 @@
 import { cloneElement, useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ClipboardCheck, GraduationCap, Plus, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ClipboardCheck, ChevronDown, GraduationCap, Plus, Trash2, Users } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/button.jsx';
+import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { showStepTransitionToast } from '../../components/shared/StepTransitionToast.jsx';
 import {
@@ -113,6 +114,21 @@ function serverErrorKey(field = '') {
     return ['title', 'description', 'category', 'maxTeamSize', 'interests', 'majors', 'minimumSemester', 'completedCourses'].includes(root) ? root : null;
 }
 
+function SemesterPicker({ value, onChange, semesters, disabled, required, ...triggerProps }) {
+    const options = [...new Set([...semesters, ...(value ? [Number(value)] : [])])].sort((a, b) => a - b);
+    return <Select value={value ? String(value) : 'any'} disabled={disabled}
+        onValueChange={next => { if (next) onChange(next === 'any' ? '' : next); }}>
+        <SelectTrigger {...triggerProps} aria-required={required || undefined} className="teamup-category-trigger">
+            <span>{value ? `Semester ${value}` : 'Any semester'}</span>
+        </SelectTrigger>
+        <SelectContent className="acl-academic-term-dropdown teamup-academic-popup" side="bottom" align="start" alignItemWithTrigger={false}
+            collisionAvoidance={{ side: 'none', align: 'shift', fallbackAxisSide: 'none' }}>
+            <SelectItem value="any">Any semester</SelectItem>
+            {options.map(semester => <SelectItem key={semester} value={String(semester)}>Semester {semester}</SelectItem>)}
+        </SelectContent>
+    </Select>;
+}
+
 function AcademicRequirements({ form, update, errors }) {
     const [refresh, setRefresh] = useState(0);
     const academic = useTeamUp('/academic-options', refresh);
@@ -123,16 +139,14 @@ function AcademicRequirements({ form, update, errors }) {
         <State result={catalog} retry={() => setRefresh(value => value + 1)} label="Loading university catalogue" />
         {catalog.error && <p>You can leave criteria unrestricted or continue with your existing selections.</p>}
         <div className="teamup-fields">
-            <ChipPicker label="Eligible majors" error={errors.majors} values={form.majors} onChange={value => update('majors', value)} custom={false}
+            <ChipPicker inlineTags academicMenu label="Eligible majors" error={errors.majors} values={form.majors} onChange={value => update('majors', value)} custom={false}
                 options={(academic.data?.majors ?? []).map(value => ({ value, label: knownMajors[value] ? `${knownMajors[value]} (${value})` : value }))}
                 placeholder="Search university majors" disabled={!academic.data} />
-            <Field label="Minimum semester" error={errors.minimumSemester}><select value={form.minimumSemester} onChange={event => update('minimumSemester', event.target.value)}
-                disabled={!academic.data}>
-                <option value="">Any semester</option>
-                {[...new Set([...(academic.data?.semesters ?? []), ...(form.minimumSemester ? [Number(form.minimumSemester)] : [])])]
-                    .sort((a, b) => a - b).map(value => <option key={value} value={value}>Semester {value}</option>)}
-            </select></Field>
-            <ChipPicker label="Completed courses" error={errors.completedCourses} values={form.completedCourses} onChange={value => update('completedCourses', value)}
+            <Field label="Minimum semester" error={errors.minimumSemester}>
+                <SemesterPicker value={form.minimumSemester} onChange={value => update('minimumSemester', value)}
+                    semesters={academic.data?.semesters ?? []} disabled={!academic.data} />
+            </Field>
+            <ChipPicker inlineTags academicMenu label="Completed courses" error={errors.completedCourses} values={form.completedCourses} onChange={value => update('completedCourses', value)}
                 options={courses.data ?? []} placeholder="Search by course code or name" custom={false} disabled={!courses.data} />
         </div>
         <div className="teamup-actions">
@@ -175,6 +189,10 @@ function ProjectForm({ project }) {
     const navigate = useNavigate();
     const [form, setForm] = useState(() => initialProject(project));
     const [step, setStep] = useState(0);
+    const [completedThrough, setCompletedThrough] = useState(-1);
+    const [openRole, setOpenRole] = useState(0);
+    const [roleKeys, setRoleKeys] = useState(() => form.roles.map((_, index) => index));
+    const nextRoleKey = useRef(form.roles.length);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
     const [errors, setErrors] = useState({});
@@ -228,25 +246,57 @@ function ProjectForm({ project }) {
             heading.current?.scrollIntoView({ block: 'nearest' });
         });
     }
+    function revealErrors(invalid) {
+        const target = Math.min(...Object.keys(invalid).map(errorStep));
+        const roleKey = Object.keys(invalid).find(key => /^roles\.\d+\./.test(key));
+        if (target === 1 && roleKey) setOpenRole(Number(roleKey.split('.')[1]));
+        if (target !== step) goTo(target);
+        requestAnimationFrame(() => {
+            const first = [...document.querySelectorAll('.teamup-wizard-form [aria-invalid="true"]')]
+                .find(element => element.getClientRects().length)
+                ?? [...document.querySelectorAll('.teamup-wizard-form .teamup-error')].find(element => element.getClientRects().length);
+            first?.focus?.({ preventScroll: true });
+            first?.scrollIntoView({ block: 'nearest' });
+        });
+    }
+
+    function navigateStep(target) {
+        if (pending.current || target === step || (target > completedThrough + 1 && target > step)) return;
+        if (target < step) { goTo(target); return; }
+        const invalid = Object.fromEntries(Object.entries(validateProject(form, project, ownerSeats))
+            .filter(([key]) => errorStep(key) < target));
+        setErrors(invalid);
+        if (Object.keys(invalid).length) { revealErrors(invalid); return; }
+        goTo(target);
+    }
+
+    function addRole() {
+        setOpenRole(form.roles.length);
+        const key = nextRoleKey.current++;
+        setRoleKeys(previous => [...previous, key]);
+        update('roles', [...form.roles, newRole()]);
+    }
+
+    function removeRole(index) {
+        setRoleKeys(previous => previous.filter((_, position) => position !== index));
+        setOpenRole(previous => previous === index ? null : previous !== null && previous > index ? previous - 1 : previous);
+        update('roles', form.roles.filter((_, position) => position !== index));
+    }
+
     async function next(event) {
         event.preventDefault();
         if (pending.current) return;
         setMessage('');
         try {
             const invalid = Object.fromEntries(Object.entries(validateProject(form, project, ownerSeats))
-                .filter(([key]) => step === 3 || errorStep(key) === step));
+                .filter(([key]) => step === 3 || errorStep(key) <= step));
             setErrors(previous => step === 3 ? invalid : { ...Object.fromEntries(Object.entries(previous).filter(([key]) => errorStep(key) !== step)), ...invalid });
             if (Object.keys(invalid).length) {
-                const target = Math.min(...Object.keys(invalid).map(errorStep));
-                if (target !== step) goTo(target);
-                requestAnimationFrame(() => {
-                    const field = document.querySelector('.teamup-wizard-form [aria-invalid="true"]') ?? document.querySelector('.teamup-wizard-form .teamup-error');
-                    field?.focus?.({ preventScroll: true });
-                    field?.scrollIntoView({ block: 'nearest' });
-                });
+                revealErrors(invalid);
                 return;
             }
             if (step < 3) {
+                setCompletedThrough(previous => Math.max(previous, step));
                 goTo(step + 1);
                 return;
             }
@@ -282,7 +332,7 @@ function ProjectForm({ project }) {
             }
             if (Object.keys(mapped).length) {
                 setErrors(mapped);
-                goTo(Math.min(...Object.keys(mapped).map(errorStep)));
+                revealErrors(mapped);
             }
             setMessage(general.join(' '));
         } finally {
@@ -292,21 +342,24 @@ function ProjectForm({ project }) {
 
     return <div className="teamup-wizard">
         <section className="scheduling-stepper teamup-project-stepper" aria-label="Project creation progress">
-            <ol className="scheduling-stepper__list" aria-label="Project creation steps">
+            <nav aria-label="Project creation steps">
+            <ol className="scheduling-stepper__list">
                 {steps.map(([label], index) => {
-                    const completed = index < step;
+                    const completed = index <= completedThrough && index < step;
+                    const accessible = index <= step || index <= completedThrough + 1;
                     const current = index === step;
                     return <li key={label} className="scheduling-stepper__item">
-                        <div className={`scheduling-stepper__button${current ? ' is-active' : completed ? ' is-completed' : ''}`} aria-current={current ? 'step' : undefined}>
+                        <button type="button" disabled={saving || !accessible} onClick={() => navigateStep(index)} className={`scheduling-stepper__button${current ? ' is-active' : completed ? ' is-completed' : ''}`} aria-current={current ? 'step' : undefined}>
                             <span className="scheduling-stepper__circle" aria-hidden="true">
                                 {completed ? <Check size={17} strokeWidth={2.5} /> : index + 1}
                             </span>
                             <span className="scheduling-stepper__label">{label}{completed && <span className="sr-only"> — completed</span>}</span>
-                        </div>
+                        </button>
                         {index < steps.length - 1 && <span aria-hidden="true" className={`scheduling-stepper__connector${completed ? ' is-completed' : ''}`} />}
                     </li>;
                 })}
             </ol>
+            </nav>
         </section>
         <form className="teamup-panel teamup-wizard-form" onSubmit={next} noValidate>
             <header className="teamup-wizard-heading">
@@ -314,7 +367,6 @@ function ProjectForm({ project }) {
                 <h2 ref={heading} tabIndex={-1}>{steps[step][0]}</h2><p>{steps[step][1]}</p>
             </header>
             <div className="teamup-wizard-body" role="region" aria-label={`${steps[step][0]} form content`}>
-                {step < 2 && <small className="teamup-required-note"><span className="teamup-required">*</span> Required fields</small>}
                 {step === 0 && <>
                     <div className="teamup-fields">
                         <Field label="Project title" required error={errors.title}><input required maxLength={120} placeholder="e.g. Campus Garden Sensor Lab" value={form.title} onChange={event => update('title', event.target.value)} /></Field>
@@ -328,24 +380,42 @@ function ProjectForm({ project }) {
                 </>}
                 {step === 1 && <>
                     <Field label="Maximum team size" required error={errors.maxTeamSize} hint={project ? 'Includes everyone already on the team.' : 'The project owner takes one seat.'}><input className="teamup-number" type="number" min={ownerSeats} max={100} required value={form.maxTeamSize} onChange={event => update('maxTeamSize', event.target.value)} /></Field>
-                    <dl className="teamup-capacity"><div><dt>Owner seat</dt><dd>1</dd></div><div><dt>Accepted members</dt><dd>{ownerSeats}</dd></div>
-                        <div><dt>Recruitment positions</dt><dd>{positions}</dd></div><div><dt>Listed role seats</dt><dd>{allocated}</dd></div>
-                        {ownerSeats === 1 && <div><dt>Unallocated</dt><dd>{Math.max(0, positions - allocated)}</dd></div>}</dl>
+                    <div className="teamup-team-summary">
+                        <p><strong>{ownerSeats} of {form.maxTeamSize || '—'} seats filled</strong><span> · {positions} available for recruitment</span></p>
+                        <progress aria-label="Team seats filled" value={ownerSeats} max={Math.max(ownerSeats, Number(form.maxTeamSize) || 1)} />
+                        <p className="teamup-tip">{allocated} listed role seats{ownerSeats === 1 && <> · {Math.max(0, positions - allocated)} unallocated</>}</p>
+                    </div>
+                    <div className="teamup-section-head teamup-role-heading"><h3>Project roles</h3>
+                        <Button type="button" variant="outline" disabled={form.roles.length >= 25} onClick={addRole}><Plus aria-hidden="true" /> Add role</Button>
+                    </div>
                     {allocated > positions && <p className="teamup-tip"><Users size={17} aria-hidden="true" /> Listed role seats exceed the positions left. Roles can compete for the same positions. The team size still limits how many students can join.</p>}
                     {!form.roles.length && <p className="teamup-tip">Add a role such as Frontend Developer or Researcher. You can name a custom role for your project.</p>}
-                    {form.roles.map((role, index) => <fieldset className="teamup-role-form" key={role.id ?? index}>
-                        <legend>Role {index + 1}</legend>
-                        <div className="teamup-fields">
-                            <Field label="Role title" required error={errors[`roles.${index}.title`]}><input required value={role.title} list="teamup-role-suggestions" placeholder="e.g. Frontend Developer" maxLength={70} onChange={event => editRole(index, 'title', event.target.value)} /></Field>
-                            <Field label="Role seats" required error={errors[`roles.${index}.openings`]}><input required type="number" min={0} max={Math.min(99, Number(form.maxTeamSize))} value={role.openings} onChange={event => editRole(index, 'openings', event.target.value)} /></Field>
-                            <ChipPicker label="Required skills" error={errors[`roles.${index}.requiredSkills`]} hint="Skills the role needs." values={role.requiredSkills} options={skillSuggestions} placeholder="e.g. React" onChange={value => editRole(index, 'requiredSkills', value)} />
-                            <ChipPicker label="Preferred skills" error={errors[`roles.${index}.preferredSkills`]} hint="Useful skills a teammate can build on." values={role.preferredSkills} options={skillSuggestions} placeholder="e.g. Figma" onChange={value => editRole(index, 'preferredSkills', value)} />
-                        </div>
-                        <Button type="button" variant="ghost" onClick={() => update('roles', form.roles.filter((_, position) => position !== index))}><X aria-hidden="true" /> Remove role</Button>
-                    </fieldset>)}
+                    {form.roles.map((role, index) => {
+                        const expanded = openRole === index;
+                        const invalid = Object.keys(errors).some(key => key.startsWith(`roles.${index}.`));
+                        return <section className="teamup-role-accordion" key={roleKeys[index]}>
+                            <div className="teamup-role-card-header">
+                            <button type="button" className="teamup-role-toggle" aria-expanded={expanded} aria-controls={`teamup-role-panel-${index}`} onClick={() => setOpenRole(expanded ? null : index)}>
+                                <span><strong>{role.title.trim() || `Role ${index + 1}`}</strong><small>{role.openings === '' ? 'Seats not set' : `${role.openings} seat${Number(role.openings) === 1 ? '' : 's'}`}</small>{invalid && <small className="teamup-error">Check role details</small>}</span>
+                                <ChevronDown size={18} aria-hidden="true" />
+                            </button>
+                            <Button type="button" variant="ghost" size="icon" className="teamup-role-remove"
+                                aria-label={`Remove ${role.title.trim() || `role ${index + 1}`}`} title="Remove role" onClick={() => removeRole(index)}>
+                                <Trash2 size={18} aria-hidden="true" />
+                            </Button>
+                            </div>
+                            <div id={`teamup-role-panel-${index}`} className="teamup-role-content" hidden={!expanded}>
+                                <div className="teamup-fields">
+                                    <Field label="Role title" required error={errors[`roles.${index}.title`]}><input required value={role.title} list="teamup-role-suggestions" placeholder="e.g. Frontend Developer" maxLength={70} onChange={event => editRole(index, 'title', event.target.value)} /></Field>
+                                    <Field label="Role seats" required error={errors[`roles.${index}.openings`]}><input required type="number" min={0} max={Math.min(99, Number(form.maxTeamSize))} value={role.openings} onChange={event => editRole(index, 'openings', event.target.value)} /></Field>
+                                    <ChipPicker inlineTags label="Required skills" error={errors[`roles.${index}.requiredSkills`]} hint="Skills the role needs." values={role.requiredSkills} options={skillSuggestions} placeholder="e.g. React" onChange={value => editRole(index, 'requiredSkills', value)} />
+                                    <ChipPicker inlineTags label="Preferred skills" error={errors[`roles.${index}.preferredSkills`]} hint="Useful skills a teammate can build on." values={role.preferredSkills} options={skillSuggestions} placeholder="e.g. Figma" onChange={value => editRole(index, 'preferredSkills', value)} />
+                                </div>
+                            </div>
+                        </section>;
+                    })}
                     <InlineError error={errors.roles} />
                     <datalist id="teamup-role-suggestions">{roleSuggestions.map(role => <option key={role} value={role} />)}</datalist>
-                    <Button type="button" variant="outline" disabled={form.roles.length >= 25} onClick={() => update('roles', [...form.roles, newRole()])}><Plus aria-hidden="true" /> Add role</Button>
                 </>}
                 {step === 2 && <AcademicRequirements form={form} update={update} errors={errors} />}
                 {step === 3 && <Review form={form} goTo={goTo} accepted={ownerSeats} />}

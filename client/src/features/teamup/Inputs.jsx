@@ -82,7 +82,7 @@ export function TimePicker({ label, value, onChange, invalid = false, id, requir
 const optionValue = option => typeof option === 'string' ? option : option.value;
 const optionLabel = option => typeof option === 'string' ? option : option.label;
 
-export function ChipPicker({ label, values, onChange, options = [], placeholder, hint, custom = true, disabled = false, inlineTags = false, error }) {
+export function ChipPicker({ label, values, onChange, options = [], placeholder, hint, custom = true, disabled = false, inlineTags = false, academicMenu = false, error }) {
     const [input, setInput] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(-1);
@@ -91,8 +91,9 @@ export function ChipPicker({ label, values, onChange, options = [], placeholder,
     const query = input.trim();
     const comparable = value => value.toLowerCase();
     const selected = new Set(values.map(comparable));
-    const matches = options.filter(option => !selected.has(comparable(optionValue(option))) &&
-        optionLabel(option).toLowerCase().includes(query.toLowerCase())).slice(0, 6);
+    const matchingOptions = options.filter(option => !selected.has(comparable(optionValue(option))) &&
+        optionLabel(option).toLowerCase().includes(query.toLowerCase()));
+    const matches = academicMenu ? matchingOptions : matchingOptions.slice(0, 6);
     const newValue = custom && query.length > 0 && query.length <= 70 && !selected.has(comparable(query)) &&
         !matches.some(option => comparable(optionValue(option)) === comparable(query));
     const choices = newValue ? [...matches, { value: query, label: `Add “${query}”` }] : matches;
@@ -166,21 +167,21 @@ export function ChipPicker({ label, values, onChange, options = [], placeholder,
                 aria-activedescendant={expanded && active >= 0 ? `${id}-option-${active}` : undefined}
                 aria-invalid={Boolean(error || entryError) || undefined}
                 aria-describedby={[error && `${id}-error`, hint && `${id}-hint`, inlineTags && `${id}-entry-help`, entryError && `${id}-entry-error`].filter(Boolean).join(' ') || undefined} placeholder={values.length >= 25 ? '25 selections added' : placeholder}
-                disabled={disabled || values.length >= 25} value={input} maxLength={inlineTags ? 1800 : 70}
+                disabled={disabled || values.length >= 25} value={input} maxLength={inlineTags && custom ? 1800 : 70}
                 onFocus={() => setOpen(true)} onChange={event => { setInput(event.target.value); setEntryError(''); setOpen(true); setActive(-1); }} onKeyDown={keyboard} />
             <Button type="button" variant="ghost" size="icon" disabled={disabled || values.length >= 25}
                 aria-label={batch ? 'Add comma-separated entries' : newValue ? `Add ${query}` : `Show ${label.toLowerCase()} suggestions`}
                 onClick={() => { if (batch) addTyped(); else if (newValue) add(query); else { setOpen(!open); setActive(-1); } }}>
                 {newValue || batch ? <Plus size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
             </Button>
-            <ul id={`${id}-choices`} className="teamup-combobox-menu" role="listbox" aria-label={`${label} suggestions`} hidden={!expanded}>
+            <ul id={`${id}-choices`} className={`teamup-combobox-menu${academicMenu ? ' acl-academic-term-dropdown teamup-academic-menu' : ''}`} role="listbox" aria-label={`${label} suggestions`} hidden={!expanded}>
                 {expanded && choices.map((option, index) => <li key={optionValue(option)} id={`${id}-option-${index}`}
                     role="option" aria-selected={active === index} onMouseDown={event => event.preventDefault()}
                     onClick={() => add(optionValue(option))}>{optionLabel(option)}</li>)}
             </ul>
         </div>
         {open && query && !custom && !choices.length && !disabled && <small role="status">No matching options.</small>}
-        {inlineTags && <small id={`${id}-entry-help`}>Press Enter to add, or separate multiple entries with commas.</small>}
+        {inlineTags && <small id={`${id}-entry-help`}>{custom ? 'Press Enter to add, or separate multiple entries with commas.' : 'Search and select an option, or press Enter to select a suggestion.'}</small>}
         {error && <small id={`${id}-error`} className="teamup-error" role="alert">{error}</small>}
         {entryError && <small className="teamup-error" id={`${id}-entry-error`} role="alert">{entryError}</small>}
         {hint && <small id={`${id}-hint`}>{hint}</small>}

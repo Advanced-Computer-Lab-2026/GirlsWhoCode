@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Check, Code2, GraduationCap, Lightbulb, Trophy, Users } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, Code2, FolderKanban, GraduationCap, Lightbulb, Trophy, UserRound, Users } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
 import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
 import {
@@ -9,8 +9,8 @@ import {
 } from '../../components/ui/alert-dialog.jsx';
 import { base, categoryLabels, formatDate } from './resources.js';
 
-export function LinkButton({ to, children, variant = 'outline' }) {
-    return <Button variant={variant} nativeButton={false} render={<Link to={to} />}>{children}</Button>;
+export function LinkButton({ to, state, children, variant = 'outline' }) {
+    return <Button variant={variant} nativeButton={false} render={<Link to={to} state={state} />}>{children}</Button>;
 }
 
 export function Panel({ children, className = '' }) {
@@ -50,38 +50,53 @@ export function Confirm({ button, title, description, onConfirm, busy }) {
 }
 
 const categoryIcons = { ACADEMIC: GraduationCap, COMPETITION: Trophy, HACKATHON: Code2, PERSONAL: Lightbulb };
-export function CategoryArt({ category, status }) {
-    const Icon = categoryIcons[category] ?? GraduationCap;
-    return <div className="teamup-category-art" data-category={category}>
-        <span className="teamup-category"><Icon size={24} aria-hidden="true" />{categoryLabels[category]}</span>
-        {status && <span className="teamup-status" data-status={status}>{status.toLowerCase()}</span>}
+export function CategoryIcon({ category, size = 24 }) {
+    const Icon = categoryIcons[category] ?? FolderKanban;
+    return <Icon size={size} aria-hidden="true" />;
+}
+
+export function CategoryArt({ category }) {
+    return <div className="teamup-category-art" data-category={category} aria-hidden="true">
+        <span>✦</span><div><CategoryIcon category={category} size={34} /></div><span>✧</span>
     </div>;
 }
 
-export function Formation({ accepted, maximum }) {
+export function ProjectStatus({ status }) {
+    const labels = { OPEN: 'Recruiting', CLOSED: 'Closed', EXPIRED: 'Expired', FULL: 'Team full' };
+    return <span className="teamup-status" data-status={status}>{labels[status] ?? status}</span>;
+}
+
+export function Formation({ accepted, maximum, initials }) {
     if (!Number.isInteger(accepted) || !Number.isInteger(maximum) || maximum < 1) return null;
-    return <div className="teamup-formation"><span>{accepted} of {maximum} seats filled</span>
-        <progress aria-label="Team formation" value={accepted} max={maximum} /></div>;
+    return <div className="teamup-formation"><span>Team formation — {accepted} of {maximum} members</span>
+        <progress aria-label="Team formation" value={accepted} max={maximum} />
+        {initials && <div className="teamup-roster" aria-hidden="true">
+            {initials.map((value, index) => <span key={index}>{value || <UserRound size={14} />}</span>)}
+            {Array.from({ length: Math.min(8 - initials.length, Math.max(0, maximum - accepted)) }, (_, index) =>
+                <span className="teamup-roster-vacant" key={index}><UserRound size={14} /></span>)}
+        </div>}
+    </div>;
 }
 
 export function SuccessMark() {
     return <div className="teamup-success-mark" aria-hidden="true"><Check size={38} /><i>✦</i><i>+</i><i>✧</i></div>;
 }
 
-export function ProjectCard({ project, children }) {
+export function ProjectCard({ project }) {
     const open = project.roles.filter(role => role.remaining && project.status === 'OPEN');
     const skills = [...new Set(open.flatMap(role => [...role.requiredSkills, ...role.preferredSkills]))].slice(0, 5);
     return <article className="teamup-panel teamup-card">
-        <CategoryArt category={project.category} status={project.status} />
+        <CategoryArt category={project.category} />
+        <div className="teamup-card-top"><span className="teamup-category">{categoryLabels[project.category]}</span>
+            <ProjectStatus status={project.status} /></div>
         <h3><Link to={`${base}/projects/${project.id}`}>{project.title}</Link></h3>
         <p className="teamup-excerpt">{project.description}</p>
-        {!!open.length && <p className="teamup-card-roles"><strong>Open roles:</strong> {open.map(role => role.title).join(', ')}</p>}
+        {!!open.length && <p className="teamup-card-roles"><strong>Looking for</strong> · {open.map(role => role.title).join(', ')}</p>}
         <Tags values={skills} />
         <div className="teamup-card-meta">
             <span><CalendarDays size={16} aria-hidden="true" /> {formatDate(project.deadline)}</span>
             <span><Users size={16} aria-hidden="true" /> {project.remaining} {project.remaining === 1 ? 'position' : 'positions'} left</span>
         </div>
-        {children}
         <Link className="teamup-view-project" to={`${base}/projects/${project.id}`}>View project <ArrowRight size={16} aria-hidden="true" /></Link>
     </article>;
 }

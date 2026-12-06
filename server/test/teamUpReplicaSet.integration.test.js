@@ -169,7 +169,7 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal(change.data.roles[0].id, project.roles[0].id);
         assert.deepEqual((await call(candidate, '/teams')).data, [{
             id: project.id, title: 'Updated robotics lab', category: 'ACADEMIC', status: 'OPEN',
-            maxTeamSize: 4, remaining: 2, isOwner: false, acceptedCount: 2, nextMeeting: null,
+            maxTeamSize: 4, remaining: 2, isOwner: false, acceptedCount: 2, memberInitials: ['O', 'C'], nextMeeting: null,
         }]);
         const result = (await call(candidate, `/teams/${project.id}/availability?from=${day}`)).data;
         assert.equal(result.memberCount, 2);
@@ -223,4 +223,70 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal((await call(candidate, `/projects/${project.id}`)).status, 200);
         assert.equal(await models.TeamUpMembership.countDocuments({ projectId: project.id }), 2);
     });
+    await t.test('170, 181 and 182 use meeting dates independently of legacy terms and verify exact evening minutes', async () => {
+        const { termId: legacyTermId, ...withoutTerm } = announcement;
+        assert.equal(legacyTermId, String(termId));
+        const futureTerm = oid();
+        await AcademicTerm.collection.insertOne({
+            _id: futureTerm, academicYear: '2027/2028', season: 'WINTER',
+            termStartDate: new Date(`${addDays(today, 100)}T00:00:00Z`),
+            termEndDate: new Date(`${addDays(today, 130)}T00:00:00Z`),
+        });
+        const legacy = await call(owner, '/projects', 'POST', { ...announcement, termId: String(futureTerm), title: 'Legacy term project' });
+        assert.equal(legacy.status, 201);
+        const legacyPath = `/teams/${legacy.data.id}`;
+        const legacyDefault = await call(owner, `${legacyPath}/availability`);
+        assert.equal(legacyDefault.data.from, today);
+        assert.equal(legacyDefault.data.termId, String(futureTerm));
+        assert.equal(legacyDefault.data.memberCount, 1);
+        const preserved = await call(owner, `/projects/${legacy.data.id}`, 'PATCH', { ...withoutTerm, title: 'Legacy updated' });
+        assert.equal(preserved.data.termId, String(futureTerm));
+        const outside = await call(owner, `${legacyPath}/availability?from=${addDays(today, 50)}`);
+        assert.equal(outside.data.outsideAcademicTerms, true);
+        assert.ok(outside.data.days.every(item => item.status === 'UNKNOWN'));
+        assert.equal(outside.data.missingSchedules, false);
+
+        const active = `/teams/${project.id}`;
+        const evening = [{ day: dayNumber, start: '20:04', end: '22:04' }];
+        await call(owner, '/profile/me', 'PUT', { ...profile, availability: evening });
+        await call(candidate, '/profile/me', 'PUT', { ...profile, availability: [] });
+        const missing = await call(owner, `${active}/availability?from=${day}`);
+        assert.equal(missing.data.missingDeclarations, true);
+        assert.equal(missing.data.missingSchedules, false);
+        assert.equal(missing.data.days[0].status, 'UNKNOWN');
+        await call(candidate, '/profile/me', 'PUT', profile);
+        const noOverlap = await call(owner, `${active}/availability?from=${day}`);
+        assert.equal(noOverlap.data.days[0].status, 'UNAVAILABLE');
+        assert.equal(noOverlap.data.missingDeclarations, false);
+
+        await call(candidate, '/profile/me', 'PUT', { ...profile, availability: evening });
+        assert.deepEqual((await call(candidate, `${active}/availability?from=${day}`)).data.days[0].intervals,
+            [{ start: clock('20:04'), end: clock('22:04') }]);
+        await call(candidate, '/profile/me', 'PUT', profile);
+        assert.equal((await call(owner, `${active}/meetings`, 'POST', meeting('20:04', '20:34'))).status, 409);
+        const solo = await call(candidate, '/projects', 'POST', { ...withoutTerm, title: 'Studio afternoon', category: 'PERSONAL' });
+        assert.equal(solo.status, 201);
+        assert.equal(solo.data.termId, null);
+        const termlessAcademic = await call(candidate, '/projects', 'POST', { ...withoutTerm, title: 'Independent coursework' });
+        assert.equal(termlessAcademic.status, 201);
+        assert.deepEqual(termlessAcademic.data.criteria, announcement.criteria);
+        await call(candidate, '/profile/me', 'PUT', { ...profile, availability: evening });
+        const soloPath = `/teams/${solo.data.id}`;
+        const booked = await call(candidate, `${soloPath}/meetings`, 'POST', meeting('20:04', '20:34'));
+        assert.equal(booked.status, 201);
+        assert.deepEqual((await call(candidate, `${soloPath}/meetings`)).data.meetings, [booked.data]);
+        assert.equal((await call(candidate, '/projects?scope=owned&recruitment=recruiting')).data.total, 2);
+        assert.equal((await call(candidate, '/projects?scope=owned&recruitment=closed')).data.total, 0);
+        await AcademicTerm.collection.insertOne({
+            academicYear: '2026/2027', season: 'SPRING',
+            termStartDate: new Date(`${day}T00:00:00Z`),
+            termEndDate: new Date(`${addDays(day, 8)}T00:00:00Z`),
+        });
+        const overlapping = await call(candidate, `${soloPath}/availability?from=${day}`);
+        assert.equal(overlapping.data.outsideAcademicTerms, false);
+        assert.equal(overlapping.data.missingSchedules, true);
+        assert.equal(overlapping.data.days[0].status, 'UNKNOWN');
+
+    });
+
 });

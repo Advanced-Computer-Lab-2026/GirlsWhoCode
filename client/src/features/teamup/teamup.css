@@ -437,3 +437,140 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
     .teamup-workspace .teamup-day-times { grid-column: 1; }
     .teamup-workspace .teamup-stats > div { padding-inline: .4rem; }
 }
+
+.teamup-workspace .teamup-intro {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    background: #fffbf0;
+}
+.teamup-workspace .teamup-intro-copy { position: relative; z-index: 1; }
+.teamup-workspace .teamup-intro h2 {
+    font: 700 clamp(2rem, 4vw, 3.15rem)/.98 Georgia, 'Times New Roman', serif;
+    margin-block-start: .45rem;
+}
+.teamup-workspace .teamup-intro h2 em { color: #935431; font-weight: 500; }
+.teamup-workspace .teamup-eyebrow { color: #855828; font-size: .7rem; font-weight: 750; letter-spacing: .12em; }
+.teamup-workspace .teamup-intro-art {
+    width: 100%; height: 100%; max-height: 245px; padding: 0; object-fit: cover;
+    mask-image: linear-gradient(90deg, transparent, black 22%);
+}
+@keyframes teamup-story-in { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+    .teamup-workspace :is(.teamup-intro h2, .teamup-intro-art, .teamup-wizard-body) { animation: teamup-story-in .38s ease-out both; }
+}
+.teamup-workspace .teamup-category-art {
+    color: #79573b; background: #f2e6d5; justify-content: center;
+    min-height: 104px; gap: .9rem; flex-wrap: nowrap;
+}
+.teamup-workspace .teamup-category-art > div {
+    display: grid; place-items: center; width: 65px; height: 65px;
+    border-radius: 50%; background: #ffffff80; border: 1px solid #ffffffab;
+}
+.teamup-workspace .teamup-category-art > span { color: inherit; opacity: .8; }
+.teamup-workspace .teamup-category-art[data-category="COMPETITION"] { color: #795419; }
+.teamup-workspace .teamup-category-art[data-category="HACKATHON"] { color: #365b70; }
+.teamup-workspace .teamup-category-art[data-category="PERSONAL"] { color: #91482d; }
+.teamup-workspace .teamup-view-project {
+    color: white; background: #984c30; padding: .55rem .8rem; border-radius: .55rem;
+    transition: background .18s ease;
+}
+.teamup-workspace .teamup-view-project:hover { background: #793a25; }
+.teamup-workspace .teamup-tags li { background: #e2ebee; color: #304c5a; }
+.teamup-workspace .teamup-tags li:nth-child(3n + 2) { background: #e3ebdc; color: #415940; }
+.teamup-workspace .teamup-tags li:nth-child(3n + 3) { background: #ede6f2; color: #584366; }
+.teamup-workspace .teamup-filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.teamup-workspace .teamup-owned-row {
+    padding-block: 1rem; display: grid; gap: 1rem; align-items: start;
+    grid-template-columns: 6rem minmax(0, 1fr) minmax(12rem, .75fr);
+    border-top: 1px solid var(--teamup-line);
+}
+.teamup-workspace .teamup-owned-row .teamup-category-art { min-height: 6rem; padding: 0; }
+.teamup-workspace .teamup-owned-row .teamup-category-art > span { display: none; }
+.teamup-workspace progress {
+    appearance: none; border: 0; border-radius: 1rem; overflow: hidden; background: #eae0d4; color: #5d8468;
+}
+.teamup-workspace progress::-webkit-progress-bar { background: #eae0d4; }
+.teamup-workspace progress::-webkit-progress-value { border-radius: 1rem; background: #5d8468; }
+.teamup-workspace progress::-moz-progress-bar { border-radius: 1rem; background: #5d8468; }
+@media (max-width: 760px) {
+    .teamup-workspace .teamup-intro-art { max-height: 185px; mask-image: linear-gradient(180deg, transparent, black 22%); }
+    .teamup-workspace .teamup-owned-row { grid-template-columns: 4rem minmax(0, 1fr); }
+    .teamup-workspace .teamup-owned-row .teamup-category-art { min-height: 4rem; }
+    .teamup-workspace .teamup-owned-row .teamup-category-art > div { width: 3rem; height: 3rem; }
+    .teamup-workspace .teamup-owned-management { grid-column: 1 / -1; }
+}
+
+.teamup-workspace .teamup-readiness { margin-block: .8rem; }
+.teamup-workspace .teamup-readiness ul { display: grid; gap: .3rem; margin-block-start: .5rem; }
+.teamup-workspace .teamup-readiness li {
+    display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; padding: .35rem .55rem;
+    background: #faf3e1; color: #725022; border-radius: .45rem;
+}
+.teamup-workspace .teamup-readiness li[data-ready="true"] { background: #e6eee1; color: #365a40; }
+.teamup-workspace .teamup-readiness li strong { margin-inline-start: auto; font-size: .8rem; }
+.teamup-workspace .teamup-profile-summary { padding: 0; overflow: hidden; gap: 0; }
+.teamup-workspace .teamup-portfolio-header { position: relative; isolation: isolate; background: #faf1de; }
+.teamup-workspace .teamup-portfolio-header > img {
+    position: absolute; inset: 0 0 0 auto; width: 43%; height: 100%; object-fit: cover;
+    mask-image: linear-gradient(90deg, transparent, black 45%); z-index: -1;
+}
+.teamup-workspace .teamup-portfolio-identity {
+    display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; padding: clamp(1rem, 3vw, 2rem);
+}
+.teamup-workspace .teamup-portfolio-identity h2 { font: 700 clamp(1.55rem, 3vw, 2.55rem)/1.1 Georgia, serif; margin-block-start: .35rem; }
+.teamup-workspace .teamup-portfolio-identity .teamup-profile-avatar { border: 2px solid #b68b50; }
+.teamup-workspace .teamup-portfolio-controls { padding: .65rem clamp(.8rem, 3vw, 2rem); }
+.teamup-workspace .teamup-portfolio-section {
+    display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: .7rem;
+    padding: .95rem clamp(.8rem, 3vw, 2rem); border-top: 1px solid var(--teamup-line);
+}
+.teamup-workspace .teamup-portfolio-icon {
+    display: grid; place-items: center; align-self: start; aspect-ratio: 1; border-radius: .7rem;
+    color: #3f614a; background: #e6eee1;
+}
+.teamup-workspace [data-kind="skills"] .teamup-portfolio-icon { color: #304c5a; background: #e2ebee; }
+.teamup-workspace [data-kind="roles"] :is(.teamup-portfolio-icon, .teamup-tags li) { color: #584366; background: #ede6f2; }
+.teamup-workspace [data-kind="interests"] :is(.teamup-portfolio-icon, .teamup-tags li) { color: #755021; background: #f5e8c9; }
+.teamup-workspace [data-kind="experience"] .teamup-portfolio-icon { color: #894c33; background: #f4e0d4; }
+.teamup-workspace .teamup-declared-list { display: grid; gap: .4rem; }
+.teamup-workspace .teamup-declared-list li {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .65rem;
+    background: #e8efe2; padding: .45rem .65rem; border-radius: .55rem;
+}
+.teamup-workspace .teamup-declared-tile {
+    display: grid; place-items: center; min-width: 2.7rem; min-height: 2.7rem;
+    background: #f8faf5; color: #3a6042; font-weight: 750; border-radius: .4rem;
+}
+.teamup-workspace .teamup-declared-list li > div { display: grid; gap: .15rem; }
+.teamup-workspace .teamup-declared-list li > .teamup-muted { margin-inline-start: auto; }
+@media (max-width: 600px) {
+    .teamup-workspace .teamup-portfolio-header > img { width: 48%; height: 55%; }
+    .teamup-workspace .teamup-declared-list li > .teamup-muted { margin-inline-start: 0; }
+}
+
+.teamup-workspace .teamup-time-lane button {
+    position: absolute; inset-block: -4px; min-width: 4px; border-radius: 1rem;
+    background: #739b7f; border: 1px solid #43664a;
+}
+.teamup-workspace .teamup-time-lane button:is(:hover, [aria-pressed="true"]) { background: #356044; }
+
+.teamup-workspace .teamup-nav a.teamup-parent-tab { background: var(--teamup-tint); font-weight: 750; }
+@media (min-width: 761px) {
+    .teamup-workspace .teamup-intro { min-height: 230px; }
+    .teamup-workspace .teamup-intro-art { height: 230px; }
+    .teamup-workspace .teamup-intro-copy { padding-block: .85rem; }
+}
+.teamup-workspace .teamup-roster { display: flex; gap: .25rem; flex-wrap: wrap; margin-top: .3rem; }
+.teamup-workspace .teamup-roster > span {
+    width: 1.65rem; height: 1.65rem; display: grid; place-items: center; border-radius: 50%;
+    color: #3b5c42; background: #e3ebdc; border: 1px solid #c9d9c4; font-weight: 650; font-size: .72rem;
+}
+.teamup-workspace .teamup-roster > .teamup-roster-vacant { background: transparent; border-style: dashed; }
+.teamup-workspace .teamup-more-actions { position: relative; }
+.teamup-workspace .teamup-more-actions summary {
+    display: grid; place-items: center; cursor: pointer; list-style: none; height: 2.25rem; width: 2.25rem;
+    border: 1px solid var(--teamup-line); border-radius: .45rem;
+}
+.teamup-workspace .teamup-more-actions summary::-webkit-details-marker { display: none; }
+.teamup-workspace .teamup-more-actions button {
+    position: absolute; top: calc(100% + .25rem); right: 0; z-index: 2; background: var(--teamup-paper);
+}

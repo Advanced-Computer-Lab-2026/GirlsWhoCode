@@ -21,7 +21,7 @@ let project = {
 const factors = { roles: { value: 1, matched: ['Developer'] }, skills: { value: 1, matched: ['React'] },
     interests: { value: 1, matched: ['Robotics'] }, availability: { value: null } };
 const files = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
-    '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+    '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const server = createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const { pathname } = url;
@@ -62,7 +62,8 @@ const server = createServer(async (request, response) => {
                 const matches = !query.search || [project.title, ...project.roles.flatMap(item => [item.title, ...item.requiredSkills, ...item.preferredSkills])]
                     .some(value => value.toLowerCase().includes(query.search.toLowerCase()));
                 const projects = populated && matches && (query.scope === 'owned' || project.status === 'OPEN')
-                    && (!query.category || project.category === query.category) ? [project] : [];
+                    && (!query.category || project.category === query.category)
+                    && (!query.recruitment || (query.recruitment === 'closed' ? project.status === 'CLOSED' : project.status === 'OPEN')) ? [project] : [];
                 return send({ projects, page: 1, pageSize: 12, total: projects.length });
             }
             if (path === `/projects/${projectId}`) {
@@ -77,15 +78,15 @@ const server = createServer(async (request, response) => {
             if (path.endsWith('/recommendations/teammates')) return send([{ id: 'f'.repeat(24), name: 'Rania Adel', skills: ['React', 'Sensors'],
                 preferredRoles: ['Developer'], recruiting: true, experience: 'Arduino monitoring project.',
                 score: 80, factors: { required: { value: 1, matched: ['React'], missing: [] }, availability: { value: null } } }]);
-            if (path === '/teams') return send(populated ? [{ id: projectId, title: project.title, isOwner: true, category: project.category, acceptedCount: 1, maxTeamSize: 4 }] : []);
+            if (path === '/teams') return send(populated ? [{ id: projectId, title: project.title, isOwner: teamOwner, category: project.category, acceptedCount: 1, maxTeamSize: 4 }] : []);
             if (path.endsWith('/availability')) {
                 if (availabilityState === 'error') return fail(503, 'Common availability could not be loaded.');
                 const dates = Array.from({ length: 7 }, (_, index) => `2027-12-${10 + index}`);
                 return send({ title: project.title, isOwner: teamOwner, memberCount: 2, from: '2027-12-10', to: '2027-12-16',
                 first: '2027-12-01', last: '2027-12-31',
-                missingSchedules: availabilityState === 'UNKNOWN', missingDeclarations: availabilityState === 'UNKNOWN',
-                days: availabilityState ? dates.map(date => ({ date, status: availabilityState, intervals: [] })) : [
-                    { date: '2027-12-10', status: 'AVAILABLE', intervals: [{ start: '2027-12-10T15:00:00Z', end: '2027-12-10T16:00:00Z' }] },
+                outsideAcademicTerms: availabilityState === 'OUTSIDE', missingSchedules: availabilityState === 'UNKNOWN', missingDeclarations: availabilityState === 'UNKNOWN',
+                days: availabilityState ? dates.map(date => ({ date, status: availabilityState === 'OUTSIDE' ? 'UNKNOWN' : availabilityState, intervals: [] })) : [
+                    { date: '2027-12-10', status: 'AVAILABLE', intervals: [{ start: '2027-12-10T18:04:00Z', end: '2027-12-10T19:04:00Z' }] },
                     { date: '2027-12-11', status: 'UNAVAILABLE', intervals: [] },
                     ...dates.slice(2).map(date => ({ date, status: 'UNAVAILABLE', intervals: [] })),
                 ] });
@@ -149,6 +150,7 @@ const open = async path => {
     await wait(`location.pathname === ${JSON.stringify(path)} && !!document.querySelector('.teamup-workspace')`);
 };
 const screenshot = async name => {
+    await wait("[...document.querySelectorAll('.teamup-intro h2, .teamup-intro-art, .teamup-wizard-body, .teamup-success-mark')].every(node => node.getAnimations().every(animation => animation.playState !== 'running'))");
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(join(output, `${name}.png`), Buffer.from(image.data, 'base64'));
 };
@@ -200,7 +202,7 @@ try {
     await cdp('Page.bringToFront');
     await viewport(sizes[0]);
     await open(base);
-    await wait("document.body.innerText.includes('Make Discover more relevant to you') && document.body.innerText.includes('No open projects right now')");
+    await wait("document.body.innerText.includes('Tell us what you enjoy') && document.body.innerText.includes('No open projects right now')");
     assert.equal(await evaluate(`!!document.querySelector('nav[aria-label="Primary navigation"] a[href="/student/teamup"]')`), true);
     await screenshot('discover-empty');
     await open(`${base}/my-projects`);
@@ -215,7 +217,7 @@ try {
     await press('Save collaboration profile');
     await wait("document.querySelector('[role=dialog]')?.innerText.includes(\"You're all set!\")");
     await open(base);
-    await wait("document.body.innerText.includes('Add a little more to your profile')");
+    await wait("document.body.innerText.includes('Add technical skills or preferred roles')");
     await open(`${base}/profile`);
     await press('Edit profile');
     await wait("document.querySelector('progress')");
@@ -262,7 +264,7 @@ try {
     await open(base);
     await wait("document.querySelector('.teamup-recommendation')");
     await screenshot('discover-desktop');
-    assert.equal(await evaluate("document.querySelector('.teamup-intro').getBoundingClientRect().height <= 220"), true);
+    assert.equal(await evaluate("document.querySelector('.teamup-intro').getBoundingClientRect().height <= 253"), true);
     await wait("document.querySelector('.winter-persistent-cat')");
     assert.equal(await evaluate(`(() => {
         const mochi = document.querySelector('.winter-persistent-cat');
@@ -275,7 +277,7 @@ try {
     assert.equal(await evaluate("document.querySelector('.teamup-category-art[data-category=ACADEMIC] svg')?.classList.contains('lucide-graduation-cap')"), true);
     await fillInput('[aria-label="Search projects"]', 'Rea');
     await wait("document.querySelector('.teamup-search-suggestions')?.innerText.includes('React')");
-    assert.equal(projectQueries.at(-1).search, 'Rea');
+    assert.equal(projectQueries.findLast(query => query.search)?.search, 'Rea');
     await press('React');
     await evaluate(`document.querySelector('[aria-label="Clear project search"]').click()`);
     assert.equal(await evaluate("document.querySelector('[aria-label=\"Search projects\"]').value"), '');
@@ -292,7 +294,7 @@ try {
     await fill('Project title', 'Garden sensor team');
     await fill('Description', 'Gather local temperature and moisture data.');
     await select('Category', 'Academic project');
-    await select('Academic term', 'Winter 2027/2028');
+    assert.equal(await evaluate("document.body.innerText.includes('Academic term')"), false);
     await fillInput('[aria-label="Recruitment date"]', '2027-12-12');
     await fill('Time (Cairo)', '18:00');
     await captureWizard('wizard-1-details');
@@ -322,6 +324,7 @@ try {
     await press('Publish project');
     await wait("location.pathname.endsWith('/aaaaaaaaaaaaaaaaaaaaaaaa') && document.body.innerText.includes('Garden sensor team')");
     assert.equal(projectWrites.length, 1);
+    assert.equal('termId' in projectWrites[0], false);
     assert.deepEqual(projectWrites[0].criteria, { majors: ['CS'], minimumSemester: 5, completedCourses: ['CS501'] });
     await screenshot('project-details');
     await open(`${base}/projects/${projectId}/edit`);
@@ -335,8 +338,14 @@ try {
     await wait("location.pathname.endsWith('/aaaaaaaaaaaaaaaaaaaaaaaa') && document.body.innerText.includes('Garden sensor studio')");
     assert.equal(projectWrites[1].roles[0].id, roleId);
     await open(`${base}/my-projects`);
-    await wait("document.querySelector('.teamup-card')");
-    assert.match(await evaluate("document.querySelector('.teamup-stats')?.innerText"), /14[\s\S]*11[\s\S]*2/);
+    await wait("document.querySelector('.teamup-owned-row')");
+    assert.match(await evaluate("document.querySelector('.teamup-owned-row').innerText"), /Team formation — 1 of 4 members/);
+    await press('Closed');
+    await wait("document.body.innerText.includes('No projects in this filter')");
+    assert.equal(projectQueries.at(-1).recruitment, 'closed');
+    await press('Recruiting');
+    await wait("document.querySelector('.teamup-owned-row')");
+    assert.equal(projectQueries.at(-1).recruitment, 'recruiting');
     await screenshot('my-projects');
     await open(`${base}/projects/${projectId}/recommendations`);
     await wait("document.querySelector('.teamup-score')?.textContent === '80% match'");
@@ -351,9 +360,14 @@ try {
     const calendarRoute = `${base}/teams/${projectId}/availability`;
     availabilityState = 'UNKNOWN';
     await open(calendarRoute);
-    await wait("document.body.innerText.includes('We need a little more information.') && document.body.innerText.includes('cannot verify an academic schedule') && document.body.innerText.includes('has not declared')");
+    await wait("document.body.innerText.includes('We need a little more information before') && document.body.innerText.includes('cannot verify an academic schedule') && document.body.innerText.includes('has not declared')");
     assert.equal(await evaluate("!!document.querySelector('.teamup-day-times button')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.teamup-calendar')"), false);
     await screenshot('availability-unknown');
+    availabilityState = 'OUTSIDE';
+    await open(calendarRoute);
+    await wait("document.body.innerText.includes('outside the academic calendar')");
+    assert.equal(await evaluate("!!document.querySelector('.teamup-calendar')"), false);
     availabilityState = 'UNAVAILABLE';
     await open(calendarRoute);
     await wait("document.body.innerText.includes('No common time this week.')");
@@ -366,14 +380,16 @@ try {
     await wait("document.querySelector('.teamup-suggestions')");
     await open(`${base}/teams/${projectId}/meetings`);
     await press('Schedule a meeting');
-    await press('17:00–18:00');
+    await wait("document.querySelector('.teamup-time-lane button')");
+    await evaluate("document.querySelector('.teamup-time-lane button').click()");
+    assert.equal(await evaluate("document.querySelector('.teamup-time-lane button').getAttribute('aria-pressed')"), 'true');
     await press('Continue to meeting details');
     await fill('Meeting title', 'Design review');
     await fill('Duration (minutes)', '61');
     await press('Confirm meeting');
-    await wait("document.querySelector('.teamup-error')?.innerText.includes('within the verified time')");
+    assert.equal(await evaluate("document.querySelector('input[type=number]').validity.rangeOverflow"), true);
     assert.equal(meeting, null);
-    await fill('Duration (minutes)', '30');
+    await fill('Duration (minutes)', '45');
     rejectBooking = true;
     await press('Confirm meeting');
     await wait("document.querySelector('.teamup-error')?.innerText.includes('conflicts with another')");
@@ -381,9 +397,10 @@ try {
     await screenshot('meeting-conflict');
     rejectBooking = false;
     await press('Back to available times');
-    await press('17:00–18:00');
+    await press('20:04–21:04');
     await press('Continue to meeting details');
-    await fill('Meeting title', 'Design review');
+    assert.equal(await evaluate("document.querySelector('.teamup-fields input').value"), 'Design review');
+    assert.equal(await evaluate("document.querySelector('input[type=number]').value"), '45');
     await captureWizard('meeting-details');
     await press('Confirm meeting');
     await wait("document.querySelector('.teamup-meeting-success')?.innerText.includes('Meeting scheduled!')");
@@ -391,14 +408,16 @@ try {
     await press('View team meetings');
     await wait("document.querySelector('.teamup-meeting')?.innerText.includes('Design review')");
     await screenshot('meetings');
+    await cdp('Page.reload');
+    await wait("document.querySelector('.teamup-meeting')?.innerText.includes('Design review')");
     await press('Reschedule');
-    await press('17:00–18:00');
+    await press('20:04–21:04');
     await press('Continue to meeting details');
-    await fill('Starts (Cairo time)', '2027-12-10T17:30');
+    await fill('Starts (Cairo time)', '2027-12-10T20:30');
     await press('Confirm meeting');
     await wait("document.querySelector('.teamup-meeting-success')?.innerText.includes('Meeting rescheduled!')");
     await press('View team meetings');
-    await wait("document.querySelector('.teamup-meeting')?.innerText.includes('17:30')");
+    await wait("document.querySelector('.teamup-meeting')?.innerText.includes('20:30')");
     await press('Cancel meeting');
     await wait("document.querySelector('[role=alertdialog]')");
     await evaluate("document.querySelector('[role=alertdialog] [data-slot=alert-dialog-action]').click()");
@@ -413,7 +432,7 @@ try {
     teamOwner = true;
     const pages = [
         ['', '.teamup-recommendation', 'discover'], ['/profile', 'progress', 'profile'],
-        ['/my-projects', '.teamup-card', 'my-projects'], ['/my-teams', '.teamup-card', 'my-teams'],
+        ['/my-projects', '.teamup-owned-row', 'my-projects'], ['/my-teams', '.teamup-card', 'my-teams'],
         ['/projects/new', '.teamup-milestones', 'create-project'],
         [`/projects/${projectId}/edit`, '.teamup-milestones', 'edit-project'],
         [`/projects/${projectId}`, '.teamup-description', 'project-details'],

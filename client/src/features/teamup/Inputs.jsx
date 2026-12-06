@@ -2,17 +2,18 @@ import { useId, useState } from 'react';
 import { ChevronDown, Plus, X } from 'lucide-react';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
 import { Button } from '../../components/ui/button.jsx';
+import { CategoryIcon } from './shared.jsx';
 import { categoryLabels, categoryDescriptions } from './resources.js';
 
 export function CategoryPicker({ value, onChange, allLabel }) {
     return <Select value={value || 'all'} onValueChange={next => { if (next) onChange(next === 'all' ? '' : next); }}>
         <SelectTrigger aria-label="Category" className="teamup-category-trigger">
-            <span>{categoryLabels[value] ?? allLabel ?? 'Choose a category'}</span>
+            <span className="teamup-inline">{value && <CategoryIcon category={value} size={17} />}{categoryLabels[value] ?? allLabel ?? 'Choose a category'}</span>
         </SelectTrigger>
         <SelectContent className="acl-academic-term-dropdown teamup-choice-popup" align="start" alignItemWithTrigger={false}>
             {allLabel && <SelectItem value="all">{allLabel}</SelectItem>}
             {Object.entries(categoryLabels).map(([id, label]) => <SelectItem key={id} value={id} className="teamup-category-option">
-                <span><strong>{label}</strong><small>{categoryDescriptions[id]}</small></span>
+                <CategoryIcon category={id} size={18} /><span><strong>{label}</strong><small>{categoryDescriptions[id]}</small></span>
             </SelectItem>)}
         </SelectContent>
     </Select>;

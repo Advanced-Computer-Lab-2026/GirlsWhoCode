@@ -129,7 +129,7 @@ export function presentProject(project, members, studentId) {
     const { title, description, category, deadline, maxTeamSize, interests, criteria } = project;
     const capacity = recruitment(project, members);
     const isOwner = same(project.ownerStudentId, studentId);
-    return { id: String(project._id), termId: String(project.termId), title, description, category, deadline, maxTeamSize,
+    return { id: String(project._id), termId: project.termId ? String(project.termId) : null, title, description, category, deadline, maxTeamSize,
         criteria: { majors: criteria.majors, minimumSemester: criteria.minimumSemester ?? null, completedCourses: criteria.completedCourses }, interests,
         status: project.recruitmentStatus === 'CLOSED' ? 'CLOSED' : !inRecruitment(project) ? 'EXPIRED' : capacity.remaining ? 'OPEN' : 'FULL',
         ...capacity, isOwner, isMember: members.some(member => same(member.studentId, studentId)) };
@@ -137,7 +137,7 @@ export function presentProject(project, members, studentId) {
 
 export async function saveProject(studentId, input, projectId) {
     return teamUpTransaction(async session => {
-        await readTerm(input.termId, session);
+        if (input.termId) await readTerm(input.termId, session);
         if (!projectId) {
             if (new Date(input.deadline) <= new Date()) throw invalid('Recruitment deadline must be in the future.');
             const [project] = await Project.create([{ ...projectFields(input, null, [{ studentId }]), ownerStudentId: studentId }], { session });
@@ -150,9 +150,6 @@ export async function saveProject(studentId, input, projectId) {
             throw invalid('A revised recruitment deadline must be in the future.');
         }
         const members = await acceptedMembers(projectId, session);
-        if (!same(input.termId, project.termId) && await Meeting.exists({ projectId, status: 'CONFIRMED' }).session(session)) {
-            throw conflict('Cancel confirmed meetings before changing the project term.');
-        }
         project.set(projectFields(input, project, members));
         await project.save({ session });
         return presentProject(project, members, studentId);
@@ -186,20 +183,38 @@ function listingPipeline(filter, scope) {
     ];
 }
 
-export async function listProjects(studentId, { scope, page, category, search }) {
+// Initials are only included in owner and accepted-team views.
+async function rosterInitials(projects) {
+    const ids = [...new Set(projects.flatMap(project => project.members.slice(0, 8).map(member => String(member.studentId))))];
+    const students = await Student.find({ _id: { $in: ids } }).select('userId').lean();
+    const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
+    const names = new Map(users.map(user => [String(user._id), user.fullName?.trim() || null]));
+    const initials = new Map(students.map(student => [String(student._id),
+        names.get(String(student.userId))?.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() ?? null]));
+    return project => project.members.slice(0, 8).map(member => initials.get(String(member.studentId)) ?? null);
+}
+
+export async function listProjects(studentId, { scope, page, category, search, recruitment }) {
     const filter = scope === 'owned' ? { ownerStudentId: objectId(studentId) }
         : { recruitmentStatus: 'OPEN', deadline: { $gt: new Date() } };
+    if (scope === 'owned' && recruitment === 'closed') filter.recruitmentStatus = 'CLOSED';
+    if (scope === 'owned' && recruitment === 'recruiting') {
+        filter.recruitmentStatus = 'OPEN';
+        filter.deadline = { $gt: new Date() };
+    }
     if (category) filter.category = category;
     if (search) {
         const literal = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         filter.$or = ['title', 'description', 'roles.title', 'roles.requiredSkills', 'roles.preferredSkills'].map(key =>
             ({ [key]: { $regex: literal, $options: 'i' } }));
     }
-    const [result] = await Project.aggregate([...listingPipeline(filter, scope), { $facet: {
+    const [result] = await Project.aggregate([...listingPipeline(filter, recruitment === 'recruiting' ? 'open' : scope), { $facet: {
         projects: [{ $sort: { deadline: 1, _id: 1 } }, { $skip: (page - 1) * PAGE_SIZE }, { $limit: PAGE_SIZE }],
         count: [{ $count: 'total' }],
     } }]);
-    return { projects: result.projects.map(project => presentProject(project, project.members, studentId)),
+    const initials = scope === 'owned' && result.projects.length ? await rosterInitials(result.projects) : null;
+    return { projects: result.projects.map(project => ({ ...presentProject(project, project.members, studentId),
+        ...(initials ? { memberInitials: initials(project) } : {}) })),
         page, pageSize: PAGE_SIZE, total: result.count[0]?.total ?? 0 };
 }
 
@@ -226,9 +241,11 @@ export async function listMyTeams(studentId) {
             { $match: { status: 'CONFIRMED', end: { $gt: new Date() } } }, { $sort: { start: 1, _id: 1 } }, { $limit: 1 },
         ], as: 'upcoming' } },
     ]);
+    if (!projects.length) return [];
+    const initials = await rosterInitials(projects);
     return projects.map(project => {
         const { id, title, category, status, maxTeamSize, remaining, isOwner } = presentProject(project, project.members, studentId);
-        return { id, title, category, status, maxTeamSize, remaining, isOwner, acceptedCount: project.members.length, nextMeeting: project.upcoming[0] ? presentMeeting(project.upcoming[0]) : null };
+        return { id, title, category, status, maxTeamSize, remaining, isOwner, acceptedCount: project.members.length, memberInitials: initials(project), nextMeeting: project.upcoming[0] ? presentMeeting(project.upcoming[0]) : null };
     });
 }
 
@@ -263,12 +280,14 @@ async function scheduleWindows(studentId, termId, session) {
     return windows;
 }
 
-async function availabilityContext(studentIds, term, from, to, session, ignoredMeeting) {
+async function availabilityContext(studentIds, terms, from, to, session, ignoredMeeting) {
     const ids = [...new Set(studentIds.map(String))];
     const profiles = await Profile.find({ studentId: { $in: ids } }).select('studentId availability').session(session ?? null).lean();
     const declarations = new Map(profiles.map(profile => [String(profile.studentId), profile.availability]));
     const schedules = [];
-    for (const studentId of ids) schedules.push(await scheduleWindows(studentId, term._id, session));
+    for (const term of terms) {
+        for (const studentId of ids) schedules.push(await scheduleWindows(studentId, term._id, session));
+    }
     const memberships = await Membership.find({ studentId: { $in: ids }, ...accepted }).select('projectId').session(session ?? null).lean();
     const start = localInstant(from, '00:00') ?? localInstant(from, '01:00');
     const end = localInstant(addDays(to, 1), '00:00') ?? localInstant(addDays(to, 1), '01:00');
@@ -277,7 +296,7 @@ async function availabilityContext(studentIds, term, from, to, session, ignoredM
     }).select('start end').session(session ?? null).lean();
     const missingSchedules = schedules.some(schedule => schedule === null);
     const missingDeclarations = ids.some(id => !declarations.get(id)?.length);
-    return { unknown: missingSchedules || missingDeclarations, missingSchedules, missingDeclarations, declared: ids.map(id => declarations.get(id) ?? []), schedules, meetings };
+    return { unknown: !terms.length || missingSchedules || missingDeclarations, missingSchedules, missingDeclarations, declared: ids.map(id => declarations.get(id) ?? []), schedules, meetings };
 }
 
 function availabilityDays(context, from, to) {
@@ -290,6 +309,28 @@ function availabilityDays(context, from, to) {
         days.push({ date, status: context.unknown ? 'UNKNOWN' : intervals.length ? 'AVAILABLE' : 'UNAVAILABLE', intervals });
     }
     return days;
+}
+
+async function dateAvailability(studentIds, from, to, session, ignoredMeeting) {
+    const terms = await AcademicTerm.find({
+        termStartDate: { $lt: localInstant(addDays(to, 1), '00:00') ?? localInstant(addDays(to, 1), '01:00') },
+        termEndDate: { $gte: localInstant(from, '00:00') ?? localInstant(from, '01:00') },
+    }).sort({ _id: 1 }).select('termStartDate termEndDate').session(session ?? null).lean();
+    const contexts = new Map();
+    const days = [];
+    let outsideAcademicTerms = false;
+    for (let day = from; day <= to; day = addDays(day, 1)) {
+        const applicable = terms.filter(term => localDate(term.termStartDate) <= day && localDate(term.termEndDate) >= day);
+        const key = applicable.map(term => String(term._id)).join(',');
+        outsideAcademicTerms ||= !applicable.length;
+        if (!contexts.has(key)) {
+            contexts.set(key, await availabilityContext(studentIds, applicable, from, to, session, ignoredMeeting));
+        }
+        days.push(...availabilityDays(contexts.get(key), day, day));
+    }
+    return { days, outsideAcademicTerms,
+        missingSchedules: [...contexts.values()].some(context => context.missingSchedules),
+        missingDeclarations: [...contexts.values()].some(context => context.missingDeclarations) };
 }
 
 async function teamAccess(studentId, projectId) {
@@ -307,18 +348,14 @@ export async function teamAvailability(studentId, projectId, from, meetingId) {
         ownerOnly(project, studentId);
         if (!await Meeting.exists({ _id: meetingId, projectId, status: 'CONFIRMED', end: { $gt: new Date() } })) throw unavailable();
     }
-    const term = await readTerm(project.termId);
-    const first = localDate(term.termStartDate), last = localDate(term.termEndDate);
-    const today = localDate(new Date());
-    const defaultDate = today < first ? first : today > last ? [first, addDays(last, -6)].sort().at(-1) : today;
-    from ??= defaultDate;
-    if (from < first || from > last) throw invalid('Choose a date within the project term.');
-    const nextWeek = addDays(from, 6);
-    const to = nextWeek < last ? nextWeek : last;
-    const context = await availabilityContext(members.map(member => member.studentId), term, from, to, null, meetingId);
-    return { title: project.title, termId: String(term._id), timezone: TIME_ZONE, from, to, first, last,
-        memberCount: members.length, days: availabilityDays(context, from, to), isOwner,
-        missingSchedules: context.missingSchedules, missingDeclarations: context.missingDeclarations };
+    const first = localDate(new Date());
+    from ??= first;
+    const to = addDays(from, 6);
+    const { days, missingSchedules, missingDeclarations, outsideAcademicTerms } =
+        await dateAvailability(members.map(member => member.studentId), from, to, null, meetingId);
+    return { title: project.title, termId: project.termId ? String(project.termId) : null,
+        timezone: TIME_ZONE, from, to, first, last: null, memberCount: members.length, days, isOwner,
+        missingSchedules, missingDeclarations, outsideAcademicTerms };
 }
 
 const presentMeeting = ({ _id, title, start, end, status }) => ({ id: String(_id), title, start, end, status });
@@ -342,16 +379,13 @@ export async function writeMeeting(studentId, projectId, meetingId, input) {
         await lockParticipants(studentIds, session);
         let meeting = existing;
         if (input) {
-            const term = await readTerm(project.termId, session);
             const start = new Date(input.start), end = new Date(input.end);
             const day = localDate(start);
-            if (start <= new Date() || end <= start || localDate(end) !== day
-                || day < localDate(term.termStartDate) || day > localDate(term.termEndDate)) {
-                throw invalid('Choose a future period on one day within the project term.');
+            if (start <= new Date() || end <= start || localDate(end) !== day) {
+                throw invalid('Choose a future period on one Cairo calendar day.');
             }
-            const context = await availabilityContext(studentIds, term, day, day, session, meetingId);
-            if (context.unknown) throw conflict('Availability cannot be verified for all accepted members.');
-            const [{ intervals }] = availabilityDays(context, day, day);
+            const { days: [{ status, intervals }] } = await dateAvailability(studentIds, day, day, session, meetingId);
+            if (status === 'UNKNOWN') throw conflict('Availability cannot be verified for all accepted members.');
             if (!intervals.some(interval => contains(interval, { start, end }))) {
                 throw conflict('The selected time conflicts with a schedule, declared availability, or another confirmed meeting.');
             }
@@ -371,14 +405,23 @@ export async function writeMeeting(studentId, projectId, meetingId, input) {
 
 async function availabilityFactor(studentIds, term) {
     const today = localDate(new Date());
+    if (!term) {
+        const { days } = await dateAvailability(studentIds, today, addDays(today, 6));
+        return scoreAvailability(days);
+    }
     const start = localDate(term.termStartDate), end = localDate(term.termEndDate);
     const first = today < start ? start : today;
     if (first > end) return { value: null };
     const week = addDays(first, 6);
     const last = week < end ? week : end;
-    const context = await availabilityContext(studentIds, term, first, last);
+    const context = await availabilityContext(studentIds, [term], first, last);
     if (context.unknown) return { value: null };
-    const intervals = availabilityDays(context, first, last).flatMap(day => day.intervals);
+    return scoreAvailability(availabilityDays(context, first, last));
+}
+
+function scoreAvailability(days) {
+    if (days.every(day => day.status === 'UNKNOWN')) return { value: null };
+    const intervals = days.flatMap(day => day.intervals);
     const now = Date.now();
     const minutes = intervals.reduce((total, interval) => total + Math.max(0, (+interval.end - Math.max(now, +interval.start)) / 60000), 0);
     return { value: Math.min(minutes / 180, 1), minutes: Math.floor(minutes) };
@@ -392,7 +435,7 @@ export async function recommendTeammates(studentId, projectId, roleId) {
     const view = presentProject(project, members, studentId);
     const role = view.roles.find(item => item.id === roleId && item.remaining > 0);
     if (view.status !== 'OPEN' || !role) throw conflict('Select a vacant role in an open project.');
-    const term = await readTerm(project.termId);
+    const term = project.termId ? await AcademicTerm.findById(project.termId).lean() : null;
     const ids = members.map(member => String(member.studentId));
     const teamProfiles = await Profile.find({ studentId: { $in: ids } }).select('skills').lean();
     const teamSkills = new Set(teamProfiles.flatMap(profile => profile.skills.map(normalize)));
@@ -436,7 +479,7 @@ export async function recommendProjects(studentId) {
         if (view.isMember || view.isOwner) continue;
         const roles = view.roles.filter(role => role.remaining);
         if (!roles.length) continue;
-        const availability = await availabilityFactor([studentId, ...project.members.map(member => member.studentId)], await readTerm(project.termId));
+        const availability = await availabilityFactor([studentId, ...project.members.map(member => member.studentId)], project.termId ? await AcademicTerm.findById(project.termId).lean() : null);
         const interests = matchFactor(view.interests, profile.interests);
         const best = ranked(roles.map(role => {
             const factors = { roles: matchFactor([role.title], profile.preferredRoles),

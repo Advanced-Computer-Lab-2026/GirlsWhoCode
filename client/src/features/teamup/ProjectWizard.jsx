@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, GraduationCap, Plus, Users, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/button.jsx';
-import AcademicTermSelect from '../../components/ui/AcademicTermSelect.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { showStepTransitionToast } from '../../components/shared/StepTransitionToast.jsx';
 import {
@@ -26,7 +25,7 @@ const steps = [
 function initialProject(project) {
     return {
         title: project?.title ?? '', description: project?.description ?? '', deadline: toCairoInput(project?.deadline),
-        category: project?.category ?? '', termId: project?.termId ?? '', maxTeamSize: project?.maxTeamSize ?? 4,
+        category: project?.category ?? '', maxTeamSize: project?.maxTeamSize ?? 4,
         interests: project?.interests ?? [], majors: project?.criteria.majors ?? [],
         minimumSemester: project?.criteria.minimumSemester ?? '', completedCourses: project?.criteria.completedCourses ?? [],
         roles: project?.roles.map(({ id, title, openings, requiredSkills, preferredSkills }) =>
@@ -66,8 +65,7 @@ function AcademicRequirements({ form, update }) {
     </>;
 }
 
-function Review({ form, terms, goTo, accepted }) {
-    const term = terms.find(item => item._id === form.termId);
+function Review({ form, goTo, accepted }) {
     let deadline = '';
     try { deadline = formatDate(fromCairoInput(form.deadline)); } catch { /* The first step validates the deadline. */ }
     return <div className="teamup-preview">
@@ -75,7 +73,7 @@ function Review({ form, terms, goTo, accepted }) {
             <div className="teamup-section-head"><span className="teamup-category">{categoryLabels[form.category]}</span>
                 <Button variant="ghost" type="button" onClick={() => goTo(0)}>Edit details</Button></div>
             <h3>{form.title}</h3><p className="teamup-description">{form.description}</p><Tags values={form.interests} />
-            <dl className="teamup-definition"><div><dt>Academic term</dt><dd>{term?.label ?? [term?.season, term?.academicYear].filter(Boolean).join(' ')}</dd></div>
+            <dl className="teamup-definition">
                 <div><dt>Recruitment deadline</dt><dd>{deadline} · Cairo</dd></div></dl>
         </section>
         <section>
@@ -96,7 +94,7 @@ function Review({ form, terms, goTo, accepted }) {
     </div>;
 }
 
-function ProjectForm({ project, terms }) {
+function ProjectForm({ project }) {
     const navigate = useNavigate();
     const [form, setForm] = useState(() => initialProject(project));
     const [step, setStep] = useState(0);
@@ -150,7 +148,7 @@ function ProjectForm({ project, terms }) {
         setMessage('');
         try {
             if (step === 0) {
-                if (!form.title.trim() || !form.description.trim() || !form.category || !form.termId) throw new Error('Enter a title and description, then select a category and academic term.');
+                if (!form.title.trim() || !form.description.trim() || !form.category) throw new Error('Enter a title and description, then select a category.');
                 if (Date.parse(fromCairoInput(form.deadline)) <= Date.now() && (!project || form.deadline !== toCairoInput(project.deadline) && project.status !== 'CLOSED')) {
                     throw new Error('Choose a recruitment deadline in the future.');
                 }
@@ -166,9 +164,9 @@ function ProjectForm({ project, terms }) {
             }
             pending.current = true;
             setSaving(true);
-            const { title, description, category, termId, deadline, maxTeamSize, roles, interests, majors, minimumSemester, completedCourses } = form;
+            const { title, description, category, deadline, maxTeamSize, roles, interests, majors, minimumSemester, completedCourses } = form;
             const saved = await teamUp(project ? `/projects/${project.id}` : '/projects', {
-                method: project ? 'patch' : 'post', data: { title, description, category, termId,
+                method: project ? 'patch' : 'post', data: { title, description, category,
                     deadline: project && deadline === toCairoInput(project.deadline) ? project.deadline : fromCairoInput(deadline),
                     maxTeamSize: Number(maxTeamSize), interests,
                     criteria: { majors, minimumSemester: minimumSemester ? Number(minimumSemester) : null, completedCourses },
@@ -176,7 +174,7 @@ function ProjectForm({ project, terms }) {
                 },
             });
             showStepTransitionToast({ phase: 'complete', title: project ? 'Project updated' : 'Project published' });
-            navigate(`${base}/projects/${saved.id}`);
+            navigate(`${base}/projects/${saved.id}`, { state: { fromOwned: true } });
         } catch (error) {
             setMessage(errorMessage(error));
         } finally {
@@ -200,7 +198,6 @@ function ProjectForm({ project, terms }) {
                     <div className="teamup-fields">
                         <Field label="Project title"><input required maxLength={120} placeholder="e.g. Campus Garden Sensor Lab" value={form.title} onChange={event => update('title', event.target.value)} /></Field>
                         <div className="teamup-field"><span>Category</span><CategoryPicker value={form.category} onChange={value => update('category', value)} /></div>
-                        <div className="teamup-field"><span>Academic term</span><AcademicTermSelect variant="field" terms={terms} value={form.termId} onChange={value => update('termId', value)} /></div>
                         <div className="teamup-deadline"><div className="teamup-field"><span>Recruitment date</span><AdminDatePicker value={date} onChange={event => setDeadline(event.target.value, time)} aria-label="Recruitment date" /></div>
                             <Field label="Time (Cairo)"><input required type="time" value={time} onChange={event => setDeadline(date, event.target.value)} /></Field></div>
                         <Field label="Description" hint="Describe the goal, what you’ll build, and what teammates can contribute."><textarea required rows={4} maxLength={6000}
@@ -229,7 +226,7 @@ function ProjectForm({ project, terms }) {
                     <Button type="button" variant="outline" disabled={form.roles.length >= 25} onClick={() => update('roles', [...form.roles, newRole()])}><Plus aria-hidden="true" /> Add role</Button>
                 </>}
                 {step === 2 && <AcademicRequirements form={form} update={update} />}
-                {step === 3 && <Review form={form} terms={terms} goTo={goTo} accepted={ownerSeats} />}
+                {step === 3 && <Review form={form} goTo={goTo} accepted={ownerSeats} />}
                 {message && <p role="alert" className="teamup-error">{message}</p>}
             </div>
             <footer className="teamup-wizard-footer">
@@ -255,9 +252,8 @@ export default function ProjectWizard({ editing = false }) {
     const { projectId } = useParams();
     const [refresh, setRefresh] = useState(0);
     const project = useTeamUp(editing ? `/projects/${projectId}` : null, refresh);
-    const terms = useTeamUp('/terms', refresh);
-    const result = project.error || project.loading ? project : terms;
+    const result = project;
     if (result.error || result.loading) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project form" />;
     if (editing && !project.data?.isOwner) return <Empty title="Only the owner can edit this project"><LinkButton to={base}>Back to Discover</LinkButton></Empty>;
-    return <ProjectForm key={projectId ?? 'new'} project={project.data} terms={terms.data ?? []} />;
+    return <ProjectForm key={projectId ?? 'new'} project={project.data} />;
 }

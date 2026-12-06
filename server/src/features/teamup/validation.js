@@ -15,7 +15,7 @@ export const profileSchema = z.strictObject({
 });
 export const projectSchema = z.strictObject({
     title: text(120), description: text(6000), category: z.enum(categories),
-    termId: id, deadline: z.string().datetime({ offset: true }),
+    termId: id.optional(), deadline: z.string().datetime({ offset: true }),
     maxTeamSize: z.number().int().min(1).max(100),
     roles: z.array(z.strictObject({
         id: id.optional(), title: text(70), openings: z.number().int().min(0).max(99),
@@ -35,6 +35,7 @@ export const projectSchema = z.strictObject({
 export const listSchema = z.strictObject({
     search: z.string().trim().max(120).default(''), category: z.enum(categories).optional(),
     scope: z.enum(['open', 'owned']).default('open'),
+    recruitment: z.enum(['recruiting', 'closed']).optional(),
     page: z.coerce.number().int().min(1).max(10000).default(1),
 });
 export const meetingSchema = z.strictObject({

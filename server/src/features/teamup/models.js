@@ -22,7 +22,7 @@ const profileSchema = new Schema({
 profileSchema.index({ discoverable: 1, _id: 1 });
 
 const projectSchema = new Schema({
-    ownerStudentId: { ...reference('Student'), immutable: true }, termId: reference('AcademicTerm'),
+    ownerStudentId: { ...reference('Student'), immutable: true }, termId: { type: Schema.Types.ObjectId, ref: 'AcademicTerm' },
     title: String, description: String, category: String, deadline: Date, maxTeamSize: Number,
     roles: [roleSchema], interests: [String], criteria: { type: criteriaSchema, default: () => ({}) },
     recruitmentStatus: { type: String, enum: ['OPEN', 'CLOSED'], default: 'OPEN' },

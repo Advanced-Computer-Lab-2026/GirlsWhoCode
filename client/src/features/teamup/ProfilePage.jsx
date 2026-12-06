@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog.jsx';
-import { BookOpen, Briefcase, CalendarClock, CalendarDays, Check, Code2, Eye, Lightbulb, Lock, Moon, Plus, ShieldCheck, Sun, X } from 'lucide-react';
+import { CalendarDays, Check, Eye, Lock, Plus, ShieldCheck, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { useAuth } from '../../context/useAuth.js';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/table.jsx';
 import campus from './winter-campus.jpg';
 import { profilePresentation } from '../profile/profilePresentation.js';
 import ProfilePicture from '../profile/ProfilePicture.jsx';
@@ -154,65 +155,71 @@ function ProfileSummary({ profile, onEdit, heading }) {
     const completed = sections.filter(section => section.complete).length;
     const windows = [...profile.availability].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
     const PrivacyIcon = profile.discoverable ? Eye : Lock;
-    return <Panel className="teamup-profile-summary">
-        <header className="teamup-portfolio-header">
-            <img src={campus} alt="" />
-            <div className="teamup-portfolio-identity">
+    return <div className="teamup-profile teamup-profile-summary">
+        <aside className="teamup-panel teamup-profile-aside teamup-summary-aside" aria-label="Profile overview">
+            <div className="teamup-summary-identity">
+                <img className="teamup-summary-cover" src={campus} alt="" />
                 <span className="teamup-profile-avatar" data-profile-picture={user?.profilePicture ? true : undefined}>
                     <ProfilePicture picture={user?.profilePicture}>{account.initials}</ProfilePicture>
                 </span>
-                <div><span className="teamup-eyebrow">✦ MY COLLABORATION JOURNEY</span>
-                    <h2 ref={heading} tabIndex={-1}>{account.name}</h2><p>{account.role} · GUC</p>
-                    <span className="teamup-status" data-status={profile.recruiting ? 'AVAILABLE' : 'UNAVAILABLE'}>
-                        {profile.recruiting ? 'Available to collaborate' : 'Recruitment availability off'}
-                    </span>
-                </div>
+                <h2 ref={heading} tabIndex={-1}>{account.name}</h2>
+                <p className="teamup-muted">{account.role} · GUC</p>
             </div>
-        </header>
-        <div className="teamup-section-head teamup-portfolio-controls">
-            <span className="teamup-inline"><PrivacyIcon size={16} aria-hidden="true" />{profile.discoverable ? 'Discoverable' : 'Private'}</span>
-            <Button onClick={onEdit}>Edit profile</Button>
-        </div>
-        <div className="teamup-formation teamup-portfolio-controls">
-            <span>{completed} of {sections.length} sections complete</span>
-            <progress aria-label="Collaboration profile completion" value={completed} max={sections.length} />
-        </div>
-        {[
-            ['Technical skills', Code2, 'skills', profile.skills],
-            ['Preferred roles', Briefcase, 'roles', profile.preferredRoles],
-            ['Interests', Lightbulb, 'interests', profile.interests],
-            ['Previous experience', BookOpen, 'experience', profile.experience],
-        ].map(([label, Icon, kind, values]) => <section className="teamup-portfolio-section" key={kind} data-kind={kind}>
-            <span className="teamup-portfolio-icon"><Icon size={20} aria-hidden="true" /></span>
-            <div><h3>{label}</h3>{kind === 'experience' ? <>
-                <p className="teamup-muted">Self-reported</p>
-                <p className="teamup-description">{values || 'No experience added yet.'}</p>
-            </> : values.length ? <Tags values={values} /> : <p>None added yet.</p>}</div>
-        </section>)}
-        <section className="teamup-portfolio-section">
-            <span className="teamup-portfolio-icon"><CalendarClock size={20} aria-hidden="true" /></span>
-            <div><h3>My weekly availability</h3><p>Times you've declared that you're generally free to collaborate.</p>
-                {windows.length ? <ul className="teamup-declared-list">{windows.map(({ day, start, end }, index) => {
-                    const label = weekdays[day - 1];
-                    const DayIcon = start < '06:00' || start >= '18:00' ? Moon : Sun;
-                    return <li key={index}>
-                        <span className="teamup-declared-tile" aria-hidden="true">{label.slice(0, 3).toUpperCase()}</span>
-                        <div><strong>{label}</strong><span className="teamup-inline"><DayIcon size={15} aria-hidden="true" />{clockText(start)} – {clockText(end)}</span></div>
-                        <span className="teamup-muted">Declared free time</span>
-                    </li>;
-                })}</ul> : <p>No declared time windows.</p>}
-                <p className="teamup-muted">All times are Cairo time. This is your declared availability, not a confirmed meeting.</p>
+            <div className="teamup-summary-block teamup-formation">
+                <span className="teamup-muted">Profile completeness</span>
+                <strong className="teamup-summary-percent">{Math.round(completed / sections.length * 100)}%</strong>
+                <progress aria-label="Collaboration profile completion" value={completed} max={sections.length} />
+                <span className="teamup-muted">{completed} of {sections.length} sections complete</span>
             </div>
-        </section>
-        <section className="teamup-portfolio-section">
-            <span className="teamup-portfolio-icon"><ShieldCheck size={20} aria-hidden="true" /></span>
-            <div><h3>Your privacy matters</h3>
-                <p>{profile.discoverable
-                    ? 'Eligible owners can see your name, skills, preferred roles, self-reported experience and recruitment status.'
-                    : 'Your profile stays out of recruitment recommendations.'} Grades, academic records and individual schedules stay private.</p>
+            <div className="teamup-summary-block">
+                <p className="teamup-muted">Profile visibility</p>
+                <span className="teamup-inline"><PrivacyIcon size={16} aria-hidden="true" />{profile.discoverable ? 'Discoverable' : 'Private'}</span>
+                <p className="teamup-muted">Recruitment availability</p>
+                <span className="teamup-status" data-status={profile.recruiting ? 'AVAILABLE' : 'UNAVAILABLE'}>
+                    {profile.recruiting ? 'Available to collaborate' : 'Not available'}
+                </span>
             </div>
-        </section>
-    </Panel>;
+            <Button className="w-full" onClick={onEdit}>Edit profile</Button>
+        </aside>
+        <Panel className="teamup-summary-details">
+            <header className="teamup-summary-section">
+                <h2>Collaboration details</h2>
+                <p className="teamup-muted">Your skills, interests and project preferences.</p>
+            </header>
+            {[
+                ['Technical skills', profile.skills],
+                ['Preferred roles', profile.preferredRoles],
+                ['Interests', profile.interests],
+            ].map(([label, values]) => <section className="teamup-summary-section teamup-summary-field" key={label}>
+                <h3>{label}</h3>
+                {values.length ? <Tags values={values} /> : <p className="teamup-muted">None added yet.</p>}
+            </section>)}
+            <section className="teamup-summary-section">
+                <h3>Previous experience</h3>
+                <small className="teamup-muted">Self-reported experience</small>
+                <p className="teamup-description">{profile.experience || 'No experience added yet.'}</p>
+            </section>
+            <section className="teamup-summary-section">
+                <div className="teamup-section-head"><h3>Weekly availability</h3><small className="teamup-muted">Cairo time</small></div>
+                {windows.length ? <div className="teamup-summary-table" tabIndex={0} role="region" aria-label="Weekly availability (Cairo time)">
+                    <Table aria-label="Declared weekly availability">
+                        <TableHeader><TableRow><TableHead>Day</TableHead><TableHead>Available time</TableHead></TableRow></TableHeader>
+                        <TableBody>{windows.map(({ day, start, end }, index) => <TableRow key={index}>
+                            <TableCell>{weekdays[day - 1]}</TableCell>
+                            <TableCell>{clockText(start)} – {clockText(end)}</TableCell>
+                        </TableRow>)}</TableBody>
+                    </Table>
+                </div> : <p className="teamup-muted">No declared time windows.</p>}
+                <p className="teamup-muted">Declared availability, not confirmed meetings.</p>
+            </section>
+        </Panel>
+        <Panel className="teamup-summary-privacy">
+            <ShieldCheck size={17} aria-hidden="true" />
+            <p>{profile.discoverable
+                ? 'Eligible owners can see your name, skills, preferred roles, self-reported experience and recruitment status.'
+                : 'Your profile stays out of recruitment recommendations.'} Grades, academic records and individual schedules stay private.</p>
+        </Panel>
+    </div>;
 }
 
 export default function ProfilePage() {

@@ -1,4 +1,5 @@
 import AdvisingChatShortcut from "../../features/advising-connect/AdvisingChatShortcut.jsx";
+import MochiCopilot from "../../features/mochi/MochiCopilot.jsx";
 import { logoutFeedback } from "../../lib/logoutFlow.js";
 
 import { useEffect, useRef, useState } from "react";
@@ -211,6 +212,7 @@ export default function TopBar({ user, onLogout }) {
 
       <div className="guc-shell-topbar-actions">
         <AdvisingChatShortcut user={user} />
+        <MochiCopilot preview />
         {/* Notifications */}
         <Button
           type="button"

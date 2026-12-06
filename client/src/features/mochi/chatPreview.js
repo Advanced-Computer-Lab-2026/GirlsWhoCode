@@ -1,3 +1,5 @@
+import { cardsForPreviewPrompt, previewPrompts } from './cards/previewFixtures.js';
+
 const PREVIEW_CONVERSATION_ID = '507f1f77bcf86cd799439011';
 
 function previewId() {
@@ -5,15 +7,18 @@ function previewId() {
         byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function buildPreviewResponse() {
+export function buildPreviewResponse(prompt = '') {
+    const cards = cardsForPreviewPrompt(prompt);
     return {
         data: {
             conversationId: PREVIEW_CONVERSATION_ID,
             message: {
                 id: previewId(),
                 role: 'assistant',
-                content: 'This is a preview reply. In the live assistant, you’ll be able to ask about your academic workspace and get answers based on your access.',
-                cards: [],
+                content: cards.length
+                    ? 'Here is a fictional example for this development preview.'
+                    : 'This is a preview reply. In the live assistant, you’ll be able to ask about your academic workspace and get answers based on your access.',
+                cards,
                 pendingAction: null,
                 createdAt: new Date().toISOString(),
             },
@@ -21,7 +26,7 @@ export function buildPreviewResponse() {
     };
 }
 
-export async function sendPreviewMessage(_conversationId, _request, { signal } = {}) {
+export async function sendPreviewMessage(_conversationId, request, { signal } = {}) {
     if (!import.meta.env?.DEV || !import.meta.hot) {
         throw new Error('Mochi preview is available only in development.');
     }
@@ -37,14 +42,14 @@ export async function sendPreviewMessage(_conversationId, _request, { signal } =
         }
         signal?.addEventListener('abort', abort, { once: true });
     });
-    return buildPreviewResponse().data;
+    return buildPreviewResponse(request?.message).data;
 }
 
 function missingConversation() {
     return Object.assign(new Error('Conversation not found.'), { response: { status: 404 } });
 }
 
-export function createPreviewHistoryTransport() {
+export function createPreviewHistoryTransport({ respond = sendPreviewMessage } = {}) {
     const conversations = new Map();
     for (let index = 0; index < 21; index += 1) {
         const id = previewId();
@@ -52,7 +57,7 @@ export function createPreviewHistoryTransport() {
         conversations.set(id, {
             id, title: 'New conversation', createdAt: timestamp, updatedAt: timestamp,
             messages: [{
-                ...buildPreviewResponse().data.message,
+                ...buildPreviewResponse(previewPrompts[index % previewPrompts.length]).data.message,
                 content: `Sample conversation ${index + 1}. This preview contains synthetic text.`,
                 createdAt: timestamp,
             }],
@@ -92,7 +97,7 @@ export function createPreviewHistoryTransport() {
             return conversation;
         },
         async send(id, request, { signal, requestId } = {}) {
-            const reply = await sendPreviewMessage(id, request, { signal });
+            const reply = await respond(id, request, { signal });
             signal?.throwIfAborted();
             const previous = conversations.get(id);
             if (!previous) throw missingConversation();

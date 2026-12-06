@@ -136,10 +136,10 @@
 }
 
 .mochi-copilot-message--user { align-self: flex-end; }
-.mochi-copilot-message span { display: block; margin-bottom: .2rem; font-size: .75rem; font-weight: 650; }
-.mochi-copilot-message--user span { text-align: right; }
+.mochi-copilot-message > span { display: block; margin-bottom: .2rem; font-size: .75rem; font-weight: 650; }
+.mochi-copilot-message--user > span { text-align: right; }
 
-.mochi-copilot-message p {
+.mochi-copilot-message > p {
   padding: .6rem .8rem;
   border: 1px solid var(--mochi-line);
   border-radius: .8rem;
@@ -148,7 +148,58 @@
   overflow-wrap: anywhere;
 }
 
-.mochi-copilot-message--user p { background: var(--mochi-mint); }
+.mochi-copilot-message--user > p { background: var(--mochi-mint); }
+
+.mochi-message-cards { display: grid; gap: .55rem; margin-top: .55rem; }
+.mochi-message-card {
+  --mochi-card-ink: var(--directory-espresso-header, #503625);
+  --mochi-card-line: var(--directory-espresso-border, #e1d5c7);
+  padding: 0;
+  border: 1px solid var(--mochi-card-line);
+  background: var(--directory-espresso-row-odd, #fffcf7);
+  color: var(--mochi-card-ink);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+.mochi-message-card summary {
+  list-style: none;
+  padding: .55rem .7rem;
+  background: var(--directory-espresso-row-even, #f5ebdf);
+  cursor: pointer;
+}
+.mochi-message-card summary::-webkit-details-marker { display: none; }
+.mochi-message-card summary:focus-visible {
+  outline: 2px solid var(--winter-focus, var(--mochi-card-ink));
+  outline-offset: -2px;
+}
+.mochi-message-card h3 {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .45rem;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.mochi-message-card details[open] .mochi-card-chevron { transform: rotate(180deg); }
+.mochi-card-content { display: grid; gap: .4rem; padding: .45rem .7rem .65rem; }
+.mochi-card-label, .mochi-card-muted, .mochi-card-empty {
+  color: var(--directory-espresso-muted, #635344);
+  font-size: .75rem;
+}
+.mochi-card-label { font-weight: 650; }
+.mochi-card-rows > li, .mochi-card-metrics > div {
+  padding-block: .3rem;
+  border-top: 1px solid var(--mochi-card-line);
+}
+.mochi-card-request, .mochi-card-metrics > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .2rem .5rem;
+}
+.mochi-card-status[data-status="Approved"] { background: var(--mochi-mint); }
+.mochi-card-metrics dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 .mochi-copilot-status, .mochi-copilot-error { margin-top: .85rem; font-size: .85rem; }
 .mochi-copilot-error { color: #8b2739; }
 

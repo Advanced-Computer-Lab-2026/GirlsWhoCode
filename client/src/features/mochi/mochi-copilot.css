@@ -200,6 +200,52 @@
 }
 .mochi-card-status[data-status="Approved"] { background: var(--mochi-mint); }
 .mochi-card-metrics dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.mochi-action-preview { margin-top: .55rem; }
+.mochi-action-card {
+  gap: .55rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--directory-espresso-border, #e1d5c7);
+  background: var(--directory-espresso-row-odd, #fffcf7);
+  color: var(--directory-espresso-header, #503625);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+.mochi-action-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem;
+}
+.mochi-action-heading h3 { font-size: .875rem; font-weight: 650; }
+.mochi-action-label, .mochi-action-expiry {
+  color: var(--directory-espresso-muted, #635344);
+  font-size: .75rem;
+}
+.mochi-action-details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: .4rem;
+  border-top: 1px solid var(--directory-espresso-border, #e1d5c7);
+  padding-block: .3rem;
+}
+.mochi-action-details dt { font-weight: 600; }
+.mochi-action-details dd { white-space: pre-wrap; }
+.mochi-action-status {
+  padding: .35rem .5rem;
+  border-radius: .4rem;
+  background: var(--directory-espresso-row-even, #f5ebdf);
+}
+.mochi-action-status[data-status="SUCCEEDED"] { background: var(--mochi-mint); }
+.mochi-action-buttons { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mochi-action-buttons button { max-width: 100%; white-space: normal; height: auto; min-height: 2rem; }
+.mochi-action-buttons button:focus-visible, .mochi-action-status:focus-visible {
+  outline: 2px solid var(--winter-focus, currentColor);
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .mochi-action-buttons { flex-direction: column; align-items: stretch; }
+}
 .mochi-copilot-status, .mochi-copilot-error { margin-top: .85rem; font-size: .85rem; }
 .mochi-copilot-error { color: #8b2739; }
 

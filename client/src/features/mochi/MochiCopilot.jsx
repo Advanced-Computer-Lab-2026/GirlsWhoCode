@@ -11,25 +11,34 @@ import { createChatState, MAX_MESSAGE_LENGTH } from './chatState.js';
 import { appendDictation, recognitionMessages, useMochiVoice } from './useMochiVoice.js';
 import MochiConversationHistory from './MochiConversationHistory.jsx';
 import MochiMessageCards from './cards/MochiMessageCards.jsx';
+import MochiActionConfirmation from './actions/MochiActionConfirmation.jsx';
+import { createActionState } from './actions/actionState.js';
 import './mochi-copilot.css';
 
-function createPreviewChat() {
-    if (!import.meta.env.DEV || !import.meta.hot) return createChatState();
+function createPreviewSession(role) {
+    if (!import.meta.env.DEV || !import.meta.hot) return { chat: createChatState(), actions: createActionState() };
     let loadingTransport;
     const call = method => async (...args) => {
-        loadingTransport ??= import('./chatPreview.js').then(module => module.createPreviewHistoryTransport());
+        loadingTransport ??= import('./chatPreview.js').then(module => module.createPreviewHistoryTransport({ role }));
         const transport = await loadingTransport;
         return transport[method](...args);
     };
-    return createChatState(call('send'), { create: call('create'), list: call('list'), get: call('get') });
+    const actions = createActionState({ mutate: call('mutateAction'), role, chatScope: () => chat.getSnapshot() });
+    const chat = createChatState(call('send'), { create: call('create'), list: call('list'), get: call('get') }, {
+        onAssistantReply: actions.receiveFreshReply,
+    });
+    return { chat, actions };
 }
 
 function CopilotSession({ preview, role }) {
     const { pathname } = useLocation();
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
-    const [chat] = useState(() => preview ? createPreviewChat() : createChatState());
+    const [{ chat, actions }] = useState(() => preview
+        ? createPreviewSession(role)
+        : { chat: createChatState(), actions: createActionState() });
     const state = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
+    const actionState = useSyncExternalStore(actions.subscribe, actions.getSnapshot);
     const { draft, messages, pending, error, full, conversationLoading, conversationError } = state;
     const voice = useMochiVoice();
     const inputId = useId();
@@ -37,10 +46,13 @@ function CopilotSession({ preview, role }) {
     const scrollRef = useRef(null);
     const visibleMessages = pending ? [...messages, pending] : messages;
     const canCompose = preview && !conversationLoading && !conversationError && !full;
-    const canSend = canCompose && !pending && Boolean(draft.trim()) && draft.length <= MAX_MESSAGE_LENGTH;
+    const canSend = canCompose && !pending && !actionState.busy && Boolean(draft.trim()) && draft.length <= MAX_MESSAGE_LENGTH;
     const microphoneActive = voice.recognition === 'starting' || voice.recognition === 'listening';
 
-    useLayoutEffect(() => () => chat.reset(), [chat]);
+    useLayoutEffect(() => () => {
+        actions.reset();
+        chat.reset();
+    }, [actions, chat]);
     useEffect(() => {
         const log = scrollRef.current;
         if (open && log) log.scrollTop = historyOpen ? 0 : log.scrollHeight;
@@ -48,7 +60,7 @@ function CopilotSession({ preview, role }) {
 
     function submit(event) {
         event.preventDefault();
-        if (canSend) {
+        if (canSend && !actions.getSnapshot().busy) {
             voice.stopRecognition();
             void chat.send(pathname);
         }
@@ -80,6 +92,7 @@ function CopilotSession({ preview, role }) {
 
     async function openConversation(id) {
         voice.stopAll();
+        actions.leaveConversation();
         if (await chat.selectConversation(id)) {
             setHistoryOpen(false);
             inputRef.current?.focus();
@@ -148,30 +161,51 @@ function CopilotSession({ preview, role }) {
                         </div>
                     )}
                     <ol className="mochi-copilot-thread" hidden={historyOpen} role="log" aria-label="Conversation">
-                        {visibleMessages.map((message, index) => (
-                            <li key={index} className={`mochi-copilot-message mochi-copilot-message--${message.role}`}>
-                                <span>{message.role === 'user' ? 'You' : 'Mochi'}</span>
-                                <p>{message.content}</p>
-                                {preview && <MochiMessageCards key={message.id} message={message} role={role} />}
-                                {message.role === 'assistant' && message.content.trim() && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        className="mochi-copilot-playback"
-                                        disabled={!voice.playbackSupported}
-                                        onClick={() => {
-                                            if (voice.playingId === index) voice.stopPlayback();
-                                            else if (open) voice.play(index, message.content);
-                                        }}
-                                    >
-                                        {voice.playingId === index
-                                            ? <><Square aria-hidden="true" /> Stop playback</>
-                                            : <><Volume2 aria-hidden="true" /> Read aloud</>}
-                                    </Button>
-                                )}
-                            </li>
-                        ))}
+                        {visibleMessages.map((message, index) => {
+                            const proposal = actionState.proposal;
+                            const fresh = proposal && proposal.conversationId === state.conversationId
+                                && proposal.messageId === message.id && proposal.action.id === message.pendingAction?.id
+                                && proposal.action.type === message.pendingAction?.type;
+                            return (
+                                <li key={index} className={`mochi-copilot-message mochi-copilot-message--${message.role}`}>
+                                    <span>{message.role === 'user' ? 'You' : 'Mochi'}</span>
+                                    <p>{message.content}</p>
+                                    {preview && <MochiMessageCards key={message.id} message={message} role={role} />}
+                                    {preview && message.role === 'assistant' && message.pendingAction && (
+                                        <MochiActionConfirmation
+                                            key={message.pendingAction.id}
+                                            action={fresh ? actionState.current : message.pendingAction}
+                                            role={role}
+                                            actionable={Boolean(fresh && open && !historyOpen)}
+                                            blocked={Boolean(pending || conversationLoading || actionState.busy)}
+                                            phase={fresh ? actionState.phase : 'idle'}
+                                            pastExpiry={Boolean(fresh && actionState.pastExpiry)}
+                                            onOperate={operation => void actions.operate(operation, {
+                                                conversationId: state.conversationId, messageId: message.id,
+                                                actionId: message.pendingAction.id,
+                                            })}
+                                        />
+                                    )}
+                                    {message.role === 'assistant' && message.content.trim() && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="mochi-copilot-playback"
+                                            disabled={!voice.playbackSupported}
+                                            onClick={() => {
+                                                if (voice.playingId === index) voice.stopPlayback();
+                                                else if (open) voice.play(index, message.content);
+                                            }}
+                                        >
+                                            {voice.playingId === index
+                                                ? <><Square aria-hidden="true" /> Stop playback</>
+                                                : <><Volume2 aria-hidden="true" /> Read aloud</>}
+                                        </Button>
+                                    )}
+                                </li>
+                            );
+                        })}
                     </ol>
                     {pending && <p className="mochi-copilot-status" role="status">Waiting for Mochi’s reply…</p>}
                     {error && <p className="mochi-copilot-error" role="alert">{error}</p>}

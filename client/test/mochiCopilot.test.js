@@ -89,7 +89,7 @@ test('session reset clears transcript, draft and conversation ID and discards a 
     assert.ok(calls[1].id);
     chat.reset();
     assert.equal(calls[1].signal.aborted, true);
-    assert.deepEqual(chat.getSnapshot(), { draft: '', messages: [], pending: null, error: '' });
+    assert.deepEqual(chat.getSnapshot(), { draft: '', messages: [], pending: null, sending: false, error: '' });
     chat.setDraft('Next session');
     await chat.send('/profile');
     assert.equal(calls[2].id, undefined);

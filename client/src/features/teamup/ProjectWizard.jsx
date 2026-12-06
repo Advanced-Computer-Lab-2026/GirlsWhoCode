@@ -156,31 +156,49 @@ function AcademicRequirements({ form, update, errors }) {
     </>;
 }
 
-function Review({ form, goTo, accepted }) {
+function Review({ form, accepted }) {
     let deadline = '';
     try { deadline = formatDate(fromCairoInput(form.deadline)); } catch { /* The first step validates the deadline. */ }
-    return <div className="teamup-preview">
+    const positions = Math.max(0, Number(form.maxTeamSize) - accepted);
+    return <div className="teamup-preview teamup-review">
         <section>
-            <div className="teamup-section-head"><span className="teamup-category">{categoryLabels[form.category]}</span>
-                <Button variant="ghost" type="button" onClick={() => goTo(0)}>Edit details</Button></div>
-            <h3>{form.title}</h3><p className="teamup-description">{form.description}</p><Tags values={form.interests} />
-            <dl className="teamup-definition">
-                <div><dt>Recruitment deadline</dt><dd>{deadline} · Cairo</dd></div></dl>
+            <h3>Project overview</h3>
+            <div className="teamup-review-overview">
+                <div>
+                    <span className="teamup-category">{categoryLabels[form.category]}</span>
+                    <h4>{form.title}</h4>
+                    <p className="teamup-description">{form.description}</p>
+                </div>
+                <dl className="teamup-review-meta">
+                    <div><dt>Recruitment deadline</dt><dd>{deadline} · Cairo</dd></div>
+                    <div><dt>Project interests</dt><dd>{form.interests.length ? <Tags values={form.interests} /> : 'None specified'}</dd></div>
+                </dl>
+            </div>
         </section>
         <section>
-            <div className="teamup-section-head"><h3>Team and roles</h3><Button variant="ghost" type="button" onClick={() => goTo(1)}>Edit team</Button></div>
-            <p>{form.maxTeamSize} total seats · {accepted} accepted · {Math.max(0, Number(form.maxTeamSize) - accepted)} recruitment positions</p>
-            {!form.roles.length && <p>No roles listed.</p>}
-            {form.roles.map((role, index) => <div className="teamup-review-role" key={index}>
-                <strong>{role.title}</strong> <span>· {role.openings} role seats</span>
-                <p>Required: {role.requiredSkills.join(', ') || 'None specified'}</p><p>Preferred: {role.preferredSkills.join(', ') || 'None specified'}</p>
-            </div>)}
+            <h3>Team and roles</h3>
+            <div className="teamup-team-summary">
+                <p><strong>{accepted} of {form.maxTeamSize} seats filled</strong> · {positions} available for recruitment</p>
+                <progress aria-label="Team seats filled" value={accepted} max={Math.max(accepted, Number(form.maxTeamSize) || 1)} />
+            </div>
+            {form.roles.length ? <div className="teamup-review-table" role="region" aria-label="Project roles" tabIndex={0}>
+                <table aria-label="Project roles and skills">
+                    <thead><tr><th scope="col">Role</th><th scope="col">Seats</th><th scope="col">Required skills</th><th scope="col">Preferred skills</th></tr></thead>
+                    <tbody>{form.roles.map((role, index) => <tr key={index}>
+                        <th scope="row">{role.title}</th><td>{role.openings}</td>
+                        <td>{role.requiredSkills.length ? <Tags values={role.requiredSkills} /> : 'None specified'}</td>
+                        <td>{role.preferredSkills.length ? <Tags values={role.preferredSkills} /> : 'None specified'}</td>
+                    </tr>)}</tbody>
+                </table>
+            </div> : <p>No roles listed.</p>}
         </section>
         <section>
-            <div className="teamup-section-head"><h3>Academic requirements</h3><Button variant="ghost" type="button" onClick={() => goTo(2)}>Edit criteria</Button></div>
-            <dl className="teamup-definition"><div><dt>Majors</dt><dd>{form.majors.join(', ') || 'All majors'}</dd></div>
-                <div><dt>Minimum semester</dt><dd>{form.minimumSemester || 'Any semester'}</dd></div>
-                <div><dt>Completed courses</dt><dd>{form.completedCourses.join(', ') || 'None specified'}</dd></div></dl>
+            <h3>Academic requirements</h3>
+            <dl className="teamup-review-criteria">
+                <div><dt>Eligible majors</dt><dd>{form.majors.length ? <Tags values={form.majors.map(value => knownMajors[value] ? `${knownMajors[value]} (${value})` : value)} /> : 'All majors'}</dd></div>
+                <div><dt>Minimum semester</dt><dd>{form.minimumSemester ? `Semester ${form.minimumSemester}` : 'Any semester'}</dd></div>
+                <div><dt>Completed courses</dt><dd>{form.completedCourses.length ? <Tags values={form.completedCourses} /> : 'None specified'}</dd></div>
+            </dl>
         </section>
     </div>;
 }
@@ -418,7 +436,7 @@ function ProjectForm({ project }) {
                     <datalist id="teamup-role-suggestions">{roleSuggestions.map(role => <option key={role} value={role} />)}</datalist>
                 </>}
                 {step === 2 && <AcademicRequirements form={form} update={update} errors={errors} />}
-                {step === 3 && <Review form={form} goTo={goTo} accepted={ownerSeats} />}
+                {step === 3 && <Review form={form} accepted={ownerSeats} />}
                 {message && <p role="alert" className="teamup-error">{message}</p>}
             </div>
             <footer className="teamup-wizard-footer">

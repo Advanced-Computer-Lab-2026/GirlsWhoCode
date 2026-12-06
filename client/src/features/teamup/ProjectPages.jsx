@@ -37,10 +37,8 @@ function Recommendations({ recruitingCount }) {
             <div><h3>Your next adventure is waiting.</h3><p>{recruitingCount === 0 ? 'There are no recruiting projects right now.' : 'We haven’t found a matching project just yet. Keep your skills and interests up to date to discover more opportunities.'}</p></div>
             <LinkButton to={`${base}/profile`}>Update my profile</LinkButton>
         </div>}
-        {!!result.data?.length && <div className="teamup-grid">{result.data.map(project => <section className="teamup-recommendation" key={project.id}>
-            <ProjectCard project={project} /><div className="teamup-match-wrap"><p><strong>Suggested role:</strong> {project.recommendation.role}</p>
-                <MatchDetails score={project.score} factors={project.recommendation.factors} missing={project.recommendation.missingRequirements} /></div>
-        </section>)}</div>}
+        {!!result.data?.length && <div className="teamup-discover-recommendations">{result.data.map(project =>
+            <ProjectCard key={project.id} project={project} recommended />)}</div>}
     </section>;
 }
 

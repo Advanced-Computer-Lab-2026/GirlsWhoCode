@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Check, Code2, FolderKanban, GraduationCap, Lightbulb, Trophy, UserRound, Users } from 'lucide-react';
+import { CalendarDays, Check, Code2, FolderKanban, GraduationCap, Lightbulb, Trophy, UserRound, Users } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
 import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
 import {
@@ -84,24 +84,30 @@ export function SuccessMark() {
     return <div className="teamup-success-mark" aria-hidden="true"><Check size={38} /><i>✦</i><i>+</i><i>✧</i></div>;
 }
 
-export function ProjectCard({ project, children, owned = false }) {
+export function ProjectCard({ project, children, owned = false, recommended = false }) {
     const projectPath = `${base}/${owned ? 'my-projects' : 'projects'}/${project.id}`;
     const open = project.roles.filter(role => role.remaining && project.status === 'OPEN');
     const skills = [...new Set(open.flatMap(role => [...role.requiredSkills, ...role.preferredSkills]))].slice(0, 5);
-    return <article className="teamup-panel teamup-card">
-        <CategoryArt category={project.category} />
-        <div className="teamup-card-top"><span className="teamup-category">{categoryLabels[project.category]}</span>
-            <ProjectStatus status={project.status} /></div>
-        <h3><Link to={projectPath}>{project.title}</Link></h3>
-        <p className="teamup-excerpt">{project.description}</p>
-        {!!open.length && <p className="teamup-card-roles"><strong>Looking for</strong> · {open.map(role => role.title).join(', ')}</p>}
-        <Tags values={skills} />
-        <div className="teamup-card-meta">
-            <span><CalendarDays size={16} aria-hidden="true" /> {formatDate(project.deadline)}</span>
-            <span><Users size={16} aria-hidden="true" /> {project.remaining} {project.remaining === 1 ? 'position' : 'positions'} left</span>
+    return <article className={`teamup-panel teamup-card teamup-discover-card${recommended ? ' teamup-discover-recommended' : ''}`}>
+        <div className="teamup-discover-info">
+            <div className="teamup-card-top">
+                <span className="teamup-discover-category"><span className="teamup-discover-icon"><CategoryIcon category={project.category} size={20} /></span>{categoryLabels[project.category]}</span>
+                <ProjectStatus status={project.status} />
+            </div>
+            <h3><Link className="teamup-discover-link" to={projectPath}>{project.title}</Link></h3>
+            <p className="teamup-excerpt">{project.description}</p>
+            {!!open.length && <p className="teamup-card-roles"><strong>Looking for</strong> · {open.map(role => role.title).join(', ')}</p>}
+            <Tags values={skills} />
+            <div className="teamup-card-meta">
+                <span><CalendarDays size={16} aria-hidden="true" /> {formatDate(project.deadline)}</span>
+                <span><Users size={16} aria-hidden="true" /> {project.remaining} {project.remaining === 1 ? 'position' : 'positions'} left</span>
+            </div>
         </div>
+        {recommended && <div className="teamup-discover-match">
+            <p><strong>Suggested role:</strong> {project.recommendation.role}</p>
+            <MatchDetails score={project.score} factors={project.recommendation.factors} missing={project.recommendation.missingRequirements} compact />
+        </div>}
         {children}
-        <Link className="teamup-view-project" to={projectPath}>View project <ArrowRight size={16} aria-hidden="true" /></Link>
     </article>;
 }
 
@@ -110,9 +116,10 @@ const labels = {
     interests: 'Shared interests', availability: 'Common availability', roles: 'Preferred role', skills: 'Skill compatibility',
 };
 
-export function MatchDetails({ score, factors, missing = [] }) {
+export function MatchDetails({ score, factors, missing = [], compact = false }) {
     return <div className="teamup-match">
         {Number.isFinite(score) && <strong className="teamup-score">{score}% match</strong>}
+        {compact && Number.isFinite(score) && <progress aria-label="Profile match" value={score} max={100} />}
         <details><summary>Why this matches</summary><ul>{Object.entries(factors).map(([key, factor]) => <li key={key}><strong>{labels[key]}:</strong>{' '}
             {factor.value === null ? 'Unknown or not specified'
                 : key === 'availability' ? `${factor.minutes} verified shared minutes in the next 7 days`

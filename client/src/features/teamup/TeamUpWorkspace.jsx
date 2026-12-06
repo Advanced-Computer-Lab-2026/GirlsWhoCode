@@ -9,6 +9,7 @@ import { AvailabilityPage, MeetingsPage, MyTeamsPage } from './TeamPages.jsx';
 import { Empty, LinkButton } from './shared.jsx';
 import { base } from './resources.js';
 import './teamup.css';
+import './discover.css';
 
 const navigation = [
     ['', 'Discover', Search], ['/my-projects', 'My Projects', FolderKanban],

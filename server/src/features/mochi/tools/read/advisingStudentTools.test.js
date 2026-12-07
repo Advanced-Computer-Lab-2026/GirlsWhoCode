@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAdvisingStudentTools } from './advisingStudentTools.js';
+import { readTools } from './index.js';
+import { createToolRegistry } from '../../agent/toolRegistry.js';
+import { provenanceSchema } from '../../history/schemas.js';
+
+const id = n => String(n).repeat(24);
+const context = { id: id(1), actor: 'advising_student', studentId: id(2), conversationId: id(3) };
+const term = { _id: id(4), academicYear: '2026/2027', season: 'WINTER', termStartDate: '2026-10-01', termEndDate: '2027-01-15', teachingStartDate: '2026-10-01', teachingEndDate: '2027-01-15' };
+function fixture() {
+    let identity = { id: context.id, actor: context.actor, studentId: context.studentId };
+    let balance = 100;
+    let status = 'ACCEPTED';
+    const runtime = createAdvisingStudentTools({
+        resolveIdentity: async () => identity,
+        getTerm: async key => key === id(4) ? term : null,
+        listTerms: async () => [term], now: () => new Date('2026-12-07'),
+        readHistory: async studentId => ({ studentId, records: [{ id: id(6), academicYear: term.academicYear, season: term.season }] }),
+        readPreferences: async ({ studentId, termId }) => ({ studentId, termId, preferences: { id: id(5) } }),
+        readRequests: async () => [{ id: id(6), status: 'PENDING' }],
+        readWallet: async () => ({ balance, currency: 'EGP', transactions: [] }),
+        readPlan: async () => ({ plan: { _id: id(7), status, courseAssignments: [] } }),
+    });
+    return { ...runtime, execute: (name, args = {}, ctx = context) => runtime.tools.find(t => t.name === name).execute(args, ctx),
+        revoke: () => { identity = null; }, changeBalance: () => { balance++; }, draft: () => { status = 'DRAFT'; } };
+}
+test('student tools registered with correct actor access', () => {
+    const registry = createToolRegistry(readTools);
+    assert.equal(registry.listForActor('advising_student').length, 8);
+    assert.equal(registry.listForActor('normal_student').length, 3);
+    assert.equal(registry.listForActor('advisor').length, 5);
+});
+test('five advising tools return protected results and no actions', async () => {
+    const f = fixture();
+    for (const tool of f.tools) {
+        const result = await f.execute(tool.name);
+        assert.equal(result.success, true, JSON.stringify(result));
+        assert.equal(result.pendingAction, null);
+        assert.ok(provenanceSchema.safeParse(result.data.provenance).success);
+        assert.equal(await f.revalidatePermission({ ownerId: context.id, reference: result.data.provenance.references[0] }), true);
+    }
+});
+test('reject spoofed identity, unauthorized role, and extra arguments', async () => {
+    const f = fixture();
+    for (const tool of f.tools) {
+        assert.equal((await f.execute(tool.name, { studentId: id(9) })).error.code, 'VALIDATION_ERROR');
+        assert.equal((await f.execute(tool.name, {}, { ...context, studentId: id(9) })).error.code, 'FORBIDDEN');
+        assert.equal((await f.execute(tool.name, {}, { ...context, actor: 'normal_student' })).error.code, 'FORBIDDEN');
+    }
+});
+test('wallet snapshot invalidated by changes and revocation', async () => {
+    const f = fixture();
+    const result = await f.execute('get_my_wallet');
+    const request = { ownerId: context.id, reference: result.data.provenance.references[0] };
+    f.changeBalance();
+    assert.equal(await f.revalidatePermission(request), false);
+    f.revoke();
+    assert.equal((await f.execute('get_my_wallet')).error.code, 'FORBIDDEN');
+});
+test('graduation drafts hidden; invalid term rejected', async () => {
+    const f = fixture();
+    f.draft();
+    assert.equal((await f.execute('get_my_graduation_plan')).data.acceptedPlan, null);
+    assert.equal((await f.execute('get_my_preferences', { termId: id(9) })).error.code, 'NOT_FOUND');
+});

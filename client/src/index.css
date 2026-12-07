@@ -71377,3 +71377,50 @@ button[aria-current="page"],
   background: color-mix(in srgb, var(--directory-espresso-mint) 28%, var(--advisor-surface));
   color: var(--directory-espresso-header);
 }
+
+/* GUC Futures: shared pixel-café visual language. Scoped so it cannot alter the main SIS. */
+[data-guc-futures-pixel] {
+  --gf-ink: #2c201b;
+  --gf-wood: #6d4432;
+  --gf-paper: #fff1d6;
+  --gf-cream: #f7dfb3;
+  --gf-sage: #506047;
+  color: var(--gf-ink);
+}
+[data-guc-futures-pixel] :is(section, article, header) {
+  border-radius: 2px;
+}
+[data-guc-futures-pixel] :is(input, select, textarea) {
+  border: 2px solid var(--gf-ink) !important;
+  border-radius: 2px !important;
+  background: #fffaf0 !important;
+  box-shadow: inset 2px 2px 0 #ead2aa;
+}
+[data-guc-futures-pixel] button {
+  border-radius: 2px !important;
+}
+[data-guc-futures-pixel] .gf-pixel-panel {
+  border: 3px solid var(--gf-ink);
+  background: var(--gf-paper);
+  box-shadow: 5px 5px 0 var(--gf-wood);
+}
+[data-guc-futures-pixel] .gf-pixel-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+[data-guc-futures-pixel] .gf-pixel-art {
+  image-rendering: pixelated;
+}
+/* Full café scenes occupy the signed-in viewport rather than behaving like content cards. */
+[data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div,
+[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div {
+  height: calc(100vh - 5rem);
+}
+/* Keep every menu control inside the chalkboard, including the return link. */
+[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div > div {
+  bottom: 28% !important;
+}
+[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div > div > button:last-child {
+  margin-top: .5rem !important;
+}

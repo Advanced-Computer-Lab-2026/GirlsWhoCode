@@ -92,6 +92,7 @@ const StudentGraduationPlanPage = lazyRoute(() =>
     import('./pages/StudentGraduationPlanPage.jsx').then((module) => ({
         default: module.StudentGraduationPlanPage,
     })), ['/student/graduation-plan']);
+const GucFuturesPage = lazyRoute(() => import('./pages/GucFuturesPage.jsx'), ['/student/guc-futures']);
 
 
 
@@ -162,7 +163,9 @@ const CoordinatorGraduationPlansPage = lazyRoute(() =>
     })), ['/advisor/graduation-plans', '/coordinator/graduation-plans']);
 
 const CoordinatorHomePage = lazyRoute(() => import('./pages/CoordinatorHomePage.jsx'), ['/coordinator/home']);
+const CoordinatorGucFuturesPage = lazyRoute(() => import('./pages/CoordinatorGucFuturesPage.jsx'), ['/coordinator/guc-futures']);
 const AdvisorHomePage = lazyRoute(() => import('./pages/AdvisorHomePage.jsx'), ['/advisor/home']);
+const AdvisorGucFuturesPage = lazyRoute(() => import('./pages/AdvisorGucFuturesPage.jsx'), ['/advisor/guc-futures']);
 
 function LegacyPendingWorkRedirect() {
     const { search } = useLocation();
@@ -180,6 +183,7 @@ const AdminAcademicTermsPage = lazyRoute(() =>
     import('./pages/AdminAcademicTermsPage.jsx').then((module) => ({
         default: module.AdminAcademicTermsPage,
     })), ['/admin/academic-terms']);
+const AdminGucFuturesPage = lazyRoute(() => import('./pages/AdminGucFuturesPage.jsx'), ['/admin/guc-futures']);
 
 const AdminCoursesPage = lazyRoute(() =>
     import('./pages/AdminCoursesPage.jsx').then((module) => ({
@@ -306,6 +310,11 @@ export default function App() {
                                     path="/student/schedule"
                                     element={<StudentSchedulePage />}
                                 />
+                                <Route
+                                    path="/student/guc-futures"
+                                    element={<GucFuturesPage />}
+                                />
+                                <Route path="/student/guc-futures/:view" element={<GucFuturesPage />} />
                             </Route>
 
 
@@ -402,6 +411,7 @@ export default function App() {
                                 }
                             >
                                 <Route path="/advisor/home" element={<AdvisorHomePage />} />
+                                <Route path="/advisor/guc-futures" element={<AdvisorGucFuturesPage />} />
                                 <Route
                                     path="/advisor/students"
                                     element={<Suspense fallback={<AdvisingPageSkeleton />}><AdvisingDirectoryPage /></Suspense>}
@@ -579,6 +589,11 @@ export default function App() {
                                 />
 
                                 <Route
+                                    path="/coordinator/guc-futures"
+                                    element={<CoordinatorGucFuturesPage />}
+                                />
+
+                                <Route
                                     path="/coordinator/pending-work"
                                     element={
                                         <Suspense fallback={<CoordinatorTablePageSkeleton eyebrowWidth={0} />}>
@@ -700,6 +715,11 @@ export default function App() {
                                 <Route
                                     path="/admin/academic-terms"
                                     element={<AdminAcademicTermsPage />}
+                                />
+
+                                <Route
+                                    path="/admin/guc-futures"
+                                    element={<AdminGucFuturesPage />}
                                 />
 
                                 <Route

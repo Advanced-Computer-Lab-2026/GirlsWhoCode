@@ -23,16 +23,16 @@ export const actionPreviewSchema = z.object({
     expiresAt: z.string().datetime().regex(/T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/),
 }).strict();
 
-// Internal fixture result envelope. The production mutation response is still to be agreed.
-const fixtureUpdateSchema = z.object({ conversationId: objectId, action: actionPreviewSchema }).strict();
+// The live transport attaches the local conversation scope to the server action.
+const actionUpdateSchema = z.object({ conversationId: objectId, action: actionPreviewSchema }).strict();
 
 export function previewForRole(action, role) {
     const parsed = actionPreviewSchema.safeParse(action);
     return parsed.success && actionTypes[parsed.data.type].role === role ? parsed.data : null;
 }
 
-export function boundPreviewUpdate(update, conversationId, proposal) {
-    const parsed = fixtureUpdateSchema.safeParse(update);
+export function boundActionUpdate(update, conversationId, proposal) {
+    const parsed = actionUpdateSchema.safeParse(update);
     if (!parsed.success || parsed.data.conversationId !== conversationId) return null;
     const action = parsed.data.action;
     if (action.id !== proposal.id || action.type !== proposal.type || action.expiresAt !== proposal.expiresAt

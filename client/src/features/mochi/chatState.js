@@ -205,9 +205,8 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
                     const conversation = await history.get(conversationId, { signal: controller.signal });
                     if (activeRequest !== controller) return false;
                     update({ messages: conversation.messages, draft: '', pending: null, refreshError: '', retryPending: false });
-                    // Only an accepted fresh reply can unlock a preview. History selection
-                    // and reconciliation after a failed send never emit this signal.
-                    onAssistantReply?.(reply);
+                    // A replay or history-only message cannot unlock an action.
+                    if (!retry) onAssistantReply?.(reply);
                     void loadHistory();
                 } else {
                     update({

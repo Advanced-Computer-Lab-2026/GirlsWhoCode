@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MessageCircle, Mic, Send, Square, Volume2 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import { createMochiConversation, getMochiConversation, listMochiConversations, sendMochiMessage } from '../../api/mochi.js';
+import { createLiveSession } from './liveSession.js';
 import { Button } from '../../components/ui/button.jsx';
 import {
     Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
@@ -31,24 +31,13 @@ function createPreviewSession(role) {
     return { chat, actions };
 }
 
-function createLiveSession() {
-    return {
-        chat: createChatState(sendMochiMessage, {
-            create: createMochiConversation,
-            list: listMochiConversations,
-            get: getMochiConversation,
-        }),
-        actions: createActionState(),
-    };
-}
-
 function CopilotSession({ preview, role }) {
     const { pathname } = useLocation();
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [{ chat, actions }] = useState(() => preview
         ? createPreviewSession(role)
-        : createLiveSession());
+        : createLiveSession(role));
     const state = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
     const actionState = useSyncExternalStore(actions.subscribe, actions.getSnapshot);
     const { draft, messages, pending, error, full, conversationLoading, conversationError } = state;
@@ -112,6 +101,13 @@ function CopilotSession({ preview, role }) {
         if (await chat.selectConversation(id)) {
             setHistoryOpen(false);
             inputRef.current?.focus();
+        }
+    }
+
+    async function operateAction(operation, binding) {
+        if (await actions.operate(operation, binding) && !preview
+            && chat.getSnapshot().conversationId === binding.conversationId) {
+            await chat.refreshConversation();
         }
     }
 
@@ -181,22 +177,24 @@ function CopilotSession({ preview, role }) {
                             const proposal = actionState.proposal;
                             const fresh = proposal && proposal.conversationId === state.conversationId
                                 && proposal.messageId === message.id && proposal.action.id === message.pendingAction?.id
-                                && proposal.action.type === message.pendingAction?.type;
+                                && proposal.action.type === message.pendingAction?.type
+                                && (preview || message.pendingAction.status === 'PENDING');
                             return (
                                 <li key={index} className={`mochi-copilot-message mochi-copilot-message--${message.role}`}>
                                     <span>{message.role === 'user' ? 'You' : 'Mochi'}</span>
                                     <p>{message.content}</p>
                                     {preview && <MochiMessageCards key={message.id} message={message} role={role} />}
-                                    {preview && message.role === 'assistant' && message.pendingAction && (
+                                    {message.role === 'assistant' && message.pendingAction && (
                                         <MochiActionConfirmation
                                             key={message.pendingAction.id}
                                             action={fresh ? actionState.current : message.pendingAction}
                                             role={role}
-                                            actionable={Boolean(fresh && open && !historyOpen)}
-                                            blocked={Boolean(pending || conversationLoading || actionState.busy)}
+                                            preview={preview}
+                                            actionable={Boolean(fresh && open && !historyOpen && !state.accessDenied)}
+                                            blocked={Boolean(pending || state.sending || conversationLoading || actionState.busy)}
                                             phase={fresh ? actionState.phase : 'idle'}
                                             pastExpiry={Boolean(fresh && actionState.pastExpiry)}
-                                            onOperate={operation => void actions.operate(operation, {
+                                            onOperate={operation => void operateAction(operation, {
                                                 conversationId: state.conversationId, messageId: message.id,
                                                 actionId: message.pendingAction.id,
                                             })}

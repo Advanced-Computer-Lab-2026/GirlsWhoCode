@@ -1,4 +1,4 @@
-import { boundPreviewUpdate, previewForRole } from './actionPreviewData.js';
+import { boundActionUpdate, previewForRole } from './actionPreviewData.js';
 
 const initial = { proposal: null, current: null, phase: 'idle', pastExpiry: false, busy: false };
 const finalStatuses = {
@@ -67,7 +67,7 @@ export function createActionState({
             const { proposal, phase, busy, current } = state;
             const scope = chatScope();
             if (!allowed || !mutate || !proposal || phase !== 'idle' || busy || current?.status !== 'PENDING'
-                || scope.pending || scope.conversationLoading || scope.conversationId !== conversationId
+                || scope.accessDenied || scope.pending || scope.sending || scope.conversationLoading || scope.conversationId !== conversationId
                 || proposal.conversationId !== conversationId || proposal.messageId !== messageId
                 || proposal.action.id !== actionId) return false;
             if (state.pastExpiry || now() >= Date.parse(current.expiresAt)) {
@@ -85,7 +85,7 @@ export function createActionState({
                     signal: controller.signal,
                     onProgress(updateResponse) {
                         if (!stillCurrent() || operation !== 'confirm') return;
-                        const verified = boundPreviewUpdate(updateResponse, conversationId, proposal.action);
+                        const verified = boundActionUpdate(updateResponse, conversationId, proposal.action);
                         if ((verified?.status === 'REVALIDATING' && state.current.status === 'PENDING')
                             || (verified?.status === 'EXECUTING' && ['PENDING', 'REVALIDATING'].includes(state.current.status))) {
                             update({ current: verified });
@@ -93,7 +93,7 @@ export function createActionState({
                     },
                 });
                 if (!stillCurrent()) return false;
-                const verified = boundPreviewUpdate(reply, conversationId, proposal.action);
+                const verified = boundActionUpdate(reply, conversationId, proposal.action);
                 if (!verified || !allowed.includes(verified.status)) {
                     update({ phase: 'unknown' });
                     return false;
@@ -101,7 +101,17 @@ export function createActionState({
                 update({ current: verified, phase: 'idle' });
                 return true;
             } catch (error) {
-                if (stillCurrent()) update({ phase: error?.code === 'ACTION_CONFLICT' ? 'conflict' : 'unknown' });
+                if (stillCurrent()) {
+                    const status = error?.response?.status;
+                    const code = error?.response?.data?.error?.code ?? error?.code;
+                    if (code === 'ACTION_EXPIRED') {
+                        update({ current: { ...proposal.action, status: 'EXPIRED' }, phase: 'idle', pastExpiry: true });
+                    } else if ([401, 403, 404].includes(status)) {
+                        update({ phase: 'unavailable' });
+                    } else {
+                        update({ phase: code === 'ACTION_CONFLICT' && status !== 503 ? 'conflict' : 'unknown' });
+                    }
+                }
                 return false;
             } finally {
                 if (active === controller) {

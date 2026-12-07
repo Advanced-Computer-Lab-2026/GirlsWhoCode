@@ -25,22 +25,42 @@ const requestText = {
     unknown: 'The simulated outcome is unknown. Reopen it from History to check its status.',
 };
 
-function describeStatus(action, phase, pastExpiry) {
-    if (phase === 'unknown' || phase === 'conflict') return requestText[phase];
-    if (action.status !== 'PENDING') return statusText[action.status];
-    if (phase !== 'idle') return requestText[phase];
-    return pastExpiry ? 'Past the displayed expiry time.' : statusText.PENDING;
+const liveStatuses = {
+    PENDING: statusText.PENDING,
+    REVALIDATING: 'Checking the proposal again?',
+    EXECUTING: 'The action is being processed or its outcome is uncertain. Check the academic record before trying again.',
+    SUCCEEDED: 'The academic action succeeded.',
+    FAILED: 'The academic action was rejected.',
+    CANCELLED: 'Proposal cancelled.',
+    EXPIRED: 'Proposal expired.',
+};
+
+const liveRequests = {
+    confirming: 'Confirming proposal?',
+    cancelling: 'Cancelling proposal?',
+    conflict: 'The proposal changed. Reopen it from History to check its status.',
+    unknown: 'The outcome is uncertain. Reopen History and check the academic record before trying again.',
+    unavailable: 'This proposal is no longer available to you.',
+};
+
+function describeStatus(action, phase, pastExpiry, preview) {
+    const statuses = preview ? statusText : liveStatuses;
+    const requests = preview ? requestText : liveRequests;
+    if (['unknown', 'conflict', 'unavailable'].includes(phase)) return requests[phase] ?? liveRequests[phase];
+    if (action.status !== 'PENDING') return statuses[action.status];
+    if (phase !== 'idle') return requests[phase];
+    return pastExpiry ? 'Past the displayed expiry time.' : statuses.PENDING;
 }
 
 export default function MochiActionConfirmation({
-    action: candidate, role, actionable = false, blocked = false, phase = 'idle', pastExpiry = false, onOperate,
+    action: candidate, role, preview = true, actionable = false, blocked = false, phase = 'idle', pastExpiry = false, onOperate,
 }) {
     const titleId = useId();
     const statusRef = useRef(null);
     const restoreStatusFocus = useRef(null);
     const action = previewForRole(candidate, role);
     const showControls = action?.status === 'PENDING' && actionable && !pastExpiry
-        && phase !== 'unknown' && phase !== 'conflict';
+        && ['idle', 'confirming', 'cancelling'].includes(phase);
 
     useLayoutEffect(() => {
         if (restoreStatusFocus.current && (!showControls || blocked)) {
@@ -65,7 +85,7 @@ export default function MochiActionConfirmation({
                 <div className="mochi-action-heading">
                     <ClipboardCheck size={17} aria-hidden="true" />
                     <div>
-                        <p className="mochi-action-label">Fictional action preview</p>
+                        <p className="mochi-action-label">{preview ? 'Fictional action preview' : 'Academic action proposal'}</p>
                         <h3 id={titleId}>{action.title}</h3>
                     </div>
                 </div>
@@ -87,7 +107,7 @@ export default function MochiActionConfirmation({
                     className="mochi-action-status" data-status={action.status}
                     ref={statusRef} tabIndex={-1} role="status" aria-atomic="true"
                 >
-                    {describeStatus(action, phase, pastExpiry)}
+                    {describeStatus(action, phase, pastExpiry, preview)}
                 </p>
                 {action.status === 'PENDING' && !actionable && <p className="mochi-action-label">Read-only proposal</p>}
                 {showControls && (

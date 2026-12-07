@@ -57,6 +57,13 @@ test('all four fictional proposals match shared schemas and require their docume
         assert.deepEqual(actionPreviewSchema.parse(action), pendingActionSchema.parse(action));
         assert.equal(actionFixtureForPrompt(prompt, 'NORMAL_STUDENT', { id, now }), null);
         assert.ok(render({ action, role, actionable: true }).includes(actionTypes[type].confirm));
+        const live = render({ action, role, preview: false, actionable: true });
+        assert.match(live, /Academic action proposal/);
+        assert.ok(live.includes(actionTypes[type].confirm), type);
+        assert.match(live, /Cancel proposal/);
+        const historical = render({ action, role, preview: false });
+        assert.match(historical, /Read-only proposal/);
+        assert.doesNotMatch(historical, /<button/);
     }
     const admin = actionFixtureForPrompt(samples[2][0], 'ADMINISTRATOR', { id, now }).action;
     assert.equal(render({ action: admin, actionable: true }), '');
@@ -116,4 +123,15 @@ test('every lifecycle state has visible status and only eligible pending preview
     assert.match(render({ actionable: true, pastExpiry: true }), /Past the displayed expiry/);
     assert.match(render({ actionable: true, phase: 'unknown' }), /outcome is unknown/);
     assert.doesNotMatch(render({ actionable: true, phase: 'conflict' }), /<button/);
+});
+
+test('live confirmation cards show live status and keep historical or uncertain proposals read-only', () => {
+    const live = { preview: false };
+    assert.match(render({ ...live, actionable: true }), /Academic action proposal/);
+    assert.match(render({ ...live, actionable: true }), /Confirm slot-change request/);
+    assert.match(render(live), /Read-only proposal/);
+    assert.doesNotMatch(render(live), /Cancel proposal/);
+    assert.match(render({ ...live, actionable: true, phase: 'unknown' }), /outcome is uncertain/);
+    assert.doesNotMatch(render({ ...live, actionable: true, phase: 'unknown' }), /Cancel proposal/);
+    assert.match(render({ ...live, action: { ...base, status: 'SUCCEEDED' } }), /academic action succeeded/);
 });

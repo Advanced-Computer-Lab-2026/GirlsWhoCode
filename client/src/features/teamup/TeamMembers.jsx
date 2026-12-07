@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { UserMinus } from 'lucide-react';
+import { Crown, UserMinus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
@@ -31,13 +31,22 @@ export function TeamMembers({ project, onChanged }) {
         } catch (err) { setError(errorMessage(err)); }
         finally { setBusy(false); }
     }
-    return <section>
-        <div className="teamup-section-head"><h3>Team members</h3><span>{project.maxTeamSize - project.remaining} of {project.maxTeamSize} seats filled</span></div>
+    const members = [...(result.data ?? [])].sort((a, b) => Number(b.isOwner) - Number(a.isOwner));
+    return <section className="teamup-member-roster">
+        <div className="teamup-section-head"><h3>Team members</h3></div>
         {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading team members" /> :
-            <div className="teamup-member-list">{result.data.map(member => <article key={member.id} className="teamup-member-row">
-                <div><strong>{member.name}{member.isMe ? ' (you)' : ''}</strong><p>{member.roleTitle}{member.isOwner ? " · Owner" : ""}</p></div>
+            <div className="teamup-member-list">{members.map(member => <article key={member.id} className="teamup-member-row" data-owner={member.isOwner || undefined}>
+                <div className="teamup-member-identity">
+                    <span className="teamup-member-avatar" aria-hidden="true">{member.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>
+                    <div className="teamup-member-info">
+                        <div className="teamup-member-name"><strong>{member.name}</strong>
+                            {member.isMe && <span className="teamup-member-you">You</span>}
+                        </div>
+                        {member.isOwner ? <span className="teamup-member-owner"><Crown size={15} aria-hidden="true" /> Project owner</span> : <p>{member.roleTitle}</p>}
+                    </div>
+                </div>
                 {!member.isOwner && (project.isOwner || member.isMe) && <div className="teamup-actions">
-                    <Button variant="outline" disabled={busy} onClick={() => { setError(''); setSelection(member); }}>
+                    <Button variant="destructive" className="teamup-member-remove" disabled={busy} onClick={() => { setError(''); setSelection(member); }}>
                         <UserMinus size={16} />{member.isMe ? 'Leave team' : 'Remove member'}</Button>
                 </div>}
             </article>)}</div>}

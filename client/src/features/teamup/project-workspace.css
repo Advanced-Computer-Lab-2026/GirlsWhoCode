@@ -92,17 +92,83 @@
 .teamup-project-workspace .teamup-work-table .teamup-description { max-width: 35ch; }
 .teamup-project-workspace .teamup-action-note { font-size: .8rem; color: var(--teamup-muted); }
 .teamup-project-workspace .teamup-work-progress { width: 100%; height: .65rem; }
+/* Roster: distinguish ownership and identity without adding separate cards. */
+.teamup-project-workspace .teamup-member-roster {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+.teamup-project-workspace .teamup-member-list {
+    width: 100%;
+    margin-top: .75rem;
+    border: 1px solid var(--teamup-line);
+    border-radius: var(--radius-md);
+}
 .teamup-project-workspace .teamup-member-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .75rem;
     flex-wrap: wrap;
-    padding: .8rem 0;
-    border-bottom: 1px solid var(--teamup-line);
+    padding: .85rem 1rem;
 }
-.teamup-project-workspace .teamup-member-row p { color: var(--teamup-muted); margin: .2rem 0; }
-.teamup-project-workspace .teamup-member-row .teamup-actions { margin: 0; }
+.teamup-project-workspace .teamup-member-row + .teamup-member-row { border-top: 1px solid var(--teamup-line); }
+.teamup-project-workspace .teamup-member-row[data-owner="true"] {
+    background: var(--teamup-tint);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+.teamup-project-workspace .teamup-member-row[data-owner="true"]:last-child { border-radius: var(--radius-md); }
+.teamup-project-workspace .teamup-member-identity {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+.teamup-project-workspace .teamup-member-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--slot-change-approved-bg, #d9e9df);
+    color: var(--slot-change-approved-text, #356044);
+    font-weight: 700;
+}
+.teamup-project-workspace .teamup-member-info { min-width: 0; overflow-wrap: anywhere; }
+.teamup-project-workspace .teamup-member-name { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.teamup-project-workspace .teamup-member-name strong { color: var(--teamup-ink); font-size: 1rem; }
+.teamup-project-workspace .teamup-member-you {
+    display: inline-block;
+    padding: .1rem .5rem;
+    border: 1px solid var(--directory-espresso-mint, #83bfa4);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--directory-espresso-mint, #83bfa4) 20%, var(--teamup-paper));
+    color: var(--slot-change-approved-text, #356044);
+    font-size: .75rem;
+    font-weight: 700;
+}
+.teamup-project-workspace .teamup-member-owner {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    margin-top: .25rem;
+    color: var(--teamup-ink);
+    font-size: .85rem;
+    font-weight: 700;
+}
+.teamup-project-workspace .teamup-member-row p { color: var(--teamup-muted); margin: .2rem 0; font-size: .85rem; }
+.teamup-project-workspace .teamup-member-row .teamup-actions { margin: 0; margin-inline-start: auto; flex: none; }
+.teamup-project-workspace .teamup-member-row .teamup-member-remove {
+    color: var(--destructive);
+    background: color-mix(in srgb, var(--destructive) 9%, var(--teamup-paper));
+    border: 1px solid color-mix(in srgb, var(--destructive) 35%, var(--teamup-paper));
+    font-weight: 600;
+}
+.teamup-project-workspace .teamup-member-row .teamup-member-remove:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--destructive) 16%, var(--teamup-paper));
+}
 .teamup-workspace .teamup-team-directory { display: grid; gap: .65rem; }
 .teamup-workspace .teamup-team-entry {
     display: grid;

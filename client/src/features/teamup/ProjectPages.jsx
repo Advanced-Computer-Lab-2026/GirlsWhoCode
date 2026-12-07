@@ -237,10 +237,7 @@ export function ProjectDetails() {
                     {project.isOwner && <div className="teamup-project-header-actions">
                         <LinkButton to={`${base}/projects/${project.id}/edit`} state={returnState}>Edit project</LinkButton>
                         {project.status !== "CLOSED" && <>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger render={<Button variant="outline" size="icon" />} aria-label="More project actions" disabled={saving}><MoreHorizontal size={18} aria-hidden="true" /></DropdownMenuTrigger>
-                                <DropdownMenuContent align="end"><DropdownMenuItem onClick={() => { setMessage(''); setConfirmOpen(true); }}>Close recruitment</DropdownMenuItem></DropdownMenuContent>
-                            </DropdownMenu>
+                            <Button variant="outline" disabled={saving} onClick={() => { setMessage(''); setConfirmOpen(true); }}>Close recruitment</Button>
                             {confirmOpen && <ActionDialog open busy={saving} onClose={() => !saving && setConfirmOpen(false)}
                                 title="Close recruitment?" description="Existing members and recruitment history will be preserved."
                                 footer={<><Button variant="outline" className="action-dialog-cancel" disabled={saving} onClick={() => setConfirmOpen(false)}>Keep current</Button>

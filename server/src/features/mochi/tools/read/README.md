@@ -56,3 +56,12 @@ Run from repository root (existing project dependencies installed):
     node --test server/src/features/mochi/contracts.test.js server/src/features/mochi/agent/toolRegistry.test.js
 
 Tests use synthetic fixtures and no real student data or provider calls.
+
+## Req. 134
+Five advising-student-only tools are registered in the shared readTools array.
+Academic history and graduation plans accept an optional term; preferences and
+slot requests default to the unique active term. Wallet returns the latest
+20 authorized transactions and pagination metadata. Free-text notes and
+payment references are excluded from model-facing data. Protected history
+revalidation reloads the owned snapshot and rejects changed or inaccessible
+records. Only accepted graduation plans are returned.

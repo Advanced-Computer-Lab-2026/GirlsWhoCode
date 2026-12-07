@@ -1,9 +1,10 @@
 export const MAX_MESSAGE_LENGTH = 4000;
 const MAX_PATHNAME_LENGTH = 500;
-const initialState = { draft: '', messages: [], pending: null, error: '' };
+const initialState = { draft: '', messages: [], pending: null, sending: false, error: '' };
 const initialHistory = {
     conversationId: null, conversations: [], nextCursor: null,
     historyLoading: false, historyError: '', conversationLoading: false, conversationError: '', full: false,
+    refreshError: '', accessDenied: false, retryPending: false,
 };
 
 export function buildChatRequest(draft, pathname) {
@@ -16,22 +17,33 @@ export function buildChatRequest(draft, pathname) {
         : { message };
 }
 
+export function canSubmitChat({ draft, pending, retryPending, sending }) {
+    return !sending && (!pending || retryPending) && Boolean(draft.trim()) && draft.length <= MAX_MESSAGE_LENGTH;
+}
+
+const refreshError = 'Mochi replied. Refresh the conversation to load the saved history.';
+
 function chatError(error) {
+    switch (error?.response?.data?.error?.code) {
+        case 'REQUEST_CONFLICT': return 'This request conflicts with a previous submission. Check History before sending again.';
+        case 'REQUEST_IN_PROGRESS': return 'This request is running or its outcome is uncertain. Check History or retry the original submission.';
+        case 'REQUEST_FAILED': return 'This request failed. Check History for any saved message, then send again to start a new request.';
+    }
     switch (error?.response?.status) {
-        case 401: return 'Your session has ended. Sign in again to continue.';
+        case 503: return 'Mochi is temporarily unavailable. Check History before sending again.';
         case 429: return 'Mochi is receiving too many messages. Try again in a moment.';
         default: return 'Mochi couldn’t reply. Your message is still here. Please try again.';
     }
 }
 
-export function createChatState(sendMessage, history) {
+export function createChatState(sendMessage, history, { onAssistantReply } = {}) {
     const emptyState = history ? { ...initialState, ...initialHistory } : initialState;
     let state = emptyState;
     let conversationId;
     let activeRequest;
     let activeSelection;
     let activeList;
-    let retry;
+    const retries = new Map();
     const listeners = new Set();
 
     function update(changes) {
@@ -39,8 +51,23 @@ export function createChatState(sendMessage, history) {
         listeners.forEach(listener => listener());
     }
 
+    function blockIfUnauthorized(error) {
+        const status = error?.response?.status;
+        if (status !== 401 && status !== 403) return false;
+        const controllers = [activeRequest, activeSelection, activeList];
+        activeRequest = activeSelection = activeList = conversationId = undefined;
+        controllers.forEach(controller => controller?.abort());
+        retries.clear();
+        state = emptyState;
+        update({
+            accessDenied: true,
+            error: status === 401 ? 'Your session has ended. Sign in again to continue.' : 'Access to Mochi was denied.',
+        });
+        return true;
+    }
+
     async function loadHistory({ more = false } = {}) {
-        if (!history || (more && (!state.nextCursor || activeList))) return false;
+        if (!history || state.accessDenied || (more && (!state.nextCursor || activeList))) return false;
         activeList?.abort();
         const controller = new AbortController();
         activeList = controller;
@@ -53,8 +80,8 @@ export function createChatState(sendMessage, history) {
                 : page.conversations;
             update({ conversations, nextCursor: page.nextCursor });
             return true;
-        } catch {
-            if (activeList === controller) update({ historyError: 'Couldn’t load conversations. Try again.' });
+        } catch (error) {
+            if (activeList === controller && !blockIfUnauthorized(error)) update({ historyError: 'Couldn’t load conversations. Try again.' });
             return false;
         } finally {
             if (activeList === controller) {
@@ -65,28 +92,31 @@ export function createChatState(sendMessage, history) {
     }
 
     async function selectConversation(id) {
-        if (!history) return false;
+        if (!history || state.accessDenied) return false;
         const previous = activeRequest;
         activeRequest = undefined;
         previous?.abort();
         activeSelection?.abort();
-        retry = undefined;
         conversationId = undefined;
         const controller = new AbortController();
         activeSelection = controller;
         const draft = !id && (state.full || state.conversationError) ? state.draft : '';
-        update({ ...initialState, draft, conversationId: null, conversationLoading: true, conversationError: '', full: false });
+        update({ ...initialState, draft, conversationId: null, conversationLoading: true, conversationError: '', full: false, refreshError: '', retryPending: false });
         try {
             const conversation = id
                 ? await history.get(id, { signal: controller.signal })
                 : await history.create({ signal: controller.signal });
             if (activeSelection !== controller) return false;
             conversationId = conversation.id;
-            update({ conversationId, messages: conversation.messages });
+            const unresolved = retries.get(conversationId);
+            update({
+                conversationId, messages: conversation.messages,
+                ...(unresolved && { draft: unresolved.request.message, retryPending: true }),
+            });
             if (!id) void loadHistory();
             return true;
-        } catch {
-            if (activeSelection === controller) {
+        } catch (error) {
+            if (activeSelection === controller && !blockIfUnauthorized(error)) {
                 update({ conversationError: id
                     ? 'This conversation couldn’t be opened. Select it again or start a new conversation.'
                     : 'Couldn’t start a new conversation. Try again.' });
@@ -100,7 +130,29 @@ export function createChatState(sendMessage, history) {
         }
     }
 
+    async function refreshConversation() {
+        if (!history || !conversationId || activeRequest || activeSelection || state.accessDenied) return false;
+        const controller = new AbortController();
+        activeSelection = controller;
+        update({ conversationLoading: true });
+        try {
+            const conversation = await history.get(conversationId, { signal: controller.signal });
+            if (activeSelection !== controller) return false;
+            update({ messages: conversation.messages, refreshError: '' });
+            return true;
+        } catch (error) {
+            if (activeSelection === controller && !blockIfUnauthorized(error)) update({ refreshError });
+            return false;
+        } finally {
+            if (activeSelection === controller) {
+                activeSelection = undefined;
+                update({ conversationLoading: false });
+            }
+        }
+    }
+
     return {
+        refreshConversation,
         getSnapshot: () => state,
         loadHistory,
         selectConversation,
@@ -109,17 +161,28 @@ export function createChatState(sendMessage, history) {
             return () => listeners.delete(listener);
         },
         setDraft(draft) {
-            if (!activeRequest) update({ draft, error: '' });
+            if (!activeRequest && !state.accessDenied && !state.retryPending) {
+                update({ draft, error: '' });
+            }
         },
         async send(pathname) {
-            if (activeRequest || activeSelection || state.full || state.conversationError || !sendMessage) return false;
-            const request = buildChatRequest(state.draft, pathname);
-            if (!request) return false;
+            if (activeRequest || activeSelection || state.full || state.conversationError || state.accessDenied || !sendMessage) return false;
+            const input = buildChatRequest(state.draft, pathname);
+            if (!input) return false;
+            const retry = retries.get(conversationId);
+            const submission = retry ?? {
+                request: input, id: history ? crypto.randomUUID() : undefined,
+                knownMessageIds: new Set(state.messages.map(message => message.id)),
+            };
+            const { request } = submission;
 
             const controller = new AbortController();
             activeRequest = controller;
             const userMessage = { role: 'user', content: request.message };
-            update({ pending: userMessage, error: '' });
+            const hasSavedUser = messages => messages.some(message =>
+                message.role === 'user' && message.content === request.message && !submission.knownMessageIds.has(message.id));
+            update({ pending: hasSavedUser(state.messages) ? { ...userMessage, saved: true } : userMessage, sending: true, error: '' });
+            let acknowledged;
             try {
                 if (history && !conversationId) {
                     const conversation = await history.create({ signal: controller.signal });
@@ -127,9 +190,9 @@ export function createChatState(sendMessage, history) {
                     conversationId = conversation.id;
                     update({ conversationId });
                 }
-                const fingerprint = JSON.stringify(request);
-                if (history && retry?.fingerprint !== fingerprint) retry = { fingerprint, id: crypto.randomUUID() };
-                const reply = await sendMessage(conversationId, request, { signal: controller.signal, requestId: retry?.id });
+                const id = conversationId;
+                if (history) retries.set(id, submission);
+                const reply = await sendMessage(id, request, { signal: controller.signal, requestId: submission.id });
                 if (activeRequest !== controller) return false;
                 if (reply?.message?.role !== 'assistant' || typeof reply.message.content !== 'string'
                     || !reply.conversationId || (conversationId && reply.conversationId !== conversationId)) {
@@ -137,9 +200,13 @@ export function createChatState(sendMessage, history) {
                 }
                 conversationId = reply.conversationId;
                 if (history) {
+                    acknowledged = reply.message;
+                    retries.delete(conversationId);
                     const conversation = await history.get(conversationId, { signal: controller.signal });
                     if (activeRequest !== controller) return false;
-                    update({ messages: conversation.messages, draft: '', pending: null });
+                    update({ messages: conversation.messages, draft: '', pending: null, refreshError: '', retryPending: false });
+                    // A replay or history-only message cannot unlock an action.
+                    if (!retry) onAssistantReply?.(reply);
                     void loadHistory();
                 } else {
                     update({
@@ -147,19 +214,42 @@ export function createChatState(sendMessage, history) {
                         draft: '',
                     });
                 }
-                retry = undefined;
                 return true;
             } catch (error) {
                 if (activeRequest !== controller) return false;
+                if (blockIfUnauthorized(error)) return false;
+                if (acknowledged) {
+                    const messages = state.messages.some(message => message.id === acknowledged.id)
+                        ? state.messages
+                        : [...state.messages, ...(hasSavedUser(state.messages) ? [] : [userMessage]), acknowledged];
+                    update({ messages, draft: '', pending: null, refreshError, retryPending: false });
+                    void loadHistory();
+                    return true;
+                }
+                const code = error?.response?.data?.error?.code;
+                if (['REQUEST_FAILED', 'REQUEST_CONFLICT', 'CONVERSATION_LIMIT_REACHED', 'VALIDATION_ERROR'].includes(code)) {
+                    retries.delete(conversationId);
+                }
                 const full = history && error?.response?.data?.error?.code === 'CONVERSATION_LIMIT_REACHED';
                 update(full
-                    ? { full: true, error: 'This conversation is full. Start a new conversation to continue.' }
-                    : { error: chatError(error) });
-                if (history && conversationId && error?.response?.status !== 401) {
+                    ? { full: true, retryPending: false, error: 'This conversation is full. Start a new conversation to continue.' }
+                    : { error: chatError(error), retryPending: retries.get(conversationId) === submission });
+                if (history && conversationId) {
                     try {
                         const conversation = await history.get(conversationId, { signal: controller.signal });
-                        if (activeRequest === controller) update({ messages: conversation.messages });
-                    } catch {
+                        if (activeRequest === controller) {
+                            const savedUser = hasSavedUser(conversation.messages);
+                            const last = conversation.messages.at(-1);
+                            const partial = savedUser && last?.role === 'user' && last.content === request.message
+                                && !submission.knownMessageIds.has(last.id);
+                            update({
+                                messages: conversation.messages,
+                                ...(savedUser && { pending: { ...userMessage, saved: true } }),
+                                ...(partial && { error: state.error + ' Your message is saved. There is no reply after it yet.' }),
+                            });
+                        }
+                    } catch (historyError) {
+                        if (activeRequest === controller) blockIfUnauthorized(historyError);
                         // Retain the send error and editable draft if reconciliation also fails.
                     }
                 }
@@ -167,7 +257,7 @@ export function createChatState(sendMessage, history) {
             } finally {
                 if (activeRequest === controller) {
                     activeRequest = undefined;
-                    update({ pending: null });
+                    update({ pending: null, sending: false });
                 }
             }
         },
@@ -175,7 +265,7 @@ export function createChatState(sendMessage, history) {
             const previousRequest = activeRequest;
             activeRequest = undefined;
             conversationId = undefined;
-            retry = undefined;
+            retries.clear();
             const selection = activeSelection;
             const list = activeList;
             activeSelection = undefined;

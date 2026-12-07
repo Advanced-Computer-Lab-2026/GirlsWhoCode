@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Clock, Plus } from 'lucide-react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
 import { CategoryIcon, Confirm, Field, Formation, LinkButton, Panel, State, SuccessMark } from './shared.jsx';
@@ -44,24 +44,46 @@ function CalendarEmpty({ title, children }) {
 
 export function MyTeamsPage() {
     const [refresh, setRefresh] = useState(0);
+    const [query, setQuery] = useSearchParams();
     const result = useTeamUp('/teams', refresh);
-    return <div className="teamup-stack">
-        <Panel className="teamup-workspace-heading"><h2>My teams</h2><p>Access your project workspaces and recruitment requests.</p></Panel>
-        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading your teams" /> : !result.data.length ? <Panel><CalendarEmpty title="Make room for your first team">
+    const applications = useTeamUp('/applications/me', refresh);
+    const invitations = useTeamUp('/invitations/me', refresh);
+    const section = ['invitations', 'applications'].includes(query.get('section')) ? query.get('section') : 'teams';
+    const reload = () => setRefresh(value => value + 1);
+    const tabs = [
+        ['teams', 'Teams', result.data?.length],
+        ['invitations', 'Received invitations', invitations.data?.filter(item => item.status === 'PENDING').length],
+        ['applications', 'My applications', applications.data?.filter(item => item.status === 'PENDING').length],
+    ];
+    return <Panel className="teamup-my-teams">
+        <header><h2>My teams</h2><p>Collaborate with your teams and track your recruitment requests.</p></header>
+        <nav className="teamup-my-teams-tabs" aria-label="My teams sections">
+            {tabs.map(([key, label, count]) => <button key={key} type="button" aria-current={section === key ? 'page' : undefined}
+                onClick={() => setQuery(previous => { const next = new URLSearchParams(previous); if (key === 'teams') next.delete('section'); else next.set('section', key); return next; })}>
+                {label}{Boolean(count) && <span className="teamup-my-teams-count">{count}</span>}
+            </button>)}
+        </nav>
+        {section === 'teams' ? (!result.data ? <State result={result} retry={reload} label="Loading your teams" /> : !result.data.length ? <CalendarEmpty title="Make room for your first team">
             <p>Start a team around your own idea or explore projects other students are building. Accepted teams appear here.</p>
             <div className="teamup-actions"><LinkButton to={base}>Explore projects</LinkButton>
                 <LinkButton to={`${base}/projects/new`} variant="default">Create a project</LinkButton></div>
-        </CalendarEmpty></Panel> : <>
-            <div className="teamup-team-directory">{result.data.map(team => <article className="teamup-panel teamup-team-entry" key={team.id}>
-                <div className="teamup-detail-icon"><CategoryIcon category={team.category} /></div>
-                <div><h3>{team.title}</h3><p>{team.isOwner ? 'Project owner' : 'Team member'}</p>
-                    {team.nextMeeting && <p>Next meeting: {team.nextMeeting.title} · {meetingTimes(team.nextMeeting)}</p>}</div>
-                <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} initials={team.memberInitials} />
-                <LinkButton to={`${base}/my-teams/${team.id}?tab=team`} state={{ fromTeams: true }} variant="default">Open workspace</LinkButton>
-            </article>)}</div>
-        </>}
-        <MyRecruitment onDecision={() => setRefresh(value => value + 1)} />
-    </div>;
+        </CalendarEmpty> : <div className="teamup-membership-list">
+            {[false, true].map(owner => {
+                const teams = result.data.filter(team => Boolean(team.isOwner) === owner);
+                return teams.length > 0 && <section key={String(owner)}>
+                    <h3>{owner ? 'Teams you lead' : 'Teams you joined'} <span>{teams.length}</span></h3>
+                    {teams.map(team => <Link className="teamup-membership-row" key={team.id}
+                        to={`${base}/my-teams/${team.id}?tab=team`} state={{ fromTeams: true }}>
+                        <span className="teamup-detail-icon"><CategoryIcon category={team.category} /></span>
+                        <div className="teamup-membership-identity"><strong>{team.title}</strong><p>{team.isOwner ? 'Project owner' : 'Team member'}</p>
+                            {team.nextMeeting && <p>Next meeting: {team.nextMeeting.title} · {meetingTimes(team.nextMeeting)}</p>}</div>
+                        <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} initials={team.memberInitials} />
+                        <ChevronRight size={19} aria-hidden="true" />
+                    </Link>)}
+                </section>;
+            })}
+        </div>) : <MyRecruitment key={section} section={section} result={section === 'invitations' ? invitations : applications} onDecision={reload} />}
+    </Panel>;
 }
 
 function WeeklyCalendar({ calendar, selected, onSelect, now }) {

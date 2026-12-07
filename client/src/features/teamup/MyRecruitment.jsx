@@ -3,21 +3,20 @@ import { Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
-import { Panel, State } from './shared.jsx';
-import { errorMessage, formatDate, teamUp, useTeamUp } from './resources.js';
+import { State } from './shared.jsx';
+import { errorMessage, formatDate, teamUp } from './resources.js';
 
 const labels = { PENDING: 'Pending', ACCEPTED: 'Accepted', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', DECLINED: 'Declined' };
 
-export function MyRecruitment({ onDecision }) {
-    const [refresh, setRefresh] = useState(0);
-    const applications = useTeamUp('/applications/me', refresh);
-    const invitations = useTeamUp('/invitations/me', refresh);
+export function MyRecruitment({ section, result, onDecision }) {
+    const isInvitation = section === 'invitations';
+    const title = isInvitation ? 'Received invitations' : 'My applications';
     const [selection, setSelection] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const withdrawing = selection?.decision === 'WITHDRAWN';
     const accepting = selection?.decision === 'ACCEPTED';
-    const reload = () => setRefresh(value => value + 1);
+    const reload = onDecision;
     function choose(record, decision) {
         setError('');
         setSelection({ record, decision });
@@ -35,34 +34,33 @@ export function MyRecruitment({ onDecision }) {
             toast.success(withdrawing ? 'Application withdrawn.' : accepting ? 'Invitation accepted.' : 'Invitation declined.');
             setSelection(null);
             reload();
-            onDecision();
         } catch (err) { setError(errorMessage(err)); }
         finally { setBusy(false); }
     }
-    function section(title, result, isInvitation) {
-        return <Panel>
-            <div className="teamup-section-head"><h2>{title}</h2>
-                {result.data && <span>{result.data.filter(item => item.status === 'PENDING').length} pending</span>}</div>
-            {!result.data ? <State result={result} retry={reload} label={`Loading ${title.toLowerCase()}`} />
-                : !result.data.length ? <p>{isInvitation ? 'No invitations received yet.' : 'No applications submitted yet.'}</p>
-                    : <div className="teamup-role-list">{result.data.map(record => <article key={record.id} className="teamup-review-role">
-                        <div className="teamup-section-head"><strong>{record.projectTitle}</strong><span>{labels[record.status]}</span></div>
-                        <p>{record.roleTitle} · {formatDate(record.createdAt)}</p>
-                        {record.message && <p className="teamup-description whitespace-pre-wrap break-words">{record.message}</p>}
-                        {record.status !== 'PENDING' && <p>{record.status === 'WITHDRAWN' ? 'Withdrawn' : 'Decision recorded'} {formatDate(record.updatedAt)}</p>}
-                        {!isInvitation && record.status === 'PENDING' && <div className="teamup-actions">
-                            <Button variant="outline" disabled={busy} onClick={() => choose(record, 'WITHDRAWN')}>Withdraw application</Button>
-                        </div>}
-                        {isInvitation && record.status === 'PENDING' && <div className="teamup-actions">
+    const records = result.data ? [...result.data].sort((a, b) =>
+        Number(b.status === 'PENDING') - Number(a.status === 'PENDING') || new Date(b.createdAt) - new Date(a.createdAt)) : [];
+    return <>
+        <div className="teamup-request-heading"><h3>{title}</h3><p>{isInvitation ? 'Respond to invitations from project owners.' : 'Track the status of roles you applied for.'}</p></div>
+        {!result.data ? <State result={result} retry={reload} label={`Loading ${title.toLowerCase()}`} />
+            : !records.length ? <p className="teamup-request-empty">{isInvitation ? 'No invitations received yet.' : 'No applications submitted yet.'}</p>
+            : <div className="teamup-request-scroll"><table className="teamup-request-table">
+                <thead><tr><th scope="col">Project / role</th><th scope="col">{isInvitation ? 'Received' : 'Applied'}</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                <tbody>{records.map(record => <tr key={record.id}>
+                    <td><strong>{record.projectTitle}</strong><p>{record.roleTitle}</p>
+                        {(record.message || record.status !== 'PENDING') && <details><summary>View details</summary>
+                            {record.message && <p className="teamup-description whitespace-pre-wrap break-words">{record.message}</p>}
+                            {record.status !== 'PENDING' && <p>{record.status === 'WITHDRAWN' ? 'Withdrawn' : 'Decision recorded'} {formatDate(record.updatedAt)}</p>}
+                        </details>}</td>
+                    <td>{formatDate(record.createdAt)}</td>
+                    <td><span className="teamup-status teamup-request-status" data-status={record.status}>{labels[record.status] || record.status}</span></td>
+                    <td><div className="teamup-request-actions">
+                        {record.status === 'PENDING' ? isInvitation ? <>
                             <Button disabled={busy} onClick={() => choose(record, 'ACCEPTED')}><Check size={16} /> Accept</Button>
                             <Button variant="outline" disabled={busy} onClick={() => choose(record, 'DECLINED')}><X size={16} /> Decline</Button>
-                        </div>}
-                    </article>)}</div>}
-        </Panel>;
-    }
-    return <>
-        {section('Received invitations', invitations, true)}
-        {section('My applications', applications, false)}
+                        </> : <Button variant="outline" disabled={busy} onClick={() => choose(record, 'WITHDRAWN')}>Withdraw application</Button> : <span aria-label="No available actions">—</span>}
+                    </div></td>
+                </tr>)}</tbody>
+            </table></div>}
         {selection && <ActionDialog open onClose={() => !busy && setSelection(null)} busy={busy} icon={accepting ? Check : X}
             title={withdrawing ? 'Withdraw application?' : accepting ? 'Accept invitation?' : 'Decline invitation?'}
             description={withdrawing ? 'Your application will be withdrawn and its history retained.' : accepting ? 'You will join this team if all recruitment checks pass.' : 'This invitation will be declined and its history retained.'}

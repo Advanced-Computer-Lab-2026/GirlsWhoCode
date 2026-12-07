@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, CircleAlert, Check, Code2, FolderKanban, GraduationCap, Lightbulb, Trophy, UserRound, Users } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
-import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
+import { TeamUpSkeleton } from './TeamUpSkeletons.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import { base, categoryLabels, formatDate } from './resources.js';
 
@@ -14,8 +14,8 @@ export function Panel({ children, className = '' }) {
     return <section className={`teamup-panel ${className}`}>{children}</section>;
 }
 
-export function State({ result, retry, label = 'Loading TeamUp' }) {
-    if (result.loading) return <Panel><SkeletonRows count={3} label={label} variant="card" /></Panel>;
+export function State({ result, retry, label = 'Loading TeamUp', skeleton, ...skeletonOptions }) {
+    if (result.loading) return <TeamUpSkeleton kind={skeleton} label={label} {...skeletonOptions} />;
     if (result.error) return <Panel><p role="alert" className="teamup-error">{result.error}</p>
         {retry && <Button variant="outline" onClick={retry}>Try again</Button>}</Panel>;
     return null;

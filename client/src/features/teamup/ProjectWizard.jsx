@@ -132,7 +132,7 @@ function AcademicRequirements({ form, update, errors }) {
     const catalog = academic.loading || academic.error ? academic : courses;
     return <>
         <p>These criteria are optional. A student must meet every criterion you add to be academically eligible.</p>
-        <State result={catalog} retry={() => setRefresh(value => value + 1)} label="Loading university catalogue" />
+        <State result={catalog} retry={() => setRefresh(value => value + 1)} label="Loading university catalogue" skeleton="catalog" />
         {catalog.error && <p>You can leave criteria unrestricted or continue with your existing selections.</p>}
         <div className="teamup-fields">
             <ChipPicker inlineTags academicMenu label="Eligible majors" error={errors.majors} values={form.majors} onChange={value => update('majors', value)} custom={false}
@@ -457,7 +457,7 @@ export default function ProjectWizard({ editing = false }) {
     const [refresh, setRefresh] = useState(0);
     const project = useTeamUp(editing ? `/projects/${projectId}` : null, refresh);
     const result = project;
-    if (result.error || result.loading) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project form" />;
+    if (result.error || result.loading) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project form" skeleton="wizard" />;
     if (editing && !project.data?.isOwner) return <Empty title="Only the owner can edit this project"><LinkButton to={base}>Back to Discover</LinkButton></Empty>;
     return <ProjectForm key={projectId ?? 'new'} project={project.data} />;
 }

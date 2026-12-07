@@ -41,7 +41,7 @@ export function MyRecruitment({ section, result, onDecision }) {
         Number(b.status === 'PENDING') - Number(a.status === 'PENDING') || new Date(b.createdAt) - new Date(a.createdAt)) : [];
     return <>
         <div className="teamup-request-heading"><h3>{title}</h3><p>{isInvitation ? 'Respond to invitations from project owners.' : 'Track the status of roles you applied for.'}</p></div>
-        {!result.data ? <State result={result} retry={reload} label={`Loading ${title.toLowerCase()}`} />
+        {!result.data ? <State result={result} retry={reload} label={`Loading ${title.toLowerCase()}`} skeleton="requests" />
             : !records.length ? <p className="teamup-request-empty">{isInvitation ? 'No invitations received yet.' : 'No applications submitted yet.'}</p>
             : <div className="teamup-request-scroll"><table className="teamup-request-table">
                 <thead><tr><th scope="col">Project / role</th><th scope="col">{isInvitation ? 'Received' : 'Applied'}</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>

@@ -70,7 +70,7 @@ export function MyTeamsPage() {
                 {label}{Boolean(count) && <span className="teamup-my-teams-count">{count}</span>}
             </button>)}
         </nav>
-        {section === 'teams' ? (!result.data ? <State result={result} retry={reload} label="Loading your teams" /> : !result.data.length ? <CalendarEmpty title="Make room for your first team">
+        {section === 'teams' ? (!result.data ? <State result={result} retry={reload} label="Loading your teams" skeleton="teams" /> : !result.data.length ? <CalendarEmpty title="Make room for your first team">
             <p>Start a team around your own idea or explore projects other students are building. Accepted teams appear here.</p>
             <div className="teamup-actions"><LinkButton to={base}>Explore projects</LinkButton>
                 <LinkButton to={`${base}/projects/new`} variant="default">Create a project</LinkButton></div>
@@ -243,9 +243,9 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate, embedded }) {
             <p role="alert" className="teamup-error">{result.error}</p>
             <div className="teamup-actions"><Button variant="outline" onClick={() => setRefresh(value => value + 1)}>Try again</Button>
                 <LinkButton to={embedded ? agenda : `${base}/my-teams`} state={state}>{embedded ? "Back to meetings" : "Return to My Teams"}</LinkButton></div>
-        </CalendarEmpty></Panel> : <State result={result} label="Checking common availability" />)}
+        </CalendarEmpty></Panel> : <State result={result} label="Checking common availability" skeleton="availability" />)}
         {result.error && from && <div className="teamup-actions"><Button variant="outline" onClick={() => chooseWeek('')}>Choose the current week</Button></div>}
-        {meetingId && <State result={meetings} label="Loading meeting to reschedule" />}
+        {meetingId && <State result={meetings} label="Loading meeting to reschedule" skeleton="reschedule" />}
         {calendar && <Panel className="teamup-availability-panel">
             <div className="teamup-section-head"><div><h3>{dayText(calendar.from)} – {dayText(calendar.to)}, {calendar.to.slice(0, 4)}</h3><p className="teamup-muted">Cairo time · Weekly availability</p></div>
                 <div className="teamup-week-nav">
@@ -321,7 +321,7 @@ export function MeetingsPage({ teamId: suppliedId, embedded = false } = {}) {
         } catch (error) { setMessage(errorMessage(error)); }
         finally { pending.current = false; setSaving(false); }
     }
-    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading team meetings" />;
+    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading team meetings" skeleton="meetings" />;
     const upcoming = result.data.meetings.filter(meeting => meeting.status === 'CONFIRMED' && +new Date(meeting.end) > now)
         .sort((a, b) => +new Date(a.start) - +new Date(b.start));
     const past = result.data.meetings.filter(meeting => meeting.status === 'CONFIRMED' && !upcoming.includes(meeting));

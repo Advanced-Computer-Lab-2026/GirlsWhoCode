@@ -237,7 +237,7 @@ export default function ProfilePage() {
     const [success, setSuccess] = useState(false);
     const heading = useRef(null);
     const result = useTeamUp('/profile/me', refresh);
-    if (result.loading || result.error) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading your collaboration profile" />;
+    if (result.loading || result.error) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading your collaboration profile" skeleton="profile" />;
     const profile = saved ?? result.data;
     if (editing || !profile) return <ProfileForm profile={profile ?? empty} onSaved={updated => {
         setSaved(updated);

@@ -37,7 +37,7 @@ export function ProjectApplications({ project, onDecision }) {
     return <section>
         <div className="teamup-section-head"><h3>Project applications</h3>
             {result.data && <span>{result.data.filter(item => item.status === 'PENDING').length} pending</span>}</div>
-        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading applications" />
+        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading applications" skeleton="applications" />
             : !result.data.length ? <p>No applications received yet.</p>
                 : <div className="teamup-work-table teamup-applications-table"><table><thead><tr><th>Applicant</th><th>Role</th><th>Applied</th><th>Status</th><th>Actions</th></tr></thead><tbody>{result.data.map(application => {
                     const role = project.roles.find(item => item.id === application.roleId);

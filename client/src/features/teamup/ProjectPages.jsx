@@ -27,7 +27,7 @@ function Recommendations({ recruitingCount }) {
     const next = fields.filter(field => !field.complete).slice(0, 2).map(field => field.label.toLowerCase());
     return <section className="teamup-recommendations" aria-labelledby="teamup-recommended">
         <div className="teamup-section-head"><h2 id="teamup-recommended"><Sparkles size={19} aria-hidden="true" /> Picked for you</h2></div>
-        <State result={profile.loading || profile.error ? profile : result} retry={() => setRefresh(refresh + 1)} label="Loading project recommendations" />
+        <State result={profile.loading || profile.error ? profile : result} retry={() => setRefresh(refresh + 1)} label="Loading project recommendations" skeleton="recommended" />
         {!profile.loading && !profile.error && (!profile.data || !canMatch) && <div className="teamup-help-row teamup-recommend-empty"><img src={telescopeCat} alt="" />
             <div><h3>Your next adventure is waiting.</h3>
                 <p>{profile.data ? `Add ${next.join(' or ')} so we can match you with relevant projects.`
@@ -150,7 +150,7 @@ export function ProjectsPage({ owned = false }) {
             </div>}
             <div className="teamup-discovery-content">
                 <div className="teamup-results">
-            <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project announcements" />
+            <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project announcements" skeleton={owned ? "owned" : "discover"} />
             {result.data?.projects.length === 0 && <div className="teamup-empty teamup-inline-empty">
                 <span className="teamup-empty-icon">{owned ? <FolderKanban aria-hidden="true" /> : <Compass aria-hidden="true" />}</span>
                 <h3>{recruitment ? 'No projects in this filter' : search || category ? 'No projects match your search' : owned ? 'Your first project starts here' : 'No open projects right now'}</h3>
@@ -188,7 +188,7 @@ export function ProjectDetails() {
     const [confirmOpen, setConfirmOpen] = useState(false);
     const applications = useTeamUp(result.data?.isOwner ? `/projects/${projectId}/applications` : null, refresh);
     const pendingCount = applications.data?.filter(item => item.status === "PENDING").length;
-    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project details" />;
+    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project details" skeleton="details" tab={searchParams.get('tab')} section={searchParams.get('section')} workspace={pathname.includes('/my-projects/') || pathname.includes('/my-teams/') || Boolean(searchParams.get('tab'))} />;
     const project = result.data;
     const member = project.isOwner || project.isMember;
     const tabs = [['overview', 'Overview'], ...(project.isOwner ? [['recruitment', 'Recruitment']] : []),
@@ -300,7 +300,7 @@ export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) 
     const available = project.data?.isOwner && project.data.status === 'OPEN' ? project.data.roles.filter(item => item.remaining) : [];
     const selectedRole = available.find(item => item.id === role) ?? available[0];
     const result = useTeamUp(selectedRole ? `/projects/${projectId}/recommendations/teammates?roleId=${selectedRole.id}` : null, refresh);
-    if (!project.data) return <State result={project} retry={() => setRefresh(refresh + 1)} label="Loading project roles" />;
+    if (!project.data) return <State result={project} retry={() => setRefresh(refresh + 1)} label="Loading project roles" skeleton="roles" />;
     return <div className="teamup-stack">
         <Panel className="teamup-recruitment-heading teamup-candidate-heading">
             <div><h2>Recommended teammates</h2><p>{!embedded && <><strong>{project.data.title}</strong> · </>}Compare eligible, discoverable students by role and review their match breakdown.</p>
@@ -313,7 +313,7 @@ export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) 
                     onChange={setRole} placeholder="Choose a vacant role" allowEmpty={false} />
             </div>}
         </Panel>
-        <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading teammate recommendations" />
+        <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading teammate recommendations" skeleton="candidate" />
         {result.data?.length === 0 && <Empty title="No eligible teammates found"><p>Only active, discoverable students who meet the project’s academic requirements appear here.</p></Empty>}
         {!!result.data?.length && <div className="teamup-candidate-list">{result.data.map(candidate => <Panel key={candidate.id} className="teamup-candidate-card">
             <div className="teamup-candidate-top">
@@ -342,7 +342,7 @@ function SentInvitations({ project }) {
         <div className="teamup-section-head"><h3>Sent invitations</h3>
             {result.data && <span>{result.data.filter(item => item.status === 'PENDING').length} pending</span>}</div>
         <p>Invitations do not reserve seats until accepted and validated.</p>
-        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading sent invitations" />
+        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading sent invitations" skeleton="invitations" />
             : !result.data.length ? <p>No invitations sent yet.</p>
             : <div className="teamup-work-table"><table><thead><tr><th>Student</th><th>Role</th><th>Sent</th><th>Status</th></tr></thead>
                 <tbody>{result.data.map(item => <tr key={item.id}><td>{item.name}{item.message && <details><summary>Invitation message</summary><p className="teamup-description">{item.message}</p></details>}</td><td>{item.roleTitle}</td><td>{formatDate(item.createdAt)}</td><td><span className="teamup-status" data-status={item.status === "ACCEPTED" ? "CONFIRMED" : item.status}>{item.status === 'PENDING' ? 'Pending' : item.status === 'ACCEPTED' ? 'Accepted' : 'Declined'}</span></td></tr>)}</tbody></table></div>}

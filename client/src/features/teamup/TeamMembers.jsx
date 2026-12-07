@@ -34,7 +34,7 @@ export function TeamMembers({ project, onChanged }) {
     const members = [...(result.data ?? [])].sort((a, b) => Number(b.isOwner) - Number(a.isOwner));
     return <section className="teamup-member-roster">
         <div className="teamup-section-head"><h3>Team members</h3></div>
-        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading team members" /> :
+        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading team members" skeleton="members" /> :
             <div className="teamup-member-list">{members.map(member => <article key={member.id} className="teamup-member-row" data-owner={member.isOwner || undefined}>
                 <div className="teamup-member-identity">
                     <span className="teamup-member-avatar" aria-hidden="true">{member.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</span>

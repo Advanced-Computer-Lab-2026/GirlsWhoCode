@@ -401,9 +401,9 @@
 .teamup-workspace .teamup-meeting-list .teamup-meeting p { margin-block: .15rem 0; }
 .teamup-workspace .teamup-meeting-list .teamup-actions { margin-block: 0; }
 .teamup-workspace .teamup-meeting-history { margin-block-start: .8rem; border-top: 1px solid var(--teamup-line); padding-block-start: .7rem; }
-/* Reuse the companion's overlap signal so TeamUp controls and their labels stay readable. */
+/* Keep Mochi opaque; only genuine controls receive click-through protection. */
 body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap]:not(.winter-cat-travelling) {
-    opacity: .22;
+    opacity: 1;
 }
 @media (max-width: 600px) {
     .teamup-workspace .teamup-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -804,3 +804,24 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
 
 /* Confirmation dialogs without contextual content should not reserve an empty row. */
 .teamup-confirmation-dialog .action-dialog-body:empty { display: none; }
+
+
+/* Layout-specific loading states use the shared ACL skeleton primitives. */
+.teamup-workspace .teamup-sk-stack { display: grid; gap: .65rem; min-width: 0; }
+.teamup-workspace .teamup-sk-grow { flex: 1 1 10rem; min-width: 0; }
+.teamup-workspace .teamup-sk-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.teamup-workspace .teamup-sk-split { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.teamup-workspace .teamup-sk-split > div { flex: 1; min-width: 0; }
+.teamup-workspace .teamup-sk-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.teamup-workspace .teamup-sk-steps > div { justify-items: center; }
+.teamup-workspace .teamup-loading .teamup-member-row { display: flex; align-items: center; gap: 1rem; }
+.teamup-workspace .teamup-loading .teamup-sk-meeting { display: flex; align-items: center; gap: 1rem; padding: 1rem; }
+.teamup-workspace .teamup-loading .teamup-owned-row > .teamup-sk-grow { min-width: 0; }
+.teamup-workspace .teamup-loading .teamup-availability-grid .acl-skeleton-line { margin-inline: auto; }
+.teamup-workspace .teamup-loading .teamup-task-group-heading { display: flex; padding: 1rem; }
+.teamup-workspace .teamup-loading .teamup-task-row { gap: .85rem; align-items: center; }
+@media (max-width: 650px) {
+    .teamup-workspace .teamup-loading :is(.teamup-member-row, .teamup-sk-meeting) { flex-wrap: wrap; }
+}
+
+.teamup-workspace .teamup-loading :is(.teamup-owned-row, .teamup-membership-row, .teamup-task-group-heading) { cursor: default; }

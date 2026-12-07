@@ -65,7 +65,7 @@ function environment(user) {
     if(!el.classList.contains('guc-shell-topbar')&&r.height>width*1.0)add(`${id}-lower`,r.bottom);
   });
   const protectedRoots = document.querySelectorAll('.coordinator-advising-details, [data-winter-protect-controls]');
-  const protectedRects = Array.from(protectedRoots).flatMap(root =>
+  const protectedRects = Array.from(protectedRoots).filter(root => !root.classList.contains('teamup-workspace')).flatMap(root =>
     Array.from(root.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [data-winter-protect-controls] a[href], [role="region"], .ga-step-footer, .ga-next-actions, .ga-confirm-row'))
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h),

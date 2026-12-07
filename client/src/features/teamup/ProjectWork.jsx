@@ -122,8 +122,8 @@ export function ProjectWork({ project }) {
             <Button variant="outline" disabled={!result.data || statusBusy.length > 0} onClick={() => open('MILESTONE')}>Create milestone</Button>
             <Button disabled={!result.data || !roster.data?.length || statusBusy.length > 0} onClick={() => open('TASK')}>Create task</Button>
         </div>}</div>
-        {project.isOwner && roster.error && <State result={roster} retry={() => setRefresh(value => value + 1)} label="Loading team members" />}
-        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading tasks and milestones" /> : <div className="teamup-task-work">
+        {project.isOwner && roster.error && <State result={roster} retry={() => setRefresh(value => value + 1)} label="Loading team members" skeleton="members" />}
+        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading tasks and milestones" skeleton="work" /> : <div className="teamup-task-work">
             <div className="teamup-task-overall">
                 <div className="teamup-section-head"><strong>Project progress</strong><strong>{tasks.length ? Math.round(tasks.filter(task => task.status === 'DONE').length / tasks.length * 100) : 0}% complete</strong></div>
                 {!!tasks.length && <progress className="teamup-work-progress" aria-label="Task completion" value={tasks.filter(task => task.status === 'DONE').length} max={tasks.length} />}

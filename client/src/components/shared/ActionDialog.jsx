@@ -19,6 +19,7 @@ export function ActionDialog({
     footer,
     busy = false,
     className = '',
+    portalContainer,
 }) {
     return (
         <Dialog
@@ -30,6 +31,7 @@ export function ActionDialog({
             }}
         >
             <DialogContent
+                portalContainer={portalContainer}
                 showCloseButton={false}
                 className={`action-dialog ${className}`.trim()}
             >

@@ -6,7 +6,7 @@ import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import { State } from './shared.jsx';
 import { errorMessage, formatDate, teamUp, useTeamUp } from './resources.js';
 
-const labels = { PENDING: 'Pending', ACCEPTED: 'Accepted', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn' };
+const labels = { PENDING: 'Pending', ACCEPTED: 'Accepted', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', SUPERSEDED: 'Already joined' };
 
 export function ProjectApplications({ project, onDecision }) {
     const [refresh, setRefresh] = useState(0);

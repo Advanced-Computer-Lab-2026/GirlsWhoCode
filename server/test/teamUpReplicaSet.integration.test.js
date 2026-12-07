@@ -289,7 +289,7 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
     await t.test('178 personal history and recipient-only invitation decisions', async () => {
         await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: true });
         const target = (await call(owner, '/projects', 'POST', { ...announcement, title: 'Invitation decision test', maxTeamSize: 2,
-            roles: [{ ...announcement.roles[0], openings: 1 }] })).data;
+            roles: [{ ...announcement.roles[0], openings: 1 }, { ...announcement.roles[0], title: 'Tester', openings: 1 }] })).data;
         const path = `/projects/${target.id}`;
         const application = await call(candidate, `${path}/applications`, 'POST', { roleId: target.roles[0].id, message: 'Experience' });
         assert.equal(application.status, 201);
@@ -306,6 +306,12 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal((await call(owner, path)).data.remaining, 1);
         const second = await call(owner, `${path}/invitations`, 'POST', input);
         assert.equal(second.status, 201);
+        const alternate = await call(candidate, `${path}/applications`, 'POST',
+            { roleId: target.roles[1].id, message: 'Alternate role' });
+        assert.equal(alternate.status, 201);
+        const alternateInvite = await call(owner, `${path}/invitations`, 'POST',
+            { ...input, roleId: target.roles[1].id });
+        assert.equal(alternateInvite.status, 201);
         // Race the invitation against application acceptance for the same final seat.
         const outcomes = await Promise.all([decide(candidate, second, 'ACCEPTED'),
             call(owner, `${path}/applications/${application.data.id}/decision`, 'POST', { decision: 'ACCEPTED' })]);
@@ -314,11 +320,17 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.ok((await call(candidate, '/teams')).data.some(item => item.id === target.id));
         const history = (await call(candidate, '/invitations/me')).data;
         assert.equal(history.find(item => item.id === first.data.id).status, 'DECLINED');
-        assert.equal(history.find(item => item.id === second.data.id).status, outcomes[0].status === 200 ? 'ACCEPTED' : 'PENDING');
+        assert.equal(history.find(item => item.id === second.data.id).status, outcomes[0].status === 200 ? 'ACCEPTED' : 'SUPERSEDED');
+        const applicationHistory = (await call(candidate, '/applications/me')).data;
+        assert.equal(applicationHistory.find(item => item.id === application.data.id).status,
+            outcomes[1].status === 200 ? 'ACCEPTED' : 'SUPERSEDED');
+        assert.equal(applicationHistory.find(item => item.id === alternate.data.id).status, 'SUPERSEDED');
+        assert.equal(history.find(item => item.id === alternateInvite.data.id).status, 'SUPERSEDED');
+        assert.ok(applicationHistory.some(item => item.projectId === project.id && item.status === 'PENDING'));
         await call(owner, `${path}/close`, 'POST');
         const sent = await call(owner, `${path}/invitations`);
         assert.equal(sent.status, 200);
-        assert.deepEqual(sent.data.map(item => item.id).sort(), [first.data.id, second.data.id].sort());
+        assert.deepEqual(sent.data.map(item => item.id).sort(), [first.data.id, second.data.id, alternateInvite.data.id].sort());
         assert.equal(sent.data.find(item => item.id === first.data.id).status, 'DECLINED');
         assert.equal(sent.data.find(item => item.id === second.data.id).status, history.find(item => item.id === second.data.id).status);
         assert.equal(sent.data.find(item => item.id === first.data.id).message, 'Join us');
@@ -433,12 +445,32 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal((await call(owner, statusPath, 'PATCH', { status: 'DONE' })).status, 200);
         assert.equal((await call(candidate, path)).data.find(item => item.id === taskId).status, 'DONE');
         assert.equal((await call(candidate, statusPath, 'PATCH', { status: 'TODO' })).status, 200);
-        await other.deleteOne();
+        const completed = await call(owner, path, 'POST', { ...task, title: 'Completed work' });
+        assert.equal(completed.status, 201);
+        await call(owner, `${path}/${completed.data.id}/status`, 'PATCH', { status: 'DONE' });
+        const reassignPath = `${path}/${taskId}/assignee`;
+        const newAssignee = { assigneeMembershipId: String(other._id) };
+        assert.equal((await call(candidate, reassignPath, 'PATCH', newAssignee)).status, 403);
+        assert.equal((await call(owner, reassignPath, 'PATCH', newAssignee)).status, 409);
         await call(owner, `/teams/${target.id}/members/${member._id}/end`, 'POST');
         assert.equal((await call(candidate, statusPath, 'PATCH', { status: 'DONE' })).status, 404);
         assert.equal((await call(candidate, path)).status, 404);
         assert.equal((await call(owner, path, 'POST', task)).status, 409);
-        assert.equal((await call(owner, path)).data.find(item => item.kind === 'TASK').assigneeActive, false);
+        assert.equal((await call(owner, path)).data.find(item => item.id === taskId).assigneeActive, false);
+        assert.equal((await call(owner, reassignPath, 'PATCH', { assigneeMembershipId: String(member._id) })).status, 409);
+        assert.equal((await call(owner, reassignPath, 'PATCH', { assigneeMembershipId: String(oid()) })).status, 409);
+        assert.equal((await call(owner, `${path}/${completed.data.id}/assignee`, 'PATCH', newAssignee)).status, 409);
+        assert.equal((await call(owner, reassignPath, 'PATCH', newAssignee)).status, 200);
+        const reassigned = await models.TeamUpWorkItem.findById(taskId).lean();
+        assert.equal(String(reassigned.assigneeMembershipId), String(other._id));
+        assert.equal(String(reassigned.assignmentHistory[0].fromMembershipId), String(member._id));
+        assert.equal(String(reassigned.assignmentHistory[0].toMembershipId), String(other._id));
+        assert.equal(reassigned.status, 'TODO');
+        assert.equal(reassigned.title, task.title);
+        assert.equal(reassigned.deadline.toISOString(), task.deadline);
+        assert.equal(String(reassigned.milestoneId), task.milestoneId);
+        assert.equal((await call(otherMajor, path)).data.find(item => item.id === taskId).assignedToMe, true);
+        assert.equal((await call(otherMajor, statusPath, 'PATCH', { status: 'IN_PROGRESS' })).status, 200);
         await models.TeamUpWorkItem.deleteMany({ projectId: target.id });
         await models.TeamUpMembership.deleteMany({ projectId: target.id });
         await models.TeamUpProject.deleteOne({ _id: target.id });

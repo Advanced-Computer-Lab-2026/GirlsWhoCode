@@ -438,6 +438,10 @@
 .teamup-workspace .teamup-task-status[data-status="IN_PROGRESS"] { background: color-mix(in srgb, var(--primary) 15%, var(--teamup-paper)); }
 .teamup-workspace .teamup-task-status[data-status="DONE"] { background: var(--slot-change-approved-bg, var(--directory-espresso-mint)); color: var(--slot-change-approved-text, var(--teamup-ink)); }
 .teamup-workspace .teamup-task-assignee { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.teamup-workspace button.teamup-task-assignee { text-align: left; cursor: pointer; border-radius: var(--radius-md); }
+.teamup-workspace button.teamup-task-assignee:not(:disabled):hover .teamup-task-assignee-name { text-decoration: underline; }
+.teamup-workspace button.teamup-task-assignee:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.teamup-workspace button.teamup-task-assignee:disabled { cursor: default; }
 .teamup-workspace .teamup-task-avatar { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%; background: var(--slot-change-approved-bg, var(--directory-espresso-mint)); color: var(--slot-change-approved-text, var(--teamup-ink)); font-weight: 700; font-size: .75rem; }
 .teamup-workspace .teamup-task-assignee-name { font-size: .8rem; color: var(--teamup-muted); overflow-wrap: anywhere; }
 .teamup-workspace .teamup-task-add { display: flex; align-items: center; gap: .4rem; padding: .65rem 1rem; width: 100%; text-align: left; border-top: 1px dashed var(--teamup-line); color: var(--teamup-ink); font-size: .85rem; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }

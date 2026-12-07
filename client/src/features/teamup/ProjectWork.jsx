@@ -23,6 +23,7 @@ export function ProjectWork({ project }) {
     const [statusBusy, setStatusBusy] = useState([]);
     const [statusOverrides, setStatusOverrides] = useState({ source: null, values: {} });
     const [mineOnly, setMineOnly] = useState(false);
+    const [reassignTask, setReassignTask] = useState(null);
     const [kind, setKind] = useState(null);
     const [title, setTitle] = useState('');
     const [assignee, setAssignee] = useState('');
@@ -77,11 +78,25 @@ export function ProjectWork({ project }) {
             setStatusBusy([...pendingStatuses.current]);
         }
     }
+    async function submitReassignment(event) {
+        event.preventDefault();
+        if (busy || !reassignTask || !assignee || pendingStatuses.current.size) return;
+        setBusy(true); setError('');
+        try {
+            await teamUp(`${path}/${reassignTask.id}/assignee`, { method: 'patch', data: { assigneeMembershipId: assignee } });
+            setReassignTask(null);
+            setRefresh(value => value + 1);
+            toast.success('Task reassigned.');
+        } catch (err) { setError(errorMessage(err)); }
+        finally { setBusy(false); }
+    }
     function taskRows(group) {
         return <ul className="teamup-task-rows">{group.map(task => {
             const name = task.assigneeName || 'Unassigned';
             const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
             const assigneeLabel = name + (task.assignedToMe ? ' (you)' : '') + (!task.assigneeActive ? ' (former member)' : '');
+            const canReassign = project.isOwner && !task.assigneeActive && task.status !== 'DONE';
+            const AssigneeElement = canReassign ? 'button' : 'div';
             const Icon = task.status === 'DONE' ? CheckCircle2 : Circle;
             return <li className="teamup-task-row" key={task.id}>
                 <Icon size={19} className="teamup-task-icon" data-status={task.status} aria-hidden="true" />
@@ -90,10 +105,14 @@ export function ProjectWork({ project }) {
                     <SelectTrigger size="sm" className="teamup-task-status" data-status={task.status} aria-label={`Status for ${task.title}`}>{labels[task.status]}</SelectTrigger>
                     <SelectContent align="end" alignItemWithTrigger={false}>{Object.entries(labels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
                 </Select> : <span className="teamup-task-status" data-status={task.status}>{labels[task.status]}</span>}
-                <div className="teamup-task-assignee" title={assigneeLabel} aria-label={assigneeLabel}>
+                <AssigneeElement className="teamup-task-assignee" title={canReassign ? 'Reassign task' : assigneeLabel}
+                    aria-label={canReassign ? `Reassign ${task.title}, currently ${assigneeLabel}` : assigneeLabel}
+                    {...(canReassign ? { type: 'button', disabled: busy || statusBusy.length > 0 || !roster.data?.length,
+                        onClick: () => { setReassignTask(task); setAssignee(''); setError(''); } } : {})}>
                     <span className="teamup-task-avatar" aria-hidden="true">{initials}</span>
                     <span className="teamup-task-assignee-name">{assigneeLabel}</span>
-                </div>
+                    {canReassign && <ChevronDown size={14} aria-hidden="true" />}
+                </AssigneeElement>
             </li>;
         })}</ul>;
     }
@@ -141,6 +160,17 @@ export function ProjectWork({ project }) {
                 workGroup(item, visibleTasks.filter(task => task.milestoneId === item.id), tasks.filter(task => task.milestoneId === item.id)))}
             {visibleTasks.some(task => !task.milestoneId) && workGroup(null, visibleTasks.filter(task => !task.milestoneId), tasks.filter(task => !task.milestoneId))}
         </div>}
+        {reassignTask && <ActionDialog open className="teamup-work-dialog" busy={busy}
+            onClose={() => !busy && setReassignTask(null)} icon={ListTodo}
+            title="Reassign task" description="Choose an accepted team member to continue this unfinished task."
+            footer={<><Button variant="outline" className="action-dialog-cancel" disabled={busy} onClick={() => setReassignTask(null)}>Cancel</Button>
+                <Button type="submit" form={formId} className="action-dialog-submit" disabled={busy || !assignee || statusBusy.length > 0}>{busy ? 'Saving…' : 'Reassign task'}</Button></>}>
+            <form id={formId} onSubmit={submitReassignment} className="grid gap-3">
+                <div className="action-dialog-context"><h3>{reassignTask.title}</h3><p>Previous assignee: {reassignTask.assigneeName} (former member)</p></div>
+                <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>New assignee</label><SearchableDropdown inlineMenu id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
+                {error && <p className="action-dialog-field-error" role="alert">{error}</p>}
+            </form>
+        </ActionDialog>}
         {kind && <ActionDialog open className="teamup-work-dialog" busy={busy} onClose={() => !busy && setKind(null)} icon={ListTodo}
             title={kind === 'TASK' ? 'Create task' : 'Create milestone'} description="Plan work within your project team."
             footer={<><Button type="button" variant="outline" className="action-dialog-cancel" disabled={busy} onClick={() => setKind(null)}>Cancel</Button>

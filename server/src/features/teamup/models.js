@@ -69,7 +69,7 @@ const applicationSchema = new Schema({
     roleId: { type: Schema.Types.ObjectId, required: true },
     roleTitle: { type: String, required: true },
     message: { type: String, required: true, trim: true, maxlength: 4000 },
-    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN'], default: 'PENDING' },
+    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'REJECTED', 'WITHDRAWN', 'SUPERSEDED'], default: 'PENDING' },
 }, options);
 applicationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
     unique: true, partialFilterExpression: { status: 'PENDING' },
@@ -85,7 +85,7 @@ const invitationSchema = new Schema({
     roleId: { type: Schema.Types.ObjectId, required: true },
     roleTitle: { type: String, required: true },
     message: { type: String, trim: true, maxlength: 4000, default: '' },
-    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'DECLINED'], default: 'PENDING' },
+    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'DECLINED', 'SUPERSEDED'], default: 'PENDING' },
 }, options);
 invitationSchema.index({ projectId: 1, studentId: 1, roleId: 1 }, {
     unique: true, partialFilterExpression: { status: 'PENDING' },
@@ -99,6 +99,11 @@ const workItemSchema = new Schema({
     kind: { type: String, enum: ['TASK', 'MILESTONE'], required: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     assigneeMembershipId: { type: Schema.Types.ObjectId, ref: 'TeamUpMembership', default: null },
+    assignmentHistory: { type: [new Schema({
+        fromMembershipId: reference('TeamUpMembership'),
+        toMembershipId: reference('TeamUpMembership'),
+        changedAt: { type: Date, required: true },
+    }, { _id: false })], default: [] },
     milestoneId: { type: Schema.Types.ObjectId, ref: 'TeamUpWorkItem', default: null },
     deadline: { type: Date, required: true },
     status: { type: String, enum: ['TODO', 'IN_PROGRESS', 'DONE'], default: 'TODO' },

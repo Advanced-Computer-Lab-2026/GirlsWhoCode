@@ -303,6 +303,14 @@ export async function acceptRecruitmentMember(project, studentId, roleId, sessio
     return membership;
 }
 
+// Called after the winning request is saved, under the same project lock and transaction.
+async function resolveObsoleteRecruitment(projectId, studentId, session) {
+    const filter = { projectId, studentId, status: 'PENDING' };
+    const update = { $set: { status: 'SUPERSEDED' } };
+    await Application.updateMany(filter, update, { session, runValidators: true });
+    await Invitation.updateMany(filter, update, { session, runValidators: true });
+}
+
 export async function decideApplication(ownerId, projectId, applicationId, decision) {
     return teamUpTransaction(async session => {
         const project = await lockProject(projectId, session);
@@ -315,6 +323,7 @@ export async function decideApplication(ownerId, projectId, applicationId, decis
         } else if (decision !== 'REJECTED') throw invalid('Invalid application decision.');
         application.status = decision;
         await application.save({ session });
+        if (decision === 'ACCEPTED') await resolveObsoleteRecruitment(projectId, application.studentId, session);
         await notifyTeamUp([application.studentId], 'APPLICATION_DECIDED', `Your application for ${application.roleTitle} in ${project.title} was ${decision.toLowerCase()}.`, projectId, `application:${application._id}:${decision}`, session);
         return presentApplication(application);
     });
@@ -361,6 +370,7 @@ export async function decideInvitation(studentId, invitationId, decision) {
         } else if (decision !== 'DECLINED') throw invalid('Invalid invitation decision.');
         invitation.status = decision;
         await invitation.save({ session });
+        if (decision === 'ACCEPTED') await resolveObsoleteRecruitment(project._id, studentId, session);
         await notifyTeamUp([project.ownerStudentId], 'INVITATION_DECIDED', `Your invitation for ${invitation.roleTitle} in ${project.title} was ${decision.toLowerCase()}.`, project._id, `invitation:${invitation._id}:${decision}`, session);
         return presentApplication(invitation);
     });
@@ -754,6 +764,30 @@ export async function createWorkItem(studentId, projectId, input) {
         }
         const [item] = await WorkItem.create([{ ...input, projectId }], { session });
         return { id: String(item._id), status: item.status };
+    });
+}
+
+// Recover unfinished work without changing its status, deadline or milestone.
+export async function reassignWorkItem(studentId, projectId, itemId, assigneeMembershipId) {
+    return teamUpTransaction(async session => {
+        const project = await lockProject(projectId, session);
+        ownerOnly(project, studentId);
+        const members = await acceptedMembers(projectId, session);
+        if (!members.some(member => same(member.studentId, studentId))) throw unavailable();
+        const item = await WorkItem.findOne({ _id: itemId, projectId, kind: 'TASK' }).session(session);
+        if (!item) throw unavailable();
+        if (item.status === 'DONE') throw conflict('Completed tasks retain their assignment history.');
+        const next = members.find(member => same(member._id, assigneeMembershipId));
+        if (!next) throw conflict('Assign tasks only to accepted team members.');
+        if (same(item.assigneeMembershipId, next._id)) return { id: String(item._id) };
+        if (members.some(member => same(member._id, item.assigneeMembershipId))) {
+            throw conflict('Only tasks assigned to former members can be reassigned.');
+        }
+        item.assignmentHistory.push({ fromMembershipId: item.assigneeMembershipId,
+            toMembershipId: next._id, changedAt: new Date() });
+        item.assigneeMembershipId = next._id;
+        await item.save({ session });
+        return { id: String(item._id) };
     });
 }
 

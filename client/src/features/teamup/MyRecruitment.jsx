@@ -6,7 +6,7 @@ import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import { State } from './shared.jsx';
 import { errorMessage, formatDate, teamUp } from './resources.js';
 
-const labels = { PENDING: 'Pending', ACCEPTED: 'Accepted', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', DECLINED: 'Declined' };
+const labels = { PENDING: 'Pending', ACCEPTED: 'Accepted', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn', DECLINED: 'Declined', SUPERSEDED: 'Already joined' };
 
 export function MyRecruitment({ section, result, onDecision }) {
     const isInvitation = section === 'invitations';
@@ -49,6 +49,7 @@ export function MyRecruitment({ section, result, onDecision }) {
                     <td><strong>{record.projectTitle}</strong><p>{record.roleTitle}</p>
                         {(record.message || record.status !== 'PENDING') && <details><summary>View details</summary>
                             {record.message && <p className="teamup-description whitespace-pre-wrap break-words">{record.message}</p>}
+                            {record.status === 'SUPERSEDED' && <p>Automatically resolved because you joined this project.</p>}
                             {record.status !== 'PENDING' && <p>{record.status === 'WITHDRAWN' ? 'Withdrawn' : 'Decision recorded'} {formatDate(record.updatedAt)}</p>}
                         </details>}</td>
                     <td>{formatDate(record.createdAt)}</td>

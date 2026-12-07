@@ -345,6 +345,6 @@ function SentInvitations({ project }) {
         {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading sent invitations" skeleton="invitations" />
             : !result.data.length ? <p>No invitations sent yet.</p>
             : <div className="teamup-work-table"><table><thead><tr><th>Student</th><th>Role</th><th>Sent</th><th>Status</th></tr></thead>
-                <tbody>{result.data.map(item => <tr key={item.id}><td>{item.name}{item.message && <details><summary>Invitation message</summary><p className="teamup-description">{item.message}</p></details>}</td><td>{item.roleTitle}</td><td>{formatDate(item.createdAt)}</td><td><span className="teamup-status" data-status={item.status === "ACCEPTED" ? "CONFIRMED" : item.status}>{item.status === 'PENDING' ? 'Pending' : item.status === 'ACCEPTED' ? 'Accepted' : 'Declined'}</span></td></tr>)}</tbody></table></div>}
+                <tbody>{result.data.map(item => <tr key={item.id}><td>{item.name}{item.message && <details><summary>Invitation message</summary><p className="teamup-description">{item.message}</p></details>}</td><td>{item.roleTitle}</td><td>{formatDate(item.createdAt)}</td><td><span className="teamup-status" data-status={item.status === "ACCEPTED" ? "CONFIRMED" : item.status}>{item.status === 'PENDING' ? 'Pending' : item.status === 'ACCEPTED' ? 'Accepted' : item.status === 'SUPERSEDED' ? 'Already joined' : 'Declined'}</span></td></tr>)}</tbody></table></div>}
     </section>;
 }

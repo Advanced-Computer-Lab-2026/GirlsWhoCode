@@ -408,8 +408,8 @@ try {
     await press('Save new time');
     await wait("document.querySelector('.teamup-meeting')?.innerText.includes('20:30')");
     await press('Cancel meeting');
-    await wait("document.querySelector('[role=alertdialog]')");
-    await evaluate("document.querySelector('[role=alertdialog] [data-slot=alert-dialog-action]').click()");
+    await wait("document.querySelector('[role=dialog].action-dialog')");
+    await evaluate("document.querySelector('[role=dialog].action-dialog .action-dialog-submit').click()");
     await wait("document.querySelector('.teamup-meeting [data-status=CANCELLED]')");
     teamOwner = false;
     await open(`${base}/teams/${projectId}/availability`);
@@ -441,8 +441,8 @@ try {
     }
     await open(`${base}/projects/${projectId}`);
     await press('Close recruitment');
-    await wait("document.querySelector('[role=alertdialog]')");
-    await evaluate("document.querySelector('[role=alertdialog] [data-slot=alert-dialog-action]').click()");
+    await wait("document.querySelector('[role=dialog].action-dialog')");
+    await evaluate("document.querySelector('[role=dialog].action-dialog .action-dialog-submit').click()");
     await wait("document.querySelector('.teamup-status[data-status=CLOSED]')");
     await open(base);
     await wait("document.body.innerText.includes('No open projects right now') && document.body.innerText.includes('Your next adventure is waiting.')");

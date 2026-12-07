@@ -441,7 +441,7 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
 .teamup-workspace .teamup-profile-summary-grid, .teamup-workspace .teamup-profile-week {
     display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: .65rem;
 }
-.teamup-workspace :is(.teamup-profile-summary-grid > section, .teamup-profile-week > div, .teamup-next-meeting) {
+.teamup-workspace :is(.teamup-profile-summary-grid > section, .teamup-profile-week > div) {
     border-radius: var(--radius-md); padding: .65rem; background: var(--teamup-tint); overflow-wrap: anywhere;
 }
 .teamup-profile-success[data-slot="dialog-content"] {
@@ -799,5 +799,8 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
 }
 .teamup-workspace .teamup-meeting-list .teamup-date-tile small { color: var(--teamup-muted); font-weight: 400; }
 .teamup-workspace .teamup-meeting-list .teamup-meeting-identity p { color: var(--teamup-muted); font-size: .85rem; }
-.teamup-workspace .teamup-next-meeting { color: var(--winter-action, var(--primary)); font-weight: 600; }
+.teamup-workspace .teamup-next-meeting { display: block; color: var(--winter-action, var(--primary)); font-weight: 600; }
 .teamup-workspace .teamup-meeting-history { margin-top: 1.2rem; border-top: 0; padding-top: 0; }
+
+/* Confirmation dialogs without contextual content should not reserve an empty row. */
+.teamup-confirmation-dialog .action-dialog-body:empty { display: none; }

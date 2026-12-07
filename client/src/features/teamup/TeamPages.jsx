@@ -334,7 +334,9 @@ export function MeetingsPage({ teamId: suppliedId, embedded = false } = {}) {
             {editable && result.data.isOwner && <div className="teamup-actions">
                 <LinkButton to={`${availability}${embedded ? "&" : "?"}meetingId=${encodeURIComponent(meeting.id)}&from=${toCairoInput(meeting.start).slice(0, 10)}`} state={state}>Reschedule</LinkButton>
                 <Confirm title="Cancel this meeting?" button="Cancel meeting" busy={saving}
-                    description="The meeting will remain in your team’s history as cancelled." onConfirm={() => cancel(meeting)} />
+                    description="The meeting will remain in your team’s history as cancelled." icon={CalendarDays} onConfirm={() => cancel(meeting)}>
+                    <div className="action-dialog-context"><h3>{meeting.title}</h3><p>{meetingTimes(meeting)}</p></div>
+                </Confirm>
             </div>}
         </article>;
     }
@@ -342,7 +344,7 @@ export function MeetingsPage({ teamId: suppliedId, embedded = false } = {}) {
         <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><div><h2>{embedded ? 'Team meetings' : result.data.title ?? 'Team meetings'}</h2><p>Team agenda · Cairo time</p></div>
             <div className="teamup-actions">
                 {result.data.isOwner ? <LinkButton to={availability} state={state} variant="default"><Plus aria-hidden="true" /> Schedule a meeting</LinkButton>
-                    : <LinkButton to={availability} state={state}>View common availability</LinkButton>}</div>
+                    : !embedded && <LinkButton to={availability} state={state}>View common availability</LinkButton>}</div>
         </div></Panel>
         {message && <p className="teamup-error" role="alert">{message}</p>}
         <Panel className="teamup-meeting-list">

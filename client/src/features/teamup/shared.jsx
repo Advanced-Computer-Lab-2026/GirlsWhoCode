@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Check, Code2, FolderKanban, GraduationCap, Lightbulb, Trophy, UserRound, Users } from 'lucide-react';
+import { CalendarDays, CircleAlert, Check, Code2, FolderKanban, GraduationCap, Lightbulb, Trophy, UserRound, Users } from 'lucide-react';
 import { Button } from '../../components/ui/button.jsx';
 import { SkeletonRows } from '../../components/shared/ApprovedSkeletons.jsx';
-import {
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
-} from '../../components/ui/alert-dialog.jsx';
+import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import { base, categoryLabels, formatDate } from './resources.js';
 
 export function LinkButton({ to, state, children, variant = 'outline' }) {
@@ -36,19 +33,20 @@ export function Tags({ values = [] }) {
     return values.length > 0 && <ul className="teamup-tags">{values.map((value, index) => <li key={`${index}-${value}`}>{value}</li>)}</ul>;
 }
 
-export function Confirm({ button, title, description, onConfirm, busy, open: controlledOpen, onOpenChange }) {
+export function Confirm({ button, title, description, onConfirm, busy, open: controlledOpen, onOpenChange,
+    cancelLabel = 'Keep current', icon = CircleAlert, children }) {
     const [localOpen, setLocalOpen] = useState(false);
     const open = controlledOpen ?? localOpen;
     const setOpen = onOpenChange ?? setLocalOpen;
-    return <AlertDialog open={open} onOpenChange={setOpen}>
-        {controlledOpen === undefined && <AlertDialogTrigger render={<Button variant="outline" disabled={busy} />}>{button}</AlertDialogTrigger>}
-        <AlertDialogContent className="teamup-confirm">
-            <AlertDialogHeader><AlertDialogTitle>{title}</AlertDialogTitle><AlertDialogDescription>{description}</AlertDialogDescription></AlertDialogHeader>
-            <AlertDialogFooter><AlertDialogCancel>Keep current</AlertDialogCancel>
-                <AlertDialogAction disabled={busy} onClick={() => { setOpen(false); onConfirm(); }}>{button}</AlertDialogAction>
-            </AlertDialogFooter>
-        </AlertDialogContent>
-    </AlertDialog>;
+    const close = () => { if (!busy) setOpen(false); };
+    return <>
+        {controlledOpen === undefined && <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(true)}>{button}</Button>}
+        <ActionDialog open={open} onClose={close} busy={busy} title={title} description={description}
+            icon={icon} className="teamup-confirmation-dialog" footer={<>
+                <Button type="button" variant="outline" className="action-dialog-cancel" disabled={busy} onClick={close}>{cancelLabel}</Button>
+                <Button type="button" className="action-dialog-submit" disabled={busy} onClick={() => { setOpen(false); onConfirm(); }}>{button}</Button>
+            </>}>{children}</ActionDialog>
+    </>;
 }
 
 const categoryIcons = { ACADEMIC: GraduationCap, COMPETITION: Trophy, HACKATHON: Code2, PERSONAL: Lightbulb };

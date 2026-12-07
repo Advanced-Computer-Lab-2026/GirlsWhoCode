@@ -5,12 +5,8 @@ import { Button } from '../../components/ui/button.jsx';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { showStepTransitionToast } from '../../components/shared/StepTransitionToast.jsx';
-import {
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-    AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '../../components/ui/alert-dialog.jsx';
 import { CategoryPicker, ChipPicker, TimePicker } from './Inputs.jsx';
-import { Empty, LinkButton, State, Tags } from './shared.jsx';
+import { Confirm, Empty, LinkButton, State, Tags } from './shared.jsx';
 import {
     base, categoryLabels, errorMessage, formatDate, fromCairoInput, interestSuggestions,
     roleSuggestions, skillSuggestions, teamUp, toCairoInput, useTeamUp,
@@ -450,12 +446,9 @@ function ProjectForm({ project }) {
                 </Button>
             </footer>
         </form>
-        <AlertDialog open={Boolean(leave)} onOpenChange={open => { if (!open) setLeave(null); }}>
-            <AlertDialogContent className="teamup-confirm"><AlertDialogHeader>
-                <AlertDialogTitle>Leave this project?</AlertDialogTitle><AlertDialogDescription>Your unsaved project information will be discarded.</AlertDialogDescription>
-            </AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep editing</AlertDialogCancel>
-                <AlertDialogAction onClick={() => navigate(leave, { state })}>Discard changes</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
-        </AlertDialog>
+        <Confirm open={Boolean(leave)} onOpenChange={open => { if (!open) setLeave(null); }}
+            title="Leave this project?" description="Your unsaved project information will be discarded."
+            button="Discard changes" cancelLabel="Keep editing" onConfirm={() => navigate(leave, { state })} />
     </div>;
 }
 

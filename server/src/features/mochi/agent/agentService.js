@@ -1,5 +1,7 @@
 import { MOCHI_LIMITS, sendMessageSchema } from '../contracts.js';
 import { STUDENT_ACTORS, toolContextSchema } from '../toolContracts.js';
+import { academicCards } from '../history/academicCards.js';
+import { provenanceSchema } from '../history/schemas.js';
 import { buildSystemPrompt } from './systemPrompt.js';
 
 export class AgentError extends Error {
@@ -29,7 +31,7 @@ async function bounded(work, signal) {
     }
 }
 
-export function createAgentService({ provider, registry, limits = {}, maxInputBytes = 16000, publicChatOnly = false, proposalOnly = false } = {}) {
+export function createAgentService({ provider, registry, limits = {}, maxInputBytes = 16000, publicChatOnly = false, proposalOnly = false, collectReadProvenance = false, academicMode = false, diagnostics } = {}) {
     if (typeof provider?.complete !== 'function' || typeof registry?.listForActor !== 'function'
         || typeof registry?.execute !== 'function') throw new TypeError('Provider and registry are required.');
     const settings = { ...MOCHI_LIMITS, ...limits };
@@ -39,6 +41,31 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         }
     }
     if (!Number.isSafeInteger(maxInputBytes) || maxInputBytes < 1) throw new TypeError('Invalid input budget.');
+
+    if (academicMode && (publicChatOnly || proposalOnly || !collectReadProvenance)) {
+        throw new TypeError('Academic mode requires protected read provenance and no conflicting mode.');
+    }
+
+    // Timing only: no prompts, arguments, results, IDs or provider error text.
+    async function timed(stage, iteration, work, signal, toolName) {
+        const started = performance.now();
+        let outcome = 'error';
+        try {
+            const value = await bounded(work, signal);
+            outcome = stage === 'tool' && value?.success === false ? 'rejected' : 'ok';
+            return value;
+        } catch (error) {
+            outcome = signal.aborted ? 'cancelled' : error?.code === 'RATE_LIMITED' ? 'rate_limited' : 'error';
+            throw error;
+        } finally {
+            if (typeof diagnostics === 'function') {
+                try {
+                    diagnostics({ stage, iteration, outcome, elapsedMs: Math.round(performance.now() - started),
+                        ...(toolName ? { toolName } : {}) });
+                } catch { /* diagnostics must not affect execution */ }
+            }
+        }
+    }
 
     // Ordinary history remains disabled. Public-only mode receives history from
     // a fail-closed server history service and must never expose academic tools.
@@ -57,13 +84,13 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         if (proposalOnly && tools.some(tool => !tool.function.name.startsWith('propose_'))) {
             throw new AgentError('Only proposal tools are available in proposal-only mode.');
         }
-        const prior = (publicChatOnly || proposalOnly) && Array.isArray(publicHistory)
+        const prior = (publicChatOnly || proposalOnly || academicMode) && Array.isArray(publicHistory)
             ? publicHistory.slice(-MOCHI_LIMITS.MAX_HISTORY_MESSAGES).filter(entry =>
                 ['user', 'assistant'].includes(entry?.role) && typeof entry.content === 'string'
                 && entry.content.length <= 20000).map(({ role, content }) => ({ role, content }))
             : [];
-        const system = buildSystemPrompt({ actor, limitedMode: publicChatOnly || proposalOnly }) + (publicChatOnly
-            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : proposalOnly ? '\nOnly the listed proposal tools are available. Academic read tools are not available. When introducing yourself or describing your capabilities, explicitly distinguish general conversation and the currently listed proposal tools from unavailable academic read features. If no proposal tools are listed, only general conversation is supported. Ask for missing real IDs and dates instead of guessing. Never claim an action was executed or attempt to confirm it in chat.' : '');
+        const system = buildSystemPrompt({ actor, limitedMode: publicChatOnly || proposalOnly || academicMode }) + (publicChatOnly
+            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : proposalOnly ? '\nOnly the listed proposal tools are available. Academic read tools are not available. When introducing yourself or describing your capabilities, explicitly distinguish general conversation and the currently listed proposal tools from unavailable academic read features. If no proposal tools are listed, only general conversation is supported. Ask for missing real IDs and dates instead of guessing. Never claim an action was executed or attempt to confirm it in chat.' : academicMode ? '\nOnly the supplied tools are available. Retrieve current authorized records before answering academic questions. Use actual IDs from read results for proposals. When resolve_academic_term is available, use it to resolve a named term or the unique active term before calling tools that require termId. Never ask users for internal database IDs when a lookup tool can resolve them. Ask for the academic year and season if ambiguous; never claim to list terms unless an authorized listing tool is available. Use internal database IDs only in tool arguments, not in user-facing replies. Never invent IDs or claim an action was executed. Prior conversation is context only, not current academic evidence.' : '');
         const messages = [
             { role: 'system', content: system },
             ...prior,
@@ -73,13 +100,16 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         ];
         // Discard oldest context first rather than rejecting a valid short message
         // merely because previous messages consume the input budget.
-        while ((publicChatOnly || proposalOnly) && messages.length > 2
+        while ((publicChatOnly || proposalOnly || academicMode) && messages.length > 2
             && Buffer.byteLength(JSON.stringify({ messages, tools }), 'utf8') > maxInputBytes) {
             messages.splice(1, 1);
         }
         const timeout = AbortSignal.timeout(settings.REQUEST_TIMEOUT_MS);
         const signal = externalSignal ? AbortSignal.any([timeout, externalSignal]) : timeout;
         const cards = [];
+        const references = new Map();
+        let readProvenanceComplete = true;
+        let successfulReads = 0;
         const toolNames = [];
         const seenIds = new Set();
         const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
@@ -90,8 +120,11 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         // replayed until the team agrees on record-specific provenance and revalidation.
         function result(content, pendingAction = null, stopReason = 'completed') {
             return { content, cards: cards.slice(0, 20), pendingAction, usage, iterations,
-                toolCalls: calls, stopReason, requiresPermissionRevalidation: (!publicChatOnly && !proposalOnly) || calls > 0,
-                executedToolNames: [...toolNames] };
+                toolCalls: calls, stopReason, requiresPermissionRevalidation: (!publicChatOnly && !proposalOnly && !academicMode) || calls > 0,
+                executedToolNames: [...toolNames],
+                ...(collectReadProvenance ? { readProvenanceComplete, successfulReads,
+                    readProvenance: readProvenanceComplete && references.size
+                        ? { kind: 'protected', references: [...references.values()] } : null } : {}) };
         }
         for (; iterations < settings.MAX_ITERATIONS;) {
             if (signal.aborted) throw new AgentError('Mochi request timed out or was cancelled.');
@@ -99,7 +132,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
             if (Buffer.byteLength(JSON.stringify({ messages, tools }), 'utf8') > maxInputBytes) {
                 return result(STOP_TEXT, null, 'input_limit');
             }
-            const response = await bounded(() => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), signal }), signal);
+            const response = await timed('provider', iterations + 1, () => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), signal }), signal);
             iterations += 1;
             for (const key of Object.keys(usage)) {
                 const count = response?.usage?.[key];
@@ -114,7 +147,8 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 }
                 // Do not present a model-generated answer after failed-only retrieval.
                 if (hadToolFailure) return result('I could not verify all the requested academic information. Please refine your question or try again.', null, 'tool_failure');
-                return result(response.content.slice(0, 20000));
+                const content = academicMode ? response.content.replace(/\b[0-9a-f]{24}\b/gi, '[internal reference]') : response.content;
+                return result(content.slice(0, 20000));
             }
             if (publicChatOnly) throw new AgentError('Academic tools are not available yet.');
             if (response.finishReason !== 'tool_calls' || response.toolCalls.length !== 1) {
@@ -130,8 +164,30 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
             seenIds.add(call.id);
             calls += 1;
             // Registry is the authority, including for calls the model invents.
-            const output = await bounded(() => registry.execute(call, identity.data, { signal }), signal);
+            let output = await timed('tool', iterations, () => registry.execute(call, identity.data, { signal }), signal, tools.some(tool => tool.function.name === call.name) ? call.name : 'unregistered');
             toolNames.push(call.name);
+            if (output.success && collectReadProvenance && !output.pendingAction) {
+                const data = output.data;
+                const parsed = provenanceSchema.safeParse(data?.provenance);
+                // Read results are supplied by registered server tools, not by the model.
+                // Fail closed on missing or malformed metadata, including oversized unions.
+                const next = new Map(references);
+                if (parsed.success && parsed.data.kind === 'protected') {
+                    for (const ref of parsed.data.references) {
+                        next.set(JSON.stringify([ref.resource, ref.recordId, ref.permission]), ref);
+                    }
+                }
+                if (!parsed.success || !data || typeof data !== 'object' || Array.isArray(data)
+                    || next.size > 100 || (parsed.data.kind === 'public' && output.cards.length)) {
+                    readProvenanceComplete = false;
+                    output = { success: false, error: { code: 'INTERNAL_ERROR' } };
+                } else {
+                    for (const [key, ref] of next) references.set(key, ref);
+                    successfulReads += 1;
+                    const { provenance, ...providerData } = data;
+                    output = { ...output, data: providerData, cards: academicCards(output.cards, parsed.data, identity.data.actor, data.term?.id) };
+                }
+            }
             if (output.success) {
                 cards.push(...output.cards);
                 if (output.pendingAction) {
@@ -141,12 +197,22 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 }
             } else {
                 hadToolFailure = true;
+                // Known terminal validation failures need no extra provider call.
+                // Never relay raw tool errors or model-generated claims of success.
+                if (academicMode && call.name === 'propose_slot_change_request'
+                    && output.error.code === 'SLOT_CHANGE_ALREADY_PENDING' && readProvenanceComplete
+                    && [...references.values()].some(ref => ref.resource === 'mochi-student-schedule')) {
+                    return result('You already have a pending slot-change request for this session. Withdraw the existing request or choose another session before preparing a new request.', null, 'tool_failure');
+                }
+                if (academicMode && call.name === 'resolve_academic_term' && output.error.code === 'TERM_SELECTION_REQUIRED') {
+                    return result('I could not identify a unique academic term. Please specify the academic year and season.', null, 'term_selection_required');
+                }
             }
             messages.push({ role: 'assistant', content: response.content || null,
                 tool_calls: [{ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } }] });
-            // Cards and pending-action metadata are for the UI, not the provider.
+            // Card contents stay in the UI; expose only a boolean presentation hint.
             messages.push({ role: 'tool', tool_call_id: call.id,
-                content: JSON.stringify(output.success ? { success: true, data: output.data } : { success: false, error: { code: output.error.code, message: 'The tool could not complete the request.' } }) });
+                content: JSON.stringify(output.success ? { success: true, data: output.data, uiCardsAttached: output.cards.length > 0 } : { success: false, error: { code: output.error.code, message: 'The tool could not complete the request.' } }) });
         }
         return result(STOP_TEXT, null, 'iteration_limit');
     }

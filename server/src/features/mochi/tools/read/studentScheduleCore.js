@@ -132,7 +132,7 @@ export function scheduleProvenance(identity, schedule, term) {
 
 export function scheduleCard(schedule, term) {
     const rows = sessionsFor(schedule);
-    if (!rows.length || rows.length > 12 || rows.some(row => row.room.length > 100 || row.courseCode.length > 100)) return [];
+    if (!rows.length || rows.length > 60 || rows.some(row => row.room.length > 100 || row.courseCode.length > 100)) return [];
     return [{ type: 'schedule', title: 'Your weekly schedule',
         data: { sessions: rows.map(row => ({ day: row.dayName, start: row.startTime, end: row.endTime,
             course: row.courseCode, location: row.room })) },

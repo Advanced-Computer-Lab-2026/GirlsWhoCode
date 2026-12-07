@@ -14,20 +14,24 @@ const context = { id: OWNER, conversationId: CONVERSATION, actor: 'administrator
 const input = { context, requestId: 'request-one', message: 'Hello Mochi' };
 const successful = { content: 'Hello!', cards: [], pendingAction: null, toolCalls: 0, requiresPermissionRevalidation: false };
 
-function setup({ run = async () => successful, initial = [], failAppend, finishError = false, allowProposals = false } = {}) {
+function setup({ run = async () => successful, initial = [], failAppend, finishError = false, allowProposals = false, allowReads = false, allowProtectedHistory = false, permitRead = () => false } = {}) {
     const ledger = new Map(); const entries = [...initial]; const calls = [];
     const history = {
         async getAuthorizedAgentContext(ownerId, conversationId) {
             if (ownerId !== OWNER || conversationId !== CONVERSATION) throw Object.assign(new Error('Not found'), { code: 'NOT_FOUND', status: 404 });
-            return entries.filter(e => e.provenance.kind === 'public').map(e => e.message);
+            return entries.filter(e => e.provenance.kind === 'public' || (allowProtectedHistory && permitRead(e)))
+                .map(e => allowProtectedHistory ? { ...e.message, provenance: e.provenance } : e.message);
         },
         async getConversation(ownerId, conversationId) {
-            return { messages: await this.getAuthorizedAgentContext(ownerId, conversationId) };
+            await this.getAuthorizedAgentContext(ownerId, conversationId);
+            return { messages: entries.filter(e => e.provenance.kind === 'public' || permitRead(e)).map(e => e.message) };
         },
         async appendMessage(ownerId, conversationId, message, options) {
             await this.getAuthorizedAgentContext(ownerId, conversationId);
             if (failAppend === message.role) throw Object.assign(new Error('Conversation full'), { code: 'CONVERSATION_LIMIT_REACHED', status: 409 });
-            entries.push({ message, ...options }); return message;
+            entries.push({ message, ...options });
+            if (allowReads && options.provenance.kind === 'protected' && !permitRead(entries.at(-1))) return null;
+            return message;
         },
     };
     const store = {
@@ -38,7 +42,7 @@ function setup({ run = async () => successful, initial = [], failAppend, finishE
         },
         async finish(id, status) { if (finishError) throw new Error('DB unavailable'); ledger.get(id).status = status; },
     };
-    const send = createPublicChatService({ history, allowProposals, requestStore: store, createAgent: () => ({ run: async args => { calls.push(args); return run(args); } }) });
+    const send = createPublicChatService({ history, allowProposals, allowReads, allowProtectedHistory, requestStore: store, createAgent: () => ({ run: async args => { calls.push(args); return run(args); } }) });
     return { send, ledger, entries, calls, history, store };
 }
 
@@ -141,4 +145,118 @@ test('proposal mode never stores failed tool content as public', async () => {
         toolCalls: 1, requiresPermissionRevalidation: true, stopReason: 'tool_failure' }) });
     assert.doesNotMatch((await s.send(input)).content, /Sensitive/);
     assert.equal(s.entries[1].provenance.kind, 'public');
+});
+
+const readResult = { ...successful, content: 'Verified academic data', toolCalls: 1,
+    requiresPermissionRevalidation: true, readProvenanceComplete: true, successfulReads: 1,
+    readProvenance: { kind: 'protected', references: [{ resource: 'schedule', recordId: OWNER, permission: 'read-schedule' }] } };
+test('opt-in read persistence preserves protected references and revalidates retries', async () => {
+    let permitted = true;
+    const s = setup({ allowReads: true, permitRead: () => permitted, run: async () => readResult });
+    assert.equal((await s.send(input)).content, readResult.content);
+    assert.deepEqual(s.entries[1].provenance, readResult.readProvenance);
+    assert.equal((await s.send(input)).content, readResult.content);
+    permitted = false;
+    await assert.rejects(s.send(input), e => e.code === 'FORBIDDEN');
+    assert.equal(s.calls.length, 1);
+});
+test('revoked permission before first response prevents disclosure', async () => {
+    const s = setup({ allowReads: true, run: async () => readResult });
+    await assert.rejects(s.send(input), e => e.code === 'FORBIDDEN');
+    assert.equal(s.entries[1].provenance.kind, 'protected');
+});
+test('incomplete read provenance never persists academic text as public', async () => {
+    const s = setup({ allowReads: true, run: async () => ({ ...readResult, readProvenanceComplete: false }) });
+    assert.doesNotMatch((await s.send(input)).content, /Verified academic data/);
+    assert.equal(s.entries[1].provenance.kind, 'public');
+});
+test('missing read references never persist academic text as public', async () => {
+    const s = setup({ allowReads: true, run: async () => ({ ...readResult, readProvenance: null }) });
+    assert.doesNotMatch((await s.send(input)).content, /Verified academic data/);
+});
+
+test('term clarification is fixed server text and does not store unverified model content', async () => {
+    const s = setup({ allowReads: true, run: async () => ({ ...readResult,
+        content: 'unverified private data', stopReason: 'term_selection_required', successfulReads: 0, readProvenance: null }) });
+    const result = await s.send(input);
+    assert.match(result.content, /academic year and season/);
+    assert.doesNotMatch(result.content, /unverified private data/);
+    assert.equal(s.entries[1].provenance.kind, 'public');
+});
+
+test('provider rate limit is terminal only after durable FAILED transition', async () => {
+    const failure = Object.assign(new Error('rate limited'), { code: 'RATE_LIMITED', status: 429, retryAfterSeconds: 12 });
+    const s = setup({ run: async () => { throw failure; } });
+    await assert.rejects(s.send(input), e => e === failure && e.mochiRequestFailed === true);
+    await assert.rejects(s.send(input), e => e.code === 'REQUEST_FAILED');
+    assert.equal(s.calls.length, 1);
+    assert.equal(s.entries.length, 1);
+});
+
+test('provider failure with uncertain ledger write does not advertise terminal failure', async () => {
+    const failure = Object.assign(new Error('provider unavailable'), { code: 'LLM_UNAVAILABLE', status: 503 });
+    const s = setup({ finishError: true, run: async () => { throw failure; } });
+    await assert.rejects(s.send(input), e => e === failure && e.mochiRequestFailed !== true);
+    await assert.rejects(s.send(input), e => e.code === 'REQUEST_IN_PROGRESS');
+    assert.equal(s.calls.length, 1);
+});
+
+
+test('tool-free follow-up inherits protected context and retry checks revocation', async () => {
+    let permitted = true;
+    const old = { id: '507f1f77bcf86cd799439015', role: 'assistant', content: 'Previous protected schedule' };
+    const s = setup({ allowReads: true, allowProtectedHistory: true, permitRead: () => permitted,
+        initial: [{ message: old, provenance: readResult.readProvenance }],
+        run: async () => ({ ...successful, content: 'Derived academic answer' }) });
+    assert.equal((await s.send(input)).content, 'Derived academic answer');
+    assert.deepEqual(s.calls[0].publicHistory, [old]);
+    assert.deepEqual(s.entries.at(-1).provenance, readResult.readProvenance);
+    permitted = false;
+    await assert.rejects(s.send(input), e => e.code === 'FORBIDDEN');
+});
+
+test('fresh reads merge and deduplicate inherited permission references', async () => {
+    const ref = { resource: 'grades', recordId: OWNER, permission: 'read-grades' };
+    const old = { kind: 'protected', references: [ref, ...readResult.readProvenance.references] };
+    const s = setup({ allowReads: true, allowProtectedHistory: true, permitRead: () => true,
+        initial: [{ message: { role: 'assistant', content: 'Protected history' }, provenance: old }],
+        run: async () => readResult });
+    await s.send(input);
+    assert.deepEqual(s.entries.at(-1).provenance, old);
+});
+
+test('revocation during a contextual turn prevents disclosure of derived response', async () => {
+    let permitted = true;
+    const s = setup({ allowReads: true, allowProtectedHistory: true, permitRead: () => permitted,
+        initial: [{ message: { role: 'assistant', content: 'Protected schedule' }, provenance: readResult.readProvenance }],
+        run: async () => { permitted = false; return successful; } });
+    await assert.rejects(s.send(input), e => e.code === 'FORBIDDEN');
+    assert.equal(s.entries.at(-1).provenance.kind, 'protected');
+});
+
+test('malformed and oversized history references never enter model context', async () => {
+    const refs = Array.from({ length: 101 }, (_, i) => ({ resource: 'schedule', recordId: i.toString(16).padStart(24, '0'), permission: 'read-schedule' }));
+    const s = setup({ allowReads: true, allowProtectedHistory: true, permitRead: () => true,
+        initial: [{ message: { role: 'assistant', content: 'Invalid' }, provenance: { kind: 'protected' } },
+            { message: { role: 'assistant', content: 'Oversized' }, provenance: { kind: 'protected', references: refs } },
+            { message: { role: 'user', content: 'Hello' }, provenance: { kind: 'public' } }] });
+    await s.send(input);
+    assert.deepEqual(s.calls[0].publicHistory, [{ role: 'user', content: 'Hello' }]);
+    assert.equal(s.entries.at(-1).provenance.kind, 'public');
+});
+
+test('protected history requires read persistence', () => {
+    assert.throws(() => createPublicChatService({ allowProtectedHistory: true }), /requires read persistence/);
+});
+
+test('completed protected academic cards persist, while failed or incomplete turns have no cards', async () => {
+    const card = { type: 'statistics', title: 'Statistics', data: { metrics: [{ label: 'Published offerings', value: 1 }] } };
+    const result = { ...readResult, cards: [card], stopReason: 'completed', readProvenance: { kind: 'protected', references: [{ resource: 'mochi-operations:admin:all:1:20', recordId: OWNER, permission: 'snapshot' }] } };
+    const s = setup({ allowReads: true, permitRead: () => true, run: async () => result });
+    assert.deepEqual((await s.send(input)).cards, [card]);
+    assert.deepEqual((await s.send(input)).cards, [card]);
+    for (const bad of [{ ...result, stopReason: 'tool_failure' }, { ...result, readProvenanceComplete: false }]) {
+        const f = setup({ allowReads: true, permitRead: () => true, run: async () => bad });
+        assert.deepEqual((await f.send(input)).cards, []);
+    }
 });

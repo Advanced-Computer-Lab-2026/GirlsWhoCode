@@ -51,3 +51,19 @@ test('new publication restriction prevents execution', async () => { const s = s
 test('requires a confirmed preview', async () => { const s = setup(); await assert.rejects(s.handlers.execute(publishInput), /confirmed preview/); assert.equal(s.writes, 0); });
 test('unexpected domain failure remains uncertain', async () => { const s = setup(); const h = createAdminActionHandlers({ ...s.deps, createTerm: async () => { throw new Error('Connection interrupted'); } }); await assert.rejects(h.execute({ ...termInput, expectedPreview: await h.preview(termInput) }), /interrupted/); });
 test('incorrect domain result is not reported as success', async () => { const s = setup(); const h = createAdminActionHandlers({ ...s.deps, updatePublication: async () => ({ _id: id(1), isPublished: false }) }); await assert.rejects(h.execute({ ...publishInput, expectedPreview: await h.preview(publishInput) }), /Unverified/); });
+
+
+test('all administrator operations forward the outer session to validation and domain writes', async () => {
+    const session = {};
+    for (const input of [termInput, publishInput, unpublishInput]) {
+        const s = setup(input === unpublishInput); let validated = false;
+        const handlers = createAdminActionHandlers({ ...s.deps,
+            termExists: async (_args, tx) => { if (tx) { assert.equal(tx, session); validated = true; } return false; },
+            loadPublication: async (_id, current, tx) => { if (tx) { assert.equal(tx, session); validated = true; } return { ...s.snapshot, offering: current ?? s.snapshot.offering }; },
+            createTerm: async (args, options) => { assert.equal(options.session, session); return { _id: id(4), ...args }; },
+            updatePublication: async (_id, isPublished, options) => { assert.equal(options.session, session); await options.beforeMutation(s.snapshot.offering); return { ...s.snapshot.offering, isPublished }; },
+        });
+        const result = await handlers.execute({ ...input, expectedPreview: await handlers.preview(input), session });
+        assert.equal(result.success, true); assert.equal(validated, true);
+    }
+});

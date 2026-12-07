@@ -1,5 +1,5 @@
 export default function CourseCard({ courses }) {
-    if (!courses.length) return <p className="mochi-card-empty">No registered courses in this example.</p>;
+    if (!courses.length) return <p className="mochi-card-empty">No registered courses.</p>;
     return (
         <ul className="mochi-card-rows">
             {courses.map(({ code, name, credits }, index) => (

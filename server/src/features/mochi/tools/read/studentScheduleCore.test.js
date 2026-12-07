@@ -101,3 +101,10 @@ test('cards contain only approved logical navigation targets and safe term IDs',
     assert.equal(courses.navigation.target, 'MY_COURSES');
     assert.equal(courses.data.courses[0].credits, 3);
 });
+
+test('schedule card accommodates a fourteen-session week without truncating it', () => {
+    const raw = view();
+    raw.schedule.courses[0].slots = Array.from({ length: 14 }, (_, i) => slot(i + 1, i % 7 + 1, i < 7 ? 480 : 600, i < 7 ? 540 : 660));
+    const schedule = normalizeSchedule(raw, identity, ids.term);
+    assert.equal(scheduleCard(schedule, { id: ids.term })[0].data.sessions.length, 14);
+});

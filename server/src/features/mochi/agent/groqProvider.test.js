@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
     createGroqProvider,
     LLMProviderError,
+    parseRetryAfter,
 } from './groqProvider.js';
 
 import {
@@ -400,4 +401,38 @@ test('handles provider timeout errors', async () => {
         provider.complete({ messages }),
         error => error.message.includes('timed out')
     );
+});
+
+
+test('parses safe retry-after hints', () => {
+    assert.equal(parseRetryAfter('12'), 12);
+    assert.equal(parseRetryAfter('Mon, 07 Dec 2026 12:00:10 GMT', Date.parse('2026-12-07T12:00:00Z')), 10);
+    assert.equal(parseRetryAfter('invalid'), undefined);
+    assert.equal(parseRetryAfter('-2'), undefined);
+});
+
+test('rate limiting carries retry-after without automatically retrying', async () => {
+    let calls = 0;
+    const provider = createGroqProvider(config, { fetchImpl: async () => { calls++; return { ...mockResponse(429), headers: new Headers({ 'Retry-After': '12' }) }; } });
+    await assert.rejects(provider.complete({ messages }), error => error.code === 'RATE_LIMITED' && error.retryAfterSeconds === 12);
+    assert.equal(calls, 1);
+});
+
+
+test('shared provider cooldown skips extra API calls until retry-after elapses', async () => {
+    let time = 1000;
+    let calls = 0;
+    const rateLimitState = { until: 0 };
+    const deps = { now: () => time, rateLimitState, fetchImpl: async () => {
+        calls++;
+        return calls === 1 ? { ...mockResponse(429), headers: new Headers({ 'Retry-After': '10' }) }
+            : mockResponse(200, successfulResponse({ content: 'OK' }));
+    } };
+    await assert.rejects(createGroqProvider(config, deps).complete({ messages }), e => e.retryAfterSeconds === 10);
+    time += 4000;
+    await assert.rejects(createGroqProvider(config, deps).complete({ messages }), e => e.retryAfterSeconds === 6);
+    assert.equal(calls, 1);
+    time += 6000;
+    assert.equal((await createGroqProvider(config, deps).complete({ messages })).content, 'OK');
+    assert.equal(calls, 2);
 });

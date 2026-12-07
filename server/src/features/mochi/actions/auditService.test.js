@@ -64,3 +64,28 @@ test('uncertain event is recorded at most once and does not unlock execution', a
     assert.deepEqual(calls[0].update.$set, { 'execution.uncertainAt': at });
     assert.deepEqual(calls[0].update.$push.auditEvents, auditEvent('EXECUTING', 'OUTCOME_UNCERTAIN', at));
 });
+
+
+test('atomic begin marks the execution and terminal write uses the supplied session', async () => {
+    const { store, calls } = fixture(); const session = {};
+    await store.begin(scope, at, true);
+    await store.finish(scope, 'EXECUTING', 'SUCCEEDED', { finishedAt: at, outcomeCode: 'DOMAIN_CONFIRMED', affectedRecordIds: [id] }, session);
+    assert.equal(calls[0].update.$set['execution.atomic'], true);
+    assert.equal(calls[1].options.session, session);
+});
+test('interrupted execution reconciliation is scoped, atomic-only and age-gated', async () => {
+    const { store, calls } = fixture();
+    await store.expireRevalidating(scope, at); await store.reconcileInterrupted(scope, at);
+    assert.deepEqual(calls[0].filter, { ...scope, status: 'REVALIDATING', expiresAt: { $lte: at } });
+    assert.deepEqual(calls[1].filter, { ...scope, status: 'EXECUTING', 'execution.atomic': true,
+        'execution.startedAt': { $lte: new Date(at.getTime() - 300000) } });
+    assert.deepEqual(calls[1].update.$push.auditEvents, auditEvent('FAILED', 'EXECUTION_INTERRUPTED', at));
+    assert.equal(calls[1].options.writeConcern.w, 'majority');
+});
+test('transaction uses primary snapshot and majority commit', async () => {
+    const session = {}; let options;
+    const model = { db: { async transaction(work, opts) { options = opts; return work(session); } } };
+    const result = await createActionStore({ model }).transaction(async supplied => { assert.equal(supplied, session); return 'ok'; });
+    assert.equal(result, 'ok');
+    assert.deepEqual(options, { readPreference: 'primary', readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+});

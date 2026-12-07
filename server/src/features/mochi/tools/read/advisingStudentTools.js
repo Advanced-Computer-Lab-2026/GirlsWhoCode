@@ -106,8 +106,19 @@ export function createAdvisingStudentTools({
                 if (latest.permission !== result.permission) return toolFailure('ACADEMIC_DATA_CHANGED', 'Records changed. Please ask again.');
                 await authorize(auth.data);
                 if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');
+                const cards = [];
+                if (kind === 'requests' && result.snapshot.requests.length <= 60) {
+                    const statuses = { PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Declined', WITHDRAWN: 'Withdrawn' };
+                    const rows = result.snapshot.requests.map(r => ({ label: `${r.courseCode ?? 'Course'} · ${r.componentType}`,
+                        submitted: typeof r.submittedAt === 'string' && Number.isFinite(Date.parse(r.submittedAt))
+                            ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(r.submittedAt)) : '',
+                        status: Object.hasOwn(statuses, r.status) ? statuses[r.status] : undefined }));
+                    if (rows.every(r => r.status && /^\d{4}-\d{2}-\d{2}$/.test(r.submitted) && r.label.length <= 100))
+                        cards.push({ type: 'request', title: 'Your slot-change requests', data: { requests: rows },
+                            navigation: { target: 'MY_SLOT_CHANGE_REQUESTS', params: { termId: result.snapshot.term.id } } });
+                }
                 const output = toolSuccess({ ...result.snapshot, provenance: { kind: 'protected',
-                    references: [{ resource: result.resource, recordId: identity.studentId, permission: result.permission }] } });
+                    references: [{ resource: result.resource, recordId: identity.studentId, permission: result.permission }] } }, { cards });
                 if (Buffer.byteLength(JSON.stringify(output)) > 24 * 1024) return toolFailure('RESULT_TOO_LARGE', 'Academic record is too large.');
                 return output;
             } catch (error) {

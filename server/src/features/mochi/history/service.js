@@ -1,3 +1,4 @@
+import { academicCards } from './academicCards.js';
 import { isDeepStrictEqual } from 'node:util';
 import mongoose from 'mongoose';
 import { MOCHI_CONVERSATION_TITLE } from '../../../models/MochiConversation.js';
@@ -83,6 +84,7 @@ export function createMochiHistoryService({
     revalidatePermission,
     readCurrentAction,
     includeProtectedAgentHistory = true,
+    includeAgentProvenance = false,
     renderActionContent,
 } = {}) {
     async function readOwned(ownerId, conversationId) {
@@ -122,13 +124,17 @@ export function createMochiHistoryService({
         const parsed = messageSchema.safeParse(entry.message);
         if (!parsed.success) return null;
         const { id, role, content, createdAt, pendingAction } = parsed.data;
-        if (forAgent) return { id, role, content, createdAt };
-        // Per-card replay DTOs need a tool-specific contract. Generic data and
-        // navigation are withheld instead of serializing unchecked historical fields.
+        if (forAgent) {
+            // Action previews and outcomes are never authoritative academic context.
+            // Production callers opt into provenance on this internal-only DTO.
+            if (includeAgentProvenance && (pendingAction || provenance.data.references?.some(ref => ref.resource === 'mochi-pending-action'))) return null;
+            return { id, role, content, createdAt, ...(includeAgentProvenance ? { provenance: provenance.data } : {}) };
+        }
+        // Cards are sanitized only after current permission checks succeed.
         const freshAction = await currentAction(context, pendingAction);
         if (pendingAction && renderActionContent && !freshAction) return null;
         return { id, role, content: freshAction && renderActionContent ? renderActionContent(freshAction) : content,
-            createdAt, cards: [], pendingAction: freshAction };
+            createdAt, cards: role === 'assistant' && !pendingAction ? academicCards(parsed.data.cards, provenance.data) : [], pendingAction: freshAction };
     }
 
     return {

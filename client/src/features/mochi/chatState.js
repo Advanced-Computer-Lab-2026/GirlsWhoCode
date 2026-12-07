@@ -24,7 +24,16 @@ export function canSubmitChat({ draft, pending, retryPending, sending }) {
 const refreshError = 'Mochi replied. Refresh the conversation to load the saved history.';
 
 function chatError(error) {
-    switch (error?.response?.data?.error?.code) {
+    const details = error?.response?.data?.error;
+    if (details?.requestState === 'FAILED' && details.code === 'RATE_LIMITED') {
+        const seconds = details.retryAfterSeconds;
+        const delay = Number.isSafeInteger(seconds) && seconds > 0 ? ` Wait at least ${seconds} seconds.` : ' Wait before sending again.';
+        return 'Mochi has reached its usage limit.' + delay + ' Check History, then send a new request.';
+    }
+    if (details?.requestState === 'FAILED' && details.code === 'LLM_UNAVAILABLE') {
+        return 'Mochi could not complete this request. Check History, then send a new request.';
+    }
+    switch (details?.code) {
         case 'REQUEST_CONFLICT': return 'This request conflicts with a previous submission. Check History before sending again.';
         case 'REQUEST_IN_PROGRESS': return 'This request is running or its outcome is uncertain. Check History or retry the original submission.';
         case 'REQUEST_FAILED': return 'This request failed. Check History for any saved message, then send again to start a new request.';
@@ -227,7 +236,8 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
                     return true;
                 }
                 const code = error?.response?.data?.error?.code;
-                if (['REQUEST_FAILED', 'REQUEST_CONFLICT', 'CONVERSATION_LIMIT_REACHED', 'VALIDATION_ERROR'].includes(code)) {
+                if (['REQUEST_FAILED', 'REQUEST_CONFLICT', 'CONVERSATION_LIMIT_REACHED', 'VALIDATION_ERROR'].includes(code)
+                    || (['RATE_LIMITED', 'LLM_UNAVAILABLE'].includes(code) && error?.response?.data?.error?.requestState === 'FAILED')) {
                     retries.delete(conversationId);
                 }
                 const full = history && error?.response?.data?.error?.code === 'CONVERSATION_LIMIT_REACHED';

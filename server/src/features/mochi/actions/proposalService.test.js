@@ -8,7 +8,7 @@ const context = { id: id(1), actor: 'advising_student', studentId: id(2), conver
 const args = { termId: id(4), courseOfferingId: id(5), currentSlotId: id(6) };
 const type = 'SUBMIT_SLOT_CHANGE_REQUEST';
 const preview = { title: 'Submit request', summary: 'Submit a request, not a schedule change.', details: [{ label: 'Slot', value: 'Monday 2' }] };
-function setup(overrides = {}) {
+function setup(overrides = {}, transactional = false) {
     let time = Date.parse('2026-12-06T12:00:00Z');
     let record;
     const matches = scope => record && Object.entries(scope).every(([k,v]) => record[k] === v);
@@ -16,14 +16,36 @@ function setup(overrides = {}) {
         async create(data) { record = { _id: id(7), ...structuredClone(data) }; return structuredClone(record); },
         async findOwned(scope) { return matches(scope) ? structuredClone(record) : null; },
         async claim(scope, now) { if (matches(scope) && record.status === 'PENDING' && record.expiresAt > now) { record.status = 'REVALIDATING'; record.execution = { claimedAt: now }; return structuredClone(record); } return null; },
-        async begin(scope, now) { if (matches(scope) && record.status === 'REVALIDATING' && record.expiresAt > now) { record.status = 'EXECUTING'; record.execution.startedAt = now; return structuredClone(record); } return null; },
+        async begin(scope, now, atomic = false) { if (matches(scope) && record.status === 'REVALIDATING' && record.expiresAt > now) { record.status = 'EXECUTING'; record.execution.startedAt = now; if (atomic) record.execution.atomic = true; return structuredClone(record); } return null; },
         async finish(scope, expected, status, execution) { if (matches(scope) && record.status === expected) { record.status = status; Object.assign(record.execution, execution); return structuredClone(record); } return null; },
         async markUncertain(scope, now) { if (matches(scope) && record.status === 'EXECUTING' && !record.execution.uncertainAt) { record.execution.uncertainAt = now; return structuredClone(record); } return null; },
         async expire(scope, now) { if (matches(scope) && record.status === 'PENDING' && record.expiresAt <= now) { record.status = 'EXPIRED'; return structuredClone(record); } return null; },
         async cancel(scope, now) { if (matches(scope) && record.status === 'PENDING' && record.expiresAt > now) { record.status = 'CANCELLED'; return structuredClone(record); } return null; },
     };
+    const txSession = {};
+    const domain = { writes: 0 };
+    if (transactional) {
+        store.transaction = async work => {
+            const before = structuredClone(record); const oldWrites = domain.writes;
+            try { return await work(txSession); }
+            catch (error) { record = before; domain.writes = oldWrites; throw error; }
+        };
+        store.expireRevalidating = async (scope, now) => {
+            if (matches(scope) && record.status === 'REVALIDATING' && record.expiresAt <= now) {
+                record.status = 'EXPIRED'; return structuredClone(record);
+            }
+            return null;
+        };
+        store.reconcileInterrupted = async (scope, now) => {
+            if (matches(scope) && record.status === 'EXECUTING' && record.execution?.atomic === true
+                && record.execution.startedAt <= new Date(now.getTime() - 300000)) {
+                record.status = 'FAILED'; record.execution.outcomeCode = 'EXECUTION_INTERRUPTED'; return structuredClone(record);
+            }
+            return null;
+        };
+    }
     const service = createProposalService({ store, clock: () => new Date(time), verifyConversation: async () => true, validatePreview: async () => preview, ...overrides });
-    return { service, propose: (input = {}) => service.propose({ context, type, args, ...input }), get record() { return record; }, advance: ms => { time += ms; } };
+    return { service, store, txSession, domain, propose: (input = {}) => service.propose({ context, type, args, ...input }), get record() { return record; }, advance: ms => { time += ms; } };
 }
 const rejectsCode = (promise, code) => assert.rejects(promise, e => e.code === code);
 
@@ -136,4 +158,60 @@ test('direct cancellation at expiration records EXPIRED without a prior history 
     s.advance(600000);
     await rejectsCode(s.service.cancel({ context, actionId: p.id }), 'ACTION_EXPIRED');
     assert.equal(s.record.status, 'EXPIRED');
+});
+
+
+test('atomic execution passes the same session to domain and terminal audit', async () => {
+    const s = setup({ executeAction: async input => {
+        assert.equal(input.session, s.txSession); s.domain.writes++;
+        return { success: true, affectedRecordIds: [id(8)] };
+    } }, true);
+    const finish = s.store.finish;
+    s.store.finish = async (...args) => { assert.equal(args[4], s.txSession); return finish(...args); };
+    const p = await s.propose();
+    assert.equal((await s.service.confirm({ context, actionId: p.id })).status, 'SUCCEEDED');
+    assert.equal(s.domain.writes, 1); assert.equal(s.record.execution.atomic, true);
+});
+test('terminal audit failure aborts simulated domain writes and leaves a recoverable claim', async () => {
+    const s = setup({ executeAction: async () => { s.domain.writes++; return { success: true, affectedRecordIds: [id(8)] }; } }, true);
+    s.store.finish = async () => { throw new Error('audit write failed'); };
+    const p = await s.propose();
+    await rejectsCode(s.service.confirm({ context, actionId: p.id }), 'ACTION_CONFLICT');
+    assert.equal(s.domain.writes, 0); assert.equal(s.record.status, 'EXECUTING');
+    s.advance(300000);
+    assert.equal((await s.service.read({ context, actionId: p.id })).status, 'FAILED');
+    assert.equal(s.record.execution.outcomeCode, 'EXECUTION_INTERRUPTED');
+    assert.equal((await s.service.confirm({ context, actionId: p.id })).status, 'FAILED');
+    assert.equal(s.domain.writes, 0);
+});
+test('definite rejection aborts transactional preparatory writes before recording failure', async () => {
+    const s = setup({ executeAction: async () => { s.domain.writes++; return { success: false, noMutation: true }; } }, true);
+    const p = await s.propose();
+    assert.equal((await s.service.confirm({ context, actionId: p.id })).status, 'FAILED');
+    assert.equal(s.domain.writes, 0); assert.equal(s.record.execution.outcomeCode, 'DOMAIN_REJECTED');
+});
+test('lost commit response replays verified terminal record without another domain execution', async () => {
+    const s = setup({ executeAction: async () => { s.domain.writes++; return { success: true, affectedRecordIds: [id(8)] }; } }, true);
+    const tx = s.store.transaction;
+    s.store.transaction = async work => { await tx(work); throw new Error('commit reply lost'); };
+    const p = await s.propose();
+    assert.equal((await s.service.confirm({ context, actionId: p.id })).status, 'SUCCEEDED');
+    assert.equal((await s.service.confirm({ context, actionId: p.id })).status, 'SUCCEEDED');
+    assert.equal(s.domain.writes, 1);
+});
+test('expired interrupted revalidation is reconciled without executing', async () => {
+    const s = setup({ executeAction: async () => assert.fail('must not execute') }, true);
+    const p = await s.propose();
+    await s.store.claim({ _id: p.id }, new Date('2026-12-06T12:00:00Z'));
+    s.advance(600000);
+    assert.equal((await s.service.read({ context, actionId: p.id })).status, 'EXPIRED');
+    await rejectsCode(s.service.confirm({ context, actionId: p.id }), 'ACTION_EXPIRED');
+});
+test('legacy non-atomic uncertain execution stays locked after reconciliation cutoff', async () => {
+    const s = setup({ executeAction: async () => assert.fail('must not execute') }, true);
+    const p = await s.propose(); const time = new Date('2026-12-06T12:00:00Z');
+    await s.store.claim({ _id: p.id }, time); await s.store.begin({ _id: p.id }, time, false);
+    s.advance(600000);
+    assert.equal((await s.service.read({ context, actionId: p.id })).status, 'EXECUTING');
+    await rejectsCode(s.service.confirm({ context, actionId: p.id }), 'ACTION_CONFLICT');
 });

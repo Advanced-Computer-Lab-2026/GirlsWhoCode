@@ -18,7 +18,7 @@ function fixture() {
         listTerms: async () => [term], now: () => new Date('2026-12-07'),
         readHistory: async studentId => ({ studentId, records: [{ id: id(6), academicYear: term.academicYear, season: term.season }] }),
         readPreferences: async ({ studentId, termId }) => ({ studentId, termId, preferences: { id: id(5) } }),
-        readRequests: async () => [{ id: id(6), status: 'PENDING' }],
+        readRequests: async () => [{ id: id(6), courseCode: 'CS101', componentType: 'LECTURE', status: 'PENDING', submittedAt: '2026-12-06T23:00:00.000Z' }, { id: id(7), courseCode: 'CS101', componentType: 'LAB', status: 'WITHDRAWN', submittedAt: '2026-12-06T12:00:00.000Z' }],
         readWallet: async () => ({ balance, currency: 'EGP', transactions: [] }),
         readPlan: async () => ({ plan: { _id: id(7), status, courseAssignments: [] } }),
     });
@@ -63,4 +63,12 @@ test('graduation drafts hidden; invalid term rejected', async () => {
     f.draft();
     assert.equal((await f.execute('get_my_graduation_plan')).data.acceptedPlan, null);
     assert.equal((await f.execute('get_my_preferences', { termId: id(9) })).error.code, 'NOT_FOUND');
+});
+
+test('request cards preserve real status and Cairo submission date without exposing IDs', async () => {
+    const result = await fixture().execute('get_my_slot_change_requests');
+    assert.deepEqual(result.cards, [{ type: 'request', title: 'Your slot-change requests', data: { requests: [
+        { label: 'CS101 · LECTURE', submitted: '2026-12-07', status: 'Pending' },
+        { label: 'CS101 · LAB', submitted: '2026-12-06', status: 'Withdrawn' },
+    ] }, navigation: { target: 'MY_SLOT_CHANGE_REQUESTS', params: { termId: id(4) } } }]);
 });

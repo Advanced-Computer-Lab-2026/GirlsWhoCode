@@ -198,3 +198,55 @@ test('academic mode cannot be enabled without provenance or with conflicting mod
     assert.throws(() => setup([], [], { academicMode: true }), /requires protected read provenance/);
     assert.throws(() => setup([], [], { ...academic, proposalOnly: true }), /conflicting mode/);
 });
+
+test('academic mode explains a duplicate after authorized retrieval without another provider call', async () => {
+    const denied = { ...proposal, execute: async () => toolFailure('SLOT_CHANGE_ALREADY_PENDING', 'private internal error') };
+    const s = setup([call(), call(proposal.name, 'call2')], [withReadRefs(read, [{ ...ref(), resource: 'mochi-student-schedule' }]), denied], academic);
+    const r = await s.run();
+    assert.match(r.content, /already have a pending slot-change request/);
+    assert.doesNotMatch(r.content, /private internal error/);
+    assert.equal(r.stopReason, 'tool_failure'); assert.equal(r.pendingAction, null);
+    assert.equal(r.readProvenance.kind, 'protected'); assert.equal(s.requests.length, 2);
+});
+test('academic mode suppresses raw object IDs in generated answers but preserves tool data', async () => {
+    const s = setup([call(), finish(`Course CSEN501 (ID ${ID})`)], [withReadRefs(read, [ref()])], academic);
+    const r = await s.run(); assert.doesNotMatch(r.content, new RegExp(ID)); assert.match(r.content, /CSEN501/);
+    assert.equal(r.readProvenance.kind, 'protected');
+});
+test('academic term ambiguity returns a fixed clarification without another provider call', async () => {
+    const lookup = { ...read, name: 'resolve_academic_term', execute: async () => toolFailure('TERM_SELECTION_REQUIRED', 'internal details') };
+    const s = setup([call(lookup.name)], [lookup], academic); const r = await s.run();
+    assert.equal(r.stopReason, 'term_selection_required'); assert.match(r.content, /academic year and season/);
+    assert.doesNotMatch(r.content, /internal details/); assert.equal(s.requests.length, 1);
+});
+
+
+test('timing diagnostics include only safe stage metadata', async () => {
+    const events = [];
+    const s = setup([call(), finish()], [read], { diagnostics: event => events.push(event) });
+    await s.run();
+    assert.deepEqual(events.map(({ stage, outcome }) => [stage, outcome]), [['provider', 'ok'], ['tool', 'ok'], ['provider', 'ok']]);
+    assert.equal(events[1].toolName, read.name);
+    for (const event of events) {
+        assert.ok(event.elapsedMs >= 0);
+        assert.ok(Object.keys(event).every(key => ['stage', 'outcome', 'iteration', 'elapsedMs', 'toolName'].includes(key)));
+    }
+});
+
+test('timing diagnostics distinguish rate limiting and cannot break the turn', async () => {
+    const events = [];
+    const failure = Object.assign(new Error('private error'), { code: 'RATE_LIMITED', status: 429 });
+    const s = setup([failure], [read], { diagnostics: event => { events.push(event); throw new Error('logger failed'); } });
+    await assert.rejects(s.run(), error => error === failure);
+    assert.equal(events[0].outcome, 'rate_limited');
+    assert.equal(s.requests.length, 1);
+});
+
+test('fresh card navigation must match the originating trusted read and term', async () => {
+    const card = { type: 'schedule', title: 'Weekly schedule', data: { sessions: [] }, navigation: { target: 'MY_SCHEDULE', params: { termId: ID } } };
+    const provenance = { kind: 'protected', references: [{ resource: 'mochi-student-schedule', recordId: ID, permission: `own:advising_student:${'a'.repeat(64)}` }] };
+    const invalid = { ...card, navigation: { ...card.navigation, params: { termId: 'a'.repeat(24) } } };
+    const tool = { ...read, execute: async () => toolSuccess({ term: { id: ID }, provenance }, { cards: [card, invalid] }) };
+    const s = setup([call(), finish()], [tool], academic);
+    assert.deepEqual((await s.run()).cards, [card]);
+});

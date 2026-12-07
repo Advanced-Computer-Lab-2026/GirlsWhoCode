@@ -81,7 +81,9 @@ export default function StudentSchedulePage({ inStudentWorkspace = false, reques
         });
 
     const [profileRetry, setProfileRetry] = useState(0);
-    const [termId, setTermId] = useState('');
+    const [termChoice, setTermChoice] = useState({ key: location.key, value: '' });
+    const termId = termChoice.key === location.key ? termChoice.value : '';
+    const setTermId = value => setTermChoice({ key: location.key, value });
     const [retry, setRetry] = useState(0);
 
     const [schedule, setSchedule] = useState({
@@ -188,7 +190,7 @@ export default function StudentSchedulePage({ inStudentWorkspace = false, reques
         !routeStudentId;
     const loadEligibleGroups = canViewEligibleGroups && requestSwap;
 
-    const linkedTermId = canViewEligibleGroups || inStudentWorkspace
+    const linkedTermId = (!routeStudentId && (actor === 'normal_student' || actor === 'advising_student')) || inStudentWorkspace
         ? new URLSearchParams(location.search).get('termId')
         : null;
     const linkedTerm = linkedTermId ? terms.find(term => String(term._id) === linkedTermId) : undefined;

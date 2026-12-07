@@ -25,7 +25,7 @@ export async function getMochiConversation(conversationId, { signal } = {}) {
 }
 
 export async function sendMochiMessage(conversationId, request, { signal, requestId } = {}) {
-    const response = await http.post(`${conversationPath(conversationId)}/messages`, { ...request, requestId: requestId ?? request.requestId }, { signal });
+    const response = await http.post(`${conversationPath(conversationId)}/messages`, { ...request, requestId: requestId ?? request.requestId }, { signal, timeout: 120_000 });
     return response.data.data;
 }
 

@@ -43,3 +43,23 @@ test('rejects forged destinations, cross-role access, type mismatches, and any d
     assert.equal(previewNavigationState({ target: 'ADMIN_COURSE_OFFERINGS' }, 'course', 'COORDINATOR'), 'rejected');
     assert.equal(previewNavigationState({ target: 'MY_SCHEDULE' }, 'schedule', undefined), 'rejected');
 });
+
+test('live destinations allow only exact role, type and validated term ID', async () => {
+    const { readLiveCards } = await import('../src/features/mochi/cards/cardData.js');
+    const termId = 'a'.repeat(24);
+    const live = { ...schedule, navigation: { target: 'MY_SCHEDULE', params: { termId } }, data: { sessions: Array(14).fill({ day: 'Monday', start: '08:00', end: '09:00', course: 'CS101', location: 'H1' }) } };
+    for (const role of ['NORMAL_STUDENT', 'ADVISING_STUDENT']) {
+        const [card] = readLiveCards([live], role);
+        assert.equal(card.path, `/student/schedule?termId=${termId}`);
+        assert.equal(card.data.sessions.length, 14);
+    }
+    assert.deepEqual(readLiveCards([live], 'ADVISOR'), []);
+    for (const navigation of [{ target: 'https://example.invalid', params: { termId } }, { target: 'MY_COURSES', params: { termId } }, { target: 'MY_SCHEDULE', params: { termId: '../admin' } }, { target: 'MY_SCHEDULE', params: { termId, studentId: termId } }]) {
+        assert.deepEqual(readLiveCards([{ ...live, navigation }], 'ADVISING_STUDENT'), []);
+    }
+    const request = { type: 'request', title: 'Requests', data: { requests: [{ label: 'CS101', submitted: '2026-12-07', status: 'Withdrawn' }] }, navigation: { target: 'MY_SLOT_CHANGE_REQUESTS', params: { termId } } };
+    assert.equal(readLiveCards([request], 'ADVISING_STUDENT')[0].path, `/student/schedule?termId=${termId}`);
+    assert.deepEqual(readLiveCards([request], 'NORMAL_STUDENT'), []);
+    const course = { type: 'course', title: 'Courses', data: { courses: [] }, navigation: { target: 'MY_COURSES', params: { termId } } };
+    assert.equal(readLiveCards([course], 'NORMAL_STUDENT')[0].path, `/student/registered-courses?termId=${termId}`);
+});

@@ -1,7 +1,7 @@
 const formatCount = new Intl.NumberFormat('en');
 
 export default function StatisticsCard({ metrics }) {
-    if (!metrics.length) return <p className="mochi-card-empty">No statistics available in this example.</p>;
+    if (!metrics.length) return <p className="mochi-card-empty">No statistics available.</p>;
     return (
         <dl className="mochi-card-metrics">
             {metrics.map(({ label, value }, index) => (

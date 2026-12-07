@@ -1,7 +1,7 @@
 import { Badge } from '../../../components/ui/badge.jsx';
 
 export default function RequestCard({ requests }) {
-    if (!requests.length) return <p className="mochi-card-empty">No requests in this example.</p>;
+    if (!requests.length) return <p className="mochi-card-empty">No requests.</p>;
     return (
         <ul className="mochi-card-rows">
             {requests.map(({ label, submitted, status }, index) => (

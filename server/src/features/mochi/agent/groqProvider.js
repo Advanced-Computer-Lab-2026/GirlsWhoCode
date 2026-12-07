@@ -12,9 +12,17 @@ export class LLMProviderError extends Error {
     }
 }
 
+// Retry-After may be a delay in seconds or an HTTP date. Ignore invalid hints.
+export function parseRetryAfter(value, now = Date.now()) {
+    if (typeof value !== 'string' || !value.trim()) return undefined;
+    const raw = value.trim();
+    const seconds = /^\d+$/.test(raw) ? Number(raw) : /^\w{3}, /.test(raw) ? Math.ceil((Date.parse(raw) - now) / 1000) : NaN;
+    return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : undefined;
+}
+
 export function createGroqProvider(
     config,
-    { fetchImpl = globalThis.fetch } = {}
+    { fetchImpl = globalThis.fetch, rateLimitState = { until: 0 }, now = Date.now } = {}
 ) {
     if (!config.apiKey) {
         throw new LLMProviderError(
@@ -33,6 +41,14 @@ export function createGroqProvider(
         tools = [],
         signal,
     }) {
+        // Shared only by adapters for the configured provider in this process.
+        // Never retry automatically or wait inside an academic turn.
+        const remainingSeconds = Math.ceil((rateLimitState.until - now()) / 1000);
+        if (remainingSeconds > 0) {
+            const error = new LLMProviderError('Mochi has reached its API usage limit. Please try again later.', 'RATE_LIMITED', 429);
+            error.retryAfterSeconds = remainingSeconds;
+            throw error;
+        }
         const body = {
             model: config.model,
             messages,
@@ -75,11 +91,17 @@ export function createGroqProvider(
             );
 
             if (response.status === 429) {
-                throw new LLMProviderError(
+                const error = new LLMProviderError(
                     'Mochi has reached its API usage limit. Please try again later.',
                     'RATE_LIMITED',
                     429
                 );
+                error.retryAfterSeconds = parseRetryAfter(response.headers?.get?.('retry-after'), now());
+                if (error.retryAfterSeconds > 0) {
+                    const until = now() + error.retryAfterSeconds * 1000;
+                    if (Number.isSafeInteger(until)) rateLimitState.until = Math.max(rateLimitState.until, until);
+                }
+                throw error;
             }
 
             if (

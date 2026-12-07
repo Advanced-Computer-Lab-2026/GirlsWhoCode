@@ -254,3 +254,42 @@ test('production proposal history excludes protected context and renders verifie
     permitted = false;
     assert.deepEqual((await service.getConversation(owner, id)).messages, []);
 });
+
+
+test('internal academic context includes checked provenance, but HTTP history does not expose it', async () => {
+    let permitted = true;
+    const { service } = fixture({ includeAgentProvenance: true, revalidatePermission: async () => permitted });
+    const { id } = await service.createConversation(owner);
+    await service.appendMessage(owner, id, message(1), publicEntry('one'));
+    await service.appendMessage(owner, id, message(2), protectedEntry('two'));
+    const context = await service.getAuthorizedAgentContext(owner, id);
+    assert.deepEqual(context.map(entry => entry.provenance), [publicEntry('one').provenance, protectedEntry('two').provenance]);
+    assert.ok((await service.getConversation(owner, id)).messages.every(entry => !Object.hasOwn(entry, 'provenance')));
+    permitted = false;
+    assert.deepEqual((await service.getAuthorizedAgentContext(owner, id)).map(entry => entry.content), ['Reply 1']);
+});
+
+test('academic context excludes action previews and action-derived entries', async () => {
+    const { service } = fixture({ includeAgentProvenance: true, revalidatePermission: async () => true });
+    const { id } = await service.createConversation(owner);
+    const action = { id: missing, type: 'CREATE_ACADEMIC_TERM', status: 'PENDING', title: 'Term', summary: 'Preview', details: [], expiresAt: new Date(Date.now() + 600_000).toISOString() };
+    await service.appendMessage(owner, id, message(1, { pendingAction: action }), protectedEntry('one'));
+    await service.appendMessage(owner, id, message(2), { requestId: 'two', provenance: { kind: 'protected', references: [{ resource: 'mochi-pending-action', recordId: missing, permission: 'read-owned-action' }] } });
+    await service.appendMessage(owner, id, message(3), protectedEntry('three'));
+    assert.deepEqual((await service.getAuthorizedAgentContext(owner, id)).map(entry => entry.content), ['Reply 3']);
+});
+
+test('live cards replay only with current protected permission and never enter model context', async () => {
+    let permitted = true;
+    const { service } = fixture({ revalidatePermission: async () => permitted });
+    const { id } = await service.createConversation(owner);
+    const card = { type: 'schedule', title: 'Your weekly schedule', data: { sessions: [{ day: 'Monday', start: '08:00', end: '10:00', course: 'CS101', location: 'H1' }] }, navigation: { target: 'MY_SCHEDULE', params: { termId: missing } } };
+    const provenance = { kind: 'protected', references: [{ resource: 'mochi-student-schedule', recordId: missing, permission: `own:advising_student:${'a'.repeat(64)}` }] };
+    await service.appendMessage(owner, id, message(1, { cards: [card] }), publicEntry('public'));
+    const saved = await service.appendMessage(owner, id, message(2, { cards: [card, { ...structuredClone(card), navigation: { target: 'https://example.invalid', params: {} } }] }), { requestId: 'protected', provenance });
+    assert.deepEqual(saved.cards, [card]);
+    assert.deepEqual((await service.getConversation(owner, id)).messages.map(m => m.cards), [[], [card]]);
+    assert.ok((await service.getAuthorizedAgentContext(owner, id)).every(m => !Object.hasOwn(m, 'cards')));
+    permitted = false;
+    assert.deepEqual((await service.getConversation(owner, id)).messages.map(m => m.cards), [[]]);
+});

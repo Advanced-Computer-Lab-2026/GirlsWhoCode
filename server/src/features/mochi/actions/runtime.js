@@ -36,6 +36,9 @@ export function createProposalTools(service) {
                 const pendingAction = await service.propose({ context, type, args, signal });
                 return toolSuccess({ status: 'PENDING' }, { pendingAction });
             } catch (error) {
+                if (type === 'SUBMIT_SLOT_CHANGE_REQUEST' && error?.code === 'SLOT_CHANGE_ALREADY_PENDING') {
+                    return toolFailure('SLOT_CHANGE_ALREADY_PENDING', 'A pending request already exists for this session.');
+                }
                 const known = ['FORBIDDEN', 'NOT_FOUND', 'VALIDATION_ERROR', 'ACTION_CONFLICT'].includes(error?.code);
                 return toolFailure(known ? error.code : 'INTERNAL_ERROR', 'The action could not be prepared.');
             }
@@ -44,12 +47,13 @@ export function createProposalTools(service) {
 }
 
 // Reload authorization rather than trusting a historical role or student ID.
-async function loadIdentity(ownerId) {
-    const user = await User.findById(ownerId).select('role accountStatus').lean();
+async function loadIdentity(ownerId, session) {
+    const scoped = query => session ? query.session(session) : query;
+    const user = await scoped(User.findById(ownerId).select('role accountStatus')).lean();
     if (user?.accountStatus !== 'ACTIVE') return null;
     if (user.role === 'ADMINISTRATOR') return { id: ownerId, actor: 'administrator', studentId: null };
     if (user.role !== 'STUDENT') return null;
-    const student = await Student.findOne({ userId: ownerId }).select('_id studentType studentNumber').lean();
+    const student = await scoped(Student.findOne({ userId: ownerId }).select('_id studentType studentNumber')).lean();
     if (student?.studentType !== 'ADVISING') return null;
     return { id: ownerId, actor: 'advising_student', studentId: String(student._id),
         studentType: student.studentType, studentNumber: student.studentNumber };
@@ -59,11 +63,14 @@ const sameIdentity = (a, b) => Boolean(a && b && a.id === b.id && a.actor === b.
 
 export function createActionRuntime({ store = createActionStore(), student = createStudentActionHandlers(),
     admin = createAdminActionHandlers(), resolveIdentity = loadIdentity,
-    ownsConversation = async (ownerId, conversationId) => Boolean(await MochiConversation.exists({ _id: conversationId, ownerId })),
+    ownsConversation = async (ownerId, conversationId, session) => {
+        const query = MochiConversation.exists({ _id: conversationId, ownerId });
+        return Boolean(await (session ? query.session(session) : query));
+    },
 } = {}) {
-    async function verifyConversation(context) {
-        return sameIdentity(context, await resolveIdentity(context.id))
-            && await ownsConversation(context.id, context.conversationId);
+    async function verifyConversation(context, session) {
+        return sameIdentity(context, await resolveIdentity(context.id, session))
+            && await ownsConversation(context.id, context.conversationId, session);
     }
     function handler(input) {
         return input.context.actor === 'administrator' ? admin : student;
@@ -71,7 +78,7 @@ export function createActionRuntime({ store = createActionStore(), student = cre
     const service = createProposalService({ store, verifyConversation,
         validatePreview: input => handler(input).preview(input),
         async executeAction(input) {
-            if (!await verifyConversation(input.context)) return { success: false, noMutation: true };
+            if (!await verifyConversation(input.context, input.session)) return { success: false, noMutation: true };
             return handler(input).execute(input);
         },
     });

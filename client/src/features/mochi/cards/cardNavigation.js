@@ -1,5 +1,4 @@
-// Preview-only eligibility rules for proposed, parameterless destinations.
-// No production destinations have been approved, so this module returns no URLs.
+// Role/type eligibility for previews and the explicitly allowlisted live destinations.
 const candidates = {
     MY_SCHEDULE: { type: 'schedule', roles: ['NORMAL_STUDENT', 'ADVISING_STUDENT'] },
     MY_COURSES: { type: 'course', roles: ['NORMAL_STUDENT', 'ADVISING_STUDENT'] },
@@ -17,4 +16,14 @@ export function previewNavigationState(navigation, type, role) {
 
     const candidate = candidates[navigation.target];
     return candidate.type === type && candidate.roles.includes(role) ? 'inactive' : 'rejected';
+}
+
+export function productionNavigationPath(navigation, type, role) {
+    const routes = { MY_SCHEDULE: '/student/schedule', MY_COURSES: '/student/registered-courses', MY_SLOT_CHANGE_REQUESTS: '/student/schedule' };
+    if (!navigation || !Object.hasOwn(routes, navigation.target) || !Object.hasOwn(candidates, navigation.target)) return null;
+    const candidate = candidates[navigation.target];
+    if (candidate.type !== type || !candidate.roles.includes(role)) return null;
+    const params = navigation.params;
+    if (!params || typeof params !== 'object' || Array.isArray(params) || Object.keys(params).length !== 1 || typeof params.termId !== 'string' || !/^[a-f0-9]{24}$/i.test(params.termId)) return null;
+    return `${routes[navigation.target]}?termId=${encodeURIComponent(params.termId)}`;
 }

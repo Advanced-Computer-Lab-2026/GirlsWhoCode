@@ -66,3 +66,10 @@ test('history outcome text is server-derived and does not claim uncertain succes
     assert.match(actionMessageContent({ ...preview, status: 'CANCELLED' }), /cancelled/);
     assert.match(actionMessageContent({ ...preview, status: 'EXPIRED' }), /expired/);
 });
+
+test('duplicate request rejection is mapped to fixed safe tool error', async () => {
+    const tool = createProposalTools({ async propose() { throw Object.assign(new Error('private details'), { code: 'SLOT_CHANGE_ALREADY_PENDING' }); } }).find(t => t.name === 'propose_slot_change_request');
+    const result = await tool.execute({}, { actor: 'advising_student' });
+    assert.equal(result.error.code, 'SLOT_CHANGE_ALREADY_PENDING');
+    assert.doesNotMatch(result.error.message, /private details/);
+});

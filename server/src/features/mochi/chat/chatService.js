@@ -5,21 +5,50 @@ import { createAgentService } from '../agent/agentService.js';
 import { createToolRegistry } from '../agent/toolRegistry.js';
 import { createLLMProvider } from '../agent/providerFactory.js';
 import { provenanceSchema } from '../history/schemas.js';
+import { academicCards } from '../history/academicCards.js';
 import { actionProvenance } from '../actions/runtime.js';
 
 const PUBLIC = Object.freeze({ kind: 'public' });
 const error = (status, code, message) => Object.assign(new Error(message), { status, code });
 
-// Public context plus optional protected proposal responses. The production
-// history service must exclude protected entries from agent context. 'public'
-// describes provenance, NOT public access to a private conversation.
+// Context is exclusively server-owned, permission-checked history. Provenance
+// is carried separately from the text sent to the provider. 'public' describes
+// provenance, NOT public access to a private conversation.
+function mergeReferences(...items) {
+    const references = new Map();
+    for (const item of items) {
+        if (item?.kind !== 'protected') continue;
+        for (const ref of item.references) references.set(JSON.stringify([ref.resource, ref.recordId, ref.permission]), ref);
+    }
+    return [...references.values()];
+}
+
+function prepareHistory(entries, enabled) {
+    if (!enabled) return { publicHistory: entries, inherited: PUBLIC };
+    const accepted = [];
+    let inherited = PUBLIC;
+    // Favor the most recent context, bounded by the same reference ceiling as
+    // fresh read results. Never forward a protected entry without its references.
+    for (const entry of [...entries].reverse()) {
+        const parsed = provenanceSchema.safeParse(entry?.provenance);
+        if (!parsed.success || !['user', 'assistant'].includes(entry.role) || typeof entry.content !== 'string') continue;
+        const refs = mergeReferences(inherited, parsed.data);
+        if (refs.length > 100) continue;
+        if (refs.length) inherited = { kind: 'protected', references: refs };
+        const { provenance, ...message } = entry;
+        accepted.push(message);
+    }
+    return { publicHistory: accepted.reverse(), inherited };
+}
 export function createPublicChatService({
     history,
     allowProposals = false,
     allowReads = false,
+    allowProtectedHistory = false,
     requestStore = createChatRequestStore(),
     createAgent = () => createAgentService({ provider: createLLMProvider(), registry: createToolRegistry([]), publicChatOnly: true }),
 } = {}) {
+    if (allowProtectedHistory && !allowReads) throw new TypeError('Protected history requires read persistence.');
     if (!history) throw new TypeError('A fail-closed history service is required.');
     return async function sendMessage({ context, message, pageContext, requestId } = {}) {
         const identity = toolContextSchema.safeParse(context);
@@ -33,7 +62,7 @@ export function createPublicChatService({
         const ownerId = identity.data.id.toLowerCase();
         const conversationId = identity.data.conversationId.toLowerCase();
         // Ownership is checked again here, not just by the HTTP route.
-        const publicHistory = await history.getAuthorizedAgentContext(ownerId, conversationId);
+        const { publicHistory, inherited } = prepareHistory(await history.getAuthorizedAgentContext(ownerId, conversationId), allowProtectedHistory);
         const key = requestIdentity({ context: identity.data, requestId, ...input.data });
         const { acquired, record } = await requestStore.claim(key);
         if (record.fingerprint !== key.fingerprint || String(record.ownerId) !== ownerId
@@ -71,20 +100,25 @@ export function createPublicChatService({
             let provenance = PUBLIC;
             let content = result.content;
             let pendingAction = null;
+            let cards = [];
             if (result.pendingAction && allowProposals && result.toolCalls > 0
                 && result.requiresPermissionRevalidation === true && result.stopReason === 'confirmation_required') {
                 pendingAction = result.pendingAction;
                 provenance = actionProvenance(pendingAction.id);
                 content = `${pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`;
+            } else if (allowReads && result.pendingAction === null && result.stopReason === 'term_selection_required'
+                && result.toolCalls > 0) {
+                // Fixed clarification contains no academic record data.
+                content = 'I could not identify a unique academic term. Please specify the academic year and season.';
             } else if (allowReads && result.pendingAction === null && result.toolCalls > 0) {
-                // Only trusted agent metadata may authorize persistence. Cards are
-                // deliberately withheld until their own replay policy is integrated.
+                // Only trusted agent metadata may authorize persistence.
                 const parsed = provenanceSchema.safeParse(result.readProvenance);
                 if (result.readProvenanceComplete !== true || !Number.isSafeInteger(result.successfulReads)
                     || result.successfulReads < 1 || result.successfulReads > result.toolCalls) {
                     content = 'I could not verify the requested academic information. Please try again.';
                 } else if (parsed.success && parsed.data.kind === 'protected' && parsed.data.references.length <= 100) {
                     provenance = parsed.data;
+                    if (result.stopReason === 'completed') cards = academicCards(result.cards, provenance, identity.data.actor);
                 } else {
                     // Empty/public searches have no protected references; do not
                     // persist arbitrary model text when classification is ambiguous.
@@ -96,9 +130,17 @@ export function createPublicChatService({
             } else if (result.requiresPermissionRevalidation !== false || result.toolCalls !== 0 || result.pendingAction !== null) {
                 throw error(503, 'LLM_UNAVAILABLE', 'Academic tool integration is not available yet.');
             }
+            // Even a tool-free follow-up can paraphrase protected history. Carry
+            // every inherited reference conservatively, including references on
+            // entries later trimmed by the agent's input budget. Never downgrade.
+            if (inherited.kind === 'protected') {
+                const references = mergeReferences(inherited, provenance);
+                if (references.length > 100) throw error(503, 'LLM_UNAVAILABLE', 'Too much protected context. Start a new conversation.');
+                provenance = { kind: 'protected', references };
+            }
             const assistant = messageSchema.parse({
                 id: record.assistantMessageId, role: 'assistant', content,
-                createdAt: new Date().toISOString(), cards: [], pendingAction,
+                createdAt: new Date().toISOString(), cards, pendingAction,
             });
             const saved = await history.appendMessage(ownerId, conversationId, assistant, { requestId, provenance });
             if (!saved && provenance.kind === 'protected') throw error(403, 'FORBIDDEN', 'This academic response is no longer available.');
@@ -108,7 +150,12 @@ export function createPublicChatService({
         } catch (cause) {
             // Never release a claim to permit re-execution after an ambiguous error.
             // If this update fails, the durable RUNNING claim still blocks retries.
-            try { await requestStore.finish(key._id, 'FAILED'); } catch { /* fail closed */ }
+            try {
+                await requestStore.finish(key._id, 'FAILED');
+                if (cause?.code === 'RATE_LIMITED' || cause?.code === 'LLM_UNAVAILABLE') {
+                    cause.mochiRequestFailed = true;
+                }
+            } catch { /* fail closed; do not advertise a definitive failure */ }
             if (Number.isInteger(cause?.status) && typeof cause?.code === 'string') throw cause;
             throw error(500, 'INTERNAL_ERROR', 'Mochi could not complete the request.');
         }

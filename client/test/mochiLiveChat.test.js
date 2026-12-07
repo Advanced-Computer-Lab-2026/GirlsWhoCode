@@ -40,7 +40,7 @@ test('sends the original envelope as JSON through the shared client', async t =>
     const body = { message: 'Hello', pageContext: { pathname: '/profile' } };
     assert.deepEqual(await sendMochiMessage(id, body, { signal, requestId: 'original-id' }), reply);
     assert.deepEqual(post.mock.calls[0].arguments, [
-        '/mochi/conversations/' + id + '/messages', { ...body, requestId: 'original-id' }, { signal },
+        '/mochi/conversations/' + id + '/messages', { ...body, requestId: 'original-id' }, { signal, timeout: 120_000 },
     ]);
     assert.deepEqual(await createMochiConversation({ signal }), conversation([]));
     assert.deepEqual(post.mock.calls[1].arguments, ['/mochi/conversations', {}, { signal }]);
@@ -223,3 +223,24 @@ for (const status of [401, 403]) {
         assert.match(chat.getSnapshot().error, status === 401 ? /session has ended/ : /access to mochi was denied/i);
     });
 }
+
+
+test('confirmed terminal rate limit permits a new ID and displays provider delay', async () => {
+    const failure = httpError('RATE_LIMITED', 429);
+    Object.assign(failure.response.data.error, { requestState: 'FAILED', retryAfterSeconds: 12 });
+    const { chat, calls } = setup({ respond: async attempt => { if (attempt === 1) throw failure; return reply; }, get: async () => conversation([user]) });
+    assert.equal(await chat.send('/profile'), false);
+    assert.match(chat.getSnapshot().error, /12 seconds/);
+    assert.equal(chat.getSnapshot().retryPending, false);
+    assert.equal(canSubmitChat(chat.getSnapshot()), true);
+    await chat.send('/profile');
+    assert.notEqual(calls[0].requestId, calls[1].requestId);
+});
+
+test('uncertain rate limit retains the original request ID', async () => {
+    const { chat, calls } = setup({ respond: async () => { throw httpError('RATE_LIMITED', 429); } });
+    await chat.send('/profile');
+    assert.equal(chat.getSnapshot().retryPending, true);
+    await chat.send('/profile');
+    assert.equal(calls[0].requestId, calls[1].requestId);
+});

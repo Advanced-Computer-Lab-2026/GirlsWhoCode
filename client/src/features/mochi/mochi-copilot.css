@@ -290,3 +290,6 @@
   .mochi-copilot-launcher-slot,
   .mochi-copilot-panel[data-slot="dialog-content"] { display: none; }
 }
+
+.mochi-card-link { justify-self: start; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mochi-card-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

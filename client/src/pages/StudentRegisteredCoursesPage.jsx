@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import {
     BookOpen,
     ChevronDown,
@@ -75,7 +75,10 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
         error: '',
     });
 
-    const [termId, setTermId] = useState('');
+    const location = useLocation();
+    const [termChoice, setTermChoice] = useState({ key: location.key, value: '' });
+    const termId = termChoice.key === location.key ? termChoice.value : '';
+    const setTermId = value => setTermChoice({ key: location.key, value });
 
     const [courses, setCourses] = useState([]);
     const [totalCreditHours, setTotalCreditHours] =
@@ -160,11 +163,22 @@ export default function StudentRegisteredCoursesPage({ embedded = false, schedul
         ? (embeddedStudentId ?? '')
         : (profile?.studentId ?? '');
 
+    const linkedTermId = !embedded ? new URLSearchParams(location.search).get('termId') : null;
+    const linkedTerm = terms.find(term => String(term._id) === linkedTermId);
     const defaultTerm =
-        selectActiveAcademicTerm(terms) ?? terms[0] ?? null;
+        linkedTerm ?? selectActiveAcademicTerm(terms) ?? terms[0] ?? null;
 
     const selectedTermId =
         termId || String(defaultTerm?._id ?? '');
+
+    // Direct navigation can change the term without using the dropdown handler.
+    useEffect(() => {
+        detailsAbortRef.current?.abort();
+        setSelectedCourse(null);
+        setCourseDetails(null);
+        setDetailsError('');
+        setLoadingDetails(false);
+    }, [selectedTermId]);
 
     const selectedTerm = terms.find(
         (term) =>

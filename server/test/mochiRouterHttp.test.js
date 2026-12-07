@@ -219,3 +219,49 @@ test('action routes reject malformed or mismatched action responses', async t =>
     const auth = await s.signIn(owner);
     assert.equal((await s.request({ auth, url: `${actionPath}/confirm`, body: {} })).status, 500);
 });
+
+test('terminal provider rate limit returns safe retry metadata', async t => {
+    const s = await setup(t, { sendMessage: async () => { throw Object.assign(new Error('private details'), {
+        status: 429, code: 'RATE_LIMITED', mochiRequestFailed: true, retryAfterSeconds: 12,
+    }); } });
+    const result = await s.request({ auth: await s.signIn(owner) });
+    assert.equal(result.status, 429);
+    assert.deepEqual(result.body.error, { code: 'RATE_LIMITED', message: 'Mochi has reached its API usage limit.', requestState: 'FAILED', retryAfterSeconds: 12 });
+});
+
+test('uncertain provider failure does not advertise terminal request status', async t => {
+    const s = await setup(t, { sendMessage: async () => { throw Object.assign(new Error('unavailable'), {
+        status: 503, code: 'LLM_UNAVAILABLE',
+    }); } });
+    const result = await s.request({ auth: await s.signIn(owner) });
+    assert.equal(result.status, 503);
+    assert.equal(result.body.error.requestState, undefined);
+});
+
+
+test('authenticated denied roles and cross-owner action attempts are independently audited', async t => {
+    const events = []; let executions = 0;
+    const handlers = createActionHttpHandlers({
+        store: { async findOwned() { return null; } },
+        service: { async confirm() { executions++; return actionPreview; } },
+        recordAttempt: async entry => events.push(entry),
+    });
+    const s = await setup(t, { actionHandlers: handlers });
+    assert.equal((await s.request({ auth: await s.signIn(advisorId), url: `${actionPath}/confirm`, body: {} })).status, 403);
+    assert.equal((await s.request({ auth: await s.signIn(stranger), url: `${actionPath}/confirm`, body: {} })).status, 404);
+    assert.equal(executions, 0); assert.equal(events.length, 2);
+    assert.deepEqual(events.map(e => [e.actorId, e.operation, e.code, e.attemptedActionId]), [
+        [advisorId, 'confirm', 'ROLE_DENIED', actionId], [stranger, 'confirm', 'NOT_FOUND_OR_NOT_OWNED', actionId],
+    ]);
+    for (const entry of events) assert.deepEqual(Object.keys(entry).sort(), ['actor', 'actorId', 'at', 'attemptedActionId', 'code', 'operation']);
+});
+test('invalid action input and definite failed outcome are audited without storing arguments', async t => {
+    const events = [];
+    const s = await setup(t, { actionHandlers: { recordAttempt: async e => events.push(e),
+        confirm: async () => ({ ...actionPreview, status: 'FAILED' }) } });
+    const auth = await s.signIn(owner);
+    assert.equal((await s.request({ auth, url: `${actionPath}/confirm`, body: { args: { private: 'not stored' } } })).status, 400);
+    assert.equal((await s.request({ auth, url: `${actionPath}/confirm`, body: {} })).status, 200);
+    assert.deepEqual(events.map(e => e.code), ['VALIDATION_ERROR', 'DOMAIN_FAILED']);
+    assert.ok(events.every(e => !JSON.stringify(e).includes('not stored')));
+});

@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { MessageCircle, Mic, Send, Square, Volume2 } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { createLiveSession } from './liveSession.js';
 import { Button } from '../../components/ui/button.jsx';
 import {
@@ -33,6 +33,7 @@ function createPreviewSession(role) {
 
 function CopilotSession({ preview, role }) {
     const { pathname } = useLocation();
+    const navigate = useNavigate();
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
     const [{ chat, actions }] = useState(() => preview
@@ -183,7 +184,7 @@ function CopilotSession({ preview, role }) {
                                 <li key={index} className={`mochi-copilot-message mochi-copilot-message--${message.role}`}>
                                     <span>{message.role === 'user' ? 'You' : 'Mochi'}</span>
                                     <p>{message.content}</p>
-                                    {preview && <MochiMessageCards key={message.id} message={message} role={role} />}
+                                    <MochiMessageCards key={message.id} message={message} role={role} preview={preview} onNavigate={path => { setOpen(false); navigate(path); }} />
                                     {message.role === 'assistant' && message.pendingAction && (
                                         <MochiActionConfirmation
                                             key={message.pendingAction.id}

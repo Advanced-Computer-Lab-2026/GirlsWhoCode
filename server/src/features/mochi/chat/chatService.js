@@ -4,6 +4,7 @@ import { requestIdentity, createChatRequestStore } from './requestStore.js';
 import { createAgentService } from '../agent/agentService.js';
 import { createToolRegistry } from '../agent/toolRegistry.js';
 import { createLLMProvider } from '../agent/providerFactory.js';
+import { provenanceSchema } from '../history/schemas.js';
 import { actionProvenance } from '../actions/runtime.js';
 
 const PUBLIC = Object.freeze({ kind: 'public' });
@@ -15,6 +16,7 @@ const error = (status, code, message) => Object.assign(new Error(message), { sta
 export function createPublicChatService({
     history,
     allowProposals = false,
+    allowReads = false,
     requestStore = createChatRequestStore(),
     createAgent = () => createAgentService({ provider: createLLMProvider(), registry: createToolRegistry([]), publicChatOnly: true }),
 } = {}) {
@@ -63,7 +65,7 @@ export function createPublicChatService({
             const result = await agent.run({ ...input.data, context: identity.data, publicHistory });
             // Only the explicitly integrated proposal registry may return protected results.
             // Never persist arbitrary read-tool content, cards or model claims as public.
-            if (!result || !Array.isArray(result.cards) || result.cards.length !== 0) {
+            if (!result || !Array.isArray(result.cards) || (!allowReads && result.cards.length !== 0)) {
                 throw error(503, 'LLM_UNAVAILABLE', 'Academic tool integration is not available yet.');
             }
             let provenance = PUBLIC;
@@ -74,6 +76,20 @@ export function createPublicChatService({
                 pendingAction = result.pendingAction;
                 provenance = actionProvenance(pendingAction.id);
                 content = `${pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`;
+            } else if (allowReads && result.pendingAction === null && result.toolCalls > 0) {
+                // Only trusted agent metadata may authorize persistence. Cards are
+                // deliberately withheld until their own replay policy is integrated.
+                const parsed = provenanceSchema.safeParse(result.readProvenance);
+                if (result.readProvenanceComplete !== true || !Number.isSafeInteger(result.successfulReads)
+                    || result.successfulReads < 1 || result.successfulReads > result.toolCalls) {
+                    content = 'I could not verify the requested academic information. Please try again.';
+                } else if (parsed.success && parsed.data.kind === 'protected' && parsed.data.references.length <= 100) {
+                    provenance = parsed.data;
+                } else {
+                    // Empty/public searches have no protected references; do not
+                    // persist arbitrary model text when classification is ambiguous.
+                    content = 'I could not retrieve verified academic records for this request.';
+                }
             } else if (allowProposals && result.pendingAction === null && result.toolCalls > 0) {
                 // Only a generic response is safe after a failed proposal tool.
                 content = 'I could not prepare an academic action. Check the required information and try again.';
@@ -85,6 +101,7 @@ export function createPublicChatService({
                 createdAt: new Date().toISOString(), cards: [], pendingAction,
             });
             const saved = await history.appendMessage(ownerId, conversationId, assistant, { requestId, provenance });
+            if (!saved && provenance.kind === 'protected') throw error(403, 'FORBIDDEN', 'This academic response is no longer available.');
             if (!saved || saved.id !== assistant.id || (pendingAction && saved.pendingAction?.id !== pendingAction.id)) throw error(500, 'INTERNAL_ERROR', 'Could not verify saved assistant message.');
             await requestStore.finish(key._id, 'SUCCEEDED');
             return messageSchema.parse(saved);

@@ -9,9 +9,11 @@ import { createMochiHistoryRouter } from './history/router.js';
 import { createMochiHistoryService } from './history/service.js';
 import { createPublicChatService } from './chat/chatService.js';
 import { createActionHttpHandlers, createMochiActionRouter } from './actions/router.js';
-import { createActionRuntime, actionMessageContent } from './actions/runtime.js';
+import { createActionRuntime, actionMessageContent, ACTION_RESOURCE } from './actions/runtime.js';
 import { createAgentService } from './agent/agentService.js';
 import { createToolRegistry } from './agent/toolRegistry.js';
+import { createHistoryPermissionCheck } from './history/permission.js';
+import { readTools, revalidateReadPermission } from './tools/read/index.js';
 import { createLLMProvider } from './agent/providerFactory.js';
 
 // The HTTP envelope extends the shared agent input. The client must keep this
@@ -75,19 +77,20 @@ export function createMochiRouter({
     return router;
 }
 
-// The only production tools currently exposed are proposal tools. Academic
-// read tools and their record-specific provenance are a separate integration.
+// Read and proposal tools share the role-filtered registry. Protected history
+// is still withheld from the agent, and navigation cards are not yet exposed.
 const actions = createActionRuntime();
 const history = createMochiHistoryService({
-    revalidatePermission: actions.revalidatePermission,
+    revalidatePermission: createHistoryPermissionCheck({ actionResource: ACTION_RESOURCE,
+        revalidateAction: actions.revalidatePermission, revalidateRead: revalidateReadPermission }),
     readCurrentAction: actions.readCurrentAction,
     includeProtectedAgentHistory: false,
     renderActionContent: actionMessageContent,
 });
-const registry = createToolRegistry(actions.tools);
+const registry = createToolRegistry([...readTools, ...actions.tools]);
 export const mochiRouter = createMochiRouter({
     history,
-    sendMessage: createPublicChatService({ history, allowProposals: true,
-        createAgent: () => createAgentService({ provider: createLLMProvider(), registry, proposalOnly: true }) }),
+    sendMessage: createPublicChatService({ history, allowProposals: true, allowReads: true,
+        createAgent: () => createAgentService({ provider: createLLMProvider(), registry, academicMode: true, collectReadProvenance: true, maxInputBytes: 96 * 1024 }) }),
     actionHandlers: createActionHttpHandlers({ history, store: actions.store, service: actions.service }),
 });

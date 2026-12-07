@@ -122,3 +122,79 @@ test('limited mode with no tools describes general conversation only', async () 
     assert.equal(s.requests[0].tools.length, 0);
     assert.match(s.requests[0].messages[0].content, /If no proposal tools are listed, only general conversation is supported/);
 });
+
+const ref = (recordId = ID, permission = 'snapshot') => ({ resource: 'schedule', recordId, permission });
+const withReadRefs = (tool, references) => ({ ...tool, execute: async () => toolSuccess({ course: 'CSEN501', provenance: { kind: 'protected', references } }) });
+const collect = { collectReadProvenance: true };
+
+test('collects trusted read provenance without exposing metadata to provider', async () => {
+    const s = setup([call(), finish()], [withReadRefs(read, [ref()])], collect);
+    const result = await s.run();
+    assert.deepEqual(result.readProvenance, { kind: 'protected', references: [ref()] });
+    assert.equal(result.readProvenanceComplete, true);
+    assert.equal(result.successfulReads, 1);
+    assert.doesNotMatch(s.requests[1].messages.at(-1).content, /provenance|snapshot/);
+});
+test('unions references across reads and preserves distinct snapshot permissions', async () => {
+    const s = setup([call(), call(second.name, 'call2'), finish()], [withReadRefs(read, [ref()]), withReadRefs(second, [ref(), ref(ID, 'changed')])], collect);
+    assert.deepEqual((await s.run()).readProvenance.references, [ref(), ref(ID, 'changed')]);
+});
+test('missing provenance fails closed before exposing read data to provider', async () => {
+    const s = setup([call(), finish('invented answer')], [read], collect);
+    const result = await s.run();
+    assert.equal(result.readProvenanceComplete, false);
+    assert.equal(result.stopReason, 'tool_failure');
+    assert.equal(result.readProvenance, null);
+    assert.doesNotMatch(s.requests[1].messages.at(-1).content, /CSEN501/);
+});
+test('read references survive a subsequent proposal', async () => {
+    const s = setup([call(), call(proposal.name, 'call2')], [withReadRefs(read, [ref()]), proposal], collect);
+    const result = await s.run();
+    assert.deepEqual(result.readProvenance.references, [ref()]);
+    assert.equal(result.pendingAction.id, preview.id);
+});
+test('public empty read results are tracked without inventing protected references', async () => {
+    const s = setup([call(), finish()], [{ ...read, execute: async () => toolSuccess({ matches: [], provenance: { kind: 'public' } }) }], collect);
+    const result = await s.run();
+    assert.equal(result.successfulReads, 1);
+    assert.equal(result.readProvenanceComplete, true);
+    assert.equal(result.readProvenance, null);
+});
+test('oversized provenance union fails closed', async () => {
+    const refs = Array.from({ length: 101 }, (_, i) => ref(ID, `snapshot-${i}`));
+    const s = setup([call(), finish()], [withReadRefs(read, refs)], collect);
+    assert.equal((await s.run()).readProvenanceComplete, false);
+    assert.doesNotMatch(s.requests[1].messages.at(-1).content, /CSEN501/);
+});
+
+
+const academic = { academicMode: true, collectReadProvenance: true, maxInputBytes: 96 * 1024 };
+test('academic mode preserves general conversation and classifies no-tool turns as public', async () => {
+    const s = setup([finish('Purple')], [withReadRefs(read, [ref()]), proposal], academic);
+    const r = await s.run({ publicHistory: [{ role: 'user', content: 'My favorite color is purple' }] });
+    assert.equal(r.requiresPermissionRevalidation, false);
+    assert.equal(r.toolCalls, 0);
+    assert.match(s.requests[0].messages[1].content, /purple/);
+    assert.match(s.requests[0].messages[0].content, /Only the supplied tools/);
+});
+test('academic mode uses read results to prepare a proposal and stops before execution', async () => {
+    const s = setup([call(), call(proposal.name, 'call2')], [withReadRefs(read, [ref()]), proposal], academic);
+    const r = await s.run();
+    assert.equal(r.stopReason, 'confirmation_required');
+    assert.equal(r.pendingAction.id, preview.id);
+    assert.equal(r.requiresPermissionRevalidation, true);
+    assert.equal(s.requests.length, 2);
+    assert.match(s.requests[1].messages.at(-1).content, /CSEN501/);
+});
+test('academic mode accommodates two bounded large read results', async () => {
+    const large = tool => ({ ...tool, execute: async () => toolSuccess({ payload: 'x'.repeat(22000), provenance: { kind: 'protected', references: [ref()] } }) });
+    const s = setup([call(), call(second.name, 'call2'), finish('Verified')], [large(read), large(second)], academic);
+    const r = await s.run();
+    assert.equal(r.content, 'Verified');
+    assert.equal(r.successfulReads, 2);
+    assert.equal(r.requiresPermissionRevalidation, true);
+});
+test('academic mode cannot be enabled without provenance or with conflicting modes', () => {
+    assert.throws(() => setup([], [], { academicMode: true }), /requires protected read provenance/);
+    assert.throws(() => setup([], [], { ...academic, proposalOnly: true }), /conflicting mode/);
+});

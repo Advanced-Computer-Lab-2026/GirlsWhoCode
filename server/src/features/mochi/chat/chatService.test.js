@@ -14,7 +14,7 @@ const context = { id: OWNER, conversationId: CONVERSATION, actor: 'administrator
 const input = { context, requestId: 'request-one', message: 'Hello Mochi' };
 const successful = { content: 'Hello!', cards: [], pendingAction: null, toolCalls: 0, requiresPermissionRevalidation: false };
 
-function setup({ run = async () => successful, initial = [], failAppend, finishError = false, allowProposals = false } = {}) {
+function setup({ run = async () => successful, initial = [], failAppend, finishError = false, allowProposals = false, allowReads = false, permitRead = () => false } = {}) {
     const ledger = new Map(); const entries = [...initial]; const calls = [];
     const history = {
         async getAuthorizedAgentContext(ownerId, conversationId) {
@@ -22,12 +22,15 @@ function setup({ run = async () => successful, initial = [], failAppend, finishE
             return entries.filter(e => e.provenance.kind === 'public').map(e => e.message);
         },
         async getConversation(ownerId, conversationId) {
-            return { messages: await this.getAuthorizedAgentContext(ownerId, conversationId) };
+            await this.getAuthorizedAgentContext(ownerId, conversationId);
+            return { messages: entries.filter(e => e.provenance.kind === 'public' || permitRead(e)).map(e => e.message) };
         },
         async appendMessage(ownerId, conversationId, message, options) {
             await this.getAuthorizedAgentContext(ownerId, conversationId);
             if (failAppend === message.role) throw Object.assign(new Error('Conversation full'), { code: 'CONVERSATION_LIMIT_REACHED', status: 409 });
-            entries.push({ message, ...options }); return message;
+            entries.push({ message, ...options });
+            if (allowReads && options.provenance.kind === 'protected' && !permitRead(entries.at(-1))) return null;
+            return message;
         },
     };
     const store = {
@@ -38,7 +41,7 @@ function setup({ run = async () => successful, initial = [], failAppend, finishE
         },
         async finish(id, status) { if (finishError) throw new Error('DB unavailable'); ledger.get(id).status = status; },
     };
-    const send = createPublicChatService({ history, allowProposals, requestStore: store, createAgent: () => ({ run: async args => { calls.push(args); return run(args); } }) });
+    const send = createPublicChatService({ history, allowProposals, allowReads, requestStore: store, createAgent: () => ({ run: async args => { calls.push(args); return run(args); } }) });
     return { send, ledger, entries, calls, history, store };
 }
 
@@ -141,4 +144,32 @@ test('proposal mode never stores failed tool content as public', async () => {
         toolCalls: 1, requiresPermissionRevalidation: true, stopReason: 'tool_failure' }) });
     assert.doesNotMatch((await s.send(input)).content, /Sensitive/);
     assert.equal(s.entries[1].provenance.kind, 'public');
+});
+
+const readResult = { ...successful, content: 'Verified academic data', toolCalls: 1,
+    requiresPermissionRevalidation: true, readProvenanceComplete: true, successfulReads: 1,
+    readProvenance: { kind: 'protected', references: [{ resource: 'schedule', recordId: OWNER, permission: 'read-schedule' }] } };
+test('opt-in read persistence preserves protected references and revalidates retries', async () => {
+    let permitted = true;
+    const s = setup({ allowReads: true, permitRead: () => permitted, run: async () => readResult });
+    assert.equal((await s.send(input)).content, readResult.content);
+    assert.deepEqual(s.entries[1].provenance, readResult.readProvenance);
+    assert.equal((await s.send(input)).content, readResult.content);
+    permitted = false;
+    await assert.rejects(s.send(input), e => e.code === 'FORBIDDEN');
+    assert.equal(s.calls.length, 1);
+});
+test('revoked permission before first response prevents disclosure', async () => {
+    const s = setup({ allowReads: true, run: async () => readResult });
+    await assert.rejects(s.send(input), e => e.code === 'FORBIDDEN');
+    assert.equal(s.entries[1].provenance.kind, 'protected');
+});
+test('incomplete read provenance never persists academic text as public', async () => {
+    const s = setup({ allowReads: true, run: async () => ({ ...readResult, readProvenanceComplete: false }) });
+    assert.doesNotMatch((await s.send(input)).content, /Verified academic data/);
+    assert.equal(s.entries[1].provenance.kind, 'public');
+});
+test('missing read references never persist academic text as public', async () => {
+    const s = setup({ allowReads: true, run: async () => ({ ...readResult, readProvenance: null }) });
+    assert.doesNotMatch((await s.send(input)).content, /Verified academic data/);
 });

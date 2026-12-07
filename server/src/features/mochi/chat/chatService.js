@@ -7,6 +7,7 @@ import { createLLMProvider } from '../agent/providerFactory.js';
 import { provenanceSchema } from '../history/schemas.js';
 import { academicCards } from '../history/academicCards.js';
 import { actionProvenance } from '../actions/runtime.js';
+import { conciseCardResponse } from './conciseCardResponse.js';
 
 const PUBLIC = Object.freeze({ kind: 'public' });
 const error = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -118,7 +119,10 @@ export function createPublicChatService({
                     content = 'I could not verify the requested academic information. Please try again.';
                 } else if (parsed.success && parsed.data.kind === 'protected' && parsed.data.references.length <= 100) {
                     provenance = parsed.data;
-                    if (result.stopReason === 'completed') cards = academicCards(result.cards, provenance, identity.data.actor);
+                    if (result.stopReason === 'completed') {
+                        cards = academicCards(result.cards, provenance, identity.data.actor);
+                        content = conciseCardResponse(input.data.message, cards, content);
+                    }
                 } else {
                     // Empty/public searches have no protected references; do not
                     // persist arbitrary model text when classification is ambiguous.

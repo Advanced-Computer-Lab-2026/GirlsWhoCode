@@ -210,9 +210,9 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
             }
             messages.push({ role: 'assistant', content: response.content || null,
                 tool_calls: [{ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } }] });
-            // Cards and pending-action metadata are for the UI, not the provider.
+            // Card contents stay in the UI; expose only a boolean presentation hint.
             messages.push({ role: 'tool', tool_call_id: call.id,
-                content: JSON.stringify(output.success ? { success: true, data: output.data } : { success: false, error: { code: output.error.code, message: 'The tool could not complete the request.' } }) });
+                content: JSON.stringify(output.success ? { success: true, data: output.data, uiCardsAttached: output.cards.length > 0 } : { success: false, error: { code: output.error.code, message: 'The tool could not complete the request.' } }) });
         }
         return result(STOP_TEXT, null, 'iteration_limit');
     }

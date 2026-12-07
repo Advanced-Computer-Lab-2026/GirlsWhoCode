@@ -68,6 +68,8 @@ test('does not send cards to the provider', async () => {
     const card = { type: 'course', title: 'Private UI card', data: {} };
     const s = setup([call(), finish()], [{ ...read, execute: async () => toolSuccess({ course: 'CSEN501' }, { cards: [card] }) }]);
     const r = await s.run(); assert.deepEqual(r.cards, [card]); assert.doesNotMatch(s.requests[1].messages.at(-1).content, /Private UI card/);
+    assert.equal(JSON.parse(s.requests[1].messages.at(-1).content).uiCardsAttached, true);
+    assert.match(s.requests[0].messages[0].content, /do not repeat card rows or lists/);
 });
 test('stops at tool call limit', async () => {
     const s = setup([call(), call(second.name, 'call2')], [read, second], { limits: { MAX_TOOL_CALLS: 1 } }); const r = await s.run();

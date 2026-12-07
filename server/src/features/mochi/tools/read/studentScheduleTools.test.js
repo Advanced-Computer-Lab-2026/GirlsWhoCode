@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createToolRegistry } from '../../agent/toolRegistry.js';
 import { toolResultSchema } from '../../toolContracts.js';
 import { provenanceSchema } from '../../history/schemas.js';
-import { readTools } from './index.js';
+import { studentScheduleTools as readTools } from './studentScheduleTools.js';
 import { createStudentScheduleTools } from './studentScheduleTools.js';
 
 const id = n => String(n).repeat(24);
@@ -43,7 +43,7 @@ function fixture(actor = 'advising_student') {
         setIdentity: value => { identity = value; }, setRecord: value => { record = value; },
         getRecord: () => record };
 }
-test('named readTools array registers exactly the three Req. 133 tools for both student roles', () => {
+test('student schedule tool array registers exactly the three Req. 133 tools for both student roles', () => {
     const registry = createToolRegistry(readTools);
     const expected = ['get_my_schedule', 'get_my_registered_courses', 'get_my_free_periods'];
     for (const role of ['normal_student', 'advising_student']) {

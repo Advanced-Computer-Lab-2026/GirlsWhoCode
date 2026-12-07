@@ -25,11 +25,11 @@ function fixture() {
     return { ...runtime, execute: (name, args = {}, ctx = context) => runtime.tools.find(t => t.name === name).execute(args, ctx),
         revoke: () => { identity = null; }, changeBalance: () => { balance++; }, draft: () => { status = 'DRAFT'; } };
 }
-test('all eight tools registered with correct actor access', () => {
+test('student tools registered with correct actor access', () => {
     const registry = createToolRegistry(readTools);
     assert.equal(registry.listForActor('advising_student').length, 8);
     assert.equal(registry.listForActor('normal_student').length, 3);
-    assert.equal(registry.listForActor('advisor').length, 0);
+    assert.equal(registry.listForActor('advisor').length, 5);
 });
 test('five advising tools return protected results and no actions', async () => {
     const f = fixture();

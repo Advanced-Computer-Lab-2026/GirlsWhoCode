@@ -215,6 +215,15 @@ export default function GucFuturesPage() {
     }
   }
 
+  async function retireEvidence(evidenceId) {
+    setEvidenceSubmitting(true); setError('');
+    try {
+      await api.patch(`/guc-futures/me/evidence/${evidenceId}`, { retired: true });
+      setEvidence((items) => items.filter((item) => item.id !== evidenceId));
+    } catch { setError('This evidence could not be removed from your shelf.'); }
+    finally { setEvidenceSubmitting(false); }
+  }
+
   async function savePreferences(event) {
     event.preventDefault(); setError('');
     try {
@@ -339,6 +348,8 @@ export default function GucFuturesPage() {
         </form>}
         <div className="relative overflow-hidden rounded-[1.75rem] border border-amber-100 bg-[#f8f2e6] p-5 shadow-inner sm:p-8"><div aria-hidden="true" className="absolute inset-y-6 left-3 w-6 rounded-sm border-x border-amber-950/30 bg-[repeating-linear-gradient(90deg,#74401f_0px,#9f5d2d_6px,#7d4722_12px)] shadow-[3px_0_5px_rgba(64,34,17,0.3)]" /><div aria-hidden="true" className="absolute inset-y-6 right-3 w-6 rounded-sm border-x border-amber-950/30 bg-[repeating-linear-gradient(90deg,#74401f_0px,#9f5d2d_6px,#7d4722_12px)] shadow-[-3px_0_5px_rgba(64,34,17,0.3)]" />{loading ? <div className="relative z-10 h-24 animate-pulse rounded-2xl border border-stone-200 bg-white" /> : evidence.length === 0 ? <div className="relative z-10 rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-7 text-sm text-stone-600">No personal evidence has been added.</div> : <div className="relative z-10 space-y-7 px-5 sm:px-8">{evidenceShelves.map((shelf) => <div key={shelf[0].id} className="relative grid gap-4 pb-7 md:grid-cols-2"><div aria-hidden="true" className="absolute bottom-0 left-0 right-0 h-6 rounded-sm border border-amber-950/35 bg-[repeating-linear-gradient(90deg,#7a4320_0px,#a96431_9px,#8d4e25_18px),linear-gradient(180deg,#d08b44_0%,#9a5429_45%,#6e391d_100%)] shadow-[0_6px_0_rgba(93,50,25,0.38)]" /><div aria-hidden="true" className="absolute -bottom-3 left-5 h-3 w-8 rounded-b border-x border-b border-amber-950/40 bg-[#6e391d]" /><div aria-hidden="true" className="absolute -bottom-3 right-5 h-3 w-8 rounded-b border-x border-b border-amber-950/40 bg-[#6e391d]" />{shelf.map((item) => <article key={item.id} className="relative z-10 rounded-[1.25rem] border border-amber-200 bg-[#fffaf2] p-4 shadow-[0_7px_0_rgba(117,68,34,0.22)]"><div className="flex items-start gap-3"><span className="rounded-xl bg-amber-50 p-2 text-amber-700 shadow-sm"><Award size={19} /></span><div><p className="text-xs font-bold uppercase tracking-wider text-stone-500">{item.type.replaceAll('_', ' ')} · Self-reported</p><h3 className="mt-1 font-bold text-stone-900">{item.title}</h3>{item.completedOn && <p className="mt-1 text-sm text-stone-600">Added to your shelf · {new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(item.completedOn))}</p>}</div></div></article>)}</div>)}</div>}</div>
       </section>}
+
+      {show('shelf') && evidence.length > 0 && <section className="gf-pixel-panel bg-[#fff8ea] p-4"><p className="gf-pixel-label text-xs font-bold text-[#506047]">Shelf management</p><p className="mt-1 text-sm text-stone-600">Remove an item if it no longer belongs in your personal evidence record. This does not affect courses, schedules, or GUC-verified records.</p><div className="mt-3 flex flex-wrap gap-2">{evidence.map((item) => <button key={`retire-${item.id}`} type="button" disabled={evidenceSubmitting} onClick={() => retireEvidence(item.id)} className="border-2 border-[#6d4432] bg-[#fff1d6] px-3 py-1.5 text-xs font-bold text-[#5b3829] disabled:opacity-60">Remove “{item.title}”</button>)}</div></section>}
 
       {show('counter') && <section className="relative space-y-4 pt-2" aria-labelledby="guc-futures-academic-evidence">
         <button type="button" onClick={() => setShowPreparationTicket(true)} className="absolute right-3 top-14 z-20 rotate-2 border-2 border-[#2c201b] bg-[#fff1d6] px-3 py-2 font-mono text-xs font-bold text-[#5b3829] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5">OPEN MY PREP NOTE ↗</button>

@@ -1,6 +1,6 @@
 import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ClipboardCheck, ChevronDown, GraduationCap, Plus, Trash2, Users } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/button.jsx';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
@@ -205,6 +205,7 @@ function Review({ form, accepted }) {
 
 function ProjectForm({ project }) {
     const navigate = useNavigate();
+    const { state } = useLocation();
     const [form, setForm] = useState(() => initialProject(project));
     const [step, setStep] = useState(0);
     const [completedThrough, setCompletedThrough] = useState(-1);
@@ -217,12 +218,12 @@ function ProjectForm({ project }) {
     const [leave, setLeave] = useState(null);
     const pending = useRef(false);
     const heading = useRef(null);
-    const cancelPath = project ? `${base}/projects/${project.id}` : `${base}/my-projects`;
+    const cancelPath = project ? `${base}/${state?.fromTeams ? "my-teams" : "my-projects"}/${project.id}` : `${base}/my-projects`;
     const dirty = JSON.stringify(form) !== JSON.stringify(initialProject(project));
     function requestLeave(path) {
         if (pending.current) return;
         if (dirty) setLeave(path);
-        else navigate(path);
+        else navigate(path, { state });
     }
     useEffect(() => {
         if (!dirty) return;
@@ -330,7 +331,7 @@ function ProjectForm({ project }) {
                 },
             });
             showStepTransitionToast({ phase: 'complete', title: project ? 'Project updated' : 'Project published' });
-            navigate(`${base}/projects/${saved.id}`, { state: { fromOwned: true } });
+            navigate(`${base}/${state?.fromTeams ? "my-teams" : "my-projects"}/${saved.id}`, { state: state?.fromTeams ? { fromTeams: true } : { fromOwned: true } });
         } catch (error) {
             const details = error?.response?.data?.error;
             const mapped = {};
@@ -453,7 +454,7 @@ function ProjectForm({ project }) {
             <AlertDialogContent className="teamup-confirm"><AlertDialogHeader>
                 <AlertDialogTitle>Leave this project?</AlertDialogTitle><AlertDialogDescription>Your unsaved project information will be discarded.</AlertDialogDescription>
             </AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Keep editing</AlertDialogCancel>
-                <AlertDialogAction onClick={() => navigate(leave)}>Discard changes</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+                <AlertDialogAction onClick={() => navigate(leave, { state })}>Discard changes</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
         </AlertDialog>
     </div>;
 }

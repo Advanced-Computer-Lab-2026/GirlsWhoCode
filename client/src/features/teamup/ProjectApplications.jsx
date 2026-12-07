@@ -39,22 +39,17 @@ export function ProjectApplications({ project, onDecision }) {
             {result.data && <span>{result.data.filter(item => item.status === 'PENDING').length} pending</span>}</div>
         {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading applications" />
             : !result.data.length ? <p>No applications received yet.</p>
-                : <div className="teamup-role-list">{result.data.map(application => {
+                : <div className="teamup-work-table teamup-applications-table"><table><thead><tr><th>Applicant</th><th>Role</th><th>Applied</th><th>Status</th><th>Actions</th></tr></thead><tbody>{result.data.map(application => {
                     const role = project.roles.find(item => item.id === application.roleId);
                     const canAccept = project.status === 'OPEN' && role?.remaining > 0;
-                    return <article key={application.id} className="teamup-review-role">
-                        <div className="teamup-section-head"><strong>{application.name}</strong><span>{labels[application.status]}</span></div>
-                        <p>{application.roleTitle} · {formatDate(application.createdAt)}</p>
-                        <p className="teamup-description whitespace-pre-wrap break-words">{application.message}</p>
-                        {application.status === 'PENDING' && <>
-                            {!canAccept && <p>Recruitment or this role is no longer available.</p>}
-                            <div className="teamup-actions">
-                                <Button disabled={!canAccept || busy} onClick={() => choose(application, 'ACCEPTED')}><Check size={16} /> Accept</Button>
-                                <Button variant="outline" disabled={busy} onClick={() => choose(application, 'REJECTED')}><X size={16} /> Reject</Button>
-                            </div>
-                        </>}
-                    </article>;
-                })}</div>}
+                    return <tr key={application.id}>
+                        <td><strong>{application.name}</strong><details><summary>View application</summary><p className="teamup-description whitespace-pre-wrap break-words">{application.message}</p></details></td>
+                        <td>{application.roleTitle}</td><td>{formatDate(application.createdAt)}</td><td><span className="teamup-status" data-status={application.status === 'ACCEPTED' ? 'CONFIRMED' : application.status}>{labels[application.status]}</span></td>
+                        <td>{application.status === 'PENDING' && <>{!canAccept && <p className="teamup-action-note">Role unavailable</p>}
+                            <div className="teamup-actions"><Button size="sm" disabled={!canAccept || busy} onClick={() => choose(application, 'ACCEPTED')}><Check size={16} /> Accept</Button>
+                                <Button size="sm" variant="outline" disabled={busy} onClick={() => choose(application, 'REJECTED')}><X size={16} /> Reject</Button></div></>}</td>
+                    </tr>;
+                })}</tbody></table></div>}
         {selection && <ActionDialog open onClose={() => !busy && setSelection(null)} busy={busy} icon={accepting ? Check : X}
             title={accepting ? 'Accept application?' : 'Reject application?'}
             description={accepting ? 'The student will join your team if all recruitment checks pass.' : 'This application will be rejected and its history retained.'}

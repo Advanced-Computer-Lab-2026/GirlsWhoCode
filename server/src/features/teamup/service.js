@@ -245,10 +245,18 @@ export async function inviteStudent(ownerId, projectId, { studentId, roleId, mes
 
 // Recruitment history is visible only to the project owner. Never return academic records.
 export async function listProjectApplications(ownerId, projectId) {
+    return listProjectRecruitment(Application, ownerId, projectId);
+}
+
+export async function listProjectInvitations(ownerId, projectId) {
+    return listProjectRecruitment(Invitation, ownerId, projectId);
+}
+
+async function listProjectRecruitment(Model, ownerId, projectId) {
     const project = await Project.findById(projectId).lean();
     if (!project) throw unavailable();
     ownerOnly(project, ownerId);
-    const records = await Application.find({ projectId }).sort({ createdAt: -1, _id: -1 }).lean();
+    const records = await Model.find({ projectId }).sort({ createdAt: -1, _id: -1 }).lean();
     const students = await Student.find({ _id: { $in: records.map(record => record.studentId) } }).select('userId').lean();
     const users = await User.find({ _id: { $in: students.map(student => student.userId) } }).select('fullName').lean();
     const names = new Map(users.map(user => [String(user._id), user.fullName]));

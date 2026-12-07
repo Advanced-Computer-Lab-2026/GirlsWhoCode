@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { UserMinus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
@@ -9,6 +9,7 @@ import { base, errorMessage, teamUp, useTeamUp } from './resources.js';
 
 export function TeamMembers({ project, onChanged }) {
     const navigate = useNavigate();
+    const { state } = useLocation();
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp(`/teams/${project.id}/members`, refresh);
     const [selection, setSelection] = useState(null);
@@ -33,14 +34,14 @@ export function TeamMembers({ project, onChanged }) {
     return <section>
         <div className="teamup-section-head"><h3>Team members</h3><span>{project.maxTeamSize - project.remaining} of {project.maxTeamSize} seats filled</span></div>
         {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading team members" /> :
-            <div className="teamup-role-list">{result.data.map(member => <article key={member.id} className="teamup-review-role">
-                <div className="teamup-section-head"><strong>{member.name}{member.isMe ? ' (you)' : ''}</strong><span>{member.roleTitle}</span></div>
+            <div className="teamup-member-list">{result.data.map(member => <article key={member.id} className="teamup-member-row">
+                <div><strong>{member.name}{member.isMe ? ' (you)' : ''}</strong><p>{member.roleTitle}{member.isOwner ? " · Owner" : ""}</p></div>
                 {!member.isOwner && (project.isOwner || member.isMe) && <div className="teamup-actions">
                     <Button variant="outline" disabled={busy} onClick={() => { setError(''); setSelection(member); }}>
                         <UserMinus size={16} />{member.isMe ? 'Leave team' : 'Remove member'}</Button>
                 </div>}
             </article>)}</div>}
-        {project.isOwner && <div className="teamup-actions"><LinkButton to={`${base}/projects/${project.id}/edit`}>Manage roles</LinkButton></div>}
+        {project.isOwner && <div className="teamup-actions"><LinkButton to={`${base}/projects/${project.id}/edit`} state={state}>Manage roles</LinkButton></div>}
         {selection && <ActionDialog open onClose={() => !busy && setSelection(null)} busy={busy} icon={UserMinus}
             title={selection.isMe ? 'Leave team?' : 'Remove member?'}
             description="Team access will end and the position will become available if recruitment is open. Membership history is retained."

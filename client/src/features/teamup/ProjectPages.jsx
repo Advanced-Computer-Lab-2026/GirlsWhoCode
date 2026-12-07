@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { ArrowRight, CalendarDays, Compass, FolderKanban, MoreHorizontal, Plus, Search, Sparkles, X } from 'lucide-react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
+import { AvailabilityPage, MeetingsPage } from './TeamPages.jsx';
 import { ProjectWork } from './ProjectWork.jsx';
 import { TeamMembers } from './TeamMembers.jsx';
 import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
+import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../../components/ui/dropdown-menu.jsx';
 import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
@@ -71,7 +73,7 @@ function ManagedCard({ project, refresh }) {
         <Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} initials={project.memberInitials} />
         <div className="teamup-actions">
             {vacant.length > 0 &&
-                <LinkButton to={`${link}/recommendations`} variant="default">Find teammates</LinkButton>}
+                <LinkButton to={`${base}/my-projects/${project.id}?tab=recruitment&section=recommendations`} variant="default">Find teammates</LinkButton>}
             <LinkButton to={`${link}/edit`}>Edit project</LinkButton>
             <LinkButton to={`${base}/my-projects/${project.id}`}>View project</LinkButton>
             {project.status !== 'CLOSED' && <>
@@ -189,22 +191,35 @@ export function ProjectsPage({ owned = false }) {
 export function ProjectDetails() {
     const { projectId } = useParams();
     const [searchParams] = useSearchParams();
-    const { state } = useLocation();
+    const { state, pathname } = useLocation();
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp(`/projects/${projectId}`, refresh);
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const applications = useTeamUp(result.data?.isOwner ? `/projects/${projectId}/applications` : null, refresh);
+    const pendingCount = applications.data?.filter(item => item.status === "PENDING").length;
     if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project details" />;
     const project = result.data;
-    const showWork = project.isMember && searchParams.get('tab') === 'work';
-    const showMembers = project.isMember && searchParams.get('tab') === 'members';
-    const showApplications = project.isOwner && searchParams.get('tab') === 'applications';
+    const member = project.isOwner || project.isMember;
+    const tabs = [['overview', 'Overview'], ...(project.isOwner ? [['recruitment', 'Recruitment']] : []),
+        ...(member ? [['team', 'Team'], ['work', 'Tasks & milestones']] : [])];
+    const requested = searchParams.get('tab');
+    const legacy = { applications: 'recruitment', members: 'team' };
+    const tab = tabs.some(([id]) => id === (legacy[requested] ?? requested)) ? (legacy[requested] ?? requested) : 'overview';
+    const sections = tab === 'recruitment' ? [['applications', 'Applications'], ['recommendations', 'Recommended teammates'], ['invitations', 'Sent invitations']]
+        : tab === 'team' ? [['members', 'Members'], ['meetings', 'Meetings'], ['availability', 'Common availability']] : [];
+    const section = sections.some(([id]) => id === searchParams.get('section')) ? searchParams.get('section') : sections[0]?.[0];
+    const href = (next, subsection) => `?tab=${next}${subsection ? `&section=${subsection}` : ''}`;
+    const fromTeams = pathname.startsWith(`${base}/my-teams/`) || state?.fromTeams;
+    const returnState = { ...state, fromTeams: Boolean(fromTeams), fromOwned: project.isOwner && !fromTeams };
     async function close() {
         setSaving(true);
         setMessage('');
         try {
             await teamUp(`/projects/${projectId}/close`, { method: 'post' });
             toast.success('Recruitment closed.');
+            setConfirmOpen(false);
             setRefresh(refresh + 1);
         } catch (error) {
             setMessage(errorMessage(error));
@@ -212,13 +227,28 @@ export function ProjectDetails() {
             setSaving(false);
         }
     }
-    return <article className="teamup-panel teamup-announcement teamup-project-details">
+    return <article className={`teamup-panel teamup-announcement teamup-project-details${member ? " teamup-project-workspace" : ""}`}>
         <header className="teamup-announcement-head">
             <div className="teamup-detail-identity">
                 <div className="teamup-detail-icon"><CategoryIcon category={project.category} size={28} /></div>
                 <div className="teamup-detail-identity-content">
                     <h2>{project.title}</h2>
-                    <span className="teamup-detail-category">{categoryLabels[project.category]}</span>
+                    <span className="teamup-detail-category">{categoryLabels[project.category]}{member && (project.isOwner ? " · Project owner" : " · Team member")}</span>
+                    {project.isOwner && <div className="teamup-project-header-actions">
+                        <LinkButton to={`${base}/projects/${project.id}/edit`} state={returnState}>Edit project</LinkButton>
+                        {project.status !== "CLOSED" && <>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger render={<Button variant="outline" size="icon" />} aria-label="More project actions" disabled={saving}><MoreHorizontal size={18} aria-hidden="true" /></DropdownMenuTrigger>
+                                <DropdownMenuContent align="end"><DropdownMenuItem onClick={() => { setMessage(''); setConfirmOpen(true); }}>Close recruitment</DropdownMenuItem></DropdownMenuContent>
+                            </DropdownMenu>
+                            {confirmOpen && <ActionDialog open busy={saving} onClose={() => !saving && setConfirmOpen(false)}
+                                title="Close recruitment?" description="Existing members and recruitment history will be preserved."
+                                footer={<><Button variant="outline" className="action-dialog-cancel" disabled={saving} onClick={() => setConfirmOpen(false)}>Keep current</Button>
+                                    <Button className="action-dialog-submit" disabled={saving} onClick={close}>{saving ? 'Closing…' : 'Close recruitment'}</Button></>}>
+                                {message && <p className="teamup-error" role="alert">{message}</p>}
+                            </ActionDialog>}
+                        </>}
+                    </div>}
                 </div>
             </div>
             <div className="teamup-announcement-facts">
@@ -227,25 +257,22 @@ export function ProjectDetails() {
                 <div className="teamup-detail-formation"><Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} /><span>{project.remaining} of {project.maxTeamSize} seats left</span></div>
             </div>
         </header>
-        {(project.isOwner || project.isMember) && <div className="teamup-announcement-actions">
-            <div className="teamup-actions">
-                {project.isOwner && <LinkButton to={`${base}/projects/${project.id}/edit`}>Edit project</LinkButton>}
-                {project.isOwner && project.status !== 'CLOSED' && <Confirm title="Close recruitment?" button="Close recruitment"
-                    description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving} />}
-                {project.isOwner && project.status === 'OPEN' && project.roles.some(role => role.remaining) &&
-                    <LinkButton to={`${base}/projects/${project.id}/recommendations`}>Recommended teammates</LinkButton>}
-                {project.isMember && <LinkButton to={`${base}/teams/${project.id}/availability`}>Team availability</LinkButton>}
-                {project.isMember && <LinkButton to={showMembers ? "?tab=overview" : "?tab=members"}
-                    state={state} variant={showMembers ? "default" : "outline"}>{showMembers ? "Back to project" : "Team members"}</LinkButton>}
-                {project.isMember && <LinkButton to={showWork ? "?tab=overview" : "?tab=work"}
-                    state={state} variant={showWork ? "default" : "outline"}>{showWork ? "Back to project" : "Tasks & milestones"}</LinkButton>}
-                {project.isOwner && <LinkButton to={showApplications ? "?tab=overview" : "?tab=applications"}
-                    state={state} variant={showApplications ? "default" : "outline"}>{showApplications ? "Back to project" : "Project applications"}</LinkButton>}
-            </div>
-            {message && <p className="teamup-error" role="alert">{message}</p>}
-        </div>}
+        {member && <nav className="teamup-project-tabs" aria-label="Project workspace">
+            {tabs.map(([id, label]) => <Link key={id} to={href(id)} state={returnState} aria-current={tab === id ? 'page' : undefined}>{label}</Link>)}
+        </nav>}
+        {message && !confirmOpen && <p className="teamup-error teamup-workspace-message" role="alert">{message}</p>}
         <div className="teamup-announcement-body">
-            {showWork ? <ProjectWork key={project.id} project={project} /> : showMembers ? <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} /> : showApplications ? <ProjectApplications project={project} onDecision={() => setRefresh(value => value + 1)} /> : <>
+            {!!sections.length && <nav className="teamup-project-subtabs" aria-label={tab === 'team' ? 'Team sections' : 'Recruitment sections'}>
+                {sections.map(([id, label]) => <Link key={id} to={href(tab, id)} state={returnState} aria-current={section === id ? 'page' : undefined}>{label}{id === "applications" && pendingCount > 0 && <span className="teamup-tab-count">{pendingCount}</span>}</Link>)}
+            </nav>}
+            {tab === 'work' ? <ProjectWork key={project.id} project={project} />
+                : tab === 'team' ? (section === 'meetings' ? <MeetingsPage teamId={project.id} embedded />
+                    : section === 'availability' ? <AvailabilityPage teamId={project.id} embedded />
+                    : <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} />)
+                : tab === 'recruitment' ? (section === 'recommendations' ? <TeammatesPage projectId={project.id} embedded />
+                    : section === 'invitations' ? <SentInvitations project={project} />
+                    : <ProjectApplications project={project} onDecision={() => setRefresh(value => value + 1)} />)
+                : <>
             <section><h3>About the project</h3><p className="teamup-description">{project.description}</p>
                 {!!project.interests?.length && <div className="teamup-detail-interests"><h4>Project interests</h4><Tags values={project.interests} /></div>}
             </section>
@@ -278,8 +305,9 @@ export function ProjectDetails() {
     </article>;
 }
 
-export function TeammatesPage() {
-    const { projectId } = useParams();
+export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) {
+    const { projectId: routeId } = useParams();
+    const projectId = suppliedId ?? routeId;
     const [role, setRole] = useState('');
     const [refresh, setRefresh] = useState(0);
     const project = useTeamUp(`/projects/${projectId}`, refresh);
@@ -288,25 +316,49 @@ export function TeammatesPage() {
     const result = useTeamUp(selectedRole ? `/projects/${projectId}/recommendations/teammates?roleId=${selectedRole.id}` : null, refresh);
     if (!project.data) return <State result={project} retry={() => setRefresh(refresh + 1)} label="Loading project roles" />;
     return <div className="teamup-stack">
-        <Panel className="teamup-recruitment-heading"><h2>Recommended teammates</h2><p><strong>{project.data.title}</strong> · Choose a vacant role to compare eligible, discoverable students. Open a match explanation to see how the score was calculated.</p>
-            {selectedRole ? <div className="teamup-field">
+        <Panel className="teamup-recruitment-heading teamup-candidate-heading">
+            <div><h2>Recommended teammates</h2><p>{!embedded && <><strong>{project.data.title}</strong> · </>}Compare eligible, discoverable students by role and review their match breakdown.</p>
+                {!selectedRole && <p>Recommendations are available to the project owner for vacant roles during open recruitment.</p>}
+            </div>
+            {selectedRole && <div className="teamup-field">
                 <label htmlFor="teamup-vacant-role">Vacant role</label>
                 <SearchableDropdown id="teamup-vacant-role" value={selectedRole.id}
                     options={available.map(item => ({ value: item.id, label: item.title }))}
                     onChange={setRole} placeholder="Choose a vacant role" allowEmpty={false} />
-            </div>
-                : <p>Recommendations are available to the project owner for vacant roles during open recruitment.</p>}
+            </div>}
         </Panel>
         <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading teammate recommendations" />
         {result.data?.length === 0 && <Empty title="No eligible teammates found"><p>Only active, discoverable students who meet the project’s academic requirements appear here.</p></Empty>}
-        {!!result.data?.length && <div className="teamup-grid">{result.data.map(candidate => <Panel key={candidate.id}>
-            <h3>{candidate.name}</h3><p>{candidate.recruiting ? 'Available to join projects' : 'Recruitment availability not indicated'}</p>
-            <Tags values={candidate.skills} />
-            {!!candidate.preferredRoles.length && <p><strong>Preferred roles:</strong> {candidate.preferredRoles.join(', ')}</p>}
-            {candidate.experience && <p className="teamup-description"><strong>Self-reported experience:</strong> {candidate.experience}</p>}
-            <MatchDetails score={candidate.score} factors={candidate.factors} missing={candidate.factors.required.missing} />
-            <InviteStudent key={`${candidate.id}-${selectedRole.id}`} project={project.data} role={selectedRole}
-                candidate={candidate} onInvited={() => setRefresh(value => value + 1)} />
+        {!!result.data?.length && <div className="teamup-candidate-list">{result.data.map(candidate => <Panel key={candidate.id} className="teamup-candidate-card">
+            <div className="teamup-candidate-top">
+                <div className="teamup-candidate-avatar" aria-hidden="true">{candidate.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</div>
+                <div className="teamup-candidate-identity"><h3>{candidate.name}</h3><p>{candidate.recruiting ? 'Available to join projects' : 'Recruitment availability not indicated'}</p></div>
+                {Number.isFinite(candidate.score) && <div className="teamup-candidate-score"><strong>{candidate.score}%</strong><span>Match score</span></div>}
+            </div>
+            <div className="teamup-candidate-info">
+                <Tags values={candidate.skills} />
+                {!!candidate.preferredRoles.length && <p><strong>Preferred roles:</strong> {candidate.preferredRoles.join(', ')}</p>}
+                {candidate.experience && <p className="teamup-description"><strong>Self-reported experience:</strong> {candidate.experience}</p>}
+            </div>
+            <div className="teamup-candidate-footer">
+                <MatchDetails factors={candidate.factors} missing={candidate.factors.required.missing} />
+                <div className="teamup-candidate-action"><InviteStudent key={`${candidate.id}-${selectedRole.id}`} project={project.data} role={selectedRole}
+                    candidate={candidate} onInvited={() => setRefresh(value => value + 1)} /></div>
+            </div>
         </Panel>)}</div>}
     </div>;
+}
+
+function SentInvitations({ project }) {
+    const [refresh, setRefresh] = useState(0);
+    const result = useTeamUp(`/projects/${project.id}/invitations`, refresh);
+    return <section>
+        <div className="teamup-section-head"><h3>Sent invitations</h3>
+            {result.data && <span>{result.data.filter(item => item.status === 'PENDING').length} pending</span>}</div>
+        <p>Invitations do not reserve seats until accepted and validated.</p>
+        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading sent invitations" />
+            : !result.data.length ? <p>No invitations sent yet.</p>
+            : <div className="teamup-work-table"><table><thead><tr><th>Student</th><th>Role</th><th>Sent</th><th>Status</th></tr></thead>
+                <tbody>{result.data.map(item => <tr key={item.id}><td>{item.name}{item.message && <details><summary>Invitation message</summary><p className="teamup-description">{item.message}</p></details>}</td><td>{item.roleTitle}</td><td>{formatDate(item.createdAt)}</td><td><span className="teamup-status" data-status={item.status === "ACCEPTED" ? "CONFIRMED" : item.status}>{item.status === 'PENDING' ? 'Pending' : item.status === 'ACCEPTED' ? 'Accepted' : 'Declined'}</span></td></tr>)}</tbody></table></div>}
+    </section>;
 }

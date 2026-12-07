@@ -316,6 +316,14 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal(history.find(item => item.id === first.data.id).status, 'DECLINED');
         assert.equal(history.find(item => item.id === second.data.id).status, outcomes[0].status === 200 ? 'ACCEPTED' : 'PENDING');
         await call(owner, `${path}/close`, 'POST');
+        const sent = await call(owner, `${path}/invitations`);
+        assert.equal(sent.status, 200);
+        assert.deepEqual(sent.data.map(item => item.id).sort(), [first.data.id, second.data.id].sort());
+        assert.equal(sent.data.find(item => item.id === first.data.id).status, 'DECLINED');
+        assert.equal(sent.data.find(item => item.id === second.data.id).status, history.find(item => item.id === second.data.id).status);
+        assert.equal(sent.data.find(item => item.id === first.data.id).message, 'Join us');
+        assert.ok(sent.data.every(item => typeof item.name === 'string' && !('grades' in item) && !('studentId' in item)));
+        assert.equal((await call(candidate, `${path}/invitations`)).status, 403);
         assert.ok((await call(candidate, '/applications/me')).data.some(item => item.id === application.data.id));
         await models.TeamUpInvitation.deleteMany({ projectId: target.id });
         await models.TeamUpApplication.deleteMany({ projectId: target.id });

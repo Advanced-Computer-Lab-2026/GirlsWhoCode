@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Clock, Plus, Users } from 'lucide-react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Clock, Plus } from 'lucide-react';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
-import { CategoryArt, Confirm, Field, Formation, LinkButton, Panel, State, SuccessMark } from './shared.jsx';
+import { CategoryIcon, Confirm, Field, Formation, LinkButton, Panel, State, SuccessMark } from './shared.jsx';
 import { MyRecruitment } from './MyRecruitment.jsx';
 import calendarArt from './calendar.svg';
 import { base, formatDate, fromCairoInput, teamUp, toCairoInput, useTeamUp, errorMessage } from './resources.js';
@@ -46,28 +46,18 @@ export function MyTeamsPage() {
     const [refresh, setRefresh] = useState(0);
     const result = useTeamUp('/teams', refresh);
     return <div className="teamup-stack">
-        <Panel className="teamup-workspace-heading"><h2>Better together.</h2><p>Your teams and the things you're building together.</p></Panel>
+        <Panel className="teamup-workspace-heading"><h2>My teams</h2><p>Access your project workspaces and recruitment requests.</p></Panel>
         {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading your teams" /> : !result.data.length ? <Panel><CalendarEmpty title="Make room for your first team">
             <p>Start a team around your own idea or explore projects other students are building. Accepted teams appear here.</p>
             <div className="teamup-actions"><LinkButton to={base}>Explore projects</LinkButton>
                 <LinkButton to={`${base}/projects/new`} variant="default">Create a project</LinkButton></div>
         </CalendarEmpty></Panel> : <>
-            <div className="teamup-plan"><CalendarDays aria-hidden="true" /><div><h3>Ready for your next team session?</h3><p>Find a time that works for your team, schedule a meeting and keep everyone on the same page.</p></div></div>
-            <div className="teamup-grid">{result.data.map(team => <article className="teamup-panel teamup-card" key={team.id}>
-                <CategoryArt category={team.category} />
-                <h3>{team.title}</h3>
-                <p className="teamup-inline"><Users size={16} aria-hidden="true" />{team.isOwner ? 'Project owner' : 'Team member'}</p>
+            <div className="teamup-team-directory">{result.data.map(team => <article className="teamup-panel teamup-team-entry" key={team.id}>
+                <div className="teamup-detail-icon"><CategoryIcon category={team.category} /></div>
+                <div><h3>{team.title}</h3><p>{team.isOwner ? 'Project owner' : 'Team member'}</p>
+                    {team.nextMeeting && <p>Next meeting: {team.nextMeeting.title} · {meetingTimes(team.nextMeeting)}</p>}</div>
                 <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} initials={team.memberInitials} />
-                {team.nextMeeting && <div className="teamup-next-meeting"><strong>{team.nextMeeting.title}</strong><p>{meetingTimes(team.nextMeeting)}</p></div>}
-                {!team.isOwner && <p>The project owner schedules team meetings.</p>}
-                <div className="teamup-actions">
-                    <LinkButton to={`${base}/teams/${team.id}/availability`} variant={team.isOwner ? 'default' : 'outline'}>
-                        {team.isOwner ? <><Plus aria-hidden="true" /> Schedule a meeting</> : 'View common availability'}
-                    </LinkButton>
-                    <LinkButton to={`${base}/teams/${team.id}/meetings`}>View team meetings</LinkButton>
-                    <LinkButton to={`${base}/projects/${team.id}?tab=members`} state={{ fromTeams: true }}>Team members</LinkButton>
-                    <LinkButton to={`${base}/projects/${team.id}?tab=work`} state={{ fromTeams: true }}>Tasks & milestones</LinkButton>
-                </div>
+                <LinkButton to={`${base}/my-teams/${team.id}?tab=team`} state={{ fromTeams: true }} variant="default">Open workspace</LinkButton>
             </article>)}</div>
         </>}
         <MyRecruitment onDecision={() => setRefresh(value => value + 1)} />
@@ -152,15 +142,17 @@ function MeetingDetails({ selected, draft, title, setTitle, submit, onBack, busy
     </form>;
 }
 
-export function AvailabilityPage() {
-    const { teamId } = useParams();
+export function AvailabilityPage({ teamId: suppliedId, embedded = false } = {}) {
+    const { teamId: routeId } = useParams();
+    const teamId = suppliedId ?? routeId;
     const [query] = useSearchParams();
     const meetingId = query.get('meetingId') ?? '';
     const initialDate = query.get('from') ?? '';
-    return <AvailabilityWorkflow key={`${teamId}/${meetingId}/${initialDate}`} teamId={teamId} meetingId={meetingId} initialDate={initialDate} />;
+    return <AvailabilityWorkflow key={`${teamId}/${meetingId}/${initialDate}`} teamId={teamId} meetingId={meetingId} initialDate={initialDate} embedded={embedded} />;
 }
 
-function AvailabilityWorkflow({ teamId, meetingId, initialDate }) {
+function AvailabilityWorkflow({ teamId, meetingId, initialDate, embedded }) {
+    const { state } = useLocation();
     const [from, setFrom] = useState(initialDate);
     const now = useCalendarClock();
     const [refresh, setRefresh] = useState(0);
@@ -181,7 +173,7 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate }) {
     if (from) params.set('from', from);
     if (meetingId) params.set('meetingId', meetingId);
     const path = `/teams/${teamId}`;
-    const agenda = `${base}${path}/meetings`;
+    const agenda = embedded ? "?tab=team&section=meetings" : `${base}${path}/meetings`;
     const result = useTeamUp(`${path}/availability?${params}`, refresh);
     const meetings = useTeamUp(meetingId ? `${path}/meetings` : null);
     const calendar = result.data;
@@ -222,7 +214,7 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate }) {
             <h2>{calendar?.isOwner === false ? 'Common availability' : 'Let’s plan your next meeting'}</h2>
             <p>TeamUp compares your team's declared availability and authorized academic schedules to suggest meeting times that work for everyone.</p>
             {calendar && <p>{calendar.title} · Cairo time · {calendar.memberCount} accepted {calendar.memberCount === 1 ? 'member' : 'members'}</p>}
-        </div>{step !== 3 && <LinkButton to={agenda}>View team meetings</LinkButton>}</div></Panel>
+        </div>{step !== 3 && <LinkButton to={agenda} state={state}>View team meetings</LinkButton>}</div></Panel>
         {owner && <ol className="teamup-milestones teamup-meeting-steps" aria-label="Meeting scheduling progress">
             {['Find a time', 'Meeting details', 'Confirmation'].map((label, index) =>
                 <li key={label} aria-current={step === index + 1 ? 'step' : undefined} data-step={step === index + 1 ? 'current' : step > index + 1 ? 'completed' : 'pending'}>
@@ -231,7 +223,7 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate }) {
         {!calendar && (result.error ? <Panel><CalendarEmpty title="We’re almost there!">
             <p role="alert" className="teamup-error">{result.error}</p>
             <div className="teamup-actions"><Button variant="outline" onClick={() => setRefresh(value => value + 1)}>Try again</Button>
-                <LinkButton to={`${base}/my-teams`}>Return to My Teams</LinkButton></div>
+                <LinkButton to={embedded ? agenda : `${base}/my-teams`} state={state}>{embedded ? "Back to meetings" : "Return to My Teams"}</LinkButton></div>
         </CalendarEmpty></Panel> : <State result={result} label="Checking common availability" />)}
         {result.error && from && <div className="teamup-actions"><Button variant="outline" onClick={() => chooseWeek('')}>Choose the current week</Button></div>}
         {meetingId && <State result={meetings} label="Loading meeting to reschedule" />}
@@ -265,7 +257,7 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate }) {
                 <div className="teamup-actions">
                     <Button variant="outline" onClick={() => dateInput.current?.focus()}>Choose another week</Button>
                     {calendar.missingDeclarations && <LinkButton to={`${base}/profile`}>Update my availability</LinkButton>}
-                    {allUnknown && <LinkButton to={`${base}/my-teams`}>Return to My Teams</LinkButton>}
+                    {allUnknown && <LinkButton to={embedded ? agenda : `${base}/my-teams`} state={state}>{embedded ? "Back to meetings" : "Return to My Teams"}</LinkButton>}
                 </div>
             </CalendarEmpty>}
             {!allUnknown && <>
@@ -289,20 +281,22 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate }) {
         {confirmed && step === 3 && <Panel className="teamup-meeting-success">
             <SuccessMark /><h3 ref={heading} tabIndex={-1}>{meetingId ? 'Meeting rescheduled!' : 'Meeting scheduled!'}</h3>
             <p>Your next great team session is on the calendar.</p><p><strong>{confirmed.title}</strong></p><p>{meetingTimes(confirmed)}</p>
-            <LinkButton to={agenda} variant="default">View team meetings</LinkButton>
+            <LinkButton to={agenda} state={state} variant="default">View team meetings</LinkButton>
         </Panel>}
     </div>;
 }
 
-export function MeetingsPage() {
-    const { teamId } = useParams();
+export function MeetingsPage({ teamId: suppliedId, embedded = false } = {}) {
+    const { teamId: routeId } = useParams();
+    const teamId = suppliedId ?? routeId;
+    const { state } = useLocation();
     const now = useCalendarClock();
     const [refresh, setRefresh] = useState(0);
     const [saving, setSaving] = useState(false);
     const pending = useRef(false);
     const [message, setMessage] = useState('');
     const path = `/teams/${teamId}`;
-    const availability = `${base}${path}/availability`;
+    const availability = embedded ? "?tab=team&section=availability" : `${base}${path}/availability`;
     const result = useTeamUp(`${path}/meetings`, refresh);
     async function cancel(meeting) {
         if (pending.current) return;
@@ -327,17 +321,17 @@ export function MeetingsPage() {
             <div><h3>{meeting.title}</h3><p className="teamup-inline"><Clock size={16} aria-hidden="true" />{meetingTimes(meeting)}</p></div>
             <span className="teamup-status" data-status={meeting.status}>{meeting.status.toLowerCase()}</span>
             {editable && result.data.isOwner && <div className="teamup-actions">
-                <LinkButton to={`${availability}?meetingId=${encodeURIComponent(meeting.id)}&from=${toCairoInput(meeting.start).slice(0, 10)}`}>Reschedule</LinkButton>
+                <LinkButton to={`${availability}${embedded ? "&" : "?"}meetingId=${encodeURIComponent(meeting.id)}&from=${toCairoInput(meeting.start).slice(0, 10)}`} state={state}>Reschedule</LinkButton>
                 <Confirm title="Cancel this meeting?" button="Cancel meeting" busy={saving}
                     description="The meeting will remain in your team’s history as cancelled." onConfirm={() => cancel(meeting)} />
             </div>}
         </article>;
     }
     return <div className="teamup-stack">
-        <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><div><h2>{result.data.title ?? 'Team meetings'}</h2><p>Team agenda · Cairo time</p></div>
+        <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><div><h2>{embedded ? 'Team meetings' : result.data.title ?? 'Team meetings'}</h2><p>Team agenda · Cairo time</p></div>
             <div className="teamup-actions">
-                {result.data.isOwner ? <LinkButton to={availability} variant="default"><Plus aria-hidden="true" /> Schedule a meeting</LinkButton>
-                    : <LinkButton to={availability}>View common availability</LinkButton>}</div>
+                {result.data.isOwner ? <LinkButton to={availability} state={state} variant="default"><Plus aria-hidden="true" /> Schedule a meeting</LinkButton>
+                    : <LinkButton to={availability} state={state}>View common availability</LinkButton>}</div>
         </div></Panel>
         {message && <p className="teamup-error" role="alert">{message}</p>}
         <Panel className="teamup-meeting-list">

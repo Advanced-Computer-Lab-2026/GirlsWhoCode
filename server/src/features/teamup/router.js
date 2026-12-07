@@ -38,6 +38,8 @@ router.post('/projects/:projectId/applications/:applicationId/decision', route((
     service.decideApplication(studentId, parameter(req, 'projectId'), parameter(req, 'applicationId'), applicationDecisionSchema.parse(req.body).decision)));
 router.post('/projects/:projectId/applications', route((req, studentId) =>
     service.applyForProject(studentId, parameter(req, 'projectId'), applicationSchema.parse(req.body)), 201));
+router.get('/projects/:projectId/invitations', route((req, studentId) =>
+    service.listProjectInvitations(studentId, parameter(req, 'projectId'))));
 router.post('/projects/:projectId/invitations', route((req, studentId) =>
     service.inviteStudent(studentId, parameter(req, 'projectId'), invitationSchema.parse(req.body)), 201));
 router.patch('/projects/:projectId', route((req, studentId) =>

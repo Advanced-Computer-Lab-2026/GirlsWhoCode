@@ -1,0 +1,202 @@
+/* Project workspace navigation and compact management views. */
+.teamup-workspace .teamup-project-workspace {
+    width: 100%;
+}
+.teamup-project-workspace .teamup-project-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+.teamup-project-workspace .teamup-project-tabs,
+.teamup-project-workspace .teamup-project-subtabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    border-bottom: 1px solid var(--teamup-line);
+}
+.teamup-project-workspace .teamup-project-tabs {
+    padding: .65rem clamp(.9rem, 2.4vw, 1.55rem);
+}
+.teamup-project-workspace .teamup-project-tabs a,
+.teamup-project-workspace .teamup-project-subtabs a {
+    padding: .55rem .85rem;
+    border-radius: var(--radius-md);
+    color: var(--teamup-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+.teamup-project-workspace .teamup-project-tabs a:hover,
+.teamup-project-workspace .teamup-project-subtabs a:hover {
+    background: var(--teamup-hover);
+}
+.teamup-project-workspace .teamup-project-tabs a[aria-current="page"] {
+    background: var(--teamup-ink);
+    color: var(--teamup-paper);
+}
+.teamup-project-workspace .teamup-project-subtabs {
+    margin-bottom: 1rem;
+}
+.teamup-project-workspace .teamup-project-subtabs a {
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--teamup-muted);
+}
+.teamup-project-workspace .teamup-project-subtabs a[aria-current="page"] {
+    color: var(--teamup-ink);
+    border-bottom-color: var(--teamup-ink);
+}
+.teamup-project-workspace .teamup-workspace-message { padding: .5rem 1.5rem; }
+.teamup-project-workspace .teamup-announcement-body > .teamup-stack > .teamup-panel {
+    box-shadow: none;
+}
+.teamup-project-workspace .teamup-announcement-body > .teamup-stack > :is(.teamup-workspace-heading, .teamup-recruitment-heading, .teamup-meeting-list) {
+    border: 0;
+    padding: 0;
+    background: transparent;
+}
+.teamup-project-workspace .teamup-work-table {
+    overflow-x: auto;
+    border: 1px solid var(--teamup-line);
+    border-radius: var(--radius-md);
+    margin-block: .75rem;
+}
+.teamup-project-workspace .teamup-work-table table {
+    border-collapse: collapse;
+    width: 100%;
+    text-align: start;
+    font-size: .9rem;
+}
+.teamup-project-workspace .teamup-work-table :is(th, td) {
+    padding: .65rem .75rem;
+    border-bottom: 1px solid var(--teamup-line);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.teamup-project-workspace .teamup-work-table th {
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+    font-weight: 600;
+}
+.teamup-project-workspace .teamup-work-table tr:last-child td { border-bottom: 0; }
+.teamup-project-workspace .teamup-work-table td:first-child { min-width: 10rem; }
+.teamup-project-workspace .teamup-work-table td .teamup-actions { margin: 0; }
+.teamup-project-workspace .teamup-work-table summary {
+    cursor: pointer;
+    font-size: .8rem;
+    color: var(--teamup-muted);
+    margin-top: .25rem;
+}
+.teamup-project-workspace .teamup-work-table .teamup-description { max-width: 35ch; }
+.teamup-project-workspace .teamup-action-note { font-size: .8rem; color: var(--teamup-muted); }
+.teamup-project-workspace .teamup-work-progress { width: 100%; height: .65rem; }
+.teamup-project-workspace .teamup-member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    flex-wrap: wrap;
+    padding: .8rem 0;
+    border-bottom: 1px solid var(--teamup-line);
+}
+.teamup-project-workspace .teamup-member-row p { color: var(--teamup-muted); margin: .2rem 0; }
+.teamup-project-workspace .teamup-member-row .teamup-actions { margin: 0; }
+.teamup-workspace .teamup-team-directory { display: grid; gap: .65rem; }
+.teamup-workspace .teamup-team-entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+}
+.teamup-workspace .teamup-team-entry p { color: var(--teamup-muted); margin: .2rem 0; }
+@media (max-width: 700px) {
+    .teamup-workspace .teamup-team-entry { grid-template-columns: auto minmax(0, 1fr); }
+    .teamup-workspace .teamup-team-entry > :nth-child(n+3) { grid-column: 1 / -1; }
+    .teamup-project-workspace .teamup-project-tabs a { flex: 1 1 40%; text-align: center; }
+}
+
+.teamup-project-workspace .teamup-tab-count {
+    display: inline-block;
+    margin-inline-start: .45rem;
+    border-radius: 1rem;
+    padding: .05rem .45rem;
+    font-size: .8rem;
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+}
+.teamup-project-workspace .teamup-tags li:nth-child(n) {
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+}
+
+/* Recruitment comparison and application alignment. */
+.teamup-workspace .teamup-project-workspace .teamup-applications-table td {
+    vertical-align: middle;
+}
+.teamup-workspace .teamup-project-workspace .teamup-applications-table :is(th, td):last-child {
+    text-align: center;
+}
+.teamup-workspace .teamup-project-workspace .teamup-applications-table td .teamup-actions {
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.teamup-workspace .teamup-candidate-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 19rem);
+    align-items: end;
+    gap: 1rem;
+}
+.teamup-workspace .teamup-candidate-list { display: grid; gap: .75rem; }
+.teamup-workspace .teamup-candidate-card {
+    display: grid;
+    gap: .55rem;
+    padding: 1rem;
+    box-shadow: none;
+}
+.teamup-workspace .teamup-candidate-top {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+.teamup-workspace .teamup-candidate-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+    font-weight: 700;
+}
+.teamup-workspace .teamup-candidate-identity { flex: 1; min-width: 0; }
+.teamup-workspace .teamup-candidate-identity p,
+.teamup-workspace .teamup-candidate-score span { color: var(--teamup-muted); font-size: .85rem; }
+.teamup-workspace .teamup-candidate-score { display: grid; text-align: end; flex: none; }
+.teamup-workspace .teamup-candidate-score strong { font-size: 1.2rem; color: var(--teamup-ink); }
+.teamup-workspace .teamup-candidate-info p { margin-block: .3rem; }
+.teamup-workspace .teamup-candidate-footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    border-top: 1px solid var(--teamup-line);
+    padding-top: .65rem;
+}
+.teamup-workspace .teamup-candidate-footer .teamup-match {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    padding: 0;
+}
+.teamup-workspace .teamup-candidate-footer .teamup-match p { font-size: .85rem; }
+.teamup-workspace .teamup-candidate-action { flex: none; }
+@media (max-width: 700px) {
+    .teamup-workspace .teamup-candidate-heading { grid-template-columns: minmax(0, 1fr); }
+    .teamup-workspace .teamup-candidate-footer { flex-wrap: wrap; }
+    .teamup-workspace .teamup-candidate-footer .teamup-match { flex-basis: 100%; }
+}

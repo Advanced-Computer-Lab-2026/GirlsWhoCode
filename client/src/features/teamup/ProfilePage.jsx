@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '../../components/ui/alert-dialog.jsx';
 import { Eye, Lock, Plus, ShieldCheck, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog.jsx';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
@@ -11,7 +10,7 @@ import campus from './winter-campus.jpg';
 import { profilePresentation } from '../profile/profilePresentation.js';
 import ProfilePicture from '../profile/ProfilePicture.jsx';
 import { ChipPicker, TimePicker } from './Inputs.jsx';
-import { Field, LinkButton, Panel, State, SuccessMark, Tags } from './shared.jsx';
+import { Confirm, Field, LinkButton, Panel, State, SuccessMark, Tags } from './shared.jsx';
 import { base, errorMessage, interestSuggestions, profileProgress, roleSuggestions, skillSuggestions, teamUp, useTeamUp, weekdays } from './resources.js';
 
 const empty = { skills: [], experience: '', interests: [], preferredRoles: [], recruiting: false, discoverable: false, availability: [] };
@@ -148,14 +147,9 @@ function ProfileForm({ profile, onSaved }) {
             <p className="teamup-muted">Declared availability, not confirmed meetings.</p>
         </section>
     </form>
-        <AlertDialog open={Boolean(leave)} onOpenChange={open => { if (!open) setLeave(''); }}>
-            <AlertDialogContent className="teamup-confirm"><AlertDialogHeader>
-                <AlertDialogTitle>Discard profile changes?</AlertDialogTitle>
-                <AlertDialogDescription>Your unsaved collaboration profile edits will be lost if you leave.</AlertDialogDescription>
-            </AlertDialogHeader><AlertDialogFooter>
-                <AlertDialogCancel>Keep editing</AlertDialogCancel><AlertDialogAction onClick={() => navigate(leave)}>Discard changes</AlertDialogAction>
-            </AlertDialogFooter></AlertDialogContent>
-        </AlertDialog>
+        <Confirm open={Boolean(leave)} onOpenChange={open => { if (!open) setLeave(''); }}
+            title="Discard profile changes?" description="Your unsaved collaboration profile edits will be lost if you leave."
+            button="Discard changes" cancelLabel="Keep editing" onConfirm={() => navigate(leave)} />
     </>;
 }
 
@@ -243,7 +237,7 @@ export default function ProfilePage() {
     const [success, setSuccess] = useState(false);
     const heading = useRef(null);
     const result = useTeamUp('/profile/me', refresh);
-    if (result.loading || result.error) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading your collaboration profile" />;
+    if (result.loading || result.error) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading your collaboration profile" skeleton="profile" />;
     const profile = saved ?? result.data;
     if (editing || !profile) return <ProfileForm profile={profile ?? empty} onSaved={updated => {
         setSaved(updated);

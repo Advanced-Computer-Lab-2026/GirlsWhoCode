@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { listNotifications } from '../../api/notifications.js';
 import { playNotificationSound } from './notificationSound.js';
@@ -60,7 +60,12 @@ export function useNewNotificationAlerts(account, navigate) {
         if (!found) return; // lost baseline: do not replay historical notifications
         fresh = [...new Map(fresh.map(item => [item.id,item])).values()].filter(item => !item.isRead);
         if (fresh.length) {
-          toast(fresh.length === 1 ? fresh[0].message : `${fresh.length} new notifications`, { action: { label:'View', onClick: () => navigateRef.current('/notifications') } });
+          const message = fresh.length === 1 ? fresh[0].message : `${fresh.length} new notifications`;
+          const toastId = toast(createElement('button', {
+            type: 'button',
+            className: 'block w-full cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+            onClick: () => { toast.dismiss(toastId); navigateRef.current('/notifications'); },
+          }, message), { classNames: { content: 'w-full', title: 'w-full' } });
           chime();
         }
       } catch { /* persistent inbox remains available */ } finally { running = false; }

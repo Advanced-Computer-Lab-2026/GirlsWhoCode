@@ -401,9 +401,9 @@
 .teamup-workspace .teamup-meeting-list .teamup-meeting p { margin-block: .15rem 0; }
 .teamup-workspace .teamup-meeting-list .teamup-actions { margin-block: 0; }
 .teamup-workspace .teamup-meeting-history { margin-block-start: .8rem; border-top: 1px solid var(--teamup-line); padding-block-start: .7rem; }
-/* Reuse the companion's overlap signal so TeamUp controls and their labels stay readable. */
+/* Keep Mochi opaque; only genuine controls receive click-through protection. */
 body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap]:not(.winter-cat-travelling) {
-    opacity: .22;
+    opacity: 1;
 }
 @media (max-width: 600px) {
     .teamup-workspace .teamup-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -441,7 +441,7 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
 .teamup-workspace .teamup-profile-summary-grid, .teamup-workspace .teamup-profile-week {
     display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: .65rem;
 }
-.teamup-workspace :is(.teamup-profile-summary-grid > section, .teamup-profile-week > div, .teamup-next-meeting) {
+.teamup-workspace :is(.teamup-profile-summary-grid > section, .teamup-profile-week > div) {
     border-radius: var(--radius-md); padding: .65rem; background: var(--teamup-tint); overflow-wrap: anywhere;
 }
 .teamup-profile-success[data-slot="dialog-content"] {
@@ -704,3 +704,124 @@ body:has(.teamup-workspace) .winter-persistent-cat[data-advising-control-overlap
 }
 .teamup-workspace .teamup-roster > .teamup-roster-vacant { background: transparent; border-style: dashed; }
 
+
+/* Common availability: same compact weekly-cell language as Advisor. */
+.teamup-workspace .teamup-availability-workflow { gap: .75rem; }
+.teamup-workspace .teamup-availability-workflow .teamup-meeting-steps {
+    border: 0; background: transparent; padding-block: .35rem;
+}
+.teamup-workspace .teamup-availability-workflow[data-embedded="true"] .teamup-availability-panel {
+    border: 0; background: transparent; padding: 0; box-shadow: none;
+}
+.teamup-workspace .teamup-availability-readiness {
+    border-block: 1px solid var(--teamup-line); margin-block: .75rem; padding-block: .55rem;
+}
+.teamup-workspace .teamup-availability-readiness summary {
+    cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+}
+.teamup-workspace .teamup-availability-readiness summary::-webkit-details-marker { display: none; }
+.teamup-workspace .teamup-availability-readiness summary::after {
+    content: ''; width: .5rem; height: .5rem; border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin-inline-start: .25rem;
+}
+.teamup-workspace .teamup-availability-readiness[open] summary::after { transform: rotate(225deg); }
+.teamup-workspace .teamup-availability-readiness summary > span { margin-inline-start: auto; color: var(--teamup-muted); font-size: .8rem; }
+.teamup-workspace .teamup-availability-readiness summary[data-ready="true"] > svg:first-child,
+.teamup-workspace .teamup-availability-readiness li[data-ready="true"] svg { color: var(--guc-preference-preferred-text); }
+.teamup-workspace .teamup-availability-readiness ul { list-style: none; padding: .5rem 0 0; margin: 0; }
+.teamup-workspace .teamup-availability-readiness li { display: flex; align-items: center; gap: .5rem; padding: .3rem 0; font-size: .85rem; }
+.teamup-workspace .teamup-availability-readiness li strong { margin-inline-start: auto; font-size: .78rem; color: var(--teamup-muted); }
+.teamup-workspace .teamup-availability-grid-scroll { overflow-x: auto; }
+.teamup-workspace .teamup-availability-grid { width: 100%; min-width: 680px; table-layout: fixed; border-collapse: separate; border-spacing: 5px; }
+.teamup-workspace .teamup-availability-grid th { font-size: .78rem; font-weight: 600; text-align: center; padding: .35rem .15rem; }
+.teamup-workspace .teamup-availability-grid th:first-child { width: 6.25rem; }
+.teamup-workspace .teamup-availability-grid tbody th { color: var(--teamup-muted); font-weight: 500; }
+.teamup-workspace .teamup-availability-grid td { border: 1px solid var(--teamup-line); border-radius: var(--radius-md); height: 3.1rem; padding: .2rem; vertical-align: middle; text-align: center; background: var(--teamup-paper); }
+.teamup-workspace .teamup-availability-grid td[data-status="UNKNOWN"],
+.teamup-workspace .teamup-availability-legend i[data-status="UNKNOWN"] {
+    background: repeating-linear-gradient(45deg, var(--guc-preference-avoid-bg), var(--guc-preference-avoid-bg) 6px, var(--teamup-paper) 6px, var(--teamup-paper) 12px);
+}
+.teamup-workspace .teamup-availability-grid td[data-status="AVAILABLE"],
+.teamup-workspace .teamup-availability-legend i[data-status="AVAILABLE"] { background: var(--guc-preference-preferred-bg); color: var(--guc-preference-preferred-text); }
+.teamup-workspace .teamup-availability-grid :is(button, .teamup-availability-range) {
+    display: grid; gap: .1rem; width: 100%; min-height: 2.5rem; align-content: center; border-radius: var(--radius-sm);
+    padding: .25rem .1rem; font-size: .72rem; color: var(--guc-preference-preferred-text); line-height: 1.3;
+}
+.teamup-workspace .teamup-availability-grid button { cursor: pointer; border: 1px solid transparent; }
+.teamup-workspace .teamup-availability-grid button:hover,
+.teamup-workspace .teamup-availability-grid button[aria-pressed="true"] { border-color: var(--guc-preference-preferred-text); background: color-mix(in srgb, var(--guc-preference-preferred-bg) 78%, var(--guc-preference-preferred-text)); color: var(--guc-preference-preferred-text); }
+.teamup-workspace .teamup-availability-legend { display: flex; flex-wrap: wrap; gap: .5rem 1rem; list-style: none; padding: 0; margin: .5rem 0; font-size: .78rem; color: var(--teamup-muted); }
+.teamup-workspace .teamup-availability-legend li { display: flex; align-items: center; gap: .4rem; }
+.teamup-workspace .teamup-availability-legend i { width: 1.25rem; height: .8rem; border-radius: .2rem; border: 1px solid var(--teamup-line); background: var(--teamup-paper); }
+.teamup-workspace .teamup-availability-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; border-top: 1px solid var(--teamup-line); padding-top: .85rem; margin-top: .85rem; }
+.teamup-workspace .teamup-availability-footer > span { color: var(--teamup-muted); font-size: .85rem; }
+.teamup-workspace .teamup-availability-panel .admin-date-picker { min-width: 10rem; }
+.teamup-workspace .teamup-availability-issues { margin-block: .5rem; padding: .65rem .85rem; border-inline-start: 3px solid var(--guc-preference-avoid-text); background: var(--teamup-tint); border-radius: var(--radius-sm); }
+.teamup-workspace .teamup-availability-issues p { font-size: .85rem; }
+.teamup-workspace .teamup-availability-grid button:focus-visible { outline-offset: 1px; }
+
+/* Reuse the Advisor preference grid classes rather than generic table styles. */
+.teamup-workspace .teamup-availability-grid.so-calendar { display: block; min-width: 680px; }
+.teamup-workspace .teamup-availability-grid :is(.so-calendar-head, .so-calendar-row) {
+    display: grid; grid-template-columns: 100px repeat(var(--availability-days), minmax(0,1fr)); gap: 5px; align-items: stretch;
+}
+.teamup-workspace .teamup-availability-grid .so-calendar-head { font-size: .8rem; background: transparent; }
+.teamup-workspace .teamup-availability-grid .so-calendar-time { font-size: .75rem; color: var(--teamup-muted); }
+.teamup-workspace .teamup-availability-grid .so-calendar-cell { min-height: 3.35rem; padding: .2rem; }
+.teamup-workspace .teamup-availability-grid .so-calendar-cell--none { background: var(--teamup-paper); }
+.teamup-workspace .teamup-availability-grid .so-calendar-cell--preferred { background: var(--guc-preference-preferred-bg); color: var(--guc-preference-preferred-text); }
+.teamup-workspace .teamup-meeting-editor { border-top: 1px solid var(--teamup-line); margin-top: 1rem; padding-top: 1rem; display: grid; gap: .75rem; }
+.teamup-workspace .teamup-meeting-window { display: grid; gap: .65rem; padding: .85rem; border: 1px solid var(--teamup-line); border-radius: var(--radius-lg); }
+.teamup-workspace .teamup-meeting-track { position: relative; height: 1.5rem; border-radius: var(--radius-md); background: var(--teamup-hover); overflow: hidden; }
+.teamup-workspace .teamup-meeting-track span { position: absolute; inset-block: 0; background: var(--winter-action, var(--primary)); border-radius: var(--radius-sm); }
+.teamup-workspace .teamup-meeting-window input[type="range"] { appearance: auto; padding: 0; min-height: 1.4rem; border: 0; background: transparent; accent-color: var(--winter-action, var(--primary)); width: 100%; }
+.teamup-workspace .teamup-meeting-submit { justify-content: flex-end; }
+.teamup-workspace .teamup-meeting-required { color: var(--winter-action, var(--primary)); }
+
+.teamup-workspace .teamup-current-meeting {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .75rem;
+    padding: .8rem 1rem; background: var(--teamup-tint);
+    border: 1px solid var(--teamup-line); border-inline-start: 3px solid var(--winter-action, var(--primary));
+    border-radius: var(--radius-md);
+}
+.teamup-workspace .teamup-current-meeting > div { flex: 1 1 14rem; }
+.teamup-workspace .teamup-current-meeting p { margin: .2rem 0 0; }
+.teamup-workspace .teamup-current-meeting > svg { color: var(--winter-action, var(--primary)); }
+.teamup-workspace .teamup-meeting-list .teamup-meeting-rows {
+    margin-top: .6rem; border: 1px solid var(--teamup-line); border-radius: var(--radius-lg);
+}
+.teamup-workspace .teamup-meeting-list .teamup-meeting,
+.teamup-workspace .teamup-meeting-list .teamup-meeting[data-featured="true"] {
+    padding: .8rem 1rem; background: transparent; border-radius: 0;
+}
+.teamup-workspace .teamup-meeting-list .teamup-date-tile {
+    background: var(--teamup-tint); color: var(--teamup-ink); min-width: 6rem; gap: .15rem;
+}
+.teamup-workspace .teamup-meeting-list .teamup-date-tile small { color: var(--teamup-muted); font-weight: 400; }
+.teamup-workspace .teamup-meeting-list .teamup-meeting-identity p { color: var(--teamup-muted); font-size: .85rem; }
+.teamup-workspace .teamup-next-meeting { display: block; color: var(--winter-action, var(--primary)); font-weight: 600; }
+.teamup-workspace .teamup-meeting-history { margin-top: 1.2rem; border-top: 0; padding-top: 0; }
+
+/* Confirmation dialogs without contextual content should not reserve an empty row. */
+.teamup-confirmation-dialog .action-dialog-body:empty { display: none; }
+
+
+/* Layout-specific loading states use the shared ACL skeleton primitives. */
+.teamup-workspace .teamup-sk-stack { display: grid; gap: .65rem; min-width: 0; }
+.teamup-workspace .teamup-sk-grow { flex: 1 1 10rem; min-width: 0; }
+.teamup-workspace .teamup-sk-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.teamup-workspace .teamup-sk-split { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.teamup-workspace .teamup-sk-split > div { flex: 1; min-width: 0; }
+.teamup-workspace .teamup-sk-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.teamup-workspace .teamup-sk-steps > div { justify-items: center; }
+.teamup-workspace .teamup-loading .teamup-member-row { display: flex; align-items: center; gap: 1rem; }
+.teamup-workspace .teamup-loading .teamup-sk-meeting { display: flex; align-items: center; gap: 1rem; padding: 1rem; }
+.teamup-workspace .teamup-loading .teamup-owned-row > .teamup-sk-grow { min-width: 0; }
+.teamup-workspace .teamup-loading .teamup-availability-grid .acl-skeleton-line { margin-inline: auto; }
+.teamup-workspace .teamup-loading .teamup-task-group-heading { display: flex; padding: 1rem; }
+.teamup-workspace .teamup-loading .teamup-task-row { gap: .85rem; align-items: center; }
+@media (max-width: 650px) {
+    .teamup-workspace .teamup-loading :is(.teamup-member-row, .teamup-sk-meeting) { flex-wrap: wrap; }
+}
+
+.teamup-workspace .teamup-loading :is(.teamup-owned-row, .teamup-membership-row, .teamup-task-group-heading) { cursor: default; }

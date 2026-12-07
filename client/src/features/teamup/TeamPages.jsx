@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Clock, Plus } from 'lucide-react';
-import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { Button } from '../../components/ui/button.jsx';
-import { CategoryIcon, Confirm, Field, Formation, LinkButton, Panel, State, SuccessMark } from './shared.jsx';
+import { CategoryIcon, Confirm, Field, Formation, LinkButton, Panel, State } from './shared.jsx';
 import { MyRecruitment } from './MyRecruitment.jsx';
 import calendarArt from './calendar.svg';
-import { base, formatDate, fromCairoInput, teamUp, toCairoInput, useTeamUp, errorMessage } from './resources.js';
+import { base, formatDate, teamUp, toCairoInput, useTeamUp, errorMessage } from './resources.js';
 
 const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const timeLabel = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -22,10 +23,16 @@ const shiftDay = (value, offset) => {
 const states = { AVAILABLE: 'Everyone free', UNAVAILABLE: 'No common time', UNKNOWN: 'Availability not confirmed' };
 const nextBookableMinute = now => (Math.floor(now / 60000) + 1) * 60000;
 const fitsMeeting = (interval, now) => +new Date(interval.end) - Math.max(+new Date(interval.start), nextBookableMinute(now)) >= 60000;
-const minuteOfDay = value => {
+const calendarDate = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Africa/Cairo' });
+const minuteOfDay = (value, date) => {
+    const parts = Object.fromEntries(calendarDate.formatToParts(new Date(value)).map(part => [part.type, part.value]));
+    const localDay = `${parts.year}-${parts.month}-${parts.day}`;
+    if (localDay > date) return 1440;
+    if (localDay < date) return 0;
     const [hour, minute] = time(value).split(':').map(Number);
     return hour * 60 + minute;
 };
+const clockLabel = minute => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 
 function useCalendarClock() {
     const [now, setNow] = useState(() => Date.now());
@@ -44,101 +51,122 @@ function CalendarEmpty({ title, children }) {
 
 export function MyTeamsPage() {
     const [refresh, setRefresh] = useState(0);
+    const [query, setQuery] = useSearchParams();
     const result = useTeamUp('/teams', refresh);
-    return <div className="teamup-stack">
-        <Panel className="teamup-workspace-heading"><h2>My teams</h2><p>Access your project workspaces and recruitment requests.</p></Panel>
-        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading your teams" /> : !result.data.length ? <Panel><CalendarEmpty title="Make room for your first team">
+    const applications = useTeamUp('/applications/me', refresh);
+    const invitations = useTeamUp('/invitations/me', refresh);
+    const section = ['invitations', 'applications'].includes(query.get('section')) ? query.get('section') : 'teams';
+    const reload = () => setRefresh(value => value + 1);
+    const tabs = [
+        ['teams', 'Teams', result.data?.length],
+        ['invitations', 'Received invitations', invitations.data?.filter(item => item.status === 'PENDING').length],
+        ['applications', 'My applications', applications.data?.filter(item => item.status === 'PENDING').length],
+    ];
+    return <Panel className="teamup-my-teams">
+        <header><h2>My teams</h2><p>Collaborate with your teams and track your recruitment requests.</p></header>
+        <nav className="teamup-my-teams-tabs" aria-label="My teams sections">
+            {tabs.map(([key, label, count]) => <button key={key} type="button" aria-current={section === key ? 'page' : undefined}
+                onClick={() => setQuery(previous => { const next = new URLSearchParams(previous); if (key === 'teams') next.delete('section'); else next.set('section', key); return next; })}>
+                {label}{Boolean(count) && <span className="teamup-my-teams-count">{count}</span>}
+            </button>)}
+        </nav>
+        {section === 'teams' ? (!result.data ? <State result={result} retry={reload} label="Loading your teams" skeleton="teams" /> : !result.data.length ? <CalendarEmpty title="Make room for your first team">
             <p>Start a team around your own idea or explore projects other students are building. Accepted teams appear here.</p>
             <div className="teamup-actions"><LinkButton to={base}>Explore projects</LinkButton>
                 <LinkButton to={`${base}/projects/new`} variant="default">Create a project</LinkButton></div>
-        </CalendarEmpty></Panel> : <>
-            <div className="teamup-team-directory">{result.data.map(team => <article className="teamup-panel teamup-team-entry" key={team.id}>
-                <div className="teamup-detail-icon"><CategoryIcon category={team.category} /></div>
-                <div><h3>{team.title}</h3><p>{team.isOwner ? 'Project owner' : 'Team member'}</p>
-                    {team.nextMeeting && <p>Next meeting: {team.nextMeeting.title} · {meetingTimes(team.nextMeeting)}</p>}</div>
-                <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} initials={team.memberInitials} />
-                <LinkButton to={`${base}/my-teams/${team.id}?tab=team`} state={{ fromTeams: true }} variant="default">Open workspace</LinkButton>
-            </article>)}</div>
-        </>}
-        <MyRecruitment onDecision={() => setRefresh(value => value + 1)} />
-    </div>;
+        </CalendarEmpty> : <div className="teamup-membership-list">
+            {[false, true].map(owner => {
+                const teams = result.data.filter(team => Boolean(team.isOwner) === owner);
+                return teams.length > 0 && <section key={String(owner)}>
+                    <h3>{owner ? 'Teams you lead' : 'Teams you joined'} <span>{teams.length}</span></h3>
+                    {teams.map(team => <Link className="teamup-membership-row" key={team.id}
+                        to={`${base}/my-teams/${team.id}?tab=team`} state={{ fromTeams: true }}>
+                        <span className="teamup-detail-icon"><CategoryIcon category={team.category} /></span>
+                        <div className="teamup-membership-identity"><strong>{team.title}</strong><p>{team.isOwner ? 'Project owner' : 'Team member'}</p>
+                            {team.nextMeeting && <p>Next meeting: {team.nextMeeting.title} · {meetingTimes(team.nextMeeting)}</p>}</div>
+                        <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} initials={team.memberInitials} />
+                        <ChevronRight size={19} aria-hidden="true" />
+                    </Link>)}
+                </section>;
+            })}
+        </div>) : <MyRecruitment key={section} section={section} result={section === 'invitations' ? invitations : applications} onDecision={reload} />}
+    </Panel>;
 }
 
 function WeeklyCalendar({ calendar, selected, onSelect, now }) {
-    const verified = calendar.days.flatMap(day => day.intervals);
-    const firstHour = verified.length ? Math.floor(Math.min(...verified.map(interval => minuteOfDay(interval.start))) / 60) : 8;
-    const lastHour = verified.length ? Math.max(firstHour + 1, Math.ceil(Math.max(...verified.map(interval => minuteOfDay(interval.end))) / 60)) : 18;
-    const tickCount = Math.min(6, lastHour - firstHour + 1);
-    const hours = Array.from({ length: tickCount }, (_, index) => Math.round(firstHour + index * (lastHour - firstHour) / Math.max(1, tickCount - 1)));
-    const position = value => ((minuteOfDay(value) / 60 - firstHour) / (lastHour - firstHour)) * 100;
-    return <div className="teamup-calendar" role="region" aria-label="Weekly team calendar">
-        <div className="teamup-calendar-axis" aria-hidden="true"><span>Day</span>
-            <div>{hours.map(hour => <span key={hour} style={{ left: `${(hour - firstHour) / (lastHour - firstHour) * 100}%` }}>{String(hour).padStart(2, '0')}:00</span>)}</div>
+    const days = calendar.days;
+    const windows = days.flatMap(day => day.intervals.map(interval => ({
+        start: minuteOfDay(interval.start, day.date), end: minuteOfDay(interval.end, day.date),
+    })));
+    const first = windows.length ? Math.floor(Math.min(...windows.map(item => item.start)) / 120) * 120 : 480;
+    const last = windows.length ? Math.min(1440, Math.max(first + 120, Math.ceil(Math.max(...windows.map(item => item.end)) / 120) * 120)) : 1080;
+    const rows = Array.from({ length: Math.ceil((last - first) / 120) }, (_, index) => first + index * 120);
+    return <div className="teamup-availability-grid-scroll" role="region" aria-label="Weekly team calendar" tabIndex={0}>
+        <div className="teamup-availability-grid so-calendar" role="table" aria-label="Common availability by day and time" style={{ "--availability-days": days.length }}>
+            <div className="so-calendar-head" role="row"><span role="columnheader">Time</span>{days.map(day => <span key={day.date} role="columnheader">{dayText(day.date)}</span>)}</div>
+            {rows.map(start => {
+                const end = Math.min(start + 120, last);
+                return <div className="so-calendar-row" role="row" key={start}><span className="so-calendar-time" role="rowheader">{clockLabel(start)}–{clockLabel(end)}</span>
+                    {days.map(day => {
+                        const intervals = day.intervals.filter(item => minuteOfDay(item.start, day.date) < end && minuteOfDay(item.end, day.date) > start);
+                        return <div role="cell" className={`so-calendar-cell so-calendar-cell--${day.status === "UNKNOWN" ? "avoid" : intervals.length ? "preferred" : "none"}`} key={day.date} data-status={day.status === 'UNKNOWN' ? 'UNKNOWN' : intervals.length ? 'AVAILABLE' : 'UNAVAILABLE'}>
+                            {day.status === 'UNKNOWN' ? <span className="sr-only">{states.UNKNOWN}</span> : !intervals.length ? <span className="sr-only">{states.UNAVAILABLE}</span> : intervals.map(interval => {
+                                const exact = `${clockLabel(Math.max(start, minuteOfDay(interval.start, day.date)))}–${clockLabel(Math.min(end, minuteOfDay(interval.end, day.date)))}`;
+                                const active = selected?.start === interval.start && selected?.end === interval.end;
+                                const bookable = fitsMeeting(interval, now);
+                                return onSelect && bookable ? <button type="button" key={interval.start}
+                                    aria-label={`Select full window ${meetingTimes(interval)}`} title={`Full window: ${time(interval.start)}–${time(interval.end)}`} aria-pressed={active}
+                                    onClick={() => onSelect(interval)}><strong>{exact}</strong><span>Everyone free</span></button>
+                                    : <span key={interval.start} className="teamup-availability-range"><strong>{exact}</strong><span>{bookable ? 'Everyone free' : 'Past'}</span></span>;
+                            })}
+                        </div>;
+                    })}
+                </div>;
+            })}
         </div>
-        {calendar.days.map(day => <article className="teamup-day" key={day.date}>
-            <div><h3>{dayText(day.date)}</h3><span className="teamup-status" data-status={day.status}>{states[day.status]}</span></div>
-            <div className="teamup-time-lane" data-status={day.status}>
-                {day.intervals.map(interval => {
-                    const style = { left: `${position(interval.start)}%`, width: `${position(interval.end) - position(interval.start)}%` };
-                    return onSelect && fitsMeeting(interval, now)
-                        ? <button type="button" key={interval.start} style={style} aria-label={`Select ${meetingTimes(interval)}`}
-                            aria-pressed={selected?.start === interval.start} onClick={() => onSelect(interval)} />
-                        : <span key={interval.start} style={style} aria-hidden="true" />;
-                })}
-            </div>
-            {day.intervals.length > 0 && <ul className="teamup-day-times">{day.intervals.map(interval => <li key={interval.start}>
-                {onSelect && fitsMeeting(interval, now) ? <Button size="sm" variant={selected?.start === interval.start ? 'default' : 'outline'}
-                    aria-pressed={selected?.start === interval.start} onClick={() => onSelect(interval)}>{time(interval.start)}–{time(interval.end)}</Button>
-                    : <span>{time(interval.start)}–{time(interval.end)}</span>}
-            </li>)}</ul>}
-        </article>)}
     </div>;
 }
 
-function MeetingDetails({ selected, draft, title, setTitle, submit, onBack, busy, error, heading }) {
-    const [earliest] = useState(() => new Date(Math.max(+new Date(selected.start), nextBookableMinute(Date.now()))));
-    const [start, setStart] = useState(() => {
-        const earliestInput = toCairoInput(earliest);
-        return draft?.windowStart === selected.start && draft.start >= earliestInput && draft.start < toCairoInput(selected.end)
-            ? draft.start : earliestInput;
-    });
-    const [duration, setDuration] = useState(() => Math.min(Number(draft?.duration) || 30,
-        Math.floor((+new Date(selected.end) - +earliest) / 60000)));
-    const changeTime = () => onBack({ windowStart: selected.start, start, duration });
+function MeetingDetails({ selected, title, setTitle, submit, onClose, busy, error, heading, now, rescheduling, existing }) {
+    const [earliest] = useState(() => Math.max(+new Date(selected.start), nextBookableMinute(now)));
+    const total = Math.max(1, Math.floor((+new Date(selected.end) - earliest) / 60000));
+    const [offset, setOffset] = useState(0);
+    const [duration, setDuration] = useState(() => Math.min(30, total));
     const [validation, setValidation] = useState('');
-    let startsAt;
-    try { startsAt = fromCairoInput(start); } catch { /* A partially entered date has no preview. */ }
-    const minutes = startsAt ? Math.floor((+new Date(selected.end) - +new Date(startsAt)) / 60000) : 0;
-    const endAt = startsAt && Number(duration) > 0 && Number(duration) <= minutes
-        ? new Date(+new Date(startsAt) + Number(duration) * 60000) : null;
+    const length = Math.min(duration, total);
+    const startOffset = Math.min(offset, total - length);
+    const start = new Date(earliest + startOffset * 60000);
+    const end = new Date(+start + length * 60000);
+    const presets = [...new Set([15, 30, 45, 60, 90, total])].filter(value => value <= total);
+    function changeDuration(value) {
+        setDuration(value);
+        setOffset(previous => Math.min(previous, total - value));
+    }
     function confirm(event) {
         event.preventDefault();
+        if (!title.trim() || +start <= Date.now() || end > new Date(selected.end)) {
+            setValidation('Enter a title and select a future time within the verified window.');
+            return;
+        }
         setValidation('');
-        try {
-            const startAt = fromCairoInput(start);
-            const end = new Date(+new Date(startAt) + Number(duration) * 60000);
-            if (!title.trim() || !Number.isInteger(Number(duration)) || Number(duration) < 1
-                || +new Date(startAt) <= Date.now() || +new Date(startAt) < +new Date(selected.start) || end > new Date(selected.end)) {
-                throw new Error('Enter a title and choose a future start and duration within the verified time.');
-            }
-            submit({ title: title.trim(), start: startAt, end: end.toISOString() });
-        } catch (issue) { setValidation(errorMessage(issue)); }
+        submit({ title: title.trim(), start: start.toISOString(), end: end.toISOString() });
     }
-    return <form onSubmit={confirm}>
-        <h3 ref={heading} tabIndex={-1}>Make it a meeting</h3><p className="teamup-inline"><Clock size={16} aria-hidden="true" />Verified period · {meetingTimes(selected)} <Button variant="ghost" type="button" onClick={changeTime} disabled={busy}>Change</Button></p>
-        <div className="teamup-fields">
-            <Field label="Meeting title"><input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></Field>
-            <Field label="Starts (Cairo time)"><input type="datetime-local" required min={toCairoInput(earliest)} max={toCairoInput(selected.end)}
-                value={start} onChange={event => setStart(event.target.value)} /></Field>
-            <Field label="Duration (minutes)"><input type="number" min="1" max={Math.max(1, minutes)} step="1" required value={duration} onChange={event => setDuration(event.target.value)} /></Field>
+    return <form className="teamup-meeting-editor" onSubmit={confirm}>
+        <div className="teamup-section-head"><div><h3 ref={heading} tabIndex={-1}>{rescheduling ? 'Reschedule meeting' : 'Schedule meeting'}</h3>
+            <p className="teamup-muted">{dayText(toCairoInput(selected.start).slice(0, 10))} · Cairo time</p></div>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button></div>
+        {existing && <p className="teamup-muted"><strong>Current time:</strong> {meetingTimes(existing)}</p>}
+        <Field label={<>Meeting title <span className="teamup-meeting-required" aria-hidden="true">*</span></>}><input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} disabled={busy} /></Field>
+        <div className="teamup-meeting-window">
+            <div className="teamup-section-head"><strong>Available window</strong><span>{time(earliest)}–{time(selected.end)}</span></div>
+            <div className="teamup-meeting-track" aria-hidden="true"><span style={{left: `${startOffset / total * 100}%`, width: `${length / total * 100}%`}} /></div>
+            <div className="teamup-section-head"><strong>{rescheduling && 'New time · '}{time(start)}–{time(end)}</strong><span>{length} min</span></div>
+            <label className="teamup-field">Start time<input type="range" min="0" max={total - length} step="1" value={startOffset} aria-valuetext={time(start)} onChange={event => setOffset(Number(event.target.value))} disabled={busy || total === length} /></label>
+            <label className="teamup-field">Duration<input type="range" min="1" max={total} step="1" value={length} aria-valuetext={`${length} minutes`} onChange={event => changeDuration(Number(event.target.value))} disabled={busy || total === 1} /></label>
+            <div className="teamup-actions" aria-label="Suggested durations">{presets.map(value => <Button key={value} size="sm" variant={length === value ? 'default' : 'outline'} type="button" aria-pressed={length === value} disabled={busy} onClick={() => changeDuration(value)}>{value === total ? 'Full window' : `${value} min`}</Button>)}</div>
         </div>
-        <div className="teamup-actions" aria-label="Suggested durations">{[[30, '30 minutes'], [60, '1 hour'], [90, '1.5 hours']]
-            .filter(([length]) => length <= minutes).map(([length, label]) => <Button key={length} size="sm" variant="outline" type="button"
-                aria-pressed={Number(duration) === length} onClick={() => setDuration(length)}>{label}</Button>)}</div>
-        {endAt && <p role="status">{meetingTimes({ start: startsAt, end: endAt })}</p>}
-        {(validation || error) && <p role="alert" className="teamup-error">{validation || error}</p>}
-        <div className="teamup-actions"><Button type="button" variant="outline" onClick={changeTime} disabled={busy}>Back to available times</Button>
-            <Button type="submit" disabled={busy}>{busy ? 'Checking availability…' : 'Confirm meeting'}</Button></div>
+        {(validation || error || +start <= now) && <p role="alert" className="teamup-error">{validation || error || 'This start time has passed. Adjust the start time or select another window.'}</p>}
+        <div className="teamup-actions teamup-meeting-submit"><Button type="submit" disabled={busy || +start <= now}>{busy ? 'Checking availability…' : rescheduling ? 'Save new time' : 'Schedule meeting'}</Button></div>
     </form>;
 }
 
@@ -153,14 +181,12 @@ export function AvailabilityPage({ teamId: suppliedId, embedded = false } = {}) 
 
 function AvailabilityWorkflow({ teamId, meetingId, initialDate, embedded }) {
     const { state } = useLocation();
+    const navigate = useNavigate();
     const [from, setFrom] = useState(initialDate);
     const now = useCalendarClock();
     const [refresh, setRefresh] = useState(0);
     const [selected, setSelected] = useState(null);
-    const [step, setStep] = useState(1);
     const [draftTitle, setDraftTitle] = useState(null);
-    const [draftTiming, setDraftTiming] = useState(null);
-    const [confirmed, setConfirmed] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const pending = useRef(false);
@@ -168,7 +194,7 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate, embedded }) {
     const dateInput = useRef(null);
     useEffect(() => {
         heading.current?.focus();
-    }, [step]);
+    }, [selected]);
     const params = new URLSearchParams();
     if (from) params.set('from', from);
     if (meetingId) params.set('meetingId', meetingId);
@@ -181,75 +207,72 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate, embedded }) {
     const owner = calendar?.isOwner && (!meetingId || Boolean(existing));
     const eligiblePeriods = calendar?.days.flatMap(day => day.intervals).filter(interval => fitsMeeting(interval, now)) ?? [];
     const allUnknown = calendar?.days.every(day => day.status === 'UNKNOWN');
+    const checks = calendar ? [
+        ['Accepted team membership', calendar.memberCount > 0],
+        ['Declared availability', calendar.missingDeclarations === false],
+        ['Academic term covers selected dates', calendar.outsideAcademicTerms === false],
+        ['Authorized academic schedules', calendar.missingSchedules === false && calendar.outsideAcademicTerms === false],
+    ] : [];
+    const ready = checks.length > 0 && checks.every(([, passed]) => passed);
     const hasUnknown = calendar?.days.some(day => day.status === 'UNKNOWN');
     const validSelection = selected && eligiblePeriods.some(interval => interval.start === selected.start && interval.end === selected.end);
     function chooseWeek(value) {
+        if (pending.current) return;
         setSelected(null);
+        setError('');
         if (value === from) setRefresh(previous => previous + 1);
         setFrom(value);
     }
-    function back(draft) {
-        setDraftTiming(draft);
-        setStep(1);
-        setSelected(null);
-        setError('');
-        setRefresh(value => value + 1);
-    }
     async function submit(input) {
-        if (pending.current || !owner) return;
+        if (pending.current || !owner || !validSelection) return;
         pending.current = true;
         setBusy(true);
         setError('');
         try {
-            const meeting = await teamUp(`${path}/meetings${meetingId ? `/${meetingId}` : ''}`, { method: meetingId ? 'patch' : 'post', data: input });
-            setConfirmed(meeting);
-            setStep(3);
+            await teamUp(`${path}/meetings${meetingId ? `/${meetingId}` : ''}`, { method: meetingId ? 'patch' : 'post', data: input });
+            toast.success(meetingId ? 'Meeting rescheduled.' : 'Meeting scheduled.');
+            navigate(agenda, { state, replace: true });
         } catch (issue) {
             const message = errorMessage(issue);
-            setError(issue?.response?.status === 409 ? `${message} Choose Change to check for another time.` : message);
+            setError(issue?.response?.status === 409 ? `${message} Select another window or retry.` : message);
         } finally { pending.current = false; setBusy(false); }
     }
-    return <div className="teamup-stack">
-        <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><div>
-            <h2>{calendar?.isOwner === false ? 'Common availability' : 'Let’s plan your next meeting'}</h2>
-            <p>TeamUp compares your team's declared availability and authorized academic schedules to suggest meeting times that work for everyone.</p>
-            {calendar && <p>{calendar.title} · Cairo time · {calendar.memberCount} accepted {calendar.memberCount === 1 ? 'member' : 'members'}</p>}
-        </div>{step !== 3 && <LinkButton to={agenda} state={state}>View team meetings</LinkButton>}</div></Panel>
-        {owner && <ol className="teamup-milestones teamup-meeting-steps" aria-label="Meeting scheduling progress">
-            {['Find a time', 'Meeting details', 'Confirmation'].map((label, index) =>
-                <li key={label} aria-current={step === index + 1 ? 'step' : undefined} data-step={step === index + 1 ? 'current' : step > index + 1 ? 'completed' : 'pending'}>
-                    <span>{step > index + 1 ? <Check size={16} aria-hidden="true" /> : index + 1}</span><strong>{label}</strong></li>)}
-        </ol>}
+    return <div className="teamup-stack teamup-availability-workflow" data-embedded={embedded}>
+        {!embedded && <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><h2>Common availability</h2><LinkButton to={agenda} state={state}>View team meetings</LinkButton></div></Panel>}
         {!calendar && (result.error ? <Panel><CalendarEmpty title="We’re almost there!">
             <p role="alert" className="teamup-error">{result.error}</p>
             <div className="teamup-actions"><Button variant="outline" onClick={() => setRefresh(value => value + 1)}>Try again</Button>
                 <LinkButton to={embedded ? agenda : `${base}/my-teams`} state={state}>{embedded ? "Back to meetings" : "Return to My Teams"}</LinkButton></div>
-        </CalendarEmpty></Panel> : <State result={result} label="Checking common availability" />)}
+        </CalendarEmpty></Panel> : <State result={result} label="Checking common availability" skeleton="availability" />)}
         {result.error && from && <div className="teamup-actions"><Button variant="outline" onClick={() => chooseWeek('')}>Choose the current week</Button></div>}
-        {meetingId && <State result={meetings} label="Loading meeting to reschedule" />}
-        {calendar && step === 1 && <Panel>
-            <div className="teamup-section-head"><div><h3 ref={heading} tabIndex={-1}>Find a time that works for everyone</h3><p>{dayText(calendar.from)} – {dayText(calendar.to)}, {calendar.to.slice(0, 4)}</p></div>
+        {meetingId && <State result={meetings} label="Loading meeting to reschedule" skeleton="reschedule" />}
+        {calendar && <Panel className="teamup-availability-panel">
+            <div className="teamup-section-head"><div><h3>{dayText(calendar.from)} – {dayText(calendar.to)}, {calendar.to.slice(0, 4)}</h3><p className="teamup-muted">Cairo time · Weekly availability</p></div>
                 <div className="teamup-week-nav">
-                    <Button variant="outline" aria-label="Previous week" disabled={calendar.from <= calendar.first}
+                    <Button variant="outline" aria-label="Previous week" disabled={busy || calendar.from <= calendar.first}
                         onClick={() => chooseWeek([calendar.first, shiftDay(calendar.from, -7)].sort().at(-1))}><ChevronLeft aria-hidden="true" /></Button>
-                    <Field label="Week starting"><input ref={dateInput} type="date" min={calendar.first} max={calendar.last ?? undefined} value={calendar.from}
-                        onChange={event => { if (event.target.value >= calendar.first && (!calendar.last || event.target.value <= calendar.last)) chooseWeek(event.target.value); }} /></Field>
-                    <Button variant="outline" aria-label="Next week" disabled={Boolean(calendar.last && calendar.to >= calendar.last)} onClick={() => chooseWeek(shiftDay(calendar.to, 1))}><ChevronRight aria-hidden="true" /></Button>
+                    <div className="teamup-field"><label htmlFor="teamup-week-date">Week starting</label><AdminDatePicker id="teamup-week-date" ref={dateInput} disabled={busy} min={calendar.first} max={calendar.last ?? undefined} value={calendar.from}
+                        onChange={event => { if (event.target.value >= calendar.first && (!calendar.last || event.target.value <= calendar.last)) chooseWeek(event.target.value); }} /></div>
+                    <Button variant="outline" aria-label="Next week" disabled={busy || Boolean(calendar.last && calendar.to >= calendar.last)} onClick={() => chooseWeek(shiftDay(calendar.to, 1))}><ChevronRight aria-hidden="true" /></Button>
                 </div>
             </div>
-            <section className="teamup-readiness" aria-labelledby="teamup-readiness">
-                <h3 id="teamup-readiness">Is your team ready?</h3>
-                <ul>{[
-                    ['Accepted team membership', calendar.memberCount > 0, 'Not confirmed'],
-                    ['Declared availability', calendar.missingDeclarations === false, 'Needs attention'],
-                    ['Academic term covers selected dates', calendar.outsideAcademicTerms === false, 'Not confirmed'],
-                    ['Authorized academic schedules', calendar.missingSchedules === false && calendar.outsideAcademicTerms === false, 'Not confirmed'],
-                ].map(([label, ready, unresolved]) => <li key={label} data-ready={ready}>
-                    {ready ? <Check size={17} aria-hidden="true" /> : <CircleAlert size={17} aria-hidden="true" />}
-                    <span>{label}</span><strong>{ready ? 'Ready' : unresolved}</strong>
+            {existing && <aside className="teamup-current-meeting" aria-label="Current meeting time">
+                <CalendarDays size={22} aria-hidden="true" />
+                <div><strong>Rescheduling: {existing.title}</strong><p>Current time · {meetingTimes(existing)}</p></div>
+                <span className="teamup-muted">Select a new time below</span>
+            </aside>}
+            <details className="teamup-availability-readiness">
+                <summary data-ready={ready}>{ready ? <Check size={18} aria-hidden="true" /> : <CircleAlert size={18} aria-hidden="true" />}
+                    <strong>{ready ? 'Team availability verified' : 'Availability needs attention'}</strong>
+                    <span>{checks.filter(([, passed]) => passed).length} of {checks.length} checks passed</span>
+                </summary>
+                <ul>{checks.map(([label, passed]) => <li key={label} data-ready={passed}>
+                    {passed ? <Check size={15} aria-hidden="true" /> : <CircleAlert size={15} aria-hidden="true" />}
+                    <span>{label}</span><strong>{passed ? 'Ready' : 'Not confirmed'}</strong>
                 </li>)}</ul>
-            </section>
-            {hasUnknown && <CalendarEmpty title={allUnknown ? 'We’re almost there!' : 'Some dates need attention'}>
+            </details>
+            {hasUnknown && <section className="teamup-availability-issues" aria-label="Availability issues">
+                <h3>{allUnknown ? 'Availability could not be verified' : 'Some dates need attention'}</h3>
                 <p>We need a little more information before we can suggest a meeting time for these dates.</p>
                 {calendar.missingDeclarations && <p>At least one accepted member has not declared meeting availability. Ask teammates to complete their weekly availability.</p>}
                 {calendar.missingSchedules && <p>TeamUp cannot verify an academic schedule for every member on these dates. Check your university schedule or contact university support if you expect it to be available.</p>}
@@ -259,29 +282,17 @@ function AvailabilityWorkflow({ teamId, meetingId, initialDate, embedded }) {
                     {calendar.missingDeclarations && <LinkButton to={`${base}/profile`}>Update my availability</LinkButton>}
                     {allUnknown && <LinkButton to={embedded ? agenda : `${base}/my-teams`} state={state}>{embedded ? "Back to meetings" : "Return to My Teams"}</LinkButton>}
                 </div>
-            </CalendarEmpty>}
-            {!allUnknown && <>
-                <ul className="teamup-calendar-legend" aria-label="Availability legend">
-                    {Object.entries(states).map(([status, label]) => <li key={status}><span className="teamup-status" data-status={status}>{label}</span></li>)}
-                </ul>
-                <WeeklyCalendar calendar={calendar} selected={selected} now={now} onSelect={owner ? setSelected : undefined} />
-                {!eligiblePeriods.length && <div className="teamup-actions">
-                    <p role="status">{hasUnknown ? 'No common time could be verified this week.' : 'No common time this week. The team’s verified schedules and declared hours have no remaining overlap.'}</p>
-                    <Button variant="outline" onClick={() => dateInput.current?.focus()}>Choose another week</Button>
-                </div>}
-            </>}
-            {eligiblePeriods.length > 0 && <div className="teamup-suggestions"><h3>Suggested meeting times</h3>
-                <ul>{eligiblePeriods.map(interval => <li key={interval.start}>{owner
-                    ? <Button size="sm" variant="outline" aria-pressed={selected?.start === interval.start} onClick={() => setSelected(interval)}>{meetingTimes(interval)} · {Math.floor((+new Date(interval.end) - Math.max(nextBookableMinute(now), +new Date(interval.start))) / 60000)} min</Button>
-                    : meetingTimes(interval)}</li>)}</ul></div>}
-            {owner && !allUnknown && <div className="teamup-actions"><Button disabled={!validSelection} onClick={() => setStep(2)}>Continue to meeting details</Button>
-                {selected && <span role="status">Selected: {meetingTimes(selected)}</span>}</div>}
-        </Panel>}
-        {calendar && step === 2 && owner && <Panel><MeetingDetails title={draftTitle ?? existing?.title ?? ''} setTitle={setDraftTitle} draft={draftTiming} selected={selected} submit={submit} onBack={back} busy={busy} error={error} heading={heading} /></Panel>}
-        {confirmed && step === 3 && <Panel className="teamup-meeting-success">
-            <SuccessMark /><h3 ref={heading} tabIndex={-1}>{meetingId ? 'Meeting rescheduled!' : 'Meeting scheduled!'}</h3>
-            <p>Your next great team session is on the calendar.</p><p><strong>{confirmed.title}</strong></p><p>{meetingTimes(confirmed)}</p>
-            <LinkButton to={agenda} state={state} variant="default">View team meetings</LinkButton>
+            </section>}
+            <WeeklyCalendar calendar={calendar} selected={selected} now={now} onSelect={owner && !busy ? interval => { setError(''); setSelected(interval); } : undefined} />
+            <ul className="teamup-availability-legend" aria-label="Availability legend">
+                {Object.entries(states).map(([status, label]) => <li key={status}><i data-status={status} aria-hidden="true" />{label}</li>)}
+            </ul>
+            {!eligiblePeriods.length && !allUnknown && <p role="status" className="teamup-muted">
+                {calendar.days.some(day => day.intervals.length) ? 'No upcoming meeting times remain this week. Choose another week.'
+                    : hasUnknown ? 'No common time could be verified this week.' : 'No common time this week. Choose another week.'}
+            </p>}
+            {owner && !allUnknown && (validSelection ? <MeetingDetails key={selected.start + selected.end} selected={selected} title={draftTitle ?? existing?.title ?? ''} setTitle={setDraftTitle} submit={submit} onClose={() => { setSelected(null); setError(''); }} busy={busy} error={error} heading={heading} now={now} rescheduling={Boolean(meetingId)} existing={existing} />
+                : <p className="teamup-muted">{meetingId ? 'Select an available time in the calendar to reschedule this meeting.' : 'Select an available time in the calendar to schedule a meeting.'}</p>)}
         </Panel>}
     </div>;
 }
@@ -310,20 +321,22 @@ export function MeetingsPage({ teamId: suppliedId, embedded = false } = {}) {
         } catch (error) { setMessage(errorMessage(error)); }
         finally { pending.current = false; setSaving(false); }
     }
-    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading team meetings" />;
+    if (!result.data) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading team meetings" skeleton="meetings" />;
     const upcoming = result.data.meetings.filter(meeting => meeting.status === 'CONFIRMED' && +new Date(meeting.end) > now)
         .sort((a, b) => +new Date(a.start) - +new Date(b.start));
     const past = result.data.meetings.filter(meeting => meeting.status === 'CONFIRMED' && !upcoming.includes(meeting));
     const cancelled = result.data.meetings.filter(meeting => meeting.status === 'CANCELLED');
     function meetingCard(meeting, editable, featured = false) {
         return <article className="teamup-meeting" data-featured={featured} key={meeting.id}>
-            <div className="teamup-date-tile" aria-hidden="true"><CalendarDays size={18} />{dayText(toCairoInput(meeting.start).slice(0, 10))}</div>
-            <div><h3>{meeting.title}</h3><p className="teamup-inline"><Clock size={16} aria-hidden="true" />{meetingTimes(meeting)}</p></div>
-            <span className="teamup-status" data-status={meeting.status}>{meeting.status.toLowerCase()}</span>
+            <div className="teamup-date-tile"><CalendarDays size={18} aria-hidden="true" />{dayText(toCairoInput(meeting.start).slice(0, 10))}<small>{toCairoInput(meeting.start).slice(0, 4)}</small></div>
+            <div className="teamup-meeting-identity">{featured && <small className="teamup-next-meeting">Next meeting</small>}<h3>{meeting.title}</h3><p className="teamup-inline"><Clock size={16} aria-hidden="true" />{time(meeting.start)}–{time(meeting.end)} · {Math.round((+new Date(meeting.end) - +new Date(meeting.start)) / 60000)} min</p></div>
+            {meeting.status === 'CANCELLED' && <span className="teamup-status" data-status="CANCELLED">Cancelled</span>}
             {editable && result.data.isOwner && <div className="teamup-actions">
                 <LinkButton to={`${availability}${embedded ? "&" : "?"}meetingId=${encodeURIComponent(meeting.id)}&from=${toCairoInput(meeting.start).slice(0, 10)}`} state={state}>Reschedule</LinkButton>
                 <Confirm title="Cancel this meeting?" button="Cancel meeting" busy={saving}
-                    description="The meeting will remain in your team’s history as cancelled." onConfirm={() => cancel(meeting)} />
+                    description="The meeting will remain in your team’s history as cancelled." icon={CalendarDays} onConfirm={() => cancel(meeting)}>
+                    <div className="action-dialog-context"><h3>{meeting.title}</h3><p>{meetingTimes(meeting)}</p></div>
+                </Confirm>
             </div>}
         </article>;
     }
@@ -331,18 +344,17 @@ export function MeetingsPage({ teamId: suppliedId, embedded = false } = {}) {
         <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><div><h2>{embedded ? 'Team meetings' : result.data.title ?? 'Team meetings'}</h2><p>Team agenda · Cairo time</p></div>
             <div className="teamup-actions">
                 {result.data.isOwner ? <LinkButton to={availability} state={state} variant="default"><Plus aria-hidden="true" /> Schedule a meeting</LinkButton>
-                    : <LinkButton to={availability} state={state}>View common availability</LinkButton>}</div>
+                    : !embedded && <LinkButton to={availability} state={state}>View common availability</LinkButton>}</div>
         </div></Panel>
         {message && <p className="teamup-error" role="alert">{message}</p>}
         <Panel className="teamup-meeting-list">
-            {upcoming.length > 0 ? <><h3>Next upcoming meeting</h3>{meetingCard(upcoming[0], true, true)}
-                {upcoming.length > 1 && <><h3>Upcoming meetings</h3>{upcoming.slice(1).map(meeting => meetingCard(meeting, true))}</>}</>
+            {upcoming.length > 0 ? <section className="teamup-meeting-group"><h3>Upcoming meetings</h3><div className="teamup-meeting-rows">{upcoming.map((meeting, index) => meetingCard(meeting, true, index === 0))}</div></section>
                 : <CalendarEmpty title="No upcoming meetings">
                     <p>{result.data.isOwner ? 'Choose Schedule a meeting above to find a verified time for your team.'
                         : 'Your project owner can schedule the next meeting. You can view the team’s common availability.'}</p>
                 </CalendarEmpty>}
-            {past.length > 0 && <section className="teamup-meeting-history"><h3>Past meetings</h3>{past.map(meeting => meetingCard(meeting, false))}</section>}
-            {cancelled.length > 0 && <section className="teamup-meeting-history"><h3>Cancelled meetings</h3>{cancelled.map(meeting => meetingCard(meeting, false))}</section>}
+            {past.length > 0 && <section className="teamup-meeting-history"><h3>Past meetings</h3><div className="teamup-meeting-rows">{past.map(meeting => meetingCard(meeting, false))}</div></section>}
+            {cancelled.length > 0 && <section className="teamup-meeting-history"><h3>Cancelled meetings</h3><div className="teamup-meeting-rows">{cancelled.map(meeting => meetingCard(meeting, false))}</div></section>}
         </Panel>
     </div>;
 }

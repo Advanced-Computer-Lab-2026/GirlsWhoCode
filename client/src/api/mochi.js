@@ -1,0 +1,30 @@
+import http from './http.js';
+
+// Call only after the production router and message persistence are ready.
+export async function createMochiConversation({ signal } = {}) {
+    const response = await http.post('/mochi/conversations', {}, { signal });
+    return response.data.data.conversation;
+}
+
+function conversationPath(conversationId) {
+    if (typeof conversationId !== 'string' || !/^[a-f\d]{24}$/i.test(conversationId)) {
+        throw new Error('Invalid Mochi conversation ID.');
+    }
+    return `/mochi/conversations/${conversationId}`;
+}
+
+export async function listMochiConversations({ cursor, signal } = {}) {
+    const response = await http.get('/mochi/conversations', { params: { cursor }, signal });
+    const nextCursor = response.headers.link?.match(/<\?cursor=([A-Za-z0-9_-]{1,160})>;\s*rel="next"/)?.[1] ?? null;
+    return { conversations: response.data.data.conversations, nextCursor };
+}
+
+export async function getMochiConversation(conversationId, { signal } = {}) {
+    const response = await http.get(conversationPath(conversationId), { signal });
+    return response.data.data.conversation;
+}
+
+export async function sendMochiMessage(conversationId, request, { signal } = {}) {
+    const response = await http.post(`${conversationPath(conversationId)}/messages`, request, { signal });
+    return response.data.data;
+}

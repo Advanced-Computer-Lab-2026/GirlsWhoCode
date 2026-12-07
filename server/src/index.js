@@ -67,6 +67,7 @@ import { advisorRouter } from './routes/advisorRoutes.js';
 import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 import extraHoursFinancialRoutes from "./routes/extraHoursFinancialRoutes.js";
 import { advisingConnectRouter } from './features/advising-connect/conversationRoutes.js';
+import { mochiRouter } from './features/mochi/router.js';
 const app = express();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
@@ -171,6 +172,7 @@ app.use(
 
 app.use('/api/calendar', calendarIntegrationRouter);
 app.use('/api/advising-connect', advisingConnectRouter);
+app.use('/api/mochi', mochiRouter);
 app.use('/api/teamup', teamUpRouter);
 app.use('/api/students', studentSchedulesRouter);
 app.use('/api/students', studentsRouter);

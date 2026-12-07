@@ -271,6 +271,20 @@ export async function updateFutureResourceStatus({ kind, resourceId, status, use
   return { id: String(resource._id), status: resource.status };
 }
 
+export async function reverifyFutureOpportunity({ resourceId, userId }) {
+  const opportunity = await FutureOpportunity.findOneAndUpdate(
+    { _id: resourceId, status: 'PUBLISHED' },
+    { $set: { lastVerifiedAt: new Date(), lastVerifiedByUserId: userId } },
+    { new: true },
+  ).lean();
+  if (!opportunity) {
+    const error = new Error('Only a published opportunity can be re-verified.');
+    error.code = 'FUTURE_OPPORTUNITY_NOT_FOUND';
+    throw error;
+  }
+  return { id: String(opportunity._id), lastVerifiedAt: opportunity.lastVerifiedAt };
+}
+
 export async function listCoordinatorCourseMappings() {
   const [courses, mappings] = await Promise.all([
     Course.find({}).select('courseCode name').sort({ courseCode: 1 }).lean(),

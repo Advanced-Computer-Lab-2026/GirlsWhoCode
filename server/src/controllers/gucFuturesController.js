@@ -19,6 +19,7 @@ import {
   setSavedFuturePathway,
   updatePersonalEvidence,
   updateFutureResourceStatus,
+  reverifyFutureOpportunity,
 } from '../services/gucFuturesService.js';
 
 export async function listPathways(req, res, next) {
@@ -119,6 +120,14 @@ export async function updateResourceStatus(req, res, next) {
   } catch (error) {
     if (error.code === 'FUTURE_RESOURCE_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
     if (error.code === 'FUTURE_STATUS_INVALID') return res.status(400).json({ error: { code: error.code, message: error.message } });
+    return next(error);
+  }
+}
+
+export async function reverifyOpportunity(req, res, next) {
+  try { return res.json({ data: await reverifyFutureOpportunity({ resourceId: req.validated.params.resourceId, userId: req.user.id }) }); }
+  catch (error) {
+    if (error.code === 'FUTURE_OPPORTUNITY_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
     return next(error);
   }
 }

@@ -51,6 +51,11 @@ export default function AdminGucFuturesPage() {
     try { await api.patch(`/guc-futures/admin/${resourceKind === 'pathway' ? 'pathways' : 'opportunities'}/${item.id}/status`, { status }); await load(); }
     catch { setError('The catalogue status could not be updated.'); }
   }
+  async function reverify(item) {
+    setError('');
+    try { await api.patch(`/guc-futures/admin/opportunities/${item.id}/reverify`, {}); await load(); }
+    catch { setError('The opportunity could not be re-verified.'); }
+  }
   async function addCompetency(event) {
     event.preventDefault(); setSubmitting(true); setError('');
     try { await api.post('/guc-futures/admin/competencies', competency); setCompetency({ key: '', label: '', description: '', category: 'Technical' }); await load(); }

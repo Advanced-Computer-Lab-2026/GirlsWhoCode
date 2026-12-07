@@ -95,6 +95,12 @@ export const updateFutureStatusSchema = z.object({
   body: z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'RETIRED', 'ARCHIVED']) }).strict(),
 }).strict();
 
+export const reverifyFutureOpportunitySchema = z.object({
+  params: z.object({ resourceId: objectId }).strict(),
+  query: emptyQuery,
+  body: z.object({}).strict(),
+}).strict();
+
 export const createCourseCompetencyMapSchema = z.object({
   params: emptyParams,
   query: emptyQuery,

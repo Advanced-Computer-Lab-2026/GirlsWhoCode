@@ -11,6 +11,7 @@ import {
   saveFuturePathwaySchema,
   updatePersonalEvidenceSchema,
   updateFutureStatusSchema,
+  reverifyFutureOpportunitySchema,
   updateOpportunityTrackerSchema,
   updatePathwaySharingSchema,
   updateFuturePreferencesSchema,
@@ -31,6 +32,7 @@ import {
   updateEvidence,
   getCatalog,
   updateResourceStatus,
+  reverifyOpportunity,
   updateOpportunityTracking,
   updatePathwaySharing,
   listAdvisorFutures,
@@ -68,5 +70,6 @@ const resourceStatusRoute = (futureKind) => [
 ];
 router.patch('/admin/pathways/:resourceId/status', ...resourceStatusRoute('pathway'));
 router.patch('/admin/opportunities/:resourceId/status', ...resourceStatusRoute('opportunity'));
+router.patch('/admin/opportunities/:resourceId/reverify', requireFeatureActors('administrator'), validateRequest(reverifyFutureOpportunitySchema), reverifyOpportunity);
 
 export default router;

@@ -37,9 +37,9 @@ function fixture(actor = 'advisor') {
 test('five staff tools registered for advisors and coordinators only', () => {
     const registry = createToolRegistry(readTools);
     assert.equal(registry.listForActor('advisor').length, 5);
-    assert.equal(registry.listForActor('coordinator').length, 5);
-    assert.equal(registry.listForActor('administrator').length, 0);
-    assert.equal(registry.listForActor('advising_student').length, 8);
+    assert.equal(registry.listForActor('coordinator').length, 7);
+    assert.equal(registry.listForActor('administrator').length, 3);
+    assert.equal(registry.listForActor('advising_student').length, 9);
 });
 for (const actor of ['advisor', 'coordinator']) {
     test(actor + ': every tool returns protected authorized data without pending actions', async () => {

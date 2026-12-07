@@ -27,7 +27,7 @@ function fixture() {
 }
 test('student tools registered with correct actor access', () => {
     const registry = createToolRegistry(readTools);
-    assert.equal(registry.listForActor('advising_student').length, 8);
+    assert.equal(registry.listForActor('advising_student').length, 9);
     assert.equal(registry.listForActor('normal_student').length, 3);
     assert.equal(registry.listForActor('advisor').length, 5);
 });

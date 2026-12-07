@@ -1,4 +1,6 @@
 import { cardsForPreviewPrompt, previewPrompts } from './cards/previewFixtures.js';
+import { actionFixtureForPrompt } from './actions/actionPreviewFixtures.js';
+import { createActionPreviewTransport } from './actions/actionPreviewTransport.js';
 
 const PREVIEW_CONVERSATION_ID = '507f1f77bcf86cd799439011';
 
@@ -49,8 +51,9 @@ function missingConversation() {
     return Object.assign(new Error('Conversation not found.'), { response: { status: 404 } });
 }
 
-export function createPreviewHistoryTransport({ respond = sendPreviewMessage } = {}) {
+export function createPreviewHistoryTransport({ respond = sendPreviewMessage, role, now = Date.now, wait } = {}) {
     const conversations = new Map();
+    const actions = createActionPreviewTransport({ now, wait });
     for (let index = 0; index < 21; index += 1) {
         const id = previewId();
         const timestamp = new Date(Date.UTC(2026, 11, 6, 12, index)).toISOString();
@@ -68,6 +71,7 @@ export function createPreviewHistoryTransport({ respond = sendPreviewMessage } =
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id));
 
     return {
+        mutateAction: actions.mutate,
         async create({ signal } = {}) {
             signal?.throwIfAborted();
             const id = previewId();
@@ -94,7 +98,12 @@ export function createPreviewHistoryTransport({ respond = sendPreviewMessage } =
             signal?.throwIfAborted();
             const conversation = conversations.get(id);
             if (!conversation) throw missingConversation();
-            return conversation;
+            return {
+                ...conversation,
+                messages: conversation.messages.map(message => message.pendingAction
+                    ? { ...message, pendingAction: actions.get(id, message.pendingAction.id) }
+                    : message),
+            };
         },
         async send(id, request, { signal, requestId } = {}) {
             const reply = await respond(id, request, { signal });
@@ -113,10 +122,17 @@ export function createPreviewHistoryTransport({ respond = sendPreviewMessage } =
                 id: previewId(), role: 'user', content: request.message,
                 createdAt: reply.message.createdAt, cards: [], pendingAction: null,
             };
+            const fixture = actionFixtureForPrompt(request.message, role, { id: previewId(), now: now() });
+            if (fixture) actions.add(id, fixture);
+            const message = {
+                ...reply.message,
+                content: fixture ? 'Review this fictional proposal. No academic records will be changed.' : reply.message.content,
+                pendingAction: fixture?.action ?? null,
+            };
             conversations.set(id, {
-                ...previous, updatedAt: reply.message.createdAt, messages: [...previous.messages, user, reply.message],
+                ...previous, updatedAt: message.createdAt, messages: [...previous.messages, user, message],
             });
-            const result = { conversationId: id, message: reply.message };
+            const result = { conversationId: id, message };
             if (requestId) requests.set(requestId, result);
             completed.set(id, requests);
             return result;

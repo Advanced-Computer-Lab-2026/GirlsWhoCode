@@ -10,7 +10,8 @@ import {canAccessConversation} from './authorization.js';
 import {encryptContent, decryptContent} from './encryption.js';
 import {requireCsrfToken} from '../../middleware/csrfProtection.js';
 import {Student} from '../../models/Student.js';
-import {createInAppNotification} from '../../services/studentFeatureService.js';
+import {notify} from './notifications.js';
+export {notify} from './notifications.js';
 
 export const messages = Router();
 
@@ -41,42 +42,6 @@ export async function conversation(req, res, next) {
 
     req.conversation = c;
     next();
-}
-
-// Notifications
-export async function notify(
-    c,
-    actor,
-    type,
-    entityId,
-    key,
-    session
-) {
-    const student = await Student.findById(c.studentId)
-        .session(session ?? null)
-        .lean();
-
-    if (
-        !student ||
-        String(student.assignedAdvisorId) !== String(c.advisorId)
-    ) {
-        return;
-    }
-
-    const recipient =
-        actor === 'advisor'
-            ? student.userId
-            : c.advisorId;
-
-    await createInAppNotification({
-        recipientUserId: recipient,
-        type: 'ADVISING_CONNECT_' + type,
-        message: 'You have an Advising Connect update.',
-        relatedEntityType: 'AdvisingConversation',
-        relatedEntityId: c._id,
-        dedupeKey: 'advising-connect:' + key,
-        session
-    });
 }
 
 // Encryption context
@@ -253,7 +218,7 @@ async function send(
             await notify(
                 c,
                 req.user.actor,
-                'MESSAGE',
+                m.kind === 'voice' ? 'VOICE' : 'MESSAGE',
                 m._id,
                 String(m._id),
                 session

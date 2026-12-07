@@ -240,7 +240,7 @@ export function ProjectDetails() {
             <div className="teamup-announcement-facts">
                 <div className="teamup-detail-recruitment"><ProjectStatus status={project.status} /></div>
                 <span><CalendarDays size={16} aria-hidden="true" /> <span><strong>Recruitment deadline</strong><br />{formatDate(project.deadline)} · Cairo</span></span>
-                <div className="teamup-detail-formation"><Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} /><span>{project.remaining} of {project.maxTeamSize} seats left</span></div>
+                <div className="teamup-detail-formation"><Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} /></div>
             </div>
         </header>
         {member && <nav className="teamup-project-tabs" aria-label="Project workspace">

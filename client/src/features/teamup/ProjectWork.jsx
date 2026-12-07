@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
-import { ListTodo } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Circle, Flag, ListTodo, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '../../components/ui/select.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
@@ -17,8 +18,10 @@ export function ProjectWork({ project }) {
     const path = `/teams/${project.id}/work-items`;
     const result = useTeamUp(path, refresh);
     const roster = useTeamUp(project.isOwner ? `/teams/${project.id}/members` : null, refresh);
-    const [editing, setEditing] = useState(null);
-    const [nextStatus, setNextStatus] = useState('');
+    const [collapsed, setCollapsed] = useState({});
+    const pendingStatuses = useRef(new Set());
+    const [statusBusy, setStatusBusy] = useState([]);
+    const [statusOverrides, setStatusOverrides] = useState({ source: null, values: {} });
     const [mineOnly, setMineOnly] = useState(false);
     const [kind, setKind] = useState(null);
     const [title, setTitle] = useState('');
@@ -27,12 +30,13 @@ export function ProjectWork({ project }) {
     const [deadline, setDeadline] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const items = result.data ?? [];
+    const overrides = statusOverrides.source === result.data ? statusOverrides.values : {};
+    const items = (result.data ?? []).map(item => Object.hasOwn(overrides, item.id) ? { ...item, status: overrides[item.id] } : item);
     const milestones = items.filter(item => item.kind === 'MILESTONE');
     const tasks = items.filter(item => item.kind === 'TASK');
     const today = toCairoInput(new Date()).slice(0, 10);
-    function open(next) {
-        setKind(next); setTitle(''); setAssignee(''); setMilestone(''); setDeadline(''); setError('');
+    function open(next, parent = '') {
+        setKind(next); setTitle(''); setAssignee(''); setMilestone(parent); setDeadline(''); setError('');
     }
     async function submit(event) {
         event.preventDefault();
@@ -51,60 +55,92 @@ export function ProjectWork({ project }) {
         const done = group.filter(task => task.status === 'DONE').length;
         return `${done} of ${group.length} tasks complete${group.length ? ` · ${Math.round(done / group.length * 100)}%` : ''}`;
     }
-    function openStatus(task) {
-        setEditing(task); setNextStatus(task.status); setError('');
-    }
-    async function saveStatus() {
-        if (!editing || busy || nextStatus === editing.status) return;
-        setBusy(true); setError('');
+    async function saveStatus(task, status) {
+        if (!status || status === task.status || pendingStatuses.current.has(task.id) || busy) return;
+        const source = result.data;
+        function showStatus(value) {
+            setStatusOverrides(previous => ({
+                source,
+                values: { ...(previous.source === source ? previous.values : {}), [task.id]: value },
+            }));
+        }
+        pendingStatuses.current.add(task.id);
+        setStatusBusy([...pendingStatuses.current]);
+        showStatus(status);
         try {
-            await teamUp(`${path}/${editing.id}/status`, { method: 'patch', data: { status: nextStatus } });
-            toast.success('Task status updated.');
-            setEditing(null); setRefresh(value => value + 1);
-        } catch (err) { setError(errorMessage(err)); }
-        finally { setBusy(false); }
+            await teamUp(`${path}/${task.id}/status`, { method: 'patch', data: { status } });
+        } catch (err) {
+            showStatus(task.status);
+            toast.error(errorMessage(err));
+        } finally {
+            pendingStatuses.current.delete(task.id);
+            setStatusBusy([...pendingStatuses.current]);
+        }
     }
-    function taskTable(group) {
-        if (!group.length) return null;
-        return <div className="teamup-work-table"><table>
-            <thead><tr><th>Task</th><th>Assignee</th><th>Deadline (Cairo)</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>{group.map(task => <tr key={task.id}>
-                <td><strong>{task.title}</strong></td><td>{task.assigneeName}{task.assignedToMe ? ' (you)' : ''}{!task.assigneeActive ? ' (former member)' : ''}</td>
-                <td>{formatDate(task.deadline)}</td><td><span className="teamup-status" data-status={task.status === 'DONE' ? 'CONFIRMED' : task.status}>{labels[task.status]}</span></td>
-                <td>{(project.isOwner || task.assignedToMe) && <Button size="sm" variant="outline" onClick={() => openStatus(task)}>Update status</Button>}</td>
-            </tr>)}</tbody>
-        </table></div>;
+    function taskRows(group) {
+        return <ul className="teamup-task-rows">{group.map(task => {
+            const name = task.assigneeName || 'Unassigned';
+            const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+            const assigneeLabel = name + (task.assignedToMe ? ' (you)' : '') + (!task.assigneeActive ? ' (former member)' : '');
+            const Icon = task.status === 'DONE' ? CheckCircle2 : Circle;
+            return <li className="teamup-task-row" key={task.id}>
+                <Icon size={19} className="teamup-task-icon" data-status={task.status} aria-hidden="true" />
+                <div className="teamup-task-title"><strong>{task.title}</strong><span><CalendarDays size={14} aria-hidden="true" />{formatDate(task.deadline)}</span></div>
+                {(project.isOwner || task.assignedToMe) ? <Select value={task.status} onValueChange={value => saveStatus(task, value)} disabled={statusBusy.includes(task.id) || busy}>
+                    <SelectTrigger size="sm" className="teamup-task-status" data-status={task.status} aria-label={`Status for ${task.title}`}>{labels[task.status]}</SelectTrigger>
+                    <SelectContent align="end" alignItemWithTrigger={false}>{Object.entries(labels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+                </Select> : <span className="teamup-task-status" data-status={task.status}>{labels[task.status]}</span>}
+                <div className="teamup-task-assignee" title={assigneeLabel} aria-label={assigneeLabel}>
+                    <span className="teamup-task-avatar" aria-hidden="true">{initials}</span>
+                    <span className="teamup-task-assignee-name">{assigneeLabel}</span>
+                </div>
+            </li>;
+        })}</ul>;
+    }
+    function workGroup(item, group, allGroup) {
+        const key = item?.id ?? 'standalone';
+        const expanded = !collapsed[key];
+        const Icon = item ? Flag : ListTodo;
+        return <section className="teamup-task-group" key={key}>
+            <button type="button" className="teamup-task-group-heading" aria-expanded={expanded}
+                onClick={() => setCollapsed(previous => ({ ...previous, [key]: expanded }))}>
+                {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                <Icon size={20} className="teamup-task-group-icon" aria-hidden="true" />
+                <span className="teamup-task-group-title"><strong>{item?.title ?? 'Standalone tasks'}</strong>
+                    <small>{item ? `Due ${formatDate(item.deadline)} · ` : ''}{allGroup.length} {allGroup.length === 1 ? 'task' : 'tasks'}{mineOnly ? ` · ${group.length} yours` : ''}</small></span>
+                <span className="teamup-task-group-progress"><small>{progressLabel(allGroup)}</small>
+                    {!!allGroup.length && <progress className="teamup-work-progress" aria-label={`Completion of ${item?.title ?? 'standalone tasks'}`} value={allGroup.filter(task => task.status === 'DONE').length} max={allGroup.length} />}</span>
+            </button>
+            {expanded && <div>
+                {group.length ? taskRows(group) : <p className="teamup-task-empty">No tasks assigned to this milestone yet.</p>}
+                {project.isOwner && <button type="button" className="teamup-task-add" disabled={!roster.data?.length || busy || statusBusy.length > 0} onClick={() => open('TASK', item?.id ?? '')}><Plus size={16} /> Add task</button>}
+            </div>}
+        </section>;
     }
     return <section>
         <div className="teamup-section-head"><h3>Tasks &amp; milestones</h3>{project.isOwner && <div className="teamup-actions">
-            <Button variant="outline" disabled={!result.data} onClick={() => open('MILESTONE')}>Create milestone</Button>
-            <Button disabled={!result.data || !roster.data?.length} onClick={() => open('TASK')}>Create task</Button>
+            <Button variant="outline" disabled={!result.data || statusBusy.length > 0} onClick={() => open('MILESTONE')}>Create milestone</Button>
+            <Button disabled={!result.data || !roster.data?.length || statusBusy.length > 0} onClick={() => open('TASK')}>Create task</Button>
         </div>}</div>
         {project.isOwner && roster.error && <State result={roster} retry={() => setRefresh(value => value + 1)} label="Loading team members" />}
-        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading tasks and milestones" /> : <div className="teamup-role-list">
-            <div className="teamup-section-head"><p>{progressLabel(tasks)} · {tasks.filter(task => task.assignedToMe && task.status !== 'DONE').length} assigned to you remaining</p>
-                <Button variant="outline" aria-pressed={mineOnly} onClick={() => setMineOnly(value => !value)}>{mineOnly ? 'Show all tasks' : 'My tasks only'}</Button></div>
-            {!!tasks.length && <progress className="teamup-work-progress" aria-label="Task completion" value={tasks.filter(task => task.status === 'DONE').length} max={tasks.length} />}
+        {!result.data ? <State result={result} retry={() => setRefresh(value => value + 1)} label="Loading tasks and milestones" /> : <div className="teamup-task-work">
+            <div className="teamup-task-overall">
+                <div className="teamup-section-head"><strong>Project progress</strong><strong>{tasks.length ? Math.round(tasks.filter(task => task.status === 'DONE').length / tasks.length * 100) : 0}% complete</strong></div>
+                {!!tasks.length && <progress className="teamup-work-progress" aria-label="Task completion" value={tasks.filter(task => task.status === 'DONE').length} max={tasks.length} />}
+                <p>{tasks.filter(task => task.status === 'DONE').length} of {tasks.length} tasks complete · {tasks.filter(task => task.assignedToMe && task.status !== 'DONE').length} assigned to you remaining</p>
+            </div>
+            <div className="teamup-task-toolbar">
+                <div className="teamup-task-filter" role="group" aria-label="Filter tasks">
+                    <Button size="sm" variant={mineOnly ? 'ghost' : 'outline'} aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>All tasks</Button>
+                    <Button size="sm" variant={mineOnly ? 'outline' : 'ghost'} aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>My tasks</Button>
+                </div><span>Deadlines in Cairo time</span>
+            </div>
             {!items.length && <p>No tasks or milestones yet.</p>}
             {mineOnly && !visibleTasks.length && <p>No tasks assigned to you.</p>}
-            {milestones.filter(item => !mineOnly || visibleTasks.some(task => task.milestoneId === item.id)).map(item => <article className="teamup-review-role" key={item.id}>
-                <div className="teamup-section-head"><strong>{item.title}</strong><span>{progressLabel(tasks.filter(task => task.milestoneId === item.id))}</span></div>
-                <p>Deadline: {formatDate(item.deadline)} · Cairo</p>
-                {taskTable(visibleTasks.filter(task => task.milestoneId === item.id))}
-                {!tasks.some(task => task.milestoneId === item.id) && <p>No tasks assigned to this milestone yet.</p>}
-            </article>)}
-            {visibleTasks.some(task => !task.milestoneId) && <><h3>Standalone tasks</h3>{taskTable(visibleTasks.filter(task => !task.milestoneId))}</>}
+            {milestones.filter(item => !mineOnly || visibleTasks.some(task => task.milestoneId === item.id)).map(item =>
+                workGroup(item, visibleTasks.filter(task => task.milestoneId === item.id), tasks.filter(task => task.milestoneId === item.id)))}
+            {visibleTasks.some(task => !task.milestoneId) && workGroup(null, visibleTasks.filter(task => !task.milestoneId), tasks.filter(task => !task.milestoneId))}
         </div>}
-        {editing && <ActionDialog open className="teamup-work-dialog" busy={busy} onClose={() => !busy && setEditing(null)} icon={ListTodo}
-            title="Update task status" description="Update progress on this project task."
-            footer={<><Button type="button" variant="outline" className="action-dialog-cancel" disabled={busy} onClick={() => setEditing(null)}>Cancel</Button>
-                <Button type="button" className="action-dialog-submit" disabled={busy || nextStatus === editing.status} onClick={saveStatus}>{busy ? 'Saving…' : 'Save status'}</Button></>}>
-            <div className="grid gap-3">
-                <div className="action-dialog-context"><h3>{editing.title}</h3><p>{project.title} · {editing.assigneeName}</p></div>
-                <div className="action-dialog-field"><label htmlFor={`${formId}-status`}>Status</label><SearchableDropdown inlineMenu id={`${formId}-status`} value={nextStatus} onChange={setNextStatus} disabled={busy} allowEmpty={false} options={Object.entries(labels).map(([value, label]) => ({ value, label }))} /></div>
-                {error && <p className="action-dialog-field-error" role="alert">{error}</p>}
-            </div>
-        </ActionDialog>}
         {kind && <ActionDialog open className="teamup-work-dialog" busy={busy} onClose={() => !busy && setKind(null)} icon={ListTodo}
             title={kind === 'TASK' ? 'Create task' : 'Create milestone'} description="Plan work within your project team."
             footer={<><Button type="button" variant="outline" className="action-dialog-cancel" disabled={busy} onClick={() => setKind(null)}>Cancel</Button>

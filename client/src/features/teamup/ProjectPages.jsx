@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, CalendarDays, Compass, FolderKanban, MoreHorizontal, Plus, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Compass, FolderKanban, Plus, Search, Sparkles, X } from 'lucide-react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
@@ -10,10 +10,9 @@ import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../../components/ui/dropdown-menu.jsx';
 import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
-import { CategoryArt, CategoryIcon, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
+import { CategoryIcon, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
 import teamwork from './winter-library.jpg';
 import telescopeCat from './winter-telescope.jpg';
 import { CategoryPicker } from './Inputs.jsx';
@@ -61,10 +60,10 @@ function ManagedCard({ project, refresh }) {
     const link = `${base}/projects/${project.id}`;
     const vacant = project.status === 'OPEN' ? project.roles.filter(role => role.remaining) : [];
     return <article className="teamup-owned-row">
-        <CategoryArt category={project.category} />
+        <div className="teamup-owned-icon"><CategoryIcon category={project.category} size={28} /></div>
         <div className="teamup-owned-info">
-            <div className="teamup-card-top"><span className="teamup-category">{categoryLabels[project.category]}</span><ProjectStatus status={project.status} /></div>
-            <h3>{project.title}</h3>
+            <div className="teamup-card-top"><span className="teamup-owned-category">{categoryLabels[project.category]}</span><ProjectStatus status={project.status} /></div>
+            <h3><Link className="teamup-owned-link" to={`${base}/my-projects/${project.id}`}>{project.title}</Link></h3>
             {!!vacant.length && <p><strong>Looking for</strong> · {vacant.map(role => role.title).join(', ')}</p>}
             <Tags values={[...new Set(project.roles.flatMap(role => [...role.requiredSkills, ...role.preferredSkills]))]} />
             <p className="teamup-inline"><CalendarDays size={16} aria-hidden="true" />Recruitment deadline · {formatDate(project.deadline)}</p>
@@ -75,18 +74,8 @@ function ManagedCard({ project, refresh }) {
             {vacant.length > 0 &&
                 <LinkButton to={`${base}/my-projects/${project.id}?tab=recruitment&section=recommendations`} variant="default">Find teammates</LinkButton>}
             <LinkButton to={`${link}/edit`}>Edit project</LinkButton>
-            <LinkButton to={`${base}/my-projects/${project.id}`}>View project</LinkButton>
             {project.status !== 'CLOSED' && <>
-                <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button variant="outline" size="icon" />} aria-label="More project actions" disabled={saving}>
-                        <MoreHorizontal size={18} aria-hidden="true" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-auto min-w-44">
-                        <DropdownMenuItem disabled={saving} onClick={() => setConfirmOpen(true)}>
-                            Close recruitment
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <Button variant="outline" disabled={saving} onClick={() => { setMessage(''); setConfirmOpen(true); }}>Close recruitment</Button>
                 <Confirm button="Close recruitment" title="Close recruitment?"
                     description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving}
                     open={confirmOpen} onOpenChange={setConfirmOpen} />

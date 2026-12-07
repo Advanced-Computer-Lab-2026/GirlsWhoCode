@@ -266,3 +266,56 @@
     .teamup-workspace .teamup-candidate-footer { flex-wrap: wrap; }
     .teamup-workspace .teamup-candidate-footer .teamup-match { flex-basis: 100%; }
 }
+
+
+/* Owned projects: navigable rows with independently interactive actions. */
+.teamup-workspace .teamup-owned-list { display: grid; gap: .65rem; }
+.teamup-workspace .teamup-owned-row {
+    position: relative;
+    grid-template-columns: 3.25rem minmax(0, 1fr) minmax(12rem, .75fr);
+    padding: .9rem;
+    border: 1px solid var(--teamup-line);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+.teamup-workspace .teamup-owned-row:hover {
+    border-color: var(--teamup-muted);
+    background: color-mix(in srgb, var(--teamup-tint) 35%, var(--teamup-paper));
+}
+.teamup-workspace .teamup-owned-row:has(.teamup-owned-link:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+.teamup-workspace .teamup-owned-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+}
+.teamup-workspace .teamup-owned-row .teamup-actions > :is(a, button) {
+    position: relative;
+    z-index: 2;
+}
+.teamup-workspace .teamup-owned-icon {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+    border-radius: var(--radius-md);
+}
+.teamup-workspace .teamup-owned-category { color: var(--teamup-muted); font-size: .85rem; }
+.teamup-workspace .teamup-owned-info h3 { font-size: 1.05rem; }
+.teamup-workspace .teamup-owned-row .teamup-tags li:nth-child(n) {
+    background: var(--teamup-tint);
+    color: var(--teamup-ink);
+}
+.teamup-workspace .teamup-owned-row .teamup-status[data-status="OPEN"] {
+    background: var(--slot-change-approved-bg, var(--teamup-tint));
+    color: var(--slot-change-approved-text, var(--teamup-ink));
+}
+@media (max-width: 760px) {
+    .teamup-workspace .teamup-owned-row { grid-template-columns: 3.25rem minmax(0, 1fr); }
+}

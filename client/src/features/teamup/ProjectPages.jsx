@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, CalendarDays, Compass, FolderKanban, MoreHorizontal, Plus, Search, Sparkles, Users, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, Compass, FolderKanban, MoreHorizontal, Plus, Search, Sparkles, X } from 'lucide-react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { InviteStudent } from './InviteStudent.jsx';
@@ -8,9 +8,10 @@ import { TeamMembers } from './TeamMembers.jsx';
 import { ProjectApplications } from './ProjectApplications.jsx';
 import { ApplyForRole } from './ApplyForRole.jsx';
 import { Button } from '../../components/ui/button.jsx';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../../components/ui/dropdown-menu.jsx';
 import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
-import { CategoryArt, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
+import { CategoryArt, CategoryIcon, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
 import teamwork from './winter-library.jpg';
 import telescopeCat from './winter-telescope.jpg';
 import { CategoryPicker } from './Inputs.jsx';
@@ -36,14 +37,13 @@ function Recommendations({ recruitingCount }) {
             <div><h3>Your next adventure is waiting.</h3><p>{recruitingCount === 0 ? 'There are no recruiting projects right now.' : 'We haven’t found a matching project just yet. Keep your skills and interests up to date to discover more opportunities.'}</p></div>
             <LinkButton to={`${base}/profile`}>Update my profile</LinkButton>
         </div>}
-        {!!result.data?.length && <div className="teamup-grid">{result.data.map(project => <section className="teamup-recommendation" key={project.id}>
-            <ProjectCard project={project} /><div className="teamup-match-wrap"><p><strong>Suggested role:</strong> {project.recommendation.role}</p>
-                <MatchDetails score={project.score} factors={project.recommendation.factors} missing={project.recommendation.missingRequirements} /></div>
-        </section>)}</div>}
+        {!!result.data?.length && <div className="teamup-discover-recommendations">{result.data.map(project =>
+            <ProjectCard key={project.id} project={project} recommended />)}</div>}
     </section>;
 }
 
 function ManagedCard({ project, refresh }) {
+    const [confirmOpen, setConfirmOpen] = useState(false);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
     async function close() {
@@ -74,11 +74,21 @@ function ManagedCard({ project, refresh }) {
                 <LinkButton to={`${link}/recommendations`} variant="default">Find teammates</LinkButton>}
             <LinkButton to={`${link}/edit`}>Edit project</LinkButton>
             <LinkButton to={`${base}/my-projects/${project.id}`}>View project</LinkButton>
-            {project.status !== 'CLOSED' && <details className="teamup-more-actions">
-                <summary aria-label="More project actions"><MoreHorizontal size={18} aria-hidden="true" /></summary>
+            {project.status !== 'CLOSED' && <>
+                <DropdownMenu>
+                    <DropdownMenuTrigger render={<Button variant="outline" size="icon" />} aria-label="More project actions" disabled={saving}>
+                        <MoreHorizontal size={18} aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-auto min-w-44">
+                        <DropdownMenuItem disabled={saving} onClick={() => setConfirmOpen(true)}>
+                            Close recruitment
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
                 <Confirm button="Close recruitment" title="Close recruitment?"
-                    description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving} />
-            </details>}
+                    description="Existing members and recruitment history will be preserved." onConfirm={close} busy={saving}
+                    open={confirmOpen} onOpenChange={setConfirmOpen} />
+            </>}
         </div>
         {message && <p role="alert" className="teamup-error">{message}</p>}
         </div>
@@ -202,16 +212,19 @@ export function ProjectDetails() {
             setSaving(false);
         }
     }
-    return <article className="teamup-panel teamup-announcement">
+    return <article className="teamup-panel teamup-announcement teamup-project-details">
         <header className="teamup-announcement-head">
-            <div>
-                <div className="teamup-card-top"><span className="teamup-category">{categoryLabels[project.category]}</span>
-                    <span className="teamup-status" data-status={project.status}>{project.status.toLowerCase()}</span></div>
-                <h2>{project.title}</h2><Tags values={project.interests} />
+            <div className="teamup-detail-identity">
+                <div className="teamup-detail-icon"><CategoryIcon category={project.category} size={28} /></div>
+                <div className="teamup-detail-identity-content">
+                    <h2>{project.title}</h2>
+                    <span className="teamup-detail-category">{categoryLabels[project.category]}</span>
+                </div>
             </div>
             <div className="teamup-announcement-facts">
+                <div className="teamup-detail-recruitment"><ProjectStatus status={project.status} /></div>
                 <span><CalendarDays size={16} aria-hidden="true" /> <span><strong>Recruitment deadline</strong><br />{formatDate(project.deadline)} · Cairo</span></span>
-                <span><Users size={16} aria-hidden="true" /> <span><strong>{project.remaining} of {project.maxTeamSize} seats left</strong><br />{project.maxTeamSize - project.remaining} accepted</span></span>
+                <div className="teamup-detail-formation"><Formation accepted={project.maxTeamSize - project.remaining} maximum={project.maxTeamSize} /><span>{project.remaining} of {project.maxTeamSize} seats left</span></div>
             </div>
         </header>
         {(project.isOwner || project.isMember) && <div className="teamup-announcement-actions">
@@ -233,24 +246,31 @@ export function ProjectDetails() {
         </div>}
         <div className="teamup-announcement-body">
             {showWork ? <ProjectWork key={project.id} project={project} /> : showMembers ? <TeamMembers project={project} onChanged={() => setRefresh(value => value + 1)} /> : showApplications ? <ProjectApplications project={project} onDecision={() => setRefresh(value => value + 1)} /> : <>
-            <section><h3>About the project</h3><p className="teamup-description">{project.description}</p></section>
+            <section><h3>About the project</h3><p className="teamup-description">{project.description}</p>
+                {!!project.interests?.length && <div className="teamup-detail-interests"><h4>Project interests</h4><Tags values={project.interests} /></div>}
+            </section>
             <section><h3>Academic requirements</h3>
-                <dl className="teamup-definition">
-                    <div><dt>Eligible majors</dt><dd>{project.criteria.majors.join(', ') || 'All majors'}</dd></div>
-                    <div><dt>Minimum semester</dt><dd>{project.criteria.minimumSemester ?? 'Any semester'}</dd></div>
-                    <div><dt>Completed courses</dt><dd>{project.criteria.completedCourses.join(', ') || 'None specified'}</dd></div>
+                <dl className="teamup-definition teamup-detail-criteria">
+                    <div><dt>Eligible majors</dt><dd>{project.criteria.majors.length ? <Tags values={project.criteria.majors.map(major => ({ CS: 'Computer Science (CS)', DMET: 'Digital Media Engineering and Technology (DMET)' }[major] ?? major))} /> : 'All majors'}</dd></div>
+                    <div><dt>Minimum semester</dt><dd>{project.criteria.minimumSemester == null ? 'Any semester' : `Semester ${project.criteria.minimumSemester}`}</dd></div>
+                    <div><dt>Completed courses</dt><dd>{project.criteria.completedCourses.length ? <Tags values={project.criteria.completedCourses} /> : 'None specified'}</dd></div>
                 </dl>
             </section>
             <section><h3>Project roles</h3>
                 {!project.roles.length && <p>No roles have been listed.</p>}
                 <div className="teamup-role-list">{project.roles.map(role => <div className="teamup-review-role" key={role.id}>
-                    <div className="teamup-section-head"><strong>{role.title}</strong><span>{project.status === 'OPEN' ? role.remaining : 0} of {role.openings} seats available</span></div>
-                    <div className="teamup-fields"><div><strong>Required skills</strong>{role.requiredSkills.length ? <Tags values={role.requiredSkills} /> : <p>None specified.</p>}</div>
+                    <div className="teamup-detail-role-header">
+                        <h4>{role.title}</h4>
+                        <div className="teamup-detail-role-actions">
+                            <span>{project.status === 'OPEN' ? role.remaining : 0} of {role.openings} seats available</span>
+                            {!project.isOwner && !project.isMember && (project.pendingApplicationRoleIds?.includes(role.id)
+                                ? <p role="status">Application pending</p>
+                                : project.status === 'OPEN' && role.remaining > 0 && <ApplyForRole project={project} role={role}
+                                    onApplied={() => setRefresh(value => value + 1)} />)}
+                        </div>
+                    </div>
+                    <div className="teamup-fields teamup-detail-skills"><div><strong>Required skills</strong>{role.requiredSkills.length ? <Tags values={role.requiredSkills} /> : <p>None specified.</p>}</div>
                         <div><strong>Preferred skills</strong>{role.preferredSkills.length ? <Tags values={role.preferredSkills} /> : <p>None specified.</p>}</div></div>
-                    {!project.isOwner && !project.isMember && (project.pendingApplicationRoleIds?.includes(role.id)
-                        ? <p role="status">Application pending</p>
-                        : project.status === 'OPEN' && role.remaining > 0 && <ApplyForRole project={project} role={role}
-                            onApplied={() => setRefresh(value => value + 1)} />)}
                 </div>)}</div>
             </section>
             </>}

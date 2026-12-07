@@ -355,68 +355,57 @@ try {
     await wait("document.body.innerText.includes('Garden sensor studio')");
     await screenshot('my-teams');
     await open(`${base}/teams/${projectId}/availability`);
-    await wait("document.querySelectorAll('.teamup-day').length === 7");
+    await wait("document.querySelectorAll('.teamup-availability-grid [role=columnheader]').length === 8");
+    assert.equal(await evaluate("document.querySelectorAll('.teamup-availability-grid button').length"), 1);
+    assert.equal(await evaluate("document.querySelector('.teamup-availability-readiness').open"), false);
     await screenshot('availability');
     const calendarRoute = `${base}/teams/${projectId}/availability`;
     availabilityState = 'UNKNOWN';
     await open(calendarRoute);
     await wait("document.body.innerText.includes('We need a little more information before') && document.body.innerText.includes('cannot verify an academic schedule') && document.body.innerText.includes('has not declared')");
-    assert.equal(await evaluate("!!document.querySelector('.teamup-day-times button')"), false);
-    assert.equal(await evaluate("!!document.querySelector('.teamup-calendar')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.teamup-availability-grid button')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.teamup-availability-grid [data-status=UNKNOWN]')"), true);
     await screenshot('availability-unknown');
     availabilityState = 'OUTSIDE';
     await open(calendarRoute);
     await wait("document.body.innerText.includes('outside the academic calendar')");
-    assert.equal(await evaluate("!!document.querySelector('.teamup-calendar')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.teamup-availability-grid [data-status=UNKNOWN]')"), true);
     availabilityState = 'UNAVAILABLE';
     await open(calendarRoute);
     await wait("document.body.innerText.includes('No common time this week.')");
-    assert.equal(await evaluate("!!document.querySelector('.teamup-suggestions')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.teamup-availability-grid button')"), false);
     availabilityState = 'error';
     await open(calendarRoute);
     await wait("document.querySelector('.teamup-error')?.innerText.includes('could not be loaded')");
     availabilityState = null;
     await press('Try again');
-    await wait("document.querySelector('.teamup-suggestions')");
+    await wait("document.querySelector('.teamup-availability-grid button')");
     await open(`${base}/teams/${projectId}/meetings`);
     await press('Schedule a meeting');
-    await wait("document.querySelector('.teamup-time-lane button')");
-    await evaluate("document.querySelector('.teamup-time-lane button').click()");
-    assert.equal(await evaluate("document.querySelector('.teamup-time-lane button').getAttribute('aria-pressed')"), 'true');
-    await press('Continue to meeting details');
+    await wait("document.querySelector('.teamup-availability-grid button')");
+    await evaluate("document.querySelector('.teamup-availability-grid button').click()");
+    assert.equal(await evaluate("document.querySelector('.teamup-availability-grid button').getAttribute('aria-pressed')"), 'true');
     await fill('Meeting title', 'Design review');
-    await fill('Duration (minutes)', '61');
-    await press('Confirm meeting');
-    assert.equal(await evaluate("document.querySelector('input[type=number]').validity.rangeOverflow"), true);
-    assert.equal(meeting, null);
-    await fill('Duration (minutes)', '45');
+    assert.equal(await evaluate("!!document.querySelector('.teamup-meeting-editor input[type=datetime-local]')"), false);
+    assert.equal(await evaluate("document.querySelector('.teamup-meeting-editor input[type=range]:last-of-type') !== null"), true);
+    await press('45 min');
     rejectBooking = true;
-    await press('Confirm meeting');
+    await press('Schedule meeting');
     await wait("document.querySelector('.teamup-error')?.innerText.includes('conflicts with another')");
     assert.equal(meeting, null);
     await screenshot('meeting-conflict');
     rejectBooking = false;
-    await press('Back to available times');
-    await press('20:04–21:04');
-    await press('Continue to meeting details');
-    assert.equal(await evaluate("document.querySelector('.teamup-fields input').value"), 'Design review');
-    assert.equal(await evaluate("document.querySelector('input[type=number]').value"), '45');
-    await captureWizard('meeting-details');
-    await press('Confirm meeting');
-    await wait("document.querySelector('.teamup-meeting-success')?.innerText.includes('Meeting scheduled!')");
-    await captureWizard('meeting-confirmed');
-    await press('View team meetings');
+    await press('Schedule meeting');
     await wait("document.querySelector('.teamup-meeting')?.innerText.includes('Design review')");
     await screenshot('meetings');
     await cdp('Page.reload');
     await wait("document.querySelector('.teamup-meeting')?.innerText.includes('Design review')");
     await press('Reschedule');
-    await press('20:04–21:04');
-    await press('Continue to meeting details');
-    await fill('Starts (Cairo time)', '2027-12-10T20:30');
-    await press('Confirm meeting');
-    await wait("document.querySelector('.teamup-meeting-success')?.innerText.includes('Meeting rescheduled!')");
-    await press('View team meetings');
+    await wait("document.querySelector('.teamup-availability-grid button')");
+    await evaluate("document.querySelector('.teamup-availability-grid button').click()");
+    await press('15 min');
+    await fillInput('.teamup-meeting-editor input[type=range]', '26');
+    await press('Save new time');
     await wait("document.querySelector('.teamup-meeting')?.innerText.includes('20:30')");
     await press('Cancel meeting');
     await wait("document.querySelector('[role=alertdialog]')");
@@ -424,8 +413,9 @@ try {
     await wait("document.querySelector('.teamup-meeting [data-status=CANCELLED]')");
     teamOwner = false;
     await open(`${base}/teams/${projectId}/availability`);
-    await wait("document.querySelector('.teamup-calendar')");
+    await wait("document.querySelector('.teamup-availability-grid')");
     assert.equal(await evaluate("!!document.querySelector('.teamup-meeting-steps')"), false);
+    assert.equal(await evaluate("!!document.querySelector('.teamup-availability-grid button')"), false);
     await open(`${base}/teams/${projectId}/meetings`);
     await wait("document.querySelector('.teamup-meeting [data-status=CANCELLED]')");
     assert.equal(await evaluate("document.body.innerText.includes('Schedule a meeting')"), false);
@@ -437,7 +427,7 @@ try {
         [`/projects/${projectId}/edit`, '.teamup-milestones', 'edit-project'],
         [`/projects/${projectId}`, '.teamup-description', 'project-details'],
         [`/projects/${projectId}/recommendations`, '.teamup-score', 'teammates'],
-        [`/teams/${projectId}/availability`, '.teamup-calendar', 'availability'],
+        [`/teams/${projectId}/availability`, '.teamup-availability-grid', 'availability'],
         [`/teams/${projectId}/meetings`, '.teamup-meeting', 'meetings'],
     ];
     for (const [width, height] of sizes) {
@@ -470,7 +460,7 @@ try {
     await open(`${base}/profile`);
     await wait("document.querySelector('.teamup-profile-summary')");
     await open(`${base}/teams/${projectId}/availability`);
-    await wait("document.querySelector('.teamup-calendar')");
+    await wait("document.querySelector('.teamup-availability-grid')");
     role = 'COORDINATOR';
     await cdp('Page.navigate', { url: origin + base });
     await wait("document.querySelector('[role=alert] h1')?.textContent === 'Access Denied'");

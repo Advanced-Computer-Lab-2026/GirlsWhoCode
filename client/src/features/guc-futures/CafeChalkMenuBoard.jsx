@@ -108,10 +108,10 @@ export function CafeChalkMenuBoard({
               </ul>
             </div>
 
-            {/* Right Column: MY STUDIO */}
+            {/* Right Column: MY COUNTER */}
             <div className="sm:border-l-[1.5px] sm:border-[#f4f1e6]/40 sm:pl-8">
               <div>
-                <h2 className="gf-chalk-heading text-2xl leading-none sm:text-3xl">MY STUDIO</h2>
+                <h2 className="gf-chalk-heading text-2xl leading-none sm:text-3xl">MY COUNTER</h2>
                 <ChalkWavyLine />
               </div>
               <ul className="mt-2.5 space-y-2 sm:space-y-2.5">

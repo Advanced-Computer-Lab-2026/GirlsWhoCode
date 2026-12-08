@@ -957,7 +957,30 @@ function EvidenceShelf({ evidence, loading, onOpenAdd, onOpenEdit, onRetire, onB
   );
 }
 
+const PINNED_PAPER_STYLES = [
+  { paper: 'bg-[#fffdf4]', tilt: '-rotate-[1.2deg]', pin: 'bg-[#c96436] border-[#7c3518]' },
+  { paper: 'bg-[#fef7e2]', tilt: 'rotate-[0.9deg]', pin: 'bg-[#5d7357] border-[#33452f]' },
+  { paper: 'bg-[#f4f8f0]', tilt: '-rotate-[0.6deg]', pin: 'bg-[#d69b3a] border-[#825916]' },
+  { paper: 'bg-[#fdf4ec]', tilt: 'rotate-[1.1deg]', pin: 'bg-[#b85c57] border-[#6e2d2a]' },
+  { paper: 'bg-[#fbf4e4]', tilt: '-rotate-[0.9deg]', pin: 'bg-[#4e7a74] border-[#274541]' },
+  { paper: 'bg-[#f3f7f6]', tilt: 'rotate-[0.7deg]', pin: 'bg-[#8b5a3c] border-[#4e2f1d]' },
+];
+
 function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
+  const PAGE_SIZE = 6;
+  const [page, setPage] = useState(0);
+
+  const pages = useMemo(() => {
+    const chunks = [];
+    for (let i = 0; i < academicEvidence.length; i += PAGE_SIZE) {
+      chunks.push(academicEvidence.slice(i, i + PAGE_SIZE));
+    }
+    return chunks;
+  }, [academicEvidence]);
+
+  const pageCount = pages.length;
+  const safePage = pageCount > 0 ? Math.min(page, pageCount - 1) : 0;
+
   return (
     <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden px-5 py-5 sm:px-8 sm:py-7">
       <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
@@ -971,30 +994,133 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
           <button type="button" onClick={onOpenTicket} className="border-2 border-[#2c201b] bg-[#fff1d6] px-4 py-2.5 font-mono text-xs font-bold text-[#5b3829] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5">OPEN MILESTONES & GAPS ↗</button>
         </header>
 
-        <div className="relative mt-5 flex min-h-[calc(100vh-19rem)] flex-1 items-center overflow-hidden border-[3px] border-[#2c201b] bg-[#f8f2e6] shadow-[6px_6px_0_#6d4432]">
+        <div className="relative mt-5 flex min-h-[600px] flex-1 flex-col justify-center overflow-hidden border-[3px] border-[#2c201b] bg-[#f8f2e6] shadow-[6px_6px_0_#6d4432]">
           <img aria-hidden="true" src={baristaPrepCounter} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-          <div className="relative z-10 mx-auto grid w-[62%] gap-3 py-[13%] md:grid-cols-2 lg:grid-cols-3">
+
+          {/* Wall note board positioned strictly on the open cream wall above the counter */}
+          <div className="relative z-10 mx-auto flex w-[64%] flex-col items-center pt-[10%] pb-[18%]">
             {loading ? (
-              <div className="col-span-full h-40 animate-pulse bg-white/70" />
+              <div className="h-56 w-full animate-pulse bg-[#fffaf0]/75" />
             ) : academicEvidence.length === 0 ? (
-              <div className="col-span-full border-2 border-dashed border-[#6d4432] bg-[#fff1d6]/95 p-6 text-center text-sm text-stone-700">No mapped academic evidence yet. A coordinator can connect relevant courses and milestones to GUC Futures competencies.</div>
+              <div className="w-full border-2 border-dashed border-[#8b5e43] bg-[#fff8ea]/95 p-6 text-center text-sm text-stone-700 shadow-[2px_4px_10px_rgba(68,42,26,0.15)]">
+                No mapped academic evidence yet. A coordinator can connect relevant courses and milestones to GUC Futures competencies.
+              </div>
             ) : (
-              academicEvidence.map((item) => (
-                <article key={item.competencyKey} className="border-2 border-[#6d4432] bg-[#fff8ea]/95 p-3 shadow-[3px_3px_0_#2c201b]">
-                  <h2 className="font-bold text-[#506047]">{readableKey(item.competencyKey)}</h2>
-                  <ul className="mt-2 space-y-1.5 text-xs text-stone-700">
-                    {item.sources.slice(0, 4).map((source, index) => {
-                      const badge = evidenceSourceBadge(source.kind);
-                      return (
-                        <li key={`${source.kind}-${index}`}>
-                          <span className={`mr-1.5 border px-1.5 py-0.5 text-[0.62rem] font-bold ${badge.className}`}>{badge.label}</span>
-                          {source.label}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </article>
-              ))
+              <>
+                <div className="w-full overflow-hidden">
+                  <div
+                    className="flex transition-transform duration-300 ease-out"
+                    style={{ transform: `translateX(-${safePage * 100}%)` }}
+                  >
+                    {pages.map((chunk, chunkIdx) => (
+                      <div
+                        key={`evidence-page-${chunkIdx}`}
+                        className="grid w-full shrink-0 grid-cols-1 gap-x-4 gap-y-5 px-2 pt-3 pb-3 sm:grid-cols-2 lg:grid-cols-3"
+                      >
+                        {chunk.map((item, slotIdx) => {
+                          const style = PINNED_PAPER_STYLES[slotIdx % PINNED_PAPER_STYLES.length];
+                          return (
+                            <article
+                              key={item.competencyKey}
+                              className={`relative flex min-h-[128px] flex-col border border-[#d4bfa0] px-3.5 pb-3 pt-4 shadow-[2px_5px_10px_rgba(68,42,26,0.18),0_1px_2px_rgba(68,42,26,0.12)] transition duration-200 hover:z-10 hover:rotate-0 hover:-translate-y-0.5 ${style.paper} ${style.tilt}`}
+                            >
+                              {/* Pushpin tack at top center */}
+                              <span
+                                aria-hidden="true"
+                                className={`pointer-events-none absolute -top-2 left-1/2 flex h-3.5 w-3.5 -translate-x-1/2 items-start justify-start border shadow-[0_2px_3px_rgba(44,28,18,0.45)] ${style.pin}`}
+                                style={{ borderRadius: '9999px' }}
+                              >
+                                <span
+                                  className="ml-0.5 mt-0.5 h-1 w-1 bg-white/75"
+                                  style={{ borderRadius: '9999px' }}
+                                />
+                              </span>
+
+                              {/* Subtle folded paper corner */}
+                              <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 border-l border-t border-[#d4bfa0]/80 bg-[#ede0c8]/80"
+                              />
+
+                              <h2 className="border-b border-dashed border-[#c9b496] pb-1 text-[1.45rem] leading-tight font-bold text-[#465b41]">
+                                {readableKey(item.competencyKey)}
+                              </h2>
+                              <ul className="mt-2 space-y-1.5 text-xs leading-snug text-[#4a3226]">
+                                {item.sources.slice(0, 3).map((source, index) => {
+                                  const badge = evidenceSourceBadge(source.kind);
+                                  return (
+                                    <li key={`${source.kind}-${index}`}>
+                                      <span className={`mr-1.5 inline-block border px-1.5 py-0.5 text-[0.62rem] font-bold ${badge.className}`}>
+                                        {badge.label}
+                                      </span>
+                                      <span>{source.label}</span>
+                                    </li>
+                                  );
+                                })}
+                                {item.sources.length > 3 && (
+                                  <li className="text-[11px] font-semibold italic text-[#7c513b]">
+                                    +{item.sources.length - 3} more recorded
+                                  </li>
+                                )}
+                              </ul>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Slide dots + subtle arrows underneath */}
+                {pageCount > 1 && (
+                  <div
+                    className="mt-2 inline-flex items-center gap-2.5 border border-[#c9b496] bg-[#fffaf0]/92 px-3 py-1.5 shadow-[0_2px_8px_rgba(68,42,26,0.16)]"
+                    role="tablist"
+                    aria-label="Pinned evidence note pages"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setPage((current) => Math.max(0, current - 1))}
+                      disabled={safePage === 0}
+                      aria-label="Previous 6 pinned notes"
+                      className="inline-flex h-6 w-6 items-center justify-center border border-[#c9b496] bg-[#f8efe0] text-[#5b3d2e] transition hover:bg-[#c96436] hover:text-[#fffaf0] disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <ChevronLeft size={14} />
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      {pages.map((_, idx) => {
+                        const isActive = idx === safePage;
+                        return (
+                          <button
+                            key={`prep-dot-${idx}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            aria-label={`Show pinned notes page ${idx + 1} of ${pageCount}`}
+                            onClick={() => setPage(idx)}
+                            className={`gf-slide-dot h-2.5 cursor-pointer transition-all duration-200 ${
+                              isActive
+                                ? 'w-7 bg-[#c96436] shadow-[0_0_0_2px_rgba(124,81,59,0.28)]'
+                                : 'w-2.5 bg-[#8b5e43]/40 hover:bg-[#8b5e43]/75'
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}
+                      disabled={safePage === pageCount - 1}
+                      aria-label="Next 6 pinned notes"
+                      className="inline-flex h-6 w-6 items-center justify-center border border-[#c9b496] bg-[#f8efe0] text-[#5b3d2e] transition hover:bg-[#c96436] hover:text-[#fffaf0] disabled:cursor-not-allowed disabled:opacity-35"
+                    >
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

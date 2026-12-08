@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 const pathwayShareSchema = new mongoose.Schema({
   pathwayId: { type: mongoose.Schema.Types.ObjectId, ref: 'FuturePathway', required: true },
   sharedWithAdvisor: { type: Boolean, required: true, default: false },
+  preparationGoal: { type: String, trim: true, maxlength: 300, default: '' },
 }, { _id: false });
 
 const studentFutureProfileSchema = new mongoose.Schema({

@@ -71412,15 +71412,28 @@ button[aria-current="page"],
 [data-guc-futures-pixel] .gf-pixel-art {
   image-rendering: pixelated;
 }
-/* Full café scenes occupy the signed-in viewport rather than behaving like content cards. */
-[data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div,
-[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div {
+/* Full café storefront fills the signed-in viewport rather than behaving like a content card. */
+[data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div {
   height: calc(100vh - 5rem);
 }
-/* Keep every menu control inside the chalkboard, including the return link. */
-[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div > div {
-  bottom: 28% !important;
+[data-guc-futures-pixel] button.gf-slide-dot {
+  border-radius: 9999px !important;
 }
-[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div > div > button:last-child {
-  margin-top: .5rem !important;
+[data-guc-futures-pixel] .gf-chalk-heading {
+  font-family: 'Amatic SC', 'Comic Sans MS', cursive;
+  letter-spacing: 0.06em;
+  color: #f6f3e8;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 3px rgba(6, 14, 9, 0.75);
+}
+[data-guc-futures-pixel] .gf-chalk-text {
+  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
+  color: #f2efe4;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(6, 14, 9, 0.65);
+}
+[data-guc-futures-pixel] .gf-chalk-row {
+  border-bottom: 1.5px solid rgba(242, 239, 228, 0.45);
+}
+[data-guc-futures-pixel] .gf-chalk-row:hover {
+  color: #ffe39c;
+  border-bottom-color: rgba(255, 227, 156, 0.85);
 }

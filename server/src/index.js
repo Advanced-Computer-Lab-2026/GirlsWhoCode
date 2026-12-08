@@ -98,6 +98,7 @@ if (req92Config || req91Config) app.use((req, res, next) => {
   next();
 });
 app.use('/api/extra-hours-payments', createStripeWebhookRouter({ runtime: () => req91Runtime }));
+app.use('/api/guc-futures/admin/scad-booklet', express.json({ limit: '15mb' }));
 app.use(express.json());
 
 app.use(

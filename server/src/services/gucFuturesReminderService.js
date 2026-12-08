@@ -11,7 +11,7 @@ export async function sendGucFuturesOpportunityReminders(now = new Date()) {
   due.setUTCDate(due.getUTCDate() + LEAD_DAYS);
   const [deadlineOpportunities, unavailableOpportunities] = await Promise.all([
     FutureOpportunity.find({ status: 'PUBLISHED', applicationDeadline: { $gte: now, $lte: due }, $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }).select('_id title applicationDeadline').lean(),
-    FutureOpportunity.find({ $or: [{ status: 'ARCHIVED' }, { expiresAt: { $ne: null, $lte: now } }] }).select('_id title status expiresAt').lean(),
+    FutureOpportunity.find({ $or: [{ status: 'ARCHIVED' }, { status: 'PUBLISHED', expiresAt: { $ne: null, $lte: now } }] }).select('_id title status expiresAt').lean(),
   ]);
   const opportunities = [...deadlineOpportunities, ...unavailableOpportunities];
   if (!opportunities.length) return;
@@ -30,12 +30,15 @@ export async function sendGucFuturesOpportunityReminders(now = new Date()) {
       ? `guc-futures-unavailable:${tracker._id}:${opportunity.status}:${opportunity.expiresAt?.toISOString().slice(0, 10) ?? 'archived'}`
       : `guc-futures-deadline:${tracker._id}:${deadline}`;
     const type = isUnavailable ? 'GUC_FUTURES_OPPORTUNITY_UNAVAILABLE' : 'GUC_FUTURES_DEADLINE_REMINDER';
+    const unavailableReason = opportunity.status === 'ARCHIVED' ? 'has been archived' : 'has expired';
     const message = isUnavailable
-      ? `Your saved GUC Futures opportunity “${opportunity.title}” is no longer available.`
+      ? `Your saved GUC Futures opportunity “${opportunity.title}” ${unavailableReason} and is no longer available.`
       : `Your saved GUC Futures opportunity “${opportunity.title}” has a deadline on ${deadline}.`;
     try {
       await Notification.create({ recipientUserId, type, message, relatedEntityType: 'FutureOpportunity', relatedEntityId: opportunity._id, channel: 'IN_APP', deliveryStatus: 'sent', sentAt: now, isRead: false, dedupeKey });
-      if (isUnavailable) await StudentOpportunityTracker.updateOne({ _id: tracker._id, status: { $nin: ['DECLINED', 'CLOSED'] } }, { $set: { status: 'CLOSED' } });
+      if (isUnavailable && ['INTERESTED', 'PREPARING'].includes(tracker.status)) {
+        await StudentOpportunityTracker.updateOne({ _id: tracker._id, status: { $in: ['INTERESTED', 'PREPARING'] } }, { $set: { status: 'CLOSED' } });
+      }
     } catch (error) {
       if (error.code !== 11000) throw error;
     }

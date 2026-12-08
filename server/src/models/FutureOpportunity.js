@@ -5,6 +5,7 @@ const eligibilityRuleSchema = new mongoose.Schema({
   maximumSemester: { type: Number, min: 1, default: null },
   minimumGpa: { type: Number, min: 0, max: 4, default: null },
   studentTypes: { type: [String], enum: ['NORMAL', 'ADVISING'], default: [] },
+  eligibleMajors: { type: [String], default: [] },
   requiredCompetencyKeys: { type: [String], default: [] },
   languageRequirement: { type: String, trim: true, default: null },
 }, { _id: false });

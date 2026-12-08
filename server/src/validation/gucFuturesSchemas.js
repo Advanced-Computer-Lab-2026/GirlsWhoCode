@@ -38,6 +38,7 @@ const eligibilityRulesSchema = z.object({
   maximumSemester: z.number().int().min(1).nullable().optional(),
   minimumGpa: z.number().min(0).max(4).nullable().optional(),
   studentTypes: z.array(z.enum(['NORMAL', 'ADVISING'])).max(2).default([]),
+  eligibleMajors: z.array(z.string().trim().min(2).max(120)).max(30).default([]),
   requiredCompetencyKeys: z.array(z.string().trim().min(1).max(80)).max(25).default([]),
   languageRequirement: z.string().trim().min(2).max(120).nullable().optional(),
 }).strict().superRefine((rules, ctx) => {

@@ -3,7 +3,7 @@ import { Archive, BriefcaseBusiness, Compass, LoaderCircle, RefreshCw, Send, Spa
 import api from '../lib/api.js';
 
 const pathwayInitial = { title: '', summary: '', category: 'CAREER', competencyKeys: '', futureRoutes: '' };
-const opportunityInitial = { title: '', summary: '', type: 'INTERNSHIP', sourceUrl: '', country: 'Egypt', city: '', applicationDeadline: '', expiresAt: '', estimatedWeeklyHours: '', gucRelationship: 'GUC_PARTNER', minimumSemester: '', maximumSemester: '', minimumGpa: '', requiredCompetencyKeys: '', languageRequirement: '' };
+const opportunityInitial = { title: '', summary: '', type: 'INTERNSHIP', sourceUrl: '', country: 'Egypt', city: '', applicationDeadline: '', expiresAt: '', estimatedWeeklyHours: '', gucRelationship: 'GUC_PARTNER', minimumSemester: '', maximumSemester: '', minimumGpa: '', eligibleMajors: '', requiredCompetencyKeys: '', languageRequirement: '' };
 const statuses = { pathway: ['DRAFT', 'PUBLISHED', 'RETIRED'], opportunity: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] };
 const optionalNumber = (value) => value === '' ? null : Number(value);
 const commaSeparated = (value) => value.split(',').map((item) => item.trim()).filter(Boolean);
@@ -41,7 +41,7 @@ export default function AdminGucFuturesPage() {
         await api.post('/guc-futures/pathways', { ...pathway, competencyKeys: pathway.competencyKeys.split(',').map((v) => v.trim()).filter(Boolean), suggestedExperiences: [], futureRoutes: pathway.futureRoutes.split(',').map((v) => v.trim()).filter(Boolean), status: 'PUBLISHED' });
         setPathway(pathwayInitial);
       } else {
-        await api.post('/guc-futures/opportunities', { ...opportunity, applicationDeadline: opportunity.applicationDeadline || null, expiresAt: opportunity.expiresAt || null, city: opportunity.city || null, estimatedWeeklyHours: optionalNumber(opportunity.estimatedWeeklyHours), pathwayIds: [], eligibilityRules: { minimumSemester: optionalNumber(opportunity.minimumSemester), maximumSemester: optionalNumber(opportunity.maximumSemester), minimumGpa: optionalNumber(opportunity.minimumGpa), requiredCompetencyKeys: commaSeparated(opportunity.requiredCompetencyKeys), languageRequirement: opportunity.languageRequirement || null }, status: 'PUBLISHED' });
+        await api.post('/guc-futures/opportunities', { ...opportunity, applicationDeadline: opportunity.applicationDeadline || null, expiresAt: opportunity.expiresAt || null, city: opportunity.city || null, estimatedWeeklyHours: optionalNumber(opportunity.estimatedWeeklyHours), pathwayIds: [], eligibilityRules: { minimumSemester: optionalNumber(opportunity.minimumSemester), maximumSemester: optionalNumber(opportunity.maximumSemester), minimumGpa: optionalNumber(opportunity.minimumGpa), eligibleMajors: commaSeparated(opportunity.eligibleMajors), requiredCompetencyKeys: commaSeparated(opportunity.requiredCompetencyKeys), languageRequirement: opportunity.languageRequirement || null }, status: 'PUBLISHED' });
         setOpportunity(opportunityInitial);
       }
       await load();

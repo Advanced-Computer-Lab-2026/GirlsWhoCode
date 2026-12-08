@@ -101,6 +101,27 @@ const opportunities = [
     sourceUrl: sources.scadAbout, gucRelationship: 'GUC_OWNED',
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], languageRequirement: 'Confirm each programme or scholarship’s current provider requirements before applying.' },
   },
+  // These booklet entries are retained in the administrator catalogue as
+  // historical, source-backed examples. Their printed deadlines have passed,
+  // so they are deliberately archived and never shown to students as live.
+  {
+    title: 'Aman Holding: Summer Internship 2026', type: 'INTERNSHIP', country: 'Egypt', city: 'Maadi, Cairo', status: 'ARCHIVED',
+    summary: 'Official Summer Internship Booklet 2026 listing: a paid, hybrid, four-week internship across Tech, Data, AI, Marketing, HR, Product Management, Finance, Accounting, and Business Development. The booklet lists all majors and semesters 2–5.',
+    sourceUrl: 'https://aman.eg/en/home/', gucRelationship: 'OFFICIALLY_VERIFIED', applicationDeadline: new Date('2026-06-02'), expiresAt: new Date('2026-06-03'), estimatedWeeklyHours: 8,
+    eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 2, maximumSemester: 5 },
+  },
+  {
+    title: 'AlKarma Developments: Architecture Internship 2026', type: 'INTERNSHIP', country: 'Egypt', city: 'Sheikh Zayed', status: 'ARCHIVED',
+    summary: 'Official Summer Internship Booklet 2026 listing: a paid, four-week, full-time Architecture internship for Engineering and Management Sciences students in semesters 2–4.',
+    sourceUrl: 'https://alkarmadevelopments.com/', gucRelationship: 'OFFICIALLY_VERIFIED', applicationDeadline: new Date('2026-05-30'), expiresAt: new Date('2026-05-31'), estimatedWeeklyHours: 40,
+    eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 2, maximumSemester: 4, eligibleMajors: ['EMS'] },
+  },
+  {
+    title: 'Aly Arafa: Product Design Internship 2026', type: 'INTERNSHIP', country: 'Egypt', city: 'Industrial region, 3rd settlement', status: 'ARCHIVED',
+    summary: 'Official Summer Internship Booklet 2026 listing: a paid, two-week, full-time product-design internship for Applied Arts students in semesters 4–5. The listing requested design software proficiency and design or engineering-program enrollment.',
+    sourceUrl: 'https://alyarafa.com/', gucRelationship: 'OFFICIALLY_VERIFIED', applicationDeadline: new Date('2026-06-01'), expiresAt: new Date('2026-06-02'), estimatedWeeklyHours: 35,
+    eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 4, maximumSemester: 5, eligibleMajors: ['AA'] },
+  },
 ];
 
 async function run() {
@@ -128,12 +149,15 @@ async function run() {
     'GUC Berlin Semester Exchange': ['Germany Exchange & International Exposure'],
     'Bachelor Thesis in Germany': ['Research & Bachelor Thesis in Germany'],
     'SCAD Postgraduate Announcements & Scholarship Guidance': ['Postgraduate Studies & Scholarships'],
+    'Aman Holding: Summer Internship 2026': ['GUC Career Launch'],
+    'AlKarma Developments: Architecture Internship 2026': ['GUC Career Launch'],
+    'Aly Arafa: Product Design Internship 2026': ['Startup & Entrepreneurship Exploration'],
   };
   for (const opportunity of opportunities) {
     const pathwayIds = routes[opportunity.title].map((title) => pathwayByTitle.get(title));
     await FutureOpportunity.updateOne(
       { title: opportunity.title },
-      { $set: { ...opportunity, pathwayIds, status: 'PUBLISHED', publishedAt: now, lastVerifiedAt: now, lastVerifiedByUserId: administrator._id, createdByUserId: administrator._id } },
+      { $set: { ...opportunity, pathwayIds, status: opportunity.status ?? 'PUBLISHED', publishedAt: opportunity.status === 'ARCHIVED' ? null : now, lastVerifiedAt: now, lastVerifiedByUserId: administrator._id, createdByUserId: administrator._id } },
       { upsert: true, setDefaultsOnInsert: true },
     );
   }

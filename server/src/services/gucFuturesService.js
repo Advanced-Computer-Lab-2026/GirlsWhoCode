@@ -107,7 +107,7 @@ export async function createFuturePathway(input, userId) {
   return presentPathway(pathway);
 }
 
-function eligibilityFor(opportunity, student, preferences = {}) {
+function eligibilityFor(opportunity, student, preferences = {}, documentedCompetencyKeys = new Set()) {
   const rules = opportunity.eligibilityRules ?? {};
   const failures = [];
   const confirmations = [];
@@ -115,7 +115,9 @@ function eligibilityFor(opportunity, student, preferences = {}) {
   if (rules.maximumSemester && student.currentSemester > rules.maximumSemester) failures.push(`Available through semester ${rules.maximumSemester}.`);
   if (rules.minimumGpa && student.gpa < rules.minimumGpa) failures.push(`Requires a GPA of at least ${rules.minimumGpa.toFixed(1)}.`);
   if (rules.studentTypes?.length && !rules.studentTypes.includes(student.studentType)) failures.push('This opportunity is not available for this student type.');
-  if (rules.requiredCompetencyKeys?.length) confirmations.push(`Confirm evidence for: ${rules.requiredCompetencyKeys.join(', ')}.`);
+  if (rules.eligibleMajors?.length && !rules.eligibleMajors.some((major) => major.localeCompare(student.major, undefined, { sensitivity: 'accent' }) === 0)) failures.push(`Available to: ${rules.eligibleMajors.join(', ')}.`);
+  const missingCompetencies = (rules.requiredCompetencyKeys ?? []).filter((key) => !documentedCompetencyKeys.has(key));
+  if (missingCompetencies.length) failures.push(`Requires documented competencies: ${missingCompetencies.join(', ')}.`);
   if (rules.languageRequirement) confirmations.push(`Confirm language requirement: ${rules.languageRequirement}.`);
   if (preferences.sustainableWeeklyHours != null && opportunity.estimatedWeeklyHours != null && opportunity.estimatedWeeklyHours > preferences.sustainableWeeklyHours) {
     confirmations.push(`Estimated commitment (${opportunity.estimatedWeeklyHours} hrs/week) exceeds your stated sustainable capacity (${preferences.sustainableWeeklyHours} hrs/week).`);
@@ -125,18 +127,25 @@ function eligibilityFor(opportunity, student, preferences = {}) {
   return { state: 'ELIGIBLE', reasons: ['The recorded academic conditions are currently met.'] };
 }
 
-function presentOpportunity(opportunity, student, preferences) {
+function presentOpportunity(opportunity, student, preferences, documentedCompetencyKeys) {
+  const requiredKeys = opportunity.eligibilityRules?.requiredCompetencyKeys ?? [];
+  const matchedKeys = requiredKeys.filter((key) => documentedCompetencyKeys.has(key));
+  const matchingReasons = [];
+  if ((opportunity.eligibilityRules?.eligibleMajors ?? []).length) matchingReasons.push(`Matches your ${student.major} major.`);
+  if (matchedKeys.length) matchingReasons.push(`Your record maps to ${matchedKeys.join(', ')}.`);
+  if (!matchingReasons.length) matchingReasons.push('Matches the recorded academic conditions for this opportunity.');
   return {
     id: String(opportunity._id), title: opportunity.title, summary: opportunity.summary,
     type: opportunity.type, gucRelationship: opportunity.gucRelationship, sourceUrl: opportunity.sourceUrl,
     country: opportunity.country, city: opportunity.city, applicationDeadline: opportunity.applicationDeadline,
     estimatedWeeklyHours: opportunity.estimatedWeeklyHours, pathwayIds: (opportunity.pathwayIds ?? []).map(String),
-    eligibility: eligibilityFor(opportunity, student, preferences),
+    eligibility: eligibilityFor(opportunity, student, preferences, documentedCompetencyKeys),
+    matchingReasons,
   };
 }
 
 export async function listStudentOpportunities(studentId) {
-  const student = await Student.findById(studentId).select('currentSemester gpa studentType').lean();
+  const student = await Student.findById(studentId).select('currentSemester gpa studentType major').lean();
   if (!student) {
     const error = new Error('An active student profile is required.');
     error.code = 'STUDENT_NOT_FOUND';
@@ -147,12 +156,16 @@ export async function listStudentOpportunities(studentId) {
     status: 'PUBLISHED',
     $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
   }).sort({ applicationDeadline: 1, title: 1 }).lean();
-  const [tracking, profile] = await Promise.all([
+  const [tracking, profile, academicEvidence] = await Promise.all([
     StudentOpportunityTracker.find({ studentId, opportunityId: { $in: opportunities.map((item) => item._id) } }).select('opportunityId status').lean(),
     StudentFutureProfile.findOne({ studentId }).select('preferences').lean(),
+    getAcademicEvidenceMap(studentId),
   ]);
   const trackedStatusByOpportunity = new Map(tracking.map((item) => [String(item.opportunityId), item.status]));
-  return opportunities.map((opportunity) => ({ ...presentOpportunity(opportunity, student, profile?.preferences), trackingStatus: trackedStatusByOpportunity.get(String(opportunity._id)) ?? null }));
+  const documentedCompetencyKeys = new Set(academicEvidence.map((item) => item.competencyKey));
+  return opportunities
+    .map((opportunity) => ({ ...presentOpportunity(opportunity, student, profile?.preferences, documentedCompetencyKeys), trackingStatus: trackedStatusByOpportunity.get(String(opportunity._id)) ?? null }))
+    .filter((opportunity) => opportunity.eligibility.state !== 'NOT_ELIGIBLE');
 }
 
 export async function updateStudentOpportunityTracker({ studentId, opportunityId, status }) {

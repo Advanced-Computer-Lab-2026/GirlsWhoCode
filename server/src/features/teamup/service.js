@@ -741,13 +741,16 @@ export async function listWorkItems(studentId, projectId) {
     const names = new Map(users.map(user => [String(user._id), user.fullName]));
     const studentNames = new Map(students.map(student => [String(student._id), names.get(String(student.userId))]));
     const byId = new Map(assignees.map(member => [String(member._id), member]));
+    const activeStudentIds = new Set(members.map(member => String(member.studentId)));
     return items.map(item => {
         const assignee = byId.get(String(item.assigneeMembershipId));
+        // The membership ID records the assignment's history, not the student's current tenure.
+        const assigneeActive = Boolean(assignee && activeStudentIds.has(String(assignee.studentId)));
         return { id: String(item._id), kind: item.kind, title: item.title, deadline: item.deadline, status: item.status,
             milestoneId: item.milestoneId ? String(item.milestoneId) : null,
             assigneeName: assignee ? studentNames.get(String(assignee.studentId)) || 'Student' : null,
-            assigneeActive: members.some(member => same(member._id, item.assigneeMembershipId)),
-            assignedToMe: members.some(member => same(member._id, item.assigneeMembershipId) && same(member.studentId, studentId)) };
+            assigneeActive,
+            assignedToMe: assigneeActive && same(assignee.studentId, studentId) };
     });
 }
 
@@ -767,6 +770,15 @@ export async function createWorkItem(studentId, projectId, input) {
     });
 }
 
+// Resolve the historical assignment within this project. A returning student
+// keeps their own tasks, but never recovers tasks reassigned to another student.
+async function assignedStudentId(item, projectId, session) {
+    if (!item.assigneeMembershipId) return null;
+    const assignee = await Membership.findOne({ _id: item.assigneeMembershipId, projectId })
+        .select('studentId').session(session).lean();
+    return assignee?.studentId ?? null;
+}
+
 // Recover unfinished work without changing its status, deadline or milestone.
 export async function reassignWorkItem(studentId, projectId, itemId, assigneeMembershipId) {
     return teamUpTransaction(async session => {
@@ -780,7 +792,8 @@ export async function reassignWorkItem(studentId, projectId, itemId, assigneeMem
         const next = members.find(member => same(member._id, assigneeMembershipId));
         if (!next) throw conflict('Assign tasks only to accepted team members.');
         if (same(item.assigneeMembershipId, next._id)) return { id: String(item._id) };
-        if (members.some(member => same(member._id, item.assigneeMembershipId))) {
+        const previousStudentId = await assignedStudentId(item, projectId, session);
+        if (members.some(member => same(member.studentId, previousStudentId))) {
             throw conflict('Only tasks assigned to former members can be reassigned.');
         }
         item.assignmentHistory.push({ fromMembershipId: item.assigneeMembershipId,
@@ -800,7 +813,7 @@ export async function updateWorkItemStatus(studentId, projectId, itemId, status)
         if (!member) throw unavailable();
         const item = await WorkItem.findOne({ _id: itemId, projectId, kind: 'TASK' }).session(session);
         if (!item) throw unavailable();
-        if (!same(project.ownerStudentId, studentId) && !same(item.assigneeMembershipId, member._id)) {
+        if (!same(project.ownerStudentId, studentId) && !same(await assignedStudentId(item, projectId, session), studentId)) {
             throw problem(403, 'TEAMUP_TASK_PERMISSION', 'Only the project owner or assigned member can update this task.');
         }
         if (item.status !== status) {

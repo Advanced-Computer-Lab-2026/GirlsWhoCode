@@ -27,69 +27,211 @@ const pathwayGuides = {
 const readableKey = (key) => key.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 function PreparationTicket({ pathways, savedPathwayIds, academicEvidence, pathwayGuidance, onClose }) {
-  const saved = pathways.filter((pathway) => savedPathwayIds.has(pathway.id));
-  const guidanceById = new Map((pathwayGuidance ?? []).map((item) => [item.pathwayId, item]));
+  const saved = useMemo(
+    () => pathways.filter((pathway) => savedPathwayIds.has(pathway.id)),
+    [pathways, savedPathwayIds],
+  );
+  const [selectedId, setSelectedId] = useState(() => saved[0]?.id ?? null);
+  const guidanceById = useMemo(
+    () => new Map((pathwayGuidance ?? []).map((item) => [item.pathwayId, item])),
+    [pathwayGuidance],
+  );
+
+  const activePathway = saved.find((p) => p.id === selectedId) ?? saved[0] ?? null;
+  const activeGuide = activePathway ? guidanceById.get(activePathway.id) : null;
+  const activeCovered = activePathway
+    ? (activeGuide?.coveredKeys ?? activePathway.competencyKeys.filter((key) => academicEvidence.some((item) => item.competencyKey === key)))
+    : [];
+  const activeTotal = activePathway?.competencyKeys.length ?? 0;
+  const activePct = activeTotal > 0 ? Math.round((activeCovered.length / activeTotal) * 100) : 0;
+  const milestones = activeGuide?.milestones ?? [];
+  const actions = activeGuide?.recommendedActions ?? [];
 
   return (
-    <div data-guc-futures-pixel role="dialog" aria-modal="true" aria-label="Preparation ticket" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4" onClick={onClose}>
-      <section className="relative max-h-[90vh] w-full max-w-5xl overflow-auto border-[3px] border-[#2c201b] bg-[repeating-linear-gradient(180deg,#fff1d6_0px,#fff1d6_34px,#e7cfa0_35px,#fff1d6_37px)] shadow-[8px_8px_0_#6d4432]" onClick={(event) => event.stopPropagation()}>
-        <div className="relative z-10 min-h-[390px] px-[8%] pb-[7%] pt-[8%]">
-          <button type="button" onClick={onClose} className="absolute right-[6%] top-[6%] border-2 border-[#2c201b] bg-[#fff1d6] px-2 py-1 font-mono text-xs font-bold">TUCK AWAY ×</button>
-          <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-800">Order in progress · future-term milestones</p>
-          <h2 className="mt-1 flex items-center gap-2 text-xl font-bold text-stone-900"><Coffee size={20} className="text-amber-700" /> Your preparation ticket</h2>
-          <p className="mt-1 text-sm text-stone-700">A private guide showing milestones across future terms and transparent next actions. It never assigns courses to terms or replaces your graduation plan.</p>
+    <div
+      data-guc-futures-pixel
+      role="dialog"
+      aria-modal="true"
+      aria-label="Preparation ticket"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4 sm:p-6"
+      onClick={onClose}
+    >
+      <section
+        className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden border-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[7px_7px_0_#7c513b]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* Warm Sage Header */}
+        <div className="flex items-start justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-7">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f6deb0]">
+              Private Preparation Guide
+            </p>
+            <h2 className="mt-0.5 flex items-center gap-2 text-[#fffaf0]">
+              <Coffee size={22} className="text-[#f2ca7e]" /> Your preparation ticket
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e]"
+          >
+            Close ×
+          </button>
+        </div>
 
+        {/* Scrollable Content */}
+        <div className="overflow-y-auto p-5 sm:p-7">
           {saved.length === 0 ? (
-            <p className="mt-4 text-sm text-stone-600">Save one or more pathways to see preparation milestones and recommended next actions.</p>
-          ) : (
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {saved.map((pathway) => {
-                const guide = guidanceById.get(pathway.id);
-                const covered = guide?.coveredKeys ?? pathway.competencyKeys.filter((key) => academicEvidence.some((item) => item.competencyKey === key));
-                const total = pathway.competencyKeys.length;
-                const milestones = guide?.milestones ?? [];
-                const actions = guide?.recommendedActions ?? [];
-                return (
-                  <article key={pathway.id} className="border-2 border-[#6d4432] bg-[#fff8ea]/95 p-4 shadow-[3px_3px_0_#b68b61]">
-                    <h3 className="font-bold text-stone-950">{pathway.title}</h3>
-                    <p className="mt-1 text-xs font-semibold text-[#506047]">{covered.length}/{total} competencies currently supported by your record</p>
-
-                    {milestones.length > 0 && (
-                      <div className="mt-3 space-y-2">
-                        <p className="font-mono text-[0.65rem] font-bold uppercase tracking-wider text-amber-900">Milestones across future terms</p>
-                        {milestones.map((m) => (
-                          <div key={m.stage} className="border border-amber-800/30 bg-[#fff1d6] px-2.5 py-2 text-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-1">
-                              <span className={`font-bold ${m.status === 'REACHED' ? 'text-emerald-800' : 'text-stone-900'}`}>
-                                {m.status === 'REACHED' ? '✓ ' : '○ '}{m.stage}
-                              </span>
-                              <span className="font-mono text-[0.65rem] text-amber-900">{m.termHorizon}</span>
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-stone-700">{m.progressText} — {m.focus}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {actions.length > 0 && (
-                      <div className="mt-3 border-t border-dashed border-amber-800/30 pt-2.5">
-                        <p className="font-mono text-[0.65rem] font-bold uppercase tracking-wider text-amber-900">Transparent next actions</p>
-                        <ul className="mt-1.5 space-y-1.5 text-xs text-stone-800">
-                          {actions.slice(0, 3).map((action, index) => (
-                            <li key={`${action.title}-${index}`}>
-                              <span className="font-bold">{action.title}:</span> {action.reason}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    <p className="mt-2.5 text-[11px] text-stone-500">Preparation milestones only — never assigns courses to terms, determines eligibility, or replaces a graduation plan.</p>
-                  </article>
-                );
-              })}
+            <div className="border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-8 text-center">
+              <p className="text-lg font-bold text-[#322118]">No saved pathways yet</p>
+              <p className="mt-1 text-base text-[#5a4336]">
+                Save one or more pathways first to see your step-by-step milestones and what to work on next.
+              </p>
             </div>
+          ) : (
+            <>
+              {/* Pathway Selector Tabs */}
+              <div className="flex flex-wrap items-center gap-2 border-b-2 border-[#e5d5bc] pb-4" role="tablist" aria-label="Saved pathways">
+                {saved.map((pathway) => {
+                  const g = guidanceById.get(pathway.id);
+                  const cov = g?.coveredKeys ?? pathway.competencyKeys.filter((key) => academicEvidence.some((item) => item.competencyKey === key));
+                  const tot = pathway.competencyKeys.length;
+                  const isActive = pathway.id === activePathway?.id;
+                  const allDone = tot > 0 && cov.length >= tot;
+                  return (
+                    <button
+                      key={pathway.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setSelectedId(pathway.id)}
+                      className={`inline-flex items-center gap-2 border-2 px-4 py-2 text-base font-bold transition ${
+                        isActive
+                          ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[3px_3px_0_#7c513b]'
+                          : 'border-[#d6c2a5] bg-[#f6ecdc] text-[#543b2e] hover:border-[#8b5e43] hover:bg-[#efe1ca]'
+                      }`}
+                    >
+                      <span>{pathway.title}</span>
+                      <span
+                        className={`px-2 py-0.5 text-xs font-bold ${
+                          allDone
+                            ? 'bg-[#5d7357] text-[#fffaf0]'
+                            : 'bg-[#7c513b] text-[#fffaf0]'
+                        }`}
+                      >
+                        {cov.length}/{tot}{allDone ? ' ✓' : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activePathway && (
+                <div className="mt-5 space-y-6">
+                  {/* Overall Progress Bar */}
+                  <div className="border-2 border-[#d6c2a5] bg-[#f8efe0] p-4">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-xl font-bold text-[#322118]">{activePathway.title}</h3>
+                      <span className="text-base font-bold text-[#466141]">
+                        {activeCovered.length} of {activeTotal} skills backed by your record ({activePct}%)
+                      </span>
+                    </div>
+                    <div className="mt-2.5 h-3 w-full overflow-hidden border border-[#8b5e43]/40 bg-[#efe2cc]">
+                      <div
+                        className="h-full bg-[#5d7357] transition-all duration-300"
+                        style={{ width: `${activePct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Step 1: 3-Step Future-Term Milestones */}
+                  {milestones.length > 0 && (
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#7c513b]">
+                        1. Your milestone roadmap
+                      </p>
+                      <div className="mt-2.5 grid gap-3.5 md:grid-cols-3">
+                        {milestones.map((m, idx) => {
+                          const reached = m.status === 'REACHED';
+                          return (
+                            <div
+                              key={m.stage}
+                              className={`flex flex-col justify-between border-2 border-t-[5px] p-4 ${
+                                reached
+                                  ? 'border-[#5d7357]/70 border-t-[#5d7357] bg-[#ebf3e8]'
+                                  : 'border-[#d6c2a5] border-t-[#dfa644] bg-[#fffdf7]'
+                              }`}
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span
+                                    className={`px-2 py-0.5 text-xs font-bold ${
+                                      reached
+                                        ? 'bg-[#5d7357] text-[#fffaf0]'
+                                        : 'bg-[#f4cd7c] text-[#3a250a]'
+                                    }`}
+                                  >
+                                    {reached ? '✓ Reached' : `Step ${idx + 1} · Next`}
+                                  </span>
+                                  <span className="text-xs font-bold text-[#6d5446]">{m.termHorizon}</span>
+                                </div>
+                                <p className="mt-2.5 text-lg font-bold leading-snug text-[#322118]">
+                                  {m.stage}
+                                </p>
+                                <p className="mt-1.5 text-sm leading-6 text-[#4a3226]">
+                                  {m.focus}
+                                </p>
+                              </div>
+                              <p className="mt-3 border-t border-dashed border-[#c9b496] pt-2 text-xs font-bold text-[#5d7357]">
+                                {m.progressText}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 2: What To Work On Next */}
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#b5552b]">
+                      2. What to work on next
+                    </p>
+                    {actions.length > 0 ? (
+                      <ul className="mt-2.5 space-y-3">
+                        {actions.slice(0, 3).map((action, index) => (
+                          <li
+                            key={`${action.title}-${index}`}
+                            className="flex items-start gap-3 border-2 border-[#e3c8a4] border-l-[5px] border-l-[#c96436] bg-[#fdf6ea] p-4"
+                          >
+                            <span
+                              className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center bg-[#c96436] text-sm font-bold text-[#fffaf0]"
+                              style={{ borderRadius: '9999px' }}
+                            >
+                              {index + 1}
+                            </span>
+                            <div>
+                              <p className="text-base font-bold text-[#322118]">{action.title}</p>
+                              <p className="mt-0.5 text-sm leading-6 text-[#543b2e]">{action.reason}</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="mt-2.5 border-2 border-[#5d7357]/60 bg-[#ebf3e8] p-4 text-base font-semibold text-[#2f452b]">
+                        ✓ All mapped competencies for this pathway are already documented in your record!
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
           )}
+
+          {/* Single clean non-repetitive disclaimer */}
+          <p className="mt-6 border-t border-dashed border-[#d6c2a5] pt-3 text-xs text-[#6d5446]">
+            Private preparation guide only — never assigns courses to terms, determines eligibility, or replaces your official graduation plan.
+          </p>
         </div>
       </section>
     </div>

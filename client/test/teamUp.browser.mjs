@@ -8,7 +8,7 @@ const dist = resolve(process.env.GWC_TEAMUP_DIST ?? new URL('../dist/', import.m
 const output = process.env.GWC_TEAMUP_SCREENSHOTS ?? '/tmp/gwc-teamup-screenshots';
 await mkdir(output, { recursive: true });
 const projectId = 'a'.repeat(24), roleId = 'b'.repeat(24), termId = 'c'.repeat(24), meetingId = 'd'.repeat(24);
-let rejectProfile = false, rejectBooking = false, teamOwner = true, availabilityState = null;
+let rejectProfile = false, rejectRecommendations = false, rejectBooking = false, teamOwner = true, availabilityState = null;
 let profile = null, role = 'NORMAL_STUDENT', meeting = null, populated = false;
 const projectQueries = [], projectWrites = [];
 let project = {
@@ -74,6 +74,7 @@ const server = createServer(async (request, response) => {
                 return send(project);
             }
             if (path === `/projects/${projectId}/close`) { project.status = 'CLOSED'; return send(project); }
+            if (path === '/recommendations/projects' && rejectRecommendations) return fail(503, 'Recommendations could not be loaded.');
             if (path === '/recommendations/projects') return send(!populated || project.status !== 'OPEN' ? [] : [{ ...project, score: 75, recommendation: { role: 'Developer', factors, missingRequirements: [] } }]);
             if (path.endsWith('/recommendations/teammates')) return send([{ id: 'f'.repeat(24), name: 'Rania Adel', skills: ['React', 'Sensors'],
                 preferredRoles: ['Developer'], recruiting: true, experience: 'Arduino monitoring project.',
@@ -147,7 +148,7 @@ const wait = async expression => {
 };
 const open = async path => {
     await cdp('Page.navigate', { url: origin + path });
-    await wait(`location.pathname === ${JSON.stringify(path)} && !!document.querySelector('.teamup-workspace')`);
+    await wait(`location.pathname === ${JSON.stringify(path.split('?')[0])} && !!document.querySelector('.teamup-workspace')`);
 };
 const screenshot = async name => {
     await wait("[...document.querySelectorAll('.teamup-intro h2, .teamup-intro-art, .teamup-wizard-body, .teamup-success-mark')].every(node => node.getAnimations().every(animation => animation.playState !== 'running'))");
@@ -155,7 +156,7 @@ const screenshot = async name => {
     await writeFile(join(output, `${name}.png`), Buffer.from(image.data, 'base64'));
 };
 const press = async label => {
-    const expression = `[...document.querySelectorAll('button, a')].find(button => button.textContent.trim() === ${JSON.stringify(label)})`;
+    const expression = `[...document.querySelectorAll('button, a')].find(button => !button.disabled && button.textContent.trim() === ${JSON.stringify(label)})`;
     await wait(expression);
     await evaluate(`${expression}.click()`);
 };
@@ -165,7 +166,7 @@ const fillInput = async (selector, value) => evaluate(`(() => {
     input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input', { bubbles:true }));
 })()`);
 const fill = async (label, value) => evaluate(`(() => {
-    const field = [...document.querySelectorAll('.teamup-field')].find(item => item.firstElementChild.textContent === ${JSON.stringify(label)});
+    const field = [...document.querySelectorAll('.teamup-field')].find(item => item.firstElementChild.textContent.replace(/\\s*\\*$/, '').trim() === ${JSON.stringify(label)});
     const input = field.querySelector('input,select,textarea');
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input),'value').set.call(input,${JSON.stringify(value)});
     input.dispatchEvent(new Event(input.tagName === 'SELECT' ? 'change' : 'input', { bubbles:true }));
@@ -175,6 +176,22 @@ const select = async (label, option) => {
     const expression = `[...document.querySelectorAll('[role=option]')].find(item => item.textContent.trim().startsWith(${JSON.stringify(option)}))`;
     await wait(expression);
     await evaluate(`${expression}.click()`);
+};
+const setTime = async (label, hour, minute, period) => {
+    const trigger = `button[aria-label^="${label}:"]`;
+    await wait(`document.querySelector(${JSON.stringify(trigger)})`);
+    await evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`);
+    const popup = `.teamup-time-popup[aria-label="${label}"]`;
+    for (const [column, value] of [['Hour', hour], ['Minute', minute], ['AM / PM', period]]) {
+        const options = `${popup} [aria-label="${column}"] button`;
+        const option = `[...document.querySelectorAll(${JSON.stringify(options)})].find(node => node.textContent.trim() === ${JSON.stringify(value)})`;
+        await wait(option);
+        await evaluate(`${option}.click()`);
+        await wait(`${option}?.getAttribute('aria-pressed') === 'true'`);
+    }
+    const commit = `[...document.querySelectorAll(${JSON.stringify(popup + ' button')})].find(node => node.textContent.trim() === 'Set time')`;
+    await evaluate(`${commit}.click()`);
+    await wait(`document.querySelector(${JSON.stringify(trigger)})?.getAttribute('aria-label').endsWith(${JSON.stringify(`${hour}:${minute} ${period}`)})`);
 };
 const chip = async (label, input, option) => {
     await fill(label, input);
@@ -214,7 +231,7 @@ try {
 
     await open(`${base}/profile`);
     await wait("document.querySelector('progress')");
-    await press('Save collaboration profile');
+    await press('Save changes');
     await wait("document.querySelector('[role=dialog]')?.innerText.includes(\"You're all set!\")");
     await open(base);
     await wait("document.body.innerText.includes('Add technical skills or preferred roles')");
@@ -225,17 +242,17 @@ try {
     await chip('Technical skills', 'Sensors', 'Add “Sensors”');
     await chip('Preferred roles', 'Research', 'Researcher');
     assert.equal(await evaluate("document.querySelector('progress').value"), 2);
-    assert.equal(await evaluate("document.querySelectorAll('[role=switch]')[1].checked"), false);
-    await evaluate("document.querySelectorAll('[role=switch]')[1].click()");
-    await press('Add time window');
-    await fill('From', '16:00');
-    await fill('Until', '17:00');
+    assert.equal(await evaluate("document.querySelector('[aria-label=\"Discoverable by eligible project owners\"]').checked"), false);
+    await evaluate("document.querySelector('[aria-label=\"Discoverable by eligible project owners\"]').click()");
+    await press('Add time slot');
+    await setTime('Start of window 1', '04', '00', 'PM');
+    await setTime('End of window 1', '05', '00', 'PM');
     rejectProfile = true;
-    await press('Save collaboration profile');
+    await press('Save changes');
     await wait("document.querySelector('.teamup-error')?.textContent.includes('Profile could not be saved')");
     assert.equal(await evaluate("!!document.querySelector('[role=dialog]')"), false);
     rejectProfile = false;
-    await press('Save collaboration profile');
+    await press('Save changes');
     await wait("document.querySelector('[role=dialog]')?.innerText.includes(\"You're all set!\")");
     await wait("getComputedStyle(document.querySelector('.teamup-success-mark')).opacity === '1'");
     for (const [width, height] of sizes) {
@@ -260,9 +277,15 @@ try {
     await open(base);
     await wait("document.body.innerText.includes('Your next adventure is waiting.')");
 
-    populated = true;
+    rejectRecommendations = true;
     await open(base);
-    await wait("document.querySelector('.teamup-recommendation')");
+    await wait("document.querySelector('.teamup-recommendations [role=alert]')?.textContent.includes('Recommendations could not be loaded')");
+    assert.equal(await evaluate("document.querySelector('.teamup-recommendations').innerText.includes('Your next adventure is waiting.')"), false);
+    rejectRecommendations = false;
+    populated = true;
+    await press('Try again');
+    await open(base);
+    await wait("document.querySelector('.teamup-discover-recommended')");
     await screenshot('discover-desktop');
     assert.equal(await evaluate("document.querySelector('.teamup-intro').getBoundingClientRect().height <= 253"), true);
     await wait("document.querySelector('.winter-persistent-cat')");
@@ -274,7 +297,7 @@ try {
         mochi.toggleAttribute('data-advising-control-overlap', previous);
         return passesThrough && !!document.querySelector('.teamup-workspace[data-winter-protect-controls]');
     })()`), true);
-    assert.equal(await evaluate("document.querySelector('.teamup-category-art[data-category=ACADEMIC] svg')?.classList.contains('lucide-graduation-cap')"), true);
+    assert.equal(await evaluate("document.querySelector('.teamup-discover-icon svg')?.classList.contains('lucide-graduation-cap')"), true);
     await fillInput('[aria-label="Search projects"]', 'Rea');
     await wait("document.querySelector('.teamup-search-suggestions')?.innerText.includes('React')");
     assert.equal(projectQueries.findLast(query => query.search)?.search, 'Rea');
@@ -288,15 +311,15 @@ try {
     await wait("document.querySelector('.teamup-discovery .teamup-card h3')?.innerText === 'Campus Garden Lab'");
 
     await open(`${base}/projects/new`);
-    await wait("document.querySelector('.teamup-milestones [aria-current=step]')");
+    await wait("document.querySelector('.teamup-project-stepper [aria-current=step]')");
     await press('Continue to Build Your Team');
-    assert.ok(await evaluate("document.querySelector('.teamup-milestones [aria-current=step]').innerText.includes('Project Details')"));
+    assert.ok(await evaluate("document.querySelector('.teamup-project-stepper [aria-current=step]').innerText.includes('Project Details')"));
     await fill('Project title', 'Garden sensor team');
     await fill('Description', 'Gather local temperature and moisture data.');
     await select('Category', 'Academic project');
     assert.equal(await evaluate("document.body.innerText.includes('Academic term')"), false);
     await fillInput('[aria-label="Recruitment date"]', '2027-12-12');
-    await fill('Time (Cairo)', '18:00');
+    await setTime('Time (Cairo)', '06', '00', 'PM');
     await captureWizard('wizard-1-details');
     await press('Continue to Build Your Team');
     await press('Add role');
@@ -314,7 +337,7 @@ try {
     await wait("document.querySelector('.teamup-preview')?.innerText.includes('Garden sensor team')");
     assert.equal(projectWrites.length, 0);
     await captureWizard('wizard-4-review');
-    await press('Edit details');
+    await evaluate("document.querySelector('.teamup-project-stepper button').click()");
     await wait("document.querySelector('.teamup-wizard input')?.value === 'Garden sensor team'");
     await evaluate("document.querySelector('.teamup-nav a').click()");
     await press('Keep editing');
@@ -343,23 +366,24 @@ try {
     await press('Closed');
     await wait("document.body.innerText.includes('No projects in this filter')");
     assert.equal(projectQueries.at(-1).recruitment, 'closed');
+    const filterRequestCount = projectQueries.length;
     await press('Recruiting');
-    await wait("document.querySelector('.teamup-owned-row')");
-    assert.equal(projectQueries.at(-1).recruitment, 'recruiting');
+    await wait("[...document.querySelectorAll('.teamup-filters [aria-pressed=true]')].some(node => node.textContent === 'Recruiting') && document.querySelector('.teamup-owned-row')");
+    assert.ok(projectQueries.slice(filterRequestCount).some(query => query.recruitment === 'recruiting'));
     await screenshot('my-projects');
-    await open(`${base}/projects/${projectId}/recommendations`);
-    await wait("document.querySelector('.teamup-score')?.textContent === '80% match'");
+    await open(`${base}/my-projects/${projectId}?tab=recruitment&section=recommendations`);
+    await wait("document.querySelector('.teamup-candidate-score strong')?.textContent === '80%'");
     await evaluate("document.querySelector('.teamup-match summary').click()");
     await screenshot('teammates');
     await open(`${base}/my-teams`);
     await wait("document.body.innerText.includes('Garden sensor studio')");
     await screenshot('my-teams');
-    await open(`${base}/teams/${projectId}/availability`);
+    await open(`${base}/my-teams/${projectId}?tab=team&section=availability`);
     await wait("document.querySelectorAll('.teamup-availability-grid [role=columnheader]').length === 8");
     assert.equal(await evaluate("document.querySelectorAll('.teamup-availability-grid button').length"), 1);
     assert.equal(await evaluate("document.querySelector('.teamup-availability-readiness').open"), false);
     await screenshot('availability');
-    const calendarRoute = `${base}/teams/${projectId}/availability`;
+    const calendarRoute = `${base}/my-teams/${projectId}?tab=team&section=availability`;
     availabilityState = 'UNKNOWN';
     await open(calendarRoute);
     await wait("document.body.innerText.includes('We need a little more information before') && document.body.innerText.includes('cannot verify an academic schedule') && document.body.innerText.includes('has not declared')");
@@ -380,7 +404,7 @@ try {
     availabilityState = null;
     await press('Try again');
     await wait("document.querySelector('.teamup-availability-grid button')");
-    await open(`${base}/teams/${projectId}/meetings`);
+    await open(`${base}/my-teams/${projectId}?tab=team&section=meetings`);
     await press('Schedule a meeting');
     await wait("document.querySelector('.teamup-availability-grid button')");
     await evaluate("document.querySelector('.teamup-availability-grid button').click()");
@@ -412,23 +436,23 @@ try {
     await evaluate("document.querySelector('[role=dialog].action-dialog .action-dialog-submit').click()");
     await wait("document.querySelector('.teamup-meeting [data-status=CANCELLED]')");
     teamOwner = false;
-    await open(`${base}/teams/${projectId}/availability`);
+    await open(`${base}/my-teams/${projectId}?tab=team&section=availability`);
     await wait("document.querySelector('.teamup-availability-grid')");
     assert.equal(await evaluate("!!document.querySelector('.teamup-meeting-steps')"), false);
     assert.equal(await evaluate("!!document.querySelector('.teamup-availability-grid button')"), false);
-    await open(`${base}/teams/${projectId}/meetings`);
+    await open(`${base}/my-teams/${projectId}?tab=team&section=meetings`);
     await wait("document.querySelector('.teamup-meeting [data-status=CANCELLED]')");
     assert.equal(await evaluate("document.body.innerText.includes('Schedule a meeting')"), false);
     teamOwner = true;
     const pages = [
-        ['', '.teamup-recommendation', 'discover'], ['/profile', 'progress', 'profile'],
-        ['/my-projects', '.teamup-owned-row', 'my-projects'], ['/my-teams', '.teamup-card', 'my-teams'],
-        ['/projects/new', '.teamup-milestones', 'create-project'],
-        [`/projects/${projectId}/edit`, '.teamup-milestones', 'edit-project'],
+        ['', '.teamup-discover-recommended', 'discover'], ['/profile', 'progress', 'profile'],
+        ['/my-projects', '.teamup-owned-row', 'my-projects'], ['/my-teams', '.teamup-membership-row', 'my-teams'],
+        ['/projects/new', '.teamup-project-stepper', 'create-project'],
+        [`/projects/${projectId}/edit`, '.teamup-project-stepper', 'edit-project'],
         [`/projects/${projectId}`, '.teamup-description', 'project-details'],
-        [`/projects/${projectId}/recommendations`, '.teamup-score', 'teammates'],
-        [`/teams/${projectId}/availability`, '.teamup-availability-grid', 'availability'],
-        [`/teams/${projectId}/meetings`, '.teamup-meeting', 'meetings'],
+        [`/my-projects/${projectId}?tab=recruitment&section=recommendations`, '.teamup-candidate-score', 'teammates'],
+        [`/my-teams/${projectId}?tab=team&section=availability`, '.teamup-availability-grid', 'availability'],
+        [`/my-teams/${projectId}?tab=team&section=meetings`, '.teamup-meeting', 'meetings'],
     ];
     for (const [width, height] of sizes) {
         await viewport([width, height]);
@@ -440,6 +464,10 @@ try {
         }
     }
     await open(`${base}/projects/${projectId}`);
+    const actions = "[aria-label='Project actions'], [aria-label='More project actions']";
+    if (await evaluate(`Boolean(document.querySelector(${JSON.stringify(actions)}))`)) {
+        await evaluate(`document.querySelector(${JSON.stringify(actions)}).click()`);
+    }
     await press('Close recruitment');
     await wait("document.querySelector('[role=dialog].action-dialog')");
     await evaluate("document.querySelector('[role=dialog].action-dialog .action-dialog-submit').click()");
@@ -451,15 +479,15 @@ try {
     for (const [category, icon] of [['COMPETITION', 'trophy'], ['HACKATHON', 'code-xml'], ['PERSONAL', 'lightbulb']]) {
         project.category = category;
         await open(base);
-        await wait(`document.querySelector('.teamup-category-art[data-category="${category}"] svg.lucide-${icon}')`);
+        await wait(`document.querySelector('.teamup-discover-icon svg.lucide-${icon}')`);
     }
     project.category = 'ACADEMIC';
     await open(base);
-    await wait("document.querySelector('.teamup-recommendation')");
+    await wait("document.querySelector('.teamup-discover-recommended')");
     await screenshot('advising-student-discover');
     await open(`${base}/profile`);
     await wait("document.querySelector('.teamup-profile-summary')");
-    await open(`${base}/teams/${projectId}/availability`);
+    await open(`${base}/my-teams/${projectId}?tab=team&section=availability`);
     await wait("document.querySelector('.teamup-availability-grid')");
     role = 'COORDINATOR';
     await cdp('Page.navigate', { url: origin + base });

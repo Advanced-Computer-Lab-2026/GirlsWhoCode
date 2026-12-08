@@ -314,7 +314,7 @@ export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) 
             </div>}
         </Panel>
         <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading teammate recommendations" skeleton="candidate" />
-        {result.data?.length === 0 && <Empty title="No eligible teammates found"><p>Only active, discoverable students who meet the project’s academic requirements appear here.</p></Empty>}
+        {result.data?.length === 0 && <Empty title="No matching teammates found"><p>Recommendations require a positive match and an active, discoverable student who meets the academic requirements.</p></Empty>}
         {!!result.data?.length && <div className="teamup-candidate-list">{result.data.map(candidate => <Panel key={candidate.id} className="teamup-candidate-card">
             <div className="teamup-candidate-top">
                 <div className="teamup-candidate-avatar" aria-hidden="true">{candidate.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}</div>

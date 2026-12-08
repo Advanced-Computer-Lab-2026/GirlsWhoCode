@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    WEIGHTS, academicGaps, commonFree, dayWindows, localDate, localInstant, matchFactor, ranked, rankScore, recruitment,
+    WEIGHTS, academicGaps, academicRelevance, recruitmentState, roleFactor, skillFactor, commonFree, dayWindows, localDate, localInstant, matchFactor, ranked, rankScore, recruitment,
 } from '../src/features/teamup/policy.js';
 import { meetingSchema, profileSchema, projectSchema } from '../src/features/teamup/validation.js';
 
@@ -46,4 +46,57 @@ test('strict input schemas reject supplied ownership, scores and invalid windows
     assert.equal(profileSchema.safeParse(profile).success, true);
     assert.equal(profileSchema.safeParse({ ...profile, score: 100 }).success, false);
     assert.equal(profileSchema.safeParse({ ...profile, availability: [{ day: 1, start: '12:00', end: '10:00' }] }).success, false);
+});
+
+test('matching canonicalizes explicit skill aliases without merging distinct technologies', () => {
+    assert.deepEqual(skillFactor([' JS ', 'JavaScript', 'TypeScript', 'React Native', 'Java', 'C', 'C++', 'C#', 'SQL'],
+        ['javascript', 'JS', ' TS ', 'React', 'C++', 'NoSQL']), {
+        value: 3 / 8, matched: [' JS ', 'TypeScript', 'C++'], missing: ['React Native', 'Java', 'C', 'C#', 'SQL'],
+    });
+    assert.equal(skillFactor(['Custom  Skill'], ['custom skill']).value, 1);
+    assert.equal(skillFactor([], ['JS']).value, null);
+    assert.equal(skillFactor(['JS'], []).value, 0);
+});
+
+test('role matching gives credit only to exact aliases and explicit related pairs', () => {
+    assert.deepEqual(roleFactor('UI/UX Designer', [' UI/UX DESIGN ']), { value: 1, matched: ['UI/UX Designer'], missing: [] });
+    assert.equal(roleFactor('Frontend Developer', ['Web Development']).value, 0.5);
+    assert.equal(roleFactor('AI Developer', ['Artificial Intelligence']).value, 0.5);
+    assert.equal(roleFactor('Backend Developer', ['Web Development']).value, 0);
+    assert.equal(roleFactor('Frontend Developer', []).value, 0);
+});
+
+test('academic relevance uses completed course codes and keeps mandatory requirements separate', () => {
+    assert.equal(academicRelevance([], ['CSEN603'], ['React']), 1);
+    assert.equal(academicRelevance([], ['CSEN603', 'CSEN603'], ['React']), 1);
+    assert.equal(academicRelevance([], ['CSEN603'], ['Robotics']), null);
+    assert.equal(academicRelevance([], ['UNKNOWN'], ['React']), 0);
+    assert.equal(academicRelevance(['CS501'], ['CSEN603'], ['React']), 0);
+    assert.equal(academicRelevance(['CS501'], ['cs501'], []), 1);
+    assert.deepEqual(academicGaps({ majors: [], minimumSemester: 5, completedCourses: [] },
+        { completedCourses: [] }), ['Minimum semester']);
+});
+
+test('recruitment distinguishes deadline equality, full teams and open projects without vacant roles', () => {
+    const now = new Date('2026-12-08T12:00:00Z');
+    const project = { maxTeamSize: 3, roles: [{ _id: 'r', openings: 1 }], recruitmentStatus: 'OPEN', deadline: new Date(+now + 1) };
+    const owner = { roleId: null };
+    const member = { roleId: 'r' };
+    assert.equal(recruitmentState(project, recruitment(project, [owner]), now), 'OPEN');
+    assert.equal(recruitmentState(project, recruitment(project, [owner, member]), now), 'NO_VACANCIES');
+    assert.equal(recruitmentState(project, recruitment(project, [owner, member, owner]), now), 'FULL');
+    assert.equal(recruitmentState({ ...project, deadline: now }, recruitment(project, [owner]), now), 'EXPIRED');
+    assert.equal(recruitmentState({ ...project, recruitmentStatus: 'CLOSED' }, recruitment(project, [owner]), now), 'CLOSED');
+});
+
+test('Cairo spring gap never grants declared time and autumn repeated class time is blocked conservatively', () => {
+    assert.equal(localInstant('2026-04-24', '00:30'), null);
+    assert.equal(localInstant('2026-04-24', '01:30').toISOString(), '2026-04-23T22:30:00.000Z');
+    const friday = [{ day: 5, start: '00:30', end: '02:00' }];
+    assert.deepEqual(dayWindows('2026-04-24', friday), []);
+    assert.equal(dayWindows('2026-04-24', friday, true).length, 1);
+    const thursday = [{ day: 4, start: '23:10', end: '23:40' }];
+    assert.deepEqual(dayWindows('2026-10-29', thursday), []);
+    const [busy] = dayWindows('2026-10-29', thursday, true);
+    assert.equal((busy.end - busy.start) / 60000, 90);
 });

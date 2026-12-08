@@ -71412,26 +71412,29 @@ button[aria-current="page"],
 [data-guc-futures-pixel] .gf-pixel-art {
   image-rendering: pixelated;
 }
-/* Full café storefront fills the signed-in viewport rather than behaving like a content card. */
-[data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div {
+/* Full café scenes occupy the signed-in viewport rather than behaving like content cards. */
+[data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div,
+[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div {
   height: calc(100vh - 5rem);
 }
 [data-guc-futures-pixel] button.gf-slide-dot {
   border-radius: 9999px !important;
 }
 [data-guc-futures-pixel] .gf-chalk-heading {
-  font-family: 'Amatic SC', 'Comic Sans MS', cursive;
-  letter-spacing: 0.06em;
+  font-family: 'Amatic SC', cursive;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   color: #f6f3e8;
   text-shadow: 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 3px rgba(6, 14, 9, 0.75);
 }
 [data-guc-futures-pixel] .gf-chalk-text {
-  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
-  color: #f2efe4;
-  text-shadow: 0 0 1px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(6, 14, 9, 0.65);
+  font-family: 'Patrick Hand', 'Caveat', cursive;
+  color: #f4f1e6;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.4), 0 1px 2px rgba(6, 14, 9, 0.7);
 }
 [data-guc-futures-pixel] .gf-chalk-row {
-  border-bottom: 1.5px solid rgba(242, 239, 228, 0.45);
+  border-bottom: 1.5px solid rgba(244, 241, 230, 0.42);
 }
 [data-guc-futures-pixel] .gf-chalk-row:hover {
   color: #ffe39c;

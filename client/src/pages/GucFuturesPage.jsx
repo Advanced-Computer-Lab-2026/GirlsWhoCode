@@ -1284,10 +1284,8 @@ export default function GucFuturesPage() {
         <CafeChalkMenuBoard
           opportunities={opportunities}
           pathways={pathways}
-          savedPathwayIds={savedPathwayIds}
           academicEvidence={academicEvidence}
           evidence={evidence}
-          classifyCategory={classifyOpportunityCategory}
           onNavigate={(to) => navigate(to)}
         />
       </>

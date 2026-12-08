@@ -475,37 +475,76 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
           <div className="m-auto max-w-lg rounded-2xl border border-dashed border-stone-300 bg-white/80 p-8 text-center text-stone-600">GUC is preparing the pathway menu.</div>
         ) : (
           <>
-            <div className="relative mx-auto w-full flex-1 py-3">
-              <img aria-hidden="true" src={pathwayCounter} alt="" className="pointer-events-none absolute inset-x-[14%] bottom-[1%] h-[18%] w-[72%] object-fill drop-shadow-xl" />
-              <div className="relative z-10 grid h-full w-full items-end gap-3 md:grid-cols-[auto_1fr_auto]">
-                <button type="button" aria-label="Previous pathways" onClick={() => changePage(-1)} disabled={pageCount === 1} className="hidden justify-self-center rounded-full border-2 border-amber-800 bg-[#fff8ea]/95 p-3 text-amber-950 disabled:opacity-30 md:block"><ChevronLeft /></button>
-                <div key={`${page}-${slideDirection}`} className={`grid min-h-0 grid-cols-1 items-end justify-items-center gap-3 pb-[1%] sm:grid-cols-2 xl:grid-cols-3 ${slideDirection === 'next' ? 'gf-pathway-slide-next' : 'gf-pathway-slide-previous'}`}>
-                  {visible.map((pathway) => {
-                    const sharing = sharingByPathwayId.get(pathway.id);
-                    return (
-                      <FutureRecipeCard
-                        key={pathway.id}
-                        pathway={pathway}
-                        evidenceKeys={evidenceKeys}
-                        saved={savedPathwayIds.has(pathway.id)}
-                        saving={savingId === pathway.id}
-                        isAdvising={isAdvising}
-                        shared={Boolean(sharing?.sharedWithAdvisor)}
-                        onSave={() => onSave(pathway.id)}
-                        onShare={() => onShare(pathway.id, { sharedWithAdvisor: !sharing?.sharedWithAdvisor })}
-                        onOpen={() => setSelectedId(pathway.id)}
-                        large
-                      />
-                    );
-                  })}
+            <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 items-center py-4">
+              <div className="grid w-full items-center gap-3 md:grid-cols-[auto_1fr_auto]">
+                <button
+                  type="button"
+                  aria-label="Previous pathways"
+                  onClick={() => changePage(-1)}
+                  disabled={pageCount === 1}
+                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
+                >
+                  <ChevronLeft />
+                </button>
+
+                {/* Mugs physically seated on top of the wide wooden café tray */}
+                <div className="relative mx-auto w-full max-w-6xl">
+                  <div
+                    key={`${page}-${slideDirection}`}
+                    className={`relative z-20 mx-auto grid w-[88%] grid-cols-1 items-end justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${slideDirection === 'next' ? 'gf-pathway-slide-next' : 'gf-pathway-slide-previous'}`}
+                  >
+                    {visible.map((pathway) => {
+                      const sharing = sharingByPathwayId.get(pathway.id);
+                      return (
+                        <FutureRecipeCard
+                          key={pathway.id}
+                          pathway={pathway}
+                          evidenceKeys={evidenceKeys}
+                          saved={savedPathwayIds.has(pathway.id)}
+                          saving={savingId === pathway.id}
+                          isAdvising={isAdvising}
+                          shared={Boolean(sharing?.sharedWithAdvisor)}
+                          onSave={() => onSave(pathway.id)}
+                          onShare={() => onShare(pathway.id, { sharedWithAdvisor: !sharing?.sharedWithAdvisor })}
+                          onOpen={() => setSelectedId(pathway.id)}
+                          large
+                        />
+                      );
+                    })}
+                  </div>
+
+                  {/* Wide, sturdy cropped wooden tray directly beneath the mug bases */}
+                  <div className="pointer-events-none relative z-10 -mt-[42px] w-full sm:-mt-[54px] lg:-mt-[64px]">
+                    <img
+                      aria-hidden="true"
+                      src={pathwayCounter}
+                      alt=""
+                      className="gf-pixel-art block h-[88px] w-full object-fill drop-shadow-[0_10px_14px_rgba(44,24,14,0.34)] sm:h-[108px] lg:h-[124px]"
+                    />
+                  </div>
                 </div>
-                <button type="button" aria-label="Next pathways" onClick={() => changePage(1)} disabled={pageCount === 1} className="hidden justify-self-center rounded-full border-2 border-amber-800 bg-[#fff8ea]/95 p-3 text-amber-950 disabled:opacity-30 md:block"><ChevronRight /></button>
+
+                <button
+                  type="button"
+                  aria-label="Next pathways"
+                  onClick={() => changePage(1)}
+                  disabled={pageCount === 1}
+                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
+                >
+                  <ChevronRight />
+                </button>
               </div>
             </div>
             {pageCount > 1 && (
-              <div className="flex justify-center gap-2 pb-1">
+              <div className="flex justify-center gap-2.5 pb-2">
                 {Array.from({ length: pageCount }, (_, index) => (
-                  <button key={index} type="button" aria-label={`Show pathway group ${index + 1}`} onClick={() => { setSlideDirection(index > page ? 'next' : 'previous'); setPage(index); }} className={`h-2.5 rounded-full transition-all ${page === index ? 'w-8 bg-amber-700' : 'w-2.5 bg-amber-200'}`} />
+                  <button
+                    key={index}
+                    type="button"
+                    aria-label={`Show pathway group ${index + 1}`}
+                    onClick={() => { setSlideDirection(index > page ? 'next' : 'previous'); setPage(index); }}
+                    className={`gf-slide-dot h-3 cursor-pointer transition-all ${page === index ? 'w-9 bg-[#c96436]' : 'w-3 bg-[#8b5e43]/40 hover:bg-[#8b5e43]/75'}`}
+                  />
                 ))}
               </div>
             )}

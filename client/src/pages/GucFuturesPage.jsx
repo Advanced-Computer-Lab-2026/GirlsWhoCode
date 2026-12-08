@@ -241,105 +241,191 @@ function PreparationTicket({ pathways, savedPathwayIds, academicEvidence, pathwa
 function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvising, shared, preparationGoal, onSave, onShare, onClose }) {
   const [goalDraft, setGoalDraft] = useState(preparationGoal ?? '');
   const matched = pathway.competencyKeys.filter((key) => evidenceKeys.has(key));
+  const total = pathway.competencyKeys.length;
+  const matchPct = total > 0 ? Math.round((matched.length / total) * 100) : 0;
   const guide = pathwayGuides[pathway.title];
   const recommendedActions = guidance?.recommendedActions ?? [];
+  const routesList = guide?.possibilities ?? pathway.futureRoutes ?? [];
+  const prepList = guide?.build ?? pathway.suggestedExperiences ?? [];
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${pathway.title} pathway details`} className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4" onClick={onClose}>
-      <article className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[2rem] border-[3px] border-[#2c201b] bg-[#fff8ea] p-6 shadow-[8px_8px_0_#6d4432] sm:p-8" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4">
+    <div
+      data-guc-futures-pixel
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${pathway.title} pathway details`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4 sm:p-6"
+      onClick={onClose}
+    >
+      <article
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden border-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[7px_7px_0_#7c513b]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* Warm Sage Header */}
+        <div className="flex items-start justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-7">
           <div>
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-amber-800">Your future direction</p>
-            <h2 className="mt-2 text-2xl font-bold text-stone-950">{pathway.title}</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f6deb0]">
+              Future Direction
+            </p>
+            <h2 className="mt-0.5 text-[#fffaf0]">{pathway.title}</h2>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full border-2 border-[#2c201b] px-3 py-1 font-mono text-xs font-bold text-[#2c201b]">× Close</button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e]"
+          >
+            Close ×
+          </button>
         </div>
 
-        <p className="mt-5 leading-7 text-stone-700">{guide?.focus ?? pathway.summary}</p>
+        {/* Scrollable Content */}
+        <div className="space-y-5 overflow-y-auto p-5 sm:p-7">
+          {/* Plain-English Summary */}
+          <p className="text-base leading-7 text-[#3d281e]">
+            {guide?.focus ?? pathway.summary}
+          </p>
 
-        <section className="mt-6">
-          <h3 className="font-bold text-stone-900">Skills to stir in</h3>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {pathway.competencyKeys.map((key) => (
-              <span key={key} className={`rounded-full px-3 py-1 text-xs font-bold ${evidenceKeys.has(key) ? 'bg-emerald-100 text-emerald-900' : 'border border-dashed border-amber-400 bg-white text-stone-700'}`}>
-                {readableKey(key)}{evidenceKeys.has(key) ? ' · supported' : ' · gap'}
+          {/* Skill Match Progress Card */}
+          <section className="border-2 border-[#d6c2a5] bg-[#f8efe0] p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-base font-bold uppercase tracking-wider text-[#5b3d2e]">
+                Your skill match
+              </h3>
+              <span className="text-base font-bold text-[#466141]">
+                {matched.length} of {total} skills ready ({matchPct}%)
               </span>
-            ))}
-          </div>
-          <p className="mt-2 text-sm text-stone-600">{matched.length}/{pathway.competencyKeys.length} currently supported by your record.</p>
-        </section>
-
-        {recommendedActions.length > 0 && (
-          <section className="mt-5 border-l-4 border-[#506047] bg-[#fff1d6] p-4">
-            <h3 className="font-bold text-stone-900">Transparent gaps & recommended next actions</h3>
-            <ul className="mt-2 space-y-2 text-sm leading-6 text-stone-800">
-              {recommendedActions.map((action, index) => (
-                <li key={`${action.title}-${index}`}>
-                  <p className="font-semibold text-stone-950">{action.title}</p>
-                  <p className="text-xs text-stone-700">{action.reason}</p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-[11px] font-medium text-stone-600">Course relevance is guidance only and never determines official course eligibility.</p>
-          </section>
-        )}
-
-        {(guide?.possibilities?.length || pathway.futureRoutes?.length) && (
-          <section className="mt-5">
-            <h3 className="font-bold text-stone-900">Possible directions</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-stone-700">
-              {(guide?.possibilities ?? pathway.futureRoutes).map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          </section>
-        )}
-
-        {(guide?.build?.length || pathway.suggestedExperiences?.length) && (
-          <section className="mt-5">
-            <h3 className="font-bold text-stone-900">How to build toward it</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-stone-700">
-              {(guide?.build ?? pathway.suggestedExperiences).map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          </section>
-        )}
-
-        {saved && isAdvising && (
-          <section className="mt-5 border-2 border-dashed border-[#6d4432] bg-[#fff1d6] p-4">
-            <p className="font-mono text-xs font-bold uppercase text-[#506047]">Read-only advisor sharing (revocable anytime)</p>
-            <label className="mt-2 block text-xs font-semibold text-stone-800">
-              Optional preparation goal to share with your assigned advisor
-              <input
-                value={goalDraft}
-                onChange={(event) => setGoalDraft(event.target.value)}
-                maxLength={300}
-                placeholder="e.g. Build data-analysis portfolio before semester 7 internship"
-                className="mt-1 w-full px-3 py-2 text-sm font-normal"
+            </div>
+            <div className="mt-2 h-2.5 w-full overflow-hidden border border-[#8b5e43]/35 bg-[#efe2cc]">
+              <div
+                className="h-full bg-[#5d7357] transition-all duration-300"
+                style={{ width: `${matchPct}%` }}
               />
-            </label>
+            </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => onShare({ sharedWithAdvisor: true, preparationGoal: goalDraft })}
-                className="border-2 border-[#2c201b] bg-[#506047] px-3 py-1.5 text-xs font-bold text-white"
-              >
-                {shared ? 'Update shared goal' : 'Share pathway & goal with advisor'}
-              </button>
-              {shared && (
-                <button
-                  type="button"
-                  onClick={() => onShare({ sharedWithAdvisor: false, preparationGoal: '' })}
-                  className="border-2 border-[#6d4432] bg-white px-3 py-1.5 text-xs font-bold text-[#5b3829]"
-                >
-                  Revoke advisor access
-                </button>
-              )}
+              {pathway.competencyKeys.map((key) => {
+                const hasIt = evidenceKeys.has(key);
+                return (
+                  <span
+                    key={key}
+                    className={`border px-3 py-1 text-sm font-bold ${
+                      hasIt
+                        ? 'border-[#5d7357] bg-[#e2eedf] text-[#283f23]'
+                        : 'border-[#c48d32] bg-[#fdf4df] text-[#6b440d]'
+                    }`}
+                  >
+                    {hasIt ? '✓ ' : '○ '}{readableKey(key)}
+                  </span>
+                );
+              })}
             </div>
           </section>
-        )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={onSave} disabled={saving} className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60 ${saved ? 'border border-emerald-700 bg-emerald-50 text-emerald-900' : 'bg-stone-900 text-white'}`}>
+          {/* 2-Column Side-by-Side Overview: Roles + Preparation */}
+          {(routesList.length > 0 || prepList.length > 0) && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {routesList.length > 0 && (
+                <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#4e7a74] bg-[#fffdf7] p-4">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#3b605b]">
+                    Where this can lead
+                  </h3>
+                  <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#3d281e] marker:text-[#4e7a74]">
+                    {routesList.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                </section>
+              )}
+
+              {prepList.length > 0 && (
+                <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#c96436] bg-[#fffdf7] p-4">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
+                    How to prepare
+                  </h3>
+                  <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#3d281e] marker:text-[#c96436]">
+                    {prepList.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                </section>
+              )}
+            </div>
+          )}
+
+          {/* Personalized Next Steps (only when gaps exist) */}
+          {recommendedActions.length > 0 && (
+            <section className="border-2 border-[#e3c8a4] border-l-[5px] border-l-[#c96436] bg-[#fdf6ea] p-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
+                Your recommended next steps
+              </h3>
+              <ul className="mt-2.5 space-y-2.5">
+                {recommendedActions.map((action, index) => (
+                  <li key={`${action.title}-${index}`} className="text-sm leading-6 text-[#3d281e]">
+                    <p className="font-bold text-[#322118]">{index + 1}. {action.title}</p>
+                    <p className="text-[#5a4336]">{action.reason}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2.5 text-xs text-[#6d5446]">
+                Course relevance is guidance only and never determines official course eligibility.
+              </p>
+            </section>
+          )}
+
+          {/* Optional Advisor Sharing (when saved & advising student) */}
+          {saved && isAdvising && (
+            <section className="border-2 border-[#d6c2a5] bg-[#f5ebd9] p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#466141]">
+                Share with your advisor (optional · read-only · revocable anytime)
+              </p>
+              <label className="mt-2 block text-sm font-semibold text-[#3d281e]">
+                Add a short preparation goal for your advisor
+                <input
+                  value={goalDraft}
+                  onChange={(event) => setGoalDraft(event.target.value)}
+                  maxLength={300}
+                  placeholder="e.g. Build a data-analysis portfolio before Semester 7 internship"
+                  className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
+                />
+              </label>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => onShare({ sharedWithAdvisor: true, preparationGoal: goalDraft })}
+                  className="border-2 border-[#3f523a] bg-[#5d7357] px-3.5 py-1.5 text-sm font-bold text-[#fffaf0] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#4e6349]"
+                >
+                  {shared ? 'Update shared goal' : 'Share pathway & goal'}
+                </button>
+                {shared && (
+                  <button
+                    type="button"
+                    onClick={() => onShare({ sharedWithAdvisor: false, preparationGoal: '' })}
+                    className="border-2 border-[#b35450] bg-[#fffdf7] px-3.5 py-1.5 text-sm font-bold text-[#9c3e3a] transition hover:bg-[#b85c57] hover:text-[#fffaf0]"
+                  >
+                    Revoke access
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* Sticky Footer Bar so Save is always visible */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] bg-[#f5ebd9] px-5 py-3.5 sm:px-7">
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving}
+            className={`inline-flex items-center gap-2 border-2 px-4 py-2 text-sm font-bold transition disabled:opacity-60 ${
+              saved
+                ? 'border-[#3f523a] bg-[#5d7357] text-[#fffaf0] shadow-[2px_2px_0_#3f523a]'
+                : 'border-[#5b3d2e] bg-[#c96436] text-[#fffaf0] shadow-[3px_3px_0_#6d4432] hover:bg-[#b5552b]'
+            }`}
+          >
             <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
             {saved ? 'Saved to my futures' : 'Save this pathway'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="border-2 border-[#8b5e43] bg-[#fffdf7] px-4 py-2 text-sm font-bold text-[#4a3226] transition hover:bg-[#efe1ca]"
+          >
+            Done
           </button>
         </div>
       </article>

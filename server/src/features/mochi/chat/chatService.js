@@ -7,7 +7,6 @@ import { createLLMProvider } from '../agent/providerFactory.js';
 import { provenanceSchema } from '../history/schemas.js';
 import { academicCards } from '../history/academicCards.js';
 import { actionProvenance } from '../actions/runtime.js';
-import { directAcademicRead } from '../agent/directAcademicRead.js';
 import { conciseCardResponse } from './conciseCardResponse.js';
 
 const PUBLIC = Object.freeze({ kind: 'public' });
@@ -64,9 +63,7 @@ export function createPublicChatService({
         const ownerId = identity.data.id.toLowerCase();
         const conversationId = identity.data.conversationId.toLowerCase();
         // Ownership is checked again here, not just by the HTTP route.
-        const independentRead = allowReads && !!directAcademicRead(input.data.message, identity.data.actor, [], input.data.pageContext);
-        const previous = await history.getAuthorizedAgentContext(ownerId, conversationId, { skipMessages: independentRead });
-        const { publicHistory, inherited } = prepareHistory(independentRead ? [] : previous, allowProtectedHistory);
+        await history.getAuthorizedAgentContext(ownerId, conversationId, { skipMessages: true });
         const key = requestIdentity({ context: identity.data, requestId, ...input.data });
         const { acquired, record } = await requestStore.claim(key);
         if (record.fingerprint !== key.fingerprint || String(record.ownerId) !== ownerId
@@ -86,6 +83,9 @@ export function createPublicChatService({
             throw error(409, 'REQUEST_FAILED', 'This request failed. Start a new submission if you wish to try again.');
         }
         try {
+            // Load context only after claiming the turn, so a just-finished predecessor is visible.
+            const previous = await history.getAuthorizedAgentContext(ownerId, conversationId);
+            const { publicHistory, inherited } = prepareHistory(previous, allowProtectedHistory);
             let agent;
             try { agent = createAgent(); }
             catch { throw error(503, 'LLM_UNAVAILABLE', 'Mochi is disabled or the LLM provider is unavailable.'); }
@@ -110,6 +110,11 @@ export function createPublicChatService({
                 pendingAction = result.pendingAction;
                 provenance = actionProvenance(pendingAction.id);
                 content = `${pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`;
+            } else if (allowReads && result.pendingAction === null && ['permission_denied', 'provider_payload_limit'].includes(result.stopReason)) {
+                // Backend-defined safe messages, never unverified provider prose.
+                content = result.stopReason === 'permission_denied'
+                    ? 'Your current role or assigned scope does not permit this operation. No records were changed.'
+                    : 'There is too much information to process in one reply. Please narrow your question to a specific term, student or smaller set of records.';
             } else if (allowReads && result.pendingAction === null && ['term_selection_required', 'student_selection_required'].includes(result.stopReason)
                 && result.toolCalls > 0) {
                 // Fixed clarification contains no academic record data.

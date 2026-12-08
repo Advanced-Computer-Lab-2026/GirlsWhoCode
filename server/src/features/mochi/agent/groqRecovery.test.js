@@ -49,3 +49,51 @@ test('does not retry after cancellation', async () => {
     await assert.rejects(provider.complete({ messages, tools, signal: controller.signal }));
     assert.equal(calls, 1);
 });
+
+
+test('temporary rate limit recovers within configured budget without changing payload', async () => {
+    let clock = 1000;
+    const requests = [];
+    const provider = createGroqProvider({ ...config, rateLimitRecoveryMs: 5000 }, {
+        now: () => clock, sleep: async ms => { clock += ms; },
+        fetchImpl: async (_, options) => {
+            requests.push(options);
+            return requests.length === 1 ? { ...fail('rate_limit', 429), headers: new Headers({ 'Retry-After': '1' }) } : success;
+        },
+    });
+    await provider.complete({ messages, tools });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].body, requests[1].body);
+    assert.equal(requests[0].signal, requests[1].signal);
+});
+
+test('oversized quota wait remains a controlled rate-limit error', async () => {
+    let calls = 0;
+    const provider = createGroqProvider({ ...config, rateLimitRecoveryMs: 5000 }, {
+        fetchImpl: async () => { calls++; return { ...fail('rate_limit', 429), headers: new Headers({ 'Retry-After': '60' }) }; },
+    });
+    await assert.rejects(provider.complete({ messages, tools }), e => e.code === 'RATE_LIMITED' && e.retryAfterSeconds === 60);
+    assert.equal(calls, 1);
+});
+
+test('413 recovery reduces completion reservation but preserves evidence and tools', async () => {
+    const requests = [];
+    const provider = createGroqProvider(config, { fetchImpl: async (_, options) => {
+        requests.push(JSON.parse(options.body)); return requests.length === 1 ? fail('other', 413) : success;
+    } });
+    await provider.complete({ messages, tools });
+    assert.equal(requests.length, 2);
+    assert.deepEqual(requests[1], { ...requests[0], max_completion_tokens: 768 });
+});
+
+
+test('413 recovery preserves current user request and tool-result chain', async () => {
+    const requests = [];
+    const history = Array.from({ length: 6 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `history ${i}` }));
+    const turn = [{ role: 'user', content: 'Current question' }, { role: 'assistant', content: null, tool_calls: [{ id: 'call1', type: 'function', function: { name: 'get_my_schedule', arguments: '{}' } }] }, { role: 'tool', tool_call_id: 'call1', content: 'Verified data' }];
+    const provider = createGroqProvider(config, { fetchImpl: async (_, options) => {
+        requests.push(JSON.parse(options.body)); return requests.length === 1 ? fail('other', 413) : success;
+    } });
+    await provider.complete({ messages: [messages[0], ...history, ...turn], tools, historyMessageCount: history.length });
+    assert.deepEqual(requests[1].messages, [messages[0], ...history.slice(-2), ...turn]);
+});

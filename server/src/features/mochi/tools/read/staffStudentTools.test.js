@@ -97,3 +97,19 @@ test('natural lookup resolves only an authorized student and rejects a mismatchi
     f.reassign();
     assert.equal((await f.execute('get_student_academic_profile', {query:'123'})).error.code,'FORBIDDEN');
 });
+
+
+test('advisor attention listing uses scoped database filtering and page-specific provenance', async () => {
+    const requests = [];
+    const runtime = createStaffStudentTools({ resolveIdentity: async id => ({ id, actor: 'advisor' }), searchDirectory: async options => {
+        requests.push(options);
+        return { data: [{ _id: studentId, assignedAdvisorId: context.id, studentNumber: '123', studentUser: { fullName: 'Test Student' }, blockingStep: 'ADVISOR_REVIEW_REQUIRED' }], meta: { total: 12 } };
+    } });
+    const tool = runtime.tools.find(t => t.name === 'get_assigned_students');
+    const r = await tool.execute({ attentionOnly: true, page: 2 }, context);
+    assert.equal(r.success, true, JSON.stringify(r));
+    assert.equal(r.data.students[0].blockingStep, 'ADVISOR_REVIEW_REQUIRED');
+    assert.equal(r.data.totalPages, 2);
+    assert.equal(await runtime.revalidatePermission({ ownerId: context.id, reference: r.data.provenance.references[0] }), true);
+    assert.ok(requests.every(q => q.advisorId === context.id && q.attentionOnly === true && q.page === 2));
+});

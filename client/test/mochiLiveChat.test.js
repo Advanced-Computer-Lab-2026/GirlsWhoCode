@@ -64,12 +64,14 @@ test('Retry is enabled after an uncertain send, including with a retained pendin
     await readingHistory.promise;
     const reconciling = chat.getSnapshot();
     assert.equal(reconciling.retryPending, true);
+    assert.equal(reconciling.draft, '');
     assert.equal(reconciling.sending, true);
     assert.equal(canSubmitChat(reconciling), false);
 
     reconciliation.resolve(conversation([]));
     assert.equal(await first, false);
     const ready = chat.getSnapshot();
+    assert.equal(ready.draft, '');
     assert.equal(canSubmitChat(ready), true);
     assert.equal(canSubmitChat({ ...ready, pending: reconciling.pending }), true);
 
@@ -96,6 +98,7 @@ test('a lost POST response reconciles a saved turn and retries only the frozen e
     assert.equal(chat.getSnapshot().retryPending, true);
     assert.equal(calls.length, 1);
     await chat.selectConversation(id);
+    assert.equal(chat.getSnapshot().draft, '');
     assert.equal(await chat.send('/schedule'), true);
     assert.deepEqual(calls[0], calls[1]);
     assert.match(calls[0].requestId, /^[0-9a-f-]{36}$/);
@@ -141,6 +144,8 @@ for (const [code, feedback] of [
         assert.match(chat.getSnapshot().error, feedback);
         assert.deepEqual(chat.getSnapshot().messages, [user]);
         assert.equal(chat.getSnapshot().retryPending, false);
+        assert.equal(chat.getSnapshot().draft, '');
+        assert.equal(chat.getSnapshot().failedDraft, 'Hello');
         assert.equal(calls.length, 1);
         await chat.send('/schedule');
         assert.notEqual(calls[0].requestId, calls[1].requestId);
@@ -243,4 +248,18 @@ test('uncertain rate limit retains the original request ID', async () => {
     assert.equal(chat.getSnapshot().retryPending, true);
     await chat.send('/profile');
     assert.equal(calls[0].requestId, calls[1].requestId);
+});
+
+test('a terminal cooldown leaves the composer empty and a new draft replaces the failed submission', async () => {
+    const failure = httpError('RATE_LIMITED', 429);
+    Object.assign(failure.response.data.error, { requestState: 'FAILED', retryAfterSeconds: 1192 });
+    const { chat, calls } = setup({ respond: async attempt => { if (attempt === 1) throw failure; return reply; }, get: async () => conversation([user]) });
+    assert.equal(await chat.send('/profile'), false);
+    assert.equal(chat.getSnapshot().draft, '');
+    assert.match(chat.getSnapshot().error, /19 min 52 sec/);
+    chat.setDraft('New question');
+    assert.equal(chat.getSnapshot().failedDraft, '');
+    assert.equal(await chat.send('/profile'), true);
+    assert.equal(calls[1].body.message, 'New question');
+    assert.notEqual(calls[0].requestId, calls[1].requestId);
 });

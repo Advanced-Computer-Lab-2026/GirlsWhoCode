@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { MessageCircle, Mic, Send, Square, Volume2 } from 'lucide-react';
+import { AlertCircle, History, MessageCircle, Mic, Plus, RotateCcw, Send, Square, Volume2 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createLiveSession } from './liveSession.js';
 import { Button } from '../../components/ui/button.jsx';
@@ -50,6 +50,8 @@ function CopilotSession({ preview, role }) {
     const visibleMessages = pending && !pending.saved ? [...messages, pending] : messages;
     const canCompose = !conversationLoading && !conversationError && !full && !state.accessDenied;
     const canSend = canCompose && !actionState.busy && canSubmitChat(state);
+    const canRetry = canSend && Boolean(state.retryPending || state.failedDraft) && !draft.trim();
+    const canSendDraft = canSend && Boolean(draft.trim()) && !state.retryPending;
     const microphoneActive = voice.recognition === 'starting' || voice.recognition === 'listening';
 
     useLayoutEffect(() => () => {
@@ -64,9 +66,9 @@ function CopilotSession({ preview, role }) {
         if (open && log) log.scrollTop = historyOpen ? 0 : log.scrollHeight;
     }, [open, historyOpen, messages.length, pending, error]);
 
-    function submit(event) {
+    function submit(event, retry = false) {
         event.preventDefault();
-        if (canSend && !actions.getSnapshot().busy) {
+        if ((retry ? canRetry : canSendDraft) && !actions.getSnapshot().busy) {
             voice.stopRecognition();
             void chat.send(pathname);
         }
@@ -144,10 +146,10 @@ function CopilotSession({ preview, role }) {
                             {preview && <p className="mochi-copilot-preview">Development preview · Synthetic history resets on reload</p>}
                             <div className="mochi-copilot-history-toolbar">
                                 <Button type="button" size="sm" variant="outline" aria-expanded={historyOpen} onClick={toggleHistory}>
-                                    History
+                                    <History aria-hidden="true" /> History
                                 </Button>
-                                <Button type="button" size="sm" variant="outline" onClick={() => void openConversation()}>
-                                    New conversation
+                                <Button type="button" size="sm" variant="outline" className="mochi-copilot-new" onClick={() => void openConversation()}>
+                                    <Plus aria-hidden="true" /> New conversation
                                 </Button>
                             </div>
                         </>
@@ -222,8 +224,21 @@ function CopilotSession({ preview, role }) {
                             );
                         })}
                     </ol>
-                    {pending && <p className="mochi-copilot-status" role="status">Waiting for Mochi’s reply…</p>}
-                    {error && <p className="mochi-copilot-error" role="alert">{error}</p>}
+                    {pending && !error && <p className="mochi-copilot-status" role="status">Waiting for Mochi’s reply…</p>}
+                    {(error || (!state.sending && (state.retryPending || state.failedDraft))) && (!historyOpen || state.accessDenied) && (
+                        <div className="mochi-copilot-warning">
+                            <AlertCircle size={18} aria-hidden="true" />
+                            <div className="mochi-copilot-warning-content">
+                                <strong>{error?.includes('usage limit') ? 'Usage limit reached' : 'Message recovery'}</strong>
+                                <p role="alert">{error || 'The previous submission can be retried safely using its original request ID.'}</p>
+                                {(state.retryPending || state.failedDraft) && (
+                                    <Button type="button" size="sm" variant="outline" disabled={!canRetry} onClick={event => submit(event, true)}>
+                                        <RotateCcw aria-hidden="true" /> {state.retryPending ? 'Retry original' : 'Send again'}
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                    )}
                     {state.refreshError && (
                         <div>
                             <p className="mochi-copilot-error" role="alert">{state.refreshError}</p>
@@ -255,7 +270,7 @@ function CopilotSession({ preview, role }) {
                             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing
                                 && event.nativeEvent.keyCode !== 229) {
                                 event.preventDefault();
-                                if (canSend) event.currentTarget.form.requestSubmit();
+                                if (canSendDraft) event.currentTarget.form.requestSubmit();
                             }
                         }}
                     />
@@ -276,8 +291,8 @@ function CopilotSession({ preview, role }) {
                                     ? <><Square aria-hidden="true" /> Stop listening</>
                                     : <><Mic aria-hidden="true" /> Dictate</>}
                             </Button>
-                            <Button type="submit" disabled={!canSend}>
-                                <Send aria-hidden="true" /> {state.retryPending ? 'Retry' : 'Send'}
+                            <Button type="submit" disabled={!canSendDraft}>
+                                <Send aria-hidden="true" /> Send
                             </Button>
                         </div>
                     </div>

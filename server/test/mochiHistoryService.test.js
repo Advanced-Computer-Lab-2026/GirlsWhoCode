@@ -160,7 +160,9 @@ test('rejects missing provenance and filters entire protected replies, including
     let status = 'allowed';
     const { service, rows } = fixture({
         async revalidatePermission(input) {
-            assert.deepEqual(input, { ownerId: owner, conversationId: id, reference });
+            const { requestCache, ...scope } = input;
+            assert.ok(requestCache instanceof Map);
+            assert.deepEqual(scope, { ownerId: owner, conversationId: id, reference });
             if (status === 'failed') throw new Error('private failure');
             return status === 'allowed';
         },

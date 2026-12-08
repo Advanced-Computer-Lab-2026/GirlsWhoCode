@@ -36,7 +36,7 @@ export default function MochiMessageCards({ message, role, preview = true, onNav
                                 <div className="mochi-card-content">
                                     {preview && <p className="mochi-card-label">Fictional preview</p>}
                                     <Body {...data} />
-                                    {!preview && path && onNavigate && <button type="button" className="mochi-card-link" onClick={() => onNavigate(path)}>{type === 'course' ? 'Open registered courses' : type === 'request' ? 'Open schedule to view requests' : 'Open schedule'}</button>}
+                                    {!preview && path && onNavigate && <button type="button" className="mochi-card-link" onClick={() => onNavigate(path)}>{type === 'statistics' ? 'Open related page' : type === 'course' ? 'Open registered courses' : type === 'request' ? 'Open schedule to view requests' : 'Open schedule'}</button>}
                                     {navigationState === 'inactive' && (
                                         <p className="mochi-card-muted">Navigation is unavailable in preview.</p>
                                     )}

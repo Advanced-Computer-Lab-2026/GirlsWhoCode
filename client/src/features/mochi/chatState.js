@@ -1,6 +1,6 @@
 export const MAX_MESSAGE_LENGTH = 4000;
 const MAX_PATHNAME_LENGTH = 500;
-const initialState = { draft: '', messages: [], pending: null, sending: false, error: '' };
+const initialState = { draft: '', messages: [], pending: null, sending: false, error: '', failedDraft: '' };
 const initialHistory = {
     conversationId: null, conversations: [], nextCursor: null,
     historyLoading: false, historyError: '', conversationLoading: false, conversationError: '', full: false,
@@ -17,8 +17,8 @@ export function buildChatRequest(draft, pathname) {
         : { message };
 }
 
-export function canSubmitChat({ draft, pending, retryPending, sending }) {
-    return !sending && (!pending || retryPending) && Boolean(draft.trim()) && draft.length <= MAX_MESSAGE_LENGTH;
+export function canSubmitChat({ draft, pending, retryPending, sending, failedDraft }) {
+    return !sending && (!pending || retryPending) && (retryPending || Boolean((draft || failedDraft || '').trim())) && draft.length <= MAX_MESSAGE_LENGTH;
 }
 
 const refreshError = 'Mochi replied. Refresh the conversation to load the saved history.';
@@ -27,13 +27,17 @@ function chatError(error) {
     const details = error?.response?.data?.error;
     if (details?.requestState === 'FAILED' && details.code === 'RATE_LIMITED') {
         const seconds = details.retryAfterSeconds;
-        const delay = Number.isSafeInteger(seconds) && seconds > 0 ? ` Wait at least ${seconds} seconds.` : ' Wait before sending again.';
+        const duration = seconds >= 60
+            ? `${Math.floor(seconds / 60)} min${seconds % 60 ? ` ${seconds % 60} sec` : ''}`
+            : `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+        const delay = Number.isSafeInteger(seconds) && seconds > 0 ? ` Wait at least ${duration}.` : ' Wait before sending again.';
         return 'Mochi has reached its usage limit.' + delay + ' Check History, then send a new request.';
     }
     if (details?.requestState === 'FAILED' && details.code === 'LLM_UNAVAILABLE') {
         return 'Mochi could not complete this request. Check History, then send a new request.';
     }
     switch (details?.code) {
+        case 'CONVERSATION_BUSY': return 'Another message is running in this conversation. Wait for it to finish, then refresh History and retry.';
         case 'REQUEST_CONFLICT': return 'This request conflicts with a previous submission. Check History before sending again.';
         case 'REQUEST_IN_PROGRESS': return 'This request is running or its outcome is uncertain. Check History or retry the original submission.';
         case 'REQUEST_FAILED': return 'This request failed. Check History for any saved message, then send again to start a new request.';
@@ -120,7 +124,7 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
             const unresolved = retries.get(conversationId);
             update({
                 conversationId, messages: conversation.messages,
-                ...(unresolved && { draft: unresolved.request.message, retryPending: true }),
+                ...(unresolved && { retryPending: true }),
             });
             if (!id) void loadHistory();
             return true;
@@ -171,14 +175,14 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
         },
         setDraft(draft) {
             if (!activeRequest && !state.accessDenied && !state.retryPending) {
-                update({ draft, error: '' });
+                update({ draft, failedDraft: '', error: '' });
             }
         },
         async send(pathname) {
             if (activeRequest || activeSelection || state.full || state.conversationError || state.accessDenied || !sendMessage) return false;
-            const input = buildChatRequest(state.draft, pathname);
-            if (!input) return false;
             const retry = retries.get(conversationId);
+            const input = retry?.request ?? buildChatRequest(state.draft || state.failedDraft, pathname);
+            if (!input) return false;
             const submission = retry ?? {
                 request: input, id: history ? crypto.randomUUID() : undefined,
                 knownMessageIds: new Set(state.messages.map(message => message.id)),
@@ -190,7 +194,7 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
             const userMessage = { role: 'user', content: request.message };
             const hasSavedUser = messages => messages.some(message =>
                 message.role === 'user' && message.content === request.message && !submission.knownMessageIds.has(message.id));
-            update({ pending: hasSavedUser(state.messages) ? { ...userMessage, saved: true } : userMessage, sending: true, error: '' });
+            update({ draft: '', failedDraft: '', pending: hasSavedUser(state.messages) ? { ...userMessage, saved: true } : userMessage, sending: true, error: '' });
             let acknowledged;
             try {
                 if (history && !conversationId) {
@@ -242,8 +246,9 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
                 }
                 const full = history && error?.response?.data?.error?.code === 'CONVERSATION_LIMIT_REACHED';
                 update(full
-                    ? { full: true, retryPending: false, error: 'This conversation is full. Start a new conversation to continue.' }
-                    : { error: chatError(error), retryPending: retries.get(conversationId) === submission });
+                    ? { full: true, draft: request.message, retryPending: false, error: 'This conversation is full. Start a new conversation to continue.' }
+                    : { error: chatError(error), retryPending: retries.get(conversationId) === submission,
+                        failedDraft: retries.get(conversationId) === submission ? '' : request.message });
                 if (history && conversationId) {
                     try {
                         const conversation = await history.get(conversationId, { signal: controller.signal });
@@ -260,7 +265,7 @@ export function createChatState(sendMessage, history, { onAssistantReply } = {})
                         }
                     } catch (historyError) {
                         if (activeRequest === controller) blockIfUnauthorized(historyError);
-                        // Retain the send error and editable draft if reconciliation also fails.
+                        // Retain the send error and separate retry request if reconciliation also fails.
                     }
                 }
                 return false;

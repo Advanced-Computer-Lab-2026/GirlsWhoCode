@@ -1,3 +1,4 @@
+import { createMochiRateLimiter } from './chat/rateLimiter.js';
 import { MochiActionAttempt } from '../../models/MochiActionAttempt.js';
 import { Router } from 'express';
 import { getAcademicTermById, getAcademicTerms } from '../../services/academicTermService.js';
@@ -41,6 +42,7 @@ export function createMochiRouter({
     // Fail closed until the persistent, idempotent chat service is connected.
     // Never call Groq directly from the route or substitute preview fixtures.
     sendMessage = unavailable,
+    rateLimit = (_req, _res, next) => next(),
     actionHandlers = createActionHttpHandlers({ history }),
 } = {}) {
     const router = Router();
@@ -48,6 +50,7 @@ export function createMochiRouter({
         requireFeatureUser,
         requireCsrfToken,
         validateRequest(chatMessageRequestSchema),
+        rateLimit,
         async (req, res) => {
             const conversationId = req.validated.params.id.toLowerCase();
             const context = toolContextSchema.parse({
@@ -61,7 +64,7 @@ export function createMochiRouter({
             // Verify ownership before invoking the chat service. The service
             // must independently check ownership when persisting messages.
             // Do not forward any historical content at this stage.
-            await history.getAuthorizedAgentContext(context.id, conversationId);
+            await history.getAuthorizedAgentContext(context.id, conversationId, { skipMessages: true });
             const { message, pageContext, requestId } = req.validated.body;
             let result;
             try {
@@ -112,9 +115,9 @@ const history = createMochiHistoryService({
 const registry = createToolRegistry([termLookup.tool, ...readTools, ...actions.tools]);
 const providerRateLimitState = { until: 0 };
 export const mochiRouter = createMochiRouter({
-    history,
+    history, rateLimit: createMochiRateLimiter(),
     sendMessage: createPublicChatService({ history, allowProposals: true, allowReads: true, allowProtectedHistory: true,
-        createAgent: () => createAgentService({ provider: createLLMProvider(undefined, { rateLimitState: providerRateLimitState }), registry, academicMode: true, collectReadProvenance: true, maxInputBytes: 96 * 1024,
+        createAgent: () => createAgentService({ provider: createLLMProvider(undefined, { rateLimitState: providerRateLimitState }), registry, academicMode: true, enforceEvidence: true, collectReadProvenance: true, maxInputBytes: 96 * 1024,
             diagnostics: process.env.MOCHI_TIMING_LOGS === 'true' ? event => console.info('[mochi timing]', JSON.stringify(event)) : undefined }) }),
     actionHandlers: createActionHttpHandlers({ history, store: actions.store, service: actions.service,
         recordAttempt: entry => MochiActionAttempt.create(entry) }),

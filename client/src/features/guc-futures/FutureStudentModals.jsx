@@ -133,51 +133,51 @@ function routeTypeStyle(routeType) {
   switch (routeType) {
     case 'SCHOLARSHIP':
       return {
-        accent: 'border-l-emerald-600',
-        pill: 'bg-emerald-700 text-white',
+        accent: 'border-l-[#5d7357]',
+        pill: 'bg-[#5d7357] text-[#fffaf0]',
       };
     case 'MASTERS':
       return {
-        accent: 'border-l-indigo-600',
-        pill: 'bg-indigo-700 text-white',
+        accent: 'border-l-[#8b5a3c]',
+        pill: 'bg-[#7c513b] text-[#fffaf0]',
       };
     case 'PHD':
       return {
-        accent: 'border-l-purple-700',
-        pill: 'bg-purple-700 text-white',
+        accent: 'border-l-[#4e7a74]',
+        pill: 'bg-[#4e7a74] text-[#fffaf0]',
       };
     case 'RESEARCH':
       return {
-        accent: 'border-l-teal-600',
-        pill: 'bg-teal-700 text-white',
+        accent: 'border-l-[#b57a2e]',
+        pill: 'bg-[#a66e28] text-[#fffaf0]',
       };
     case 'EXCHANGE':
       return {
-        accent: 'border-l-[#d85f31]',
-        pill: 'bg-[#c9532b] text-white',
+        accent: 'border-l-[#c96436]',
+        pill: 'bg-[#c96436] text-[#fffaf0]',
       };
     default:
       return {
-        accent: 'border-l-slate-600',
-        pill: 'bg-slate-700 text-white',
+        accent: 'border-l-[#7c6a5c]',
+        pill: 'bg-[#6e5c4e] text-[#fffaf0]',
       };
   }
 }
 
 function fundingBadgeClass(fundingType) {
   if (fundingType === 'FULL_SCHOLARSHIP') {
-    return 'border-emerald-900 bg-emerald-600 text-white shadow-[1px_1px_0_#064e3b]';
+    return 'border-[#3f573a] bg-[#55704e] text-[#fffaf0]';
   }
   if (fundingType === 'PARTIAL_SCHOLARSHIP' || fundingType === 'STIPEND' || fundingType === 'PAID') {
-    return 'border-amber-900 bg-amber-400 text-stone-950';
+    return 'border-[#b57a24] bg-[#f4cd7c] text-[#3a250a]';
   }
-  return 'border-slate-400 bg-slate-200 text-slate-800';
+  return 'border-[#bfa98e] bg-[#efe5d5] text-[#5c4536]';
 }
 
 const COLUMN_TOP_ACCENTS = [
-  'border-t-emerald-600',
-  'border-t-indigo-600',
-  'border-t-[#d85f31]',
+  'border-t-[#5d7357]',
+  'border-t-[#c96436]',
+  'border-t-[#4e7a74]',
 ];
 
 function formatDeadline(dateValue) {
@@ -243,31 +243,31 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
           <button
             type="button"
             onClick={onBack}
-            className="border-2 border-[#2c201b] bg-[#203628] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#fffaf0] shadow-[2px_2px_0_#2c201b] transition hover:bg-[#2f4e3b]"
+            className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
           >
             ← Café menu
           </button>
-          <span className="border-2 border-[#2c201b] border-l-[5px] border-l-[#d85f31] bg-white/95 px-3 py-1.5 text-xs font-bold text-[#2c201b] shadow-[2px_2px_0_rgba(44,32,27,0.18)]">
+          <span className="border-2 border-[#8b5e43]/55 border-l-[5px] border-l-[#c96436] bg-[#fffdf7]/95 px-3 py-1.5 text-xs font-bold text-[#4a3226] shadow-[2px_2px_0_rgba(109,68,50,0.12)]">
             {data?.disclaimer || 'Comparison of stated expectations and recorded preparation only — never predicts admission.'}
           </span>
         </div>
 
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="gf-pixel-label inline-flex items-center gap-1.5 bg-[#203628] px-2.5 py-0.5 text-xs font-bold text-[#f2b84b]">
+            <p className="gf-pixel-label inline-flex items-center gap-1.5 border border-[#55704e]/50 bg-[#e6efe3] px-2.5 py-0.5 text-xs font-bold text-[#3a5235]">
               <GraduationCap size={15} /> Side-by-side comparison
             </p>
-            <h1 className="mt-1 text-[#1c1410]">Postgraduate route comparison</h1>
-            <p className="mt-1 max-w-3xl text-sm font-semibold text-[#2c201b]">
+            <h1 className="mt-1 text-[#322118]">Postgraduate route comparison</h1>
+            <p className="mt-1 max-w-3xl text-sm font-semibold text-[#543b2e]">
               Select up to 3 routes below to compare funding, deadlines, entry expectations, evidence you already hold, and what’s left to prepare.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <span
-              className={`border-2 border-[#2c201b] px-3.5 py-1.5 text-xs font-bold shadow-[3px_3px_0_#2c201b] ${
+              className={`border-2 px-3.5 py-1.5 text-xs font-bold shadow-[2px_2px_0_#6d4432] ${
                 selectedRoutes.length > 0
-                  ? 'bg-[#d85f31] text-white'
-                  : 'bg-[#2c201b] text-[#f2b84b]'
+                  ? 'border-[#5b3d2e] bg-[#c96436] text-[#fffaf0]'
+                  : 'border-[#5b3d2e] bg-[#7c513b] text-[#f8dfb5]'
               }`}
             >
               Comparing {selectedRoutes.length} / 3
@@ -276,7 +276,7 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
               <button
                 type="button"
                 onClick={clearSelection}
-                className="border-2 border-[#2c201b] bg-white px-3 py-1.5 text-xs font-bold text-rose-700 shadow-[2px_2px_0_#2c201b] transition hover:bg-rose-600 hover:text-white"
+                className="border-2 border-[#b35450] bg-[#fffdf7] px-3 py-1.5 text-xs font-bold text-[#9c3e3a] shadow-[2px_2px_0_rgba(179,84,80,0.2)] transition hover:bg-[#b85c57] hover:text-[#fffaf0]"
               >
                 Clear
               </button>
@@ -285,17 +285,17 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
         </header>
 
         {loading ? (
-          <div className="h-72 animate-pulse border-[3px] border-[#2c201b] bg-white" />
+          <div className="h-72 animate-pulse border-2 border-[#8b5e43] bg-[#fffdf7]" />
         ) : routes.length === 0 ? (
-          <div className="border-[3px] border-[#2c201b] bg-white p-8 text-center text-sm text-stone-700 shadow-[5px_5px_0_#6d4432]">
-            <Compass className="mx-auto mb-2 text-[#203628]" size={28} />
+          <div className="border-[3px] border-[#5b3d2e] bg-[#fffdf7] p-8 text-center text-sm text-[#543b2e] shadow-[5px_5px_0_#8b5e43]">
+            <Compass className="mx-auto mb-2 text-[#5d7357]" size={28} />
             No published postgraduate, scholarship, research, or exchange routes are available yet.
           </div>
         ) : (
           <>
             {/* STEP 1: Compact Route Selector */}
-            <section className="overflow-hidden border-[3px] border-[#2c201b] bg-[#f6f4ef] shadow-[5px_5px_0_#6d4432]">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#2c201b] bg-[#203628] px-4 py-3.5 sm:px-5">
+            <section className="overflow-hidden border-[3px] border-[#5b3d2e] bg-[#f5ebd9] shadow-[5px_5px_0_#8b5e43]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-4 py-3.5 sm:px-5">
                 <h2 className="text-[#fffaf0]">1. Choose routes to compare (max 3)</h2>
                 <div className="flex flex-wrap gap-1.5">
                   {POSTGRAD_GROUPS.map((group) => {
@@ -308,8 +308,8 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                         onClick={() => setGroupKey(group.key)}
                         className={`border-2 px-3 py-1 text-xs font-bold transition ${
                           active
-                            ? 'border-[#1c1410] bg-[#f2b84b] text-[#1c1410] shadow-[2px_2px_0_#0f1b14]'
-                            : 'border-[#7ea18c]/60 bg-[#2d4938] text-[#eef5f0] hover:border-[#f2b84b] hover:bg-[#3a5c47]'
+                            ? 'border-[#4a2e1d] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#364731]'
+                            : 'border-[#c4d8be]/50 bg-[#6e8568] text-[#fffaf0] hover:border-[#f2ca7e] hover:bg-[#7b9474]'
                         }`}
                       >
                         {group.label} ({count})
@@ -321,7 +321,7 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
 
               <div className="p-4 sm:p-5">
                 {visibleCatalog.length === 0 ? (
-                  <p className="text-sm text-stone-600">No routes in this category yet. Switch tabs above to browse other routes.</p>
+                  <p className="text-sm text-[#6d5446]">No routes in this category yet. Switch tabs above to browse other routes.</p>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {visibleCatalog.map((route) => {
@@ -336,8 +336,8 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                           onClick={() => toggleRoute(route.id)}
                           className={`group flex items-start justify-between gap-2.5 border-2 border-l-[5px] p-3.5 text-left transition ${typeStyle.accent} ${
                             isSelected
-                              ? 'border-emerald-800 bg-emerald-50 shadow-[4px_4px_0_#1b4d3e]'
-                              : 'border-[#2c201b]/25 bg-white shadow-[2px_2px_0_rgba(44,32,27,0.1)] hover:border-[#2c201b] hover:shadow-[4px_4px_0_#2c201b]'
+                              ? 'border-[#55704e] bg-[#ebf3e8] shadow-[4px_4px_0_rgba(85,112,78,0.35)]'
+                              : 'border-[#d6c2a5] bg-[#fffdf7] shadow-[2px_2px_0_rgba(109,68,50,0.1)] hover:border-[#8b5e43] hover:shadow-[3px_3px_0_rgba(109,68,50,0.25)]'
                           } disabled:cursor-not-allowed disabled:opacity-45`}
                         >
                           <div className="min-w-0">
@@ -345,11 +345,11 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                               <span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeStyle.pill}`}>
                                 {route.routeType.replaceAll('_', ' ')}
                               </span>
-                              <span className="truncate text-[11px] font-semibold text-stone-600">
+                              <span className="truncate text-[11px] font-semibold text-[#6d5446]">
                                 {route.location || 'International'}
                               </span>
                             </div>
-                            <p className="mt-1.5 text-[15px] font-bold leading-snug text-stone-950">{route.title}</p>
+                            <p className="mt-1.5 text-[15px] font-bold leading-snug text-[#322118]">{route.title}</p>
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                               <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-bold ${fundingBadgeClass(route.fundingType)}`}>
                                 {route.fundingType === 'FULL_SCHOLARSHIP' && <Sparkles size={11} />}
@@ -360,8 +360,8 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                           <span
                             className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center border-2 transition ${
                               isSelected
-                                ? 'border-emerald-950 bg-emerald-600 text-white'
-                                : 'border-[#d85f31] bg-[#fff1ea] text-[#c9532b] group-hover:bg-[#d85f31] group-hover:text-white'
+                                ? 'border-[#3f573a] bg-[#5d7357] text-[#fffaf0]'
+                                : 'border-[#c96436] bg-[#faeae2] text-[#a64920] group-hover:bg-[#c96436] group-hover:text-[#fffaf0]'
                             }`}
                             aria-hidden="true"
                           >
@@ -376,14 +376,14 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
             </section>
 
             {/* STEP 2: True Side-by-Side Comparison Matrix */}
-            <section className="overflow-hidden border-[3px] border-[#2c201b] bg-white shadow-[5px_5px_0_#6d4432]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[#2c201b] bg-[#2c201b] px-4 py-3.5 sm:px-6">
+            <section className="overflow-hidden border-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[5px_5px_0_#8b5e43]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#5b3d2e] bg-[#7c513b] px-4 py-3.5 sm:px-6">
                 <h2 className="flex items-center gap-2 text-[#fffaf0]">
-                  <Scale size={21} className="text-[#f2b84b]" /> 2. Side-by-side comparison
+                  <Scale size={21} className="text-[#f2ca7e]" /> 2. Side-by-side comparison
                 </h2>
                 {fullScholarshipTitles.length > 0 && (
-                  <p className="inline-flex items-center gap-1.5 border-2 border-emerald-950 bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-[2px_2px_0_#0f1b14]">
-                    <Sparkles size={13} />
+                  <p className="inline-flex items-center gap-1.5 border-2 border-[#3f573a] bg-[#e6f2e2] px-3 py-1 text-xs font-bold text-[#283f23] shadow-[2px_2px_0_rgba(44,32,27,0.2)]">
+                    <Sparkles size={13} className="text-[#4e6b47]" />
                     Full scholarship option{fullScholarshipTitles.length > 1 ? 's' : ''}: {fullScholarshipTitles.length} of {selectedRoutes.length} selected
                   </p>
                 )}
@@ -391,45 +391,45 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
 
               <div className="p-4 sm:p-6">
                 {selectedRoutes.length === 0 ? (
-                  <div className="border-2 border-dashed border-[#203628]/40 bg-[#f6f4ef] p-8 text-center">
-                    <p className="text-sm font-semibold text-stone-700">
+                  <div className="border-2 border-dashed border-[#bfa98e] bg-[#f8efe0] p-8 text-center">
+                    <p className="text-sm font-semibold text-[#543b2e]">
                       Click any 2 or 3 routes in Step 1 above to compare them side by side here.
                     </p>
                     {defaultSelectedIds.length > 0 && (
                       <button
                         type="button"
                         onClick={compareTopTwo}
-                        className="mt-3 inline-flex items-center gap-1.5 border-2 border-[#2c201b] bg-[#d85f31] px-4 py-1.5 text-xs font-bold text-white shadow-[3px_3px_0_#2c201b] transition hover:bg-[#b5451d]"
+                        className="mt-3 inline-flex items-center gap-1.5 border-2 border-[#5b3d2e] bg-[#c96436] px-4 py-1.5 text-xs font-bold text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:bg-[#b5552b]"
                       >
                         <Scale size={14} /> Compare top {defaultSelectedIds.length} postgraduate routes
                       </button>
                     )}
                   </div>
                 ) : (
-                  <div className="overflow-x-auto border-2 border-[#2c201b]">
+                  <div className="overflow-x-auto border-2 border-[#8b5e43]/60">
                     <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b-2 border-[#2c201b] bg-[#f4f2ee]">
-                          <th className="w-44 p-3.5 align-middle text-xs font-bold uppercase tracking-wider text-[#203628]">
+                        <tr className="border-b-2 border-[#8b5e43]/50 bg-[#f6ecdc]">
+                          <th className="w-44 p-3.5 align-middle text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
                             Comparison criteria
                           </th>
                           {selectedRoutes.map((route, colIdx) => {
                             const typeStyle = routeTypeStyle(route.routeType);
                             const topAccent = COLUMN_TOP_ACCENTS[colIdx % COLUMN_TOP_ACCENTS.length];
                             return (
-                              <th key={route.id} className={`border-l-2 border-[#2c201b]/20 border-t-[5px] bg-white p-3.5 align-top ${topAccent}`}>
+                              <th key={route.id} className={`border-l-2 border-[#d6c2a5] border-t-[5px] bg-[#fffdf7] p-3.5 align-top ${topAccent}`}>
                                 <div className="flex items-start justify-between gap-2">
                                   <div>
                                     <span className={`inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeStyle.pill}`}>
                                       {route.routeType.replaceAll('_', ' ')}
                                     </span>
-                                    <p className="mt-1.5 text-base font-bold leading-snug text-stone-950">{route.title}</p>
+                                    <p className="mt-1.5 text-base font-bold leading-snug text-[#322118]">{route.title}</p>
                                   </div>
                                   <button
                                     type="button"
                                     onClick={() => removeRoute(route.id)}
                                     aria-label={`Remove ${route.title} from comparison`}
-                                    className="border-2 border-[#2c201b]/40 bg-white p-1 text-stone-600 transition hover:border-rose-700 hover:bg-rose-600 hover:text-white"
+                                    className="border-2 border-[#c4ad8e] bg-[#fffdf7] p-1 text-[#6d5446] transition hover:border-[#b35450] hover:bg-[#b85c57] hover:text-[#fffaf0]"
                                   >
                                     <X size={13} />
                                   </button>
@@ -440,14 +440,14 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                         </tr>
                       </thead>
 
-                      <tbody className="divide-y divide-[#2c201b]/20 bg-white">
+                      <tbody className="divide-y divide-[#e3d2b8] bg-[#fffdf7]">
                         {/* Funding */}
                         <tr>
-                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-emerald-900">
+                          <th className="bg-[#f6ecdc] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-[#466141]">
                             Funding
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top">
+                            <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top">
                               <span className={`inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-bold ${fundingBadgeClass(route.fundingType)}`}>
                                 {route.fundingType === 'FULL_SCHOLARSHIP' && <Sparkles size={12} />}
                                 {route.fundingType.replaceAll('_', ' ')}
@@ -458,13 +458,13 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
 
                         {/* Location & Deadline */}
                         <tr>
-                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-indigo-900">
+                          <th className="bg-[#f6ecdc] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-[#3b605b]">
                             <span className="inline-flex items-center gap-1"><Calendar size={13} /> Location & deadline</span>
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top text-xs text-stone-800">
-                              <p className="text-sm font-bold text-stone-950">{route.location || 'See official source'}</p>
-                              <span className="mt-1.5 inline-block border border-sky-400 bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-950">
+                            <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top text-xs text-[#4a3226]">
+                              <p className="text-sm font-bold text-[#322118]">{route.location || 'See official source'}</p>
+                              <span className="mt-1.5 inline-block border border-[#8fb3ae] bg-[#e7f1ef] px-2 py-0.5 text-[11px] font-bold text-[#254541]">
                                 Deadline: {formatDeadline(route.deadline)}
                               </span>
                             </td>
@@ -473,18 +473,18 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
 
                         {/* Eligibility Check */}
                         <tr>
-                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-stone-800">
+                          <th className="bg-[#f6ecdc] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
                             Your status
                           </th>
                           {selectedRoutes.map((route) => {
                             const state = route.eligibility?.state;
                             const cls = state === 'ELIGIBLE'
-                              ? 'border-emerald-900 bg-emerald-600 text-white'
+                              ? 'border-[#3f573a] bg-[#55704e] text-[#fffaf0]'
                               : state === 'NEEDS_CONFIRMATION'
-                                ? 'border-amber-900 bg-amber-400 text-stone-950'
-                                : 'border-rose-900 bg-rose-600 text-white';
+                                ? 'border-[#b57a24] bg-[#f4cd7c] text-[#3a250a]'
+                                : 'border-[#94423f] bg-[#b85c57] text-[#fffaf0]';
                             return (
-                              <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top">
+                              <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top">
                                 <span className={`inline-block border px-2.5 py-0.5 text-xs font-bold ${cls}`}>
                                   {state?.replaceAll('_', ' ') || 'CONFIRM'}
                                 </span>
@@ -495,12 +495,12 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
 
                         {/* Stated Entry Expectations */}
                         <tr>
-                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-stone-800">
+                          <th className="bg-[#f6ecdc] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
                             Entry expectations
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top">
-                              <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-stone-800 marker:text-[#d85f31]">
+                            <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-top">
+                              <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-[#4a3226] marker:text-[#c96436]">
                                 {(route.entryExpectations ?? []).map((item) => <li key={item}>{item}</li>)}
                               </ul>
                             </td>
@@ -508,17 +508,17 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                         </tr>
 
                         {/* Evidence Already Held */}
-                        <tr className="bg-emerald-50/70">
-                          <th className="bg-emerald-100/90 p-3.5 align-top text-xs font-bold uppercase tracking-wider text-emerald-950">
-                            <span className="inline-flex items-center gap-1"><CheckCircle2 size={14} className="text-emerald-700" /> Already held</span>
+                        <tr className="bg-[#eef5eb]">
+                          <th className="bg-[#e1eedc] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-[#2f452b]">
+                            <span className="inline-flex items-center gap-1"><CheckCircle2 size={14} className="text-[#4e6b47]" /> Already held</span>
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-emerald-700/20 p-3.5 align-top">
+                            <td key={route.id} className="border-l-2 border-[#c7dcc0] p-3.5 align-top">
                               {route.academicEvidenceHeld?.length ? (
-                                <ul className="space-y-1.5 text-xs text-stone-900">
+                                <ul className="space-y-1.5 text-xs text-[#322118]">
                                   {route.academicEvidenceHeld.map((ev) => (
                                     <li key={ev.competencyKey}>
-                                      <span className="font-bold text-emerald-950">{ev.competencyKey.replaceAll('_', ' ')}: </span>
+                                      <span className="font-bold text-[#2f452b]">{ev.competencyKey.replaceAll('_', ' ')}: </span>
                                       {ev.sources.map((src, idx) => {
                                         const badge = evidenceSourceBadge(src.kind);
                                         return (
@@ -531,42 +531,42 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                                   ))}
                                 </ul>
                               ) : (
-                                <p className="text-xs italic text-stone-600">No mapped competencies recorded yet.</p>
+                                <p className="text-xs italic text-[#6d5446]">No mapped competencies recorded yet.</p>
                               )}
                             </td>
                           ))}
                         </tr>
 
                         {/* Remaining Preparation */}
-                        <tr className="bg-amber-50/75">
-                          <th className="bg-amber-100/95 p-3.5 align-top text-xs font-bold uppercase tracking-wider text-amber-950">
-                            <span className="inline-flex items-center gap-1"><AlertTriangle size={14} className="text-[#d85f31]" /> To prepare</span>
+                        <tr className="bg-[#fdf4e3]">
+                          <th className="bg-[#f8e7c7] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-[#6e3b14]">
+                            <span className="inline-flex items-center gap-1"><AlertTriangle size={14} className="text-[#c96436]" /> To prepare</span>
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-amber-700/20 p-3.5 align-top">
+                            <td key={route.id} className="border-l-2 border-[#ebd4ab] p-3.5 align-top">
                               {route.remainingPreparation?.length ? (
-                                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-stone-900 marker:text-[#d85f31]">
+                                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-[#4a3226] marker:text-[#c96436]">
                                   {route.remainingPreparation.map((item) => <li key={item}>{item}</li>)}
                                 </ul>
                               ) : (
-                                <p className="text-xs font-bold text-emerald-800">Mapped preparation items are documented.</p>
+                                <p className="text-xs font-bold text-[#466141]">Mapped preparation items are documented.</p>
                               )}
                             </td>
                           ))}
                         </tr>
 
                         {/* Official Source */}
-                        <tr className="bg-[#f4f2ee]">
-                          <th className="p-3.5 align-middle text-xs font-bold uppercase tracking-wider text-[#2c201b]">
+                        <tr className="bg-[#f6ecdc]">
+                          <th className="p-3.5 align-middle text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
                             Official link
                           </th>
                           {selectedRoutes.map((route) => (
-                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-middle">
+                            <td key={route.id} className="border-l-2 border-[#e3d2b8] p-3.5 align-middle">
                               <a
                                 href={route.sourceUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 border-2 border-[#2c201b] bg-[#d85f31] px-3.5 py-1.5 text-xs font-bold text-white shadow-[2px_2px_0_#2c201b] transition hover:bg-[#b5451d]"
+                                className="inline-flex items-center gap-1.5 border-2 border-[#5b3d2e] bg-[#c96436] px-3.5 py-1.5 text-xs font-bold text-[#fffaf0] shadow-[2px_2px_0_#6d4432] transition hover:bg-[#b5552b]"
                               >
                                 Open official source <ExternalLink size={13} />
                               </a>

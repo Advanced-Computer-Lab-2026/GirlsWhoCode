@@ -14,7 +14,7 @@ import baristaPrepCounter from '../assets/guc-futures/barista-prep-counter.png';
 import serviceTicket from '../assets/guc-futures/service-ticket.png';
 import pathwayCounter from '../assets/guc-futures/pathway-counter.png';
 import pantryShelfPixel from '../assets/guc-futures/pantry-shelf-pixel.png';
-import cafeStorefront from '../assets/guc-futures/cafe-storefront.png';
+import cafeStorefront from '../assets/guc-futures/cafe-storefront.jpg';
 
 const pathwayGuides = {
   'AI & Data Career': {
@@ -1298,12 +1298,38 @@ export default function GucFuturesPage() {
         {errorBanner}
         <div className="relative isolate min-h-[560px] overflow-hidden border-y-[3px] border-[#2c201b] shadow-[0_7px_0_#6d4432]">
           <img src={cafeStorefront} alt="GUC Futures Café storefront" className="gf-pixel-art absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute left-[24%] right-[24%] top-[7%] text-center">
-            <p className="font-mono text-[0.7rem] font-bold uppercase tracking-wide text-[#fce0aa] [text-shadow:1px_1px_0_#3a251d] sm:text-2xl sm:[text-shadow:2px_2px_0_#3a251d]">GUC Futures Café</p>
-            <p className="mt-0.5 text-[0.4rem] font-bold uppercase leading-tight tracking-[0.05em] text-[#f8dfb5] [text-shadow:1px_1px_0_#3a251d] sm:mt-1 sm:text-xs">Explore what your learning can lead to</p>
+
+          {/* Centered Wooden Signboard Title */}
+          <div className="pointer-events-none absolute left-[28%] right-[25%] top-[6.5%] flex h-[13.5%] flex-col items-center justify-center text-center">
+            <p className="gf-chalk-heading text-2xl leading-none tracking-[0.1em] text-[#fce0aa] [text-shadow:2px_2px_0_#2b1810] sm:text-4xl lg:text-5xl">
+              GUC FUTURES CAFÉ
+            </p>
+            <p className="gf-chalk-text mt-0.5 text-[10px] tracking-[0.14em] text-[#f8dfb5] uppercase [text-shadow:1px_1px_0_#2b1810] sm:mt-1 sm:text-sm">
+              Explore what your learning can lead to
+            </p>
           </div>
-          <button type="button" onClick={() => navigate('/student/guc-futures/menu')} aria-label="Open GUC Futures Café" className="absolute left-[40%] top-[45%] border-2 border-[#2c201b] bg-[#d85f31] px-3 py-2 font-mono text-sm font-bold uppercase tracking-[0.14em] text-[#fff1d6] shadow-[3px_3px_0_#3a251d] transition hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_#3a251d] sm:left-[43%] sm:top-[46%] sm:px-5 sm:py-3 sm:text-xl">
-            <span className="block text-[0.55rem] tracking-[0.24em] text-[#ffe39c] sm:text-xs">WELCOME</span>OPEN
+
+          {/* Centered Hanging Door Sign on the Glass Door */}
+          <button
+            type="button"
+            onClick={() => navigate('/student/guc-futures/menu')}
+            aria-label="Open GUC Futures Café"
+            className="gf-door-sign group absolute left-[51.7%] top-[47%] flex -translate-x-1/2 flex-col items-center focus:outline-none"
+          >
+            {/* Brass nail + hanging twine */}
+            <span aria-hidden="true" className="h-2 w-2 border border-[#2c201b] bg-[#f5cf7b] shadow-[0_1px_2px_rgba(0,0,0,0.6)]" style={{ borderRadius: '9999px' }} />
+            <svg viewBox="0 0 64 16" aria-hidden="true" className="-mt-0.5 h-3.5 w-14 text-[#f7dfb3] drop-shadow-[0_1px_1px_rgba(44,32,27,0.85)]">
+              <path d="M32 1 L8 15 M32 1 L56 15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+            {/* Wooden Hanging Plaque */}
+            <span className="block border-[3px] border-[#2c201b] bg-[#c9532b] px-4 py-1.5 text-center shadow-[0_5px_0_#2c201b,0_10px_18px_rgba(20,12,8,0.45)] ring-1 ring-inset ring-[#f7dfb3]/50 transition group-hover:bg-[#d85f31] sm:px-6 sm:py-2">
+              <span className="block text-[10px] font-bold tracking-[0.22em] text-[#ffe39c] uppercase sm:text-xs">
+                Welcome
+              </span>
+              <span className="gf-chalk-heading block text-2xl leading-none tracking-[0.14em] text-[#fff8ea] [text-shadow:2px_2px_0_#3a1d12] sm:text-4xl">
+                OPEN
+              </span>
+            </span>
           </button>
         </div>
       </section>

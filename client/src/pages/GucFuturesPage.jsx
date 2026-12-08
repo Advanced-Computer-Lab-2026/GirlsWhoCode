@@ -449,23 +449,39 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
       <style>{`@keyframes gf-pathway-slide-next { from { opacity:0; transform:translateX(72px); } to { opacity:1; transform:translateX(0); } } @keyframes gf-pathway-slide-previous { from { opacity:0; transform:translateX(-72px); } to { opacity:1; transform:translateX(0); } } .gf-pathway-slide-next { animation:gf-pathway-slide-next .45s cubic-bezier(.22,1,.36,1) both; } .gf-pathway-slide-previous { animation:gf-pathway-slide-previous .45s cubic-bezier(.22,1,.36,1) both; } @media (prefers-reduced-motion: reduce) { .gf-pathway-slide-next,.gf-pathway-slide-previous { animation:none; } }`}</style>
       <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={onBack} className="font-mono text-xs font-bold uppercase tracking-wider text-[#506047] hover:underline">← Café menu</button>
+          <button
+            type="button"
+            onClick={onBack}
+            className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+          >
+            ← Café menu
+          </button>
           <button
             type="button"
             onClick={onOpenSimulator}
-            className="inline-flex items-center gap-2 border-2 border-[#2c201b] bg-[#506047] px-3.5 py-2 font-mono text-xs font-bold uppercase text-white shadow-[3px_3px_0_#6d4432]"
+            className="inline-flex items-center gap-2 border-2 border-[#3f523a] bg-[#5d7357] px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#3f523a] transition hover:bg-[#4e6349]"
           >
-            <Scale size={14} /> Compare / Future Simulator ({savedPathwayIds.size} saved)
+            <Scale size={16} /> Compare / Future Simulator ({savedPathwayIds.size} saved)
           </button>
         </div>
 
-        <header className="relative mt-3 min-h-[160px] w-full overflow-hidden rounded-[1.6rem] border-[3px] border-[#5b3829] bg-[#fff1cf] shadow-[0_6px_0_rgba(83,48,27,0.35)]">
+        <header className="relative mt-3 min-h-[168px] w-full overflow-hidden rounded-[1.6rem] border-[3px] border-[#5b3829] bg-[#fff1cf] shadow-[0_6px_0_rgba(83,48,27,0.35)]">
           <div aria-hidden="true" className="absolute inset-x-7 top-3 border-t-2 border-dashed border-amber-800/45" />
           <div aria-hidden="true" className="absolute inset-x-7 bottom-3 border-t-2 border-dashed border-amber-800/45" />
-          <div className="relative z-10 flex min-h-[160px] flex-col items-center justify-center px-[13%] py-7 text-center">
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-800">Choose a future direction · private exploration</p>
-            <h1 id="guc-futures-pathways" className="mt-2 text-3xl font-bold text-stone-950 sm:text-4xl">Pathways to explore</h1>
-            <p className="mt-2 max-w-5xl text-sm leading-6 text-stone-800 sm:text-base">Save multiple directions without committing to one, inspect transparent gaps and next actions, or compare up to 3 in the Future Simulator.</p>
+          <div className="relative z-10 flex min-h-[168px] flex-col items-center justify-center px-[8%] py-7 text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b] sm:text-base">
+              Choose a future direction · private exploration
+            </p>
+            <h1
+              id="guc-futures-pathways"
+              className="mt-1.5 font-bold text-[#322118]"
+              style={{ fontSize: 'clamp(2.85rem, 4.4vw, 4rem)' }}
+            >
+              Pathways to explore
+            </h1>
+            <p className="mt-2 max-w-5xl text-lg leading-7 text-[#4a3226] sm:text-xl">
+              Save multiple directions without committing to one, inspect transparent gaps and next actions, or compare up to 3 in the Future Simulator.
+            </p>
           </div>
         </header>
 
@@ -475,23 +491,23 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
           <div className="m-auto max-w-lg rounded-2xl border border-dashed border-stone-300 bg-white/80 p-8 text-center text-stone-600">GUC is preparing the pathway menu.</div>
         ) : (
           <>
-            <div className="relative mx-auto flex w-full max-w-[1440px] flex-1 items-center py-4">
+            <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 items-center py-3">
               <div className="grid w-full items-center gap-3 md:grid-cols-[auto_1fr_auto]">
                 <button
                   type="button"
                   aria-label="Previous pathways"
                   onClick={() => changePage(-1)}
                   disabled={pageCount === 1}
-                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
+                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3.5 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
                 >
-                  <ChevronLeft />
+                  <ChevronLeft size={22} />
                 </button>
 
-                {/* Mugs physically seated on top of the wide wooden café tray */}
-                <div className="relative mx-auto w-full max-w-6xl">
+                {/* Larger café drinks physically seated on top of the wide wooden tray */}
+                <div className="relative mx-auto w-full max-w-[1400px]">
                   <div
                     key={`${page}-${slideDirection}`}
-                    className={`relative z-20 mx-auto grid w-[88%] grid-cols-1 items-end justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${slideDirection === 'next' ? 'gf-pathway-slide-next' : 'gf-pathway-slide-previous'}`}
+                    className={`relative z-20 mx-auto grid w-[90%] grid-cols-1 items-end justify-items-center gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 ${slideDirection === 'next' ? 'gf-pathway-slide-next' : 'gf-pathway-slide-previous'}`}
                   >
                     {visible.map((pathway, idx) => {
                       const sharing = sharingByPathwayId.get(pathway.id);
@@ -514,13 +530,13 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
                     })}
                   </div>
 
-                  {/* Wide, sturdy cropped wooden tray directly beneath the mug bases */}
-                  <div className="pointer-events-none relative z-10 -mt-[42px] w-full sm:-mt-[54px] lg:-mt-[64px]">
+                  {/* Wide, chunky wooden tray filling the stage directly beneath the drink bases */}
+                  <div className="pointer-events-none relative z-10 -mt-[54px] w-full sm:-mt-[68px] lg:-mt-[82px] xl:-mt-[88px]">
                     <img
                       aria-hidden="true"
                       src={pathwayCounter}
                       alt=""
-                      className="gf-pixel-art block h-[88px] w-full object-fill drop-shadow-[0_10px_14px_rgba(44,24,14,0.34)] sm:h-[108px] lg:h-[124px]"
+                      className="gf-pixel-art block h-[112px] w-full object-fill drop-shadow-[0_12px_16px_rgba(44,24,14,0.34)] sm:h-[138px] lg:h-[160px] xl:h-[172px]"
                     />
                   </div>
                 </div>
@@ -530,21 +546,21 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
                   aria-label="Next pathways"
                   onClick={() => changePage(1)}
                   disabled={pageCount === 1}
-                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
+                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3.5 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
                 >
-                  <ChevronRight />
+                  <ChevronRight size={22} />
                 </button>
               </div>
             </div>
             {pageCount > 1 && (
-              <div className="flex justify-center gap-2.5 pb-2">
+              <div className="flex justify-center gap-3 pb-2">
                 {Array.from({ length: pageCount }, (_, index) => (
                   <button
                     key={index}
                     type="button"
                     aria-label={`Show pathway group ${index + 1}`}
                     onClick={() => { setSlideDirection(index > page ? 'next' : 'previous'); setPage(index); }}
-                    className={`gf-slide-dot h-3 cursor-pointer transition-all ${page === index ? 'w-9 bg-[#c96436]' : 'w-3 bg-[#8b5e43]/40 hover:bg-[#8b5e43]/75'}`}
+                    className={`gf-slide-dot h-3.5 cursor-pointer transition-all ${page === index ? 'w-11 bg-[#c96436]' : 'w-3.5 bg-[#8b5e43]/40 hover:bg-[#8b5e43]/75'}`}
                   />
                 ))}
               </div>

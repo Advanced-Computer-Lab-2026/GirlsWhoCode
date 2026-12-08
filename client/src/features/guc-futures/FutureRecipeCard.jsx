@@ -69,14 +69,14 @@ export function FutureRecipeCard({
   return (
     <article
       className={`relative mx-auto flex items-end justify-center ${
-        large ? 'h-[265px] sm:h-[300px] lg:h-[330px]' : 'h-[235px]'
+        large ? 'h-[305px] sm:h-[355px] lg:h-[405px] xl:h-[430px]' : 'h-[255px]'
       } max-w-full transition duration-200 ${onOpen ? 'cursor-pointer hover:-translate-y-1.5' : ''}`}
     >
       <div className={`relative h-full max-w-full ${drink.aspect}`}>
         {/* Grounded contact shadow where the drink base meets the linen tray */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-[-3%] h-4 bg-[#3b2010]/35 blur-[5px] ${drink.shadow}`}
+          className={`pointer-events-none absolute bottom-[-3%] h-5 bg-[#3b2010]/35 blur-[5px] ${drink.shadow}`}
           style={{ borderRadius: '9999px' }}
         />
 
@@ -101,7 +101,7 @@ export function FutureRecipeCard({
         <div
           className={`pointer-events-none absolute z-20 flex min-h-0 flex-col items-center justify-between text-center ${drink.overlay}`}
         >
-          <h3 className="max-w-[96%] text-base font-bold leading-snug text-[#322118] sm:text-lg">
+          <h3 className="max-w-[96%] text-lg font-bold leading-snug text-[#322118] sm:text-xl xl:text-2xl">
             {pathway.title}
           </h3>
 
@@ -110,13 +110,13 @@ export function FutureRecipeCard({
               type="button"
               onClick={onSave}
               disabled={saving}
-              className={`inline-flex items-center justify-center gap-1 border-2 px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition disabled:opacity-60 ${
+              className={`inline-flex items-center justify-center gap-1.5 border-2 px-3 py-1 text-xs font-bold uppercase tracking-wider transition disabled:opacity-60 sm:text-sm ${
                 saved
                   ? 'border-[#3f523a] bg-[#e2eedf] text-[#283f23] shadow-[2px_2px_0_#5d7357]'
                   : 'border-[#5b3d2e] bg-[#fffaf0] text-[#322118] shadow-[2px_2px_0_#8b5e43] hover:translate-y-0.5 hover:shadow-none'
               }`}
             >
-              <Bookmark size={12} fill={saved ? 'currentColor' : 'none'} />
+              <Bookmark size={14} fill={saved ? 'currentColor' : 'none'} />
               {saved ? 'Saved' : 'Save'}
             </button>
 
@@ -124,15 +124,15 @@ export function FutureRecipeCard({
               <button
                 type="button"
                 onClick={onShare}
-                className="inline-flex items-center gap-1 border border-[#8b5e43] bg-[#fffaf0]/95 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-[#5b3d2e] shadow-[1px_1px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+                className="inline-flex items-center gap-1 border border-[#8b5e43] bg-[#fffaf0]/95 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#5b3d2e] shadow-[1px_1px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
               >
                 {shared ? (
                   <>
-                    <LockKeyhole size={11} /> Private
+                    <LockKeyhole size={12} /> Private
                   </>
                 ) : (
                   <>
-                    <Share2 size={11} /> Share
+                    <Share2 size={12} /> Share
                   </>
                 )}
               </button>

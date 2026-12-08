@@ -1126,14 +1126,30 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
   return (
     <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden px-5 py-5 sm:px-8 sm:py-7">
       <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
-        <button type="button" onClick={onBack} className="self-start font-mono text-xs font-bold uppercase tracking-wider text-[#506047] hover:underline">← Café menu</button>
+        <button
+          type="button"
+          onClick={onBack}
+          className="self-start border-2 border-[#5b3d2e] bg-[#fffaf0] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+        >
+          ← Café menu
+        </button>
         <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-800">Academic Evidence Map & preparation</p>
-            <h1 className="mt-2 text-3xl font-bold text-stone-950 sm:text-4xl">Barista prep counter</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-700">Verified university evidence (completed/current courses, accepted plans, bachelor project, milestones) is clearly distinguished from private self-reported evidence. Grades are never exposed.</p>
+            <p className="inline-flex items-center border border-[#55704e]/50 bg-[#e6efe3] px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.16em] text-[#3a5235]">
+              My Counter · Academic Evidence Map
+            </p>
+            <h1 className="mt-1.5 text-[#322118]">Skills & Milestones</h1>
+            <p className="mt-1.5 max-w-3xl text-base leading-6 text-[#4a3226]">
+              See every skill you’ve built so far — combining verified GUC courses and plans with your own projects and experiences (grades are never shown). Open your Milestones & Gaps ticket to see what to work on next.
+            </p>
           </div>
-          <button type="button" onClick={onOpenTicket} className="border-2 border-[#2c201b] bg-[#fff1d6] px-4 py-2.5 font-mono text-xs font-bold text-[#5b3829] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5">OPEN MILESTONES & GAPS ↗</button>
+          <button
+            type="button"
+            onClick={onOpenTicket}
+            className="border-2 border-[#5b3d2e] bg-[#c96436] px-4 py-2.5 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5 hover:bg-[#b5552b]"
+          >
+            Open Milestones & Gaps ↗
+          </button>
         </header>
 
         <div className="relative mt-5 flex min-h-[600px] flex-1 flex-col justify-center overflow-hidden border-[3px] border-[#2c201b] bg-[#f8f2e6] shadow-[6px_6px_0_#6d4432]">

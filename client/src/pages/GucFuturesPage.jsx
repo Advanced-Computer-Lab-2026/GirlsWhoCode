@@ -472,9 +472,9 @@ const OPPORTUNITY_CATEGORIES = [
   },
   {
     key: 'WORKSHOPS',
-    label: 'Germany Workshops',
-    heading: 'GUC Academic Workshops in Germany',
-    description: 'Short-term hands-on winter & academic workshops at GUC Berlin and Ulm campuses (do not count as SCAD internships).',
+    label: 'Workshops',
+    heading: 'Academic & Technical Workshops',
+    description: 'Hands-on GUC workshops in Germany and on campus (workshops do not count as SCAD internships).',
     chalkAccent: '#ffb78c',
     pinColor: '#c9562b',
     Icon: Wrench,

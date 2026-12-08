@@ -85,7 +85,7 @@ export function CafeChalkMenuBoard({
 
   const opportunityRows = [
     ['Internships & Jobs', counts.INTERNSHIPS, '/student/guc-futures/opportunities?cat=INTERNSHIPS'],
-    ['Germany Workshops', counts.WORKSHOPS, '/student/guc-futures/opportunities?cat=WORKSHOPS'],
+    ['Workshops', counts.WORKSHOPS, '/student/guc-futures/opportunities?cat=WORKSHOPS'],
     ['Exchange & Abroad', counts.EXCHANGE, '/student/guc-futures/opportunities?cat=EXCHANGE'],
     ['Research & Thesis', counts.RESEARCH, '/student/guc-futures/opportunities?cat=RESEARCH'],
     ['Postgrad & Grants', counts.POSTGRAD, '/student/guc-futures/opportunities?cat=POSTGRAD'],

@@ -105,6 +105,7 @@ const GERMANY_WORKSHOP = 'GUC Germany Winter Workshops 2027';
 // Legacy generic overview entries superseded by concrete individual opportunities below
 const LEGACY_GENERIC_TITLES = [
   'GUC Exchange Programmes: Study, Internship & Language Routes',
+  'GUC Berlin Semester Exchange',
   'Bachelor Thesis in Germany',
   'SCAD Postgraduate Announcements & Scholarship Guidance',
   'Ulm & Stuttgart Partner Summer School & Cultural Study Visit',

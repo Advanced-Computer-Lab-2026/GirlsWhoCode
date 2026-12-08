@@ -3,6 +3,12 @@ import { AlertTriangle, Calendar, Check, CheckCircle2, Compass, ExternalLink, Gr
 import api from '../../lib/api.js';
 import { evidenceSourceBadge } from './evidenceBadges.js';
 
+const SIM_COL_ACCENTS = [
+  'border-t-[#5d7357]',
+  'border-t-[#c96436]',
+  'border-t-[#4e7a74]',
+];
+
 export function FutureSimulatorModal({ savedPathways, onClose }) {
   const [selectedIds, setSelectedIds] = useState(() => savedPathways.slice(0, 3).map((p) => p.id));
   const [simState, setSimState] = useState({ key: '', data: null, error: '' });
@@ -32,91 +38,248 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
     });
   }
 
+  const comparisons = simulation?.comparisons ?? [];
+
   return (
-    <div data-guc-futures-pixel role="dialog" aria-modal="true" aria-label="Future Simulator" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/65 p-4" onClick={onClose}>
-      <section className="max-h-[92vh] w-full max-w-6xl overflow-y-auto border-[3px] border-[#2c201b] bg-[#fff8ea] p-6 shadow-[8px_8px_0_#6d4432] sm:p-8" onClick={(event) => event.stopPropagation()}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <div
+      data-guc-futures-pixel
+      role="dialog"
+      aria-modal="true"
+      aria-label="Future Simulator"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4 sm:p-6"
+      onClick={onClose}
+    >
+      <section
+        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden border-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[7px_7px_0_#7c513b]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* Warm Sage Header */}
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-7">
           <div>
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-amber-800">Side-by-side comparison · up to 3 pathways</p>
-            <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold text-stone-950"><Scale size={22} className="text-[#506047]" /> Future Simulator</h2>
-            <p className="mt-1 text-sm text-stone-700">Preview next steps, unlocked opportunity types, postgraduate preparation, and workload implications without changing any official schedule or graduation plan.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f6deb0]">
+              Side-by-side pathway preview · up to 3 pathways
+            </p>
+            <h2 className="mt-0.5 flex items-center gap-2 text-[#fffaf0]">
+              <Scale size={22} className="text-[#f2ca7e]" /> Future Simulator
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm text-[#eef4ec]">
+              Compare your saved pathways side by side to see readiness, next steps, unlocked opportunities, and workload fit — without touching your schedule or graduation plan.
+            </p>
           </div>
-          <button type="button" onClick={onClose} className="border-2 border-[#2c201b] bg-[#fff1d6] px-3 py-1 font-mono text-xs font-bold text-[#2c201b]">CLOSE ×</button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e]"
+          >
+            Close ×
+          </button>
         </div>
 
-        {savedPathways.length === 0 ? (
-          <div className="mt-6 border-2 border-dashed border-[#6d4432] bg-[#fff1d6] p-6 text-center text-sm text-stone-700">
-            Save at least one pathway first to compare directions in the Future Simulator.
-          </div>
-        ) : (
-          <>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold uppercase text-stone-600">Select up to 3 saved pathways ({selectedIds.length}/3):</span>
-              {savedPathways.map((pathway) => {
-                const active = selectedIds.includes(pathway.id);
-                const disabled = !active && selectedIds.length >= 3;
-                return (
-                  <button
-                    key={pathway.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => toggleSelection(pathway.id)}
-                    className={`border-2 px-3 py-1.5 text-xs font-bold transition disabled:opacity-40 ${active ? 'border-[#2c201b] bg-[#506047] text-white shadow-[2px_2px_0_#6d4432]' : 'border-[#6d4432] bg-[#fff1d6] text-[#2c201b]'}`}
-                  >
-                    {active ? '✓ ' : '+ '}{pathway.title}
-                  </button>
-                );
-              })}
+        {/* Body */}
+        <div className="overflow-y-auto p-5 sm:p-7">
+          {savedPathways.length === 0 ? (
+            <div className="border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-8 text-center">
+              <p className="text-lg font-bold text-[#322118]">No saved pathways yet</p>
+              <p className="mt-1 text-base text-[#5a4336]">
+                Save at least one pathway first to compare directions side by side here.
+              </p>
             </div>
+          ) : (
+            <>
+              {/* Pathway Toggle Strip */}
+              <div className="flex flex-wrap items-center gap-2.5 border-2 border-[#d6c2a5] bg-[#f5ebd9] p-3.5">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+                  Compare ({selectedIds.length} / 3):
+                </span>
+                {savedPathways.map((pathway) => {
+                  const active = selectedIds.includes(pathway.id);
+                  const disabled = !active && selectedIds.length >= 3;
+                  return (
+                    <button
+                      key={pathway.id}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => toggleSelection(pathway.id)}
+                      className={`inline-flex items-center gap-1.5 border-2 px-3.5 py-1.5 text-sm font-bold transition disabled:opacity-40 ${
+                        active
+                          ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                          : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
+                      }`}
+                    >
+                      {active ? <Check size={14} /> : <Plus size={14} />}
+                      {pathway.title}
+                    </button>
+                  );
+                })}
+              </div>
 
-            {error && <p role="alert" className="mt-4 border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm text-rose-800">{error}</p>}
+              {error && (
+                <p role="alert" className="mt-4 border-2 border-[#b35450] bg-[#fae9e7] px-4 py-2.5 text-sm font-bold text-[#6e2421]">
+                  {error}
+                </p>
+              )}
 
-            {loading ? (
-              <div className="mt-6 flex items-center justify-center gap-2 py-12 text-sm text-stone-600"><LoaderCircle size={18} className="animate-spin" /> Running side-by-side preview…</div>
-            ) : simulation?.comparisons?.length ? (
-              <>
-                <div className="mt-6 grid gap-4 md:grid-cols-3">
-                  {simulation.comparisons.map((item) => (
-                    <article key={item.pathwayId} className="flex flex-col border-2 border-[#2c201b] bg-[#fff1d6] p-4 shadow-[4px_4px_0_#6d4432]">
-                      <p className="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-amber-800">{item.category}</p>
-                      <h3 className="mt-1 text-lg font-bold text-stone-950">{item.title}</h3>
-                      <p className="mt-2 text-xs font-bold text-[#506047]">Current readiness: {item.coveredCount}/{item.totalCount} competencies ({item.readinessPercent}%)</p>
-
-                      <div className="mt-4 border-t border-dashed border-[#6d4432]/40 pt-3">
-                        <p className="font-mono text-[0.68rem] font-bold uppercase text-stone-700">Likely next steps</p>
-                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-5 text-stone-800">
-                          {item.likelyNextSteps.length ? item.likelyNextSteps.map((step) => <li key={step}>{step}</li>) : <li>All mapped foundations are already in place.</li>}
-                        </ul>
-                      </div>
-
-                      <div className="mt-4 border-t border-dashed border-[#6d4432]/40 pt-3">
-                        <p className="font-mono text-[0.68rem] font-bold uppercase text-stone-700">Opportunity types unlocked ({item.linkedOpportunityCount})</p>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          {item.opportunityTypesUnlocked.length
-                            ? item.opportunityTypesUnlocked.map((type) => <span key={type} className="border border-[#6d4432] bg-[#fff8ea] px-2 py-0.5 text-[0.68rem] font-bold text-stone-800">{type.replaceAll('_', ' ')}</span>)
-                            : <span className="text-xs text-stone-600">No published opportunities linked yet.</span>}
-                        </div>
-                      </div>
-
-                      <div className="mt-4 border-t border-dashed border-[#6d4432]/40 pt-3">
-                        <p className="font-mono text-[0.68rem] font-bold uppercase text-stone-700">Postgraduate preparation</p>
-                        <p className="mt-1 text-xs leading-5 text-stone-800">{item.postgraduatePreparation}</p>
-                      </div>
-
-                      <div className="mt-4 border-t border-dashed border-[#6d4432]/40 pt-3">
-                        <p className="font-mono text-[0.68rem] font-bold uppercase text-stone-700">Workload implications</p>
-                        <p className="mt-1 text-xs leading-5 text-stone-800">{item.workloadImplication}</p>
-                      </div>
-                    </article>
-                  ))}
+              {loading ? (
+                <div className="mt-6 flex items-center justify-center gap-2 py-12 text-base text-[#5a4336]">
+                  <LoaderCircle size={20} className="animate-spin text-[#5d7357]" /> Comparing your pathways…
                 </div>
-                <p className="mt-4 text-xs font-medium text-stone-600">{simulation.disclaimer}</p>
-              </>
-            ) : (
-              <p className="mt-6 text-sm text-stone-600">Choose one to three saved pathways above to compare them.</p>
-            )}
-          </>
-        )}
+              ) : comparisons.length > 0 ? (
+                <>
+                  {/* Aligned Side-by-Side Comparison Table */}
+                  <div className="mt-5 overflow-x-auto border-2 border-[#8b5e43]/60">
+                    <table className="w-full min-w-[600px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-b-2 border-[#8b5e43]/50 bg-[#f6ecdc]">
+                          <th className="w-44 p-4 align-middle text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+                            What you’re comparing
+                          </th>
+                          {comparisons.map((item, colIdx) => (
+                            <th
+                              key={item.pathwayId}
+                              className={`border-l-2 border-[#d6c2a5] border-t-[5px] bg-[#fffdf7] p-4 align-top ${SIM_COL_ACCENTS[colIdx % SIM_COL_ACCENTS.length]}`}
+                            >
+                              <span className="inline-block bg-[#7c513b] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#fffaf0]">
+                                {item.category}
+                              </span>
+                              <p className="mt-1.5 text-lg font-bold leading-snug text-[#322118]">{item.title}</p>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+
+                      <tbody className="divide-y divide-[#e3d2b8] bg-[#fffdf7]">
+                        {/* Row 1: Readiness Progress */}
+                        <tr className="bg-[#eef5eb]/70">
+                          <th className="bg-[#e1eedc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#2f452b]">
+                            Your readiness
+                          </th>
+                          {comparisons.map((item) => (
+                            <td key={item.pathwayId} className="border-l-2 border-[#c7dcc0] p-4 align-top">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="text-xl font-bold text-[#2f452b]">{item.readinessPercent}%</span>
+                                <span className="text-sm font-semibold text-[#466141]">
+                                  {item.coveredCount} of {item.totalCount} skills ready
+                                </span>
+                              </div>
+                              <div className="mt-2 h-2.5 w-full overflow-hidden border border-[#5d7357]/40 bg-[#dde9d8]">
+                                <div
+                                  className="h-full bg-[#5d7357] transition-all duration-300"
+                                  style={{ width: `${item.readinessPercent}%` }}
+                                />
+                              </div>
+                            </td>
+                          ))}
+                        </tr>
+
+                        {/* Row 2: Next Steps */}
+                        <tr>
+                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+                            What to work on next
+                          </th>
+                          {comparisons.map((item) => (
+                            <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top">
+                              {item.likelyNextSteps.length > 0 ? (
+                                <ul className="list-disc space-y-1.5 pl-4 text-sm leading-6 text-[#3d281e] marker:text-[#c96436]">
+                                  {item.likelyNextSteps.map((step) => (
+                                    <li key={step}>{step}</li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 border border-[#5d7357]/50 bg-[#ebf3e8] px-2.5 py-1 text-sm font-bold text-[#2f452b]">
+                                  <CheckCircle2 size={15} /> All mapped foundations are in place!
+                                </span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+
+                        {/* Row 3: Opportunities Unlocked */}
+                        <tr>
+                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#3b605b]">
+                            Opportunities unlocked
+                          </th>
+                          {comparisons.map((item) => (
+                            <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top">
+                              <span
+                                className={`inline-block border px-2.5 py-0.5 text-sm font-bold ${
+                                  item.linkedOpportunityCount > 0
+                                    ? 'border-[#4e7a74] bg-[#e7f1ef] text-[#254541]'
+                                    : 'border-[#d6c2a5] bg-[#f5ebd9] text-[#6d5446]'
+                                }`}
+                              >
+                                {item.linkedOpportunityCount} linked opportunit{item.linkedOpportunityCount === 1 ? 'y' : 'ies'}
+                              </span>
+                              {item.opportunityTypesUnlocked.length > 0 ? (
+                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                  {item.opportunityTypesUnlocked.map((type) => (
+                                    <span
+                                      key={type}
+                                      className="border border-[#c9b496] bg-[#fdf6ea] px-2 py-0.5 text-xs font-bold text-[#4a3226]"
+                                    >
+                                      {type.replaceAll('_', ' ')}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="mt-2 text-sm text-[#6d5446]">No published opportunities linked yet.</p>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+
+                        {/* Row 4: Workload Fit */}
+                        <tr className="bg-[#fdf6ea]/65">
+                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#b5552b]">
+                            Workload fit
+                          </th>
+                          {comparisons.map((item) => {
+                            const isHeavy = item.workloadImplication?.toLowerCase().includes('exceed');
+                            return (
+                              <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top">
+                                <div
+                                  className={`p-2.5 text-sm leading-6 ${
+                                    isHeavy
+                                      ? 'border border-[#d89c8a] border-l-[4px] border-l-[#c96436] bg-[#faeae2] text-[#6e2a12]'
+                                      : 'text-[#4a3226]'
+                                  }`}
+                                >
+                                  {isHeavy && (
+                                    <p className="mb-1 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#a6441d]">
+                                      <AlertTriangle size={13} /> Heads up — heavy weekly load
+                                    </p>
+                                  )}
+                                  <p>{item.workloadImplication}</p>
+                                </div>
+                              </td>
+                            );
+                          })}
+                        </tr>
+
+                        {/* Row 5: Postgraduate Fit */}
+                        <tr>
+                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+                            Postgraduate fit
+                          </th>
+                          {comparisons.map((item) => (
+                            <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top text-sm leading-6 text-[#4a3226]">
+                              {item.postgraduatePreparation}
+                            </td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <p className="mt-4 text-xs text-[#6d5446]">{simulation.disclaimer}</p>
+                </>
+              ) : (
+                <div className="mt-5 border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-8 text-center text-base text-[#5a4336]">
+                  Pick one to three saved pathways above to compare them side by side.
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </section>
     </div>
   );

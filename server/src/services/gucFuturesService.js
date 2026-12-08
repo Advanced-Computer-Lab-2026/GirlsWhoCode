@@ -9,6 +9,7 @@ import { Schedule } from '../models/Schedule.js';
 import { FutureCompetency } from '../models/FutureCompetency.js';
 import { StudentOpportunityTracker } from '../models/StudentOpportunityTracker.js';
 import { User } from '../models/User.js';
+import { GraduationPlan } from '../models/graduationPlan.js';
 
 async function requireActiveCompetencyKeys(keys) {
   const normalized = [...new Set(keys.map((key) => key.toUpperCase()))];
@@ -345,19 +346,40 @@ export async function getAcademicEvidenceMap(studentId) {
     .map((assignment) => assignment.courseOfferingId?.courseId)
     .filter(Boolean));
   const allCourseIds = [...new Set([...completedCourseIds.map(String), ...currentCourses.map((course) => String(course._id))])];
+  const acceptedPlan = await GraduationPlan.findOne({ studentId, status: 'ACCEPTED', coordinatorDecision: 'ACCEPTED' })
+    .select('courseAssignments')
+    .lean();
+  const plannedCourseIds = (acceptedPlan?.courseAssignments ?? [])
+    .filter((assignment) => assignment.fulfillmentType === 'COURSE')
+    .map((assignment) => assignment.courseId)
+    .filter(Boolean);
+  const evidenceCourseIds = [...new Set([...allCourseIds, ...plannedCourseIds.map(String)])];
   const [courses, mappings, personalEvidence] = await Promise.all([
-    Course.find({ _id: { $in: allCourseIds } }).select('courseCode name').lean(),
-    CourseCompetencyMap.find({ courseId: { $in: allCourseIds }, retiredAt: null }).lean(),
+    Course.find({ _id: { $in: evidenceCourseIds } }).select('courseCode name').lean(),
+    CourseCompetencyMap.find({ courseId: { $in: evidenceCourseIds }, retiredAt: null }).lean(),
     StudentPersonalEvidence.find({ studentId, retiredAt: null }).select('title competencyKeys verificationStatus').lean(),
   ]);
   const courseById = new Map(courses.map((course) => [String(course._id), course]));
   const completedIds = new Set(completedCourseIds.map(String));
+  const currentIds = new Set(currentCourses.map((course) => String(course._id)));
+  const plannedIds = new Set(plannedCourseIds.map(String));
   const result = new Map();
   for (const mapping of mappings) {
     const course = courseById.get(String(mapping.courseId));
     if (!course) continue;
     const sources = result.get(mapping.competencyKey) ?? [];
-    sources.push({ kind: completedIds.has(String(mapping.courseId)) ? 'COMPLETED_COURSE' : 'CURRENT_COURSE', label: `${course.courseCode} — ${course.name}` });
+    const courseId = String(mapping.courseId);
+    const kind = completedIds.has(courseId)
+      ? 'COMPLETED_COURSE'
+      : /bachelor[\s-]*project/i.test(course.name ?? '') && currentIds.has(courseId)
+        ? 'ASSIGNED_BACHELOR_PROJECT'
+        : currentIds.has(courseId)
+          ? 'CURRENT_COURSE'
+          : plannedIds.has(courseId)
+            ? 'ACCEPTED_ACADEMIC_PLAN'
+            : null;
+    if (!kind) continue;
+    sources.push({ kind, label: `${course.courseCode} — ${course.name}` });
     result.set(mapping.competencyKey, sources);
   }
   for (const item of personalEvidence) {

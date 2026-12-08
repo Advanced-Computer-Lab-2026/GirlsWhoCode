@@ -448,6 +448,9 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         const completed = await call(owner, path, 'POST', { ...task, title: 'Completed work' });
         assert.equal(completed.status, 201);
         await call(owner, `${path}/${completed.data.id}/status`, 'PATCH', { status: 'DONE' });
+        const retained = await call(owner, path, 'POST', { ...task, title: 'Unfinished work retained' });
+        assert.equal(retained.status, 201);
+        await call(candidate, `${path}/${retained.data.id}/status`, 'PATCH', { status: 'IN_PROGRESS' });
         const reassignPath = `${path}/${taskId}/assignee`;
         const newAssignee = { assigneeMembershipId: String(other._id) };
         assert.equal((await call(candidate, reassignPath, 'PATCH', newAssignee)).status, 403);
@@ -471,6 +474,40 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal(String(reassigned.milestoneId), task.milestoneId);
         assert.equal((await call(otherMajor, path)).data.find(item => item.id === taskId).assignedToMe, true);
         assert.equal((await call(otherMajor, statusPath, 'PATCH', { status: 'IN_PROGRESS' })).status, 200);
+        // Rejoin through the real application acceptance route, creating a new membership.
+        const application = await call(candidate, `/projects/${target.id}/applications`, 'POST',
+            { roleId: target.roles[0].id, message: 'Returning to the project' });
+        assert.equal(application.status, 201);
+        assert.equal((await call(owner, `/projects/${target.id}/applications/${application.data.id}/decision`, 'POST',
+            { decision: 'ACCEPTED' })).status, 200);
+        const returned = await models.TeamUpMembership.findOne({ projectId: target.id, studentId: candidate.student, status: 'ACCEPTED' });
+        assert.notEqual(String(returned._id), String(member._id));
+        const afterRejoin = (await call(candidate, path)).data;
+        for (const id of [retained.data.id, completed.data.id]) {
+            assert.equal(afterRejoin.find(item => item.id === id).assigneeActive, true);
+            assert.equal(afterRejoin.find(item => item.id === id).assignedToMe, true);
+        }
+        assert.equal(afterRejoin.find(item => item.id === retained.data.id).status, 'IN_PROGRESS');
+        assert.equal(afterRejoin.find(item => item.id === completed.data.id).status, 'DONE');
+        assert.equal(afterRejoin.find(item => item.id === taskId).assignedToMe, false);
+        assert.equal((await call(candidate, statusPath, 'PATCH', { status: 'DONE' })).status, 403);
+        assert.equal((await call(candidate, `${path}/${retained.data.id}/status`, 'PATCH', { status: 'DONE' })).status, 200);
+        assert.equal(String((await models.TeamUpWorkItem.findById(retained.data.id)).assigneeMembershipId), String(member._id));
+        // Reopening a retained task does not let the owner treat an active student as a former member.
+        await call(candidate, `${path}/${retained.data.id}/status`, 'PATCH', { status: 'TODO' });
+        assert.equal((await call(owner, `${path}/${retained.data.id}/assignee`, 'PATCH', newAssignee)).status, 409);
+        // Leaving voluntarily and returning through an invitation follows the same rule.
+        assert.equal((await call(candidate, `/teams/${target.id}/members/${returned._id}/end`, 'POST')).data.status, 'LEFT');
+        await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: true });
+        const invitation = await call(owner, `/projects/${target.id}/invitations`, 'POST',
+            { roleId: target.roles[0].id, studentId: String(candidate.student), message: 'Welcome back' });
+        assert.equal(invitation.status, 201);
+        assert.equal((await call(candidate, `/invitations/${invitation.data.id}/decision`, 'POST', { decision: 'ACCEPTED' })).status, 200);
+        assert.equal((await call(candidate, path)).data.find(item => item.id === retained.data.id).assignedToMe, true);
+        assert.equal((await call(candidate, path)).data.find(item => item.id === taskId).assignedToMe, false);
+        await call(candidate, '/profile/me', 'PUT', { ...profile, discoverable: false });
+        await models.TeamUpInvitation.deleteMany({ projectId: target.id });
+        await models.TeamUpApplication.deleteMany({ projectId: target.id });
         await models.TeamUpWorkItem.deleteMany({ projectId: target.id });
         await models.TeamUpMembership.deleteMany({ projectId: target.id });
         await models.TeamUpProject.deleteOne({ _id: target.id });

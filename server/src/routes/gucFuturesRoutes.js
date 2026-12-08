@@ -7,6 +7,7 @@ import {
   createPersonalEvidenceSchema,
   createCourseCompetencyMapSchema,
   createFutureCompetencySchema,
+  updateFutureCompetencySchema,
   listFuturePathwaysSchema,
   saveFuturePathwaySchema,
   updatePersonalEvidenceSchema,
@@ -22,6 +23,7 @@ import {
   createEvidence,
   createCourseMapping,
   createCompetency,
+  updateCompetency,
   getMyFutureProfile,
   listPathways,
   listOpportunities,
@@ -60,6 +62,7 @@ router.get('/advisor/shared-futures', requireFeatureActors('advisor'), validateR
 router.get('/admin/catalog', requireFeatureActors('administrator'), validateRequest(listFuturePathwaysSchema), getCatalog);
 router.get('/admin/insights', requireFeatureActors('administrator'), validateRequest(listFuturePathwaysSchema), getFutureInsights);
 router.post('/admin/competencies', requireFeatureActors('administrator'), validateRequest(createFutureCompetencySchema), createCompetency);
+router.patch('/admin/competencies/:key', requireFeatureActors('administrator'), validateRequest(updateFutureCompetencySchema), updateCompetency);
 router.post('/pathways', requireFeatureActors('administrator'), validateRequest(createFuturePathwaySchema), createPathway);
 router.post('/opportunities', requireFeatureActors('administrator'), validateRequest(createFutureOpportunitySchema), createOpportunity);
 const resourceStatusRoute = (futureKind) => [

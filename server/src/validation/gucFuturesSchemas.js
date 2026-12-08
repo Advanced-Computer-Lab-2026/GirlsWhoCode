@@ -33,6 +33,17 @@ export const createFuturePathwaySchema = z.object({
   }).strict(),
 }).strict();
 
+export const updateFutureCompetencySchema = z.object({
+  params: z.object({ key: z.string().trim().min(1).max(80) }).strict(),
+  query: emptyQuery,
+  body: z.object({
+    label: z.string().trim().min(2).max(120),
+    description: z.string().trim().min(2).max(500),
+    category: z.string().trim().min(2).max(120),
+    retired: z.boolean().default(false),
+  }).strict(),
+}).strict();
+
 const eligibilityRulesSchema = z.object({
   minimumSemester: z.number().int().min(1).nullable().optional(),
   maximumSemester: z.number().int().min(1).nullable().optional(),

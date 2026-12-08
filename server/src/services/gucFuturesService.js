@@ -246,7 +246,7 @@ export async function listFutureCatalog() {
       country: opportunity.country, status: opportunity.status, expiresAt: opportunity.expiresAt,
       lastVerifiedAt: opportunity.lastVerifiedAt, updatedAt: opportunity.updatedAt,
     })),
-    competencies: competencies.map((competency) => ({ key: competency.key, label: competency.label, category: competency.category, retiredAt: competency.retiredAt })),
+    competencies: competencies.map((competency) => ({ key: competency.key, label: competency.label, description: competency.description, category: competency.category, retiredAt: competency.retiredAt })),
   };
 }
 
@@ -257,6 +257,20 @@ export async function createFutureCompetency(input) {
     { new: true, upsert: true, setDefaultsOnInsert: true },
   ).lean();
   return { key: competency.key, label: competency.label, category: competency.category };
+}
+
+export async function updateFutureCompetency({ key, input }) {
+  const competency = await FutureCompetency.findOneAndUpdate(
+    { key: key.toUpperCase() },
+    { $set: { ...input, ...(input.retired ? { retiredAt: new Date() } : { retiredAt: null }) } },
+    { new: true, runValidators: true },
+  ).lean();
+  if (!competency) {
+    const error = new Error('That controlled competency was not found.');
+    error.code = 'FUTURE_COMPETENCY_NOT_FOUND';
+    throw error;
+  }
+  return { key: competency.key, label: competency.label, description: competency.description, category: competency.category, retiredAt: competency.retiredAt };
 }
 
 export async function updateFutureResourceStatus({ kind, resourceId, status, userId }) {

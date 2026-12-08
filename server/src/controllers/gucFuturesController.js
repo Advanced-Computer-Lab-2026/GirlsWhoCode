@@ -4,6 +4,7 @@ import {
   createPersonalEvidence,
   createCourseCompetencyMap,
   createFutureCompetency,
+  updateFutureCompetency,
   updateStudentOpportunityTracker,
   setPathwayAdvisorSharing,
   listAdvisorSharedFutures,
@@ -148,6 +149,14 @@ export async function createCourseMapping(req, res, next) {
 export async function createCompetency(req, res, next) {
   try { return res.status(201).json({ data: await createFutureCompetency(req.validated.body) }); }
   catch (error) { return next(error); }
+}
+
+export async function updateCompetency(req, res, next) {
+  try { return res.json({ data: await updateFutureCompetency({ key: req.validated.params.key, input: req.validated.body }) }); }
+  catch (error) {
+    if (error.code === 'FUTURE_COMPETENCY_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
+    return next(error);
+  }
 }
 
 export async function getEvidenceMap(req, res, next) {

@@ -8,9 +8,9 @@ import herbalTeaMug from '../../assets/guc-futures/pathway-drink-tea.png';
 const DRINK_PRESETS = {
   hot_chocolate: {
     src: hotChocolateMug,
-    aspect: 'aspect-[1.094]',
-    shadow: 'left-[12%] right-[25%]',
-    overlay: 'left-[13%] right-[25%] top-[49%] bottom-[21%]',
+    aspect: 'aspect-[0.924]',
+    shadow: 'left-[12%] right-[26%]',
+    overlay: 'left-[11%] right-[26%] top-[50%] bottom-[21%]',
   },
   iced_coffee: {
     src: icedCoffeeCup,

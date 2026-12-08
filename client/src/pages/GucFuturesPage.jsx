@@ -1300,16 +1300,16 @@ export default function GucFuturesPage() {
           <img src={cafeStorefront} alt="GUC Futures Café storefront" className="gf-pixel-art absolute inset-0 h-full w-full object-cover" />
 
           {/* Centered Wooden Signboard Title */}
-          <div className="pointer-events-none absolute left-[28%] right-[25%] top-[6.5%] flex h-[14.5%] flex-col items-center justify-center px-4 text-center">
+          <div className="pointer-events-none absolute left-[28%] right-[25%] top-[4.8%] flex h-[13.5%] flex-col items-center justify-center gap-1 px-4 text-center">
             <h1
-              className="m-0 leading-none tracking-[0.12em] text-[#fce0aa] [text-shadow:2px_2px_0_#2b1810]"
-              style={{ fontSize: 'clamp(2.8rem, 5vw, 4.75rem)' }}
+              className="m-0 tracking-[0.12em] text-[#fce0aa] [text-shadow:2px_2px_0_#2b1810]"
+              style={{ fontSize: 'clamp(1.75rem, min(3.6vw, 6.2vh), 3.4rem)', lineHeight: 0.95 }}
             >
               GUC FUTURES CAFÉ
             </h1>
             <p
-              className="mt-1 font-bold leading-tight tracking-[0.18em] text-[#f8dfb5] uppercase [text-shadow:1px_1px_0_#2b1810]"
-              style={{ fontSize: 'clamp(0.95rem, 1.55vw, 1.45rem)' }}
+              className="m-0 font-bold tracking-[0.16em] text-[#f8dfb5] uppercase [text-shadow:1px_1px_0_#2b1810]"
+              style={{ fontSize: 'clamp(0.75rem, min(1.15vw, 2.05vh), 1.15rem)', lineHeight: 1.1 }}
             >
               Explore what your learning can lead to
             </p>

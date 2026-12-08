@@ -8,7 +8,7 @@ import { showStepTransitionToast } from '../../components/shared/StepTransitionT
 import { CategoryPicker, ChipPicker, TimePicker } from './Inputs.jsx';
 import { Confirm, Empty, LinkButton, State, Tags } from './shared.jsx';
 import {
-    base, categoryLabels, errorMessage, formatDate, fromCairoInput, interestSuggestions,
+    base, categoryLabels, discoverPath, errorMessage, formatDate, fromCairoInput, interestSuggestions,
     roleSuggestions, skillSuggestions, teamUp, toCairoInput, useTeamUp,
 } from './resources.js';
 
@@ -458,6 +458,6 @@ export default function ProjectWizard({ editing = false }) {
     const project = useTeamUp(editing ? `/projects/${projectId}` : null, refresh);
     const result = project;
     if (result.error || result.loading) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project form" skeleton="wizard" />;
-    if (editing && !project.data?.isOwner) return <Empty title="Only the owner can edit this project"><LinkButton to={base}>Back to Discover</LinkButton></Empty>;
+    if (editing && !project.data?.isOwner) return <Empty title="Only the owner can edit this project"><LinkButton to={discoverPath}>Back to Discover</LinkButton></Empty>;
     return <ProjectForm key={projectId ?? 'new'} project={project.data} />;
 }

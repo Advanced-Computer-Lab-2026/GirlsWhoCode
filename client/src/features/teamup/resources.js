@@ -3,6 +3,7 @@ import http from '../../api/http.js';
 import { cairoDate } from '../extra-hours/presentation.js';
 
 export const base = '/student/teamup';
+export const discoverPath = `${base}/discover`;
 export const categoryLabels = { ACADEMIC: 'Academic project', COMPETITION: 'Competition', HACKATHON: 'Hackathon', PERSONAL: 'Personal project' };
 export const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const formatDate = cairoDate;

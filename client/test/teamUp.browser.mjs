@@ -148,10 +148,10 @@ const wait = async expression => {
 };
 const open = async path => {
     await cdp('Page.navigate', { url: origin + path });
-    await wait(`location.pathname === ${JSON.stringify(path.split('?')[0])} && !!document.querySelector('.teamup-workspace')`);
+    await wait(`location.pathname === ${JSON.stringify(path.split(/[?#]/)[0])} && !!document.querySelector('.teamup-workspace')`);
 };
-const screenshot = async name => {
-    await wait("[...document.querySelectorAll('.teamup-intro h2, .teamup-intro-art, .teamup-wizard-body, .teamup-success-mark')].every(node => node.getAnimations().every(animation => animation.playState !== 'running'))");
+const screenshot = async (name, settling = true) => {
+    if (settling) await wait("[...document.querySelectorAll('.village-passage, .teamup-wizard-body, .teamup-success-mark')].every(node => node.getAnimations().every(animation => animation.playState !== 'running'))");
     const image = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
     await writeFile(join(output, `${name}.png`), Buffer.from(image.data, 'base64'));
 };
@@ -191,6 +191,7 @@ const setTime = async (label, hour, minute, period) => {
     }
     const commit = `[...document.querySelectorAll(${JSON.stringify(popup + ' button')})].find(node => node.textContent.trim() === 'Set time')`;
     await evaluate(`${commit}.click()`);
+    await wait(`!document.querySelector(${JSON.stringify(popup)})`);
     await wait(`document.querySelector(${JSON.stringify(trigger)})?.getAttribute('aria-label').endsWith(${JSON.stringify(`${hour}:${minute} ${period}`)})`);
 };
 const chip = async (label, input, option) => {
@@ -200,8 +201,9 @@ const chip = async (label, input, option) => {
     await evaluate(`${expression}.click()`);
 };
 const base = '/student/teamup';
+const discover = `${base}/discover`;
 const viewport = ([width, height]) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-const sizes = [[1440, 1000], [1280, 800], [1280, 700], [390, 844]];
+const sizes = [[1440, 1000], [1280, 800], [1280, 700], [768, 1024], [390, 844]];
 const noOverflow = async () => assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'));
 const captureWizard = async name => {
     for (const [width, height] of sizes) {
@@ -219,24 +221,76 @@ try {
     await cdp('Page.bringToFront');
     await viewport(sizes[0]);
     await open(base);
+    await wait("document.querySelector('.village-globe-link img')?.naturalWidth > 0");
+    assert.equal(await evaluate("!!document.querySelector('.teamup-discovery, .teamup-nav, .village-map')"), false);
+    const sidebar = 'nav[aria-label="Primary navigation"] a[href="/student/teamup"]';
+    assert.equal(await evaluate(`!!document.querySelector(${JSON.stringify(sidebar)})`), true);
+    assert.equal(await evaluate("document.querySelector('.village-engraving').textContent"), 'Mochi’s TeamUp Village');
+    await screenshot('snow-globe-entrance');
+    const engravingClip = await evaluate(`(() => {
+        const box = document.querySelector('.village-engraving').getBoundingClientRect();
+        return { x: box.left, y: box.top + scrollY - 25, width: box.width, height: box.height + 50, scale: 1.8 };
+    })()`);
+    const engraved = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: engravingClip });
+    await writeFile(join(output, 'engraved-globe-base.png'), Buffer.from(engraved.data, 'base64'));
+
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab' });
+    assert.equal(await evaluate("document.activeElement.matches('.village-globe-link')"), true);
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' });
+    await wait("location.hash === '#teamup-square' && document.activeElement.id === 'teamup-square'");
+    await screenshot('through-the-glass', false);
+    await wait("document.querySelector('.village-map-art')?.naturalWidth > 0");
+    assert.equal(await evaluate("document.querySelectorAll('.village-destinations a').length"), 4);
+    assert.equal(await evaluate("!!document.querySelector('.teamup-discovery, .teamup-nav, .village-entrance')"), false);
+    await screenshot('teamup-square');
+    await viewport([390, 844]);
+    await noOverflow();
+    await screenshot('teamup-square-mobile');
+    await viewport(sizes[0]);
+    await evaluate("history.back()");
+    await wait("document.querySelector('.village-entrance')");
+    await evaluate("history.forward()");
+    await wait("document.querySelectorAll('.village-destinations a').length === 4");
+    await press('The Christmas MarketDiscover Projects');
     await wait("document.body.innerText.includes('Tell us what you enjoy') && document.body.innerText.includes('No open projects right now')");
-    assert.equal(await evaluate(`!!document.querySelector('nav[aria-label="Primary navigation"] a[href="/student/teamup"]')`), true);
+    assert.equal(await evaluate("!!document.querySelector('.village-entrance, .village-map, .teamup-nav')"), false);
     await screenshot('discover-empty');
-    await open(`${base}/my-projects`);
+    await evaluate(`document.querySelector(${JSON.stringify(sidebar)}).click()`);
+    await wait("document.querySelector('.village-entrance') && !location.hash");
+    await press('Step Inside');
+    await press('Return to the Snow Globe');
+    await wait("document.querySelector('.village-entrance')");
+    await press('Step Inside');
+    await press('The Christmas WorkshopMy Projects');
     await wait("document.body.innerText.includes('Your first project starts here')");
     await screenshot('my-projects-empty');
-    await open(`${base}/my-teams`);
+    await press('Back to the Village');
+    await press('Winter CabinsMy Teams');
     await wait("document.body.innerText.includes('Make room for your first team')");
     await screenshot('my-teams-empty');
-
+    await press('Received invitations');
+    await wait("location.search === '?section=invitations' && document.body.innerText.includes('No invitations received yet.')");
+    await screenshot('village-post-office');
+    await press('My applications');
+    await wait("location.search === '?section=applications' && document.body.innerText.includes('No applications submitted yet.')");
+    await screenshot('my-applications');
+    await press('Back to the Village');
+    await press('The Passport OfficeMy Collaboration Profile');
+    await wait("location.pathname.endsWith('/profile')");
+    await cdp('Page.navigate', { url: origin + base + '#teamup-recommended' });
+    await wait("document.activeElement.id === 'teamup-recommended'");
     await open(`${base}/profile`);
     await wait("document.querySelector('progress')");
     await press('Save changes');
     await wait("document.querySelector('[role=dialog]')?.innerText.includes(\"You're all set!\")");
-    await open(base);
+    await open(discover);
     await wait("document.body.innerText.includes('Add technical skills or preferred roles')");
     await open(`${base}/profile`);
     await press('Edit profile');
+    await wait("document.querySelector('.teamup-profile-edit')");
+    await screenshot('profile-editing');
     await wait("document.querySelector('progress')");
     await chip('Technical skills', 'Rea', 'React');
     await chip('Technical skills', 'Sensors', 'Add “Sensors”');
@@ -274,20 +328,19 @@ try {
     await open(`${base}/profile`);
     await wait("document.querySelector('progress')?.value === 3");
     await screenshot('collaboration-profile');
-    await open(base);
+    await open(discover);
     await wait("document.body.innerText.includes('Your next adventure is waiting.')");
 
     rejectRecommendations = true;
-    await open(base);
+    await open(discover);
     await wait("document.querySelector('.teamup-recommendations [role=alert]')?.textContent.includes('Recommendations could not be loaded')");
     assert.equal(await evaluate("document.querySelector('.teamup-recommendations').innerText.includes('Your next adventure is waiting.')"), false);
     rejectRecommendations = false;
     populated = true;
     await press('Try again');
-    await open(base);
+    await open(discover);
     await wait("document.querySelector('.teamup-discover-recommended')");
     await screenshot('discover-desktop');
-    assert.equal(await evaluate("document.querySelector('.teamup-intro').getBoundingClientRect().height <= 253"), true);
     await wait("document.querySelector('.winter-persistent-cat')");
     assert.equal(await evaluate(`(() => {
         const mochi = document.querySelector('.winter-persistent-cat');
@@ -339,7 +392,7 @@ try {
     await captureWizard('wizard-4-review');
     await evaluate("document.querySelector('.teamup-project-stepper button').click()");
     await wait("document.querySelector('.teamup-wizard input')?.value === 'Garden sensor team'");
-    await evaluate("document.querySelector('.teamup-nav a').click()");
+    await press('Back to the Village');
     await press('Keep editing');
     await press('Continue to Build Your Team');
     await press('Continue to Academic Requirements');
@@ -445,7 +498,7 @@ try {
     assert.equal(await evaluate("document.body.innerText.includes('Schedule a meeting')"), false);
     teamOwner = true;
     const pages = [
-        ['', '.teamup-discover-recommended', 'discover'], ['/profile', 'progress', 'profile'],
+        ['', '.village-globe-link', 'snow-globe'], ['/discover', '.teamup-discover-recommended', 'discover'], ['/profile', 'progress', 'profile'],
         ['/my-projects', '.teamup-owned-row', 'my-projects'], ['/my-teams', '.teamup-membership-row', 'my-teams'],
         ['/projects/new', '.teamup-project-stepper', 'create-project'],
         [`/projects/${projectId}/edit`, '.teamup-project-stepper', 'edit-project'],
@@ -460,7 +513,7 @@ try {
             await open(base + path);
             await wait(`document.querySelector(${JSON.stringify(selector)})`);
             await noOverflow();
-            if (width === 390 || !path) await screenshot(`${name}-${width}x${height}`);
+            if (width === 390 || !path || path === '/discover') await screenshot(`${name}-${width}x${height}`);
         }
     }
     await open(`${base}/projects/${projectId}`);
@@ -472,23 +525,33 @@ try {
     await wait("document.querySelector('[role=dialog].action-dialog')");
     await evaluate("document.querySelector('[role=dialog].action-dialog .action-dialog-submit').click()");
     await wait("document.querySelector('.teamup-status[data-status=CLOSED]')");
-    await open(base);
+    await open(discover);
     await wait("document.body.innerText.includes('No open projects right now') && document.body.innerText.includes('Your next adventure is waiting.')");
     role = 'ADVISING_STUDENT';
     project.status = 'OPEN';
     for (const [category, icon] of [['COMPETITION', 'trophy'], ['HACKATHON', 'code-xml'], ['PERSONAL', 'lightbulb']]) {
         project.category = category;
-        await open(base);
+        await open(discover);
         await wait(`document.querySelector('.teamup-discover-icon svg.lucide-${icon}')`);
     }
     project.category = 'ACADEMIC';
-    await open(base);
+    await open(discover);
     await wait("document.querySelector('.teamup-discover-recommended')");
     await screenshot('advising-student-discover');
+    await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await open(base);
+    await wait("document.querySelector('.village-globe-link img')?.naturalWidth > 0");
+    await screenshot('advising-student-globe');
+    await press('Step Inside');
+    await wait("document.querySelector('.village-passage') && getComputedStyle(document.querySelector('.village-passage')).display === 'none'");
+    await screenshot('advising-student-village');
+    await cdp('Emulation.setEmulatedMedia', { features: [] });
     await open(`${base}/profile`);
     await wait("document.querySelector('.teamup-profile-summary')");
     await open(`${base}/my-teams/${projectId}?tab=team&section=availability`);
     await wait("document.querySelector('.teamup-availability-grid')");
+    await cdp('Page.navigate', { url: 'about:blank' });
+    await wait("location.href === 'about:blank'");
     role = 'COORDINATOR';
     await cdp('Page.navigate', { url: origin + base });
     await wait("document.querySelector('[role=alert] h1')?.textContent === 'Access Denied'");

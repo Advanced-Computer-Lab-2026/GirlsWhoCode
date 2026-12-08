@@ -6,8 +6,9 @@ import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { Button } from '../../components/ui/button.jsx';
 import { CategoryIcon, Confirm, Field, Formation, LinkButton, Panel, State } from './shared.jsx';
 import { MyRecruitment } from './MyRecruitment.jsx';
+import VillageFacade from './VillageFacade.jsx';
 import calendarArt from './calendar.svg';
-import { base, formatDate, teamUp, toCairoInput, useTeamUp, errorMessage } from './resources.js';
+import { base, formatDate, teamUp, toCairoInput, useTeamUp, errorMessage, discoverPath } from './resources.js';
 
 const dayLabel = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const timeLabel = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' });
@@ -63,7 +64,8 @@ export function MyTeamsPage() {
         ['applications', 'My applications', applications.data?.filter(item => item.status === 'PENDING').length],
     ];
     return <Panel className="teamup-my-teams">
-        <header><h2>My teams</h2><p>Collaborate with your teams and track your recruitment requests.</p></header>
+        <VillageFacade room="cabin" />
+        <header><div className="village-room-sign"><span className="village-eyebrow">{section === 'invitations' ? 'The Christmas Post Office' : 'Winter Cabins'}</span><h2>My Teams</h2><p>Collaborate with your teams and track your recruitment requests.</p></div></header>
         <nav className="teamup-my-teams-tabs" aria-label="My teams sections">
             {tabs.map(([key, label, count]) => <button key={key} type="button" aria-current={section === key ? 'page' : undefined}
                 onClick={() => setQuery(previous => { const next = new URLSearchParams(previous); if (key === 'teams') next.delete('section'); else next.set('section', key); return next; })}>
@@ -72,7 +74,7 @@ export function MyTeamsPage() {
         </nav>
         {section === 'teams' ? (!result.data ? <State result={result} retry={reload} label="Loading your teams" skeleton="teams" /> : !result.data.length ? <CalendarEmpty title="Make room for your first team">
             <p>Start a team around your own idea or explore projects other students are building. Accepted teams appear here.</p>
-            <div className="teamup-actions"><LinkButton to={base}>Explore projects</LinkButton>
+            <div className="teamup-actions"><LinkButton to={discoverPath}>Explore projects</LinkButton>
                 <LinkButton to={`${base}/projects/new`} variant="default">Create a project</LinkButton></div>
         </CalendarEmpty> : <div className="teamup-membership-list">
             {[false, true].map(owner => {
@@ -83,7 +85,8 @@ export function MyTeamsPage() {
                         to={`${base}/my-teams/${team.id}?tab=team`} state={{ fromTeams: true }}>
                         <span className="teamup-detail-icon"><CategoryIcon category={team.category} /></span>
                         <div className="teamup-membership-identity"><strong>{team.title}</strong><p>{team.isOwner ? 'Project owner' : 'Team member'}</p>
-                            {team.nextMeeting && <p>Next meeting: {team.nextMeeting.title} · {meetingTimes(team.nextMeeting)}</p>}</div>
+                            {team.nextMeeting && <p>Next meeting: {team.nextMeeting.title} · {meetingTimes(team.nextMeeting)}</p>}
+                            <span className="village-cabin-entry">Enter Cabin · View Team</span></div>
                         <Formation accepted={team.acceptedCount} maximum={team.maxTeamSize} initials={team.memberInitials} />
                         <ChevronRight size={19} aria-hidden="true" />
                     </Link>)}
@@ -341,7 +344,7 @@ export function MeetingsPage({ teamId: suppliedId, embedded = false } = {}) {
         </article>;
     }
     return <div className="teamup-stack">
-        <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><div><h2>{embedded ? 'Team meetings' : result.data.title ?? 'Team meetings'}</h2><p>Team agenda · Cairo time</p></div>
+        <Panel className="teamup-workspace-heading"><div className="teamup-section-head"><div><span className="village-eyebrow">The Fireside Lounge</span><h2>{embedded ? 'Team meetings' : result.data.title ?? 'Team meetings'}</h2><p>Team agenda · Cairo time</p></div>
             <div className="teamup-actions">
                 {result.data.isOwner ? <LinkButton to={availability} state={state} variant="default"><Plus aria-hidden="true" /> Schedule a meeting</LinkButton>
                     : !embedded && <LinkButton to={availability} state={state}>View common availability</LinkButton>}</div>

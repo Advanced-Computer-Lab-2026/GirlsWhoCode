@@ -13,8 +13,8 @@ import {
     TeamUpMembership as Membership, TeamUpProject as Project, TeamUpWorkItem as WorkItem,
 } from './models.js';
 import {
-    TIME_ZONE, WEIGHTS, academicGaps, addDays, commonFree, contains, dayWindows, distinct,
-    inRecruitment, localDate, localInstant, matchFactor, normalize, rankScore, ranked, recruitment,
+    TIME_ZONE, WEIGHTS, academicGaps, academicRelevance, addDays, commonFree, contains, dayWindows, distinct,
+    inRecruitment, localDate, localInstant, matchFactor, rankScore, ranked, recruitment, recruitmentState, roleFactor, skillFactor, skillKey,
 } from './policy.js';
 
 const PAGE_SIZE = 12;
@@ -126,13 +126,13 @@ function projectFields(input, project, members) {
     } };
 }
 
-export function presentProject(project, members, studentId) {
+export function presentProject(project, members, studentId, now) {
     const { title, description, category, deadline, maxTeamSize, interests, criteria } = project;
     const capacity = recruitment(project, members);
     const isOwner = same(project.ownerStudentId, studentId);
     return { id: String(project._id), termId: project.termId ? String(project.termId) : null, title, description, category, deadline, maxTeamSize,
         criteria: { majors: criteria.majors, minimumSemester: criteria.minimumSemester ?? null, completedCourses: criteria.completedCourses }, interests,
-        status: project.recruitmentStatus === 'CLOSED' ? 'CLOSED' : !inRecruitment(project) ? 'EXPIRED' : capacity.remaining ? 'OPEN' : 'FULL',
+        status: recruitmentState(project, capacity, now),
         ...capacity, isOwner, isMember: members.some(member => same(member.studentId, studentId)) };
 }
 
@@ -376,12 +376,23 @@ export async function decideInvitation(studentId, invitationId, decision) {
     });
 }
 
+// Mirror recruitment() in MongoDB so totals and pagination use the same vacancy rule.
+const hasRecruitmentCapacity = { $and: [
+    { $lt: [{ $size: '$members' }, '$maxTeamSize'] },
+    { $anyElementTrue: [{ $map: {
+        input: { $ifNull: ['$roles', []] }, as: 'role',
+        in: { $gt: ['$$role.openings', { $size: { $filter: {
+            input: '$members', as: 'member', cond: { $eq: ['$$member.roleId', '$$role._id'] },
+        } } }] },
+    } }] },
+] };
+
 function listingPipeline(filter, scope) {
     return [
         { $match: filter },
         { $lookup: { from: Membership.collection.name, localField: '_id', foreignField: 'projectId',
             pipeline: [{ $match: accepted }, { $project: { studentId: 1, roleId: 1 } }], as: 'members' } },
-        ...(scope === 'open' ? [{ $match: { $expr: { $lt: [{ $size: '$members' }, '$maxTeamSize'] } } }] : []),
+        ...(scope === 'open' ? [{ $match: { $expr: hasRecruitmentCapacity } }] : []),
     ];
 }
 
@@ -397,12 +408,13 @@ async function rosterInitials(projects) {
 }
 
 export async function listProjects(studentId, { scope, page, category, search, recruitment }) {
+    const now = new Date();
     const filter = scope === 'owned' ? { ownerStudentId: objectId(studentId) }
-        : { recruitmentStatus: 'OPEN', deadline: { $gt: new Date() } };
+        : { recruitmentStatus: 'OPEN', deadline: { $gt: now } };
     if (scope === 'owned' && recruitment === 'closed') filter.recruitmentStatus = 'CLOSED';
     if (scope === 'owned' && recruitment === 'recruiting') {
         filter.recruitmentStatus = 'OPEN';
-        filter.deadline = { $gt: new Date() };
+        filter.deadline = { $gt: now };
     }
     if (category) filter.category = category;
     if (search) {
@@ -415,7 +427,7 @@ export async function listProjects(studentId, { scope, page, category, search, r
         count: [{ $count: 'total' }],
     } }]);
     const initials = scope === 'owned' && result.projects.length ? await rosterInitials(result.projects) : null;
-    return { projects: result.projects.map(project => ({ ...presentProject(project, project.members, studentId),
+    return { projects: result.projects.map(project => ({ ...presentProject(project, project.members, studentId, now),
         ...(initials ? { memberInitials: initials(project) } : {}) })),
         page, pageSize: PAGE_SIZE, total: result.count[0]?.total ?? 0 };
 }
@@ -427,7 +439,7 @@ export async function ownedProjectSummary(studentId) {
             closed: { $sum: { $cond: [{ $eq: ['$recruitmentStatus', 'CLOSED'] }, 1, 0] } },
             recruiting: { $sum: { $cond: [{ $and: [
                 { $eq: ['$recruitmentStatus', 'OPEN'] }, { $gt: ['$deadline', new Date()] },
-                { $lt: [{ $size: '$members' }, '$maxTeamSize'] },
+                hasRecruitmentCapacity,
             ] }, 1, 0] } },
         } },
         { $project: { _id: 0 } },
@@ -486,9 +498,8 @@ export async function endMembership(studentId, projectId, membershipId) {
 
 async function academicEvidence(student, session) {
     const courses = await Course.find({ _id: { $in: (student.courseRecords ?? []).filter(record => record.status === 'completed').map(record => record.courseId) } })
-        .select('courseCode name').session(session ?? null).lean();
-    return { major: student.major, currentSemester: student.currentSemester, completedCourses: courses.map(course => course.courseCode),
-        courseNames: courses.map(course => normalize(course.name)) };
+        .select('courseCode').session(session ?? null).lean();
+    return { major: student.major, currentSemester: student.currentSemester, completedCourses: courses.map(course => course.courseCode) };
 }
 
 async function scheduleWindows(studentId, termId, session) {
@@ -497,7 +508,9 @@ async function scheduleWindows(studentId, termId, session) {
     if (!student || !await User.exists({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).session(session ?? null)) return null;
     const schedule = await Schedule.findOne({ studentId, academicTermId: termId })
         .select('scheduleType state courseAssignments').session(session ?? null).lean();
-    if (!isScheduleVisibleToStudent(student.studentType, schedule)) return null;
+    if (!isScheduleVisibleToStudent(student.studentType, schedule) || !Array.isArray(schedule.courseAssignments)) return null;
+    if (schedule.courseAssignments.some(assignment => !assignment.assignedSlotIds?.length)) return null;
+    if (!schedule.courseAssignments.length) return [];
     const ids = schedule.courseAssignments.map(item => item.courseOfferingId);
     const offerings = await CourseOffering.find({ _id: { $in: ids }, academicTermId: termId }).select('slots')
         .session(session ?? null).lean();
@@ -508,20 +521,28 @@ async function scheduleWindows(studentId, termId, session) {
         if (!offering) return null;
         for (const id of assignment.assignedSlotIds) {
             const slot = offering.slots.find(item => same(item._id, id));
-            if (!slot || !academicClock.test(slot.startTime) || !academicClock.test(slot.endTime) || slot.startTime >= slot.endTime) return null;
+            if (!slot || !Number.isInteger(slot.day) || slot.day < 1 || slot.day > 7 || !academicClock.test(slot.startTime) || !academicClock.test(slot.endTime) || slot.startTime >= slot.endTime) return null;
             windows.push({ day: slot.day, start: slot.startTime, end: slot.endTime });
         }
     }
     return windows;
 }
 
-async function availabilityContext(studentIds, terms, from, to, session, ignoredMeeting) {
+async function availabilityContext(studentIds, terms, from, to, session, ignoredMeeting, cache) {
     const ids = [...new Set(studentIds.map(String))];
     const profiles = await Profile.find({ studentId: { $in: ids } }).select('studentId availability').session(session ?? null).lean();
     const declarations = new Map(profiles.map(profile => [String(profile.studentId), profile.availability]));
     const schedules = [];
     for (const term of terms) {
-        for (const studentId of ids) schedules.push(await scheduleWindows(studentId, term._id, session));
+        for (const studentId of ids) {
+            const key = `${studentId}/${term._id}`;
+            if (cache?.schedules.has(key)) schedules.push(cache.schedules.get(key));
+            else {
+                const windows = await scheduleWindows(studentId, term._id, session);
+                cache?.schedules.set(key, windows);
+                schedules.push(windows);
+            }
+        }
     }
     const memberships = await Membership.find({ studentId: { $in: ids }, ...accepted }).select('projectId').session(session ?? null).lean();
     const start = localInstant(from, '00:00') ?? localInstant(from, '01:00');
@@ -539,18 +560,19 @@ function availabilityDays(context, from, to) {
     for (let date = from; date <= to; date = addDays(date, 1)) {
         const intervals = context.unknown ? [] : commonFree(
             context.declared.map(windows => dayWindows(date, windows)),
-            [...context.schedules.flatMap(windows => dayWindows(date, windows)), ...context.meetings],
+            [...context.schedules.flatMap(windows => dayWindows(date, windows, true)), ...context.meetings],
         );
         days.push({ date, status: context.unknown ? 'UNKNOWN' : intervals.length ? 'AVAILABLE' : 'UNAVAILABLE', intervals });
     }
     return days;
 }
 
-async function dateAvailability(studentIds, from, to, session, ignoredMeeting) {
-    const terms = await AcademicTerm.find({
+async function dateAvailability(studentIds, from, to, session, ignoredMeeting, cache) {
+    const terms = cache?.terms ?? await AcademicTerm.find({
         termStartDate: { $lt: localInstant(addDays(to, 1), '00:00') ?? localInstant(addDays(to, 1), '01:00') },
         termEndDate: { $gte: localInstant(from, '00:00') ?? localInstant(from, '01:00') },
     }).sort({ _id: 1 }).select('termStartDate termEndDate').session(session ?? null).lean();
+    if (cache) cache.terms = terms;
     const contexts = new Map();
     const days = [];
     let outsideAcademicTerms = false;
@@ -559,7 +581,7 @@ async function dateAvailability(studentIds, from, to, session, ignoredMeeting) {
         const key = applicable.map(term => String(term._id)).join(',');
         outsideAcademicTerms ||= !applicable.length;
         if (!contexts.has(key)) {
-            contexts.set(key, await availabilityContext(studentIds, applicable, from, to, session, ignoredMeeting));
+            contexts.set(key, await availabilityContext(studentIds, applicable, from, to, session, ignoredMeeting, cache));
         }
         days.push(...availabilityDays(contexts.get(key), day, day));
     }
@@ -640,28 +662,19 @@ export async function writeMeeting(studentId, projectId, meetingId, input) {
     });
 }
 
-async function availabilityFactor(studentIds, term) {
-    const today = localDate(new Date());
-    if (!term) {
-        const { days } = await dateAvailability(studentIds, today, addDays(today, 6));
-        return scoreAvailability(days);
-    }
-    const start = localDate(term.termStartDate), end = localDate(term.termEndDate);
-    const first = today < start ? start : today;
-    if (first > end) return { value: null };
-    const week = addDays(first, 6);
-    const last = week < end ? week : end;
-    const context = await availabilityContext(studentIds, [term], first, last);
-    if (context.unknown) return { value: null };
-    return scoreAvailability(availabilityDays(context, first, last));
-}
-
-function scoreAvailability(days) {
-    if (days.every(day => day.status === 'UNKNOWN')) return { value: null };
-    const intervals = days.flatMap(day => day.intervals);
-    const now = Date.now();
-    const minutes = intervals.reduce((total, interval) => total + Math.max(0, (+interval.end - Math.max(now, +interval.start)) / 60000), 0);
-    return { value: Math.min(minutes / 180, 1), minutes: Math.floor(minutes) };
+function recommendationAvailability() {
+    const now = new Date();
+    const from = localDate(now);
+    const to = addDays(from, 6);
+    const cache = { schedules: new Map() };
+    return async studentIds => {
+        const { days } = await dateAvailability(studentIds, from, to, null, undefined, cache);
+        const unknownDays = days.filter(day => day.status === 'UNKNOWN').length;
+        if (unknownDays === days.length) return { value: null, unknownDays };
+        const minutes = days.flatMap(day => day.intervals).reduce((sum, interval) =>
+            sum + Math.max(0, (+interval.end - Math.max(+now, +interval.start)) / 60000), 0);
+        return { value: Math.min(minutes / 180, 1), minutes: Math.floor(minutes), unknownDays };
+    };
 }
 
 export async function recommendTeammates(studentId, projectId, roleId) {
@@ -672,15 +685,15 @@ export async function recommendTeammates(studentId, projectId, roleId) {
     const view = presentProject(project, members, studentId);
     const role = view.roles.find(item => item.id === roleId && item.remaining > 0);
     if (view.status !== 'OPEN' || !role) throw conflict('Select a vacant role in an open project.');
-    const term = project.termId ? await AcademicTerm.findById(project.termId).lean() : null;
+    const scoreAvailability = recommendationAvailability();
     const ids = members.map(member => String(member.studentId));
     const teamProfiles = await Profile.find({ studentId: { $in: ids } }).select('skills').lean();
-    const teamSkills = new Set(teamProfiles.flatMap(profile => profile.skills.map(normalize)));
-    const complements = distinct([...role.requiredSkills, ...role.preferredSkills]).filter(skill => !teamSkills.has(normalize(skill)));
+    const teamSkills = new Set(teamProfiles.flatMap(profile => profile.skills.map(skillKey)));
+    const complements = distinct([...role.requiredSkills, ...role.preferredSkills]).filter(skill => !teamSkills.has(skillKey(skill)));
     const candidates = Profile.find({ discoverable: true, studentId: { $nin: ids } }).sort({ _id: 1 }).lean().cursor();
     let results = [];
     for await (const profile of candidates) {
-        const student = await Student.findOne({ _id: profile.studentId, enrollmentStatus: 'active' })
+        const student = await Student.findOne({ _id: profile.studentId, enrollmentStatus: 'active', studentType: { $in: ['NORMAL', 'ADVISING'] } })
             .select('major currentSemester courseRecords userId').lean();
         if (!student) continue;
         const user = await User.findOne({ _id: student.userId, role: 'STUDENT', accountStatus: 'ACTIVE' }).select('fullName').lean();
@@ -688,18 +701,17 @@ export async function recommendTeammates(studentId, projectId, roleId) {
         const evidence = await academicEvidence(student);
         if (academicGaps(view.criteria, evidence).length) continue;
         const factors = {
-            required: matchFactor(role.requiredSkills, profile.skills),
-            complementary: matchFactor(complements, profile.skills),
-            academic: { value: view.criteria.completedCourses.length
-                ? matchFactor(view.criteria.completedCourses, evidence.completedCourses).value
-                : matchFactor(role.requiredSkills, role.requiredSkills.filter(skill =>
-                    evidence.courseNames.some(name => name.includes(normalize(skill))))).value },
+            required: skillFactor(role.requiredSkills, profile.skills),
+            complementary: skillFactor(complements, profile.skills),
+            academic: { value: academicRelevance(view.criteria.completedCourses, evidence.completedCourses, [...role.requiredSkills, ...role.preferredSkills]) },
             interests: matchFactor(view.interests, profile.interests),
-            availability: await availabilityFactor([...ids, profile.studentId], term),
+            availability: await scoreAvailability([...ids, profile.studentId]),
         };
+        const score = rankScore(WEIGHTS.teammates, factors);
+        if (!score) continue;
         results = ranked([...results, { id: String(profile.studentId), name: user.fullName, skills: profile.skills,
             preferredRoles: profile.preferredRoles, experience: profile.experience, recruiting: profile.recruiting,
-            score: rankScore(WEIGHTS.teammates, factors), factors }]).slice(0, PAGE_SIZE);
+            score, factors }]).slice(0, PAGE_SIZE);
     }
     const pending = await Invitation.find({ projectId, roleId, status: 'PENDING',
         studentId: { $in: results.map(item => item.id) } }).select('studentId').lean();
@@ -712,21 +724,26 @@ export async function recommendProjects(studentId) {
     if (!profile) return [];
     const student = await Student.findById(studentId).select('major currentSemester courseRecords').lean();
     const evidence = await academicEvidence(student);
-    const projects = Project.aggregate(listingPipeline({ recruitmentStatus: 'OPEN', deadline: { $gt: new Date() } }, 'open')).cursor();
+    const scoreAvailability = recommendationAvailability();
+    const now = new Date();
+    const projects = Project.aggregate(listingPipeline({ recruitmentStatus: 'OPEN', deadline: { $gt: now } }, 'open')).cursor();
     let results = [];
     for await (const project of projects) {
-        const view = presentProject(project, project.members, studentId);
+        const view = presentProject(project, project.members, studentId, now);
         if (view.isMember || view.isOwner) continue;
         const roles = view.roles.filter(role => role.remaining);
         if (!roles.length) continue;
-        const availability = await availabilityFactor([studentId, ...project.members.map(member => member.studentId)], project.termId ? await AcademicTerm.findById(project.termId).lean() : null);
+        const availability = await scoreAvailability([studentId, ...project.members.map(member => member.studentId)]);
         const interests = matchFactor(view.interests, profile.interests);
+        const academicRequirements = academicGaps(view.criteria, evidence);
         const best = ranked(roles.map(role => {
-            const factors = { roles: matchFactor([role.title], profile.preferredRoles),
-                skills: matchFactor(distinct([...role.requiredSkills, ...role.preferredSkills]), profile.skills), interests, availability };
+            const factors = { roles: roleFactor(role.title, profile.preferredRoles),
+                skills: skillFactor([...role.requiredSkills, ...role.preferredSkills], profile.skills), interests, availability };
             return { id: role.id, role: role.title, factors, score: rankScore(WEIGHTS.projects, factors),
-                missingRequirements: [...academicGaps(view.criteria, evidence), ...matchFactor(role.requiredSkills, profile.skills).missing] };
+                academicEligible: academicRequirements.length === 0,
+                missingRequirements: [...academicRequirements, ...skillFactor(role.requiredSkills, profile.skills).missing] };
         }))[0];
+        if (!best.score) continue;
         results = ranked([...results, { ...view, recommendation: best, score: best.score }]).slice(0, PAGE_SIZE);
     }
     return results;

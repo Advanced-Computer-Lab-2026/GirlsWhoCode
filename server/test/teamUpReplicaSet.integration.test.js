@@ -149,8 +149,20 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal(first[0].score, 80);
         assert.ok(first[0].factors.availability.minutes > 0);
         assert.doesNotMatch(JSON.stringify(first), /grade|scheduleType|courseRecords|academicTermId/);
-        const suggested = (await call(candidate, '/recommendations/projects')).data;
+        const reads = { schedules: 0, terms: 0 };
+        const previousDebug = mongoose.get('debug');
+        mongoose.set('debug', (collection, method) => {
+            if (collection === Schedule.collection.name && method === 'findOne') reads.schedules++;
+            if (collection === AcademicTerm.collection.name && method === 'find') reads.terms++;
+        });
+        let suggested;
+        try {
+            suggested = (await call(candidate, '/recommendations/projects')).data;
+        } finally {
+            mongoose.set('debug', previousDebug ?? false);
+        }
         assert.equal(suggested.length, 12);
+        assert.deepEqual(reads, { schedules: 3, terms: 1 });
         assert.ok(suggested.every(item => item.recommendation.role === 'Developer'));
         const missing = (await call(hidden, '/recommendations/projects')).data;
         assert.ok(missing.length && missing.every(item => item.recommendation.factors.availability.value === null));
@@ -604,6 +616,7 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
             roleId: target.roles[0].id, message: 'Experience building studio prototypes.',
         });
         assert.equal(application.status, 201);
+        assert.equal((await call(owner, `${teamPath}/availability?from=${day}`)).data.memberCount, 1);
         assert.equal((await call(candidate, `${projectPath}/applications`)).status, 403);
         const decision = `${projectPath}/applications/${application.data.id}/decision`;
         const booked = await call(owner, `${teamPath}/meetings`, 'POST', meeting('16:15', '16:45'));
@@ -636,6 +649,227 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
             assert.equal((await call(owner, `${teamPath}/meetings/${id}/cancel`, 'POST')).status, 200);
         }
         await call(owner, projectPath + '/close', 'POST');
+    });
+
+    await t.test('172 filters vacancies in MongoDB before counting and pagination, including reopened roles', async () => {
+        const payload = { ...announcement, category: 'HACKATHON', maxTeamSize: 5 };
+        const create = async (title, roles = [{ ...announcement.roles[0], openings: 1 }], maxTeamSize = 5) =>
+            (await call(otherOwner, '/projects', 'POST', { ...payload, title: `Vacancy audit ${title}`, roles, maxTeamSize })).data;
+        const empty = await create('no roles', []);
+        const zero = await create('zero seats', [{ ...announcement.roles[0], openings: 0 }]);
+        const exhausted = await create('all advertised seats occupied');
+        const full = await create('full team', announcement.roles, 3);
+        for (const target of [exhausted, full]) {
+            await models.TeamUpMembership.create({ projectId: target.id, studentId: candidate.student, roleId: target.roles[0].id });
+        }
+        await models.TeamUpMembership.create({ projectId: full.id, studentId: otherMajor.student, roleId: full.roles[0].id });
+        const expired = await create('expired');
+        await models.TeamUpProject.updateOne({ _id: expired.id }, { deadline: new Date(0) });
+        const closed = await create('closed');
+        await call(otherOwner, `/projects/${closed.id}/close`, 'POST');
+        for (let index = 0; index < 13; index++) await create(`open ${index}`);
+        const search = '/projects?scope=open&category=HACKATHON&search=Vacancy%20audit';
+        const first = (await call(candidate, search)).data;
+        const second = (await call(candidate, search + '&page=2')).data;
+        assert.equal(first.total, 13);
+        assert.equal(second.total, 13);
+        assert.equal(first.projects.length, 12);
+        assert.equal(second.projects.length, 1);
+        assert.equal(new Set([...first.projects, ...second.projects].map(item => item.id)).size, 13);
+        for (const [target, expected] of [[empty, 'NO_VACANCIES'], [zero, 'NO_VACANCIES'], [exhausted, 'NO_VACANCIES'],
+            [full, 'FULL'], [expired, 'EXPIRED'], [closed, 'CLOSED']]) {
+            assert.equal((await call(otherOwner, `/projects/${target.id}`)).data.status, expected);
+            if (target.roles.length) assert.equal((await call(otherOwner,
+                `/projects/${target.id}/recommendations/teammates?roleId=${target.roles[0].id}`)).status, 409);
+        }
+        const ownerFilter = '/projects?scope=owned&recruitment=recruiting&category=HACKATHON&search=Vacancy%20audit';
+        assert.equal((await call(otherOwner, ownerFilter)).data.total, 13);
+        const roster = (await call(candidate, `/teams/${exhausted.id}/members`)).data;
+        const member = roster.find(item => item.isMe);
+        assert.equal((await call(candidate, `/teams/${exhausted.id}/members/${member.id}/end`, 'POST')).status, 200);
+        assert.equal((await call(candidate, search)).data.total, 14);
+        const fullRoster = (await call(otherOwner, `/teams/${full.id}/members`)).data;
+        const removed = fullRoster.find(item => !item.isOwner);
+        assert.equal((await call(otherOwner, `/teams/${full.id}/members/${removed.id}/end`, 'POST')).status, 200);
+        assert.equal((await call(otherOwner, ownerFilter)).data.total, 15);
+        const closedMember = await models.TeamUpMembership.create({ projectId: closed.id, studentId: hidden.student, roleId: closed.roles[0].id });
+        assert.equal((await call(otherOwner, `/teams/${closed.id}/members/${closedMember.id}/end`, 'POST')).status, 200);
+        const edit = await call(otherOwner, `/projects/${closed.id}`, 'PATCH', {
+            ...payload, title: closed.title, roles: [{ ...announcement.roles[0], id: closed.roles[0].id, openings: 1 }],
+        });
+        assert.equal(edit.status, 200);
+        assert.equal(edit.data.status, 'CLOSED');
+        assert.equal((await call(candidate, search)).data.total, 15);
+
+        const shared = await create('shared capacity',
+            [{ ...announcement.roles[0], openings: 3 }, { ...announcement.roles[0], title: 'Designer', openings: 3 }], 4);
+        assert.equal(shared.remaining, 3);
+        assert.equal(shared.roles.reduce((sum, role) => sum + role.remaining, 0), 6);
+        assert.equal((await call(otherOwner, '/projects', 'POST', { ...payload, roles: [
+            { ...announcement.roles[0], openings: 6 },
+        ] })).status, 400);
+    });
+
+    await t.test('173–174 exclude rounded zeroes before limits and preserve low matches, aliases, original labels and gaps', async () => {
+        const ownerProfile = (await call(otherOwner, '/profile/me')).data;
+        await call(otherOwner, '/profile/me', 'PUT', { ...ownerProfile, availability: [] });
+        const quiet = { ...profile, skills: [' JS ', 'JavaScript'], preferredRoles: ['Web Development'],
+            interests: ['Audit interest'], availability: [], discoverable: true };
+        await call(candidate, '/profile/me', 'PUT', quiet);
+        const saved = (await call(candidate, '/profile/me')).data;
+        assert.deepEqual(saved.skills, ['JS', 'JavaScript']);
+        const noCriteria = { majors: [], minimumSemester: null, completedCourses: [] };
+        const mismatch = { ...announcement.roles[0], title: 'Cellist', requiredSkills: ['Cello'], preferredSkills: [] };
+        const scope = { ...announcement, interests: [], criteria: noCriteria, category: 'COMPETITION' };
+        const create = (title, roles, extra = {}) => call(otherOwner, '/projects', 'POST', { ...scope, title, roles, ...extra });
+        for (let index = 0; index < 13; index++) await create(`Zero audit ${index}`, [mismatch]);
+        const zeroResult = (await call(candidate, '/recommendations/projects')).data;
+        assert.deepEqual(zeroResult, []);
+        assert.equal((await call(candidate, '/projects?search=Zero%20audit')).data.total, 13);
+        const positive = (await create('Low audit match', [mismatch, { ...mismatch, title: 'Frontend Developer', openings: 1,
+            requiredSkills: ['JS', 'JavaScript', 'React'] }], { criteria: { ...noCriteria, majors: ['DMET'] } })).data;
+        const justInterests = (await create('Interest audit match', [mismatch, { ...mismatch, title: 'Pianist' }], { interests: ['Audit interest'] })).data;
+        const peer = (await create('Second interest audit match', [mismatch], { interests: ['Audit interest'] })).data;
+        const results = (await call(candidate, '/recommendations/projects')).data;
+        assert.deepEqual(results.map(item => item.id), [positive.id, ...[justInterests.id, peer.id].sort()]);
+        assert.equal(results[0].score, 30);
+        assert.deepEqual(results[0].recommendation.factors.skills, { value: 0.5, matched: ['JS'], missing: ['React'] });
+        assert.equal(results[0].recommendation.role, 'Frontend Developer');
+        assert.equal(results[0].recommendation.academicEligible, false);
+        assert.deepEqual(results[0].recommendation.missingRequirements, ['Eligible major', 'React']);
+        assert.equal(results[0].recommendation.factors.availability.value, null);
+        assert.equal(results.at(-1).score, 15);
+        const tied = results.find(item => item.id === justInterests.id);
+        assert.equal(tied.recommendation.id, justInterests.roles.map(role => role.id).sort()[0]);
+        assert.deepEqual((await call(candidate, '/recommendations/projects')).data, results);
+        await models.TeamUpMembership.create({ projectId: positive.id, studentId: otherMajor.student,
+            roleId: positive.roles.find(role => role.title === 'Frontend Developer').id });
+        assert.ok(!(await call(candidate, '/recommendations/projects')).data.some(item => item.id === positive.id));
+        const endpoint = `/projects/${justInterests.id}/recommendations/teammates?roleId=${justInterests.roles[0].id}`;
+        const candidates = (await call(otherOwner, endpoint)).data;
+        assert.deepEqual(candidates.map(item => item.id), [String(candidate.student)]);
+        assert.equal(candidates[0].score, 10);
+        assert.deepEqual(candidates[0].factors.required.missing, ['Cello']);
+        await User.updateOne({ _id: candidate.user }, { accountStatus: 'INACTIVE' });
+        assert.deepEqual((await call(otherOwner, endpoint)).data, []);
+        await User.updateOne({ _id: candidate.user }, { accountStatus: 'ACTIVE' });
+        await call(candidate, '/profile/me', 'PUT', profile);
+        await call(otherOwner, '/profile/me', 'PUT', ownerProfile);
+    });
+
+    await t.test('173 uses catalogued verified completion, not in-progress or self-reported coursework', async () => {
+        const mapped = oid();
+        await Course.collection.insertOne({ _id: mapped, courseCode: 'CSEN603', name: 'Software Engineering' });
+        const candidateRecord = await Student.findById(candidate.student).lean();
+        const original = (await call(candidate, '/profile/me')).data;
+        await call(candidate, '/profile/me', 'PUT', { ...original, skills: [], interests: [], availability: [], discoverable: true,
+            experience: 'Self-reported JavaScript and Software Engineering' });
+        const target = (await call(otherOwner, '/projects', 'POST', { ...announcement, interests: [],
+            criteria: { majors: ['CS'], minimumSemester: null, completedCourses: [] },
+            roles: [{ ...announcement.roles[0], requiredSkills: ['JavaScript'], preferredSkills: [] }],
+        })).data;
+        const endpoint = `/projects/${target.id}/recommendations/teammates?roleId=${target.roles[0].id}`;
+        for (const status of ['in_progress', 'completed']) {
+            await Student.collection.updateOne({ _id: candidate.student }, { $set: { courseRecords: [{ courseId: mapped, status, grade: 'A' }] } });
+            const response = await call(otherOwner, endpoint);
+            const match = response.data.find(item => item.id === String(candidate.student));
+            if (status === 'in_progress') assert.equal(match, undefined);
+            else {
+                assert.equal(match.score, 20);
+                assert.deepEqual(match.factors.academic, { value: 1 });
+                assert.doesNotMatch(JSON.stringify(match), /CSEN603|grade|courseRecords|assignedSlotIds/);
+            }
+        }
+        await Student.collection.updateOne({ _id: candidate.student }, { $set: { courseRecords: candidateRecord.courseRecords } });
+        await call(candidate, '/profile/me', 'PUT', original);
+    });
+
+    await t.test('173–177 enforce verified course eligibility for Normal and Advising students', async () => {
+        const target = (await call(otherOwner, '/projects', 'POST', { ...announcement, title: 'Verified coursework gate' })).data;
+        const projectPath = `/projects/${target.id}`;
+        const roleId = target.roles[0].id;
+        const recommendations = `${projectPath}/recommendations/teammates?roleId=${roleId}`;
+        const invite = person => call(otherOwner, `${projectPath}/invitations`, 'POST', { studentId: String(person.student), roleId });
+        for (const person of [hidden, candidate]) {
+            const selector = { _id: person.student };
+            const { courseRecords } = await Student.findById(person.student).lean();
+            const saved = (await call(person, '/profile/me')).data;
+            const apply = () => call(person, `${projectPath}/applications`, 'POST', { roleId, message: 'I have relevant experience.' });
+            const findMatch = async () => (await call(otherOwner, recommendations)).data.find(item => item.id === String(person.student));
+            const failed = [{ courseId, status: 'failed' }];
+            try {
+                assert.equal((await call(person, '/profile/me', 'PUT', { ...profile, experience: 'I studied CS501.' })).status, 200);
+                await Student.collection.updateOne(selector, { $set: { courseRecords: failed } });
+                assert.equal(await findMatch(), undefined);
+                assert.equal((await apply()).status, 403);
+                assert.equal((await invite(person)).status, 409);
+
+                await Student.collection.updateOne(selector, { $set: { courseRecords } });
+                const match = await findMatch();
+                assert.equal(match.factors.academic.value, 1);
+                const { experience, ...verifiedResponse } = match;
+                assert.equal(experience, 'I studied CS501.');
+                assert.doesNotMatch(JSON.stringify(verifiedResponse), /CS501|grade|courseRecords|assignedSlotIds/);
+                const application = await apply();
+                const invitation = await invite(person);
+                assert.equal(application.status, 201);
+                assert.equal(invitation.status, 201);
+
+                await Student.collection.updateOne(selector, { $set: { courseRecords: failed } });
+                const applicationDecision = `${projectPath}/applications/${application.data.id}/decision`;
+                const invitationDecision = `/invitations/${invitation.data.id}/decision`;
+                assert.equal((await call(otherOwner, applicationDecision, 'POST', { decision: 'ACCEPTED' })).status, 409);
+                assert.equal((await call(person, invitationDecision, 'POST', { decision: 'ACCEPTED' })).status, 409);
+                assert.equal(await models.TeamUpMembership.countDocuments({ projectId: target.id, studentId: person.student }), 0);
+                assert.equal((await models.TeamUpApplication.findById(application.data.id)).status, 'PENDING');
+                assert.equal((await models.TeamUpInvitation.findById(invitation.data.id)).status, 'PENDING');
+            } finally {
+                await Student.collection.updateOne(selector, { $set: { courseRecords } });
+                await call(person, '/profile/me', 'PUT', saved);
+            }
+        }
+        assert.equal((await call(otherOwner, projectPath + '/close', 'POST')).status, 200);
+    });
+
+    await t.test('181–182 incomplete academic assignments invalidate fresh booking and rescheduling', async () => {
+        const target = (await call(otherOwner, '/projects', 'POST', { ...announcement, title: 'Schedule quality audit' })).data;
+        const path = `/teams/${target.id}`;
+        const initial = await call(otherOwner, `${path}/availability?from=${day}`);
+        assert.equal(initial.data.days[0].status, 'AVAILABLE'); // Visible schedule, zero course assignments.
+        const first = await call(otherOwner, `${path}/meetings`, 'POST', meeting('17:00', '17:30'));
+        assert.equal(first.status, 201);
+        const schedule = { studentId: otherOwner.student, academicTermId: termId };
+        assert.equal((await call(otherOwner, `${path}/meetings`, 'POST', meeting('18:00', '17:30'))).status, 400);
+        assert.equal((await call(otherOwner, `${path}/meetings`, 'POST', meeting('19:45', '20:15'))).status, 409);
+        assert.equal((await call(hidden, `${path}/meetings`, 'POST', meeting('18:00', '18:30'))).status, 403);
+        assert.equal((await call(hidden, `${path}/meetings/${first.data.id}/cancel`, 'POST')).status, 403);
+        const affected = [
+            { courseOfferingId: offeringId, assignedSlotIds: [] },
+            { courseOfferingId: oid(), assignedSlotIds: [slotId] },
+            { courseOfferingId: offeringId, assignedSlotIds: [oid()] },
+        ];
+        for (const assignment of affected) {
+            await Schedule.collection.updateOne(schedule, { $set: { courseAssignments: [assignment] } });
+            const unavailable = await call(otherOwner, `${path}/availability?from=${day}`);
+            assert.equal(unavailable.data.days[0].status, 'UNKNOWN');
+            assert.equal(unavailable.data.missingSchedules, true);
+            assert.equal((await call(otherOwner, `${path}/meetings`, 'POST', meeting('18:00', '18:30'))).status, 409);
+            assert.equal((await call(otherOwner, `${path}/meetings/${first.data.id}`, 'PATCH', meeting('18:00', '18:30'))).status, 409);
+        }
+        const offering = await CourseOffering.findById(offeringId).lean();
+        await CourseOffering.collection.updateOne({ _id: offeringId, 'slots._id': slotId }, { $set: { 'slots.$.endTime': '15:00' } });
+        await Schedule.collection.updateOne(schedule, { $set: { courseAssignments: [{ courseOfferingId: offeringId, assignedSlotIds: [slotId] }] } });
+        assert.equal((await call(otherOwner, `${path}/availability?from=${day}`)).data.days[0].status, 'UNKNOWN');
+        assert.deepEqual((await call(otherOwner, `${path}/meetings`)).data.meetings, [first.data]);
+        const suggested = await call(otherOwner, `/projects/${target.id}/recommendations/teammates?roleId=${target.roles[0].id}`);
+        assert.ok(suggested.data.length && suggested.data.every(item => item.factors.availability.value === null));
+        await CourseOffering.collection.updateOne({ _id: offeringId }, { $set: { slots: offering.slots } });
+        const visible = await call(otherOwner, `${path}/availability?from=${day}`);
+        assert.doesNotMatch(JSON.stringify(visible.data), /courseOfferingId|assignedSlotIds|studentId/);
+        await Schedule.collection.updateOne(schedule, { $set: { courseAssignments: [] } });
+        assert.equal((await call(otherOwner, `${path}/meetings/${first.data.id}/cancel`, 'POST')).status, 200);
+        const released = (await call(otherOwner, `${path}/availability?from=${day}`)).data.days[0].intervals;
+        assert.ok(released.some(interval => interval.start <= clock('17:00') && interval.end >= clock('17:30')));
     });
 
     await t.test('170, 181 and 182 use meeting dates independently of legacy terms and verify exact evening minutes', async () => {
@@ -679,6 +913,13 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
             [{ start: clock('20:04'), end: clock('22:04') }]);
         await call(candidate, '/profile/me', 'PUT', profile);
         assert.equal((await call(owner, `${active}/meetings`, 'POST', meeting('20:04', '20:34'))).status, 409);
+        await call(candidate, '/profile/me', 'PUT', { ...profile, availability: evening });
+        const legacyRole = preserved.data.roles[0].id;
+        const legacyScores = `/projects/${legacy.data.id}/recommendations/teammates?roleId=${legacyRole}`;
+        const legacyMatch = (await call(owner, legacyScores)).data.find(item => item.id === String(candidate.student));
+        assert.equal(legacyMatch.factors.availability.minutes, 120);
+        assert.equal(legacyMatch.factors.availability.unknownDays, 0);
+        await call(candidate, '/profile/me', 'PUT', profile);
         const solo = await call(candidate, '/projects', 'POST', { ...withoutTerm, title: 'Studio afternoon', category: 'PERSONAL' });
         assert.equal(solo.status, 201);
         assert.equal(solo.data.termId, null);
@@ -694,13 +935,17 @@ test('TeamUp persistence, permissions, recommendations, availability and transac
         assert.equal((await call(candidate, '/projects?scope=owned&recruitment=closed')).data.total, 0);
         await AcademicTerm.collection.insertOne({
             academicYear: '2026/2027', season: 'SPRING',
-            termStartDate: new Date(`${day}T00:00:00Z`),
+            termStartDate: new Date(`${addDays(day, 1)}T00:00:00Z`),
             termEndDate: new Date(`${addDays(day, 8)}T00:00:00Z`),
         });
         const overlapping = await call(candidate, `${soloPath}/availability?from=${day}`);
         assert.equal(overlapping.data.outsideAcademicTerms, false);
         assert.equal(overlapping.data.missingSchedules, true);
-        assert.equal(overlapping.data.days[0].status, 'UNKNOWN');
+        assert.equal(overlapping.data.days[0].status, 'AVAILABLE');
+        assert.equal(overlapping.data.days[1].status, 'UNKNOWN');
+        const partial = (await call(owner, legacyScores)).data.find(item => item.id === String(candidate.student));
+        assert.deepEqual(partial.factors.availability, { value: 0.5, minutes: 90, unknownDays: 5 });
+
 
     });
 

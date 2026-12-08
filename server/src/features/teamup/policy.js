@@ -24,10 +24,17 @@ export function recruitment(project, members) {
     };
 }
 
+export function recruitmentState(project, capacity, now = new Date()) {
+    if (project.recruitmentStatus === 'CLOSED') return 'CLOSED';
+    if (!inRecruitment(project, now)) return 'EXPIRED';
+    if (!capacity.remaining) return 'FULL';
+    return capacity.roles.some(role => role.remaining > 0) ? 'OPEN' : 'NO_VACANCIES';
+}
+
 export function academicGaps(criteria, evidence) {
     const gaps = [];
     if (criteria.majors.length && !criteria.majors.map(normalize).includes(normalize(evidence.major))) gaps.push('Eligible major');
-    if (criteria.minimumSemester && evidence.currentSemester < criteria.minimumSemester) gaps.push('Minimum semester');
+    if (criteria.minimumSemester && !(evidence.currentSemester >= criteria.minimumSemester)) gaps.push('Minimum semester');
     const completed = new Set(evidence.completedCourses.map(normalize));
     if (criteria.completedCourses.some(course => !completed.has(normalize(course)))) gaps.push('Required completed coursework');
     return gaps;
@@ -38,6 +45,49 @@ export function matchFactor(expected, actual) {
     const matched = expected.filter(item => actualKeys.has(normalize(item)));
     return { value: expected.length ? matched.length / expected.length : null, matched,
         missing: expected.filter(item => !actualKeys.has(normalize(item))) };
+}
+
+const matchingLabel = value => normalize(value).replace(/\s+/g, ' ');
+const skillAliases = new Map([['js', 'javascript'], ['ts', 'typescript']]);
+const roleAliases = new Map([['ui/ux design', 'ui/ux designer']]);
+const relatedRoles = [
+    ['ai developer', 'artificial intelligence'],
+    ['web development', 'frontend developer'],
+];
+
+export function skillKey(value) {
+    const key = matchingLabel(value);
+    return skillAliases.get(key) ?? key;
+}
+
+export function skillFactor(expected, actual) {
+    const unique = new Map();
+    for (const label of expected) {
+        const key = skillKey(label);
+        if (!unique.has(key)) unique.set(key, label);
+    }
+    const actualKeys = new Set(actual.map(skillKey));
+    const matched = [], missing = [];
+    for (const [key, label] of unique) (actualKeys.has(key) ? matched : missing).push(label);
+    return { value: unique.size ? matched.length / unique.size : null, matched, missing };
+}
+
+export function roleFactor(requested, preferences) {
+    const roleKey = value => roleAliases.get(matchingLabel(value)) ?? matchingLabel(value);
+    const requestedKey = roleKey(requested);
+    const keys = new Set(preferences.map(roleKey));
+    const value = keys.has(requestedKey) ? 1 : relatedRoles.some(([a, b]) =>
+        (requestedKey === a && keys.has(b)) || (requestedKey === b && keys.has(a))) ? 0.5 : 0;
+    return { value, matched: value ? [requested] : [], missing: value ? [] : [requested] };
+}
+
+// CSEN603 is Software Engineering in the maintained evaluation catalogue.
+// Credit is domain relevance, never evidence of proficiency in a language.
+const softwareSkills = new Set(['software engineering', 'software development', 'javascript', 'typescript', 'java', 'python', 'react', 'c', 'c++', 'c#']);
+export function academicRelevance(requiredCourses, completedCourses, skills) {
+    if (requiredCourses.length) return matchFactor(requiredCourses, completedCourses).value;
+    if (!skills.some(skill => softwareSkills.has(skillKey(skill)))) return null;
+    return completedCourses.some(code => normalize(code) === 'csen603') ? 1 : 0;
 }
 
 export function rankScore(weights, factors) {
@@ -75,23 +125,34 @@ export function addDays(date, days) {
     return next.toISOString().slice(0, 10);
 }
 
-export function localInstant(date, time) {
-    const target = Date.parse(`${date}T${time}:00Z`);
-    let instant = target;
-    for (let attempt = 0; attempt < 3; attempt++) {
-        const parts = Object.fromEntries(partsFormat.formatToParts(new Date(instant)).map(({ type, value }) => [type, value]));
-        const local = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:00Z`);
-        if (target === local) return new Date(instant);
-        instant += target - local;
-    }
-    return null; // Local clock time skipped by a daylight-saving change.
+const DAY_MS = 86_400_000;
+function wallTimeAt(instant) {
+    const parts = Object.fromEntries(partsFormat.formatToParts(new Date(instant)).map(({ type, value }) => [type, value]));
+    return Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:00Z`);
 }
 
-export function dayWindows(date, windows) {
+function possibleInstants(date, time) {
+    const target = Date.parse(`${date}T${time}:00Z`);
+    if (!Number.isFinite(target)) return { exact: [], projected: [] };
+    const offsets = new Set([target - DAY_MS, target + DAY_MS].map(sample => wallTimeAt(sample) - sample));
+    const projected = [...offsets].map(offset => target - offset).sort((a, b) => a - b);
+    return { exact: projected.filter(instant => wallTimeAt(instant) === target), projected };
+}
+
+export function localInstant(date, time) {
+    const { exact } = possibleInstants(date, time);
+    return exact.length ? new Date(exact[0]) : null;
+}
+
+export function dayWindows(date, windows, occupied = false) {
     const day = new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
     return windows.filter(window => window.day === day).flatMap(window => {
-        const start = localInstant(date, window.start);
-        const end = localInstant(date, window.end);
-        return start && end && start < end ? [{ start, end }] : [];
+        const startChoices = possibleInstants(date, window.start);
+        const endChoices = possibleInstants(date, window.end);
+        // Across a clock change, count only definitely declared time and block
+        // every plausible class instant, including a class spanning skipped time.
+        const start = occupied ? (startChoices.exact[0] ?? startChoices.projected[0]) : startChoices.exact.at(-1);
+        const end = occupied ? (endChoices.exact.at(-1) ?? endChoices.projected.at(-1)) : endChoices.exact[0];
+        return start < end ? [{ start: new Date(start), end: new Date(end) }] : [];
     });
 }

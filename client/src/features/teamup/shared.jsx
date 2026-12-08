@@ -62,7 +62,7 @@ export function CategoryArt({ category }) {
 }
 
 export function ProjectStatus({ status }) {
-    const labels = { OPEN: 'Recruiting', CLOSED: 'Closed', EXPIRED: 'Expired', FULL: 'Team full' };
+    const labels = { OPEN: 'Recruiting', CLOSED: 'Closed', EXPIRED: 'Expired', FULL: 'Team full', NO_VACANCIES: 'No vacant roles' };
     return <span className="teamup-status" data-status={status}>{labels[status] ?? status}</span>;
 }
 
@@ -103,6 +103,7 @@ export function ProjectCard({ project, children, owned = false, recommended = fa
         </div>
         {recommended && <div className="teamup-discover-match">
             <p><strong>Suggested role:</strong> {project.recommendation.role}</p>
+            {project.recommendation.academicEligible === false && <p>Mandatory academic requirements are unmet.</p>}
             <MatchDetails score={project.score} factors={project.recommendation.factors} missing={project.recommendation.missingRequirements} compact />
         </div>}
         {children}
@@ -119,9 +120,9 @@ export function MatchDetails({ score, factors, missing = [], compact = false }) 
         {Number.isFinite(score) && <strong className="teamup-score">{score}% match</strong>}
         {compact && Number.isFinite(score) && <progress aria-label="Profile match" value={score} max={100} />}
         <details><summary>Why this matches</summary><ul>{Object.entries(factors).map(([key, factor]) => <li key={key}><strong>{labels[key]}:</strong>{' '}
-            {factor.value === null ? 'Unknown or not specified'
-                : key === 'availability' ? `${factor.minutes} verified shared minutes in the next 7 days`
-                    : factor.matched?.length ? factor.matched.join(', ') : factor.value > 0 ? 'Matched' : 'No match'}</li>)}</ul>
+            {factor.value === null ? (key === 'availability' ? 'Availability could not be verified' : 'Unknown or not specified')
+                : key === 'availability' ? `${factor.minutes} verified shared minutes in the next 7 days${factor.unknownDays ? ` · ${factor.unknownDays} unverified days` : ''}`
+                    : factor.matched?.length ? `${factor.matched.join(', ')}${key === 'roles' && factor.value === 0.5 ? ' (related role)' : ''}` : factor.value > 0 ? 'Matched' : 'No match'}</li>)}</ul>
         </details>
         {!!missing.length && <p><strong>Missing requirements:</strong> {missing.join(', ')}</p>}
     </div>;

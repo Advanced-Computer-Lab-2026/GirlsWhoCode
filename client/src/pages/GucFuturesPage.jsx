@@ -571,157 +571,338 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
   );
 }
 
+const TRACKING_STATUS_LABELS = [
+  ['INTERESTED', 'Interested'],
+  ['PREPARING', 'Preparing'],
+  ['APPLIED_EXTERNALLY', 'Applied externally'],
+  ['INTERVIEWING', 'Interviewing'],
+  ['OFFERED', 'Offered'],
+  ['DECLINED', 'Declined'],
+  ['CLOSED', 'Closed'],
+];
+
+function friendlyLabel(raw) {
+  if (!raw) return '';
+  return raw
+    .replaceAll('_', ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .replace(/\bGuc\b/g, 'GUC')
+    .replace(/\bScad\b/g, 'SCAD')
+    .replace(/\bPhd\b/g, 'PhD');
+}
+
 function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, onClose }) {
+  const [detailTab, setDetailTab] = useState('OVERVIEW');
   const state = opportunity.eligibility?.state;
   const eligible = state === 'ELIGIBLE';
   const needsConfirmation = state === 'NEEDS_CONFIRMATION';
   const statusLabel = eligible ? 'Eligible' : needsConfirmation ? 'Needs confirmation' : 'Not eligible';
-  const statusStyle = eligible
-    ? 'border-emerald-700 bg-emerald-50/75 text-emerald-950'
+  const statusPillClass = eligible
+    ? 'border-[#3f573a] bg-[#e6f2e2] text-[#283f23]'
     : needsConfirmation
-      ? 'border-amber-700 bg-[#fff8ea] text-stone-900'
-      : 'border-rose-700 bg-rose-50 text-rose-950';
+      ? 'border-[#b57a24] bg-[#fdf1cf] text-[#5e3d0b]'
+      : 'border-[#94423f] bg-[#fae9e7] text-[#6e2421]';
+  const statusBoxClass = eligible
+    ? 'border-[#5d7357] bg-[#ebf3e8] text-[#283f23]'
+    : needsConfirmation
+      ? 'border-[#c48d32] bg-[#fdf4df] text-[#593a0c]'
+      : 'border-[#b35450] bg-[#fae9e7] text-[#66221f]';
+
   const wil = opportunity.wilCompatibility;
   const scad = opportunity.scadCredit;
+  const hasScadCheck = Boolean(scad && scad.status !== 'NOT_APPLICABLE');
+  const hasFitAlert = !eligible || wil?.status === 'OVERLOAD_OR_CONFLICT';
+  const wilHeadline = wil?.status === 'OVERLOAD_OR_CONFLICT'
+    ? 'Heavy load or schedule conflict'
+    : wil?.status === 'COMPATIBLE'
+      ? 'Fits your timetable & weekly capacity'
+      : 'Double-check your weekly schedule';
+
+  const locationText = [opportunity.city, opportunity.country].filter(Boolean).join(', ') || 'See official site';
+  const deadlineText = opportunity.applicationDeadline
+    ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(opportunity.applicationDeadline))
+    : 'Check official site';
+  const durationText = opportunity.durationWeeks
+    ? `${opportunity.durationWeeks} weeks`
+    : (opportunity.stageSuitability ? friendlyLabel(opportunity.stageSuitability) : 'Flexible');
+  const fundingText = opportunity.fundingType && opportunity.fundingType !== 'UNSPECIFIED'
+    ? friendlyLabel(opportunity.fundingType)
+    : null;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${opportunity.title} details`} className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/65 p-4" onClick={onClose}>
-      <article className="max-h-[90vh] w-full max-w-2xl overflow-y-auto border-[3px] border-[#2c201b] bg-[#fff1d6] p-6 shadow-[8px_8px_0_#6d4432] sm:p-8" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-amber-800">
-              {opportunity.scadSource ?? opportunity.gucRelationship.replaceAll('_', ' ')} · {opportunity.type.replaceAll('_', ' ')}
-            </p>
-            <h2 className="mt-2 text-2xl font-bold text-stone-950">{opportunity.title}</h2>
-          </div>
-          <button type="button" onClick={onClose} className="border-2 border-[#2c201b] bg-[#fff8ea] px-3 py-1 font-mono text-xs font-bold text-[#2c201b]">TUCK AWAY ×</button>
-        </div>
-
-        <p className="mt-4 leading-7 text-stone-700">{opportunity.summary}</p>
-
-        <section className="mt-4 border-l-4 border-emerald-700 bg-emerald-50/75 p-4">
-          <h3 className="font-bold text-emerald-950">Why this was matched</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6 text-emerald-900">
-            {(opportunity.matchingReasons ?? []).map((reason) => <li key={reason}>{reason}</li>)}
-          </ul>
-        </section>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="border-2 border-dashed border-[#b47a3d] bg-[#fff8ea] p-3">
-            <p className="font-mono text-[0.7rem] font-bold uppercase tracking-wider text-amber-800">Location & work mode</p>
-            <p className="mt-1 text-sm font-semibold text-stone-900">
-              {[opportunity.city, opportunity.country].filter(Boolean).join(', ') || 'See official source'}
-              {opportunity.workMode ? ` · ${opportunity.workMode.replaceAll('_', ' ')}` : ''}
-            </p>
-          </div>
-          <div className="border-2 border-dashed border-[#b47a3d] bg-[#fff8ea] p-3">
-            <p className="font-mono text-[0.7rem] font-bold uppercase tracking-wider text-amber-800">Deadline</p>
-            <p className="mt-1 text-sm font-semibold text-stone-900">{opportunity.applicationDeadline ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(opportunity.applicationDeadline)) : 'Check the official source'}</p>
-          </div>
-          <div className="border-2 border-dashed border-[#b47a3d] bg-[#fff8ea] p-3">
-            <p className="font-mono text-[0.7rem] font-bold uppercase tracking-wider text-amber-800">Duration & funding</p>
-            <p className="mt-1 text-sm font-semibold text-stone-900">
-              {opportunity.durationWeeks ? `${opportunity.durationWeeks} weeks` : opportunity.stageSuitability ?? 'Open across stages'}
-              {opportunity.fundingType && opportunity.fundingType !== 'UNSPECIFIED' ? ` · ${opportunity.fundingType.replaceAll('_', ' ')}` : ''}
-            </p>
-          </div>
-          <div className="border-2 border-dashed border-[#b47a3d] bg-[#fff8ea] p-3">
-            <p className="font-mono text-[0.7rem] font-bold uppercase tracking-wider text-amber-800">Estimated commitment</p>
-            <p className="mt-1 text-sm font-semibold text-stone-900">{opportunity.estimatedWeeklyHours != null ? `About ${opportunity.estimatedWeeklyHours} hrs/week` : 'Check official provider'}</p>
-          </div>
-        </div>
-
-        {opportunity.entryExpectations && (
-          <div className="mt-4 border-2 border-[#6d4432]/40 bg-[#fff8ea] p-3 text-xs text-stone-800">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-800">Eligibility, fees & expectations</p>
-            <p className="mt-1 leading-5">{opportunity.entryExpectations}</p>
-          </div>
-        )}
-
-        {opportunity.applicationInstructions && (
-          <div className="mt-3 border-2 border-[#6d4432]/40 bg-[#fff8ea] p-3 text-xs text-stone-800">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-800">How to apply & registration steps</p>
-            <p className="mt-1 leading-5">{opportunity.applicationInstructions}</p>
-          </div>
-        )}
-
-        {scad && scad.status !== 'NOT_APPLICABLE' && (
-          <section className={`mt-4 border-l-4 p-4 ${scad.status === 'COUNTS' ? 'border-emerald-700 bg-emerald-50/80 text-emerald-950' : scad.status === 'EXPERIENCE_ONLY' ? 'border-sky-700 bg-sky-50 text-sky-950' : 'border-amber-700 bg-amber-50 text-amber-950'}`}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-bold">SCAD internship credit check: {scad.badge}</h3>
-              {onOpenScadGuide && (
-                <button
-                  type="button"
-                  onClick={() => { onClose(); onOpenScadGuide(); }}
-                  className="border border-current px-2 py-0.5 font-mono text-[11px] font-bold underline-offset-2 hover:underline"
-                >
-                  OPEN SCAD GUIDE
-                </button>
-              )}
+    <div
+      data-guc-futures-pixel
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${opportunity.title} details`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4 sm:p-6"
+      onClick={onClose}
+    >
+      <article
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden border-[3px] border-[#5b3d2e] bg-[#fffdf7] shadow-[7px_7px_0_#7c513b]"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {/* Warm Sage Header */}
+        <div className="border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-7">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
+                {friendlyLabel(opportunity.type)} · {opportunity.scadSource ?? friendlyLabel(opportunity.gucRelationship)}
+              </p>
+              <h2 className="mt-0.5 text-[#fffaf0]">{opportunity.title}</h2>
             </div>
-            {scad.notes?.length > 0 && (
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-5">
-                {scad.notes.map((note) => <li key={note}>{note}</li>)}
-              </ul>
-            )}
-          </section>
-        )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="shrink-0 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e]"
+            >
+              Close ×
+            </button>
+          </div>
 
-        <section className={`mt-4 border-l-4 p-4 ${statusStyle}`}>
-          <h3 className="flex items-center gap-2 font-bold">
-            <ShieldCheck size={16} /> Eligibility state: {statusLabel}
-          </h3>
-          {opportunity.eligibility?.reasons?.length ? (
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6">
-              {opportunity.eligibility.reasons.map((reason) => <li key={reason}>{reason}</li>)}
-            </ul>
+          {/* Instant At-a-Glance Status Pills */}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-1 border px-2.5 py-0.5 text-xs font-bold ${statusPillClass}`}>
+              <ShieldCheck size={13} /> {statusLabel}
+            </span>
+            {hasScadCheck && (
+              <span className="inline-flex items-center border border-[#3f573a] bg-[#fffaf0] px-2.5 py-0.5 text-xs font-bold text-[#283f23]">
+                {scad.badge}
+              </span>
+            )}
+            {wil?.status === 'OVERLOAD_OR_CONFLICT' && (
+              <span className="inline-flex items-center gap-1 border border-[#94423f] bg-[#fae9e7] px-2.5 py-0.5 text-xs font-bold text-[#6e2421]">
+                <AlertTriangle size={12} /> Heavy weekly load
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Quick Facts Strip (Always Visible) */}
+        <div className="grid grid-cols-2 gap-2.5 border-b-2 border-[#e3d2b8] bg-[#f8efe0] px-5 py-3.5 sm:grid-cols-4 sm:px-7">
+          <div className="border-l-[3px] border-l-[#4e7a74] bg-[#fffdf7] px-3 py-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#3b605b]">Where</p>
+            <p className="mt-0.5 text-sm font-bold leading-snug text-[#322118]">
+              {locationText}
+              {opportunity.workMode ? ` · ${friendlyLabel(opportunity.workMode)}` : ''}
+            </p>
+          </div>
+          <div className="border-l-[3px] border-l-[#c96436] bg-[#fffdf7] px-3 py-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#b5552b]">Deadline</p>
+            <p className="mt-0.5 text-sm font-bold leading-snug text-[#322118]">{deadlineText}</p>
+          </div>
+          <div className="border-l-[3px] border-l-[#5d7357] bg-[#fffdf7] px-3 py-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#466141]">Duration & Pay</p>
+            <p className="mt-0.5 text-sm font-bold leading-snug text-[#322118]">
+              {durationText}{fundingText ? ` · ${fundingText}` : ''}
+            </p>
+          </div>
+          <div className="border-l-[3px] border-l-[#8b5a3c] bg-[#fffdf7] px-3 py-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#7c513b]">Time Needed</p>
+            <p className="mt-0.5 text-sm font-bold leading-snug text-[#322118]">
+              {opportunity.estimatedWeeklyHours != null ? `~${opportunity.estimatedWeeklyHours} hrs/week` : 'Check provider'}
+            </p>
+          </div>
+        </div>
+
+        {/* Focused 2-Tab Bar */}
+        <div className="flex flex-wrap items-center gap-2 border-b-2 border-[#e3d2b8] bg-[#f5ebd9] px-5 py-2.5 sm:px-7" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={detailTab === 'OVERVIEW'}
+            onClick={() => setDetailTab('OVERVIEW')}
+            className={`border-2 px-4 py-1.5 text-sm font-bold transition ${
+              detailTab === 'OVERVIEW'
+                ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                : 'border-[#d6c2a5] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
+            }`}
+          >
+            1. Overview & How to Apply
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={detailTab === 'FIT'}
+            onClick={() => setDetailTab('FIT')}
+            className={`inline-flex items-center gap-1.5 border-2 px-4 py-1.5 text-sm font-bold transition ${
+              detailTab === 'FIT'
+                ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                : 'border-[#d6c2a5] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
+            }`}
+          >
+            2. Eligibility & Schedule Fit
+            {hasFitAlert && (
+              <span
+                aria-hidden="true"
+                className="inline-block h-2 w-2 bg-[#c96436]"
+                style={{ borderRadius: '9999px' }}
+              />
+            )}
+          </button>
+        </div>
+
+        {/* Scrollable Tab Content */}
+        <div className="space-y-4 overflow-y-auto p-5 sm:p-7">
+          {detailTab === 'OVERVIEW' ? (
+            <>
+              {/* About */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#7c513b]">About this opportunity</h3>
+                <p className="mt-1.5 text-base leading-7 text-[#3d281e]">{opportunity.summary}</p>
+              </div>
+
+              {/* Requirements & How to Apply side-by-side */}
+              {(opportunity.entryExpectations || opportunity.applicationInstructions) && (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {opportunity.entryExpectations && (
+                    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#4e7a74] bg-[#fffdf7] p-4">
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-[#3b605b]">
+                        Requirements & fees
+                      </h3>
+                      <p className="mt-2 text-sm leading-6 text-[#3d281e]">{opportunity.entryExpectations}</p>
+                    </section>
+                  )}
+                  {opportunity.applicationInstructions && (
+                    <section className="border-2 border-[#d6c2a5] border-t-[4px] border-t-[#c96436] bg-[#fffdf7] p-4">
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
+                        How to apply
+                      </h3>
+                      <p className="mt-2 text-sm leading-6 text-[#3d281e]">{opportunity.applicationInstructions}</p>
+                    </section>
+                  )}
+                </div>
+              )}
+
+              {/* Why this matched you */}
+              {(opportunity.matchingReasons ?? []).length > 0 && (
+                <section className="border-2 border-[#5d7357]/50 border-l-[5px] border-l-[#5d7357] bg-[#ebf3e8] p-4">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#2f452b]">
+                    Why this matched your profile
+                  </h3>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm leading-6 text-[#2f452b]">
+                    {opportunity.matchingReasons.map((reason) => <li key={reason}>{reason}</li>)}
+                  </ul>
+                </section>
+              )}
+            </>
           ) : (
-            <p className="mt-1 text-sm leading-6">Confirm official requirements on the provider source before applying.</p>
-          )}
-          {needsConfirmation && (
-            <p className="mt-2 text-xs font-semibold">“Needs confirmation” never means rejected — it means additional information needs to be verified.</p>
-          )}
-        </section>
+            <>
+              {/* 1. Eligibility Check */}
+              <section className={`border-2 border-l-[5px] p-4 ${statusBoxClass}`}>
+                <h3 className="flex items-center gap-2 text-base font-bold">
+                  <ShieldCheck size={18} /> Can you apply? — {statusLabel}
+                </h3>
+                {opportunity.eligibility?.reasons?.length ? (
+                  <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6">
+                    {opportunity.eligibility.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                  </ul>
+                ) : (
+                  <p className="mt-1.5 text-sm leading-6">
+                    Double-check the official provider page for any extra requirements before applying.
+                  </p>
+                )}
+                {needsConfirmation && (
+                  <p className="mt-2.5 border-t border-current/15 pt-2 text-sm font-semibold">
+                    “Needs confirmation” does not mean you’re rejected — it just means a detail should be verified on the official site.
+                  </p>
+                )}
+              </section>
 
-        {wil && (
-          <section className={`mt-4 border-l-4 p-4 ${wil.status === 'OVERLOAD_OR_CONFLICT' ? 'border-rose-700 bg-rose-50' : wil.status === 'COMPATIBLE' ? 'border-emerald-700 bg-emerald-50/75' : 'border-amber-700 bg-[#fff8ea]'}`}>
-            <h3 className="flex items-center gap-2 font-bold text-stone-950">
-              <AlertTriangle size={16} /> Timetable & weekly capacity check: {wil.status.replaceAll('_', ' ')}
-            </h3>
-            {wil.notes?.length > 0 && (
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs leading-5 text-stone-800">
-                {wil.notes.map((note) => <li key={note}>{note}</li>)}
-              </ul>
-            )}
-            {wil.warnings?.length > 0 && (
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs font-semibold leading-5 text-amber-950">
-                {wil.warnings.map((warning) => <li key={warning}>{warning}</li>)}
-              </ul>
-            )}
-            <p className="mt-2 text-[11px] text-stone-600">{wil.disclaimer}</p>
-          </section>
-        )}
+              {/* 2. SCAD Credit Check */}
+              {hasScadCheck && (
+                <section
+                  className={`border-2 border-l-[5px] p-4 ${
+                    scad.status === 'COUNTS'
+                      ? 'border-[#5d7357] bg-[#ebf3e8] text-[#283f23]'
+                      : scad.status === 'EXPERIENCE_ONLY'
+                        ? 'border-[#4e7a74] bg-[#e7f1ef] text-[#23413d]'
+                        : 'border-[#c48d32] bg-[#fdf4df] text-[#593a0c]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-bold">SCAD internship credit: {scad.badge}</h3>
+                    {onOpenScadGuide && (
+                      <button
+                        type="button"
+                        onClick={() => { onClose(); onOpenScadGuide(); }}
+                        className="border-2 border-current bg-[#fffdf7]/85 px-3 py-1 text-xs font-bold uppercase tracking-wider transition hover:bg-[#fffdf7]"
+                      >
+                        Open SCAD Guide →
+                      </button>
+                    )}
+                  </div>
+                  {scad.notes?.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6">
+                      {scad.notes.map((note) => <li key={note}>{note}</li>)}
+                    </ul>
+                  )}
+                </section>
+              )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <a className="inline-flex items-center gap-2 border-2 border-[#2c201b] bg-[#d85f31] px-4 py-2.5 text-sm font-bold text-[#fff1d6] shadow-[3px_3px_0_#6d4432] hover:translate-y-0.5 hover:shadow-none" href={opportunity.sourceUrl} target="_blank" rel="noreferrer">
-            Open official source <ExternalLink size={16} />
-          </a>
-          <label className="text-sm font-bold text-stone-800">
-            My progress
+              {/* 3. Timetable & Weekly Load Check */}
+              {wil && (
+                <section
+                  className={`border-2 border-l-[5px] p-4 ${
+                    wil.status === 'OVERLOAD_OR_CONFLICT'
+                      ? 'border-[#b35450] bg-[#fae9e7] text-[#66221f]'
+                      : wil.status === 'COMPATIBLE'
+                        ? 'border-[#5d7357] bg-[#ebf3e8] text-[#283f23]'
+                        : 'border-[#c48d32] bg-[#fdf4df] text-[#593a0c]'
+                  }`}
+                >
+                  <h3 className="flex items-center gap-2 text-base font-bold">
+                    <AlertTriangle size={17} /> Schedule & workload: {wilHeadline}
+                  </h3>
+                  {wil.notes?.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6">
+                      {wil.notes.map((note) => <li key={note}>{note}</li>)}
+                    </ul>
+                  )}
+                  {wil.warnings?.length > 0 && (
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-bold leading-6">
+                      {wil.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+                    </ul>
+                  )}
+                  {wil.disclaimer && (
+                    <p className="mt-2.5 border-t border-current/15 pt-2 text-xs opacity-85">{wil.disclaimer}</p>
+                  )}
+                </section>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Sticky Footer: Apply & Track Status Always Accessible */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#d6c2a5] bg-[#f5ebd9] px-5 py-3.5 sm:px-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              className="inline-flex items-center gap-2 border-2 border-[#5b3d2e] bg-[#c96436] px-4 py-2 text-sm font-bold text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:bg-[#b5552b]"
+              href={opportunity.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open official source <ExternalLink size={15} />
+            </a>
+            <span className="text-xs text-[#6d5446]">Opens external provider site</span>
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-sm font-bold text-[#322118]">
+            <span>My progress:</span>
             <select
               value={opportunity.trackingStatus ?? ''}
               onChange={(event) => onTrack(opportunity, event.target.value || 'INTERESTED')}
-              className="ml-2 border-2 border-[#2c201b] bg-[#fff8ea] px-2 py-1 font-normal"
+              className="px-2.5 py-1.5 text-sm font-normal"
               disabled={trackingId === opportunity.id}
             >
               <option value="">Not tracking</option>
-              {['INTERESTED', 'PREPARING', 'APPLIED_EXTERNALLY', 'INTERVIEWING', 'OFFERED', 'DECLINED', 'CLOSED'].map((item) => (
-                <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>
+              {TRACKING_STATUS_LABELS.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
               ))}
             </select>
           </label>
         </div>
-        <p className="mt-2 text-[11px] text-stone-600">GUC Futures links outward only and never submits an application on your behalf.</p>
       </article>
     </div>
   );

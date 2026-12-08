@@ -140,6 +140,7 @@ export const updateFuturePreferencesSchema = z.object({
   body: z.object({
     industries: z.array(z.string().trim().min(2).max(80)).max(12).default([]),
     locations: z.array(z.string().trim().min(2).max(80)).max(12).default([]),
+    workMode: z.enum(['ON_SITE', 'HYBRID', 'REMOTE', 'FLEXIBLE']).nullable(),
     postgraduateInterest: z.boolean(),
     sustainableWeeklyHours: z.number().int().min(0).max(80).nullable(),
   }).strict(),

@@ -12,6 +12,7 @@ const studentFutureProfileSchema = new mongoose.Schema({
   preferences: {
     industries: { type: [String], default: [] },
     locations: { type: [String], default: [] },
+    workMode: { type: String, enum: ['ON_SITE', 'HYBRID', 'REMOTE', 'FLEXIBLE'], default: null },
     postgraduateInterest: { type: Boolean, default: false },
     sustainableWeeklyHours: { type: Number, min: 0, max: 80, default: null },
   },

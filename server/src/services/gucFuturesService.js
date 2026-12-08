@@ -117,7 +117,7 @@ function eligibilityFor(opportunity, student, preferences = {}, documentedCompet
   if (rules.studentTypes?.length && !rules.studentTypes.includes(student.studentType)) failures.push('This opportunity is not available for this student type.');
   if (rules.eligibleMajors?.length && !rules.eligibleMajors.some((major) => major.localeCompare(student.major, undefined, { sensitivity: 'accent' }) === 0)) failures.push(`Available to: ${rules.eligibleMajors.join(', ')}.`);
   const missingCompetencies = (rules.requiredCompetencyKeys ?? []).filter((key) => !documentedCompetencyKeys.has(key));
-  if (missingCompetencies.length) failures.push(`Requires documented competencies: ${missingCompetencies.join(', ')}.`);
+  if (missingCompetencies.length) confirmations.push(`Confirm evidence for: ${missingCompetencies.join(', ')}.`);
   if (rules.languageRequirement) confirmations.push(`Confirm language requirement: ${rules.languageRequirement}.`);
   if (preferences.sustainableWeeklyHours != null && opportunity.estimatedWeeklyHours != null && opportunity.estimatedWeeklyHours > preferences.sustainableWeeklyHours) {
     confirmations.push(`Estimated commitment (${opportunity.estimatedWeeklyHours} hrs/week) exceeds your stated sustainable capacity (${preferences.sustainableWeeklyHours} hrs/week).`);

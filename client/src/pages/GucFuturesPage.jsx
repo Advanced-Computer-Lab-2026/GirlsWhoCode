@@ -493,12 +493,13 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
                     key={`${page}-${slideDirection}`}
                     className={`relative z-20 mx-auto grid w-[88%] grid-cols-1 items-end justify-items-center gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 ${slideDirection === 'next' ? 'gf-pathway-slide-next' : 'gf-pathway-slide-previous'}`}
                   >
-                    {visible.map((pathway) => {
+                    {visible.map((pathway, idx) => {
                       const sharing = sharingByPathwayId.get(pathway.id);
                       return (
                         <FutureRecipeCard
                           key={pathway.id}
                           pathway={pathway}
+                          drinkIndex={page * 3 + idx}
                           evidenceKeys={evidenceKeys}
                           saved={savedPathwayIds.has(pathway.id)}
                           saving={savingId === pathway.id}

@@ -43,3 +43,52 @@ test('rejects forged destinations, cross-role access, type mismatches, and any d
     assert.equal(previewNavigationState({ target: 'ADMIN_COURSE_OFFERINGS' }, 'course', 'COORDINATOR'), 'rejected');
     assert.equal(previewNavigationState({ target: 'MY_SCHEDULE' }, 'schedule', undefined), 'rejected');
 });
+
+test('live destinations allow only exact role, type and validated term ID', async () => {
+    const { readLiveCards } = await import('../src/features/mochi/cards/cardData.js');
+    const termId = 'a'.repeat(24);
+    const live = { ...schedule, navigation: { target: 'MY_SCHEDULE', params: { termId } }, data: { sessions: Array(14).fill({ day: 'Monday', start: '08:00', end: '09:00', course: 'CS101', location: 'H1' }) } };
+    for (const role of ['NORMAL_STUDENT', 'ADVISING_STUDENT']) {
+        const [card] = readLiveCards([live], role);
+        assert.equal(card.path, `/student/schedule?termId=${termId}`);
+        assert.equal(card.data.sessions.length, 14);
+    }
+    assert.deepEqual(readLiveCards([live], 'ADVISOR'), []);
+    for (const navigation of [{ target: 'https://example.invalid', params: { termId } }, { target: 'MY_COURSES', params: { termId } }, { target: 'MY_SCHEDULE', params: { termId: '../admin' } }, { target: 'MY_SCHEDULE', params: { termId, studentId: termId } }]) {
+        assert.deepEqual(readLiveCards([{ ...live, navigation }], 'ADVISING_STUDENT'), []);
+    }
+    const request = { type: 'request', title: 'Requests', data: { requests: [{ label: 'CS101', submitted: '2026-12-07', status: 'Withdrawn' }] }, navigation: { target: 'MY_SLOT_CHANGE_REQUESTS', params: { termId } } };
+    assert.equal(readLiveCards([request], 'ADVISING_STUDENT')[0].path, `/student/schedule?termId=${termId}`);
+    assert.deepEqual(readLiveCards([request], 'NORMAL_STUDENT'), []);
+    const course = { type: 'course', title: 'Courses', data: { courses: [] }, navigation: { target: 'MY_COURSES', params: { termId } } };
+    assert.equal(readLiveCards([course], 'NORMAL_STUDENT')[0].path, `/student/registered-courses?termId=${termId}`);
+});
+
+test('staff live links reject cross-role and injected parameters', async () => {
+    const { productionNavigationPath: path } = await import('../src/features/mochi/cards/cardNavigation.js');
+    const studentId = 'a'.repeat(24), termId = 'b'.repeat(24);
+    const nav = { target:'STUDENT_ACADEMIC_RECORDS', params:{studentId} };
+    assert.equal(path(nav,'statistics','ADVISOR'), `/advisor/students/${studentId}/academic-records`);
+    assert.equal(path(nav,'statistics','NORMAL_STUDENT'), null);
+    assert.equal(path({...nav,params:{studentId,url:'https://example.com'}},'statistics','ADVISOR'),null);
+    assert.equal(path({target:'ADMIN_ACADEMIC_TERMS',params:{}},'statistics','ADMINISTRATOR'),'/admin/academic-terms');
+    assert.equal(path({target:'ADMIN_COURSE_OFFERINGS',params:{termId}},'statistics','ADMINISTRATOR'),`/admin/course-offerings/view?termId=${termId}`);
+    assert.equal(path({target:'COORDINATOR_PENDING_WORK',params:{}},'statistics','COORDINATOR'),null);
+});
+
+
+test('slot-change statistics navigate only for coordinators to the dedicated page', async () => {
+    const { productionNavigationPath: path } = await import('../src/features/mochi/cards/cardNavigation.js');
+    const nav = { target: 'COORDINATOR_SLOT_CHANGE_REQUESTS', params: {} };
+    assert.equal(path(nav, 'statistics', 'COORDINATOR'), '/coordinator/slot-change-requests');
+    assert.equal(path(nav, 'statistics', 'ADVISOR'), null);
+});
+
+
+test('live student list cards reject other roles and mismatched navigation', async () => {
+    const { readLiveCards } = await import('../src/features/mochi/cards/cardData.js');
+    const card = { type: 'statistics', title: 'Pending requests', data: { metrics: [], students: { total: 1, rows: [{ fullName: 'Test Student', studentNumber: '123', blockingStep: 'ADVISOR_REVIEW_REQUIRED' }] } }, navigation: { target: 'COORDINATOR_SLOT_CHANGE_REQUESTS', params: {} } };
+    assert.equal(readLiveCards([card], 'COORDINATOR')[0].path, '/coordinator/slot-change-requests');
+    assert.deepEqual(readLiveCards([card], 'ADVISOR'), []);
+    assert.deepEqual(readLiveCards([{ ...card, navigation: { target: 'ADMIN_ACADEMIC_TERMS', params: {} } }], 'ADMINISTRATOR'), []);
+});

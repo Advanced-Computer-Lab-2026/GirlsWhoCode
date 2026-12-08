@@ -15,8 +15,15 @@ export function requestIdentity({ context, requestId, message, pageContext }) {
 }
 
 export function createChatRequestStore({ model = MochiChatRequest } = {}) {
+    let indexesReady;
     return Object.freeze({
         async claim(identity) {
+            // Await index creation before accepting turns; fail closed if it cannot be built.
+            await (indexesReady ??= (async () => {
+                await model.init();
+                // Some deployment modes disable automatic indexes. This invariant is mandatory.
+                await model.createIndexes();
+            })());
             const record = {
                 ...identity,
                 userMessageId: new mongoose.Types.ObjectId().toHexString(),
@@ -29,7 +36,7 @@ export function createChatRequestStore({ model = MochiChatRequest } = {}) {
             } catch (error) {
                 if (error?.code !== 11000) throw error;
                 const existing = await model.findById(identity._id).lean();
-                if (!existing) throw new Error('Request claim could not be verified.');
+                if (!existing) throw Object.assign(new Error('Another message is running in this conversation. Wait for it to finish.'), { status: 409, code: 'CONVERSATION_BUSY' });
                 return { acquired: false, record: existing };
             }
         },

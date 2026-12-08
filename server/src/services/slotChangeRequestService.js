@@ -10,8 +10,8 @@ function fail(status, code, message) {
   throw Object.assign(new Error(message), { status, code });
 }
 
-export async function submitSlotChangeRequest(studentId, input, { beforeMutation } = {}) {
-  return Schedule.db.transaction(async (session) => {
+export async function submitSlotChangeRequest(studentId, input, { beforeMutation, session: outerSession } = {}) {
+  const run = async (session) => {
     const { termId, courseOfferingId, currentSlotId, preferenceNote } = input;
     const term = await AcademicTerm.findById(termId).select('advisingDeadline').session(session).lean();
     if (!term) fail(404, 'TERM_NOT_FOUND', 'No academic term was found.');
@@ -54,7 +54,8 @@ export async function submitSlotChangeRequest(studentId, input, { beforeMutation
     await syncSlotChangeWorkflow(studentId, session);
     await notifyAssignedAdvisor({ studentId, requestId: request._id, action: 'SUBMITTED', session });
     return { id: String(request._id), status: request.status };
-  });
+  };
+  return outerSession ? run(outerSession) : Schedule.db.transaction(run);
 }
 
 function slotDetails(offering, slotId) {
@@ -97,8 +98,8 @@ export async function listSlotChangeRequests(studentId, termId) {
   }));
 }
 
-export async function withdrawSlotChangeRequest(studentId, requestId, { beforeMutation } = {}) {
-  return Schedule.db.transaction(async (session) => {
+export async function withdrawSlotChangeRequest(studentId, requestId, { beforeMutation, session: outerSession } = {}) {
+  const run = async (session) => {
     const ownedRequest = { _id: requestId, studentId };
     if (beforeMutation) {
       const request = await SlotChangeRequest.findOne({ ...ownedRequest, status: 'PENDING' })
@@ -125,5 +126,6 @@ export async function withdrawSlotChangeRequest(studentId, requestId, { beforeMu
     await syncSlotChangeWorkflow(studentId, session);
     await notifyAssignedAdvisor({ studentId, requestId, action: 'WITHDRAWN', session });
     return { id: requestId, status: 'WITHDRAWN' };
-  });
+  };
+  return outerSession ? run(outerSession) : Schedule.db.transaction(run);
 }

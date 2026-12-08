@@ -132,17 +132,17 @@ export function scheduleProvenance(identity, schedule, term) {
 
 export function scheduleCard(schedule, term) {
     const rows = sessionsFor(schedule);
-    if (!rows.length || rows.length > 12 || rows.some(row => row.room.length > 100 || row.courseCode.length > 100)) return [];
+    if (!rows.length || rows.length > 60 || rows.some(row => row.room.length > 100 || row.courseCode.length > 100)) return [];
     return [{ type: 'schedule', title: 'Your weekly schedule',
         data: { sessions: rows.map(row => ({ day: row.dayName, start: row.startTime, end: row.endTime,
             course: row.courseCode, location: row.room })) },
         navigation: { target: 'MY_SCHEDULE', params: { termId: term.id } } }];
 }
 
-export function courseCard(courses, term) {
+export function courseCard(courses, term, state) {
     if (!courses.length || courses.length > 12 || courses.some(c => c.code.length > 24 || c.name.length > 100
         || !Number.isInteger(c.creditHours) || c.creditHours > 30)) return [];
-    return [{ type: 'course', title: 'Your registered courses',
+    return [{ type: 'course', title: state && state !== 'PROCESSED' ? 'Your planned courses' : 'Your registered courses',
         data: { courses: courses.map(c => ({ code: c.code, name: c.name, credits: c.creditHours })) },
         navigation: { target: 'MY_COURSES', params: { termId: term.id } } }];
 }

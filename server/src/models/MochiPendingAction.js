@@ -29,6 +29,7 @@ const schema = new mongoose.Schema({
     execution: {
         claimedAt: Date,
         startedAt: Date,
+        atomic: Boolean,
         finishedAt: Date,
         uncertainAt: Date,
         outcomeCode: String,

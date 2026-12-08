@@ -24,26 +24,30 @@ const reject = (message, code, status) => { throw new AdminActionRejection(messa
 const sameId = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const detail = (label, value) => ({ label, value: String(value) });
 
-async function publicationSnapshot(offeringId, current) {
-    const offering = current ?? await CourseOffering.findById(offeringId).lean();
+async function publicationSnapshot(offeringId, current, session) {
+    const scoped = query => session ? query.session(session) : query;
+    const offering = current ?? await scoped(CourseOffering.findById(offeringId)).lean();
     if (!offering) return null;
-    const [course, term] = await Promise.all([
-        Course.findById(offering.courseId).select('courseCode').lean(),
-        AcademicTerm.findById(offering.academicTermId).select('academicYear season').lean(),
-    ]);
+    const courseQuery = scoped(Course.findById(offering.courseId).select('courseCode')).lean();
+    const termQuery = scoped(AcademicTerm.findById(offering.academicTermId).select('academicYear season')).lean();
+    const [course, term] = session ? [await courseQuery, await termQuery] : await Promise.all([courseQuery, termQuery]);
     return { offering, course, term };
 }
-async function validatePublication(offering, isPublished) {
+async function validatePublication(offering, isPublished, session) {
     if (isPublished) {
-        const others = await CourseOffering.find({ academicTermId: offering.academicTermId }).lean();
+        const query = CourseOffering.find({ academicTermId: offering.academicTermId });
+        const others = await (session ? query.session(session) : query).lean();
         assertOfferingTimetable(offering, others);
     } else {
-        await assertOfferingCanBeUnpublished(offering);
+        await assertOfferingCanBeUnpublished(offering, session);
     }
 }
 
 export function createAdminActionHandlers({
-    termExists = async args => Boolean(await AcademicTerm.exists({ academicYear: args.academicYear, season: args.season })),
+    termExists = async (args, session) => {
+        const query = AcademicTerm.exists({ academicYear: args.academicYear, season: args.season });
+        return Boolean(await (session ? query.session(session) : query));
+    },
     loadPublication = publicationSnapshot,
     checkPublication = validatePublication,
     createTerm = createAcademicTerm,
@@ -57,7 +61,7 @@ export function createAdminActionHandlers({
         if (!parsed.success) reject('Invalid action arguments.', 'VALIDATION_ERROR', 400);
         return parsed.data;
     }
-    async function preview({ context, type, args, signal, current }) {
+    async function preview({ context, type, args, signal, current, session }) {
         const data = input({ context, type, args });
         signal?.throwIfAborted();
         if (type === CREATE) {
@@ -66,19 +70,19 @@ export function createAdminActionHandlers({
                 if (error.code === 'INVALID_DATE_RANGE') reject(error.message, 'VALIDATION_ERROR', 400);
                 throw error;
             }
-            if (await termExists(data)) reject('An academic term already exists for this year and season.');
+            if (await termExists(data, session)) reject('An academic term already exists for this year and season.');
             signal?.throwIfAborted();
             return { title: 'Create academic term', summary: 'Create a new academic term with the displayed dates.',
                 details: [detail('Academic year', data.academicYear), detail('Season', data.season),
                     ...Object.entries(dateFields).map(([key, label]) => detail(label, data[key]))] };
         }
-        const snapshot = await loadPublication(data.offeringId, current);
+        const snapshot = await loadPublication(data.offeringId, current, session);
         if (!snapshot) reject('Course offering not found.', 'NOT_FOUND', 404);
         const { offering, course, term } = snapshot;
         if (!offering || !sameId(offering._id, data.offeringId) || !course?.courseCode || !term?.academicYear || !term?.season
             || typeof offering.isPublished !== 'boolean' || !offering.updatedAt) reject('Course offering details are unavailable.');
         if (offering.isPublished === data.isPublished) reject('The offering already has the requested publication status.');
-        await checkPublication(offering, data.isPublished);
+        await checkPublication(offering, data.isPublished, session);
         signal?.throwIfAborted();
         return { title: data.isPublished ? 'Publish course offering' : 'Unpublish course offering',
             summary: 'Change the publication status of the selected course offering.',
@@ -87,21 +91,21 @@ export function createAdminActionHandlers({
                 detail('New status', data.isPublished ? 'Published' : 'Unpublished'),
                 detail('Offering last updated', new Date(offering.updatedAt).toISOString())] };
     }
-    async function execute({ context, type, args, expectedPreview }) {
+    async function execute({ context, type, args, expectedPreview, session }) {
         const data = input({ context, type, args });
         if (!expectedPreview) reject('A confirmed preview is required.');
         const check = async current => {
-            const actual = await preview({ context, type, args: data, current });
+            const actual = await preview({ context, type, args: data, current, session });
             if (JSON.stringify(actual) !== JSON.stringify(expectedPreview)) reject('The action preview has changed.');
         };
         try {
             let result;
             if (type === CREATE) {
                 await check();
-                result = await createTerm(data);
+                result = await createTerm(data, { session });
                 if (result?.academicYear !== data.academicYear || result?.season !== data.season) throw new Error('Unverified academic term outcome.');
             } else {
-                result = await updatePublication(data.offeringId, data.isPublished, { beforeMutation: check });
+                result = await updatePublication(data.offeringId, data.isPublished, { beforeMutation: check, ...(session ? { session } : {}) });
                 if (!result || !sameId(result._id, data.offeringId) || result.isPublished !== data.isPublished) throw new Error('Unverified publication outcome.');
             }
             const id = String(result?._id ?? '');

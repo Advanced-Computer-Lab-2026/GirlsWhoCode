@@ -33,7 +33,7 @@ test('rejects closed deadline for both actions', async () => { const s = setup()
 test('rejects non-review schedule for both actions', async () => { const s = setup(); s.snapshot.schedule.state = 'PROCESSED'; for (const input of [submitInput, withdrawInput]) await assert.rejects(s.handlers.preview(input), /not ready/); });
 test('rejects non-pending withdrawal', async () => { const s = setup(); s.snapshot.request.status = 'APPROVED'; await assert.rejects(s.handlers.preview(withdrawInput), /pending/); });
 test('rejects foreign withdrawal', async () => { const s = setup(); s.snapshot.request.studentId = id(99); await assert.rejects(s.handlers.preview(withdrawInput)); });
-test('rejects existing pending duplicate submission', async () => { const s = setup(); s.snapshot.duplicate = { _id: id(9) }; await assert.rejects(s.handlers.preview(submitInput), /pending request/); });
+test('rejects existing pending duplicate submission', async () => { const s = setup(); s.snapshot.duplicate = { _id: id(9) }; await assert.rejects(s.handlers.preview(submitInput), e => e.code === 'SLOT_CHANGE_ALREADY_PENDING' && /pending request/.test(e.message)); });
 test('rejects unassigned slot', async () => { const s = setup(); s.snapshot.schedule.courseAssignments = []; await assert.rejects(s.handlers.preview(submitInput), /not assigned/); });
 test('confirmed submission uses existing domain service with transactional guard', async () => { const s = setup(); assert.deepEqual(await execute(s, submitInput), { success: true, affectedRecordIds: [id(7)] }); assert.equal(s.writes, 1); assert.equal(s.checkedSession, s.session); });
 test('confirmed withdrawal uses existing domain service with transactional guard', async () => { const s = setup(); assert.deepEqual(await execute(s, withdrawInput), { success: true, affectedRecordIds: [id(6)] }); assert.equal(s.writes, 1); assert.equal(s.checkedSession, s.session); });
@@ -41,3 +41,16 @@ test('changed preview blocks write inside transaction', async () => { const s = 
 test('request status change before mutation blocks withdrawal', async () => { const s = setup(); const expectedPreview = await s.handlers.preview(withdrawInput); s.snapshot.request.status = 'APPROVED'; assert.deepEqual(await s.handlers.execute({ ...withdrawInput, expectedPreview }), { success: false, noMutation: true }); assert.equal(s.writes, 0); });
 test('requires confirmed preview', async () => { const s = setup(); await assert.rejects(s.handlers.execute(submitInput), /confirmed preview/); assert.equal(s.writes, 0); });
 test('unexpected domain errors remain uncertain', async () => { const s = setup(); const handlers = createStudentActionHandlers({ ...s.deps, submit: async () => { throw new Error('unknown commit outcome'); } }); await assert.rejects(handlers.execute({ ...submitInput, expectedPreview: await handlers.preview(submitInput) }), /unknown commit outcome/); });
+
+
+test('both student action adapters forward the outer transaction session to domain writes', async () => {
+    const s = setup(); const session = {};
+    const handlers = createStudentActionHandlers({ ...s.deps,
+        submit: async (studentId, args, options) => { assert.equal(options.session, session); await options.beforeMutation(session); return { id: id(7), status: 'PENDING' }; },
+        withdraw: async (studentId, requestId, options) => { assert.equal(options.session, session); await options.beforeMutation(session); return { id: id(6), status: 'WITHDRAWN' }; },
+    });
+    for (const input of [submitInput, withdrawInput]) {
+        assert.equal((await handlers.execute({ ...input, expectedPreview: await handlers.preview(input), session })).success, true);
+        assert.equal(s.checkedSession, session);
+    }
+});

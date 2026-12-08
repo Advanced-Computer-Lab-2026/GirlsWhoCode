@@ -65,8 +65,10 @@ export function prepareAcademicTerm(data) {
     return termData;
 }
 
-export async function createAcademicTerm(data) {
-    return AcademicTerm.create(prepareAcademicTerm(data));
+export async function createAcademicTerm(data, { session } = {}) {
+    const prepared = prepareAcademicTerm(data);
+    if (session) return (await AcademicTerm.create([prepared], { session }))[0];
+    return AcademicTerm.create(prepared);
 }
 
 export async function updateAcademicTerm(termId, updates) {

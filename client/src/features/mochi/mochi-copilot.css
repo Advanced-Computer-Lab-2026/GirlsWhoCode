@@ -27,9 +27,9 @@
   left: auto;
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
-  width: min(27rem, calc(100vw - 2rem));
+  width: min(30rem, calc(100vw - 2rem));
   max-width: none;
-  height: min(37rem, calc(100dvh - 2rem));
+  height: min(40rem, calc(100dvh - 2rem));
   translate: none;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0;
@@ -46,14 +46,14 @@
   display: flex;
   align-items: center;
   gap: .75rem;
-  padding: .85rem 3rem .85rem 1rem;
+  padding: .7rem 3rem .7rem 1rem;
   border-bottom: 1px solid var(--mochi-line);
   background: var(--mochi-mint);
 }
 
 .mochi-copilot-avatar {
   flex: none;
-  width: clamp(3.5rem, 15vw, 4.25rem);
+  width: clamp(3rem, 13vw, 3.75rem);
   aspect-ratio: 340 / 270;
   border: 1px solid #b8d8cc;
   border-radius: .75rem;
@@ -72,7 +72,11 @@
 .mochi-copilot-panel [data-slot="dialog-close"] { color: var(--mochi-navy); }
 
 .mochi-copilot-body {
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--mochi-line) transparent;
   overscroll-behavior: contain;
   padding: 1rem;
   background: #f7faf9;
@@ -127,20 +131,22 @@
 }
 
 .mochi-copilot-welcome h2 { font-size: 1.2rem; font-weight: 700; color: var(--mochi-navy); }
-.mochi-copilot-thread { display: flex; flex-direction: column; gap: .85rem; }
+.mochi-copilot-thread { display: flex; flex-direction: column; gap: 1rem; }
 .mochi-copilot-thread[hidden] { display: none; }
 
 .mochi-copilot-message {
   align-self: flex-start;
-  max-width: 90%;
+  max-width: 94%;
+  min-width: 0;
 }
 
-.mochi-copilot-message--user { align-self: flex-end; }
+.mochi-copilot-message--user { align-self: flex-end; max-width: 88%; }
 .mochi-copilot-message > span { display: block; margin-bottom: .2rem; font-size: .75rem; font-weight: 650; }
 .mochi-copilot-message--user > span { text-align: right; }
 
 .mochi-copilot-message > p {
-  padding: .6rem .8rem;
+  padding: .75rem .85rem;
+  line-height: 1.5;
   border: 1px solid var(--mochi-line);
   border-radius: .8rem;
   background: white;
@@ -163,7 +169,7 @@
 }
 .mochi-message-card summary {
   list-style: none;
-  padding: .55rem .7rem;
+  padding: .7rem .8rem;
   background: var(--directory-espresso-row-even, #f5ebdf);
   cursor: pointer;
 }
@@ -181,14 +187,14 @@
   font-weight: 650;
 }
 .mochi-message-card details[open] .mochi-card-chevron { transform: rotate(180deg); }
-.mochi-card-content { display: grid; gap: .4rem; padding: .45rem .7rem .65rem; }
+.mochi-card-content { display: grid; gap: .45rem; padding: .55rem .8rem .75rem; }
 .mochi-card-label, .mochi-card-muted, .mochi-card-empty {
   color: var(--directory-espresso-muted, #635344);
   font-size: .75rem;
 }
 .mochi-card-label { font-weight: 650; }
 .mochi-card-rows > li, .mochi-card-metrics > div {
-  padding-block: .3rem;
+  padding-block: .5rem;
   border-top: 1px solid var(--mochi-card-line);
 }
 .mochi-card-request, .mochi-card-metrics > div {
@@ -200,6 +206,52 @@
 }
 .mochi-card-status[data-status="Approved"] { background: var(--mochi-mint); }
 .mochi-card-metrics dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.mochi-action-preview { margin-top: .55rem; }
+.mochi-action-card {
+  gap: .55rem;
+  padding: .65rem .75rem;
+  border: 1px solid var(--directory-espresso-border, #e1d5c7);
+  background: var(--directory-espresso-row-odd, #fffcf7);
+  color: var(--directory-espresso-header, #503625);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+.mochi-action-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem;
+}
+.mochi-action-heading h3 { font-size: .875rem; font-weight: 650; }
+.mochi-action-label, .mochi-action-expiry {
+  color: var(--directory-espresso-muted, #635344);
+  font-size: .75rem;
+}
+.mochi-action-details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: .4rem;
+  border-top: 1px solid var(--directory-espresso-border, #e1d5c7);
+  padding-block: .3rem;
+}
+.mochi-action-details dt { font-weight: 600; }
+.mochi-action-details dd { white-space: pre-wrap; }
+.mochi-action-status {
+  padding: .35rem .5rem;
+  border-radius: .4rem;
+  background: var(--directory-espresso-row-even, #f5ebdf);
+}
+.mochi-action-status[data-status="SUCCEEDED"] { background: var(--mochi-mint); }
+.mochi-action-buttons { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mochi-action-buttons button { max-width: 100%; white-space: normal; height: auto; min-height: 2rem; }
+.mochi-action-buttons button:focus-visible, .mochi-action-status:focus-visible {
+  outline: 2px solid var(--winter-focus, currentColor);
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .mochi-action-buttons { flex-direction: column; align-items: stretch; }
+}
 .mochi-copilot-status, .mochi-copilot-error { margin-top: .85rem; font-size: .85rem; }
 .mochi-copilot-error { color: #8b2739; }
 
@@ -236,7 +288,7 @@
     right: max(.5rem, env(safe-area-inset-right));
     bottom: max(.5rem, env(safe-area-inset-bottom));
     width: calc(100vw - max(.5rem, env(safe-area-inset-right)) - max(.5rem, env(safe-area-inset-left)));
-    height: min(37rem, calc(100dvh - 1rem));
+    height: min(40rem, calc(100dvh - 1rem));
   }
 }
 
@@ -244,3 +296,36 @@
   .mochi-copilot-launcher-slot,
   .mochi-copilot-panel[data-slot="dialog-content"] { display: none; }
 }
+
+.mochi-card-link { justify-self: start; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mochi-card-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+/* Keep the existing system palette; only refine the Copilot layout. */
+.mochi-copilot-history-toolbar .mochi-copilot-new[data-slot="button"] {
+  background: var(--mochi-mint);
+  border-color: #b8d8cc;
+  color: var(--mochi-navy);
+}
+.mochi-copilot-history-toolbar .mochi-copilot-new[data-slot="button"]:hover { background: #c4e4d8; }
+.mochi-copilot-warning {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .55rem;
+  margin-top: .85rem;
+  padding: .75rem .85rem;
+  border: 1px solid #e7c6cb;
+  border-radius: .8rem;
+  background: #fcf1f1;
+  color: #8b2739;
+  font-size: .85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.mochi-copilot-warning > svg { margin-top: .15rem; }
+.mochi-copilot-warning-content { display: grid; gap: .35rem; min-width: 0; }
+.mochi-copilot-warning-content button { justify-self: start; margin-top: .15rem; }
+.mochi-card-list { display: grid; gap: 0; }
+.mochi-card-list > li { border-top: 1px solid var(--mochi-card-line); padding: .5rem 0; overflow-wrap: anywhere; }
+.mochi-copilot-composer { background: #fffefa; }
+.mochi-copilot-voice-info { line-height: 1.35; }

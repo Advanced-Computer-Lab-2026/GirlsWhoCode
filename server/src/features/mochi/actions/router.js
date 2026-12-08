@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { requireFeatureUser, requireFeatureActors } from '../../../middleware/requireFeatureUser.js';
+import { requireFeatureUser } from '../../../middleware/requireFeatureUser.js';
 import { requireCsrfToken } from '../../../middleware/csrfProtection.js';
 import { validateRequest } from '../../../middleware/validateRequest.js';
 import { actionParamsSchema, confirmationBodySchema, objectIdSchema, pendingActionSchema } from '../contracts.js';
@@ -18,7 +18,7 @@ const fail = (status, code, message) => Object.assign(new Error(message), { stat
 
 // Resolve the conversation from a scoped, server-owned record. Clients cannot
 // supply a conversation ID, actor, student ID, or replacement action arguments.
-export function createActionHttpHandlers({ history, store = createActionStore(), service } = {}) {
+export function createActionHttpHandlers({ history, store = createActionStore(), service, recordAttempt } = {}) {
     const proposals = service ?? createProposalService({
         store,
         verifyConversation: async context => {
@@ -45,24 +45,57 @@ export function createActionHttpHandlers({ history, store = createActionStore(),
     return Object.freeze({
         confirm: input => dispatch('confirm', input),
         cancel: input => dispatch('cancel', input),
+        recordAttempt,
     });
 }
 
 export function createMochiActionRouter(handlers) {
+    // The attempted target is never resolved outside the ownership filter.
+    // Record failures separately, not on the potentially unrelated action.
+    async function rejected(req, operation, code) {
+        if (!handlers.recordAttempt) return;
+        const parsed = objectIdSchema.safeParse(req.params.id);
+        const entry = { actorId: req.user.id, actor: req.user.actor,
+            attemptedActionId: parsed.success ? parsed.data.toLowerCase() : null,
+            operation, code, at: new Date() };
+        try { await handlers.recordAttempt(entry); }
+        catch { console.warn('[mochi action audit unavailable]', JSON.stringify(entry)); }
+    }
     const router = Router();
     for (const operation of ['confirm', 'cancel']) {
         router.post(`/:id/${operation}`,
             requireFeatureUser,
-            requireFeatureActors('advising_student', 'administrator'),
             requireCsrfToken,
-            validateRequest(requestSchema),
+            async (req, res, next) => {
+                if (['advising_student', 'administrator'].includes(req.user.actor)) return next();
+                await rejected(req, operation, 'ROLE_DENIED');
+                return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'You cannot access this resource.' } });
+            },
+            async (req, res, next) => {
+                if (handlers.recordAttempt && !requestSchema.safeParse({ params: req.params ?? {},
+                    query: req.query ?? {}, body: req.body ?? {} }).success) {
+                    await rejected(req, operation, 'VALIDATION_ERROR');
+                }
+                return validateRequest(requestSchema)(req, res, next);
+            },
             async (req, res) => {
                 const actionId = req.validated.params.id.toLowerCase();
-                const action = pendingActionSchema.safeParse(await handlers[operation]({ user: req.user, actionId }));
-                if (!action.success || action.data.id !== actionId) {
-                    throw fail(500, 'INTERNAL_ERROR', 'Invalid action service response.');
+                try {
+                    const action = pendingActionSchema.safeParse(await handlers[operation]({ user: req.user, actionId }));
+                    if (!action.success || action.data.id !== actionId) {
+                        throw fail(500, 'INTERNAL_ERROR', 'Invalid action service response.');
+                    }
+                    if (action.data.status === 'FAILED') await rejected(req, operation, 'DOMAIN_FAILED');
+                    if (action.data.status === 'EXPIRED') await rejected(req, operation, 'ACTION_EXPIRED');
+                    res.json({ data: { action: action.data } });
+                } catch (error) {
+                    const code = error?.status === 404 ? 'NOT_FOUND_OR_NOT_OWNED'
+                        : error?.status === 403 ? 'ROLE_DENIED'
+                        : error?.code === 'ACTION_EXPIRED' ? 'ACTION_EXPIRED'
+                        : error?.code === 'ACTION_CONFLICT' ? 'ACTION_CONFLICT' : 'EXECUTION_ERROR';
+                    await rejected(req, operation, code);
+                    throw error;
                 }
-                res.json({ data: { action: action.data } });
             },
         );
     }

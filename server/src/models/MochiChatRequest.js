@@ -13,4 +13,8 @@ const schema = new mongoose.Schema({
     status: { type: String, enum: ['RUNNING', 'SUCCEEDED', 'FAILED'], required: true },
 }, { timestamps: true, strict: 'throw' });
 
+schema.index({ ownerId: 1, conversationId: 1 }, {
+    unique: true, partialFilterExpression: { status: 'RUNNING' }, name: 'one_running_mochi_turn',
+});
+
 export const MochiChatRequest = mongoose.model('MochiChatRequest', schema);

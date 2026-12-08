@@ -47,14 +47,15 @@ function validateSnapshot({ snapshot, studentId, type, args, now }) {
         || !sameId(request.courseOfferingId, offeringId) || !sameId(request.currentSlotId, slotId)
         || request.status !== 'PENDING')) reject('Only your own pending request may be withdrawn.');
     if (type === SUBMIT && (!sameId(schedule.academicTermId, args.termId)
-        || !sameId(offeringId, args.courseOfferingId) || !sameId(slotId, args.currentSlotId) || duplicate)) {
-        reject('The selected term is invalid or a pending request already exists.');
+        || !sameId(offeringId, args.courseOfferingId) || !sameId(slotId, args.currentSlotId))) {
+        reject('The selected term or slot is invalid.');
     }
     if (!offering || !sameId(offering._id, offeringId) || !sameId(offering.academicTermId, term._id)
         || !schedule.courseAssignments?.some(a => sameId(a.courseOfferingId, offeringId)
             && a.assignedSlotIds?.some(id => sameId(id, slotId)))) reject('The selected slot is not assigned to this schedule.');
     const slot = offering.slots?.find(item => sameId(item._id, slotId));
     if (!slot || !offering.courseId?.courseCode || !days[slot.day - 1]) reject('The selected academic slot is unavailable.');
+    if (type === SUBMIT && duplicate) reject('A pending request already exists for this session.', 'SLOT_CHANGE_ALREADY_PENDING');
     const details = [
         { label: 'Course', value: String(offering.courseId.courseCode) },
         { label: 'Academic term', value: `${term.academicYear} ${term.season}` },
@@ -84,7 +85,7 @@ export function createStudentActionHandlers({ loadSnapshot = loadStudentSnapshot
         signal?.throwIfAborted();
         return validateSnapshot({ snapshot, studentId: context.studentId, type, args: input, now: clock() });
     }
-    async function execute({ context, type, args, expectedPreview }) {
+    async function execute({ context, type, args, expectedPreview, session }) {
         const input = validateInput({ context, type, args });
         if (!expectedPreview) reject('A confirmed preview is required.');
         const beforeMutation = async session => {
@@ -93,8 +94,8 @@ export function createStudentActionHandlers({ loadSnapshot = loadStudentSnapshot
         };
         try {
             const result = type === SUBMIT
-                ? await submit(context.studentId, input, { beforeMutation })
-                : await withdraw(context.studentId, input.requestId, { beforeMutation });
+                ? await submit(context.studentId, input, { beforeMutation, ...(session ? { session } : {}) })
+                : await withdraw(context.studentId, input.requestId, { beforeMutation, ...(session ? { session } : {}) });
             if (!objectIdSchema.safeParse(result?.id).success || result.status !== (type === SUBMIT ? 'PENDING' : 'WITHDRAWN')) {
                 throw new Error('Unverified domain outcome.');
             }

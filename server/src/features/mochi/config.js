@@ -39,6 +39,7 @@ export function getMochiConfig(env = process.env) {
         model,
         apiKey: apiKey || null,
         limits: MOCHI_LIMITS,
+        rateLimitRecoveryMs: 20000,
     });
 }
 

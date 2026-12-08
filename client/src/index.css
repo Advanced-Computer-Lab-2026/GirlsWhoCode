@@ -71385,7 +71385,42 @@ button[aria-current="page"],
   --gf-paper: #fff1d6;
   --gf-cream: #f7dfb3;
   --gf-sage: #506047;
+  --gf-font-display: 'Amatic SC', cursive;
+  --gf-font-body: 'Patrick Hand', 'Caveat', cursive;
   color: var(--gf-ink);
+  font-family: var(--gf-font-body);
+  letter-spacing: 0.015em;
+}
+[data-guc-futures-pixel] :is(button, input, select, textarea) {
+  font-family: var(--gf-font-body);
+}
+[data-guc-futures-pixel] h1 {
+  font-family: var(--gf-font-display);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 3.8vw, 3.35rem);
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+}
+[data-guc-futures-pixel] h2 {
+  font-family: var(--gf-font-display);
+  font-weight: 700;
+  font-size: clamp(1.65rem, 2.4vw, 2.2rem);
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+[data-guc-futures-pixel] h3 {
+  font-family: var(--gf-font-body);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+[data-guc-futures-pixel] .font-serif {
+  font-family: var(--gf-font-display) !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+[data-guc-futures-pixel] .font-mono {
+  font-family: var(--gf-font-body) !important;
+  letter-spacing: 0.05em;
 }
 [data-guc-futures-pixel] :is(section, article, header) {
   border-radius: 2px;
@@ -71405,8 +71440,8 @@ button[aria-current="page"],
   box-shadow: 5px 5px 0 var(--gf-wood);
 }
 [data-guc-futures-pixel] .gf-pixel-label {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  letter-spacing: .11em;
+  font-family: var(--gf-font-body);
+  letter-spacing: .1em;
   text-transform: uppercase;
 }
 [data-guc-futures-pixel] .gf-pixel-art {

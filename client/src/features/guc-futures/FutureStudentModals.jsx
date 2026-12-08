@@ -33,7 +33,7 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Future Simulator" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/65 p-4" onClick={onClose}>
+    <div data-guc-futures-pixel role="dialog" aria-modal="true" aria-label="Future Simulator" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/65 p-4" onClick={onClose}>
       <section className="max-h-[92vh] w-full max-w-6xl overflow-y-auto border-[3px] border-[#2c201b] bg-[#fff8ea] p-6 shadow-[8px_8px_0_#6d4432] sm:p-8" onClick={(event) => event.stopPropagation()}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

@@ -31,7 +31,7 @@ function PreparationTicket({ pathways, savedPathwayIds, academicEvidence, pathwa
   const guidanceById = new Map((pathwayGuidance ?? []).map((item) => [item.pathwayId, item]));
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Preparation ticket" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4" onClick={onClose}>
+    <div data-guc-futures-pixel role="dialog" aria-modal="true" aria-label="Preparation ticket" className="fixed inset-0 z-50 flex items-center justify-center bg-[#2c201b]/55 p-4" onClick={onClose}>
       <section className="relative max-h-[90vh] w-full max-w-5xl overflow-auto border-[3px] border-[#2c201b] bg-[repeating-linear-gradient(180deg,#fff1d6_0px,#fff1d6_34px,#e7cfa0_35px,#fff1d6_37px)] shadow-[8px_8px_0_#6d4432]" onClick={(event) => event.stopPropagation()}>
         <div className="relative z-10 min-h-[390px] px-[8%] pb-[7%] pt-[8%]">
           <button type="button" onClick={onClose} className="absolute right-[6%] top-[6%] border-2 border-[#2c201b] bg-[#fff1d6] px-2 py-1 font-mono text-xs font-bold">TUCK AWAY ×</button>

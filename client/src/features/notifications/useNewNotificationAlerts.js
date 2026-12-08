@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { Bell } from 'lucide-react';
 import { listNotifications } from '../../api/notifications.js';
 import { playNotificationSound } from './notificationSound.js';
 
@@ -60,7 +61,18 @@ export function useNewNotificationAlerts(account, navigate) {
         if (!found) return; // lost baseline: do not replay historical notifications
         fresh = [...new Map(fresh.map(item => [item.id,item])).values()].filter(item => !item.isRead);
         if (fresh.length) {
-          toast(fresh.length === 1 ? fresh[0].message : `${fresh.length} new notifications`, { action: { label:'View', onClick: () => navigateRef.current('/notifications') } });
+          const message = fresh.length === 1 ? fresh[0].message : `${fresh.length} new notifications`;
+          const toastId = toast(createElement('button', {
+            type: 'button',
+            style: { display: 'flex', alignItems: 'center', gap: '12px', width: '100%', textAlign: 'left' },
+            className: 'block w-full cursor-pointer text-left after:absolute after:inset-0 after:rounded-[inherit] after:content-[""] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
+            'aria-label': `Open notifications: ${message}`,
+            onClick: () => { toast.dismiss(toastId); navigateRef.current('/notifications'); },
+          }, createElement('span', {
+            style: { display: 'inline-flex', flex: '0 0 24px', alignItems: 'center', justifyContent: 'center', color: 'var(--sonner-text, currentColor)' },
+            'aria-hidden': true,
+          }, createElement(Bell, { size: 22, style: { display: 'block', width: '22px', height: '22px', visibility: 'visible', opacity: 1 } })),
+          createElement('span', { style: { flex: '1 1 0', minWidth: 0 } }, message)), { action: undefined, classNames: { toast: 'cn-toast cursor-pointer', content: 'w-full', title: 'w-full', closeButton: 'z-10' } });
           chime();
         }
       } catch { /* persistent inbox remains available */ } finally { running = false; }

@@ -1,4 +1,5 @@
 import './companion.css';
+import { createReaction } from './mochiReaction.js';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
@@ -64,7 +65,7 @@ function environment(user) {
     if(!el.classList.contains('guc-shell-topbar')&&r.height>width*1.0)add(`${id}-lower`,r.bottom);
   });
   const protectedRoots = document.querySelectorAll('.coordinator-advising-details, [data-winter-protect-controls]');
-  const protectedRects = Array.from(protectedRoots).flatMap(root =>
+  const protectedRects = Array.from(protectedRoots).filter(root => !root.classList.contains('teamup-workspace')).flatMap(root =>
     Array.from(root.querySelectorAll('.coordinator-student-nav-row, .guc-advisor-pagination, input, select, button, [data-winter-protect-controls] a[href], [role="region"], .ga-step-footer, .ga-next-actions, .ga-confirm-row'))
       .map(node => node.getBoundingClientRect())
       .filter(rect => rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < h),
@@ -85,20 +86,54 @@ export default function WinterCompanion(){
   useEffect(()=>{live.current={user,pathname,paused};},[user,pathname,paused]);
   useEffect(()=>{
     frames.forEach(src=>{const i=new Image();i.src=src;});
+    // Warm the existing arrival artwork while the login scene is visible. Never await it.
+    for(const name of ['room.webp','street.webp']){const i=new Image();i.src=`${import.meta.env.BASE_URL}winter/${name}`;}
     const el=node.current,sprite=visual.current,img=image.current,scene=journeyNode.current,engine=makeCat(),c=engine.c;
     let raf,last=0,measured=0,env=null,path='',frame=-1,clickTimer,drag=null,dirty=true,hiddenAt=0,blocked=false, suppressUntil=0, pending=null, journey=null;
+    const reaction=createReaction();
+    const onReaction=e=>{
+      if(!live.current.user||live.current.paused||blocked||el.hidden||drag||journey||c.mode!=='workspace'||env?.passive||env?.railTop!=null||document.hidden||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      if(reaction.start(e.detail?.kind,performance.now(),c.state))el.dataset.mochiReaction=e.detail.kind;
+    };
+    window.addEventListener('mochi:reaction',onReaction);
+    const cancelReaction=()=>{reaction.cancel();delete el.dataset.mochiReaction;};
     const invalidate=()=>{dirty=true;};
-    const arrival=()=>{if(!live.current.paused&&c.mode==='desk'&&!el.hidden)pending={x:c.x,y:c.y,width:c.width,at:performance.now()};};
-    function finishJourney(){pending=null;journey=null;scene.hidden=true;el.classList.remove('winter-cat-travelling');if(c.mode==='journey'){c.mode='';dirty=true;}}
-    const keyboard=()=>{if(journey)finishJourney();};
+    const arrival=()=>{
+      if(live.current.paused||c.mode!=='desk'||el.hidden)return;
+      pending={x:c.x,y:c.y,width:c.width,at:performance.now()};
+      // The verified event fires before routing. Cover the handoff before a new
+      // shell can paint, using the same room and the same persistent cat.
+      scene.style.opacity='1';scene.style.setProperty('--winter-city-reveal','0');
+      scene.style.setProperty('--winter-city-scroll','0%');scene.style.setProperty('--winter-city-zoom','0');scene.hidden=false;
+      el.classList.add('winter-cat-travelling');
+    };
+    function finishJourney(){
+      pending=null;journey=null;scene.hidden=true;scene.style.removeProperty('opacity');
+      el.classList.remove('winter-cat-travelling');
+      if(c.mode==='journey'){
+        const floor=env?.mode==='workspace'&&env.surfaces[0];
+        if(floor&&live.current.user){
+          engine.place({mode:'workspace',width:env.width,x:clamp(c.x,floor.left,floor.right),y:floor.y,surface:floor.id},performance.now(),live.current.paused);
+          paint();
+        }else{c.mode='';}
+        dirty=true;
+      }
+    }
+    const keyboard=()=>{if(journey||pending)finishJourney();};
     const visibility=()=>{if(document.hidden){finishJourney();if(!hiddenAt)hiddenAt=performance.now();}dirty=true;};
     window.addEventListener('winter:cancel-arrival',finishJourney);window.addEventListener('winter:verified-arrival',arrival);window.addEventListener('keydown',keyboard,true);document.addEventListener('visibilitychange',visibility);
 
     const observer=new ResizeObserver(invalidate);observer.observe(document.documentElement);
     window.addEventListener('resize',invalidate);window.addEventListener('scroll',invalidate,true);
-    function paint(){el.style.width=`${c.width}px`;el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;sprite.style.transform=`scaleX(${c.dir})`;
-      if(frame!==c.frame){
-        frame=c.frame;
+    function paint(){
+      el.style.width=`${c.width}px`;
+      el.style.transform=`translate3d(${c.x-c.width/2}px,${c.y-c.width*250/340}px,0)`;
+      sprite.style.transform=`scaleX(${c.dir})`;
+      const pose=reaction.frame(performance.now(),c.state);
+      if(pose===null)delete el.dataset.mochiReaction;
+      const shown=pose??c.frame;
+      if(frame!==shown){
+        frame=shown;
         img.src=frames[frame];
         const [x,y,angle,width]=hatFits[frame];
         sprite.style.setProperty('--hat-x', `${x / 340 * 100}%`);
@@ -106,7 +141,9 @@ export default function WinterCompanion(){
         sprite.style.setProperty('--hat-angle', `${angle}deg`);
         sprite.style.setProperty('--hat-width', `${width}%`);
       }
-      el.dataset.behavior=c.state;el.dataset.place=c.mode;el.dataset.paused=String(live.current.paused);
+      el.dataset.behavior=c.state;
+      el.dataset.place=c.mode;
+      el.dataset.paused=String(live.current.paused);
       // Interactive companions yield over controls. The passive assignment companion cannot capture input.
       const left = c.x - c.width * .4;
       const right = c.x + c.width * .4;
@@ -120,27 +157,48 @@ export default function WinterCompanion(){
     }
     function tick(now){
       raf=requestAnimationFrame(tick);if(now-last<25)return;const dt=Math.min((now-last)/1000,.05);last=now;
-      const current=live.current;const routeChanged=path!==current.pathname;
+      const current=live.current;const routeChanged=path!==current.pathname;if(routeChanged||current.paused||document.hidden||drag||journey||window.matchMedia('(prefers-reduced-motion: reduce)').matches)cancelReaction();
       if(dirty||now-measured>350||path!==current.pathname){env=environment(current.user);measured=now;dirty=false;path=current.pathname;}
       blocked=env?.railTop == null && [...document.querySelectorAll(modalSelector)].some(visible);
       el.toggleAttribute('data-assignment-rail', env?.railTop != null);
       el.tabIndex = env?.railTop != null || env?.passive ? -1 : 0;
-      if(pending&&(now-pending.at>6000||current.paused||document.hidden))pending=null;
-      if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged||env?.railTop != null))finishJourney();
-      if(!env?.surfaces.length||document.hidden||blocked){el.hidden=true;if(!hiddenAt)hiddenAt=now;if(drag){drag=null;engine.rest(now);}return;}
+      if(pending&&(now-pending.at>6000||current.paused||document.hidden||blocked))finishJourney();
+      if(journey&&(!current.user||current.paused||blocked||document.hidden||routeChanged||env?.railTop != null||env?.mode!=='workspace'||!env?.surfaces.length))finishJourney();
+      if(!env?.surfaces.length||document.hidden||blocked){
+        // Keep the last login pose through the short authenticated mount gap.
+        if(pending&&!document.hidden&&!blocked&&!current.paused){el.hidden=false;return;}
+        cancelReaction();el.hidden=true;if(!hiddenAt)hiddenAt=now;if(drag){drag=null;engine.rest(now);}return;}
       if(hiddenAt){const delta=Math.max(0,now-hiddenAt);if(c.state==='jump'&&c.start)c.start.time+=delta;c.until+=delta;hiddenAt=0;}
       el.hidden=false;
-      if(pending&&env.railTop == null&&env.mode==='workspace'&&current.user&&!current.paused){journey={...pending,start:now};pending=null;scene.hidden=false;el.classList.add('winter-cat-travelling');}
+      if(pending&&env.railTop == null&&env.mode==='workspace'&&current.user&&!current.paused){journey={...pending,start:now};pending=null;scene.style.opacity='1';scene.style.setProperty('--winter-city-reveal','0');scene.style.setProperty('--winter-city-scroll','0%');scene.style.setProperty('--winter-city-zoom','0');scene.hidden=false;el.classList.add('winter-cat-travelling');}
+      if(pending){paint();return;}
       if(journey){
         const t=now-journey.start, travel=clamp((t-650)/2000,0,1), jump=clamp(t/650,0,1);
-        scene.style.setProperty('--winter-city-reveal',String(clamp((t-150)/500,0,1)));
-        scene.style.setProperty('--winter-city-scroll',`${travel*100}%`);
-        c.mode='journey';c.width=journey.width+(Math.min(innerWidth*.18,155)-journey.width)*jump;
+        // Cut between the original illustrations near the jump apex.
+        // A short dissolve avoids the prolonged double-exposure of both scenes.
+        scene.style.setProperty('--winter-city-reveal',String(clamp((t-275)/100,0,1)));
+        // A camera that accelerates into the walk and gently settles at arrival.
+        const camera=travel*travel*(3-2*travel);
+        scene.style.setProperty('--winter-city-scroll',`${camera*100}%`);
+        // A gentle camera push toward the village before entering the workspace.
+        const approach=clamp((t-700)/1500,0,1);
+        scene.style.setProperty('--winter-city-zoom',String(approach*approach*(3-2*approach)*0.085));
+        // The last part of the existing walk enters the actual workspace.
+        // Fade the old scene and converge on the real floor in the same frames.
+        const linear=clamp((t-2200)/450,0,1), reveal=linear*linear*(3-2*linear);
+        const floor=env.surfaces[0];
+        scene.style.opacity=String(1-reveal);
+        c.mode='journey';
+        const streetWidth=journey.width+(Math.min(innerWidth*.18,155)-journey.width)*jump;
+        c.width=streetWidth+(env.width-streetWidth)*reveal;
         const startX=innerWidth*.20,ground=innerHeight*.89;
-        c.x=t<650?journey.x+(startX-journey.x)*jump:startX+innerWidth*.36*travel;
-        c.y=t<650?journey.y+(ground-journey.y)*jump-Math.sin(Math.PI*jump)*65:ground;
+        const departure=jump*jump*(3-2*jump);
+        const streetX=t<650?journey.x+(startX-journey.x)*departure:startX+innerWidth*.36*travel;
+        const streetY=t<650?journey.y+(ground-journey.y)*departure-Math.sin(Math.PI*jump)*65:ground;
+        c.x=streetX+(clamp(streetX,floor.left,floor.right)-streetX)*reveal;
+        c.y=streetY+(floor.y-streetY)*reveal;
         c.dir=t<650&&startX<journey.x?-1:1;c.state=t<650?'jump':'walk';c.frame=t<220?3:t<500?5:t<650?6:8+Math.floor(innerWidth*.45*travel/Math.max(1,c.width*.48)*8)%8;
-        paint();if(t>=2650)finishJourney();return;
+        paint();if(t>=2650){finishJourney();window.dispatchEvent(new Event('winter:arrival-complete'));}return;
       }
       if(c.mode!==env.mode){const first=env.surfaces[0];c.mode=env.mode;c.width=env.width;engine.place({x:env.mode==='desk'?clamp((first.left+first.right)/2,first.left,first.right):clamp(c.x||first.left,first.left,first.right),y:first.y,surface:first.id},now,env.mode==='desk');}
       c.width=env.width;
@@ -160,9 +218,9 @@ export default function WinterCompanion(){
       paint();
     }
     const react=kind=>{if(!env?.surfaces.length||el.hidden)return;if(live.current.paused){if(kind==='away'||kind==='drop'){const p=kind==='away'?env.surfaces.flatMap(s=>[{x:s.left,y:s.y,surface:s.id},{x:s.right,y:s.y,surface:s.id}]).sort((a,b)=>Math.hypot(b.x-c.x,b.y-c.y)-Math.hypot(a.x-c.x,a.y-c.y))[0]:nearestSurface(env.surfaces,c);engine.place(p,performance.now());paint();}return;}engine.react(performance.now(),kind,env.surfaces);};
-    runtime.current={skip:finishJourney,click(){if(performance.now()<suppressUntil)return;clearTimeout(clickTimer);clickTimer=setTimeout(()=>react('pet'),230);},away(){clearTimeout(clickTimer);react('away');},hover(){react('curious');},down(e){if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,moved:false};el.setPointerCapture(e.pointerId);},move(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;if(!drag.moved){drag.moved=true;clearTimeout(clickTimer);el.setPointerCapture(e.pointerId);engine.react(performance.now(),'drag',env?.surfaces||[]);}c.x=clamp(drag.ox+dx,env?.mode==='workspace'?env.safeLeft:c.width*.5,Math.max(env?.mode==='workspace'?env.safeLeft:c.width*.5,innerWidth-c.width*.5));c.y=clamp(drag.oy+dy,c.width*.6,innerHeight);paint();},up(e){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);if(moved){react('drop');suppressUntil=performance.now()+250;}}};
+    runtime.current={skip:finishJourney,click(){if(performance.now()<suppressUntil)return;clearTimeout(clickTimer);clickTimer=setTimeout(()=>{react('pet');window.dispatchEvent(new Event('mochi:pet'));},230);},away(){clearTimeout(clickTimer);react('away');},hover(){react('curious');},down(e){if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:c.x,oy:c.y,moved:false};el.setPointerCapture(e.pointerId);},move(e){if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<7)return;if(!drag.moved){drag.moved=true;clearTimeout(clickTimer);el.setPointerCapture(e.pointerId);engine.react(performance.now(),'drag',env?.surfaces||[]);}c.x=clamp(drag.ox+dx,env?.mode==='workspace'?env.safeLeft:c.width*.5,Math.max(env?.mode==='workspace'?env.safeLeft:c.width*.5,innerWidth-c.width*.5));c.y=clamp(drag.oy+dy,c.width*.6,innerHeight);paint();},up(e){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);if(moved){react('drop');suppressUntil=performance.now()+250;}}};
     raf=requestAnimationFrame(tick);
-    return()=>{cancelAnimationFrame(raf);clearTimeout(clickTimer);observer.disconnect();window.removeEventListener('resize',invalidate);window.removeEventListener('scroll',invalidate,true);window.removeEventListener('winter:cancel-arrival',finishJourney);window.removeEventListener('winter:verified-arrival',arrival);window.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);runtime.current=null;};
+    return()=>{cancelReaction();window.removeEventListener('mochi:reaction',onReaction);cancelAnimationFrame(raf);clearTimeout(clickTimer);observer.disconnect();window.removeEventListener('resize',invalidate);window.removeEventListener('scroll',invalidate,true);window.removeEventListener('winter:cancel-arrival',finishJourney);window.removeEventListener('winter:verified-arrival',arrival);window.removeEventListener('keydown',keyboard,true);document.removeEventListener('visibilitychange',visibility);runtime.current=null;};
   },[]);
   if (typeof document === 'undefined' || !document.body) return null;
   return createPortal(<><button ref={journeyNode} hidden type="button" className="winter-companion-journey" onClick={()=>runtime.current?.skip()} aria-label="Skip arrival animation"><span>Skip</span></button><button ref={node} hidden type="button" className="winter-persistent-cat" aria-label="Pet the cat; double click or press Escape to move her away" onClick={()=>{runtime.current?.click();}} onDoubleClick={()=>runtime.current?.away()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();runtime.current?.away();}}} onPointerEnter={()=>runtime.current?.hover()} onPointerDown={e=>runtime.current?.down(e)} onPointerMove={e=>runtime.current?.move(e)} onPointerUp={e=>runtime.current?.up(e)} onPointerCancel={e=>runtime.current?.up(e)} onLostPointerCapture={e=>runtime.current?.up(e)}>

@@ -59,12 +59,16 @@ function convertDateFields(data) {
     return result;
 }
 
-export async function createAcademicTerm(data) {
+export function prepareAcademicTerm(data) {
     const termData = convertDateFields(data);
-
     validateAcademicTermDates(termData);
+    return termData;
+}
 
-    return AcademicTerm.create(termData);
+export async function createAcademicTerm(data, { session } = {}) {
+    const prepared = prepareAcademicTerm(data);
+    if (session) return (await AcademicTerm.create([prepared], { session }))[0];
+    return AcademicTerm.create(prepared);
 }
 
 export async function updateAcademicTerm(termId, updates) {

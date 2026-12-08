@@ -100,6 +100,14 @@
 /* Selection stays visible even when the shared striped-row rules win. */
 .eh-student-ledger .guc-student-table tbody tr.eh-student-ledger-selected { outline: 2px solid var(--ring); outline-offset: -2px; }
 
+/* A modal drawer owns focus; keep its dimmed request table visually quiet. */
+body:has(.eh-schedule-request-drawer[open]) .eh-student-ledger .guc-student-table tbody tr.eh-student-ledger-selected {
+  outline: none;
+}
+.eh-schedule-request-drawer::backdrop {
+  background-color: color-mix(in srgb, var(--winter-coffee) 35%, transparent);
+}
+
 .eh-sidepanel-close { display: grid; place-items: center; flex: none; height: 34px; width: 34px; border: 1px solid #dce5ed; border-radius: 8px; background: white; color: #405b75; cursor: pointer; }
 .eh-sidepanel-close:focus-visible { outline: 2px solid #c86926; outline-offset: 2px; }
 

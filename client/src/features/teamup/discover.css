@@ -1,0 +1,35 @@
+/* Compact Discover cards; the project title link covers the card surface. */
+.teamup-workspace .teamup-discover-card {
+    position: relative; gap: .65rem; padding: .85rem; cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.teamup-workspace .teamup-discover-card:hover { border-color: var(--teamup-muted); }
+.teamup-workspace .teamup-discover-card:has(.teamup-discover-link:focus-visible) {
+    outline: 2px solid var(--ring); outline-offset: 2px;
+}
+.teamup-workspace .teamup-discover-link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.teamup-workspace .teamup-discover-info { min-width: 0; display: flex; flex-direction: column; gap: .4rem; flex: 1; }
+.teamup-workspace .teamup-discover-info h3 { font-size: 1.05rem; }
+.teamup-workspace .teamup-discover-card p { margin: 0; }
+.teamup-workspace .teamup-discover-card .teamup-excerpt { -webkit-line-clamp: 2; color: var(--teamup-muted); font-size: .9rem; }
+.teamup-workspace .teamup-discover-category { min-width: 0; display: flex; align-items: center; gap: .5rem; color: var(--teamup-muted); font-size: .8rem; }
+.teamup-workspace .teamup-discover-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; flex: none; background: var(--teamup-tint); color: var(--teamup-ink); border-radius: var(--radius-md); }
+.teamup-workspace .teamup-discover-card .teamup-tags { margin: .1rem 0; }
+.teamup-workspace .teamup-discover-card .teamup-tags li:nth-child(n) { background: var(--teamup-tint); color: var(--teamup-ink); }
+.teamup-workspace .teamup-discover-card .teamup-card-meta { padding-block-start: .45rem; gap: .3rem .7rem; }
+.teamup-workspace .teamup-discover-recommendations { display: grid; gap: .65rem; }
+.teamup-workspace .teamup-discover-recommended { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; }
+.teamup-workspace .teamup-discover-match { min-width: 0; border-inline-start: 1px solid var(--teamup-line); padding-inline-start: 1rem; display: grid; align-content: start; gap: .35rem; font-size: .875rem; }
+.teamup-workspace .teamup-discover-match .teamup-match { background: transparent; padding: 0; display: grid; gap: .35rem; }
+.teamup-workspace .teamup-discover-match .teamup-score { font-size: 1.1rem; }
+.teamup-workspace .teamup-discover-match progress { width: 100%; max-width: 8rem; height: .4rem; background: var(--teamup-tint); }
+.teamup-workspace .teamup-discover-match progress::-webkit-progress-bar { background: var(--teamup-tint); }
+.teamup-workspace .teamup-discover-match progress::-webkit-progress-value { background: var(--directory-espresso-mint, var(--teamup-ink)); }
+.teamup-workspace .teamup-discover-match progress::-moz-progress-bar { background: var(--directory-espresso-mint, var(--teamup-ink)); }
+.teamup-workspace .teamup-discover-match details { position: relative; z-index: 2; cursor: auto; }
+.teamup-workspace .teamup-discover-match summary { width: fit-content; }
+.teamup-workspace .teamup-discover-match summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 700px) {
+    .teamup-workspace .teamup-discover-recommended { grid-template-columns: minmax(0, 1fr); gap: .65rem; }
+    .teamup-workspace .teamup-discover-match { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--teamup-line); padding-top: .65rem; }
+}

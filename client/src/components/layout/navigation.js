@@ -32,6 +32,7 @@ export const navigationByRole = {
         label: 'GUC Futures',
         icon: Sparkles,
     },
+    { to: '/student/teamup', label: 'TeamUp', icon: Users },
 ],
 
 ADVISING_STUDENT: [
@@ -65,6 +66,7 @@ ADVISING_STUDENT: [
         label: 'GUC Futures',
         icon: Sparkles,
     },
+    { to: '/student/teamup', label: 'TeamUp', icon: Users },
 ],
 
 

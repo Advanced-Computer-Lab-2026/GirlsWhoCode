@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import WinterCompanion from './components/winter/WinterCompanion.jsx';
+import MochiSpeech from './components/winter/MochiSpeech.jsx';
 
 import { Toaster } from '@/components/ui/sonner';
 import {
@@ -9,7 +10,7 @@ import {
     Routes,
     useLocation,
 } from 'react-router-dom';
-
+import AdvisingConnect from './features/advising-connect/AdvisingConnect.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { lazyRoute, preloadPath } from './routing/routePreload.js';
 import AppLayout from './layouts/AppLayout.jsx';
@@ -19,6 +20,8 @@ import CoordinatorStandardScheduleTemplatesPage from './pages/CoordinatorStandar
 import PageLoadingFallback from './components/shared/PageLoadingFallback.jsx';
 import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySkeletons.jsx';
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
+
+const TeamUpWorkspace = lazyRoute(() => import('./features/teamup/TeamUpWorkspace.jsx'), ['/student/teamup']);
 
 const ProfilePage = lazyRoute(() => import('./pages/ProfilePage.jsx'), ['/profile'], { idle: false });
 
@@ -249,6 +252,7 @@ export default function App() {
         <BrowserRouter>
             <AuthProvider>
                 <WinterCompanion />
+                <MochiSpeech />
                 <Suspense fallback={<PageLoadingFallback />}>
                     <Routes>
                         {/* Public routes */}
@@ -329,6 +333,7 @@ export default function App() {
                                     />
                                 }
                             >
+                                <Route path="/student/teamup/*" element={<TeamUpWorkspace />} />
                                 <Route
                                     path="/student/registered-courses"
                                     element={
@@ -399,7 +404,13 @@ export default function App() {
                                     path="/student/exit-exams"
                                     element={<Navigate to="/student/graduation-plan#exit-exam-requests" replace />}
                                 />
+
+                                <Route
+    path="/student/advising-connect"
+    element={<AdvisingConnect />}
+/>
                             </Route>
+
 
 
                             {/* Advisor only */}
@@ -484,6 +495,11 @@ export default function App() {
                                     path="/advisor/graduation-plans"
                                     element={<CoordinatorGraduationPlansPage />}
                                 />
+
+                                <Route
+    path="/advisor/advising-connect"
+    element={<AdvisingConnect advisor />}
+/>
                             </Route>
 
                             <Route

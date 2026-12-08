@@ -36,6 +36,17 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
   const refreshing = result?.attempt !== attempt;
   const loading = !result?.data && refreshing;
   const data = !result?.error ? result?.data : null;
+  // Mochi celebrates only when the server's own state moves from unpaid to verified
+  // while this page is open — never for an unconfirmed payment.
+  const seenUnverified = useRef(false);
+  const paymentVerified = data?.paymentVerified;
+  useEffect(() => {
+    if (paymentVerified === false) seenUnverified.current = true;
+    else if (paymentVerified === true && seenUnverified.current) {
+      seenUnverified.current = false;
+      window.dispatchEvent(new Event('mochi:celebrate'));
+    }
+  }, [paymentVerified]);
   // The student may return from Stripe in this tab or focus a different tab.
   // Reconcile the existing attempt; never create a replacement checkout automatically.
   const gatewayAttemptId = result?.data?.attempt?.attemptId;
@@ -177,7 +188,7 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
   }
   if (!loading && result?.code === 'PAYMENT_DISABLED') return <section className="extra-hours space-y-4">
     {!embedded && <RequestHeader title="Pay approved extra hours now" subtitle="Review payment for your approved extra-hours request."
-      back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to Extra-Hours Request" />}
+      back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to request details" />}
     <div role="status" className="rounded-xl border border-border bg-card p-5 sm:p-6">
       <h2 className="text-lg font-semibold text-foreground">Payment currently unavailable</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Payment cannot be completed right now. No money has been deducted by opening this page.</p>
@@ -191,7 +202,7 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
     </div>
   </section>;
   return <section className="extra-hours eh-payment-page eh-immediate-payment">
-    {!embedded && <RequestHeader title="Pay approved extra hours now" subtitle="Review your approved amount and choose a payment method." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to extra-hours details" />}
+    {!embedded && <RequestHeader title="Pay approved extra hours now" subtitle="Review your approved amount and choose a payment method." back={`/student/extra-hours/${requestId}`} backButton backLabel="Back to request details" />}
     {loading ? <ExtraHoursPaymentSkeleton variant={loadingVariant} /> : result?.error ? <p role="alert" className="eh-immediate-error">{result.error}</p> : data && <>
       {!data.paymentVerified && <div className="eh-immediate-summary" aria-label="Payment summary">
         <div><span>Total approved</span><strong>{money(data.amountPiasters)}</strong></div>
@@ -239,6 +250,13 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
           {gatewayPending && !verificationError && !busy && !verifying && !refreshing && <button type="button" className="eh-verification-refresh" onClick={() => act('reconcile')}>Recheck payment status</button>}
         </div>
         {gatewayPending && <p className="eh-verification-safety">Retry first requires the server to confirm the old checkout is unpaid and close it safely.</p>}
+      </div> : data.paymentChoice !== 'PAY_NOW' && !data.walletEnabled && !data.gatewayEnabled ? <div className="eh-immediate-outcome" role="status">
+        {/* The server only accepts payment after a confirmed Pay Now choice. */}
+        <h2>Choose Pay now first</h2>
+        <p>Select when you want to pay before choosing a payment method. Nothing has been charged.</p>
+        <div className="eh-immediate-actions">
+          <Link to={`/student/extra-hours/${requestId}/payment-choice`} className={buttonVariants()}>Choose payment timing</Link>
+        </div>
       </div> : <fieldset className="eh-immediate-method" disabled={busy || walletSubmitted || refreshing || verifying}>
         <legend>Payment method</legend>
         <label className={method === 'WALLET' ? 'is-selected' : ''}><input type="radio" name="method" value="WALLET" checked={method === 'WALLET'} onChange={() => setMethod('WALLET')} /><span><strong>Wallet</strong><small>Use your available balance</small></span><span className="eh-method-radio-visual" aria-hidden="true">{method === 'WALLET' && <Check size={13} />}</span></label>
@@ -248,7 +266,7 @@ export function ImmediatePaymentReview({ requestId, embedded = false, loadingVar
         <button className={`${buttonVariants()} w-full`} type="button" disabled={busy || walletSubmitted || refreshing || verifying || !method || (method === 'WALLET' ? !data.walletEnabled || !enough : !data.gatewayEnabled)} onClick={() => { if (method) return act(method === 'WALLET' ? 'wallet' : 'gateway'); }}>{walletSubmitted ? 'Verifying wallet payment…' : busy ? 'Processing…' : !method ? 'Choose a payment method' : method === 'WALLET' ? 'Pay with wallet' : <>Continue to Stripe <ArrowRight size={17} aria-hidden="true" /></>}</button>
       </fieldset>}
     </>}
-    {!loading && !data?.paymentVerified && !data?.attempt && (data || result?.error) && <div className="eh-immediate-actions">
+    {!loading && !data?.paymentVerified && !data?.attempt && (data || result?.error) && !(walletSubmitted && (busy || refreshing || verifying) && !error && !result?.error) && <div className="eh-immediate-actions">
       {walletSubmitted && <p role="status">Check the latest payment status before attempting another charge.</p>}
       <button type="button" className={buttonVariants({ variant: 'outline' })}
         disabled={busy || refreshing || verifying} onClick={() => { if (!pending.current && !refreshing && !verifying) setAttempt(value => value + 1); }}>

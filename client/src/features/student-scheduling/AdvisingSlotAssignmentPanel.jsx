@@ -140,7 +140,7 @@ export function AdvisingSlotAssignmentPanel({ studentId, termId, schedule, prefe
       <div className="mai-slot-empty-icon"><CalendarCheck size={26} aria-hidden="true" /></div>
       <h3>{courses.length ? 'No slot assignment required' : 'No courses in draft'}</h3>
       <p>{courses.length ? 'There are no courses requiring slot assignment in this draft.' : 'Add courses through the Courses step before assigning slots.'}</p>
-      {courses.length > 0 && <p>You can proceed to the Review step.</p>}
+      {courses.length > 0 }
     </section>
   </div>;
   return <div className="mai-slot-workspace mai-slot-separated mai-slot-tab-layout">

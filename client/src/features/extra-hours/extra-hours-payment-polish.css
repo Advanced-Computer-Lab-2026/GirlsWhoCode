@@ -423,3 +423,17 @@
 .eh-payment-inline-body .eh-immediate-actions > .eh-verification-refresh { width:fit-content; justify-self:center; padding:8px 10px; background:transparent; border:0; color:var(--primary); text-decoration:underline; text-underline-offset:4px; font-size:13px; font-weight:650; }
 .eh-immediate-outcome .eh-verification-safety { font-size:12px; line-height:1.5; color:var(--muted-foreground); }
 @media (prefers-reduced-motion:reduce) { .eh-verification-spinner { animation:none; } }
+
+/* Match the actual payment-method surface, not a nested loading card. */
+.eh-payment-inline-body .eh-immediate-payment .eh-skeleton-stage.eh-skeleton-method,
+.eh-payment-inline-body .eh-immediate-payment .eh-skeleton-method > div {
+  background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 0;
+}
+.eh-payment-inline-body .eh-skeleton-method > div { gap: 0; }
+.eh-payment-inline-body .eh-skeleton-method .eh-skeleton-summary { justify-content: flex-start; border: 0; padding: 0; margin-bottom: 11px; }
+.eh-payment-inline-body .eh-skeleton-method .eh-skeleton-balance { justify-content: flex-start; gap: 36px; padding-bottom: 24px; margin-bottom: 26px; }
+.eh-payment-inline-body .eh-skeleton-method .eh-skeleton-heading { margin-bottom: 12px; }
+.eh-payment-inline-body .eh-skeleton-method .eh-skeleton-choices { gap: 10px; }
+.eh-payment-inline-body .eh-skeleton-method .eh-skeleton-choice { height: auto; min-height: 72px; padding: 15px 16px; }
+.eh-payment-inline-body .eh-skeleton-method .eh-skeleton-choice-dot { display: none; }
+.eh-payment-inline-body .eh-skeleton-method .eh-skeleton-action { margin-top: 33px; height: 46px; }

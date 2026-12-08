@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Timer, UsersRound } from 'lucide-react';
+import { Bell, CalendarDays, CheckCircle2, ClipboardList, CreditCard, Timer, UsersRound, MessagesSquare } from 'lucide-react';
 
 const schedule = { icon: CalendarDays, label: 'Scheduling', tone: 'blue' };
 const groups = { icon: UsersRound, label: 'Groups & assignments', tone: 'slate' };
@@ -6,6 +6,11 @@ const requests = { icon: ClipboardList, label: 'Requests', tone: 'amber' };
 const decisions = { icon: CheckCircle2, label: 'Decision recorded', tone: 'green' };
 const finance = { icon: CreditCard, label: 'Payments', tone: 'blue' };
 const events = new Map([
+  ...['MESSAGE','VOICE'].map(type => [`ADVISING_CONNECT_${type}`, {icon:MessagesSquare,label:'Advising messages',tone:'neutral'}]),
+  ...['APPOINTMENT','APPOINTMENT_REQUESTED','APPOINTMENT_CONFIRMED','APPOINTMENT_DECLINED','APPOINTMENT_CANCELLED','APPOINTMENT_RESCHEDULED','APPOINTMENT_REMINDER'].map(type => [`ADVISING_CONNECT_${type}`, {...schedule,label:'Advising appointment',tone:'neutral'}]),
+  ...['TASK','TASK_COMPLETE','TASK_DUE','TASK_OVERDUE'].map(type => [`ADVISING_CONNECT_${type}`, {...requests,label:'Advising follow-up task',tone:'neutral'}]),
+  ...['APPLICATION_RECEIVED', 'APPLICATION_DECIDED', 'APPLICATION_WITHDRAWN', 'INVITATION_RECEIVED', 'INVITATION_DECIDED', 'MEMBER_JOINED', 'MEMBERSHIP_CHANGED'].map(type => [`TEAMUP_${type}`, { ...groups, label: 'TeamUp' }]),
+  ...['MEETING_CHANGED', 'MEETING_REMINDER'].map(type => [`TEAMUP_${type}`, { ...schedule, label: 'TeamUp meeting' }]),
   ['SCHEDULE_PROCESSED', schedule],
   ['ADVISING_DEADLINE_REMINDER', { icon: Timer, label: 'Advising deadline', tone: 'amber' }],
   ['GROUP_SWAP_OPEN', groups],

@@ -27,3 +27,21 @@ test('request cards need exact term-specific advising provenance; statistics nee
     assert.deepEqual(academicCards([stats], refs('mochi-operations:admin:all:1:20'), 'administrator'), [stats]);
     assert.deepEqual(academicCards([stats], refs('mochi-operations:admin:all:1:20'), 'coordinator'), []);
 });
+
+test('staff navigation requires matching protected record provenance', () => {
+    const sid = 'a'.repeat(24), other = 'b'.repeat(24);
+    const card = {type:'statistics',title:'Student academic records',data:{metrics:[]},navigation:{target:'STUDENT_ACADEMIC_RECORDS',params:{studentId:sid}}};
+    const provenance = {kind:'protected',references:[{resource:'mochi-staff-student:profile:all',recordId:sid,permission:'hash'}]};
+    assert.deepEqual(academicCards([card],provenance,'advisor'),[card]);
+    assert.deepEqual(academicCards([card],provenance,'normal_student'),[]);
+    assert.deepEqual(academicCards([{...card,navigation:{...card.navigation,params:{studentId:other}}}],provenance,'advisor'),[]);
+});
+
+
+test('coordinator slot list requires matching protected scope', () => {
+    const card = { type: 'statistics', title: 'Pending requests', data: { metrics: [], students: { total: 1, rows: [{ fullName: 'Test Student', studentNumber: '123', blockingStep: null }] } }, navigation: { target: 'COORDINATOR_SLOT_CHANGE_REQUESTS', params: {} } };
+    const refs = resource => ({ kind: 'protected', references: [{ resource, recordId: id, permission: 'snapshot' }] });
+    assert.deepEqual(academicCards([card], refs('mochi-operations:pending_slots:all:1:20'), 'coordinator'), [card]);
+    assert.deepEqual(academicCards([card], refs('mochi-operations:pending:all:1:20'), 'coordinator'), []);
+    assert.deepEqual(academicCards([card], refs('mochi-operations:pending_slots:all:1:20'), 'advisor'), []);
+});

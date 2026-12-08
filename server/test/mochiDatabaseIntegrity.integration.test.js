@@ -6,6 +6,7 @@ import { AcademicTerm } from '../src/models/AcademicTerm.js';
 import { User } from '../src/models/User.js';
 import { MochiConversation } from '../src/models/MochiConversation.js';
 import { MochiPendingAction } from '../src/models/MochiPendingAction.js';
+import { createChatRequestStore, requestIdentity } from '../src/features/mochi/chat/requestStore.js';
 import { createActionRuntime } from '../src/features/mochi/actions/runtime.js';
 import { createActionStore } from '../src/features/mochi/actions/actionStore.js';
 import { createAdminActionHandlers } from '../src/features/mochi/actions/adminActions.js';
@@ -38,6 +39,20 @@ test('Mochi real replica-set transaction integrity', { skip: !enabled }, async t
     }
     const context = await identity();
     const other = await identity();
+    await t.test('different request IDs cannot run concurrently in one conversation', async () => {
+        const store = createChatRequestStore();
+        const first = requestIdentity({ context, requestId: 'first', message: 'Hello' });
+        const second = requestIdentity({ context, requestId: 'second', message: 'Next' });
+        const results = await Promise.allSettled([store.claim(first), store.claim(second)]);
+        assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+        assert.equal(results.find(r => r.status === 'rejected').reason.code, 'CONVERSATION_BUSY');
+        const winner = results.find(r => r.status === 'fulfilled').value.record;
+        const loser = winner._id === first._id ? second : first;
+        await store.finish(winner._id, 'SUCCEEDED');
+        assert.equal((await store.claim(loser)).acquired, true);
+        await store.finish(loser._id, 'SUCCEEDED');
+        assert.equal((await store.claim(first)).acquired, false);
+    });
     const runtime = createActionRuntime();
     const argsFor = y => ({ academicYear: `${y}/${y + 1}`, season: 'WINTER',
         registrationStartDate: `${y}-09-01`, registrationEndDate: `${y}-09-10`,

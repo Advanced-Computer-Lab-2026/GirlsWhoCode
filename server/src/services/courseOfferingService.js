@@ -55,21 +55,19 @@ export async function listCourseOfferingsByTerm(
   termId,
   page = 1,
   pageSize = 20,
+  { isPublished } = {},
 ) {
   const skip = (page - 1) * pageSize;
+  const filter = { academicTermId: termId, ...(typeof isPublished === 'boolean' ? { isPublished } : {}) };
 
   const [offerings, total] = await Promise.all([
-    CourseOffering.find({
-      academicTermId: termId,
-    })
+    CourseOffering.find(filter)
       .populate("courseId", "courseCode name creditHours")
       .sort({ _id: 1 })
       .skip(skip)
       .limit(pageSize),
 
-    CourseOffering.countDocuments({
-      academicTermId: termId,
-    }),
+    CourseOffering.countDocuments(filter),
   ]);
 
   return {

@@ -173,7 +173,7 @@ test('oversized provenance union fails closed', async () => {
 const academic = { academicMode: true, collectReadProvenance: true, maxInputBytes: 96 * 1024 };
 test('academic mode preserves general conversation and classifies no-tool turns as public', async () => {
     const s = setup([finish('Purple')], [withReadRefs(read, [ref()]), proposal], academic);
-    const r = await s.run({ publicHistory: [{ role: 'user', content: 'My favorite color is purple' }] });
+    const r = await s.run({ message: 'What is my favorite color?', publicHistory: [{ role: 'user', content: 'My favorite color is purple' }] });
     assert.equal(r.requiresPermissionRevalidation, false);
     assert.equal(r.toolCalls, 0);
     assert.match(s.requests[0].messages[1].content, /purple/);
@@ -251,4 +251,96 @@ test('fresh card navigation must match the originating trusted read and term', a
     const tool = { ...read, execute: async () => toolSuccess({ term: { id: ID }, provenance }, { cards: [card, invalid] }) };
     const s = setup([call(), finish()], [tool], academic);
     assert.deepEqual((await s.run()).cards, [card]);
+});
+
+
+test('simple and paraphrased requests both use dynamic tool selection', async () => {
+    for (const message of ['Show me my weekly schedule.', 'Could you tell me when my classes are this week?']) {
+        const s = setup([call(), finish('Verified timetable')], [withReadRefs(read, [ref()])], { ...academic, enforceEvidence: true });
+        const r = await s.run({ message });
+        assert.equal(s.requests.length, 2);
+        assert.equal(r.toolCalls, 1);
+        assert.equal(r.content, 'Verified timetable');
+    }
+});
+
+test('production policy rejects unsupported prose regardless of wording or language', async () => {
+    for (const message of ['What is my GPA?', 'What is my cumulative average?', 'معدلي كام؟', 'And mine?']) {
+        const s = setup([finish('Your cumulative average is 3.5.')], [read], { ...academic, enforceEvidence: true });
+        const r = await s.run({ message });
+        assert.equal(r.stopReason, 'unverified_academic_response');
+        assert.doesNotMatch(r.content, /3.5/);
+    }
+});
+
+test('compound questions retain dynamic LLM tool selection', async () => {
+    const s = setup([call(), finish('Verified')], [withReadRefs(read, [ref()])], academic);
+    const r = await s.run({ message: 'Show my schedule and find alternative slots.' });
+    assert.equal(r.content, 'Verified');
+    assert.equal(s.requests.length, 2);
+});
+
+test('academic mode rejects unsupported personal academic claims without retrieval', async () => {
+    const s = setup([finish('You have 5 courses totaling 15 credit hours.')], [read], academic);
+    const r = await s.run({ message: 'How many courses am I taking?' });
+    assert.equal(r.stopReason, 'unverified_academic_response');
+    assert.doesNotMatch(r.content, /15 credit hours/);
+    assert.equal(r.toolCalls, 0);
+});
+
+test('simple count requests are no longer answered by a shortcut', async () => {
+    const tool = { ...read, name: 'get_my_remaining_courses' };
+    const s = setup([call(tool.name), finish('Two verified courses remain.')], [withReadRefs(tool, [ref()])], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'How many required courses do I still need to complete?' });
+    assert.equal(r.iterations, 2);
+    assert.equal(r.toolCalls, 1);
+    assert.equal(r.readProvenance.kind, 'protected');
+});
+
+
+test('production retries contextual prose through dynamically selected fresh tools', async () => {
+    const history = [{ role: 'user', content: 'Show my registered courses' },
+        { role: 'assistant', content: 'You have CSEN501 and CSEN502.' }];
+    const s = setup([finish('Unverified draft'), call(second.name), finish('Verified follow-up')],
+        [withReadRefs(read, [ref()]), withReadRefs(second, [ref()])],
+        { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'What about the other one?', publicHistory: history });
+    assert.equal(r.content, 'Verified follow-up');
+    assert.equal(r.stopReason, 'completed');
+    assert.deepEqual(r.executedToolNames, [second.name]);
+    assert.equal(r.iterations, 3);
+    assert.equal(r.readProvenance.kind, 'protected');
+    assert.match(s.requests[1].messages[0].content, /call the appropriate authorized tool now/);
+    assert.match(s.requests[1].messages[2].content, /CSEN501/);
+    assert.doesNotMatch(JSON.stringify(s.requests[1].messages), /Unverified draft/);
+});
+
+test('production contextual retry fails closed if model still skips retrieval', async () => {
+    const s = setup([finish('Invented 3.5'), finish('Invented 4.0')],
+        [withReadRefs(read, [ref()])], { ...academic, enforceEvidence: true });
+    const r = await s.run({ message: 'And mine?', publicHistory: [{ role: 'user', content: 'What is GPA?' }] });
+    assert.equal(r.stopReason, 'unverified_academic_response');
+    assert.equal(r.toolCalls, 0);
+    assert.equal(r.iterations, 2);
+    assert.doesNotMatch(r.content, /3\.5|4\.0/);
+});
+
+
+test('academic denial is a fixed safe response without retrying an unauthorized tool', async () => {
+    const admin = { ...read, allowedActors: ['administrator'] };
+    const s = setup([call()], [admin], academic);
+    const r = await s.run();
+    assert.equal(r.stopReason, 'permission_denied');
+    assert.match(r.content, /does not permit/);
+    assert.equal(s.requests.length, 1);
+    assert.deepEqual(r.cards, []);
+});
+
+test('provider payload failure returns a safe narrowing response', async () => {
+    const error = Object.assign(new Error('Provider private details'), { payloadTooLarge: true });
+    const s = setup([error], [read], academic);
+    const r = await s.run();
+    assert.equal(r.stopReason, 'provider_payload_limit');
+    assert.match(r.content, /narrow/);
+    assert.doesNotMatch(r.content, /private details/);
 });

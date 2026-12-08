@@ -107,6 +107,8 @@ test('request key is scoped to owner and conversation, fingerprint includes acto
 });
 test('request store handles unique MongoDB claim collision without creating a second claim', async () => {
     const records = new Map(); const model = {
+        async init() {},
+        async createIndexes() {},
         async create(record) { if (records.has(record._id)) throw Object.assign(new Error('duplicate'), { code: 11000 }); records.set(record._id, record); },
         findById(id) { return { lean: async () => records.get(id) }; },
         async updateOne(filter, change) { const record = records.get(filter._id); if (record.status !== filter.status) return { matchedCount: 0 }; record.status = change.$set.status; return { matchedCount: 1 }; },
@@ -259,4 +261,14 @@ test('completed protected academic cards persist, while failed or incomplete tur
         const f = setup({ allowReads: true, permitRead: () => true, run: async () => bad });
         assert.deepEqual((await f.send(input)).cards, []);
     }
+});
+
+test('a different request in a busy conversation is rejected, not mistaken for a retry', async () => {
+    const store = createChatRequestStore({ model: {
+        async init() {},
+        async createIndexes() {},
+        async create() { throw Object.assign(new Error('busy'), { code: 11000 }); },
+        findById() { return { lean: async () => null }; },
+    } });
+    await assert.rejects(store.claim(requestIdentity(input)), { code: 'CONVERSATION_BUSY', status: 409 });
 });

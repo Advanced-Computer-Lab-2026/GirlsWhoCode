@@ -37,7 +37,7 @@ test('tracks pending state and blocks simultaneous sends before a render can dis
     assert.equal(chat.getSnapshot().pending.content, 'Hello');
     assert.equal(await chat.send('/student/schedule'), false);
     chat.setDraft('Duplicate');
-    assert.equal(chat.getSnapshot().draft, 'Hello');
+    assert.equal(chat.getSnapshot().draft, '');
     assert.deepEqual(calls, [{
         id: undefined, request: { message: 'Hello', pageContext: { pathname: '/student/schedule' } },
     }]);
@@ -58,7 +58,7 @@ test('tracks pending state and blocks simultaneous sends before a render can dis
     });
 });
 
-test('retains draft after a failed response, keeps raw errors private and recovers on retry', async () => {
+test('retains retry request separately after a failed response, keeps raw errors private and recovers on retry', async () => {
     let attempts = 0;
     const chat = createChatState(async () => {
         if (++attempts === 1) throw new Error('<script>private error</script>');
@@ -66,7 +66,8 @@ test('retains draft after a failed response, keeps raw errors private and recove
     });
     chat.setDraft('Try this');
     assert.equal(await chat.send('/profile'), false);
-    assert.equal(chat.getSnapshot().draft, 'Try this');
+    assert.equal(chat.getSnapshot().draft, '');
+    assert.equal(chat.getSnapshot().failedDraft, 'Try this');
     assert.match(chat.getSnapshot().error, /please try again/i);
     assert.doesNotMatch(chat.getSnapshot().error, /private error/);
     assert.deepEqual(chat.getSnapshot().messages, []);
@@ -89,7 +90,7 @@ test('session reset clears transcript, draft and conversation ID and discards a 
     assert.ok(calls[1].id);
     chat.reset();
     assert.equal(calls[1].signal.aborted, true);
-    assert.deepEqual(chat.getSnapshot(), { draft: '', messages: [], pending: null, sending: false, error: '' });
+    assert.deepEqual(chat.getSnapshot(), { draft: '', messages: [], pending: null, sending: false, error: '', failedDraft: '' });
     chat.setDraft('Next session');
     await chat.send('/profile');
     assert.equal(calls[2].id, undefined);

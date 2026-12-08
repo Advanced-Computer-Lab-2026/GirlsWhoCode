@@ -63,3 +63,32 @@ test('live destinations allow only exact role, type and validated term ID', asyn
     const course = { type: 'course', title: 'Courses', data: { courses: [] }, navigation: { target: 'MY_COURSES', params: { termId } } };
     assert.equal(readLiveCards([course], 'NORMAL_STUDENT')[0].path, `/student/registered-courses?termId=${termId}`);
 });
+
+test('staff live links reject cross-role and injected parameters', async () => {
+    const { productionNavigationPath: path } = await import('../src/features/mochi/cards/cardNavigation.js');
+    const studentId = 'a'.repeat(24), termId = 'b'.repeat(24);
+    const nav = { target:'STUDENT_ACADEMIC_RECORDS', params:{studentId} };
+    assert.equal(path(nav,'statistics','ADVISOR'), `/advisor/students/${studentId}/academic-records`);
+    assert.equal(path(nav,'statistics','NORMAL_STUDENT'), null);
+    assert.equal(path({...nav,params:{studentId,url:'https://example.com'}},'statistics','ADVISOR'),null);
+    assert.equal(path({target:'ADMIN_ACADEMIC_TERMS',params:{}},'statistics','ADMINISTRATOR'),'/admin/academic-terms');
+    assert.equal(path({target:'ADMIN_COURSE_OFFERINGS',params:{termId}},'statistics','ADMINISTRATOR'),`/admin/course-offerings/view?termId=${termId}`);
+    assert.equal(path({target:'COORDINATOR_PENDING_WORK',params:{}},'statistics','COORDINATOR'),null);
+});
+
+
+test('slot-change statistics navigate only for coordinators to the dedicated page', async () => {
+    const { productionNavigationPath: path } = await import('../src/features/mochi/cards/cardNavigation.js');
+    const nav = { target: 'COORDINATOR_SLOT_CHANGE_REQUESTS', params: {} };
+    assert.equal(path(nav, 'statistics', 'COORDINATOR'), '/coordinator/slot-change-requests');
+    assert.equal(path(nav, 'statistics', 'ADVISOR'), null);
+});
+
+
+test('live student list cards reject other roles and mismatched navigation', async () => {
+    const { readLiveCards } = await import('../src/features/mochi/cards/cardData.js');
+    const card = { type: 'statistics', title: 'Pending requests', data: { metrics: [], students: { total: 1, rows: [{ fullName: 'Test Student', studentNumber: '123', blockingStep: 'ADVISOR_REVIEW_REQUIRED' }] } }, navigation: { target: 'COORDINATOR_SLOT_CHANGE_REQUESTS', params: {} } };
+    assert.equal(readLiveCards([card], 'COORDINATOR')[0].path, '/coordinator/slot-change-requests');
+    assert.deepEqual(readLiveCards([card], 'ADVISOR'), []);
+    assert.deepEqual(readLiveCards([{ ...card, navigation: { target: 'ADMIN_ACADEMIC_TERMS', params: {} } }], 'ADMINISTRATOR'), []);
+});

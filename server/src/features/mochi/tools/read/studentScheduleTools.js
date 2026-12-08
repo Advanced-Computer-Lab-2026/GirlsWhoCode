@@ -107,7 +107,7 @@ export function createStudentScheduleTools({
                 throw new ReadToolError('SCHEDULE_CHANGED', 'Registered courses changed. Please ask again.');
             }
             return { data: { courses, totalRegisteredCreditHours: result.totalRegisteredCreditHours },
-                cards: courseCard(courses, term) };
+                cards: courseCard(courses, term, schedule.state) };
         });
 
     const getMyFreePeriods = create('get_my_free_periods',

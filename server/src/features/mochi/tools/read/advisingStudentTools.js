@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { User } from '../../../../models/User.js';
 import { Student } from '../../../../models/Student.js';
 import { getAcademicTermById, getAcademicTerms } from '../../../../services/academicTermService.js';
+import { readAcademicHistory } from '../../../../services/advising-directory/readAcademicHistory.js';
 import { readAcademicRecords } from '../../../../services/academic-records/readAcademicRecords.js';
 import { readStudentPreferences } from '../../../../services/studentFeatureService.js';
 import { listSlotChangeRequests } from '../../../../services/slotChangeRequestService.js';
@@ -26,6 +27,7 @@ async function loadIdentity(ownerId) {
 }
 
 const specs = {
+    remaining: ['get_my_remaining_courses', 'Read the count and list of unfinished required courses, excluding elective choices, from Academic Records. Not a graduation plan.', emptyInputSchema],
     history: ['get_my_academic_history', 'Read your academic history and grades, optionally filtered by academic term.', termInputSchema],
     preferences: ['get_my_preferences', 'Read your scheduling preferences for an academic term.', termInputSchema],
     requests: ['get_my_slot_change_requests', 'Read your slot change requests and their statuses for an academic term.', termInputSchema],
@@ -33,12 +35,12 @@ const specs = {
     graduation: ['get_my_graduation_plan', 'Read only your accepted graduation plan, optionally filtered by target term.', termInputSchema],
 };
 export const isAdvisingResource = resource => typeof resource === 'string' &&
-    /^mochi-advising:(history|preferences|requests|wallet|graduation):(all|[a-f0-9]{24})$/i.test(resource);
+    /^mochi-advising:(remaining|history|preferences|requests|wallet|graduation):(all|[a-f0-9]{24})$/i.test(resource);
 
 export function createAdvisingStudentTools({
     resolveIdentity = loadIdentity, getTerm = getAcademicTermById, listTerms = getAcademicTerms,
     now = () => new Date(), readHistory = readAcademicRecords, readPreferences = readStudentPreferences,
-    readRequests = listSlotChangeRequests, readWallet = getStudentWallet, readPlan = getGraduationPlanContext,
+    readRemaining = readAcademicHistory, readRequests = listSlotChangeRequests, readWallet = getStudentWallet, readPlan = getGraduationPlanContext,
 } = {}) {
     async function authorize(context) {
         if (context?.actor !== actor) fail('FORBIDDEN', 'An advising student account is required.');
@@ -51,7 +53,12 @@ export function createAdvisingStudentTools({
         const term = termId || ['preferences', 'requests'].includes(kind)
             ? await resolveTerm(termId, { getTerm, listTerms, now }) : null;
         let data;
-        if (kind === 'history') {
+        if (kind === 'remaining') {
+            const raw = await readRemaining(studentId);
+            if (raw?.studentId !== studentId || !Array.isArray(raw.remainingCourses)) fail('NOT_FOUND', 'Remaining courses unavailable.');
+            const courses = raw.remainingCourses.filter(c => c.courseType !== 'ELECTIVE').map(c => fields(c, ['courseCode', 'name', 'creditHours', 'recommendedSemester']));
+            data = { studentId, requiredCourseCount: courses.length, courses };
+        } else if (kind === 'history') {
             const raw = await readHistory(studentId, term ? { termId: term.id } : {});
             if (!raw || raw.studentId !== studentId) fail('NOT_FOUND', 'Academic records unavailable.');
             data = { ...fields(raw, ['studentId', 'studentNumber', 'major', 'gpa', 'completedHours', 'currentSemester']),
@@ -108,7 +115,7 @@ export function createAdvisingStudentTools({
                 if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');
                 const cards = [];
                 if (kind === 'requests' && result.snapshot.requests.length <= 60) {
-                    const statuses = { PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Declined', WITHDRAWN: 'Withdrawn' };
+                    const statuses = { PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn' };
                     const rows = result.snapshot.requests.map(r => ({ label: `${r.courseCode ?? 'Course'} · ${r.componentType}`,
                         submitted: typeof r.submittedAt === 'string' && Number.isFinite(Date.parse(r.submittedAt))
                             ? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(r.submittedAt)) : '',

@@ -8,7 +8,7 @@ export default function RequestCard({ requests }) {
                 <li key={index}>
                     <div className="mochi-card-request">
                         <strong>{label}</strong>
-                        <Badge variant="outline" className="mochi-card-status" data-status={status}>{status}</Badge>
+                        <Badge variant="outline" className="mochi-card-status" data-status={status === 'Declined' ? 'Rejected' : status}>{status === 'Declined' ? 'Rejected' : status}</Badge>
                     </div>
                     <time dateTime={submitted} className="mochi-card-muted">Submitted {submitted}</time>
                 </li>

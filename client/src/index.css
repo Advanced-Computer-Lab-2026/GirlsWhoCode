@@ -71476,9 +71476,9 @@ button[aria-current="page"],
   border-bottom-color: rgba(255, 227, 156, 0.85);
 }
 @keyframes gf-sign-swing {
-  0%, 100% { transform: translateX(-50%) rotate(0deg); }
-  25% { transform: translateX(-50%) rotate(-3deg); }
-  75% { transform: translateX(-50%) rotate(2.5deg); }
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.5deg); }
+  75% { transform: rotate(2deg); }
 }
 [data-guc-futures-pixel] .gf-door-sign {
   transform-origin: top center;

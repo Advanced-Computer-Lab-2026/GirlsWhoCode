@@ -43,15 +43,14 @@ export function CafeChalkMenuBoard({
   const exploreItems = [
     ['Pathways & Simulator', pathways.length, '/student/guc-futures/pathways'],
     ['Opportunities for You', eligibleCount, '/student/guc-futures/opportunities'],
-    ['SCAD Internship Guide', 'guide', '/student/guc-futures/scad'],
-    ['Postgraduate Routes', 'compare', '/student/guc-futures/postgrad'],
+    ['SCAD Internship Guide', null, '/student/guc-futures/scad'],
+    ['Postgraduate Routes', null, '/student/guc-futures/postgrad'],
   ];
 
   const studioItems = [
     ['Skills & Milestones', academicEvidence.length, '/student/guc-futures/counter'],
     ['Evidence Shelf', evidence.length, '/student/guc-futures/shelf'],
-    ['Your Usual Order', 'prefs', '/student/guc-futures/order'],
-    ['← Back to Street', '', '/student/guc-futures'],
+    ['Your Usual Order', null, '/student/guc-futures/order'],
   ];
 
   return (
@@ -62,6 +61,15 @@ export function CafeChalkMenuBoard({
           alt="Inside GUC Futures Café"
           className="gf-pixel-art absolute inset-0 h-full w-full object-cover"
         />
+
+        {/* Outside-the-board navigation button */}
+        <button
+          type="button"
+          onClick={() => onNavigate('/student/guc-futures')}
+          className="absolute left-4 top-4 z-20 border-2 border-[#2c201b] bg-[#fff1d6]/95 px-3 py-1 text-sm font-bold text-[#2c201b] shadow-[3px_3px_0_#2c201b] transition hover:bg-[#fff8ea] sm:left-6 sm:top-5 sm:text-base"
+        >
+          ← Back to Street
+        </button>
 
         {/* Safe inner chalkboard canvas — clear of wooden frame and all 4 corner leaves */}
         <div className="absolute inset-x-[25%] top-[18%] bottom-[35%] flex flex-col justify-between px-3 py-1 sm:px-6 sm:py-2">
@@ -77,15 +85,15 @@ export function CafeChalkMenuBoard({
           </div>
 
           {/* Spacious 2-Column Chalk Menu */}
-          <div className="mt-2 grid flex-1 grid-cols-1 items-center gap-4 sm:grid-cols-2 sm:gap-10">
+          <div className="mt-2 grid flex-1 grid-cols-1 items-start gap-4 sm:grid-cols-2 sm:gap-10">
             {/* Left Column: EXPLORE */}
             <div>
-              <div className="flex items-end justify-between">
+              <div>
                 <h2 className="gf-chalk-heading text-2xl leading-none sm:text-3xl">EXPLORE</h2>
-                <span aria-hidden="true" className="gf-chalk-text text-xs tracking-[0.3em] opacity-75">•••••••</span>
+                <ChalkWavyLine />
               </div>
-              <ul className="mt-2 space-y-2 sm:space-y-2.5">
-                {exploreItems.map(([label, tag, to]) => (
+              <ul className="mt-2.5 space-y-2 sm:space-y-2.5">
+                {exploreItems.map(([label, count, to]) => (
                   <li key={label}>
                     <button
                       type="button"
@@ -93,7 +101,7 @@ export function CafeChalkMenuBoard({
                       className="gf-chalk-text gf-chalk-row flex w-full items-baseline justify-between gap-3 pb-1 text-left text-base transition hover:translate-x-1 sm:text-xl lg:text-2xl"
                     >
                       <span>{label}</span>
-                      {tag !== '' && <span className="shrink-0 text-sm opacity-80 sm:text-base">{tag}</span>}
+                      {count != null && <span className="shrink-0 text-sm opacity-85 sm:text-lg">{count}</span>}
                     </button>
                   </li>
                 ))}
@@ -106,8 +114,8 @@ export function CafeChalkMenuBoard({
                 <h2 className="gf-chalk-heading text-2xl leading-none sm:text-3xl">MY STUDIO</h2>
                 <ChalkWavyLine />
               </div>
-              <ul className="mt-2 space-y-2 sm:space-y-2.5">
-                {studioItems.map(([label, tag, to]) => (
+              <ul className="mt-2.5 space-y-2 sm:space-y-2.5">
+                {studioItems.map(([label, count, to]) => (
                   <li key={label}>
                     <button
                       type="button"
@@ -115,7 +123,7 @@ export function CafeChalkMenuBoard({
                       className="gf-chalk-text gf-chalk-row flex w-full items-baseline justify-between gap-3 pb-1 text-left text-base transition hover:translate-x-1 sm:text-xl lg:text-2xl"
                     >
                       <span>{label}</span>
-                      {tag !== '' && <span className="shrink-0 text-sm opacity-80 sm:text-base">{tag}</span>}
+                      {count != null && <span className="shrink-0 text-sm opacity-85 sm:text-lg">{count}</span>}
                     </button>
                   </li>
                 ))}

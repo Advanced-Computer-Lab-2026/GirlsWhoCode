@@ -1184,15 +1184,15 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
                                 className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 border-l border-t border-[#d4bfa0]/80 bg-[#ede0c8]/80"
                               />
 
-                              <h2 className="border-b border-dashed border-[#c9b496] pb-1 text-[1.45rem] leading-tight font-bold text-[#465b41]">
+                              <h2 className="border-b border-dashed border-[#c9b496] pb-1 text-[1.75rem] leading-tight font-bold text-[#465b41]">
                                 {readableKey(item.competencyKey)}
                               </h2>
-                              <ul className="mt-2 space-y-1.5 text-xs leading-snug text-[#4a3226]">
+                              <ul className="mt-2.5 space-y-2 text-[15px] leading-snug text-[#3d281e] sm:text-base">
                                 {item.sources.slice(0, 3).map((source, index) => {
                                   const badge = evidenceSourceBadge(source.kind);
                                   return (
                                     <li key={`${source.kind}-${index}`}>
-                                      <span className={`mr-1.5 inline-block border px-1.5 py-0.5 text-[0.62rem] font-bold ${badge.className}`}>
+                                      <span className={`mr-2 inline-block border px-2 py-0.5 text-xs font-bold ${badge.className}`}>
                                         {badge.label}
                                       </span>
                                       <span>{source.label}</span>
@@ -1200,7 +1200,7 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
                                   );
                                 })}
                                 {item.sources.length > 3 && (
-                                  <li className="text-[11px] font-semibold italic text-[#7c513b]">
+                                  <li className="text-sm font-semibold italic text-[#7c513b]">
                                     +{item.sources.length - 3} more recorded
                                   </li>
                                 )}

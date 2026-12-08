@@ -10,6 +10,8 @@ import { FutureCompetency } from '../models/FutureCompetency.js';
 import { StudentOpportunityTracker } from '../models/StudentOpportunityTracker.js';
 import { User } from '../models/User.js';
 import { GraduationPlan } from '../models/graduationPlan.js';
+import { AcademicTerm } from '../models/AcademicTerm.js';
+import { getAdvisingEligibleCourses } from './advisingEligibleCoursesService.js';
 
 async function requireActiveCompetencyKeys(keys) {
   const normalized = [...new Set(keys.map((key) => key.toUpperCase()))];
@@ -185,7 +187,10 @@ export async function updateStudentOpportunityTracker({ studentId, opportunityId
 export async function listAdvisorSharedFutures(advisorUserId) {
   const students = await Student.find({ assignedAdvisorId: advisorUserId, studentType: 'ADVISING' }).select('_id userId studentNumber').lean();
   if (!students.length) return [];
-  const profiles = await StudentFutureProfile.find({ studentId: { $in: students.map((item) => item._id) }, 'pathwaySharing.sharedWithAdvisor': true }).lean();
+  const [profiles, upcomingTerms] = await Promise.all([
+    StudentFutureProfile.find({ studentId: { $in: students.map((item) => item._id) }, 'pathwaySharing.sharedWithAdvisor': true }).lean(),
+    AcademicTerm.find({ termEndDate: { $gte: new Date() } }).sort({ termStartDate: 1 }).select('academicYear season').lean(),
+  ]);
   const userIds = students.map((item) => item.userId);
   const users = await User.find({ _id: { $in: userIds } }).select('fullName').lean();
   const userById = new Map(users.map((item) => [String(item._id), item]));
@@ -196,8 +201,42 @@ export async function listAdvisorSharedFutures(advisorUserId) {
   return profiles.map((profile) => {
     const student = studentById.get(String(profile.studentId));
     const shared = profile.pathwaySharing.filter((share) => share.sharedWithAdvisor).map((share) => pathwayById.get(String(share.pathwayId))).filter(Boolean).map((pathway) => ({ id: String(pathway._id), title: pathway.title, category: pathway.category }));
-    return { studentId: String(student._id), studentNumber: student.studentNumber, studentName: userById.get(String(student.userId))?.fullName ?? 'Advising student', pathways: shared };
+    return { studentId: String(student._id), studentNumber: student.studentNumber, studentName: userById.get(String(student.userId))?.fullName ?? 'Advising student', pathways: shared, upcomingTerms: upcomingTerms.map((term) => ({ id: String(term._id), label: `${term.season} ${term.academicYear}` })) };
   }).filter((item) => item.pathways.length);
+}
+
+export async function getAdvisorPathwayCourseRelevance({ advisorUserId, studentId, pathwayId, termId }) {
+  const student = await Student.findOne({ _id: studentId, assignedAdvisorId: advisorUserId, studentType: 'ADVISING' }).select('_id').lean();
+  if (!student) {
+    const error = new Error('This advising student is not assigned to you.');
+    error.code = 'ADVISOR_STUDENT_NOT_FOUND';
+    throw error;
+  }
+  const profile = await StudentFutureProfile.findOne({ studentId, pathwaySharing: { $elemMatch: { pathwayId, sharedWithAdvisor: true } } }).lean();
+  if (!profile) {
+    const error = new Error('This pathway is not shared with you.');
+    error.code = 'PATHWAY_NOT_SHARED';
+    throw error;
+  }
+  const [pathway, term, eligibility] = await Promise.all([
+    FuturePathway.findOne({ _id: pathwayId, status: 'PUBLISHED' }).select('title competencyKeys').lean(),
+    AcademicTerm.findById(termId).select('academicYear season').lean(),
+    getAdvisingEligibleCourses({ studentId, termId, requireDraft: false }),
+  ]);
+  if (!pathway || !term) {
+    const error = new Error('The selected pathway or academic term is unavailable.');
+    error.code = 'FUTURE_GUIDANCE_NOT_FOUND';
+    throw error;
+  }
+  const mappings = await CourseCompetencyMap.find({ courseId: { $in: eligibility.courses.map((course) => course.courseId) }, competencyKey: { $in: pathway.competencyKeys }, retiredAt: null }).lean();
+  const keysByCourse = new Map();
+  for (const mapping of mappings) keysByCourse.set(String(mapping.courseId), [...(keysByCourse.get(String(mapping.courseId)) ?? []), mapping.competencyKey]);
+  return {
+    pathway: { id: String(pathway._id), title: pathway.title },
+    term: { id: String(term._id), academicYear: term.academicYear, season: term.season },
+    courses: eligibility.courses.map((course) => ({ ...course, relevantCompetencyKeys: keysByCourse.get(course.courseId) ?? [] })).filter((course) => course.relevantCompetencyKeys.length),
+    note: 'Read-only guidance based on the existing eligible-course result. It does not determine official eligibility or change a schedule.',
+  };
 }
 
 export async function getPrivacySafeFutureInsights() {

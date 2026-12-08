@@ -8,6 +8,7 @@ import {
   updateStudentOpportunityTracker,
   setPathwayAdvisorSharing,
   listAdvisorSharedFutures,
+  getAdvisorPathwayCourseRelevance,
   updateStudentFuturePreferences,
   getPrivacySafeFutureInsights,
   getStudentFutureProfile,
@@ -193,4 +194,12 @@ export async function getFutureInsights(req, res, next) {
 export async function updateFuturePreferences(req, res, next) {
   try { return res.json({ data: await updateStudentFuturePreferences(req.user.studentId, req.validated.body) }); }
   catch (error) { return next(error); }
+}
+
+export async function getAdvisorCourseRelevance(req, res, next) {
+  try { return res.json({ data: await getAdvisorPathwayCourseRelevance({ advisorUserId: req.user.id, ...req.validated.query }) }); }
+  catch (error) {
+    if (['ADVISOR_STUDENT_NOT_FOUND', 'PATHWAY_NOT_SHARED', 'FUTURE_GUIDANCE_NOT_FOUND'].includes(error.code)) return res.status(404).json({ error: { code: error.code, message: error.message } });
+    return next(error);
+  }
 }

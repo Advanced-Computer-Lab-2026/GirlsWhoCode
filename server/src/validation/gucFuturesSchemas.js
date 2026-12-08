@@ -10,6 +10,12 @@ export const listFuturePathwaysSchema = z.object({
   body: z.object({}).strict(),
 }).strict();
 
+export const advisorCourseRelevanceSchema = z.object({
+  params: emptyParams,
+  query: z.object({ studentId: objectId, pathwayId: objectId, termId: objectId }).strict(),
+  body: z.object({}).strict(),
+}).strict();
+
 export const saveFuturePathwaySchema = z.object({
   params: emptyParams,
   query: emptyQuery,

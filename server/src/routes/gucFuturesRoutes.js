@@ -9,6 +9,7 @@ import {
   createFutureCompetencySchema,
   updateFutureCompetencySchema,
   listFuturePathwaysSchema,
+  advisorCourseRelevanceSchema,
   saveFuturePathwaySchema,
   updatePersonalEvidenceSchema,
   updateFutureStatusSchema,
@@ -38,6 +39,7 @@ import {
   updateOpportunityTracking,
   updatePathwaySharing,
   listAdvisorFutures,
+  getAdvisorCourseRelevance,
   getFutureInsights,
   updateFuturePreferences,
 } from '../controllers/gucFuturesController.js';
@@ -59,6 +61,7 @@ router.patch('/me/evidence/:evidenceId', requireFeatureActors('normal_student', 
 router.get('/coordinator/course-mappings', requireFeatureActors('coordinator'), validateRequest(listFuturePathwaysSchema), listCourseMappings);
 router.post('/coordinator/course-mappings', requireFeatureActors('coordinator'), validateRequest(createCourseCompetencyMapSchema), createCourseMapping);
 router.get('/advisor/shared-futures', requireFeatureActors('advisor'), validateRequest(listFuturePathwaysSchema), listAdvisorFutures);
+router.get('/advisor/course-relevance', requireFeatureActors('advisor'), validateRequest(advisorCourseRelevanceSchema), getAdvisorCourseRelevance);
 router.get('/admin/catalog', requireFeatureActors('administrator'), validateRequest(listFuturePathwaysSchema), getCatalog);
 router.get('/admin/insights', requireFeatureActors('administrator'), validateRequest(listFuturePathwaysSchema), getFutureInsights);
 router.post('/admin/competencies', requireFeatureActors('administrator'), validateRequest(createFutureCompetencySchema), createCompetency);

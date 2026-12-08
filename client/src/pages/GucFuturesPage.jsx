@@ -851,17 +851,21 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
   const ActiveIcon = activeMeta.Icon;
 
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] px-4 py-4 sm:px-8 sm:py-5">
-      <div className="mx-auto flex w-full max-w-7xl flex-col">
+    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] px-3 py-4 sm:px-6 sm:py-5">
+      <div className="mx-auto flex min-h-[calc(100vh-7.5rem)] w-full max-w-[1540px] flex-col">
         {/* Compact Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={onBack} className="font-mono text-xs font-bold uppercase tracking-wider text-[#506047] hover:underline">
+          <button
+            type="button"
+            onClick={onBack}
+            className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+          >
             ← Café menu
           </button>
           <button
             type="button"
             onClick={onOpenScadGuide}
-            className="border-2 border-[#2c201b] bg-[#fff1d6] px-3 py-1 font-mono text-xs font-bold text-[#2c201b] shadow-[2px_2px_0_#6d4432] transition hover:bg-[#fff8ea]"
+            className="border-2 border-[#5b3d2e] bg-[#c96436] px-4 py-1.5 text-sm font-bold text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:bg-[#b5552b]"
           >
             SCAD Guide & Credit Checker →
           </button>
@@ -871,10 +875,10 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
         <header className="mt-3 flex flex-col gap-3">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 id="guc-futures-opportunities" className="text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">
+              <h1 id="guc-futures-opportunities" className="text-[#322118]">
                 Opportunities for you
               </h1>
-              <p className="mt-0.5 text-xs text-stone-700 sm:text-sm">
+              <p className="mt-0.5 text-base font-semibold text-[#543b2e]">
                 Matched to your faculty, semester & skills
                 {ineligibleCount > 0 && eligibilityFilter === 'ELIGIBLE_FOR_ME'
                   ? ` · ${ineligibleCount} ineligible hidden`
@@ -882,17 +886,17 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
               </p>
             </div>
 
-            {/* Compact Search + Eligibility Filter Dropdown */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Search + Eligibility Filter Dropdown */}
+            <div className="flex flex-wrap items-center gap-2.5">
               <label className="relative inline-flex items-center">
-                <Search size={14} className="pointer-events-none absolute left-2.5 text-stone-500" />
+                <Search size={16} className="pointer-events-none absolute left-3 text-[#6d5446]" />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search company, role, city..."
                   aria-label="Search opportunities"
-                  className="w-52 py-1.5 pl-8 pr-2.5 text-xs text-stone-900 placeholder:text-stone-400 sm:w-60"
+                  className="w-60 py-2 pl-9 pr-3 text-sm text-[#322118] placeholder:text-[#8b7361] sm:w-72 sm:text-base"
                 />
               </label>
 
@@ -902,7 +906,7 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                   value={eligibilityFilter}
                   onChange={(e) => setEligibilityFilter(e.target.value)}
                   aria-label="Filter by eligibility"
-                  className="py-1.5 pl-2.5 pr-7 font-mono text-xs font-bold text-stone-900"
+                  className="py-2 pl-3 pr-8 text-sm font-bold text-[#322118] sm:text-base"
                 >
                   <option value="ELIGIBLE_FOR_ME">Eligible for you ({eligibleForMeCount})</option>
                   <option value="ELIGIBLE">Fully eligible ({fullyEligibleCount})</option>
@@ -917,7 +921,7 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
           {/* Sleek Single-Row Category Tab Strip */}
           <nav
             aria-label="Opportunity categories"
-            className="flex items-center gap-1 overflow-x-auto border-b-2 border-[#6d4432]/30 pb-0.5"
+            className="flex items-center gap-1.5 overflow-x-auto border-b-2 border-[#8b5e43]/35 pb-0.5"
           >
             {OPPORTUNITY_CATEGORIES.map(({ key, label, Icon }) => {
               const isActive = activeMeta.key === key;
@@ -927,17 +931,17 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                   key={key}
                   type="button"
                   onClick={() => setCategory(key)}
-                  className={`inline-flex shrink-0 items-center gap-1.5 border-b-[3px] px-3 py-2 font-mono text-xs font-bold transition ${
+                  className={`inline-flex shrink-0 items-center gap-2 border-b-[3px] px-4 py-2 text-sm font-bold transition sm:text-base ${
                     isActive
-                      ? 'border-[#d85f31] bg-[#fff1d6]/90 text-[#2c201b]'
-                      : 'border-transparent text-stone-700 hover:bg-[#fff8ea]/60 hover:text-stone-950'
+                      ? 'border-[#c96436] bg-[#fffaf0]/95 text-[#322118]'
+                      : 'border-transparent text-[#543b2e] hover:bg-[#fffaf0]/65 hover:text-[#322118]'
                   }`}
                 >
-                  <Icon size={14} className={isActive ? 'text-[#d85f31]' : 'text-stone-500'} />
+                  <Icon size={16} className={isActive ? 'text-[#c96436]' : 'text-[#7c513b]'} />
                   <span>{label}</span>
                   <span
-                    className={`px-1.5 py-0.5 text-[10px] font-bold ${
-                      isActive ? 'bg-[#2c201b] text-[#fff1d6]' : 'bg-[#6d4432]/15 text-stone-700'
+                    className={`px-2 py-0.5 text-xs font-bold ${
+                      isActive ? 'bg-[#5d7357] text-[#fffaf0]' : 'bg-[#8b5e43]/15 text-[#4a3226]'
                     }`}
                   >
                     {count}
@@ -948,69 +952,69 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
           </nav>
         </header>
 
-        {/* Single Hero Pixel Chalkboard */}
+        {/* Full-Viewport Hero Pixel Chalkboard */}
         {loading ? (
-          <div className="mt-4 h-96 w-full animate-pulse border-4 border-[#6d4432] bg-emerald-950/75" />
+          <div className="mt-4 min-h-[540px] w-full flex-1 animate-pulse border-4 border-[#6d4432] bg-emerald-950/75" />
         ) : (
           <section
             style={CHALKBOARD_FRAME_STYLE}
-            className="relative mt-4 border-y-[44px] border-x-[70px] shadow-[0_10px_0_rgba(44,32,27,0.3)] sm:border-y-[66px] sm:border-x-[106px]"
+            className="relative mt-4 flex min-h-[540px] flex-1 flex-col justify-center border-y-[44px] border-x-[68px] shadow-[0_10px_0_rgba(44,32,27,0.3)] sm:border-y-[66px] sm:border-x-[106px] lg:min-h-[600px]"
           >
-            <div className="-mx-10 -my-2 sm:-mx-14 sm:-my-3">
+            <div className="-mx-10 -my-3 flex flex-1 flex-col justify-between sm:-mx-14 sm:-my-4">
               {/* Chalkboard Header */}
               <div
-                className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-dashed pb-3"
+                className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-dashed pb-3.5"
                 style={{ borderColor: `${activeMeta.chalkAccent}55` }}
               >
                 <div>
                   <p
-                    className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.18em]"
+                    className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.16em]"
                     style={{ color: activeMeta.chalkAccent }}
                   >
-                    <ActiveIcon size={14} />
+                    <ActiveIcon size={16} />
                     {activeItems.length} {activeItems.length === 1 ? 'listing' : 'listings'}
-                    {slideCount > 1 && <span className="opacity-80">· showing {rangeStart}–{rangeEnd}</span>}
+                    {slideCount > 1 && <span className="opacity-85">· showing {rangeStart}–{rangeEnd}</span>}
                   </p>
-                  <h2 className="mt-0.5 font-serif text-xl font-bold tracking-wide text-[#fff8ea] [text-shadow:2px_2px_0_#0f2217] sm:text-2xl">
+                  <h2 className="mt-0.5 text-3xl font-bold tracking-wide text-[#fff8ea] [text-shadow:2px_2px_0_#0f2217] sm:text-4xl">
                     {activeMeta.heading}
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#e7f1e6]/80">{activeMeta.description}</p>
+                  <p className="mt-0.5 text-base text-[#e7f1e6]/90">{activeMeta.description}</p>
                 </div>
 
                 {activeMeta.key === 'INTERNSHIPS' && (
                   <button
                     type="button"
                     onClick={onOpenScadGuide}
-                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-3 py-1 font-mono text-[11px] font-bold text-[#fff1d6] shadow-[2px_2px_0_#0f2217] hover:bg-[#2a5239]"
+                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fff1d6] shadow-[2px_2px_0_#0f2217] transition hover:bg-[#2a5239]"
                   >
-                    WILL SCAD COUNT THIS? →
+                    Will SCAD count this? →
                   </button>
                 )}
                 {activeMeta.key === 'POSTGRAD' && onOpenPostgrad && (
                   <button
                     type="button"
                     onClick={onOpenPostgrad}
-                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-3 py-1 font-mono text-[11px] font-bold text-[#fff1d6] shadow-[2px_2px_0_#0f2217] hover:bg-[#2a5239]"
+                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fff1d6] shadow-[2px_2px_0_#0f2217] transition hover:bg-[#2a5239]"
                   >
-                    COMPARE POSTGRAD ROUTES →
+                    Compare postgrad routes →
                   </button>
                 )}
               </div>
 
               {/* Slides or Empty State */}
               {activeItems.length === 0 ? (
-                <div className="flex min-h-[230px] flex-col items-center justify-center px-4 text-center text-[#fff8ea]">
-                  <p className="font-mono text-xs font-bold uppercase tracking-[0.18em]" style={{ color: activeMeta.chalkAccent }}>
+                <div className="flex min-h-[290px] flex-1 flex-col items-center justify-center px-4 text-center text-[#fff8ea]">
+                  <p className="text-base font-bold uppercase tracking-[0.18em]" style={{ color: activeMeta.chalkAccent }}>
                     Nothing pinned here yet
                   </p>
-                  <p className="mt-2 max-w-md text-sm text-[#e7f1e6]/85">
+                  <p className="mt-2 max-w-md text-base text-[#e7f1e6]/90">
                     No {activeMeta.label.toLowerCase()} match your current filter or search. Try switching the filter dropdown or picking another category tab above.
                   </p>
                 </div>
               ) : (
                 <>
                   <div
-                    className="mt-4 overflow-hidden"
+                    className="my-auto overflow-hidden py-5"
                     onTouchStart={handleTouchStart}
                     onTouchEnd={handleTouchEnd}
                   >
@@ -1019,52 +1023,54 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                       style={{ transform: `translateX(-${safeSlide * 100}%)` }}
                     >
                       {slides.map((slideItems, slideIndex) => (
-                        <div key={`${activeMeta.key}-slide-${slideIndex}`} className="grid w-full shrink-0 grid-cols-1 gap-4 px-0.5 pb-1 md:grid-cols-3">
+                        <div key={`${activeMeta.key}-slide-${slideIndex}`} className="grid w-full shrink-0 grid-cols-1 gap-5 px-0.5 pb-1 md:grid-cols-3">
                           {slideItems.map((opportunity) => {
                             const state = opportunity.eligibility?.state;
                             const badgeClass = state === 'ELIGIBLE'
-                              ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                              ? 'border-[#5d7357] bg-[#e6f2e2] text-[#283f23]'
                               : state === 'NEEDS_CONFIRMATION'
-                                ? 'border-amber-700 bg-amber-50 text-amber-950'
-                                : 'border-rose-700 bg-rose-50 text-rose-900';
+                                ? 'border-[#c48d32] bg-[#fdf3d9] text-[#5e3d0b]'
+                                : 'border-[#b35450] bg-[#fae9e7] text-[#6e2421]';
                             const badgeText = state === 'ELIGIBLE' ? 'Eligible' : state === 'NEEDS_CONFIRMATION' ? 'Needs confirmation' : 'Not eligible';
                             const scadBadge = opportunity.scadCredit?.badge;
                             const scadClass = opportunity.scadCredit?.status === 'COUNTS'
-                              ? 'border-emerald-700/70 bg-emerald-50/90 text-emerald-900'
+                              ? 'border-[#5d7357] bg-[#e6f2e2] text-[#283f23]'
                               : opportunity.scadCredit?.status === 'EXPERIENCE_ONLY'
-                                ? 'border-sky-700/70 bg-sky-50 text-sky-900'
-                                : 'border-amber-700/70 bg-amber-50 text-amber-950';
+                                ? 'border-[#4e7a74] bg-[#e7f1ef] text-[#23413d]'
+                                : 'border-[#c48d32] bg-[#fdf3d9] text-[#5e3d0b]';
                             return (
                               <button
                                 type="button"
                                 key={opportunity.id}
                                 onClick={() => setSelectedId(opportunity.id)}
-                                className="relative flex min-h-[225px] flex-col justify-between border-2 border-[#2c201b] bg-[#fff1d6] p-4 pt-5 text-left shadow-[4px_4px_0_#0d1e14] transition hover:-translate-y-1 hover:bg-[#fff8ea]"
+                                className="relative flex min-h-[290px] flex-col justify-between border-2 border-[#2c201b] bg-[#fffaf0] p-5 pt-7 text-left shadow-[5px_5px_0_#0d1e14] transition hover:-translate-y-1 hover:bg-[#fffdf7] lg:min-h-[320px]"
                               >
                                 <span
                                   aria-hidden="true"
-                                  style={{ backgroundColor: activeMeta.pinColor }}
-                                  className="absolute left-1/2 top-2 h-2.5 w-2.5 -translate-x-1/2 border-2 border-[#2c201b] shadow-[1px_1px_0_rgba(44,32,27,0.45)]"
+                                  style={{ backgroundColor: activeMeta.pinColor, borderRadius: '9999px' }}
+                                  className="absolute left-1/2 top-2.5 h-3.5 w-3.5 -translate-x-1/2 border-2 border-[#2c201b] shadow-[1px_2px_2px_rgba(44,32,27,0.45)]"
                                 />
                                 <div>
-                                  <p className="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-amber-800">
+                                  <p className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
                                     {opportunity.city || opportunity.country}
                                     {opportunity.workMode ? ` · ${opportunity.workMode.replaceAll('_', ' ')}` : ''}
                                     {opportunity.durationWeeks ? ` · ${opportunity.durationWeeks}w` : ''}
                                   </p>
-                                  <h3 className="mt-1.5 text-base font-bold leading-snug text-stone-950">{opportunity.title}</h3>
-                                  <p className="mt-2 line-clamp-2 text-xs leading-5 text-stone-700">
+                                  <h3 className="mt-2 text-xl font-bold leading-snug text-[#322118] sm:text-[1.35rem]">
+                                    {opportunity.title}
+                                  </h3>
+                                  <p className="mt-2.5 line-clamp-2 text-base leading-6 text-[#4a3226]">
                                     {opportunity.matchingReasons?.[0] ?? 'Matched to your recorded profile.'}
                                   </p>
-                                  <p className="mt-1.5 text-[11px] font-medium text-stone-600">
+                                  <p className="mt-2 text-[15px] font-semibold text-[#6d5446]">
                                     {opportunity.fundingType && opportunity.fundingType !== 'UNSPECIFIED' ? `${opportunity.fundingType.replaceAll('_', ' ')}` : opportunity.type.replaceAll('_', ' ')}
                                     {opportunity.estimatedWeeklyHours != null ? ` · ~${opportunity.estimatedWeeklyHours} hrs/wk` : ''}
                                   </p>
                                 </div>
-                                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-dashed border-[#6d4432]/25 pt-2.5">
-                                  <span className={`inline-flex border px-2 py-0.5 text-[11px] font-bold ${badgeClass}`}>{badgeText}</span>
-                                  {scadBadge && <span className={`inline-flex border px-2 py-0.5 text-[11px] font-bold ${scadClass}`}>{scadBadge}</span>}
-                                  {opportunity.trackingStatus && <span className="inline-flex border border-[#506047] bg-[#dceee2] px-2 py-0.5 text-[11px] font-bold text-[#244534]">{opportunity.trackingStatus.replaceAll('_', ' ')}</span>}
+                                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-dashed border-[#8b5e43]/30 pt-3">
+                                  <span className={`inline-flex border px-2.5 py-0.5 text-sm font-bold ${badgeClass}`}>{badgeText}</span>
+                                  {scadBadge && <span className={`inline-flex border px-2.5 py-0.5 text-sm font-bold ${scadClass}`}>{scadBadge}</span>}
+                                  {opportunity.trackingStatus && <span className="inline-flex border border-[#5d7357] bg-[#e6f2e2] px-2.5 py-0.5 text-sm font-bold text-[#283f23]">{opportunity.trackingStatus.replaceAll('_', ' ')}</span>}
                                 </div>
                               </button>
                             );
@@ -1075,24 +1081,46 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                   </div>
 
                   {slideCount > 1 && (
-                    <div role="tablist" aria-label={`${activeMeta.heading} slides`} className="mt-4 flex items-center justify-center gap-2.5">
-                      {slides.map((_, index) => {
-                        const isActive = safeSlide === index;
-                        return (
-                          <button
-                            key={`${activeMeta.key}-dot-${index}`}
-                            type="button"
-                            role="tab"
-                            aria-selected={isActive}
-                            aria-label={`Show ${activeMeta.heading} slide ${index + 1} of ${slideCount}`}
-                            onClick={() => setSlideFor(activeMeta.key, index)}
-                            style={{
-                              backgroundColor: isActive ? activeMeta.chalkAccent : `${activeMeta.chalkAccent}55`,
-                            }}
-                            className={`gf-slide-dot h-2.5 cursor-pointer transition-all duration-200 hover:opacity-100 ${isActive ? 'w-8 shadow-[0_0_0_2px_rgba(15,34,23,0.65)]' : 'w-2.5 opacity-75'}`}
-                          />
-                        );
-                      })}
+                    <div role="tablist" aria-label={`${activeMeta.heading} slides`} className="mt-2 flex items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSlideFor(activeMeta.key, Math.max(0, safeSlide - 1))}
+                        disabled={safeSlide === 0}
+                        aria-label="Previous slide"
+                        className="inline-flex h-8 w-8 items-center justify-center border border-[#f7dfb3]/50 bg-[#142c1d]/80 text-[#fff8ea] transition hover:bg-[#234832] disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+
+                      <div className="flex items-center gap-2.5">
+                        {slides.map((_, index) => {
+                          const isActive = safeSlide === index;
+                          return (
+                            <button
+                              key={`${activeMeta.key}-dot-${index}`}
+                              type="button"
+                              role="tab"
+                              aria-selected={isActive}
+                              aria-label={`Show ${activeMeta.heading} slide ${index + 1} of ${slideCount}`}
+                              onClick={() => setSlideFor(activeMeta.key, index)}
+                              style={{
+                                backgroundColor: isActive ? activeMeta.chalkAccent : `${activeMeta.chalkAccent}55`,
+                              }}
+                              className={`gf-slide-dot h-3 cursor-pointer transition-all duration-200 hover:opacity-100 ${isActive ? 'w-10 shadow-[0_0_0_2px_rgba(15,34,23,0.65)]' : 'w-3 opacity-75'}`}
+                            />
+                          );
+                        })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setSlideFor(activeMeta.key, Math.min(slideCount - 1, safeSlide + 1))}
+                        disabled={safeSlide === slideCount - 1}
+                        aria-label="Next slide"
+                        className="inline-flex h-8 w-8 items-center justify-center border border-[#f7dfb3]/50 bg-[#142c1d]/80 text-[#fff8ea] transition hover:bg-[#234832] disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <ChevronRight size={16} />
+                      </button>
                     </div>
                   )}
                 </>

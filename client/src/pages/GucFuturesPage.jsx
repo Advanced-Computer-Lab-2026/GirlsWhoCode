@@ -981,7 +981,7 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
             ) : (
               academicEvidence.map((item) => (
                 <article key={item.competencyKey} className="border-2 border-[#6d4432] bg-[#fff8ea]/95 p-3 shadow-[3px_3px_0_#2c201b]">
-                  <h2 className="font-mono text-xs font-bold text-[#506047]">{readableKey(item.competencyKey)}</h2>
+                  <h2 className="font-bold text-[#506047]">{readableKey(item.competencyKey)}</h2>
                   <ul className="mt-2 space-y-1.5 text-xs text-stone-700">
                     {item.sources.slice(0, 4).map((source, index) => {
                       const badge = evidenceSourceBadge(source.kind);
@@ -1300,11 +1300,17 @@ export default function GucFuturesPage() {
           <img src={cafeStorefront} alt="GUC Futures Café storefront" className="gf-pixel-art absolute inset-0 h-full w-full object-cover" />
 
           {/* Centered Wooden Signboard Title */}
-          <div className="pointer-events-none absolute left-[28%] right-[25%] top-[6.5%] flex h-[13.5%] flex-col items-center justify-center text-center">
-            <p className="gf-chalk-heading text-2xl leading-none tracking-[0.1em] text-[#fce0aa] [text-shadow:2px_2px_0_#2b1810] sm:text-4xl lg:text-5xl">
+          <div className="pointer-events-none absolute left-[28%] right-[25%] top-[6.5%] flex h-[14.5%] flex-col items-center justify-center px-4 text-center">
+            <h1
+              className="m-0 leading-none tracking-[0.12em] text-[#fce0aa] [text-shadow:2px_2px_0_#2b1810]"
+              style={{ fontSize: 'clamp(2.8rem, 5vw, 4.75rem)' }}
+            >
               GUC FUTURES CAFÉ
-            </p>
-            <p className="gf-chalk-text mt-0.5 text-[10px] tracking-[0.14em] text-[#f8dfb5] uppercase [text-shadow:1px_1px_0_#2b1810] sm:mt-1 sm:text-sm">
+            </h1>
+            <p
+              className="mt-1 font-bold leading-tight tracking-[0.18em] text-[#f8dfb5] uppercase [text-shadow:1px_1px_0_#2b1810]"
+              style={{ fontSize: 'clamp(0.95rem, 1.55vw, 1.45rem)' }}
+            >
               Explore what your learning can lead to
             </p>
           </div>

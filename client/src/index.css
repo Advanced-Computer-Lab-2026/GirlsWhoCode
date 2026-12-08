@@ -71395,14 +71395,14 @@ button[aria-current="page"],
   font-family: var(--gf-font-body);
 }
 [data-guc-futures-pixel] h1 {
-  font-family: var(--gf-font-display);
+  font-family: var(--gf-font-display) !important;
   font-weight: 700;
   font-size: clamp(2.4rem, 3.8vw, 3.35rem);
   letter-spacing: 0.06em;
   line-height: 1.05;
 }
 [data-guc-futures-pixel] h2 {
-  font-family: var(--gf-font-display);
+  font-family: var(--gf-font-display) !important;
   font-weight: 700;
   font-size: clamp(1.65rem, 2.4vw, 2.2rem);
   letter-spacing: 0.05em;

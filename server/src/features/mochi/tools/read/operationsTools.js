@@ -22,19 +22,21 @@ const validId = id => objectIdSchema.safeParse(id).success;
 const idOf = value => String(value?._id ?? value);
 const json = x => JSON.parse(JSON.stringify(x));
 const digest = (identity, resource, data) => createHash('sha256').update(JSON.stringify({ identity, resource, data })).digest('hex');
-const offeringSchema = z.strictObject({ termId: objectIdSchema,
+const offeringSchema = z.strictObject({ termId: objectIdSchema.optional(),
     page: z.number().int().min(1).max(10000).default(1),
     pageSize: z.number().int().min(1).max(20).default(20) });
 const specs = [
     ['pending', 'get_pending_work', 'coordinator', termInputSchema, 'Read pending requests for the selected term, with current student workflow statuses and blocking steps.'],
+    ['pending_slots', 'get_pending_slot_change_requests', 'coordinator', termInputSchema, 'Read the exact count and a bounded preview of pending slot-change requests for the selected academic term.'],
     ['workflow', 'get_workflow_statistics', 'coordinator', termInputSchema, 'Count pending requests and current workflow statuses for the selected term.'],
     ['terms', 'get_academic_terms', 'administrator', emptyInputSchema, 'List academic terms and actual registration, teaching and advising deadlines.'],
     ['offerings', 'get_course_offerings', 'administrator', offeringSchema, 'List course offerings, real offering IDs, and publication status for a selected term.'],
+    ['unpublished', 'get_unpublished_course_offerings', 'administrator', offeringSchema, 'List unpublished course offerings only, with accurate filtered pagination. Optional termId selects a term; otherwise use the unique active term.'],
     ['admin', 'get_admin_statistics', 'administrator', termInputSchema, 'Read term-specific offering, schedule and template counts and institution-wide student count.'],
 ];
 const byKind = new Map(specs.map(s => [s[0], s]));
 export const isOperationsResource = resource => typeof resource === 'string' &&
-    /^mochi-operations:(pending|workflow|terms|offerings|admin):(all|[a-f0-9]{24}):[0-9]{1,5}:[0-9]{1,2}$/.test(resource);
+    /^mochi-operations:(pending|pending_slots|workflow|terms|offerings|unpublished|admin):(all|[a-f0-9]{24}):[0-9]{1,5}:[0-9]{1,2}$/.test(resource);
 
 async function loadIdentity(id) {
     const u = await User.findById(id).select('role accountStatus').lean();
@@ -134,10 +136,10 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
             return { terms };
         }
         const term = await resolveTerm(args.termId, { getTerm, listTerms, now });
-        if (kind === 'offerings') {
-            const raw = await listOfferings(term.id, args.page, args.pageSize);
+        if (kind === 'offerings' || kind === 'unpublished') {
+            const raw = await listOfferings(term.id, args.page, args.pageSize, kind === 'unpublished' ? { isPublished: false } : undefined);
             const offerings = raw.offerings.map(o => {
-                if (idOf(o.academicTermId) !== term.id || !validId(idOf(o)) || !validId(idOf(o.courseId)) || typeof o.isPublished !== 'boolean')
+                if (idOf(o.academicTermId) !== term.id || !validId(idOf(o)) || !validId(idOf(o.courseId)) || typeof o.isPublished !== 'boolean' || (kind === 'unpublished' && o.isPublished !== false))
                     fail('ACADEMIC_DATA_CHANGED', 'Invalid offering record.');
                 return { offeringId: idOf(o), courseId: idOf(o.courseId), courseCode: o.courseId.courseCode,
                     courseName: o.courseId.name, creditHours: o.courseId.creditHours, isPublished: o.isPublished };
@@ -145,10 +147,11 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
             return { term, offerings, pagination: raw.meta };
         }
         if (kind === 'admin') return { term, statistics: await counts(term.id) };
-        const records = await pending(term.id);
+        const allRecords = await pending(term.id);
+        const records = kind === 'pending_slots' ? allRecords.map(row => ({ ...row, requests: row.requests.filter(q => q.requestType === 'slot_change') })).filter(row => row.requests.length) : allRecords;
         const requests = records.flatMap(r => r.requests);
         const scope = 'Selected-term requests plus term-independent exit exams; workflow status and blocking step are current student-level values, not historical term snapshots.';
-        if (kind === 'pending') {
+        if (kind === 'pending' || kind === 'pending_slots') {
             return { term, scope, totalStudents: records.length, totalRequests: requests.length,
                 records: records.slice(0, 20), truncated: records.length > 20 };
         }
@@ -159,8 +162,8 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
     function references(identity, kind, args, data) {
         const resource = 'mochi-operations:' + kind + ':' + (data.term?.id ?? 'all') + ':' + (args.page ?? 1) + ':' + (args.pageSize ?? 20);
         // Aggregate results are scoped to the actual term (or authenticated admin for the all-term list).
-        const recordIds = kind === 'pending' ? data.records.flatMap(r => r.requests.map(q => q.requestId)) :
-            kind === 'offerings' ? data.offerings.map(o => o.offeringId) : kind === 'terms' ? data.terms.map(t => t.id) : [];
+        const recordIds = ['pending', 'pending_slots'].includes(kind) ? data.records.flatMap(r => r.requests.map(q => q.requestId)) :
+            ['offerings', 'unpublished'].includes(kind) ? data.offerings.map(o => o.offeringId) : kind === 'terms' ? data.terms.map(t => t.id) : [];
         return [...new Set(recordIds.length ? recordIds : [data.term?.id ?? identity.id])].map(recordId => ({
             resource, recordId, permission: digest(identity, resource, { recordId, data }) }));
     }
@@ -204,7 +207,7 @@ export function createOperationsTools({ resolveIdentity = loadIdentity, getTerm 
             const [,,actor,schema] = byKind.get(kind);
             const identity = await authorize({ id: ownerId, actor }, actor);
             const args = schema.parse({ ...(term === 'all' ? {} : { termId: term }),
-                ...(kind === 'offerings' ? { page: Number(page), pageSize: Number(size) } : {}) });
+                ...(['offerings', 'unpublished'].includes(kind) ? { page: Number(page), pageSize: Number(size) } : {}) });
             const data = json(await load(kind, args));
             const current = references(identity, kind, args, data);
             await authorize(identity, actor);

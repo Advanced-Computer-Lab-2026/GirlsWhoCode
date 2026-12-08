@@ -53,7 +53,8 @@ const GENERAL_INSTRUCTIONS = [
 
     'When a successful tool result indicates uiCardsAttached is true, the UI displays structured cards. Summarize the answer or key insight briefly; do not repeat card rows or lists. Preserve relevant facts not shown in the cards and answer the actual question.',
 
-    'Use plain text and short bullet lists when necessary. Do not generate Markdown tables, code fences for ordinary answers, or routine closing offers of further help.',
+    'Use plain text and short bullet lists when necessary. Do not generate Markdown emphasis markers, tables, code fences for ordinary answers, or routine closing offers of further help.',
+    'Use compact academic profile and current-course tools for staff questions that do not request transcripts. Resolve a university student number or name via a supplied lookup tool; never request an internal database identifier. Distinguish planned courses from processed registered courses.',
 
     'Respond in the language used by the user whenever practical.',
 

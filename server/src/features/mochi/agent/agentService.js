@@ -3,6 +3,7 @@ import { STUDENT_ACTORS, toolContextSchema } from '../toolContracts.js';
 import { academicCards } from '../history/academicCards.js';
 import { provenanceSchema } from '../history/schemas.js';
 import { buildSystemPrompt } from './systemPrompt.js';
+import { directAcademicRead, directAcademicSummary, requiresAcademicEvidence, plainAcademicText, unverifiedAcademicReply } from './directAcademicRead.js';
 
 export class AgentError extends Error {
     constructor(message, code = 'LLM_UNAVAILABLE', status = 503) {
@@ -111,6 +112,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         let readProvenanceComplete = true;
         let successfulReads = 0;
         const toolNames = [];
+        const successfulToolNames = new Set();
         const seenIds = new Set();
         const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
         let calls = 0;
@@ -126,14 +128,27 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                     readProvenance: readProvenanceComplete && references.size
                         ? { kind: 'protected', references: [...references.values()] } : null } : {}) };
         }
+        // Exact, self-scoped list requests need no model decision. Reuse the
+        // same registry, deadline, provenance and card checks as dynamic calls.
+        const directPlan = academicMode ? directAcademicRead(input.data.message, actor, prior, input.data.pageContext) : null;
+        const directTool = directPlan?.name;
+        const unverified = 'I could not retrieve verified academic records for this request. Please try again.';
+        if (academicMode && STUDENT_ACTORS.includes(actor) && /^(?:show me |show |give me )(?:another|other) student(?:'s|’s) academic records[.!?]?$/i.test(input.data.message)) {
+            return result('You can only access your own academic records. I cannot retrieve another student’s private records.');
+        }
+        if (directTool && !tools.some(tool => tool.function.name === directTool)) {
+            return result(unverified, null, 'tool_failure');
+        }
         for (; iterations < settings.MAX_ITERATIONS;) {
             if (signal.aborted) throw new AgentError('Mochi request timed out or was cancelled.');
             // Byte budget is a conservative payload bound, not a provider token count.
-            if (Buffer.byteLength(JSON.stringify({ messages, tools }), 'utf8') > maxInputBytes) {
+            if (!directTool && Buffer.byteLength(JSON.stringify({ messages, tools }), 'utf8') > maxInputBytes) {
                 return result(STOP_TEXT, null, 'input_limit');
             }
-            const response = await timed('provider', iterations + 1, () => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), signal }), signal);
-            iterations += 1;
+            const response = directTool
+                ? { content: '', finishReason: 'tool_calls', toolCalls: [{ id: 'direct-read', name: directTool, arguments: JSON.stringify(directPlan.args) }] }
+                : await timed('provider', iterations + 1, () => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), signal }), signal);
+            if (!directTool) iterations += 1;
             for (const key of Object.keys(usage)) {
                 const count = response?.usage?.[key];
                 if (Number.isSafeInteger(count) && count >= 0) usage[key] += count;
@@ -147,7 +162,16 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 }
                 // Do not present a model-generated answer after failed-only retrieval.
                 if (hadToolFailure) return result('I could not verify all the requested academic information. Please refine your question or try again.', null, 'tool_failure');
-                const content = academicMode ? response.content.replace(/\b[0-9a-f]{24}\b/gi, '[internal reference]') : response.content;
+                const onlyTermLookup = successfulToolNames.size === 1 && successfulToolNames.has('resolve_academic_term');
+                const onlyStudentLookup = successfulToolNames.size === 1 && successfulToolNames.has('find_advising_student');
+                const needsRecords = requiresAcademicEvidence(input.data.message, response.content);
+                const termQuestion = /\b(?:academic terms?|registration deadline|teaching dates|term (?:dates|start|end))\b/i.test(input.data.message) && !/\b(?:courses?|offerings?|schedule|requests?|students?|grades?|gpa|create|publish)\b/i.test(input.data.message);
+                const lookupQuestion = /^(?:find|search for|look up)\b/i.test(input.data.message) && !/\b(?:academic records?|gpa|grades?|courses?|schedule|workflow)\b/i.test(input.data.message);
+                if (academicMode && needsRecords && (!references.size || !readProvenanceComplete || (onlyTermLookup && !termQuestion) || (onlyStudentLookup && !lookupQuestion))) {
+                    cards.length = 0;
+                    return result(unverifiedAcademicReply(input.data.message, actor), null, 'unverified_academic_response');
+                }
+                const content = academicMode ? plainAcademicText(response.content.replace(/\b[0-9a-f]{24}\b/gi, '[internal reference]')) : response.content;
                 return result(content.slice(0, 20000));
             }
             if (publicChatOnly) throw new AgentError('Academic tools are not available yet.');
@@ -164,7 +188,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
             seenIds.add(call.id);
             calls += 1;
             // Registry is the authority, including for calls the model invents.
-            let output = await timed('tool', iterations, () => registry.execute(call, identity.data, { signal }), signal, tools.some(tool => tool.function.name === call.name) ? call.name : 'unregistered');
+            let output = await timed('tool', directTool ? 1 : iterations, () => registry.execute(call, identity.data, { signal }), signal, tools.some(tool => tool.function.name === call.name) ? call.name : 'unregistered');
             toolNames.push(call.name);
             if (output.success && collectReadProvenance && !output.pendingAction) {
                 const data = output.data;
@@ -184,6 +208,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 } else {
                     for (const [key, ref] of next) references.set(key, ref);
                     successfulReads += 1;
+                    if (parsed.data.kind === 'protected') successfulToolNames.add(call.name);
                     const { provenance, ...providerData } = data;
                     output = { ...output, data: providerData, cards: academicCards(output.cards, parsed.data, identity.data.actor, data.term?.id) };
                 }
@@ -204,9 +229,21 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                     && [...references.values()].some(ref => ref.resource === 'mochi-student-schedule')) {
                     return result('You already have a pending slot-change request for this session. Withdraw the existing request or choose another session before preparing a new request.', null, 'tool_failure');
                 }
-                if (academicMode && call.name === 'resolve_academic_term' && output.error.code === 'TERM_SELECTION_REQUIRED') {
+                if (academicMode && output.error.code === 'STUDENT_SELECTION_REQUIRED') {
+                    return result('I could not identify one authorized student. Please provide the exact university student number or full name.', null, 'student_selection_required');
+                }
+                if (academicMode && output.error.code === 'TERM_SELECTION_REQUIRED') {
                     return result('I could not identify a unique academic term. Please specify the academic year and season.', null, 'term_selection_required');
                 }
+            }
+            if (directTool) {
+                const summary = output.success && !hadToolFailure && readProvenanceComplete && references.size
+                    ? directAcademicSummary(directPlan, output.data, cards, input.data.message) : null;
+                if (!summary) {
+                    cards.length = 0;
+                    return result(unverified, null, 'tool_failure');
+                }
+                return result(summary.replace(/\b[0-9a-f]{24}\b/gi, '[internal reference]').slice(0, 20000));
             }
             messages.push({ role: 'assistant', content: response.content || null,
                 tool_calls: [{ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } }] });

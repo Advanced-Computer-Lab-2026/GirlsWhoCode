@@ -139,10 +139,10 @@ export function scheduleCard(schedule, term) {
         navigation: { target: 'MY_SCHEDULE', params: { termId: term.id } } }];
 }
 
-export function courseCard(courses, term) {
+export function courseCard(courses, term, state) {
     if (!courses.length || courses.length > 12 || courses.some(c => c.code.length > 24 || c.name.length > 100
         || !Number.isInteger(c.creditHours) || c.creditHours > 30)) return [];
-    return [{ type: 'course', title: 'Your registered courses',
+    return [{ type: 'course', title: state && state !== 'PROCESSED' ? 'Your planned courses' : 'Your registered courses',
         data: { courses: courses.map(c => ({ code: c.code, name: c.name, credits: c.creditHours })) },
         navigation: { target: 'MY_COURSES', params: { termId: term.id } } }];
 }

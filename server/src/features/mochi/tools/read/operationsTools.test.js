@@ -13,9 +13,9 @@ function fixture(actor) {
     const runtime = createOperationsTools({
         resolveIdentity: async () => identity, getTerm: async key => key === term._id ? term : null,
         listTerms: async () => [term], now: () => new Date('2026-12-07'),
-        listOfferings: async (key,page,pageSize) => ({ offerings: [{ _id: id(5), academicTermId: key,
+        listOfferings: async (key,page,pageSize,options) => ({ offerings: options?.isPublished === false && published ? [] : [{ _id: id(5), academicTermId: key,
             courseId: { _id: id(6), courseCode: 'CS101', name: 'CS', creditHours: 3 }, isPublished: published }],
-            meta: { page, pageSize, total: 1, totalPages: 1 } }),
+            meta: { page, pageSize, total: options?.isPublished === false && published ? 0 : 1, totalPages: options?.isPublished === false && published ? 0 : 1 } }),
         pending: async () => [{ studentId: id(7), workflowStatus: status, blockingStep: 'Approval',
             requests: [{ requestId: id(8), requestType: 'extra_hours', status: 'PENDING', scope: 'selected-term' }] }],
         counts: async () => ({ offerings: 1, published: Number(published), unpublished: Number(!published),
@@ -26,9 +26,9 @@ function fixture(actor) {
 }
 test('operations tools are registered only for intended roles', () => {
     const registry = createToolRegistry(readTools);
-    assert.equal(registry.listForActor('coordinator').length, 7);
-    assert.equal(registry.listForActor('administrator').length, 3);
-    assert.equal(registry.listForActor('advisor').length, 5);
+    assert.equal(registry.listForActor('coordinator').length, 10);
+    assert.equal(registry.listForActor('administrator').length, 4);
+    assert.equal(registry.listForActor('advisor').length, 8);
 });
 for (const actor of ['coordinator','administrator']) {
     test(actor + ': authorized reads return protected records and no action', async () => {

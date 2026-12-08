@@ -17,6 +17,7 @@ function fixture() {
         getTerm: async key => key === id(4) ? term : null,
         listTerms: async () => [term], now: () => new Date('2026-12-07'),
         readHistory: async studentId => ({ studentId, records: [{ id: id(6), academicYear: term.academicYear, season: term.season }] }),
+        readRemaining: async studentId => ({ studentId, remainingCourses: [{ courseCode: 'CS101', name: 'Required', courseType: 'CORE', creditHours: 3 }, { courseCode: 'E1', courseType: 'ELECTIVE' }] }),
         readPreferences: async ({ studentId, termId }) => ({ studentId, termId, preferences: { id: id(5) } }),
         readRequests: async () => [{ id: id(6), courseCode: 'CS101', componentType: 'LECTURE', status: 'PENDING', submittedAt: '2026-12-06T23:00:00.000Z' }, { id: id(7), courseCode: 'CS101', componentType: 'LAB', status: 'WITHDRAWN', submittedAt: '2026-12-06T12:00:00.000Z' }],
         readWallet: async () => ({ balance, currency: 'EGP', transactions: [] }),
@@ -27,11 +28,11 @@ function fixture() {
 }
 test('student tools registered with correct actor access', () => {
     const registry = createToolRegistry(readTools);
-    assert.equal(registry.listForActor('advising_student').length, 9);
+    assert.equal(registry.listForActor('advising_student').length, 10);
     assert.equal(registry.listForActor('normal_student').length, 3);
-    assert.equal(registry.listForActor('advisor').length, 5);
+    assert.equal(registry.listForActor('advisor').length, 8);
 });
-test('five advising tools return protected results and no actions', async () => {
+test('advising tools return protected results and no actions', async () => {
     const f = fixture();
     for (const tool of f.tools) {
         const result = await f.execute(tool.name);

@@ -10,7 +10,7 @@ const title = z.string().trim().min(1).max(200);
 const schema = z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('schedule'), title, data: z.strictObject({ sessions: z.array(session).max(60) }), navigation: nav('MY_SCHEDULE') }),
     z.strictObject({ type: z.literal('course'), title, data: z.strictObject({ courses: z.array(z.strictObject({ code: z.string().trim().min(1).max(24), name: label, credits: z.number().int().min(0).max(30) })).max(12) }), navigation: nav('MY_COURSES') }),
-    z.strictObject({ type: z.literal('request'), title, data: z.strictObject({ requests: z.array(z.strictObject({ label, submitted: z.string().date(), status: z.enum(['Pending','Approved','Declined','Withdrawn']) })).max(60) }), navigation: nav('MY_SLOT_CHANGE_REQUESTS') }),
+    z.strictObject({ type: z.literal('request'), title, data: z.strictObject({ requests: z.array(z.strictObject({ label, submitted: z.string().date(), status: z.enum(['Pending','Approved','Declined','Rejected','Withdrawn']) })).max(60) }), navigation: nav('MY_SLOT_CHANGE_REQUESTS') }),
     z.strictObject({ type: z.literal('statistics'), title, data: z.strictObject({ metrics: z.array(z.strictObject({ label, value: z.number().int().nonnegative().max(1_000_000) })).max(12) }) }),
 ]);
 

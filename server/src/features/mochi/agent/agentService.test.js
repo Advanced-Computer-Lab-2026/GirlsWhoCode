@@ -173,7 +173,7 @@ test('oversized provenance union fails closed', async () => {
 const academic = { academicMode: true, collectReadProvenance: true, maxInputBytes: 96 * 1024 };
 test('academic mode preserves general conversation and classifies no-tool turns as public', async () => {
     const s = setup([finish('Purple')], [withReadRefs(read, [ref()]), proposal], academic);
-    const r = await s.run({ publicHistory: [{ role: 'user', content: 'My favorite color is purple' }] });
+    const r = await s.run({ message: 'What is my favorite color?', publicHistory: [{ role: 'user', content: 'My favorite color is purple' }] });
     assert.equal(r.requiresPermissionRevalidation, false);
     assert.equal(r.toolCalls, 0);
     assert.match(s.requests[0].messages[1].content, /purple/);
@@ -251,4 +251,65 @@ test('fresh card navigation must match the originating trusted read and term', a
     const tool = { ...read, execute: async () => toolSuccess({ term: { id: ID }, provenance }, { cards: [card, invalid] }) };
     const s = setup([call(), finish()], [tool], academic);
     assert.deepEqual((await s.run()).cards, [card]);
+});
+
+
+test('explicit student course list uses authorized read without a model call', async () => {
+    const provenance = { kind: 'protected', references: [{ resource: 'mochi-student-schedule', recordId: ID, permission: `own:advising_student:${'a'.repeat(64)}` }] };
+    const card = { type: 'course', title: 'Registered courses', data: { courses: [{ code: 'CSEN501', name: 'Verified course', credits: 5 }] }, navigation: { target: 'MY_COURSES', params: { termId: ID } } };
+    const tool = { ...second, execute: async () => toolSuccess({ term: { id: ID }, provenance }, { cards: [card] }) };
+    const s = setup([finish('Invented courses')], [tool], academic);
+    const r = await s.run({ message: 'What courses am I currently registered in?' });
+    assert.equal(r.content, 'You have 1 registered course, totaling 5 credit hours.');
+    assert.deepEqual(r.cards, [card]);
+    assert.deepEqual(r.executedToolNames, [second.name]);
+    assert.equal(r.successfulReads, 1);
+    assert.equal(r.requiresPermissionRevalidation, true);
+    assert.equal(r.iterations, 0);
+    assert.equal(s.requests.length, 0);
+});
+
+test('explicit list fails closed when the read is denied or unavailable', async () => {
+    for (const definitions of [[], [{ ...second, execute: async () => toolFailure('FORBIDDEN', 'private error') }], [second]]) {
+        const s = setup([finish('Invented courses')], definitions, academic);
+        const r = await s.run({ message: 'Show my registered courses.' });
+        assert.equal(r.stopReason, 'tool_failure');
+        assert.match(r.content, /could not retrieve verified academic records/);
+        assert.deepEqual(r.cards, []);
+        assert.equal(s.requests.length, 0);
+    }
+});
+
+test('explicit schedule uses verified schedule card with no provider call', async () => {
+    const provenance = { kind: 'protected', references: [{ resource: 'mochi-student-schedule', recordId: ID, permission: `own:advising_student:${'a'.repeat(64)}` }] };
+    const card = { type: 'schedule', title: 'Weekly schedule', data: { sessions: [] }, navigation: { target: 'MY_SCHEDULE', params: { termId: ID } } };
+    const s = setup([], [{ ...read, execute: async () => toolSuccess({ term: { id: ID }, provenance }, { cards: [card] }) }], academic);
+    const r = await s.run({ message: 'Show me my weekly schedule.' });
+    assert.equal(r.content, 'Here is your schedule with 0 scheduled sessions.');
+    assert.deepEqual(r.cards, [card]);
+    assert.equal(s.requests.length, 0);
+});
+
+test('compound questions retain dynamic LLM tool selection', async () => {
+    const s = setup([call(), finish('Verified')], [withReadRefs(read, [ref()])], academic);
+    const r = await s.run({ message: 'Show my schedule and find alternative slots.' });
+    assert.equal(r.content, 'Verified');
+    assert.equal(s.requests.length, 2);
+});
+
+test('academic mode rejects unsupported personal academic claims without retrieval', async () => {
+    const s = setup([finish('You have 5 courses totaling 15 credit hours.')], [read], academic);
+    const r = await s.run({ message: 'How many courses am I taking?' });
+    assert.equal(r.stopReason, 'unverified_academic_response');
+    assert.doesNotMatch(r.content, /15 credit hours/);
+    assert.equal(r.toolCalls, 0);
+});
+
+test('remaining course count uses a protected read and no LLM', async () => {
+    const tool = { ...read, name: 'get_my_remaining_courses', execute: async () => toolSuccess({ requiredCourseCount: 2, courses: [{}, {}], provenance: {kind:'protected', references:[ref()]} }) };
+    const s = setup([], [tool], academic);
+    const r = await s.run({ message: 'How many required courses do I still need to complete?' });
+    assert.match(r.content, /2 remaining required courses/);
+    assert.equal(r.iterations, 0);
+    assert.equal(r.readProvenance.kind, 'protected');
 });

@@ -35,7 +35,7 @@ function fixture() {
 }
 test('slot alternatives registered only for advising students', () => {
     const r = createToolRegistry(readTools);
-    assert.equal(r.listForActor('advising_student').length,9);
+    assert.equal(r.listForActor('advising_student').length,10);
     assert.ok(r.listForActor('advising_student').some(t => t.function.name === 'get_slot_alternatives'));
     for (const actor of ['normal_student','advisor','coordinator','administrator'])
         assert.ok(!r.listForActor(actor).some(t => t.function.name === 'get_slot_alternatives'));

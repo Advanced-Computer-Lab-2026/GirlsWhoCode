@@ -162,8 +162,9 @@ export function createMochiHistoryService({
             return { ...toSummary(record), messages };
         },
 
-        async getAuthorizedAgentContext(ownerId, conversationId) {
+        async getAuthorizedAgentContext(ownerId, conversationId, { skipMessages = false } = {}) {
             const record = await readOwned(ownerId, conversationId);
+            if (skipMessages) return []; // Independent read: verify ownership, do not load unrelated protected context.
             const messages = [];
             for (let index = (record.messages?.length ?? 0) - 1; index >= 0; index -= 1) {
                 const visible = await replay(record, record.messages[index], { forAgent: true });

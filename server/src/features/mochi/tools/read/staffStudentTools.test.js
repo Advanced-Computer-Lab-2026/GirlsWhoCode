@@ -21,7 +21,7 @@ function fixture(actor = 'advisor') {
             assert.equal(options.advisorId, actor === 'advisor' ? auth.id : undefined);
             return { data: [student()], meta: { total: 1 } };
         },
-        readHistory: async () => ({ studentId, studentNumber: '123', academicStanding: 'GOOD', availableYears: ['2026/2027'] }),
+        readHistory: async () => ({ studentId, studentNumber: '123', academicStanding: 'GOOD', availableYears: ['2026/2027'], currentCourses: [] }),
         readYear: async () => ({ studentNumber: '123', academicYear: '2026/2027', results: { WINTER: [{ grade }] } }),
         readEligible: async () => ({ studentId, termId, courses: [{ courseOfferingId: id(5) }] }),
         readCreditHours: async () => ({ studentId, termId, scheduleId: id(6) }),
@@ -34,18 +34,18 @@ function fixture(actor = 'advisor') {
         changeGrade: () => { grade = 'B'; }, changePlanOwner: () => { planOwner = id(9); },
         submitPlan: () => { planStatus = 'SUBMITTED'; } };
 }
-test('five staff tools registered for advisors and coordinators only', () => {
+test('staff tools registered for advisors and coordinators only', () => {
     const registry = createToolRegistry(readTools);
-    assert.equal(registry.listForActor('advisor').length, 5);
-    assert.equal(registry.listForActor('coordinator').length, 7);
-    assert.equal(registry.listForActor('administrator').length, 3);
-    assert.equal(registry.listForActor('advising_student').length, 9);
+    assert.equal(registry.listForActor('advisor').length, 8);
+    assert.equal(registry.listForActor('coordinator').length, 10);
+    assert.equal(registry.listForActor('administrator').length, 4);
+    assert.equal(registry.listForActor('advising_student').length, 10);
 });
 for (const actor of ['advisor', 'coordinator']) {
     test(actor + ': every tool returns protected authorized data without pending actions', async () => {
         const f = fixture(actor);
-        for (const tool of f.tools) {
-            const result = await f.execute(tool.name, tool.name === 'find_advising_student' ? { query: '123' } : { studentId });
+        for (const tool of f.tools.filter(t => t.allowedActors.includes(actor))) {
+            const result = await f.execute(tool.name, tool.name === 'find_advising_student' ? { query: '123' } : tool.name === 'get_assigned_students' ? {} : { studentId });
             assert.equal(result.success, true, JSON.stringify(result));
             assert.equal(result.pendingAction, null);
             assert.ok(provenanceSchema.safeParse(result.data.provenance).success);
@@ -86,4 +86,14 @@ test('changed grades and revoked staff access invalidate history', async () => {
     assert.equal(await f.revalidatePermission(request), false);
     f.revoke();
     assert.equal((await f.execute('validate_student_schedule')).error.code, 'FORBIDDEN');
+});
+
+test('natural lookup resolves only an authorized student and rejects a mismatching name', async () => {
+    const f = fixture();
+    const r = await f.execute('get_student_academic_profile', {query:'123',expectedName:'Student'});
+    assert.equal(r.success,true,JSON.stringify(r));
+    assert.equal(r.data.studentNumber,'123');
+    assert.equal((await f.execute('get_student_academic_profile', {query:'123',expectedName:'Different Student'})).error.code,'STUDENT_SELECTION_REQUIRED');
+    f.reassign();
+    assert.equal((await f.execute('get_student_academic_profile', {query:'123'})).error.code,'FORBIDDEN');
 });

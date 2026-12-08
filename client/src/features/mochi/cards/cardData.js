@@ -63,7 +63,7 @@ const liveNavigation = z.strictObject({ target: z.string(), params: z.strictObje
 const liveCard = z.discriminatedUnion('type', [
     fixtureCard('schedule', { sessions: z.array(z.strictObject({ day: z.enum(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']), start: clock, end: clock, course: label, location: label }).refine(row => row.end > row.start)).max(60) }).extend({ navigation: liveNavigation }),
     fixtureCard('course', { courses: z.array(z.strictObject({ code: z.string().trim().min(1).max(24), name: label, credits: z.number().int().min(0).max(30) })).max(12) }).extend({ navigation: liveNavigation }),
-    fixtureCard('request', { requests: z.array(z.strictObject({ label, submitted: z.string().date(), status: z.enum(['Pending','Approved','Declined','Withdrawn']) })).max(60) }).extend({ navigation: liveNavigation }),
+    fixtureCard('request', { requests: z.array(z.strictObject({ label, submitted: z.string().date(), status: z.enum(['Pending','Approved','Declined','Rejected','Withdrawn']) })).max(60) }).extend({ navigation: liveNavigation }),
     z.strictObject({ type: z.literal('statistics'), title: z.string().trim().min(1).max(200), data: z.strictObject({ metrics: z.array(z.strictObject({ label, value: z.number().int().nonnegative().max(1_000_000) })).max(12) }) }),
 ]);
 export function readLiveCards(cards, role) {

@@ -7,6 +7,7 @@ import { createLLMProvider } from '../agent/providerFactory.js';
 import { provenanceSchema } from '../history/schemas.js';
 import { academicCards } from '../history/academicCards.js';
 import { actionProvenance } from '../actions/runtime.js';
+import { directAcademicRead } from '../agent/directAcademicRead.js';
 import { conciseCardResponse } from './conciseCardResponse.js';
 
 const PUBLIC = Object.freeze({ kind: 'public' });
@@ -63,7 +64,9 @@ export function createPublicChatService({
         const ownerId = identity.data.id.toLowerCase();
         const conversationId = identity.data.conversationId.toLowerCase();
         // Ownership is checked again here, not just by the HTTP route.
-        const { publicHistory, inherited } = prepareHistory(await history.getAuthorizedAgentContext(ownerId, conversationId), allowProtectedHistory);
+        const independentRead = allowReads && !!directAcademicRead(input.data.message, identity.data.actor, [], input.data.pageContext);
+        const previous = await history.getAuthorizedAgentContext(ownerId, conversationId, { skipMessages: independentRead });
+        const { publicHistory, inherited } = prepareHistory(independentRead ? [] : previous, allowProtectedHistory);
         const key = requestIdentity({ context: identity.data, requestId, ...input.data });
         const { acquired, record } = await requestStore.claim(key);
         if (record.fingerprint !== key.fingerprint || String(record.ownerId) !== ownerId
@@ -107,10 +110,12 @@ export function createPublicChatService({
                 pendingAction = result.pendingAction;
                 provenance = actionProvenance(pendingAction.id);
                 content = `${pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`;
-            } else if (allowReads && result.pendingAction === null && result.stopReason === 'term_selection_required'
+            } else if (allowReads && result.pendingAction === null && ['term_selection_required', 'student_selection_required'].includes(result.stopReason)
                 && result.toolCalls > 0) {
                 // Fixed clarification contains no academic record data.
-                content = 'I could not identify a unique academic term. Please specify the academic year and season.';
+                content = result.stopReason === 'student_selection_required'
+                    ? 'I could not identify one authorized student. Please provide the exact university student number or full name.'
+                    : 'I could not identify a unique academic term. Please specify the academic year and season.';
             } else if (allowReads && result.pendingAction === null && result.toolCalls > 0) {
                 // Only trusted agent metadata may authorize persistence.
                 const parsed = provenanceSchema.safeParse(result.readProvenance);
@@ -121,7 +126,7 @@ export function createPublicChatService({
                     provenance = parsed.data;
                     if (result.stopReason === 'completed') {
                         cards = academicCards(result.cards, provenance, identity.data.actor);
-                        content = conciseCardResponse(input.data.message, cards, content);
+                        if (result.iterations !== 0) content = conciseCardResponse(input.data.message, cards, content);
                     }
                 } else {
                     // Empty/public searches have no protected references; do not

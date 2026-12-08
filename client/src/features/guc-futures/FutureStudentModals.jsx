@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, Compass, ExternalLink, GraduationCap, LoaderCircle, Plus, Scale, X } from 'lucide-react';
+import { AlertTriangle, Calendar, Check, CheckCircle2, Compass, ExternalLink, GraduationCap, LoaderCircle, Plus, Scale, Sparkles, X } from 'lucide-react';
 import api from '../../lib/api.js';
 import { evidenceSourceBadge } from './evidenceBadges.js';
 
@@ -129,13 +129,56 @@ const POSTGRAD_GROUPS = [
   { key: 'ALL', label: 'All Routes', types: null },
 ];
 
-function fundingBadgeClass(fundingType) {
-  if (fundingType === 'FULL_SCHOLARSHIP') return 'border-emerald-700 bg-emerald-50 text-emerald-900';
-  if (fundingType === 'PARTIAL_SCHOLARSHIP' || fundingType === 'STIPEND' || fundingType === 'PAID') {
-    return 'border-amber-700 bg-amber-50 text-amber-950';
+function routeTypeStyle(routeType) {
+  switch (routeType) {
+    case 'SCHOLARSHIP':
+      return {
+        accent: 'border-l-emerald-600',
+        pill: 'bg-emerald-700 text-white',
+      };
+    case 'MASTERS':
+      return {
+        accent: 'border-l-indigo-600',
+        pill: 'bg-indigo-700 text-white',
+      };
+    case 'PHD':
+      return {
+        accent: 'border-l-purple-700',
+        pill: 'bg-purple-700 text-white',
+      };
+    case 'RESEARCH':
+      return {
+        accent: 'border-l-teal-600',
+        pill: 'bg-teal-700 text-white',
+      };
+    case 'EXCHANGE':
+      return {
+        accent: 'border-l-[#d85f31]',
+        pill: 'bg-[#c9532b] text-white',
+      };
+    default:
+      return {
+        accent: 'border-l-slate-600',
+        pill: 'bg-slate-700 text-white',
+      };
   }
-  return 'border-[#6d4432]/60 bg-[#fff1d6] text-stone-800';
 }
+
+function fundingBadgeClass(fundingType) {
+  if (fundingType === 'FULL_SCHOLARSHIP') {
+    return 'border-emerald-900 bg-emerald-600 text-white shadow-[1px_1px_0_#064e3b]';
+  }
+  if (fundingType === 'PARTIAL_SCHOLARSHIP' || fundingType === 'STIPEND' || fundingType === 'PAID') {
+    return 'border-amber-900 bg-amber-400 text-stone-950';
+  }
+  return 'border-slate-400 bg-slate-200 text-slate-800';
+}
+
+const COLUMN_TOP_ACCENTS = [
+  'border-t-emerald-600',
+  'border-t-indigo-600',
+  'border-t-[#d85f31]',
+];
 
 function formatDeadline(dateValue) {
   if (!dateValue) return 'Check official source';
@@ -185,6 +228,10 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
     setUserSelectedIds([]);
   }
 
+  function compareTopTwo() {
+    setUserSelectedIds(defaultSelectedIds);
+  }
+
   const fullScholarshipTitles = selectedRoutes
     .filter((r) => r.fundingType === 'FULL_SCHOLARSHIP')
     .map((r) => r.title);
@@ -193,33 +240,43 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
     <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] px-4 py-4 sm:px-8 sm:py-6">
       <div className="mx-auto flex max-w-7xl flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={onBack} className="text-sm font-bold uppercase tracking-wider text-[#506047] hover:underline">
+          <button
+            type="button"
+            onClick={onBack}
+            className="border-2 border-[#2c201b] bg-[#203628] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#fffaf0] shadow-[2px_2px_0_#2c201b] transition hover:bg-[#2f4e3b]"
+          >
             ← Café menu
           </button>
-          <span className="border border-amber-700/60 bg-[#fff8ea] px-3 py-1 text-xs font-semibold text-amber-950">
+          <span className="border-2 border-[#2c201b] border-l-[5px] border-l-[#d85f31] bg-white/95 px-3 py-1.5 text-xs font-bold text-[#2c201b] shadow-[2px_2px_0_rgba(44,32,27,0.18)]">
             {data?.disclaimer || 'Comparison of stated expectations and recorded preparation only — never predicts admission.'}
           </span>
         </div>
 
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="gf-pixel-label flex items-center gap-1.5 text-xs font-bold text-[#506047]">
+            <p className="gf-pixel-label inline-flex items-center gap-1.5 bg-[#203628] px-2.5 py-0.5 text-xs font-bold text-[#f2b84b]">
               <GraduationCap size={15} /> Side-by-side comparison
             </p>
-            <h1 className="mt-0.5 text-stone-950">Postgraduate route comparison</h1>
-            <p className="mt-1 max-w-3xl text-sm text-stone-700">
+            <h1 className="mt-1 text-[#1c1410]">Postgraduate route comparison</h1>
+            <p className="mt-1 max-w-3xl text-sm font-semibold text-[#2c201b]">
               Select up to 3 routes below to compare funding, deadlines, entry expectations, evidence you already hold, and what’s left to prepare.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="border-2 border-[#2c201b] bg-[#fff1d6] px-3 py-1 text-xs font-bold text-stone-900">
+            <span
+              className={`border-2 border-[#2c201b] px-3.5 py-1.5 text-xs font-bold shadow-[3px_3px_0_#2c201b] ${
+                selectedRoutes.length > 0
+                  ? 'bg-[#d85f31] text-white'
+                  : 'bg-[#2c201b] text-[#f2b84b]'
+              }`}
+            >
               Comparing {selectedRoutes.length} / 3
             </span>
             {selectedRoutes.length > 0 && (
               <button
                 type="button"
                 onClick={clearSelection}
-                className="border-2 border-[#6d4432] bg-[#fff8ea] px-2.5 py-1 text-xs font-bold text-stone-700 hover:bg-amber-100"
+                className="border-2 border-[#2c201b] bg-white px-3 py-1.5 text-xs font-bold text-rose-700 shadow-[2px_2px_0_#2c201b] transition hover:bg-rose-600 hover:text-white"
               >
                 Clear
               </button>
@@ -228,18 +285,18 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
         </header>
 
         {loading ? (
-          <div className="h-72 animate-pulse border-2 border-[#6d4432] bg-[#fff8ea]" />
+          <div className="h-72 animate-pulse border-[3px] border-[#2c201b] bg-white" />
         ) : routes.length === 0 ? (
-          <div className="gf-pixel-panel bg-[#fff8ea] p-8 text-center text-sm text-stone-700">
-            <Compass className="mx-auto mb-2 text-[#506047]" size={28} />
+          <div className="border-[3px] border-[#2c201b] bg-white p-8 text-center text-sm text-stone-700 shadow-[5px_5px_0_#6d4432]">
+            <Compass className="mx-auto mb-2 text-[#203628]" size={28} />
             No published postgraduate, scholarship, research, or exchange routes are available yet.
           </div>
         ) : (
           <>
             {/* STEP 1: Compact Route Selector */}
-            <section className="gf-pixel-panel bg-[#fff8ea] p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#6d4432]/35 pb-3">
-                <h2 className="text-stone-950">1. Choose routes to compare (max 3)</h2>
+            <section className="overflow-hidden border-[3px] border-[#2c201b] bg-[#f6f4ef] shadow-[5px_5px_0_#6d4432]">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-[3px] border-[#2c201b] bg-[#203628] px-4 py-3.5 sm:px-5">
+                <h2 className="text-[#fffaf0]">1. Choose routes to compare (max 3)</h2>
                 <div className="flex flex-wrap gap-1.5">
                   {POSTGRAD_GROUPS.map((group) => {
                     const count = group.types ? routes.filter((r) => group.types.includes(r.routeType)).length : routes.length;
@@ -249,10 +306,10 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                         key={group.key}
                         type="button"
                         onClick={() => setGroupKey(group.key)}
-                        className={`border-2 px-2.5 py-1 text-xs font-bold transition ${
+                        className={`border-2 px-3 py-1 text-xs font-bold transition ${
                           active
-                            ? 'border-[#2c201b] bg-[#506047] text-white'
-                            : 'border-[#6d4432]/60 bg-[#fff1d6] text-stone-800 hover:bg-amber-100'
+                            ? 'border-[#1c1410] bg-[#f2b84b] text-[#1c1410] shadow-[2px_2px_0_#0f1b14]'
+                            : 'border-[#7ea18c]/60 bg-[#2d4938] text-[#eef5f0] hover:border-[#f2b84b] hover:bg-[#3a5c47]'
                         }`}
                       >
                         {group.label} ({count})
@@ -262,221 +319,265 @@ export function PostgraduateRoutesView({ data, loading, onBack }) {
                 </div>
               </div>
 
-              {visibleCatalog.length === 0 ? (
-                <p className="mt-3 text-sm text-stone-600">No routes in this category yet. Switch tabs above to browse other routes.</p>
-              ) : (
-                <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {visibleCatalog.map((route) => {
-                    const isSelected = selectedIds.includes(route.id);
-                    const disabled = !isSelected && selectedIds.length >= 3;
-                    return (
-                      <button
-                        key={route.id}
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => toggleRoute(route.id)}
-                        className={`flex items-start justify-between gap-2.5 border-2 p-3 text-left transition ${
-                          isSelected
-                            ? 'border-[#2c201b] bg-[#dceee2] shadow-[3px_3px_0_#506047]'
-                            : 'border-[#6d4432]/50 bg-[#fff1d6]/80 hover:border-[#2c201b] hover:bg-[#fff1d6]'
-                        } disabled:cursor-not-allowed disabled:opacity-45`}
-                      >
-                        <div className="min-w-0">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                            {route.routeType.replaceAll('_', ' ')} · {route.location || 'International'}
-                          </p>
-                          <p className="mt-0.5 text-sm font-bold leading-snug text-stone-950">{route.title}</p>
-                          <span className={`mt-1.5 inline-block border px-1.5 py-0.5 text-[10px] font-bold ${fundingBadgeClass(route.fundingType)}`}>
-                            {route.fundingType.replaceAll('_', ' ')}
-                          </span>
-                        </div>
-                        <span
-                          className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center border-2 ${
-                            isSelected ? 'border-[#2c201b] bg-[#506047] text-white' : 'border-[#6d4432] bg-white text-stone-700'
-                          }`}
-                          aria-hidden="true"
+              <div className="p-4 sm:p-5">
+                {visibleCatalog.length === 0 ? (
+                  <p className="text-sm text-stone-600">No routes in this category yet. Switch tabs above to browse other routes.</p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {visibleCatalog.map((route) => {
+                      const isSelected = selectedIds.includes(route.id);
+                      const disabled = !isSelected && selectedIds.length >= 3;
+                      const typeStyle = routeTypeStyle(route.routeType);
+                      return (
+                        <button
+                          key={route.id}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => toggleRoute(route.id)}
+                          className={`group flex items-start justify-between gap-2.5 border-2 border-l-[5px] p-3.5 text-left transition ${typeStyle.accent} ${
+                            isSelected
+                              ? 'border-emerald-800 bg-emerald-50 shadow-[4px_4px_0_#1b4d3e]'
+                              : 'border-[#2c201b]/25 bg-white shadow-[2px_2px_0_rgba(44,32,27,0.1)] hover:border-[#2c201b] hover:shadow-[4px_4px_0_#2c201b]'
+                          } disabled:cursor-not-allowed disabled:opacity-45`}
                         >
-                          {isSelected ? <Check size={14} /> : <Plus size={14} />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeStyle.pill}`}>
+                                {route.routeType.replaceAll('_', ' ')}
+                              </span>
+                              <span className="truncate text-[11px] font-semibold text-stone-600">
+                                {route.location || 'International'}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-[15px] font-bold leading-snug text-stone-950">{route.title}</p>
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                              <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-bold ${fundingBadgeClass(route.fundingType)}`}>
+                                {route.fundingType === 'FULL_SCHOLARSHIP' && <Sparkles size={11} />}
+                                {route.fundingType.replaceAll('_', ' ')}
+                              </span>
+                            </div>
+                          </div>
+                          <span
+                            className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center border-2 transition ${
+                              isSelected
+                                ? 'border-emerald-950 bg-emerald-600 text-white'
+                                : 'border-[#d85f31] bg-[#fff1ea] text-[#c9532b] group-hover:bg-[#d85f31] group-hover:text-white'
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {isSelected ? <Check size={15} /> : <Plus size={15} />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </section>
 
             {/* STEP 2: True Side-by-Side Comparison Matrix */}
-            <section className="gf-pixel-panel bg-[#fff1d6] p-4 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-stone-950">
-                  <Scale size={20} className="text-[#506047]" /> 2. Side-by-side comparison
+            <section className="overflow-hidden border-[3px] border-[#2c201b] bg-white shadow-[5px_5px_0_#6d4432]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-[#2c201b] bg-[#2c201b] px-4 py-3.5 sm:px-6">
+                <h2 className="flex items-center gap-2 text-[#fffaf0]">
+                  <Scale size={21} className="text-[#f2b84b]" /> 2. Side-by-side comparison
                 </h2>
                 {fullScholarshipTitles.length > 0 && (
-                  <p className="border border-emerald-700/60 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900">
+                  <p className="inline-flex items-center gap-1.5 border-2 border-emerald-950 bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow-[2px_2px_0_#0f1b14]">
+                    <Sparkles size={13} />
                     Full scholarship option{fullScholarshipTitles.length > 1 ? 's' : ''}: {fullScholarshipTitles.length} of {selectedRoutes.length} selected
                   </p>
                 )}
               </div>
 
-              {selectedRoutes.length === 0 ? (
-                <div className="mt-4 border-2 border-dashed border-[#6d4432]/50 bg-[#fff8ea] p-8 text-center text-sm text-stone-700">
-                  Click any 2 or 3 routes in Step 1 above to compare them side by side here.
-                </div>
-              ) : (
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-b-2 border-[#2c201b] bg-[#fff8ea]">
-                        <th className="w-40 p-3 align-top text-xs font-bold uppercase tracking-wider text-stone-600">
-                          Comparison criteria
-                        </th>
-                        {selectedRoutes.map((route) => (
-                          <th key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-top">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                                  {route.routeType.replaceAll('_', ' ')}
-                                </p>
-                                <p className="mt-0.5 text-base font-bold leading-snug text-stone-950">{route.title}</p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => removeRoute(route.id)}
-                                aria-label={`Remove ${route.title} from comparison`}
-                                className="border border-[#6d4432] bg-[#fff1d6] p-1 text-stone-700 hover:bg-rose-50 hover:text-rose-800"
-                              >
-                                <X size={13} />
-                              </button>
-                            </div>
+              <div className="p-4 sm:p-6">
+                {selectedRoutes.length === 0 ? (
+                  <div className="border-2 border-dashed border-[#203628]/40 bg-[#f6f4ef] p-8 text-center">
+                    <p className="text-sm font-semibold text-stone-700">
+                      Click any 2 or 3 routes in Step 1 above to compare them side by side here.
+                    </p>
+                    {defaultSelectedIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={compareTopTwo}
+                        className="mt-3 inline-flex items-center gap-1.5 border-2 border-[#2c201b] bg-[#d85f31] px-4 py-1.5 text-xs font-bold text-white shadow-[3px_3px_0_#2c201b] transition hover:bg-[#b5451d]"
+                      >
+                        <Scale size={14} /> Compare top {defaultSelectedIds.length} postgraduate routes
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border-2 border-[#2c201b]">
+                    <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b-2 border-[#2c201b] bg-[#f4f2ee]">
+                          <th className="w-44 p-3.5 align-middle text-xs font-bold uppercase tracking-wider text-[#203628]">
+                            Comparison criteria
                           </th>
-                        ))}
-                      </tr>
-                    </thead>
+                          {selectedRoutes.map((route, colIdx) => {
+                            const typeStyle = routeTypeStyle(route.routeType);
+                            const topAccent = COLUMN_TOP_ACCENTS[colIdx % COLUMN_TOP_ACCENTS.length];
+                            return (
+                              <th key={route.id} className={`border-l-2 border-[#2c201b]/20 border-t-[5px] bg-white p-3.5 align-top ${topAccent}`}>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <span className={`inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${typeStyle.pill}`}>
+                                      {route.routeType.replaceAll('_', ' ')}
+                                    </span>
+                                    <p className="mt-1.5 text-base font-bold leading-snug text-stone-950">{route.title}</p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeRoute(route.id)}
+                                    aria-label={`Remove ${route.title} from comparison`}
+                                    className="border-2 border-[#2c201b]/40 bg-white p-1 text-stone-600 transition hover:border-rose-700 hover:bg-rose-600 hover:text-white"
+                                  >
+                                    <X size={13} />
+                                  </button>
+                                </div>
+                              </th>
+                            );
+                          })}
+                        </tr>
+                      </thead>
 
-                    <tbody className="divide-y divide-dashed divide-[#6d4432]/35 bg-[#fff8ea]/80">
-                      {/* Funding */}
-                      <tr>
-                        <th className="p-3 align-top text-xs font-bold uppercase tracking-wider text-stone-700">Funding</th>
-                        {selectedRoutes.map((route) => (
-                          <td key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-top">
-                            <span className={`inline-block border px-2 py-0.5 text-xs font-bold ${fundingBadgeClass(route.fundingType)}`}>
-                              {route.fundingType.replaceAll('_', ' ')}
-                            </span>
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* Location & Deadline */}
-                      <tr>
-                        <th className="p-3 align-top text-xs font-bold uppercase tracking-wider text-stone-700">Location & deadline</th>
-                        {selectedRoutes.map((route) => (
-                          <td key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-top text-xs text-stone-800">
-                            <p className="font-bold text-stone-950">{route.location || 'See official source'}</p>
-                            <p className="mt-0.5 text-stone-600">Deadline: {formatDeadline(route.deadline)}</p>
-                          </td>
-                        ))}
-                      </tr>
-
-                      {/* Eligibility Check */}
-                      <tr>
-                        <th className="p-3 align-top text-xs font-bold uppercase tracking-wider text-stone-700">Your status</th>
-                        {selectedRoutes.map((route) => {
-                          const state = route.eligibility?.state;
-                          const cls = state === 'ELIGIBLE'
-                            ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
-                            : state === 'NEEDS_CONFIRMATION'
-                              ? 'border-amber-700 bg-amber-50 text-amber-950'
-                              : 'border-rose-700 bg-rose-50 text-rose-900';
-                          return (
-                            <td key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-top">
-                              <span className={`inline-block border px-2 py-0.5 text-xs font-bold ${cls}`}>
-                                {state?.replaceAll('_', ' ') || 'CONFIRM'}
+                      <tbody className="divide-y divide-[#2c201b]/20 bg-white">
+                        {/* Funding */}
+                        <tr>
+                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-emerald-900">
+                            Funding
+                          </th>
+                          {selectedRoutes.map((route) => (
+                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top">
+                              <span className={`inline-flex items-center gap-1 border px-2.5 py-1 text-xs font-bold ${fundingBadgeClass(route.fundingType)}`}>
+                                {route.fundingType === 'FULL_SCHOLARSHIP' && <Sparkles size={12} />}
+                                {route.fundingType.replaceAll('_', ' ')}
                               </span>
                             </td>
-                          );
-                        })}
-                      </tr>
+                          ))}
+                        </tr>
 
-                      {/* Stated Entry Expectations */}
-                      <tr>
-                        <th className="p-3 align-top text-xs font-bold uppercase tracking-wider text-stone-700">Entry expectations</th>
-                        {selectedRoutes.map((route) => (
-                          <td key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-top">
-                            <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-stone-800">
-                              {(route.entryExpectations ?? []).map((item) => <li key={item}>{item}</li>)}
-                            </ul>
-                          </td>
-                        ))}
-                      </tr>
+                        {/* Location & Deadline */}
+                        <tr>
+                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-indigo-900">
+                            <span className="inline-flex items-center gap-1"><Calendar size={13} /> Location & deadline</span>
+                          </th>
+                          {selectedRoutes.map((route) => (
+                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top text-xs text-stone-800">
+                              <p className="text-sm font-bold text-stone-950">{route.location || 'See official source'}</p>
+                              <span className="mt-1.5 inline-block border border-sky-400 bg-sky-100 px-2 py-0.5 text-[11px] font-bold text-sky-950">
+                                Deadline: {formatDeadline(route.deadline)}
+                              </span>
+                            </td>
+                          ))}
+                        </tr>
 
-                      {/* Evidence Already Held */}
-                      <tr>
-                        <th className="p-3 align-top text-xs font-bold uppercase tracking-wider text-emerald-900">
-                          <span className="inline-flex items-center gap-1"><CheckCircle2 size={13} /> Already held</span>
-                        </th>
-                        {selectedRoutes.map((route) => (
-                          <td key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-top">
-                            {route.academicEvidenceHeld?.length ? (
-                              <ul className="space-y-1.5 text-xs text-stone-800">
-                                {route.academicEvidenceHeld.map((ev) => (
-                                  <li key={ev.competencyKey}>
-                                    <span className="font-bold">{ev.competencyKey.replaceAll('_', ' ')}: </span>
-                                    {ev.sources.map((src, idx) => {
-                                      const badge = evidenceSourceBadge(src.kind);
-                                      return (
-                                        <span key={idx} className={`mr-1 inline-block border px-1.5 py-0.5 text-[10px] font-bold ${badge.className}`}>
-                                          {badge.label} · {src.label}
-                                        </span>
-                                      );
-                                    })}
-                                  </li>
-                                ))}
+                        {/* Eligibility Check */}
+                        <tr>
+                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-stone-800">
+                            Your status
+                          </th>
+                          {selectedRoutes.map((route) => {
+                            const state = route.eligibility?.state;
+                            const cls = state === 'ELIGIBLE'
+                              ? 'border-emerald-900 bg-emerald-600 text-white'
+                              : state === 'NEEDS_CONFIRMATION'
+                                ? 'border-amber-900 bg-amber-400 text-stone-950'
+                                : 'border-rose-900 bg-rose-600 text-white';
+                            return (
+                              <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top">
+                                <span className={`inline-block border px-2.5 py-0.5 text-xs font-bold ${cls}`}>
+                                  {state?.replaceAll('_', ' ') || 'CONFIRM'}
+                                </span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+
+                        {/* Stated Entry Expectations */}
+                        <tr>
+                          <th className="bg-[#f4f2ee] p-3.5 align-top text-xs font-bold uppercase tracking-wider text-stone-800">
+                            Entry expectations
+                          </th>
+                          {selectedRoutes.map((route) => (
+                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-top">
+                              <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-stone-800 marker:text-[#d85f31]">
+                                {(route.entryExpectations ?? []).map((item) => <li key={item}>{item}</li>)}
                               </ul>
-                            ) : (
-                              <p className="text-xs text-stone-500">No mapped competencies recorded yet.</p>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
+                            </td>
+                          ))}
+                        </tr>
 
-                      {/* Remaining Preparation */}
-                      <tr>
-                        <th className="p-3 align-top text-xs font-bold uppercase tracking-wider text-amber-900">
-                          <span className="inline-flex items-center gap-1"><AlertTriangle size={13} /> To prepare</span>
-                        </th>
-                        {selectedRoutes.map((route) => (
-                          <td key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-top">
-                            {route.remainingPreparation?.length ? (
-                              <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-stone-800">
-                                {route.remainingPreparation.map((item) => <li key={item}>{item}</li>)}
-                              </ul>
-                            ) : (
-                              <p className="text-xs font-semibold text-emerald-900">Mapped preparation items are documented.</p>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
+                        {/* Evidence Already Held */}
+                        <tr className="bg-emerald-50/70">
+                          <th className="bg-emerald-100/90 p-3.5 align-top text-xs font-bold uppercase tracking-wider text-emerald-950">
+                            <span className="inline-flex items-center gap-1"><CheckCircle2 size={14} className="text-emerald-700" /> Already held</span>
+                          </th>
+                          {selectedRoutes.map((route) => (
+                            <td key={route.id} className="border-l-2 border-emerald-700/20 p-3.5 align-top">
+                              {route.academicEvidenceHeld?.length ? (
+                                <ul className="space-y-1.5 text-xs text-stone-900">
+                                  {route.academicEvidenceHeld.map((ev) => (
+                                    <li key={ev.competencyKey}>
+                                      <span className="font-bold text-emerald-950">{ev.competencyKey.replaceAll('_', ' ')}: </span>
+                                      {ev.sources.map((src, idx) => {
+                                        const badge = evidenceSourceBadge(src.kind);
+                                        return (
+                                          <span key={idx} className={`mr-1 inline-block border px-1.5 py-0.5 text-[10px] font-bold ${badge.className}`}>
+                                            {badge.label} · {src.label}
+                                          </span>
+                                        );
+                                      })}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <p className="text-xs italic text-stone-600">No mapped competencies recorded yet.</p>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
 
-                      {/* Official Source */}
-                      <tr className="bg-[#fff1d6]/70">
-                        <th className="p-3 align-middle text-xs font-bold uppercase tracking-wider text-stone-700">Official link</th>
-                        {selectedRoutes.map((route) => (
-                          <td key={route.id} className="border-l-2 border-[#6d4432]/30 p-3 align-middle">
-                            <a
-                              href={route.sourceUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 border-2 border-[#2c201b] bg-[#d85f31] px-3 py-1.5 text-xs font-bold text-[#fff1d6] shadow-[2px_2px_0_#6d4432] hover:bg-[#c9532b]"
-                            >
-                              Open official source <ExternalLink size={13} />
-                            </a>
-                          </td>
-                        ))}
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                        {/* Remaining Preparation */}
+                        <tr className="bg-amber-50/75">
+                          <th className="bg-amber-100/95 p-3.5 align-top text-xs font-bold uppercase tracking-wider text-amber-950">
+                            <span className="inline-flex items-center gap-1"><AlertTriangle size={14} className="text-[#d85f31]" /> To prepare</span>
+                          </th>
+                          {selectedRoutes.map((route) => (
+                            <td key={route.id} className="border-l-2 border-amber-700/20 p-3.5 align-top">
+                              {route.remainingPreparation?.length ? (
+                                <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-stone-900 marker:text-[#d85f31]">
+                                  {route.remainingPreparation.map((item) => <li key={item}>{item}</li>)}
+                                </ul>
+                              ) : (
+                                <p className="text-xs font-bold text-emerald-800">Mapped preparation items are documented.</p>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+
+                        {/* Official Source */}
+                        <tr className="bg-[#f4f2ee]">
+                          <th className="p-3.5 align-middle text-xs font-bold uppercase tracking-wider text-[#2c201b]">
+                            Official link
+                          </th>
+                          {selectedRoutes.map((route) => (
+                            <td key={route.id} className="border-l-2 border-[#2c201b]/15 p-3.5 align-middle">
+                              <a
+                                href={route.sourceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 border-2 border-[#2c201b] bg-[#d85f31] px-3.5 py-1.5 text-xs font-bold text-white shadow-[2px_2px_0_#2c201b] transition hover:bg-[#b5451d]"
+                              >
+                                Open official source <ExternalLink size={13} />
+                              </a>
+                            </td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </section>
           </>
         )}

@@ -1401,33 +1401,140 @@ function PrepCounter({ loading, academicEvidence, onBack, onOpenTicket }) {
   );
 }
 
+const USUAL_ORDER_RULED_PAPER = {
+  backgroundColor: '#fae8c8',
+  backgroundImage:
+    'repeating-linear-gradient(to bottom, transparent 0px, transparent 50px, rgba(168, 128, 78, 0.42) 50px, rgba(168, 128, 78, 0.42) 52px)',
+  backgroundSize: '100% 52px',
+};
+
 function UsualOrder({ preferences, setPreferences, onSave, onBack }) {
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden px-5 py-5 sm:px-8 sm:py-7">
-      <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
-        <button type="button" onClick={onBack} className="self-start font-mono text-xs font-bold uppercase tracking-wider text-[#506047] hover:underline">← Café menu</button>
-        <form id="guc-futures-preferences" onSubmit={onSave} className="relative mt-4 flex min-h-[calc(100vh-13rem)] flex-1 items-center justify-center overflow-hidden border-[3px] border-[#2c201b] shadow-[6px_6px_0_#6d4432]">
+    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden px-4 py-4 sm:px-8 sm:py-6">
+      <div className="mx-auto flex min-h-[calc(100vh-8rem)] w-full max-w-6xl flex-col">
+        <button
+          type="button"
+          onClick={onBack}
+          className="self-start border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+        >
+          ← Café menu
+        </button>
+
+        <form
+          id="guc-futures-preferences"
+          onSubmit={onSave}
+          className="relative mt-4 flex min-h-[640px] flex-1 items-center justify-center overflow-hidden border-[3px] border-[#5b3d2e] px-4 py-6 shadow-[6px_6px_0_#7c513b] sm:px-10"
+        >
           <img aria-hidden="true" src={serviceTicket} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
-          <div className="relative z-10 w-[62%] text-stone-900">
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-800">Private career preferences</p>
-            <h1 className="mt-2 flex items-center gap-2 text-3xl font-bold"><Coffee size={25} className="text-amber-700" /> Your usual order</h1>
-            <p className="mt-2 text-sm leading-6 text-stone-700">Private career choices (not scheduling preferences and never visible to other students). They guide matching and workload checks without affecting official eligibility.</p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-semibold">Favourite fields <span className="font-normal text-stone-500">(comma-separated)</span><input value={preferences.industries} onChange={(event) => setPreferences((current) => ({ ...current, industries: event.target.value }))} className="mt-1.5 w-full border-2 border-[#5b3829] bg-[#fffaf2]/95 px-3 py-2 font-normal" placeholder="e.g. FinTech, AI" /></label>
-              <label className="text-sm font-semibold">Places to explore <span className="font-normal text-stone-500">(comma-separated)</span><input value={preferences.locations} onChange={(event) => setPreferences((current) => ({ ...current, locations: event.target.value }))} className="mt-1.5 w-full border-2 border-[#5b3829] bg-[#fffaf2]/95 px-3 py-2 font-normal" placeholder="e.g. Egypt, Germany" /></label>
-              <label className="text-sm font-semibold">Preferred work mode
-                <select value={preferences.workMode} onChange={(event) => setPreferences((current) => ({ ...current, workMode: event.target.value }))} className="mt-1.5 w-full border-2 border-[#5b3829] bg-[#fffaf2]/95 px-3 py-2 font-normal">
-                  <option value="">No preference</option>
-                  <option value="ON_SITE">On site</option>
-                  <option value="HYBRID">Hybrid</option>
-                  <option value="REMOTE">Remote</option>
-                  <option value="FLEXIBLE">Flexible</option>
-                </select>
-              </label>
-              <label className="text-sm font-semibold">Sustainable hours/week<input type="number" min="0" max="80" value={preferences.sustainableWeeklyHours} onChange={(event) => setPreferences((current) => ({ ...current, sustainableWeeklyHours: event.target.value }))} className="mt-1.5 w-full border-2 border-[#5b3829] bg-[#fffaf2]/95 px-3 py-2 font-normal" /></label>
-              <label className="flex items-end gap-2 pb-2 text-sm font-semibold"><input type="checkbox" checked={preferences.postgraduateInterest} onChange={(event) => setPreferences((current) => ({ ...current, postgraduateInterest: event.target.checked }))} /> I am considering postgraduate study</label>
+
+          {/* Exact 52px ruled notepad sheet so every heading, label, input & control sits cleanly on a paper line */}
+          <div
+            style={USUAL_ORDER_RULED_PAPER}
+            className="relative z-10 w-full max-w-4xl border-2 border-[#c9b08a] px-6 py-[52px] text-[#322118] shadow-[0_6px_18px_rgba(68,42,26,0.18)] sm:px-12"
+          >
+            {/* Line 1: Eyebrow */}
+            <p className="flex h-[52px] items-end pb-1.5 text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b]">
+              Private career preferences
+            </p>
+
+            {/* Line 2: Title */}
+            <div className="flex h-[52px] items-end pb-1">
+              <h1 className="m-0 flex items-center gap-2.5 leading-none text-[#322118]">
+                <Coffee size={28} className="shrink-0 text-[#c96436]" /> Your usual order
+              </h1>
             </div>
-            <button className="mt-5 border-2 border-[#2c201b] bg-[#506047] px-4 py-2.5 text-sm font-bold text-white shadow-[3px_3px_0_#6d4432]">Save my order</button>
+
+            {/* Line 3 (or 3-4 if wrapped): Subtitle locked to 52px line-height */}
+            <p className="min-h-[52px] text-base leading-[52px] text-[#543b2e] sm:text-lg">
+              Private career choices (never visible to other students). They guide matching and workload checks without affecting official eligibility.
+            </p>
+
+            {/* Row 1 of fields (2 lines = 104px) */}
+            <div className="grid gap-x-8 sm:grid-cols-2">
+              <label className="flex flex-col">
+                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                  Favourite fields <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
+                </span>
+                <span className="flex h-[52px] items-center">
+                  <input
+                    value={preferences.industries}
+                    onChange={(event) => setPreferences((current) => ({ ...current, industries: event.target.value }))}
+                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
+                    placeholder="e.g. FinTech, AI"
+                  />
+                </span>
+              </label>
+
+              <label className="flex flex-col">
+                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                  Places to explore <span className="ml-1.5 text-base font-normal text-[#7c513b]">(comma-separated)</span>
+                </span>
+                <span className="flex h-[52px] items-center">
+                  <input
+                    value={preferences.locations}
+                    onChange={(event) => setPreferences((current) => ({ ...current, locations: event.target.value }))}
+                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
+                    placeholder="e.g. Egypt, Germany"
+                  />
+                </span>
+              </label>
+            </div>
+
+            {/* Row 2 of fields (2 lines = 104px) */}
+            <div className="grid gap-x-8 sm:grid-cols-2">
+              <label className="flex flex-col">
+                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                  Preferred work mode
+                </span>
+                <span className="flex h-[52px] items-center">
+                  <select
+                    value={preferences.workMode}
+                    onChange={(event) => setPreferences((current) => ({ ...current, workMode: event.target.value }))}
+                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
+                  >
+                    <option value="">No preference</option>
+                    <option value="ON_SITE">On site</option>
+                    <option value="HYBRID">Hybrid</option>
+                    <option value="REMOTE">Remote</option>
+                    <option value="FLEXIBLE">Flexible</option>
+                  </select>
+                </span>
+              </label>
+
+              <label className="flex flex-col">
+                <span className="flex h-[52px] items-end pb-1.5 text-lg font-bold text-[#322118]">
+                  Sustainable hours / week
+                </span>
+                <span className="flex h-[52px] items-center">
+                  <input
+                    type="number"
+                    min="0"
+                    max="80"
+                    value={preferences.sustainableWeeklyHours}
+                    onChange={(event) => setPreferences((current) => ({ ...current, sustainableWeeklyHours: event.target.value }))}
+                    className="h-[42px] w-full px-3 text-base font-normal text-[#322118]"
+                  />
+                </span>
+              </label>
+            </div>
+
+            {/* Postgraduate checkbox (1 line = 52px) */}
+            <label className="flex h-[52px] cursor-pointer items-end gap-2.5 pb-2 text-lg font-bold text-[#322118]">
+              <input
+                type="checkbox"
+                checked={preferences.postgraduateInterest}
+                onChange={(event) => setPreferences((current) => ({ ...current, postgraduateInterest: event.target.checked }))}
+                className="mb-1 h-4 w-4"
+              />
+              I am considering postgraduate study
+            </label>
+
+            {/* Save button aligned cleanly on next line (1 line = 52px) */}
+            <div className="flex h-[52px] items-center">
+              <button className="h-[42px] border-2 border-[#3f523a] bg-[#5d7357] px-6 text-base font-bold text-[#fffaf0] shadow-[3px_3px_0_#3f523a] transition hover:bg-[#4e6349]">
+                Save my order
+              </button>
+            </div>
           </div>
         </form>
       </div>

@@ -52,21 +52,20 @@ const ctx = m => ({
 });
 
 // Message response
-const view = m => ({
-    id: String(m._id),
-    senderId: String(m.senderId),
-    kind: m.kind,
-
-    text:
-        m.kind === 'text'
-            ? decryptContent(m.content, ctx(m)).toString('utf8')
-            : null,
-
-    replyTo: m.replyTo,
-    createdAt: m.createdAt,
-    deliveredAt: m.deliveredAt,
-    readAt: m.readAt
-});
+const REFERENCE_MIME = 'application/vnd.advising.academic-reference+json';
+const referenceLabels = {GRADUATION_PLAN:'Graduation plan', SCHEDULE:'Course schedule', PREFERENCES:'Course preferences', EXIT_EXAMS:'Exit exam requests'};
+const view = m => {
+    let text = m.kind === 'text' ? decryptContent(m.content, ctx(m)).toString('utf8') : null;
+    let academicReference;
+    if (m.kind === 'text' && m.mime === REFERENCE_MIME) {
+        const payload = JSON.parse(text);
+        text = payload.text;
+        academicReference = payload.academicReference;
+    }
+    return {id:String(m._id), senderId:String(m.senderId), kind:m.kind, text,
+        ...(academicReference ? {academicReference} : {}), replyTo:m.replyTo,
+        createdAt:m.createdAt, deliveredAt:m.deliveredAt, readAt:m.readAt};
+};
 
 const prefix = '/conversations/:id';
 
@@ -138,7 +137,7 @@ messages.get(
                 .map(view)
                 .filter(
                     m => !q ||
-                        m.text?.toLowerCase().includes(q)
+                        m.text?.toLowerCase().includes(q) || referenceLabels[m.academicReference]?.toLowerCase().includes(q)
                 )
                 .reverse(),
 
@@ -239,11 +238,17 @@ messages.post(
     throttle,
     async (req, res) => {
         const p = z.object({
-            text: z.string().trim().min(1).max(4000),
+            text: z.string().trim().max(4000),
+            academicReference: z.enum(['GRADUATION_PLAN','SCHEDULE','PREFERENCES','EXIT_EXAMS']).optional(),
             replyTo: z.string().optional()
         })
             .strict()
+            .refine(p => p.text.length > 0 || Boolean(p.academicReference))
             .safeParse(req.body);
+
+        if (p.success && p.data.academicReference && req.user.actor !== 'advising_student') {
+            return error(res, 403, 'Only students can share academic records.');
+        }
 
         if (!p.success) {
             return error(res, 400, 'Invalid message.');
@@ -253,8 +258,8 @@ messages.post(
             req,
             res,
             'text',
-            p.data.text,
-            undefined,
+            p.data.academicReference ? JSON.stringify({text:p.data.text,academicReference:p.data.academicReference}) : p.data.text,
+            p.data.academicReference ? REFERENCE_MIME : undefined,
             p.data.replyTo
         );
     }

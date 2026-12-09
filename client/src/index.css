@@ -71499,6 +71499,11 @@ button[aria-current="page"],
 [data-guc-futures-pixel] .gf-tray-zoom-in {
   animation: gf-tray-zoom-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+[data-guc-futures-pixel] .gf-readable-font,
+[data-guc-futures-pixel] .gf-readable-font :is(input, select, textarea) {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  letter-spacing: 0;
+}
 
 /* TeamUp work dialogs are portaled outside the workspace. Reuse the existing
    espresso palette for controls without changing other shared dialog users. */

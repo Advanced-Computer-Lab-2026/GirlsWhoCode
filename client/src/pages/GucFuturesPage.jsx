@@ -266,7 +266,7 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
         {/* Warm Sage Header */}
         <div className="flex items-start justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-7">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f6deb0]">
+            <p className="gf-readable-font text-xs font-semibold uppercase tracking-[0.14em] text-[#f6deb0]">
               Future Direction
             </p>
             <h2 className="mt-0.5 text-[#fffaf0]">{pathway.title}</h2>
@@ -283,7 +283,7 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
         {/* Scrollable Content */}
         <div className="space-y-5 overflow-y-auto p-5 sm:p-7">
           {/* Plain-English Summary */}
-          <p className="text-base leading-7 text-[#3d281e]">
+          <p className="gf-readable-font text-[15px] leading-relaxed text-[#3d281e]">
             {guide?.focus ?? pathway.summary}
           </p>
 
@@ -303,13 +303,13 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
                 style={{ width: `${matchPct}%` }}
               />
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="gf-readable-font mt-3 flex flex-wrap gap-2">
               {pathway.competencyKeys.map((key) => {
                 const hasIt = evidenceKeys.has(key);
                 return (
                   <span
                     key={key}
-                    className={`border px-3 py-1 text-sm font-bold ${
+                    className={`border px-3 py-1 text-xs font-semibold sm:text-[13px] ${
                       hasIt
                         ? 'border-[#5d7357] bg-[#e2eedf] text-[#283f23]'
                         : 'border-[#c48d32] bg-[#fdf4df] text-[#6b440d]'
@@ -330,7 +330,7 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
                   <h3 className="text-sm font-bold uppercase tracking-wider text-[#3b605b]">
                     Where this can lead
                   </h3>
-                  <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#3d281e] marker:text-[#4e7a74]">
+                  <ul className="gf-readable-font mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#3d281e] marker:text-[#4e7a74]">
                     {routesList.map((item) => <li key={item}>{item}</li>)}
                   </ul>
                 </section>
@@ -341,7 +341,7 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
                   <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
                     How to prepare
                   </h3>
-                  <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#3d281e] marker:text-[#c96436]">
+                  <ul className="gf-readable-font mt-2.5 list-disc space-y-1.5 pl-5 text-sm leading-6 text-[#3d281e] marker:text-[#c96436]">
                     {prepList.map((item) => <li key={item}>{item}</li>)}
                   </ul>
                 </section>
@@ -355,15 +355,15 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
               <h3 className="text-sm font-bold uppercase tracking-wider text-[#b5552b]">
                 Your recommended next steps
               </h3>
-              <ul className="mt-2.5 space-y-2.5">
+              <ul className="gf-readable-font mt-2.5 space-y-2.5">
                 {recommendedActions.map((action, index) => (
                   <li key={`${action.title}-${index}`} className="text-sm leading-6 text-[#3d281e]">
-                    <p className="font-bold text-[#322118]">{index + 1}. {action.title}</p>
+                    <p className="font-semibold text-[#322118]">{index + 1}. {action.title}</p>
                     <p className="text-[#5a4336]">{action.reason}</p>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2.5 text-xs text-[#6d5446]">
+              <p className="gf-readable-font mt-2.5 text-xs text-[#6d5446]">
                 Course relevance is guidance only and never determines official course eligibility.
               </p>
             </section>
@@ -375,7 +375,7 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
               <p className="text-xs font-bold uppercase tracking-wider text-[#466141]">
                 Share with your advisor (optional · read-only · revocable anytime)
               </p>
-              <label className="mt-2 block text-sm font-semibold text-[#3d281e]">
+              <label className="gf-readable-font mt-2 block text-sm font-medium text-[#3d281e]">
                 Add a short preparation goal for your advisor
                 <input
                   value={goalDraft}

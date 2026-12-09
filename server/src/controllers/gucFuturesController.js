@@ -290,7 +290,7 @@ export async function updateFuturePreferences(req, res, next) {
 export async function getAdvisorCourseRelevance(req, res, next) {
   try { return res.json({ data: await getAdvisorPathwayCourseRelevance({ advisorUserId: req.user.id, ...req.validated.query }) }); }
   catch (error) {
-    if (['ADVISOR_STUDENT_NOT_FOUND', 'PATHWAY_NOT_SHARED', 'FUTURE_GUIDANCE_NOT_FOUND'].includes(error.code)) {
+    if (['ADVISOR_STUDENT_NOT_FOUND', 'PATHWAY_NOT_SHARED', 'FUTURE_GUIDANCE_NOT_FOUND', 'TERM_NOT_FOUND'].includes(error.code)) {
       return res.status(404).json({ error: { code: error.code, message: error.message } });
     }
     return next(error);
@@ -305,7 +305,7 @@ export async function getCoordinatorElectiveContext(req, res, next) {
 export async function getCoordinatorCourseRelevance(req, res, next) {
   try { return res.json({ data: await getCoordinatorPathwayCourseRelevance(req.validated.query) }); }
   catch (error) {
-    if (['STUDENT_NOT_FOUND', 'FUTURE_GUIDANCE_NOT_FOUND'].includes(error.code)) {
+    if (['STUDENT_NOT_FOUND', 'FUTURE_GUIDANCE_NOT_FOUND', 'TERM_NOT_FOUND'].includes(error.code)) {
       return res.status(404).json({ error: { code: error.code, message: error.message } });
     }
     return next(error);

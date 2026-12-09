@@ -44,31 +44,31 @@ export function CompetencyMultiSelect({
     <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="gfs-field-label">{label}</span>
-        {hint && <span className="text-[11px] text-[#786050]">{hint}</span>}
+        {hint && <span className="text-[11px] text-[#6d5446]">{hint}</span>}
       </div>
 
       {selectedKeys.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 rounded-lg border border-[#d8c7ae] bg-[#fff8ea] p-2">
+        <div className="flex flex-wrap gap-1.5 border-2 border-[#d6c2a5] bg-[#f8efe0] p-2">
           {selectedKeys.map((key) => {
             const def = byKey.get(key);
             const isRetired = Boolean(def?.retiredAt);
             return (
               <span
                 key={key}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-1.5 border-2 px-2 py-0.5 text-[11px] font-bold ${
                   isRetired
-                    ? 'border-[#cfa04e] bg-[#fdf3d9] text-[#8a5a14]'
-                    : 'border-[#9cb394] bg-[#ebf3e8] text-[#2d4527]'
+                    ? 'border-[#c48d32] bg-[#fdf3d9] text-[#593a0c]'
+                    : 'border-[#55704e] bg-[#ebf3e8] text-[#283b24]'
                 }`}
               >
                 <span className="gfs-mono">{key}</span>
-                {def?.label && <span className="font-normal text-[#5a4336]">· {def.label}</span>}
-                {isRetired && <span className="rounded bg-[#8a5a14]/15 px-1 text-[10px]">Retired (preserved)</span>}
+                {def?.label && <span className="font-semibold text-[#543b2e]">· {def.label}</span>}
+                {isRetired && <span className="bg-[#dfa644] px-1 text-[10px] text-[#2c1c10]">Retired</span>}
                 <button
                   type="button"
                   onClick={() => toggleKey(key)}
                   aria-label={`Remove ${key}`}
-                  className="ml-0.5 rounded p-0.5 hover:bg-[#2c201b]/10"
+                  className="ml-0.5 p-0.5 hover:bg-[#322118]/10"
                 >
                   <X size={11} />
                 </button>
@@ -78,24 +78,24 @@ export function CompetencyMultiSelect({
         </div>
       )}
 
-      <div className="rounded-lg border border-[#d8c7ae] bg-[#fffdf7] p-2.5">
+      <div className="border-2 border-[#d6c2a5] bg-[#fffdf7] p-2.5">
         <div className="relative">
-          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#786050]" />
+          <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6d5446]" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter active controlled competencies by key, label, or category…"
+            placeholder="Filter active skills by key, label, or category…"
             className="w-full py-1.5 pl-8 pr-3 text-xs"
           />
         </div>
 
         {activeCompetencies.length === 0 ? (
-          <p className="mt-2 text-xs text-[#786050]">
-            No active controlled competencies exist yet. Define them under the Controlled Competencies tab first.
+          <p className="mt-2 text-xs text-[#6d5446]">
+            No active competencies exist yet. Create them in the Competencies section first.
           </p>
         ) : filteredActive.length === 0 ? (
-          <p className="mt-2 text-xs text-[#786050]">No active competencies match “{query}”.</p>
+          <p className="mt-2 text-xs text-[#6d5446]">No active skills match “{query}”.</p>
         ) : (
           <div className="mt-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto pr-1">
             {filteredActive.map((item) => {
@@ -105,15 +105,15 @@ export function CompetencyMultiSelect({
                   key={item.key}
                   type="button"
                   onClick={() => toggleKey(item.key)}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition ${
+                  className={`inline-flex items-center gap-1.5 border-2 px-2.5 py-1 text-xs font-bold transition ${
                     selected
-                      ? 'border-[#3f523a] bg-[#506047] font-semibold text-[#fffdf7]'
-                      : 'border-[#d8c7ae] bg-[#fffaf0] text-[#2c201b] hover:border-[#6d4432]'
+                      ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                      : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
                   }`}
                 >
                   {selected && <Check size={12} />}
                   <span className="gfs-mono text-[11px]">{item.key}</span>
-                  <span className={selected ? 'text-[#eef4ec]' : 'text-[#786050]'}>— {item.label}</span>
+                  <span className="font-semibold opacity-80">— {item.label}</span>
                 </button>
               );
             })}

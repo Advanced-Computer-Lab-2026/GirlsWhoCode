@@ -741,7 +741,7 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
         <div className="border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-3 sm:px-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="gf-readable-font text-xs font-semibold uppercase tracking-[0.12em] text-[#f6deb0]">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f6deb0]">
                 {friendlyLabel(opportunity.type)} · {opportunity.scadSource ?? friendlyLabel(opportunity.gucRelationship)}
               </p>
               <h2 className="mt-0.5 text-[#fffaf0]">{opportunity.title}</h2>
@@ -756,17 +756,17 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
           </div>
 
           {/* Instant At-a-Glance Status Pills */}
-          <div className="gf-readable-font mt-2 flex flex-wrap items-center gap-1.5">
-            <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-xs font-semibold ${statusPillClass}`}>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-xs font-bold ${statusPillClass}`}>
               <ShieldCheck size={12} /> {statusLabel}
             </span>
             {hasScadCheck && (
-              <span className="inline-flex items-center border border-[#3f573a] bg-[#fffaf0] px-2 py-0.5 text-xs font-semibold text-[#283f23]">
+              <span className="inline-flex items-center border border-[#3f573a] bg-[#fffaf0] px-2 py-0.5 text-xs font-bold text-[#283f23]">
                 {scad.badge}
               </span>
             )}
             {wil?.status === 'OVERLOAD_OR_CONFLICT' && (
-              <span className="inline-flex items-center gap-1 border border-[#94423f] bg-[#fae9e7] px-2 py-0.5 text-xs font-semibold text-[#6e2421]">
+              <span className="inline-flex items-center gap-1 border border-[#94423f] bg-[#fae9e7] px-2 py-0.5 text-xs font-bold text-[#6e2421]">
                 <AlertTriangle size={12} /> Heavy load
               </span>
             )}
@@ -1366,10 +1366,10 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                                   <h3 className="mt-2 text-xl font-bold leading-snug text-[#322118] sm:text-[1.35rem]">
                                     {opportunity.title}
                                   </h3>
-                                  <p className="mt-2.5 line-clamp-2 text-base leading-6 text-[#4a3226]">
+                                  <p className="gf-readable-font mt-2.5 line-clamp-2 text-sm leading-6 text-[#4a3226]">
                                     {opportunity.matchingReasons?.[0] ?? 'Matched to your recorded profile.'}
                                   </p>
-                                  <p className="mt-2 text-[15px] font-semibold text-[#6d5446]">
+                                  <p className="gf-readable-font mt-2 text-xs font-semibold text-[#6d5446] sm:text-[13px]">
                                     {opportunity.fundingType && opportunity.fundingType !== 'UNSPECIFIED' ? `${opportunity.fundingType.replaceAll('_', ' ')}` : opportunity.type.replaceAll('_', ' ')}
                                     {opportunity.estimatedWeeklyHours != null ? ` · ~${opportunity.estimatedWeeklyHours} hrs/wk` : ''}
                                   </p>

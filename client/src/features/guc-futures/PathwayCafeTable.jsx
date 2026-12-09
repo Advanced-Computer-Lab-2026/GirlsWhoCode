@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import { Bookmark, Sparkles } from 'lucide-react';
+import cafeTableTopView from '../../assets/guc-futures/cafe-table-topview.png';
+import { PATHWAY_TABLE_CATEGORIES } from './pathwayCategories.js';
+
+export function PathwayCafeTable({ pathways, savedPathwayIds, onSelectCategory }) {
+  const [zooming, setZooming] = useState(null);
+
+  function handleDrinkClick(category) {
+    if (zooming) return;
+    setZooming(category);
+    window.setTimeout(() => {
+      onSelectCategory(category.key);
+    }, 340);
+  }
+
+  const topRow = PATHWAY_TABLE_CATEGORIES.filter((c) => c.row === 'top');
+  const bottomRow = PATHWAY_TABLE_CATEGORIES.filter((c) => c.row === 'bottom');
+
+  function renderDrinkSpot(cat) {
+    const matching = pathways.filter((p) => p.category === cat.key);
+    const savedInCat = matching.filter((p) => savedPathwayIds.has(p.id)).length;
+    const isTarget = zooming?.key === cat.key;
+
+    return (
+      <button
+        key={cat.key}
+        type="button"
+        onClick={() => handleDrinkClick(cat)}
+        className={`group relative flex flex-col items-center focus:outline-none ${
+          isTarget ? 'z-30 scale-110 transition-transform duration-300' : 'z-10'
+        }`}
+      >
+        {/* Top-down pixel drink on coaster */}
+        <div className="relative flex h-36 w-36 items-center justify-center transition-transform duration-200 ease-out group-hover:-translate-y-2 group-hover:scale-105 sm:h-44 sm:w-44 lg:h-48 lg:w-48">
+          <img
+            src={cat.topDownSrc}
+            alt={`${cat.label} — ${cat.drinkName}`}
+            className="gf-pixel-art h-full w-full object-contain drop-shadow-[0_10px_10px_rgba(44,24,14,0.38)] transition duration-200 group-hover:drop-shadow-[0_16px_16px_rgba(44,24,14,0.48)]"
+          />
+          {savedInCat > 0 && (
+            <span
+              className="absolute -right-1 -top-1 inline-flex items-center gap-1 border-2 border-[#3f523a] bg-[#5d7357] px-2 py-0.5 text-xs font-bold text-[#fffaf0] shadow-[2px_2px_0_#322118]"
+              title={`${savedInCat} saved in ${cat.label}`}
+            >
+              <Bookmark size={11} fill="currentColor" /> {savedInCat}
+            </span>
+          )}
+        </div>
+
+        {/* Cozy Kraft Coaster Label Card */}
+        <div className="mt-2 min-w-[205px] max-w-[250px] border-2 border-[#5b3d2e] bg-[#fffdf7]/95 px-3.5 py-2 text-center shadow-[3px_3px_0_#7c513b] transition duration-200 group-hover:border-[#c96436] group-hover:bg-[#fffaf0] group-hover:shadow-[4px_4px_0_#c96436]">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-lg font-bold leading-tight text-[#322118] sm:text-xl">
+              {cat.label}
+            </span>
+            <span className="shrink-0 bg-[#5d7357] px-1.5 py-0.5 text-xs font-bold text-[#fffaf0]">
+              {matching.length}
+            </span>
+          </div>
+          <p className="mt-0.5 text-xs font-semibold leading-snug text-[#6d5446] sm:text-sm">
+            {cat.tagline}
+          </p>
+        </div>
+      </button>
+    );
+  }
+
+  return (
+    <div className="relative mx-auto mt-4 w-full max-w-[1540px] flex-1 overflow-hidden border-[3px] border-[#5b3d2e] shadow-[0_8px_0_#7c513b]">
+      {/* Animated zoom container that zooms smoothly right into the clicked drink */}
+      <div
+        style={{
+          transformOrigin: zooming?.origin ?? '50% 50%',
+        }}
+        className={`relative flex min-h-[560px] w-full flex-col justify-center overflow-hidden px-4 py-8 transition-all duration-300 ease-in sm:px-10 sm:py-10 lg:min-h-[620px] ${
+          zooming ? 'scale-[2.05] opacity-0' : 'scale-100 opacity-100'
+        }`}
+      >
+        {/* Top-down pixel-art wooden café table + linen runner background */}
+        <img
+          aria-hidden="true"
+          src={cafeTableTopView}
+          alt=""
+          className="gf-pixel-art pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+
+        {/* Subtle helper prompt tucked cleanly at top of linen runner */}
+        <div className="relative z-10 mb-4 flex justify-center">
+          <span className="inline-flex items-center gap-1.5 border border-[#8b5e43]/50 bg-[#fffdf7]/90 px-4 py-1 text-sm font-bold text-[#5b3d2e] shadow-[2px_2px_0_rgba(124,81,59,0.2)] sm:text-base">
+            <Sparkles size={15} className="text-[#c96436]" /> Click any drink on the table to zoom into its pathways
+          </span>
+        </div>
+
+        {/* Two cozy staggered rows of top-down drinks on the linen runner */}
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-6 lg:gap-8">
+          <div className="grid w-full grid-cols-1 place-items-center gap-6 sm:grid-cols-3 lg:gap-10">
+            {topRow.map((cat) => renderDrinkSpot(cat))}
+          </div>
+          <div className="grid w-full max-w-3xl grid-cols-1 place-items-center gap-6 sm:grid-cols-2 lg:gap-12">
+            {bottomRow.map((cat) => renderDrinkSpot(cat))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

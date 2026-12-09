@@ -71486,6 +71486,19 @@ button[aria-current="page"],
 [data-guc-futures-pixel] .gf-door-sign:hover {
   animation: gf-sign-swing 0.7s ease-in-out;
 }
+@keyframes gf-tray-zoom-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.91) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+[data-guc-futures-pixel] .gf-tray-zoom-in {
+  animation: gf-tray-zoom-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
 /* TeamUp work dialogs are portaled outside the workspace. Reuse the existing
    espresso palette for controls without changing other shared dialog users. */

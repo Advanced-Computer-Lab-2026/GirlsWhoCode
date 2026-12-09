@@ -8,6 +8,8 @@ import { FutureRecipeCard } from '../features/guc-futures/FutureRecipeCard.jsx';
 import { FutureSimulatorModal, PostgraduateRoutesView } from '../features/guc-futures/FutureStudentModals.jsx';
 import { ScadGuideView } from '../features/guc-futures/ScadGuideView.jsx';
 import { CafeChalkMenuBoard } from '../features/guc-futures/CafeChalkMenuBoard.jsx';
+import { PathwayCafeTable } from '../features/guc-futures/PathwayCafeTable.jsx';
+import { PATHWAY_TABLE_CATEGORIES } from '../features/guc-futures/pathwayCategories.js';
 import { evidenceSourceBadge } from '../features/guc-futures/evidenceBadges.js';
 import opportunityChalkboard from '../assets/guc-futures/opportunity-chalkboard.png';
 import baristaPrepCounter from '../assets/guc-futures/barista-prep-counter.png';
@@ -434,28 +436,66 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
 }
 
 function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, savedPathwayIds, savingId, isAdvising, sharingByPathwayId, onSave, onShare, onOpenSimulator, onBack }) {
+  const [activeCategory, setActiveCategory] = useState(null);
   const [page, setPage] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
   const [slideDirection, setSlideDirection] = useState('next');
+
+  const activeCategoryMeta = PATHWAY_TABLE_CATEGORIES.find((c) => c.key === activeCategory) ?? null;
+  const filteredPathways = useMemo(
+    () => (activeCategory ? pathways.filter((p) => p.category === activeCategory) : pathways),
+    [pathways, activeCategory],
+  );
+
   const perPage = 3;
-  const pageCount = Math.max(1, Math.ceil(pathways.length / perPage));
-  const visible = pathways.slice(page * perPage, page * perPage + perPage);
+  const pageCount = Math.max(1, Math.ceil(filteredPathways.length / perPage));
+  const safePage = Math.min(page, pageCount - 1);
+  const visible = filteredPathways.slice(safePage * perPage, safePage * perPage + perPage);
   const selected = pathways.find((item) => item.id === selectedId) ?? null;
   const guidanceById = new Map((pathwayGuidance ?? []).map((item) => [item.pathwayId, item]));
-  const changePage = (direction) => { setSlideDirection(direction > 0 ? 'next' : 'previous'); setPage((current) => (current + direction + pageCount) % pageCount); };
+  const changePage = (direction) => {
+    setSlideDirection(direction > 0 ? 'next' : 'previous');
+    setPage((current) => (current + direction + pageCount) % pageCount);
+  };
+
+  function handleSelectCategory(catKey) {
+    setActiveCategory(catKey);
+    setPage(0);
+  }
 
   return (
     <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden bg-transparent px-5 py-5 sm:px-8 sm:py-7">
       <style>{`@keyframes gf-pathway-slide-next { from { opacity:0; transform:translateX(72px); } to { opacity:1; transform:translateX(0); } } @keyframes gf-pathway-slide-previous { from { opacity:0; transform:translateX(-72px); } to { opacity:1; transform:translateX(0); } } .gf-pathway-slide-next { animation:gf-pathway-slide-next .45s cubic-bezier(.22,1,.36,1) both; } .gf-pathway-slide-previous { animation:gf-pathway-slide-previous .45s cubic-bezier(.22,1,.36,1) both; } @media (prefers-reduced-motion: reduce) { .gf-pathway-slide-next,.gf-pathway-slide-previous { animation:none; } }`}</style>
       <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
-          >
-            ← Café menu
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {activeCategory ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleSelectCategory(null)}
+                  className="border-2 border-[#5b3d2e] bg-[#f2ca7e] px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#322118] shadow-[2px_2px_0_#7c513b] transition hover:bg-[#e8bc68]"
+                >
+                  ← Back to Café Table
+                </button>
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+                >
+                  Café menu
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onBack}
+                className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+              >
+                ← Café menu
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={onOpenSimulator}
@@ -465,22 +505,26 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
           </button>
         </div>
 
-        <header className="relative mt-3 min-h-[168px] w-full overflow-hidden rounded-[1.6rem] border-[3px] border-[#5b3829] bg-[#fff1cf] shadow-[0_6px_0_rgba(83,48,27,0.35)]">
+        <header className="relative mt-3 min-h-[156px] w-full overflow-hidden rounded-[1.6rem] border-[3px] border-[#5b3829] bg-[#fff1cf] shadow-[0_6px_0_rgba(83,48,27,0.35)]">
           <div aria-hidden="true" className="absolute inset-x-7 top-3 border-t-2 border-dashed border-amber-800/45" />
           <div aria-hidden="true" className="absolute inset-x-7 bottom-3 border-t-2 border-dashed border-amber-800/45" />
-          <div className="relative z-10 flex min-h-[168px] flex-col items-center justify-center px-[8%] py-7 text-center">
+          <div className="relative z-10 flex min-h-[156px] flex-col items-center justify-center px-[8%] py-6 text-center">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b] sm:text-base">
-              Choose a future direction · private exploration
+              {activeCategoryMeta
+                ? `${activeCategoryMeta.drinkName} · ${filteredPathways.length} ${filteredPathways.length === 1 ? 'pathway' : 'pathways'}`
+                : 'Choose a future direction · private exploration'}
             </p>
             <h1
               id="guc-futures-pathways"
               className="mt-1.5 font-bold text-[#322118]"
               style={{ fontSize: 'clamp(2.85rem, 4.4vw, 4rem)' }}
             >
-              Pathways to explore
+              {activeCategoryMeta ? activeCategoryMeta.label : 'Pathways to explore'}
             </h1>
-            <p className="mt-2 max-w-5xl text-lg leading-7 text-[#4a3226] sm:text-xl">
-              Save multiple directions without committing to one, inspect transparent gaps and next actions, or compare up to 3 in the Future Simulator.
+            <p className="mt-1.5 max-w-5xl text-lg leading-7 text-[#4a3226] sm:text-xl">
+              {activeCategoryMeta
+                ? activeCategoryMeta.bannerSubtitle
+                : 'Save multiple directions without committing to one, inspect transparent gaps and next actions, or compare up to 3 in the Future Simulator.'}
             </p>
           </div>
         </header>
@@ -489,83 +533,127 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
           <div className="mx-auto mt-8 grid w-full max-w-6xl flex-1 grid-cols-1 gap-5 md:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="min-h-[440px] animate-pulse rounded-[3rem] bg-amber-100/75" />)}</div>
         ) : pathways.length === 0 ? (
           <div className="m-auto max-w-lg rounded-2xl border border-dashed border-stone-300 bg-white/80 p-8 text-center text-stone-600">GUC is preparing the pathway menu.</div>
+        ) : !activeCategory ? (
+          /* LEVEL 1: Interactive Top-Down Café Table with 5 Drink Categories */
+          <PathwayCafeTable
+            pathways={pathways}
+            savedPathwayIds={savedPathwayIds}
+            onSelectCategory={handleSelectCategory}
+          />
         ) : (
-          <>
-            <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 items-center py-3">
-              <div className="grid w-full items-center gap-3 md:grid-cols-[auto_1fr_auto]">
-                <button
-                  type="button"
-                  aria-label="Previous pathways"
-                  onClick={() => changePage(-1)}
-                  disabled={pageCount === 1}
-                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3.5 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
-                >
-                  <ChevronLeft size={22} />
-                </button>
-
-                {/* Larger café drinks physically seated on top of the wide wooden tray */}
-                <div className="relative mx-auto w-full max-w-[1400px]">
-                  <div
-                    key={`${page}-${slideDirection}`}
-                    className={`relative z-20 mx-auto grid w-[90%] grid-cols-1 items-end justify-items-center gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 ${slideDirection === 'next' ? 'gf-pathway-slide-next' : 'gf-pathway-slide-previous'}`}
+          /* LEVEL 2: Zoomed-In Side-View Drinks on Wooden Tray for the Selected Category */
+          <div key={activeCategory} className="gf-tray-zoom-in flex flex-1 flex-col">
+            {/* Quick Category Switcher Strip */}
+            <nav
+              aria-label="Switch pathway drink category"
+              className="mx-auto mt-3 flex flex-wrap items-center justify-center gap-2"
+            >
+              {PATHWAY_TABLE_CATEGORIES.map((cat) => {
+                const count = pathways.filter((p) => p.category === cat.key).length;
+                const isCurrent = cat.key === activeCategory;
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => handleSelectCategory(cat.key)}
+                    className={`inline-flex items-center gap-1.5 border-2 px-3 py-1 text-sm font-bold transition ${
+                      isCurrent
+                        ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
+                        : 'border-[#c9b496] bg-[#fffdf7]/90 text-[#543b2e] hover:border-[#8b5e43] hover:bg-[#f6ecdc]'
+                    }`}
                   >
-                    {visible.map((pathway, idx) => {
-                      const sharing = sharingByPathwayId.get(pathway.id);
-                      return (
-                        <FutureRecipeCard
-                          key={pathway.id}
-                          pathway={pathway}
-                          drinkIndex={page * 3 + idx}
-                          evidenceKeys={evidenceKeys}
-                          saved={savedPathwayIds.has(pathway.id)}
-                          saving={savingId === pathway.id}
-                          isAdvising={isAdvising}
-                          shared={Boolean(sharing?.sharedWithAdvisor)}
-                          onSave={() => onSave(pathway.id)}
-                          onShare={() => onShare(pathway.id, { sharedWithAdvisor: !sharing?.sharedWithAdvisor })}
-                          onOpen={() => setSelectedId(pathway.id)}
-                          large
-                        />
-                      );
-                    })}
-                  </div>
+                    <span>{cat.label}</span>
+                    <span className={`px-1.5 py-0.5 text-xs ${isCurrent ? 'bg-[#5d7357] text-[#fffaf0]' : 'bg-[#8b5e43]/15 text-[#4a3226]'}`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
 
-                  {/* Wide, chunky wooden tray filling the stage directly beneath the drink bases */}
-                  <div className="pointer-events-none relative z-10 -mt-[54px] w-full sm:-mt-[68px] lg:-mt-[82px] xl:-mt-[88px]">
-                    <img
-                      aria-hidden="true"
-                      src={pathwayCounter}
-                      alt=""
-                      className="gf-pixel-art block h-[112px] w-full object-fill drop-shadow-[0_12px_16px_rgba(44,24,14,0.34)] sm:h-[138px] lg:h-[160px] xl:h-[172px]"
-                    />
+            {filteredPathways.length === 0 ? (
+              <div className="m-auto max-w-lg border-2 border-dashed border-[#c9b496] bg-[#fffdf7]/95 p-8 text-center text-base text-[#543b2e]">
+                No pathways published in {activeCategoryMeta?.label} yet.
+              </div>
+            ) : (
+              <>
+                <div className="relative mx-auto flex w-full max-w-[1600px] flex-1 items-center py-2">
+                  <div className="grid w-full items-center gap-3 md:grid-cols-[auto_1fr_auto]">
+                    <button
+                      type="button"
+                      aria-label="Previous pathways"
+                      onClick={() => changePage(-1)}
+                      disabled={pageCount === 1}
+                      className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3.5 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
+                    >
+                      <ChevronLeft size={22} />
+                    </button>
+
+                    {/* Larger café drinks physically seated on top of the wide wooden tray */}
+                    <div className="relative mx-auto w-full max-w-[1400px]">
+                      <div
+                        key={`${safePage}-${slideDirection}`}
+                        className={`relative z-20 mx-auto grid w-[90%] grid-cols-1 items-end justify-items-center gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 ${slideDirection === 'next' ? 'gf-pathway-slide-next' : 'gf-pathway-slide-previous'}`}
+                      >
+                        {visible.map((pathway, idx) => {
+                          const sharing = sharingByPathwayId.get(pathway.id);
+                          return (
+                            <FutureRecipeCard
+                              key={pathway.id}
+                              pathway={pathway}
+                              drinkIndex={safePage * 3 + idx}
+                              evidenceKeys={evidenceKeys}
+                              saved={savedPathwayIds.has(pathway.id)}
+                              saving={savingId === pathway.id}
+                              isAdvising={isAdvising}
+                              shared={Boolean(sharing?.sharedWithAdvisor)}
+                              onSave={() => onSave(pathway.id)}
+                              onShare={() => onShare(pathway.id, { sharedWithAdvisor: !sharing?.sharedWithAdvisor })}
+                              onOpen={() => setSelectedId(pathway.id)}
+                              large
+                            />
+                          );
+                        })}
+                      </div>
+
+                      {/* Wide, chunky wooden tray filling the stage directly beneath the drink bases */}
+                      <div className="pointer-events-none relative z-10 -mt-[54px] w-full sm:-mt-[68px] lg:-mt-[82px] xl:-mt-[88px]">
+                        <img
+                          aria-hidden="true"
+                          src={pathwayCounter}
+                          alt=""
+                          className="gf-pixel-art block h-[112px] w-full object-fill drop-shadow-[0_12px_16px_rgba(44,24,14,0.34)] sm:h-[138px] lg:h-[160px] xl:h-[172px]"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label="Next pathways"
+                      onClick={() => changePage(1)}
+                      disabled={pageCount === 1}
+                      className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3.5 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
+                    >
+                      <ChevronRight size={22} />
+                    </button>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  aria-label="Next pathways"
-                  onClick={() => changePage(1)}
-                  disabled={pageCount === 1}
-                  className="hidden justify-self-center border-2 border-[#5b3d2e] bg-[#fffaf0]/95 p-3.5 text-[#4a3226] shadow-[3px_3px_0_#8b5e43] transition hover:bg-[#f4e6cf] disabled:opacity-30 md:block"
-                >
-                  <ChevronRight size={22} />
-                </button>
-              </div>
-            </div>
-            {pageCount > 1 && (
-              <div className="flex justify-center gap-3 pb-2">
-                {Array.from({ length: pageCount }, (_, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    aria-label={`Show pathway group ${index + 1}`}
-                    onClick={() => { setSlideDirection(index > page ? 'next' : 'previous'); setPage(index); }}
-                    className={`gf-slide-dot h-3.5 cursor-pointer transition-all ${page === index ? 'w-11 bg-[#c96436]' : 'w-3.5 bg-[#8b5e43]/40 hover:bg-[#8b5e43]/75'}`}
-                  />
-                ))}
-              </div>
+                {pageCount > 1 && (
+                  <div className="flex justify-center gap-3 pb-2">
+                    {Array.from({ length: pageCount }, (_, index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        aria-label={`Show pathway group ${index + 1}`}
+                        onClick={() => { setSlideDirection(index > safePage ? 'next' : 'previous'); setPage(index); }}
+                        className={`gf-slide-dot h-3.5 cursor-pointer transition-all ${safePage === index ? 'w-11 bg-[#c96436]' : 'w-3.5 bg-[#8b5e43]/40 hover:bg-[#8b5e43]/75'}`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
             )}
-          </>
+          </div>
         )}
 
         {selected && (

@@ -57,6 +57,35 @@ const competencies = [
 ];
 
 const pathways = [
+  // ── 1. CAREERS ──────────────────────────────────────────────────────────────
+  {
+    title: 'AI & Data Career', category: 'CAREER',
+    summary: 'Build toward data science, analytics, machine learning, and AI engineering through GUC coursework, data portfolios, and SCAD tech internships.',
+    competencyKeys: ['AI_DATA', 'SOFTWARE_ENGINEERING', 'CV_PORTFOLIO', 'CAREER_READINESS'],
+    suggestedExperiences: ['Build small ML, analytics, or dashboard portfolio projects.', 'Apply to Data & AI internships in the SCAD booklet.', 'Take AI, data-mining, or machine-learning electives.'],
+    futureRoutes: ['Data Analyst / BI Analyst', 'Data Engineer / Analytics Engineer', 'Machine Learning or AI Engineer'],
+  },
+  {
+    title: 'Software Engineering & Backend Systems', category: 'CAREER',
+    summary: 'Design, build, test, and scale full-stack, mobile, and backend software products for Egyptian and global engineering teams.',
+    competencyKeys: ['SOFTWARE_ENGINEERING', 'CLOUD_DEVOPS', 'CV_PORTFOLIO', 'INTERVIEW_PREPARATION'],
+    suggestedExperiences: ['Ship end-to-end web or mobile projects on GitHub.', 'Practice algorithms and system design (ECPC / mock interviews).', 'Complete an 8-week SCAD software engineering internship.'],
+    futureRoutes: ['Full-Stack / Backend Software Engineer', 'Mobile App Developer (Flutter / React Native)', 'QA & Test Automation Engineer'],
+  },
+  {
+    title: 'Cybersecurity & Cloud Engineering', category: 'CAREER',
+    summary: 'Specialize in network security, IT controls, Linux/cloud infrastructure, and resilient DevOps pipelines for enterprise and FinTech systems.',
+    competencyKeys: ['CYBERSECURITY', 'CLOUD_DEVOPS', 'SOFTWARE_ENGINEERING', 'INDUSTRIAL_EXPERIENCE'],
+    suggestedExperiences: ['Practice hands-on Linux, networking, and cloud labs.', 'Explore cybersecurity and IT-audit internships through SCAD.', 'Build security or DevOps automation case studies.'],
+    futureRoutes: ['Cybersecurity / SOC Analyst', 'Cloud & DevOps Engineer', 'IT Risk & Security Auditor'],
+  },
+  {
+    title: 'UI/UX & Digital Product Design', category: 'CAREER',
+    summary: 'Craft intuitive interfaces, user research studies, interactive prototypes, and digital product experiences alongside engineering teams.',
+    competencyKeys: ['UI_UX_DESIGN', 'CV_PORTFOLIO', 'NETWORKING', 'CAREER_READINESS'],
+    suggestedExperiences: ['Publish 2–3 end-to-end UX case studies in a design portfolio.', 'Apply for UI/UX and Product Operations SCAD internships.', 'Collaborate with developers on real student or hackathon products.'],
+    futureRoutes: ['UI/UX Designer', 'Product Designer', 'Product Operations / Associate PM'],
+  },
   {
     title: 'GUC Career Launch', category: 'CAREER',
     summary: 'Use GUC SCAD services to prepare for internships and graduate roles through the SCAD Career Portal, career coaching, CV and portfolio review, mock interviews, workshops, and employer events.',
@@ -64,6 +93,31 @@ const pathways = [
     suggestedExperiences: ['Keep a current CV and portfolio.', 'Track official SCAD opportunities.', 'Attend career-development activities.'],
     futureRoutes: ['GUC SCAD Career Portal', 'GUC Annual Internship & Employment Fair', 'GUC Startup Career Fair'],
   },
+
+  // ── 2. STARTUP & ENTREPRENEURSHIP ───────────────────────────────────────────
+  {
+    title: 'Startup & Entrepreneurship Exploration', category: 'ENTREPRENEURSHIP',
+    summary: 'Explore GUC’s Startup Career Fair, hackathons, and innovation-facing employer activities to meet entrepreneurial firms, build professional networks, and ship portfolio projects.',
+    competencyKeys: ['NETWORKING', 'CAREER_READINESS', 'INDUSTRIAL_EXPERIENCE', 'UI_UX_DESIGN', 'CLOUD_DEVOPS'],
+    suggestedExperiences: ['Attend startup-focused career activities.', 'Develop a project portfolio.', 'Compete in ECPC and AI/Robotics hackathons.'],
+    futureRoutes: ['GUC Startup Career Fair', 'ECPC & AI Hackathons', 'Early-stage startup internships'],
+  },
+  {
+    title: 'Product & Venture Building', category: 'ENTREPRENEURSHIP',
+    summary: 'Go from idea to working MVP by combining user discovery, rapid prototyping, full-stack shipping, and early customer validation.',
+    competencyKeys: ['UI_UX_DESIGN', 'SOFTWARE_ENGINEERING', 'NETWORKING', 'CV_PORTFOLIO'],
+    suggestedExperiences: ['Ship a small live MVP with real student users.', 'Join university pitch competitions or student incubators.', 'Shadow founders or product leads at a startup internship.'],
+    futureRoutes: ['Technical Founder / Co-founder', 'Founding Engineer', 'Associate Product Manager'],
+  },
+  {
+    title: 'FinTech, Growth & Tech Consulting', category: 'ENTREPRENEURSHIP',
+    summary: 'Bridge technology, data, and business strategy across Egypt’s growing FinTech, venture, and digital-transformation ecosystem.',
+    competencyKeys: ['AI_DATA', 'CAREER_READINESS', 'NETWORKING', 'INDUSTRIAL_EXPERIENCE'],
+    suggestedExperiences: ['Build business-analytics or product-metrics case studies.', 'Apply to FinTech & business-tech SCAD internships.', 'Network at GUC employer panels and founder talks.'],
+    futureRoutes: ['FinTech Product / Growth Analyst', 'Technology & Strategy Consultant', 'Venture Operations Intern'],
+  },
+
+  // ── 3. GERMANY & EXCHANGE ───────────────────────────────────────────────────
   {
     title: 'Germany Exchange & International Exposure', category: 'EXPLORATION',
     summary: 'Explore GUC’s Germany-facing winter workshops, Berlin semester abroad, Ulm/Stuttgart study visits, and partner-university routes. Availability and selection are announced by GUC.',
@@ -72,12 +126,44 @@ const pathways = [
     futureRoutes: ['Winter Workshops in Berlin & Ulm', 'GUC Berlin Semester Abroad', 'Ulm & Stuttgart Study Visits'],
   },
   {
+    title: 'GUC Berlin & Ulm Winter Workshops', category: 'EXPLORATION',
+    summary: 'Prepare for short-term hands-on workshops at GUC Berlin and partner German campuses covering entrepreneurship, culture, media, and engineering.',
+    competencyKeys: ['INTERNATIONAL_EXPOSURE', 'GERMAN_LANGUAGE', 'NETWORKING', 'CAREER_READINESS'],
+    suggestedExperiences: ['Review Winter 2027 GUC Berlin & Ulm workshop calls early.', 'Prepare visa documents and motivation statements ahead of deadlines.', 'Connect with past GUC Berlin exchange students.'],
+    futureRoutes: ['GUC Berlin Winter Workshops', 'Ulm & Stuttgart Study Visits', 'Short-term European academic schools'],
+  },
+  {
+    title: 'European Mobility & German Career Prep', category: 'EXPLORATION',
+    summary: 'Build the German language skills, European CV format, and cross-cultural readiness needed for internships or graduate roles in Germany and Europe.',
+    competencyKeys: ['GERMAN_LANGUAGE', 'INTERNATIONAL_EXPOSURE', 'CV_PORTFOLIO', 'INDUSTRIAL_EXPERIENCE'],
+    suggestedExperiences: ['Progress through German language levels (A2 → B1/B2).', 'Format a German/European-style CV (Lebenslauf).', 'Explore DAAD and Baden-Württemberg mobility grants.'],
+    futureRoutes: ['Working-student (Werkstudent) roles in Germany', 'German industry internships', 'Baden-Württemberg-STIPENDIUM mobility'],
+  },
+
+  // ── 4. RESEARCH & THESIS ────────────────────────────────────────────────────
+  {
     title: 'Research & Bachelor Thesis in Germany', category: 'RESEARCH',
     summary: 'High-ranked GUC students may explore official routes for research exposure and bachelor-thesis work at Ulm University, University of Stuttgart, Fraunhofer HHI, TU Berlin, and GUC research labs.',
     competencyKeys: ['RESEARCH_EXPERIENCE', 'INTERNATIONAL_EXPOSURE', 'GERMAN_LANGUAGE', 'AI_DATA'],
     suggestedExperiences: ['Build a strong academic record.', 'Discuss thesis interests with GUC academic staff.', 'Apply for GUC Germany thesis placements or DAAD RISE.'],
     futureRoutes: ['Bachelor thesis at Ulm or Stuttgart', 'Fraunhofer HHI applied research', 'GUC AI & Robotics research labs'],
   },
+  {
+    title: 'Applied AI, Robotics & Systems Research', category: 'RESEARCH',
+    summary: 'Join hands-on experimental research in machine learning, computer vision, robotics, embedded systems, or high-performance computing.',
+    competencyKeys: ['RESEARCH_EXPERIENCE', 'AI_DATA', 'SOFTWARE_ENGINEERING', 'CV_PORTFOLIO'],
+    suggestedExperiences: ['Reproduce a research paper and share clean code.', 'Participate in IEEE RAS Robotics or AI research challenges.', 'Approach GUC faculty labs for undergraduate research assistantships.'],
+    futureRoutes: ['Undergraduate Research Assistant', 'Fraunhofer / TU Berlin Research Intern', 'Applied Scientist / R&D Engineer'],
+  },
+  {
+    title: 'Undergraduate Research & Academic Publishing', category: 'RESEARCH',
+    summary: 'Develop literature-review, academic-writing, and experimental methodology skills to publish workshop papers and prepare strong graduate applications.',
+    competencyKeys: ['RESEARCH_EXPERIENCE', 'POSTGRADUATE_PREPARATION', 'CAREER_READINESS'],
+    suggestedExperiences: ['Turn a standout course or bachelor project into a technical paper.', 'Learn LaTeX, citation management, and experimental evaluation.', 'Seek mentorship from GUC teaching assistants and professors.'],
+    futureRoutes: ['Bachelor Thesis Distinction Track', 'Student Conference / Workshop Publication', 'GUC Research & Teaching Assistantship'],
+  },
+
+  // ── 5. POSTGRADUATE & SCHOLARSHIPS ──────────────────────────────────────────
   {
     title: 'Postgraduate Studies & Scholarships', category: 'POSTGRADUATE',
     summary: 'Explore concrete Master’s, PhD, DAAD, Erasmus Mundus, Baden-Württemberg-STIPENDIUM, and GUC MSc routes. Always confirm current entry requirements with the official provider.',
@@ -86,11 +172,18 @@ const pathways = [
     futureRoutes: ['DAAD Study & PhD Scholarships', 'Erasmus Mundus Joint Masters', 'GUC MSc & German Public Universities'],
   },
   {
-    title: 'Startup & Entrepreneurship Exploration', category: 'ENTREPRENEURSHIP',
-    summary: 'Explore GUC’s Startup Career Fair, hackathons, and innovation-facing employer activities to meet entrepreneurial firms, build professional networks, and ship portfolio projects.',
-    competencyKeys: ['NETWORKING', 'CAREER_READINESS', 'INDUSTRIAL_EXPERIENCE', 'UI_UX_DESIGN', 'CLOUD_DEVOPS'],
-    suggestedExperiences: ['Attend startup-focused career activities.', 'Develop a project portfolio.', 'Compete in ECPC and AI/Robotics hackathons.'],
-    futureRoutes: ['GUC Startup Career Fair', 'ECPC & AI Hackathons', 'Employer workshops'],
+    title: 'DAAD & German Public MSc Track', category: 'POSTGRADUATE',
+    summary: 'Navigate tuition-free English-taught German public Master’s degrees (TUM, RWTH Aachen, TU Berlin, Stuttgart, Ulm) and DAAD funding timelines.',
+    competencyKeys: ['POSTGRADUATE_PREPARATION', 'GERMAN_LANGUAGE', 'RESEARCH_EXPERIENCE', 'INTERNATIONAL_EXPOSURE'],
+    suggestedExperiences: ['Shortlist target MSc programmes on DAAD Finder.', 'Verify IELTS/TOEFL, credit-hour, and uni-assist deadlines early.', 'Request 2 academic recommendation letters before final year.'],
+    futureRoutes: ['DAAD Study Scholarships (All Disciplines)', 'English-Taught Public MSc in Germany', 'Baden-Württemberg-STIPENDIUM'],
+  },
+  {
+    title: 'Erasmus Mundus & PhD Fellowships', category: 'POSTGRADUATE',
+    summary: 'Prepare competitive applications for fully funded European Joint Masters (EMJM), GERLS PhD fellowships, and international doctoral tracks.',
+    competencyKeys: ['POSTGRADUATE_PREPARATION', 'RESEARCH_EXPERIENCE', 'INTERNATIONAL_EXPOSURE', 'CV_PORTFOLIO'],
+    suggestedExperiences: ['Draft a tailored research proposal and motivation letter.', 'Build documented thesis or publication evidence.', 'Compare funding coverage on the Postgraduate Comparison page.'],
+    futureRoutes: ['Erasmus Mundus Joint Masters (Full EU)', 'DAAD Doctoral & GERLS PhD Track', 'GUC MSc & Teaching Assistantship'],
   },
 ];
 

@@ -40,14 +40,19 @@ const DRINK_PRESETS = {
 
 const DRINK_CYCLE = ['hot_chocolate', 'iced_coffee', 'hot_matcha', 'iced_matcha', 'herbal_tea'];
 
+const CATEGORY_TO_DRINK = {
+  CAREER: 'hot_chocolate',
+  ENTREPRENEURSHIP: 'hot_matcha',
+  EXPLORATION: 'iced_matcha',
+  RESEARCH: 'iced_coffee',
+  POSTGRADUATE: 'herbal_tea',
+};
+
 function pickDrinkForPathway(pathway, drinkIndex = 0) {
-  const title = (pathway?.title ?? '').toLowerCase();
-  if (title.includes('ai') || title.includes('data')) return DRINK_PRESETS.hot_chocolate;
-  if (title.includes('career launch')) return DRINK_PRESETS.iced_coffee;
-  if (title.includes('startup') || title.includes('entrepreneur')) return DRINK_PRESETS.hot_matcha;
-  if (title.includes('exchange') || title.includes('germany exchange') || title.includes('abroad')) return DRINK_PRESETS.iced_matcha;
-  if (title.includes('postgrad') || title.includes('scholarship')) return DRINK_PRESETS.herbal_tea;
-  if (title.includes('research') || title.includes('thesis')) return DRINK_PRESETS.iced_coffee;
+  const categoryKey = pathway?.category ? CATEGORY_TO_DRINK[pathway.category] : null;
+  if (categoryKey && DRINK_PRESETS[categoryKey]) {
+    return DRINK_PRESETS[categoryKey];
+  }
   const fallbackKey = DRINK_CYCLE[Math.abs(drinkIndex) % DRINK_CYCLE.length];
   return DRINK_PRESETS[fallbackKey];
 }

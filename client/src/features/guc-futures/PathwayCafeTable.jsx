@@ -36,7 +36,7 @@ export function PathwayCafeTable({ pathways, savedPathwayIds, onSelectCategory }
           <img
             src={cat.topDownSrc}
             alt={`${cat.label} — ${cat.drinkName}`}
-            className="gf-pixel-art h-full w-full object-contain drop-shadow-[0_8px_8px_rgba(44,24,14,0.36)] transition duration-200 group-hover:drop-shadow-[0_14px_14px_rgba(44,24,14,0.46)]"
+            className="h-full w-full object-contain drop-shadow-[0_8px_8px_rgba(44,24,14,0.36)] transition duration-200 group-hover:drop-shadow-[0_14px_14px_rgba(44,24,14,0.46)]"
           />
           {savedInCat > 0 && (
             <span

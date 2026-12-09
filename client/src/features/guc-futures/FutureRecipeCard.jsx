@@ -43,37 +43,37 @@ import herbalTea6 from '../../assets/guc-futures/drinks/herbal-tea-6.png';
 const DRINK_FAMILIES = {
   hot_chocolate: {
     variants: [hotChoc1, hotChoc2, hotChoc3, hotChoc4, hotChoc5, hotChoc6],
-    aspect: 'aspect-[0.864]',
-    shadow: 'left-[12%] right-[30%]',
-    overlay: 'left-[10%] right-[29%] top-[53%] bottom-[14%]',
+    aspect: 'aspect-[0.878]',
+    shadow: 'left-[11%] right-[29%]',
+    overlay: 'left-[10%] right-[29%] top-[59%] bottom-[15%]',
     isIced: false,
   },
   hot_matcha: {
     variants: [hotMatcha1, hotMatcha2, hotMatcha3, hotMatcha4, hotMatcha5, hotMatcha6],
-    aspect: 'aspect-[0.864]',
-    shadow: 'left-[12%] right-[30%]',
-    overlay: 'left-[10%] right-[29%] top-[54%] bottom-[14%]',
+    aspect: 'aspect-[0.925]',
+    shadow: 'left-[11%] right-[26%]',
+    overlay: 'left-[9%] right-[26%] top-[52%] bottom-[22%]',
     isIced: false,
   },
   iced_matcha: {
     variants: [icedMatcha1, icedMatcha2, icedMatcha3, icedMatcha4, icedMatcha5, icedMatcha6],
-    aspect: 'aspect-[0.709]',
-    shadow: 'left-[16%] right-[20%]',
-    overlay: 'left-[14%] right-[18%] top-[51%] bottom-[22%]',
+    aspect: 'aspect-[0.725]',
+    shadow: 'left-[16%] right-[16%]',
+    overlay: 'left-[8%] right-[8%] top-[55%] bottom-[25%]',
     isIced: true,
   },
   iced_coffee: {
     variants: [icedCoffee1, icedCoffee2, icedCoffee3, icedCoffee4, icedCoffee5, icedCoffee6],
-    aspect: 'aspect-[0.709]',
-    shadow: 'left-[16%] right-[20%]',
-    overlay: 'left-[14%] right-[18%] top-[51%] bottom-[22%]',
+    aspect: 'aspect-[0.750]',
+    shadow: 'left-[16%] right-[16%]',
+    overlay: 'left-[8%] right-[8%] top-[55%] bottom-[25%]',
     isIced: true,
   },
   herbal_tea: {
     variants: [herbalTea1, herbalTea2, herbalTea3, herbalTea4, herbalTea5, herbalTea6],
-    aspect: 'aspect-[0.864]',
-    shadow: 'left-[12%] right-[30%]',
-    overlay: 'left-[18%] right-[28%] top-[53%] bottom-[14%]',
+    aspect: 'aspect-[0.942]',
+    shadow: 'left-[14%] right-[26%]',
+    overlay: 'left-[13%] right-[26%] top-[51%] bottom-[22%]',
     isIced: false,
   },
 };
@@ -135,7 +135,7 @@ export function FutureRecipeCard({
           aria-hidden="true"
           src={drink.src}
           alt=""
-          className="gf-pixel-art pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_6px_8px_rgba(44,24,14,0.22)]"
+          className="pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_6px_8px_rgba(44,24,14,0.22)]"
         />
 
         {onOpen && (
@@ -148,15 +148,15 @@ export function FutureRecipeCard({
           />
         )}
 
-        {/* Title & Save/Share controls centered cleanly on the smooth cream belly/sleeve */}
+        {/* Title & Save/Share controls comfortably centered inside the smooth blank belly/sleeve */}
         <div
-          className={`pointer-events-none absolute z-20 flex min-h-0 flex-col items-center justify-between text-center ${drink.overlay}`}
+          className={`pointer-events-none absolute z-20 flex min-h-0 flex-col items-center justify-center gap-2 text-center ${drink.overlay}`}
         >
           <h3
             className={`max-w-[96%] font-bold leading-tight text-[#322118] ${
               drink.isIced
-                ? 'text-base sm:text-lg xl:text-[1.2rem]'
-                : 'text-base sm:text-lg xl:text-[1.3rem]'
+                ? 'text-sm sm:text-base xl:text-lg'
+                : 'text-base sm:text-lg xl:text-[1.2rem]'
             }`}
           >
             {pathway.title}

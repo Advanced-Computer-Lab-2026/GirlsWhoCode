@@ -85,6 +85,22 @@
 .teamup-village .village-project-room .teamup-announcement-body > section {
     background: var(--festive-cream);
     border-color: var(--festive-gold);
+    border-radius: .6875rem;
+    padding-inline: .75rem;
+}
+.teamup-village .village-project-room :is(.teamup-project-subtabs a, .teamup-task-filter button) {
+    border-radius: var(--radius-md);
+}
+.teamup-village .village-project-room .teamup-announcement-body :is(
+    .teamup-panel, .teamup-review-role, .teamup-role-accordion, .teamup-request-scroll,
+    .teamup-member-row, .teamup-meeting, .teamup-meeting-editor, .teamup-availability-grid-scroll,
+    .teamup-task-group
+):not(.teamup-loading, .teamup-loading *) {
+    border-radius: .6875rem;
+}
+.teamup-village .village-project-room .teamup-task-group-heading {
+    border-start-start-radius: .6875rem;
+    border-start-end-radius: .6875rem;
 }
 .teamup-workspace.teamup-village :is(.teamup-project-tabs, .teamup-project-subtabs, .teamup-my-teams-tabs) :is(a, button)[aria-current="page"],
 .teamup-village .village-workshop .teamup-filters button[aria-pressed="true"],

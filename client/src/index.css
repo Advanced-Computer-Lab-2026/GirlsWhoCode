@@ -71378,6 +71378,287 @@ button[aria-current="page"],
   color: var(--directory-espresso-header);
 }
 
+/* GUC Futures: shared pixel-café visual language. Scoped so it cannot alter the main SIS. */
+[data-guc-futures-pixel] {
+  --gf-ink: #2c201b;
+  --gf-wood: #6d4432;
+  --gf-paper: #fff1d6;
+  --gf-cream: #f7dfb3;
+  --gf-sage: #506047;
+  --gf-font-display: 'Amatic SC', cursive;
+  --gf-font-body: 'Patrick Hand', 'Caveat', cursive;
+  color: var(--gf-ink);
+  font-family: var(--gf-font-body);
+  letter-spacing: 0.015em;
+}
+[data-guc-futures-pixel] :is(button, input, select, textarea) {
+  font-family: var(--gf-font-body);
+}
+[data-guc-futures-pixel] h1 {
+  font-family: var(--gf-font-display) !important;
+  font-weight: 700;
+  font-size: clamp(2.4rem, 3.8vw, 3.35rem);
+  letter-spacing: 0.06em;
+  line-height: 1.05;
+}
+[data-guc-futures-pixel] h2 {
+  font-family: var(--gf-font-display) !important;
+  font-weight: 700;
+  font-size: clamp(1.65rem, 2.4vw, 2.2rem);
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+[data-guc-futures-pixel] h3 {
+  font-family: var(--gf-font-body);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+[data-guc-futures-pixel] .font-serif {
+  font-family: var(--gf-font-display) !important;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+[data-guc-futures-pixel] .font-mono {
+  font-family: var(--gf-font-body) !important;
+  letter-spacing: 0.05em;
+}
+[data-guc-futures-pixel] :is(section, article, header) {
+  border-radius: 2px;
+}
+[data-guc-futures-pixel] :is(input, select, textarea) {
+  border: 2px solid var(--gf-ink) !important;
+  border-radius: 2px !important;
+  background: #fffaf0 !important;
+  box-shadow: inset 2px 2px 0 #ead2aa;
+}
+[data-guc-futures-pixel] button {
+  border-radius: 2px !important;
+}
+[data-guc-futures-pixel] .gf-pixel-panel {
+  border: 3px solid var(--gf-ink);
+  background: var(--gf-paper);
+  box-shadow: 5px 5px 0 var(--gf-wood);
+}
+[data-guc-futures-pixel] .gf-pixel-label {
+  font-family: var(--gf-font-body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+[data-guc-futures-pixel] .gf-pixel-art {
+  image-rendering: pixelated;
+}
+/* Full café scenes occupy the signed-in viewport rather than behaving like content cards. */
+[data-guc-futures-pixel]:has(img[alt="GUC Futures Café storefront"]) > div,
+[data-guc-futures-pixel]:has(img[alt="Inside GUC Futures Café"]) > div {
+  height: calc(100vh - 5rem);
+}
+[data-guc-futures-pixel] button.gf-slide-dot {
+  border-radius: 9999px !important;
+}
+[data-guc-futures-pixel] .gf-chalk-heading {
+  font-family: 'Amatic SC', cursive;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f6f3e8;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.55), 0 1px 3px rgba(6, 14, 9, 0.75);
+}
+[data-guc-futures-pixel] .gf-chalk-text {
+  font-family: 'Patrick Hand', 'Caveat', cursive;
+  color: #f4f1e6;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.4), 0 1px 2px rgba(6, 14, 9, 0.7);
+}
+[data-guc-futures-pixel] .gf-chalk-row {
+  border-bottom: 1.5px solid rgba(244, 241, 230, 0.42);
+}
+[data-guc-futures-pixel] .gf-chalk-row:hover {
+  color: #ffe39c;
+  border-bottom-color: rgba(255, 227, 156, 0.85);
+}
+@keyframes gf-sign-swing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.5deg); }
+  75% { transform: rotate(2deg); }
+}
+[data-guc-futures-pixel] .gf-door-sign {
+  transform-origin: top center;
+}
+[data-guc-futures-pixel] .gf-door-sign:hover {
+  animation: gf-sign-swing 0.7s ease-in-out;
+}
+@keyframes gf-tray-zoom-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.91) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+[data-guc-futures-pixel] .gf-tray-zoom-in {
+  animation: gf-tray-zoom-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[data-guc-futures-pixel] .gf-readable-font,
+[data-guc-futures-pixel] .gf-readable-font :is(input, select, textarea) {
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+/* GUC Futures Staff Workspace: formal, institutional expression of the warm-café palette.
+   Shares the exact student palette without playful handwritten fonts or pixel-art borders. */
+[data-guc-futures-staff] {
+  --gfs-ink: #2c201b;
+  --gfs-ink-soft: #5a4336;
+  --gfs-ink-muted: #786050;
+  --gfs-wood: #6d4432;
+  --gfs-wood-deep: #5b3d2e;
+  --gfs-border: #d8c7ae;
+  --gfs-border-strong: #b89c79;
+  --gfs-surface: #fffdf7;
+  --gfs-surface-warm: #fff8ea;
+  --gfs-surface-band: #f5ebd9;
+  --gfs-surface-deep: #eadbc2;
+  --gfs-sage: #506047;
+  --gfs-sage-deep: #3f523a;
+  --gfs-sage-soft: #ebf3e8;
+  --gfs-sage-border: #9cb394;
+  --gfs-amber: #8a5a14;
+  --gfs-amber-border: #cfa04e;
+  --gfs-amber-soft: #fdf3d9;
+  --gfs-teal: #355b56;
+  --gfs-teal-border: #8eb3ad;
+  --gfs-teal-soft: #e7f1ef;
+  --gfs-crimson: #8f3532;
+  --gfs-crimson-border: #d59a97;
+  --gfs-crimson-soft: #fae9e7;
+  color: var(--gfs-ink);
+  font-family: var(--font-app, 'Seb Neue', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+[data-guc-futures-staff] .gfs-header {
+  border: 1px solid var(--gfs-border-strong);
+  border-top: 4px solid var(--gfs-wood);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffaf0 0%, #f8efe0 100%);
+  box-shadow: 0 2px 10px rgba(44, 32, 27, 0.05);
+}
+[data-guc-futures-staff] .gfs-panel {
+  border: 1px solid var(--gfs-border);
+  border-radius: 10px;
+  background: var(--gfs-surface);
+  box-shadow: 0 1px 3px rgba(44, 32, 27, 0.04);
+}
+[data-guc-futures-staff] .gfs-panel-warm {
+  border: 1px solid var(--gfs-border);
+  border-radius: 10px;
+  background: var(--gfs-surface-warm);
+  box-shadow: 0 1px 3px rgba(44, 32, 27, 0.04);
+}
+[data-guc-futures-staff] .gfs-kpi {
+  border: 1px solid var(--gfs-border);
+  border-radius: 8px;
+  background: var(--gfs-surface);
+}
+[data-guc-futures-staff] .gfs-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gfs-wood);
+}
+[data-guc-futures-staff] .gfs-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  color: var(--gfs-ink);
+}
+[data-guc-futures-staff] :is(input[type="text"], input[type="url"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], select, textarea) {
+  border: 1px solid var(--gfs-border-strong);
+  border-radius: 7px;
+  background: #fffdf9;
+  color: var(--gfs-ink);
+  font-family: inherit;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+[data-guc-futures-staff] :is(input[type="text"], input[type="url"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], select, textarea):focus {
+  outline: none;
+  border-color: var(--gfs-sage);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(80, 96, 71, 0.16);
+}
+[data-guc-futures-staff] :is(input, select, textarea):disabled {
+  background: var(--gfs-surface-band);
+  color: var(--gfs-ink-muted);
+  cursor: not-allowed;
+}
+[data-guc-futures-staff] .gfs-btn-primary {
+  border: 1px solid var(--gfs-sage-deep);
+  border-radius: 7px;
+  background: var(--gfs-sage);
+  color: #fffdf7;
+  font-weight: 600;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-primary:hover:not(:disabled) {
+  background: var(--gfs-sage-deep);
+}
+[data-guc-futures-staff] .gfs-btn-secondary {
+  border: 1px solid var(--gfs-border-strong);
+  border-radius: 7px;
+  background: var(--gfs-surface);
+  color: var(--gfs-ink);
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-secondary:hover:not(:disabled) {
+  border-color: var(--gfs-wood);
+  background: var(--gfs-surface-warm);
+}
+[data-guc-futures-staff] .gfs-btn-wood {
+  border: 1px solid var(--gfs-wood-deep);
+  border-radius: 7px;
+  background: var(--gfs-wood);
+  color: #fffdf7;
+  font-weight: 600;
+  transition: background-color 140ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-wood:hover:not(:disabled) {
+  background: var(--gfs-wood-deep);
+}
+[data-guc-futures-staff] .gfs-btn-danger {
+  border: 1px solid var(--gfs-crimson-border);
+  border-radius: 7px;
+  background: var(--gfs-crimson-soft);
+  color: var(--gfs-crimson);
+  font-weight: 600;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+[data-guc-futures-staff] .gfs-btn-danger:hover:not(:disabled) {
+  border-color: var(--gfs-crimson);
+  background: #f5dbd7;
+}
+[data-guc-futures-staff] .gfs-table thead th {
+  background: var(--gfs-surface-band);
+  color: var(--gfs-wood-deep);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--gfs-border-strong);
+}
+[data-guc-futures-staff] .gfs-table tbody tr {
+  border-bottom: 1px solid #eadbc2;
+  transition: background-color 120ms ease;
+}
+[data-guc-futures-staff] .gfs-table tbody tr:hover {
+  background: #fffaf0;
+}
+[data-guc-futures-staff] .gfs-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 /* TeamUp work dialogs are portaled outside the workspace. Reuse the existing
    espresso palette for controls without changing other shared dialog users. */
 :root .teamup-work-dialog .action-dialog-field :is(input, .guc-course-dropdown-trigger),

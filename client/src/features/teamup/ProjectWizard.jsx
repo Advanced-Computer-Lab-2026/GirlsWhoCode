@@ -5,10 +5,11 @@ import { Button } from '../../components/ui/button.jsx';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { showStepTransitionToast } from '../../components/shared/StepTransitionToast.jsx';
+import VillageFacade from './VillageFacade.jsx';
 import { CategoryPicker, ChipPicker, TimePicker } from './Inputs.jsx';
 import { Confirm, Empty, LinkButton, State, Tags } from './shared.jsx';
 import {
-    base, categoryLabels, errorMessage, formatDate, fromCairoInput, interestSuggestions,
+    base, categoryLabels, discoverPath, errorMessage, formatDate, fromCairoInput, interestSuggestions,
     roleSuggestions, skillSuggestions, teamUp, toCairoInput, useTeamUp,
 } from './resources.js';
 
@@ -355,7 +356,12 @@ function ProjectForm({ project }) {
         }
     }
 
-    return <div className="teamup-wizard">
+    return <div className="teamup-wizard village-workshop village-wizard-room">
+        <VillageFacade room="workshop" />
+        <header className="village-wizard-sign">
+            <div className="village-room-sign"><span className="village-eyebrow">The Christmas Workshop</span>
+                <h2>{project ? 'Edit Project' : 'Create Project'}</h2></div>
+        </header>
         <section className="scheduling-stepper teamup-project-stepper" aria-label="Project creation progress">
             <nav aria-label="Project creation steps">
             <ol className="scheduling-stepper__list">
@@ -458,6 +464,6 @@ export default function ProjectWizard({ editing = false }) {
     const project = useTeamUp(editing ? `/projects/${projectId}` : null, refresh);
     const result = project;
     if (result.error || result.loading) return <State result={result} retry={() => setRefresh(refresh + 1)} label="Loading project form" skeleton="wizard" />;
-    if (editing && !project.data?.isOwner) return <Empty title="Only the owner can edit this project"><LinkButton to={base}>Back to Discover</LinkButton></Empty>;
+    if (editing && !project.data?.isOwner) return <Empty title="Only the owner can edit this project"><LinkButton to={discoverPath}>Back to Discover</LinkButton></Empty>;
     return <ProjectForm key={projectId ?? 'new'} project={project.data} />;
 }

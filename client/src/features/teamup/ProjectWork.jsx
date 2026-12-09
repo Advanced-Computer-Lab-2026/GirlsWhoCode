@@ -137,7 +137,7 @@ export function ProjectWork({ project }) {
         </section>;
     }
     return <section>
-        <div className="teamup-section-head"><h3>Tasks &amp; milestones</h3>{project.isOwner && <div className="teamup-actions">
+        <div className="teamup-section-head"><div><span className="village-eyebrow">The Advent Planner</span><h3>Tasks &amp; milestones</h3></div>{project.isOwner && <div className="teamup-actions">
             <Button variant="outline" disabled={!result.data || statusBusy.length > 0} onClick={() => open('MILESTONE')}>Create milestone</Button>
             <Button disabled={!result.data || !roster.data?.length || statusBusy.length > 0} onClick={() => open('TASK')}>Create task</Button>
         </div>}</div>

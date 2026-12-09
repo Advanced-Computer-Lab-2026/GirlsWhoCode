@@ -43,7 +43,7 @@ export function ApplyForRole({ project, role, onApplied }) {
 
     return <>
         <Button onClick={() => { setError(''); setOpen(true); }}>Apply for role</Button>
-        <ActionDialog open={open} onClose={close} busy={saving} icon={Send}
+        <ActionDialog className="village-action-dialog" open={open} onClose={close} busy={saving} icon={Send}
             title={`Apply for ${role.title}`}
             description="Tell the project owner about your relevant experience."
             footer={<>

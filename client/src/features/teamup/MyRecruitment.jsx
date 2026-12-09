@@ -62,7 +62,7 @@ export function MyRecruitment({ section, result, onDecision }) {
                     </div></td>
                 </tr>)}</tbody>
             </table></div>}
-        {selection && <ActionDialog open onClose={() => !busy && setSelection(null)} busy={busy} icon={accepting ? Check : X}
+        {selection && <ActionDialog className="village-action-dialog" open onClose={() => !busy && setSelection(null)} busy={busy} icon={accepting ? Check : X}
             title={withdrawing ? 'Withdraw application?' : accepting ? 'Accept invitation?' : 'Decline invitation?'}
             description={withdrawing ? 'Your application will be withdrawn and its history retained.' : accepting ? 'You will join this team if all recruitment checks pass.' : 'This invitation will be declined and its history retained.'}
             footer={<><Button variant="outline" className="action-dialog-cancel" disabled={busy} onClick={() => setSelection(null)}>Cancel</Button>

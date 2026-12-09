@@ -35,7 +35,7 @@ export function InviteStudent({ project, role, candidate, onInvited }) {
     if (submitted || candidate.invitationPending) return <p role="status">Invitation pending</p>;
     return <>
         <Button onClick={() => { setError(''); setOpen(true); }}><UserPlus size={16} /> Invite student</Button>
-        <ActionDialog open={open} onClose={close} busy={saving} icon={UserPlus}
+        <ActionDialog className="village-action-dialog" open={open} onClose={close} busy={saving} icon={UserPlus}
             title={`Invite ${candidate.name}`} description="Invite this student to join your project."
             footer={<>
                 <Button type="button" variant="outline" className="action-dialog-cancel" disabled={saving} onClick={close}>Cancel</Button>

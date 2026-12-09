@@ -100,6 +100,8 @@ export function ProjectCard({ project, children, owned = false, recommended = fa
                 <span><CalendarDays size={16} aria-hidden="true" /> {formatDate(project.deadline)}</span>
                 <span><Users size={16} aria-hidden="true" /> {project.remaining} {project.remaining === 1 ? 'position' : 'positions'} left</span>
             </div>
+            <Button className="village-view-project" nativeButton={false} render={<Link to={projectPath} />}
+                aria-label={`View project: ${project.title}`}>View Project <span aria-hidden="true">→</span></Button>
         </div>
         {recommended && <div className="teamup-discover-match">
             <p><strong>Suggested role:</strong> {project.recommendation.role}</p>

@@ -13,7 +13,8 @@ import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
 import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
 import { CategoryIcon, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
-import teamwork from './winter-library.jpg';
+import VillageFacade from './VillageFacade.jsx';
+import projectFrame from './interior-project-frame-alpha.webp';
 import telescopeCat from './winter-telescope.jpg';
 import { CategoryPicker } from './Inputs.jsx';
 import { base, categoryLabels, formatDate, profileProgress, teamUp, useDebouncedValue, useTeamUp, errorMessage } from './resources.js';
@@ -26,7 +27,7 @@ function Recommendations({ recruitingCount }) {
     const result = useTeamUp(profile.data && canMatch ? '/recommendations/projects' : null, refresh);
     const next = fields.filter(field => !field.complete).slice(0, 2).map(field => field.label.toLowerCase());
     return <section className="teamup-recommendations" aria-labelledby="teamup-recommended">
-        <div className="teamup-section-head"><h2 id="teamup-recommended"><Sparkles size={19} aria-hidden="true" /> Picked for you</h2></div>
+        <div className="teamup-section-head"><span className="village-eyebrow">The Gift Shop</span><h2 tabIndex={-1} id="teamup-recommended"><Sparkles size={19} aria-hidden="true" /> Picked for you</h2></div>
         <State result={profile.loading || profile.error ? profile : result} retry={() => setRefresh(refresh + 1)} label="Loading project recommendations" skeleton="recommended" />
         {!profile.loading && !profile.error && (!profile.data || !canMatch) && <div className="teamup-help-row teamup-recommend-empty"><img src={telescopeCat} alt="" />
             <div><h3>Your next adventure is waiting.</h3>
@@ -109,20 +110,11 @@ export function ProjectsPage({ owned = false }) {
         setPage(1);
     }
     return <div className="teamup-stack">
-        {!owned && <section className="teamup-intro">
-            <div className="teamup-intro-copy">
-                <span className="teamup-eyebrow">✦ SOMETHING WONDERFUL STARTS HERE</span>
-                <h2>Great ideas start<br /><em>with great teams.</em></h2>
-                <p>Find your people, bring your ideas to life, and create a little magic together.</p>
-                <LinkButton to={`${base}/projects/new`} variant="default"><Plus aria-hidden="true" /> Create project</LinkButton>
-            </div>
-            <img className="teamup-intro-art" src={teamwork} alt="University students sharing ideas in a warmly lit library beside a snowy arched window" />
-        </section>}
-        <section className="teamup-panel teamup-discovery" aria-labelledby="teamup-results">
+        <section className={`teamup-panel teamup-discovery ${owned ? 'village-workshop' : 'village-market'}`} aria-labelledby="teamup-results">
+            <VillageFacade room={owned ? 'workshop' : 'market'} />
             <div className="teamup-section-head">
-                <div><h2 id="teamup-results">{owned ? 'My project workspace' : 'Explore Projects'}</h2>
+                <div className="village-room-sign"><span className="village-eyebrow">{owned ? 'The Christmas Workshop' : 'The Christmas Market'}</span><h2 tabIndex={-1} id="teamup-results">{owned ? 'My Projects' : 'Explore Projects'}</h2>
                     {owned && <p>Manage your ideas and watch your teams grow.</p>}</div>
-                {owned && <LinkButton to={`${base}/projects/new`} variant="default"><Plus aria-hidden="true" /> Create project</LinkButton>}
             </div>
             {owned && <div className="teamup-filters" role="group" aria-label="Recruitment status">
                 {[['', 'All projects'], ['recruiting', 'Recruiting'], ['closed', 'Closed']].map(([value, label]) =>
@@ -143,6 +135,7 @@ export function ProjectsPage({ owned = false }) {
                     </div>}
                 </div>
                 <CategoryPicker value={category} allLabel="All categories" onChange={value => { setCategory(value); setPage(1); }} />
+                <LinkButton to={`${base}/projects/new`} variant="default"><Plus aria-hidden="true" /> Create project</LinkButton>
             </div>
             {!!category && <div className="teamup-active-filter">
                 <Button type="button" variant="outline" size="sm" aria-label={`Remove category filter: ${categoryLabels[category]}`}
@@ -216,7 +209,9 @@ export function ProjectDetails() {
             setSaving(false);
         }
     }
-    return <article className={`teamup-panel teamup-announcement teamup-project-details${member ? " teamup-project-workspace" : ""}`}>
+    return <div className="village-project-room">
+        <div className="village-project-frame" aria-hidden="true" style={{ borderImageSource: `url(${JSON.stringify(projectFrame)})` }} />
+        <article className={`teamup-panel teamup-announcement teamup-project-details${member ? " teamup-project-workspace" : ""}`}>
         <header className="teamup-announcement-head">
             <div className="teamup-detail-identity">
                 <div className="teamup-detail-icon"><CategoryIcon category={project.category} size={28} /></div>
@@ -288,7 +283,8 @@ export function ProjectDetails() {
             </section>
             </>}
         </div>
-    </article>;
+    </article>
+    </div>;
 }
 
 export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) {

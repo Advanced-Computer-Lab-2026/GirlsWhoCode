@@ -120,7 +120,7 @@ export function FutureRecipeCard({
   return (
     <article
       className={`relative mx-auto flex items-end justify-center ${
-        large ? 'h-[310px] sm:h-[360px] lg:h-[410px] xl:h-[435px]' : 'h-[260px]'
+        large ? 'h-[285px] sm:h-[330px] lg:h-[365px] xl:h-[395px]' : 'h-[250px]'
       } max-w-full transition duration-200 ${onOpen ? 'cursor-pointer hover:-translate-y-1.5' : ''}`}
     >
       <div className={`relative h-full max-w-full ${drink.aspect}`}>

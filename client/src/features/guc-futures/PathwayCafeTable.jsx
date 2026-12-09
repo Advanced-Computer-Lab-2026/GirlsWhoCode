@@ -32,15 +32,15 @@ export function PathwayCafeTable({ pathways, savedPathwayIds, onSelectCategory }
         }`}
       >
         {/* Top-down pixel drink on coaster */}
-        <div className="relative flex h-36 w-36 items-center justify-center transition-transform duration-200 ease-out group-hover:-translate-y-2 group-hover:scale-105 sm:h-44 sm:w-44 lg:h-48 lg:w-48">
+        <div className="relative flex h-28 w-28 items-center justify-center transition-transform duration-200 ease-out group-hover:-translate-y-1.5 group-hover:scale-105 sm:h-32 sm:w-32 lg:h-36 lg:w-36 xl:h-40 xl:w-40">
           <img
             src={cat.topDownSrc}
             alt={`${cat.label} — ${cat.drinkName}`}
-            className="gf-pixel-art h-full w-full object-contain drop-shadow-[0_10px_10px_rgba(44,24,14,0.38)] transition duration-200 group-hover:drop-shadow-[0_16px_16px_rgba(44,24,14,0.48)]"
+            className="gf-pixel-art h-full w-full object-contain drop-shadow-[0_8px_8px_rgba(44,24,14,0.36)] transition duration-200 group-hover:drop-shadow-[0_14px_14px_rgba(44,24,14,0.46)]"
           />
           {savedInCat > 0 && (
             <span
-              className="absolute -right-1 -top-1 inline-flex items-center gap-1 border-2 border-[#3f523a] bg-[#5d7357] px-2 py-0.5 text-xs font-bold text-[#fffaf0] shadow-[2px_2px_0_#322118]"
+              className="absolute -right-1 -top-1 inline-flex items-center gap-1 border-2 border-[#3f523a] bg-[#5d7357] px-1.5 py-0.5 text-xs font-bold text-[#fffaf0] shadow-[2px_2px_0_#322118]"
               title={`${savedInCat} saved in ${cat.label}`}
             >
               <Bookmark size={11} fill="currentColor" /> {savedInCat}
@@ -49,16 +49,16 @@ export function PathwayCafeTable({ pathways, savedPathwayIds, onSelectCategory }
         </div>
 
         {/* Cozy Kraft Coaster Label Card */}
-        <div className="mt-2 min-w-[205px] max-w-[250px] border-2 border-[#5b3d2e] bg-[#fffdf7]/95 px-3.5 py-2 text-center shadow-[3px_3px_0_#7c513b] transition duration-200 group-hover:border-[#c96436] group-hover:bg-[#fffaf0] group-hover:shadow-[4px_4px_0_#c96436]">
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-lg font-bold leading-tight text-[#322118] sm:text-xl">
+        <div className="mt-1.5 min-w-[200px] max-w-[245px] border-2 border-[#5b3d2e] bg-[#fffdf7]/95 px-3 py-1.5 text-center shadow-[3px_3px_0_#7c513b] transition duration-200 group-hover:border-[#c96436] group-hover:bg-[#fffaf0] group-hover:shadow-[4px_4px_0_#c96436]">
+          <div className="flex items-center justify-center gap-1.5">
+            <span className="text-base font-bold leading-tight text-[#322118] sm:text-lg">
               {cat.label}
             </span>
             <span className="shrink-0 bg-[#5d7357] px-1.5 py-0.5 text-xs font-bold text-[#fffaf0]">
               {matching.length}
             </span>
           </div>
-          <p className="mt-0.5 text-xs font-semibold leading-snug text-[#6d5446] sm:text-sm">
+          <p className="mt-0.5 text-xs font-semibold leading-tight text-[#6d5446] sm:text-[13px]">
             {cat.tagline}
           </p>
         </div>
@@ -67,13 +67,13 @@ export function PathwayCafeTable({ pathways, savedPathwayIds, onSelectCategory }
   }
 
   return (
-    <div className="relative mx-auto mt-4 w-full max-w-[1540px] flex-1 overflow-hidden border-[3px] border-[#5b3d2e] shadow-[0_8px_0_#7c513b]">
+    <div className="relative mx-auto mt-2.5 flex w-full max-w-[1540px] flex-1 overflow-hidden border-[3px] border-[#5b3d2e] shadow-[0_6px_0_#7c513b]">
       {/* Animated zoom container that zooms smoothly right into the clicked drink */}
       <div
         style={{
           transformOrigin: zooming?.origin ?? '50% 50%',
         }}
-        className={`relative flex min-h-[560px] w-full flex-col justify-center overflow-hidden px-4 py-8 transition-all duration-300 ease-in sm:px-10 sm:py-10 lg:min-h-[620px] ${
+        className={`relative flex w-full flex-1 flex-col justify-center overflow-hidden px-4 py-4 transition-all duration-300 ease-in sm:px-8 sm:py-5 ${
           zooming ? 'scale-[2.05] opacity-0' : 'scale-100 opacity-100'
         }`}
       >
@@ -86,18 +86,18 @@ export function PathwayCafeTable({ pathways, savedPathwayIds, onSelectCategory }
         />
 
         {/* Subtle helper prompt tucked cleanly at top of linen runner */}
-        <div className="relative z-10 mb-4 flex justify-center">
-          <span className="inline-flex items-center gap-1.5 border border-[#8b5e43]/50 bg-[#fffdf7]/90 px-4 py-1 text-sm font-bold text-[#5b3d2e] shadow-[2px_2px_0_rgba(124,81,59,0.2)] sm:text-base">
-            <Sparkles size={15} className="text-[#c96436]" /> Click any drink on the table to zoom into its pathways
+        <div className="relative z-10 mb-2.5 flex justify-center">
+          <span className="inline-flex items-center gap-1.5 border border-[#8b5e43]/50 bg-[#fffdf7]/90 px-3.5 py-0.5 text-sm font-bold text-[#5b3d2e] shadow-[2px_2px_0_rgba(124,81,59,0.2)]">
+            <Sparkles size={14} className="text-[#c96436]" /> Click any drink on the table to zoom into its pathways
           </span>
         </div>
 
         {/* Two cozy staggered rows of top-down drinks on the linen runner */}
-        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-6 lg:gap-8">
-          <div className="grid w-full grid-cols-1 place-items-center gap-6 sm:grid-cols-3 lg:gap-10">
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center gap-3.5 lg:gap-4">
+          <div className="grid w-full grid-cols-1 place-items-center gap-4 sm:grid-cols-3 lg:gap-8">
             {topRow.map((cat) => renderDrinkSpot(cat))}
           </div>
-          <div className="grid w-full max-w-3xl grid-cols-1 place-items-center gap-6 sm:grid-cols-2 lg:gap-12">
+          <div className="grid w-full max-w-3xl grid-cols-1 place-items-center gap-4 sm:grid-cols-2 lg:gap-10">
             {bottomRow.map((cat) => renderDrinkSpot(cat))}
           </div>
         </div>

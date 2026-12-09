@@ -464,24 +464,24 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
   }
 
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden bg-transparent px-5 py-5 sm:px-8 sm:py-7">
+    <section data-guc-futures-pixel className="min-h-[calc(100vh-4.5rem)] overflow-hidden bg-transparent px-4 py-2.5 sm:px-6 sm:py-3">
       <style>{`@keyframes gf-pathway-slide-next { from { opacity:0; transform:translateX(72px); } to { opacity:1; transform:translateX(0); } } @keyframes gf-pathway-slide-previous { from { opacity:0; transform:translateX(-72px); } to { opacity:1; transform:translateX(0); } } .gf-pathway-slide-next { animation:gf-pathway-slide-next .45s cubic-bezier(.22,1,.36,1) both; } .gf-pathway-slide-previous { animation:gf-pathway-slide-previous .45s cubic-bezier(.22,1,.36,1) both; } @media (prefers-reduced-motion: reduce) { .gf-pathway-slide-next,.gf-pathway-slide-previous { animation:none; } }`}</style>
-      <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto flex min-h-[calc(100vh-6rem)] w-full flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {activeCategory ? (
               <>
                 <button
                   type="button"
                   onClick={() => handleSelectCategory(null)}
-                  className="border-2 border-[#5b3d2e] bg-[#f2ca7e] px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#322118] shadow-[2px_2px_0_#7c513b] transition hover:bg-[#e8bc68]"
+                  className="border-2 border-[#5b3d2e] bg-[#f2ca7e] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#322118] shadow-[2px_2px_0_#7c513b] transition hover:bg-[#e8bc68]"
                 >
                   ← Back to Café Table
                 </button>
                 <button
                   type="button"
                   onClick={onBack}
-                  className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+                  className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
                 >
                   Café menu
                 </button>
@@ -490,7 +490,7 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
               <button
                 type="button"
                 onClick={onBack}
-                className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+                className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
               >
                 ← Café menu
               </button>
@@ -499,29 +499,29 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
           <button
             type="button"
             onClick={onOpenSimulator}
-            className="inline-flex items-center gap-2 border-2 border-[#3f523a] bg-[#5d7357] px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#3f523a] transition hover:bg-[#4e6349]"
+            className="inline-flex items-center gap-2 border-2 border-[#3f523a] bg-[#5d7357] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#3f523a] transition hover:bg-[#4e6349]"
           >
-            <Scale size={16} /> Compare / Future Simulator ({savedPathwayIds.size} saved)
+            <Scale size={15} /> Compare / Future Simulator ({savedPathwayIds.size} saved)
           </button>
         </div>
 
-        <header className="relative mt-3 min-h-[156px] w-full overflow-hidden rounded-[1.6rem] border-[3px] border-[#5b3829] bg-[#fff1cf] shadow-[0_6px_0_rgba(83,48,27,0.35)]">
-          <div aria-hidden="true" className="absolute inset-x-7 top-3 border-t-2 border-dashed border-amber-800/45" />
-          <div aria-hidden="true" className="absolute inset-x-7 bottom-3 border-t-2 border-dashed border-amber-800/45" />
-          <div className="relative z-10 flex min-h-[156px] flex-col items-center justify-center px-[8%] py-6 text-center">
-            <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#b5552b] sm:text-base">
+        <header className="relative mt-2 w-full overflow-hidden rounded-[1.25rem] border-[3px] border-[#5b3829] bg-[#fff1cf] shadow-[0_5px_0_rgba(83,48,27,0.32)]">
+          <div aria-hidden="true" className="absolute inset-x-6 top-1.5 border-t-2 border-dashed border-amber-800/45" />
+          <div aria-hidden="true" className="absolute inset-x-6 bottom-1.5 border-t-2 border-dashed border-amber-800/45" />
+          <div className="relative z-10 flex flex-col items-center justify-center px-6 py-2.5 text-center sm:px-10 sm:py-3">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#b5552b] sm:text-sm">
               {activeCategoryMeta
                 ? `${activeCategoryMeta.drinkName} · ${filteredPathways.length} ${filteredPathways.length === 1 ? 'pathway' : 'pathways'}`
                 : 'Choose a future direction · private exploration'}
             </p>
             <h1
               id="guc-futures-pathways"
-              className="mt-1.5 font-bold text-[#322118]"
-              style={{ fontSize: 'clamp(2.85rem, 4.4vw, 4rem)' }}
+              className="mt-0.5 font-bold leading-none text-[#322118]"
+              style={{ fontSize: 'clamp(2.1rem, 3.2vw, 2.9rem)' }}
             >
               {activeCategoryMeta ? activeCategoryMeta.label : 'Pathways to explore'}
             </h1>
-            <p className="mt-1.5 max-w-5xl text-lg leading-7 text-[#4a3226] sm:text-xl">
+            <p className="mt-1 max-w-6xl text-base leading-snug text-[#4a3226] sm:text-lg">
               {activeCategoryMeta
                 ? activeCategoryMeta.bannerSubtitle
                 : 'Save multiple directions without committing to one, inspect transparent gaps and next actions, or compare up to 3 in the Future Simulator.'}

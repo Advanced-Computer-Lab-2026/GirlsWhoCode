@@ -54,42 +54,39 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
         onClick={(event) => event.stopPropagation()}
       >
         {/* Warm Sage Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-4 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#5b3d2e] bg-[#5d7357] px-5 py-3 sm:px-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f6deb0]">
-              Side-by-side pathway preview · up to 3 pathways
-            </p>
-            <h2 className="mt-0.5 flex items-center gap-2 text-[#fffaf0]">
-              <Scale size={22} className="text-[#f2ca7e]" /> Future Simulator
+            <h2 className="flex items-center gap-2 text-[#fffaf0]">
+              <Scale size={21} className="text-[#f2ca7e]" /> Future Simulator
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-[#eef4ec]">
-              Compare your saved pathways side by side to see readiness, next steps, unlocked opportunities, and workload fit — without touching your schedule or graduation plan.
+            <p className="gf-readable-font mt-0.5 text-xs text-[#eef4ec] sm:text-sm">
+              Compare up to 3 saved pathways — readiness, next steps, opportunities &amp; workload.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1.5 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e]"
+            className="shrink-0 border-2 border-[#3f523a] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#f2ca7e]"
           >
             Close ×
           </button>
         </div>
 
         {/* Body */}
-        <div className="overflow-y-auto p-5 sm:p-7">
+        <div className="overflow-y-auto p-4 sm:p-5">
           {savedPathways.length === 0 ? (
-            <div className="border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-8 text-center">
+            <div className="border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-6 text-center">
               <p className="text-lg font-bold text-[#322118]">No saved pathways yet</p>
-              <p className="mt-1 text-base text-[#5a4336]">
-                Save at least one pathway first to compare directions side by side here.
+              <p className="gf-readable-font mt-1 text-sm text-[#5a4336]">
+                Save at least one pathway to compare side by side.
               </p>
             </div>
           ) : (
             <>
               {/* Pathway Toggle Strip */}
-              <div className="flex flex-wrap items-center gap-2.5 border-2 border-[#d6c2a5] bg-[#f5ebd9] p-3.5">
+              <div className="flex flex-wrap items-center gap-2 border-2 border-[#d6c2a5] bg-[#f5ebd9] px-3.5 py-2.5">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
-                  Compare ({selectedIds.length} / 3):
+                  Compare ({selectedIds.length}/3):
                 </span>
                 {savedPathways.map((pathway) => {
                   const active = selectedIds.includes(pathway.id);
@@ -100,7 +97,7 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                       type="button"
                       disabled={disabled}
                       onClick={() => toggleSelection(pathway.id)}
-                      className={`inline-flex items-center gap-1.5 border-2 px-3.5 py-1.5 text-sm font-bold transition disabled:opacity-40 ${
+                      className={`inline-flex items-center gap-1.5 border-2 px-3 py-1 text-sm font-bold transition disabled:opacity-40 ${
                         active
                           ? 'border-[#5b3d2e] bg-[#f2ca7e] text-[#322118] shadow-[2px_2px_0_#7c513b]'
                           : 'border-[#c9b496] bg-[#fffdf7] text-[#543b2e] hover:border-[#8b5e43]'
@@ -114,34 +111,34 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
               </div>
 
               {error && (
-                <p role="alert" className="mt-4 border-2 border-[#b35450] bg-[#fae9e7] px-4 py-2.5 text-sm font-bold text-[#6e2421]">
+                <p role="alert" className="gf-readable-font mt-3 border-2 border-[#b35450] bg-[#fae9e7] px-3.5 py-2 text-sm font-semibold text-[#6e2421]">
                   {error}
                 </p>
               )}
 
               {loading ? (
-                <div className="mt-6 flex items-center justify-center gap-2 py-12 text-base text-[#5a4336]">
-                  <LoaderCircle size={20} className="animate-spin text-[#5d7357]" /> Comparing your pathways…
+                <div className="gf-readable-font mt-5 flex items-center justify-center gap-2 py-10 text-sm text-[#5a4336]">
+                  <LoaderCircle size={18} className="animate-spin text-[#5d7357]" /> Comparing pathways…
                 </div>
               ) : comparisons.length > 0 ? (
                 <>
                   {/* Aligned Side-by-Side Comparison Table */}
-                  <div className="mt-5 overflow-x-auto border-2 border-[#8b5e43]/60">
-                    <table className="w-full min-w-[600px] border-collapse text-left">
+                  <div className="mt-4 overflow-x-auto border-2 border-[#8b5e43]/60">
+                    <table className="w-full min-w-[580px] border-collapse text-left">
                       <thead>
                         <tr className="border-b-2 border-[#8b5e43]/50 bg-[#f6ecdc]">
-                          <th className="w-44 p-4 align-middle text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
-                            What you’re comparing
+                          <th className="w-36 p-3 align-middle text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+                            Compare
                           </th>
                           {comparisons.map((item, colIdx) => (
                             <th
                               key={item.pathwayId}
-                              className={`border-l-2 border-[#d6c2a5] border-t-[5px] bg-[#fffdf7] p-4 align-top ${SIM_COL_ACCENTS[colIdx % SIM_COL_ACCENTS.length]}`}
+                              className={`border-l-2 border-[#d6c2a5] border-t-[4px] bg-[#fffdf7] p-3 align-top ${SIM_COL_ACCENTS[colIdx % SIM_COL_ACCENTS.length]}`}
                             >
-                              <span className="inline-block bg-[#7c513b] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#fffaf0]">
+                              <span className="gf-readable-font inline-block bg-[#7c513b] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#fffaf0]">
                                 {item.category}
                               </span>
-                              <p className="mt-1.5 text-lg font-bold leading-snug text-[#322118]">{item.title}</p>
+                              <p className="mt-1 text-base font-bold leading-snug text-[#322118]">{item.title}</p>
                             </th>
                           ))}
                         </tr>
@@ -150,18 +147,18 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                       <tbody className="divide-y divide-[#e3d2b8] bg-[#fffdf7]">
                         {/* Row 1: Readiness Progress */}
                         <tr className="bg-[#eef5eb]/70">
-                          <th className="bg-[#e1eedc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#2f452b]">
-                            Your readiness
+                          <th className="bg-[#e1eedc] p-3 align-top text-xs font-bold uppercase tracking-wider text-[#2f452b]">
+                            Readiness
                           </th>
                           {comparisons.map((item) => (
-                            <td key={item.pathwayId} className="border-l-2 border-[#c7dcc0] p-4 align-top">
+                            <td key={item.pathwayId} className="border-l-2 border-[#c7dcc0] p-3 align-top">
                               <div className="flex items-baseline justify-between gap-2">
-                                <span className="text-xl font-bold text-[#2f452b]">{item.readinessPercent}%</span>
-                                <span className="text-sm font-semibold text-[#466141]">
-                                  {item.coveredCount} of {item.totalCount} skills ready
+                                <span className="text-lg font-bold text-[#2f452b]">{item.readinessPercent}%</span>
+                                <span className="gf-readable-font text-xs font-semibold text-[#466141]">
+                                  {item.coveredCount}/{item.totalCount} ready
                                 </span>
                               </div>
-                              <div className="mt-2 h-2.5 w-full overflow-hidden border border-[#5d7357]/40 bg-[#dde9d8]">
+                              <div className="mt-1.5 h-2 w-full overflow-hidden border border-[#5d7357]/40 bg-[#dde9d8]">
                                 <div
                                   className="h-full bg-[#5d7357] transition-all duration-300"
                                   style={{ width: `${item.readinessPercent}%` }}
@@ -173,20 +170,20 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
 
                         {/* Row 2: Next Steps */}
                         <tr>
-                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
-                            What to work on next
+                          <th className="bg-[#f6ecdc] p-3 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+                            Next steps
                           </th>
                           {comparisons.map((item) => (
-                            <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top">
+                            <td key={item.pathwayId} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3 align-top">
                               {item.likelyNextSteps.length > 0 ? (
-                                <ul className="list-disc space-y-1.5 pl-4 text-sm leading-6 text-[#3d281e] marker:text-[#c96436]">
-                                  {item.likelyNextSteps.map((step) => (
+                                <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-[#3d281e] marker:text-[#c96436] sm:text-[13px]">
+                                  {item.likelyNextSteps.slice(0, 3).map((step) => (
                                     <li key={step}>{step}</li>
                                   ))}
                                 </ul>
                               ) : (
-                                <span className="inline-flex items-center gap-1.5 border border-[#5d7357]/50 bg-[#ebf3e8] px-2.5 py-1 text-sm font-bold text-[#2f452b]">
-                                  <CheckCircle2 size={15} /> All mapped foundations are in place!
+                                <span className="inline-flex items-center gap-1 border border-[#5d7357]/50 bg-[#ebf3e8] px-2 py-0.5 text-xs font-semibold text-[#2f452b]">
+                                  <CheckCircle2 size={13} /> Foundations ready
                                 </span>
                               )}
                             </td>
@@ -195,33 +192,33 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
 
                         {/* Row 3: Opportunities Unlocked */}
                         <tr>
-                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#3b605b]">
-                            Opportunities unlocked
+                          <th className="bg-[#f6ecdc] p-3 align-top text-xs font-bold uppercase tracking-wider text-[#3b605b]">
+                            Opportunities
                           </th>
                           {comparisons.map((item) => (
-                            <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top">
+                            <td key={item.pathwayId} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3 align-top">
                               <span
-                                className={`inline-block border px-2.5 py-0.5 text-sm font-bold ${
+                                className={`inline-block border px-2 py-0.5 text-xs font-semibold ${
                                   item.linkedOpportunityCount > 0
                                     ? 'border-[#4e7a74] bg-[#e7f1ef] text-[#254541]'
                                     : 'border-[#d6c2a5] bg-[#f5ebd9] text-[#6d5446]'
                                 }`}
                               >
-                                {item.linkedOpportunityCount} linked opportunit{item.linkedOpportunityCount === 1 ? 'y' : 'ies'}
+                                {item.linkedOpportunityCount} linked
                               </span>
                               {item.opportunityTypesUnlocked.length > 0 ? (
-                                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                                <div className="mt-2 flex flex-wrap gap-1">
                                   {item.opportunityTypesUnlocked.map((type) => (
                                     <span
                                       key={type}
-                                      className="border border-[#c9b496] bg-[#fdf6ea] px-2 py-0.5 text-xs font-bold text-[#4a3226]"
+                                      className="border border-[#c9b496] bg-[#fdf6ea] px-1.5 py-0.5 text-[11px] font-semibold text-[#4a3226]"
                                     >
                                       {type.replaceAll('_', ' ')}
                                     </span>
                                   ))}
                                 </div>
                               ) : (
-                                <p className="mt-2 text-sm text-[#6d5446]">No published opportunities linked yet.</p>
+                                <p className="mt-1.5 text-xs text-[#6d5446]">None linked yet.</p>
                               )}
                             </td>
                           ))}
@@ -229,23 +226,23 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
 
                         {/* Row 4: Workload Fit */}
                         <tr className="bg-[#fdf6ea]/65">
-                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#b5552b]">
-                            Workload fit
+                          <th className="bg-[#f6ecdc] p-3 align-top text-xs font-bold uppercase tracking-wider text-[#b5552b]">
+                            Workload
                           </th>
                           {comparisons.map((item) => {
                             const isHeavy = item.workloadImplication?.toLowerCase().includes('exceed');
                             return (
-                              <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top">
+                              <td key={item.pathwayId} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3 align-top">
                                 <div
-                                  className={`p-2.5 text-sm leading-6 ${
+                                  className={`text-xs leading-5 sm:text-[13px] ${
                                     isHeavy
-                                      ? 'border border-[#d89c8a] border-l-[4px] border-l-[#c96436] bg-[#faeae2] text-[#6e2a12]'
+                                      ? 'border border-[#d89c8a] border-l-[3px] border-l-[#c96436] bg-[#faeae2] p-2 text-[#6e2a12]'
                                       : 'text-[#4a3226]'
                                   }`}
                                 >
                                   {isHeavy && (
-                                    <p className="mb-1 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#a6441d]">
-                                      <AlertTriangle size={13} /> Heads up — heavy weekly load
+                                    <p className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#a6441d]">
+                                      <AlertTriangle size={12} /> Heavy load
                                     </p>
                                   )}
                                   <p>{item.workloadImplication}</p>
@@ -257,11 +254,11 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
 
                         {/* Row 5: Postgraduate Fit */}
                         <tr>
-                          <th className="bg-[#f6ecdc] p-4 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
-                            Postgraduate fit
+                          <th className="bg-[#f6ecdc] p-3 align-top text-xs font-bold uppercase tracking-wider text-[#5b3d2e]">
+                            Postgrad
                           </th>
                           {comparisons.map((item) => (
-                            <td key={item.pathwayId} className="border-l-2 border-[#e3d2b8] p-4 align-top text-sm leading-6 text-[#4a3226]">
+                            <td key={item.pathwayId} className="gf-readable-font border-l-2 border-[#e3d2b8] p-3 align-top text-xs leading-5 text-[#4a3226] sm:text-[13px]">
                               {item.postgraduatePreparation}
                             </td>
                           ))}
@@ -270,11 +267,13 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                     </table>
                   </div>
 
-                  <p className="mt-4 text-xs text-[#6d5446]">{simulation.disclaimer}</p>
+                  <p className="gf-readable-font mt-3 text-xs text-[#6d5446]">
+                    Preview only — never changes your official schedule or graduation plan.
+                  </p>
                 </>
               ) : (
-                <div className="mt-5 border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-8 text-center text-base text-[#5a4336]">
-                  Pick one to three saved pathways above to compare them side by side.
+                <div className="gf-readable-font mt-4 border-2 border-dashed border-[#c9b496] bg-[#f8efe0] p-6 text-center text-sm text-[#5a4336]">
+                  Pick 1 to 3 saved pathways above to compare.
                 </div>
               )}
             </>

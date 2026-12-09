@@ -1158,10 +1158,10 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
   const ActiveIcon = activeMeta.Icon;
 
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] px-3 py-4 sm:px-6 sm:py-5">
-      <div className="mx-auto flex min-h-[calc(100vh-7.5rem)] w-full max-w-[1540px] flex-col">
-        {/* Compact Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <section data-guc-futures-pixel className="min-h-[calc(100vh-4.5rem)] px-3 py-3 sm:px-6 sm:py-4">
+      <div className="mx-auto flex min-h-[calc(100vh-6.5rem)] w-full max-w-[1540px] flex-col">
+        {/* Clean Top Back Link Only */}
+        <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={onBack}
@@ -1169,108 +1169,81 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
           >
             ← Café menu
           </button>
-          <button
-            type="button"
-            onClick={onOpenScadGuide}
-            className="border-2 border-[#5b3d2e] bg-[#c96436] px-4 py-1.5 text-sm font-bold text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:bg-[#b5552b]"
-          >
-            SCAD Guide & Credit Checker →
-          </button>
         </div>
 
-        {/* Clean Title + Unified Controls */}
-        <header className="mt-3 flex flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 id="guc-futures-opportunities" className="text-[#322118]">
-                Opportunities for you
-              </h1>
-              <p className="mt-0.5 text-base font-semibold text-[#543b2e]">
-                Matched to your faculty, semester & skills
-                {ineligibleCount > 0 && eligibilityFilter === 'ELIGIBLE_FOR_ME'
-                  ? ` · ${ineligibleCount} ineligible hidden`
-                  : ''}
-              </p>
-            </div>
-
-            {/* Search + Eligibility Filter Dropdown */}
-            <div className="flex flex-wrap items-center gap-2.5">
-              <label className="relative inline-flex items-center">
-                <Search size={16} className="pointer-events-none absolute left-3 text-[#6d5446]" />
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search company, role, city..."
-                  aria-label="Search opportunities"
-                  className="w-60 py-2 pl-9 pr-3 text-sm text-[#322118] placeholder:text-[#8b7361] sm:w-72 sm:text-base"
-                />
-              </label>
-
-              <label className="inline-flex items-center">
-                <span className="sr-only">Filter by eligibility</span>
-                <select
-                  value={eligibilityFilter}
-                  onChange={(e) => setEligibilityFilter(e.target.value)}
-                  aria-label="Filter by eligibility"
-                  className="py-2 pl-3 pr-8 text-sm font-bold text-[#322118] sm:text-base"
-                >
-                  <option value="ELIGIBLE_FOR_ME">Eligible for you ({eligibleForMeCount})</option>
-                  <option value="ELIGIBLE">Fully eligible ({fullyEligibleCount})</option>
-                  <option value="NEEDS_CONFIRMATION">Needs confirmation ({confirmableCount})</option>
-                  <option value="SAVED">Saved & tracked ({savedCount})</option>
-                  <option value="NOT_ELIGIBLE">Hidden ineligible ({ineligibleCount})</option>
-                </select>
-              </label>
-            </div>
+        {/* Clean Title + Single Compact Filter Bar (No Button Sprawl) */}
+        <header className="mt-2.5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 id="guc-futures-opportunities" className="text-[#322118]">
+              Opportunities for you
+            </h1>
+            <p className="mt-0.5 text-base font-semibold text-[#543b2e]">
+              Matched to your faculty, semester &amp; skills
+              {ineligibleCount > 0 && eligibilityFilter === 'ELIGIBLE_FOR_ME'
+                ? ` · ${ineligibleCount} ineligible hidden`
+                : ''}
+            </p>
           </div>
 
-          {/* Sleek Single-Row Category Tab Strip */}
-          <nav
-            aria-label="Opportunity categories"
-            className="flex items-center gap-1.5 overflow-x-auto border-b-2 border-[#8b5e43]/35 pb-0.5"
-          >
-            {OPPORTUNITY_CATEGORIES.map(({ key, label, Icon }) => {
-              const isActive = activeMeta.key === key;
-              const count = countsByCategory[key] ?? 0;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setCategory(key)}
-                  className={`inline-flex shrink-0 items-center gap-2 border-b-[3px] px-4 py-2 text-sm font-bold transition sm:text-base ${
-                    isActive
-                      ? 'border-[#c96436] bg-[#fffaf0]/95 text-[#322118]'
-                      : 'border-transparent text-[#543b2e] hover:bg-[#fffaf0]/65 hover:text-[#322118]'
-                  }`}
-                >
-                  <Icon size={16} className={isActive ? 'text-[#c96436]' : 'text-[#7c513b]'} />
-                  <span>{label}</span>
-                  <span
-                    className={`px-2 py-0.5 text-xs font-bold ${
-                      isActive ? 'bg-[#5d7357] text-[#fffaf0]' : 'bg-[#8b5e43]/15 text-[#4a3226]'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center">
+              <span className="sr-only">Category</span>
+              <select
+                value={activeMeta.key}
+                onChange={(e) => setCategory(e.target.value)}
+                aria-label="Opportunity category"
+                className="gf-readable-font py-1.5 pl-3 pr-8 text-sm font-semibold text-[#322118]"
+              >
+                {OPPORTUNITY_CATEGORIES.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label} ({countsByCategory[key] ?? 0})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="inline-flex items-center">
+              <span className="sr-only">Filter by eligibility</span>
+              <select
+                value={eligibilityFilter}
+                onChange={(e) => setEligibilityFilter(e.target.value)}
+                aria-label="Filter by eligibility"
+                className="gf-readable-font py-1.5 pl-3 pr-8 text-sm font-semibold text-[#322118]"
+              >
+                <option value="ELIGIBLE_FOR_ME">Eligible for you ({eligibleForMeCount})</option>
+                <option value="ELIGIBLE">Fully eligible ({fullyEligibleCount})</option>
+                <option value="NEEDS_CONFIRMATION">Needs confirmation ({confirmableCount})</option>
+                <option value="SAVED">Saved &amp; tracked ({savedCount})</option>
+                <option value="NOT_ELIGIBLE">Hidden ineligible ({ineligibleCount})</option>
+              </select>
+            </label>
+
+            <label className="relative inline-flex items-center">
+              <Search size={15} className="pointer-events-none absolute left-3 text-[#6d5446]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search company, role, city..."
+                aria-label="Search opportunities"
+                className="gf-readable-font w-52 py-1.5 pl-8 pr-3 text-sm text-[#322118] placeholder:text-[#8b7361] sm:w-64"
+              />
+            </label>
+          </div>
         </header>
 
         {/* Full-Viewport Hero Pixel Chalkboard */}
         {loading ? (
-          <div className="mt-4 min-h-[540px] w-full flex-1 animate-pulse border-4 border-[#6d4432] bg-emerald-950/75" />
+          <div className="mt-3 min-h-[540px] w-full flex-1 animate-pulse border-4 border-[#6d4432] bg-emerald-950/75" />
         ) : (
           <section
             style={CHALKBOARD_FRAME_STYLE}
-            className="relative mt-4 flex min-h-[540px] flex-1 flex-col justify-center border-y-[44px] border-x-[68px] shadow-[0_10px_0_rgba(44,32,27,0.3)] sm:border-y-[66px] sm:border-x-[106px] lg:min-h-[600px]"
+            className="relative mt-3 flex min-h-[540px] flex-1 flex-col justify-center border-y-[44px] border-x-[68px] shadow-[0_10px_0_rgba(44,32,27,0.3)] sm:border-y-[66px] sm:border-x-[106px] lg:min-h-[590px]"
           >
             <div className="-mx-10 -my-3 flex flex-1 flex-col justify-between sm:-mx-14 sm:-my-4">
               {/* Chalkboard Header */}
               <div
-                className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-dashed pb-3.5"
+                className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-dashed pb-3"
                 style={{ borderColor: `${activeMeta.chalkAccent}55` }}
               >
                 <div>
@@ -1292,16 +1265,16 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                   <button
                     type="button"
                     onClick={onOpenScadGuide}
-                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fff1d6] shadow-[2px_2px_0_#0f2217] transition hover:bg-[#2a5239]"
+                    className="border-b-2 border-[#f7dfb3]/75 pb-0.5 text-base font-bold text-[#fff1d6] transition hover:border-[#f2ca7e] hover:text-[#f2ca7e]"
                   >
-                    Will SCAD count this? →
+                    SCAD Credit Guide →
                   </button>
                 )}
                 {activeMeta.key === 'POSTGRAD' && onOpenPostgrad && (
                   <button
                     type="button"
                     onClick={onOpenPostgrad}
-                    className="border-2 border-[#f7dfb3] bg-[#1e3d2a]/90 px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fff1d6] shadow-[2px_2px_0_#0f2217] transition hover:bg-[#2a5239]"
+                    className="border-b-2 border-[#f7dfb3]/75 pb-0.5 text-base font-bold text-[#fff1d6] transition hover:border-[#f2ca7e] hover:text-[#f2ca7e]"
                   >
                     Compare postgrad routes →
                   </button>
@@ -1388,45 +1361,29 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
                   </div>
 
                   {slideCount > 1 && (
-                    <div role="tablist" aria-label={`${activeMeta.heading} slides`} className="mt-2 flex items-center justify-center gap-3">
+                    <div className="mt-2 flex items-center justify-center gap-4">
                       <button
                         type="button"
                         onClick={() => setSlideFor(activeMeta.key, Math.max(0, safeSlide - 1))}
                         disabled={safeSlide === 0}
                         aria-label="Previous slide"
-                        className="inline-flex h-8 w-8 items-center justify-center border border-[#f7dfb3]/50 bg-[#142c1d]/80 text-[#fff8ea] transition hover:bg-[#234832] disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex h-8 w-8 items-center justify-center text-[#fff8ea] transition hover:text-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-30"
                       >
-                        <ChevronLeft size={16} />
+                        <ChevronLeft size={20} />
                       </button>
 
-                      <div className="flex items-center gap-2.5">
-                        {slides.map((_, index) => {
-                          const isActive = safeSlide === index;
-                          return (
-                            <button
-                              key={`${activeMeta.key}-dot-${index}`}
-                              type="button"
-                              role="tab"
-                              aria-selected={isActive}
-                              aria-label={`Show ${activeMeta.heading} slide ${index + 1} of ${slideCount}`}
-                              onClick={() => setSlideFor(activeMeta.key, index)}
-                              style={{
-                                backgroundColor: isActive ? activeMeta.chalkAccent : `${activeMeta.chalkAccent}55`,
-                              }}
-                              className={`gf-slide-dot h-3 cursor-pointer transition-all duration-200 hover:opacity-100 ${isActive ? 'w-10 shadow-[0_0_0_2px_rgba(15,34,23,0.65)]' : 'w-3 opacity-75'}`}
-                            />
-                          );
-                        })}
-                      </div>
+                      <span className="text-sm font-bold tracking-widest text-[#fff8ea]/90">
+                        {safeSlide + 1} / {slideCount}
+                      </span>
 
                       <button
                         type="button"
                         onClick={() => setSlideFor(activeMeta.key, Math.min(slideCount - 1, safeSlide + 1))}
                         disabled={safeSlide === slideCount - 1}
                         aria-label="Next slide"
-                        className="inline-flex h-8 w-8 items-center justify-center border border-[#f7dfb3]/50 bg-[#142c1d]/80 text-[#fff8ea] transition hover:bg-[#234832] disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex h-8 w-8 items-center justify-center text-[#fff8ea] transition hover:text-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-30"
                       >
-                        <ChevronRight size={16} />
+                        <ChevronRight size={20} />
                       </button>
                     </div>
                   )}

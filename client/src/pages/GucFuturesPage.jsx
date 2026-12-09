@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Bookmark, Briefcase, ChevronLeft, ChevronRight, Coffee, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowUpFromLine, Bookmark, Briefcase, Check, ChevronLeft, ChevronRight, Coffee, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, LoaderCircle, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../lib/api.js';
 import { useAuth } from '../context/useAuth.js';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -1399,48 +1399,237 @@ function OpportunitiesCarousel({ opportunities, loading, trackingId, onTrack, on
   );
 }
 
-function EvidenceShelf({ evidence, loading, onOpenAdd, onOpenEdit, onRetire, onBack, busy, showForm, editingId, form, setForm, onSubmit, onCloseForm }) {
+const SHELF_TIER_LAYOUTS = [
+  { key: 'top', top: '13.5%', height: '24.2%', paddingX: '16.5%' },
+  { key: 'middle', top: '42.2%', height: '24.0%', paddingX: '10%' },
+  { key: 'bottom', top: '70.4%', height: '23.8%', paddingX: '16%' },
+];
+
+function ShelfEvidenceCard({ item, busy, isJustPlaced, onOpenEdit, onRetire }) {
+  const shortType = item.type === 'EXTERNAL_EXPERIENCE' ? 'EXPERIENCE' : item.type.replaceAll('_', ' ');
+  const visibleKeys = (item.competencyKeys ?? []).slice(0, 2);
+  const extraKeys = Math.max(0, (item.competencyKeys ?? []).length - visibleKeys.length);
+
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] overflow-hidden px-5 py-5 sm:px-8 sm:py-7">
-      <div className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full flex-col">
-        <button type="button" onClick={onBack} className="self-start font-mono text-xs font-bold uppercase tracking-wider text-[#506047] hover:underline">← Café menu</button>
-        <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs font-bold uppercase tracking-[0.18em] text-amber-800">Private by default</p>
-            <h1 className="mt-2 text-3xl font-bold text-stone-950 sm:text-4xl">Your pantry shelf</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-stone-700">Create, update, or retire private certifications and external experience. Self-reported items are never discoverable by other students and never alter official records.</p>
+    <article
+      className={`group flex w-[31%] min-w-[165px] max-w-[255px] flex-col justify-between border-2 border-[#4a2e1d] border-b-[4px] border-b-[#362013] bg-[#fffaf0]/96 px-3 py-2 text-left shadow-[0_6px_10px_rgba(18,8,3,0.48),0_2px_0_rgba(32,16,8,0.55)] transition-transform duration-150 hover:-translate-y-1 ${
+        isJustPlaced ? 'gf-card-just-placed ring-2 ring-[#f2ca7e]' : ''
+      }`}
+    >
+      <div className="min-w-0">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="truncate text-[10px] font-bold uppercase tracking-wider text-[#4e6448]">
+            {shortType}
+          </span>
+          {item.completedOn && (
+            <span className="shrink-0 text-[10px] font-semibold text-[#7c513b]">
+              {new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(item.completedOn))}
+            </span>
+          )}
+        </div>
+        <h3 className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-tight text-[#2c1c12] lg:text-base">
+          {item.title}
+        </h3>
+        {visibleKeys.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {visibleKeys.map((key) => (
+              <span
+                key={key}
+                className="max-w-[115px] truncate border border-amber-700/40 bg-amber-50 px-1.5 py-0.2 text-[9px] font-bold text-amber-900"
+              >
+                {key}
+              </span>
+            ))}
+            {extraKeys > 0 && (
+              <span className="border border-amber-700/30 bg-amber-50/80 px-1 text-[9px] font-bold text-amber-900">
+                +{extraKeys}
+              </span>
+            )}
           </div>
-          <button type="button" onClick={onOpenAdd} className="border-2 border-[#2c201b] bg-[#506047] px-4 py-2.5 text-sm font-bold text-white shadow-[3px_3px_0_#6d4432]">+ Add evidence</button>
+        )}
+      </div>
+      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-dashed border-[#8b5e43]/35 pt-1">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onOpenEdit(item)}
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#466141] transition hover:text-[#2c4228] hover:underline"
+        >
+          <Pencil size={11} /> Edit
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => onRetire(item.id)}
+          className="text-[11px] font-bold text-[#7c4832] transition hover:text-[#a8382c] hover:underline"
+        >
+          Remove
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function EvidenceShelf({
+  evidence,
+  loading,
+  onOpenAdd,
+  onOpenEdit,
+  onRetire,
+  onBack,
+  busy,
+  justSaved,
+  justPlacedId,
+  shelfNotice,
+  showForm,
+  editingId,
+  form,
+  setForm,
+  onSubmit,
+  onCloseForm,
+}) {
+  const PAGE_SIZE = 9;
+  const [shelfPage, setShelfPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(evidence.length / PAGE_SIZE));
+  const safePage = Math.min(shelfPage, pageCount - 1);
+  const visibleItems = useMemo(
+    () => evidence.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE),
+    [evidence, safePage],
+  );
+  const shelfRows = useMemo(
+    () => [visibleItems.slice(0, 3), visibleItems.slice(3, 6), visibleItems.slice(6, 9)],
+    [visibleItems],
+  );
+
+  return (
+    <section data-guc-futures-pixel className="min-h-[calc(100vh-4.5rem)] overflow-x-hidden px-3 py-3 sm:px-6 sm:py-4">
+      <div className="mx-auto flex w-full max-w-[1540px] flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
+          >
+            ← Café menu
+          </button>
+          {shelfNotice && (
+            <span
+              role="status"
+              className="gf-shelf-btn-pop inline-flex items-center gap-1.5 border-2 border-[#3f523a] bg-[#e6f2e2] px-3 py-1 text-sm font-bold text-[#283f23] shadow-[2px_2px_0_#3f523a]"
+            >
+              <Check size={15} /> {shelfNotice}
+            </span>
+          )}
+        </div>
+
+        <header className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-[#322118]">Your pantry shelf</h1>
+            <p className="mt-0.5 max-w-3xl text-base text-[#543b2e]">
+              Private projects, certifications &amp; experience — never shared with other students and never alters official records.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenAdd}
+            className="border-2 border-[#2c201b] bg-[#506047] px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5 hover:bg-[#43523b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+          >
+            + Add evidence
+          </button>
         </header>
 
-        <div className="relative mt-5 flex-1 overflow-hidden border-[3px] border-[#2c201b] bg-[#f8f2e6] shadow-[6px_6px_0_#6d4432]">
-          <img aria-hidden="true" src={pantryShelfPixel} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-fill" />
-          <div className="relative z-10 grid min-h-[calc(100vh-20rem)] content-center gap-5 px-[11%] py-[7%] md:grid-cols-2">
+        {/* Full-Screen Transparent Wooden Pantry Shelf (No White Background Box) */}
+        <div className="relative mx-auto mt-3 w-full max-w-[1500px]">
+          {/* Desktop / Tablet: True 2:1 Shelf Cabinet with Cards Physically Seated on Each Plank */}
+          <div className="relative hidden w-full aspect-[2/1] md:block">
+            <img
+              aria-hidden="true"
+              src={pantryShelfPixel}
+              alt=""
+              className="pointer-events-none h-full w-full select-none object-contain drop-shadow-[0_14px_22px_rgba(38,22,14,0.34)]"
+            />
+
             {loading ? (
-              <div className="col-span-full h-40 animate-pulse bg-white/70" />
+              <div className="absolute inset-x-[16%] top-[44%] h-[20%] animate-pulse border-2 border-[#6d4432]/40 bg-[#fffaf0]/60" />
             ) : evidence.length === 0 ? (
-              <div className="col-span-full mx-auto max-w-lg border-2 border-dashed border-[#6d4432] bg-[#fff1d6]/95 p-6 text-center text-stone-700">
-                Your shelf is ready for its first item. Add a project, certification, or external experience whenever you want.
+              <div className="absolute inset-x-[18%] top-[42.2%] flex h-[24%] items-end justify-center pb-0.5">
+                <div className="max-w-md border-2 border-[#4a2e1d] border-b-[4px] border-b-[#362013] bg-[#fffaf0]/96 px-5 py-3 text-center shadow-[0_6px_12px_rgba(18,8,3,0.45)]">
+                  <p className="text-base font-bold text-[#322118]">Your shelf is ready for its first item</p>
+                  <p className="mt-0.5 text-sm text-[#543b2e]">
+                    Click <span className="font-bold text-[#466141]">+ Add evidence</span> to place a project, certification, or experience here.
+                  </p>
+                </div>
               </div>
             ) : (
-              evidence.map((item) => (
-                <article key={item.id} className="border-2 border-[#6d4432] bg-[#fff8ea]/95 p-4 shadow-[3px_3px_0_#2c201b]">
-                  <p className="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-[#506047]">{item.type.replaceAll('_', ' ')} · self-reported</p>
-                  <h2 className="mt-2 text-lg font-bold text-stone-950">{item.title}</h2>
-                  {item.completedOn && <p className="mt-1 text-sm text-stone-600">Date: {new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric' }).format(new Date(item.completedOn))}</p>}
-                  {item.competencyKeys?.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {item.competencyKeys.map((key) => <span key={key} className="border border-amber-700/40 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-900">{key}</span>)}
-                    </div>
-                  )}
-                  <div className="mt-4 flex flex-wrap items-center gap-4">
-                    <button type="button" disabled={busy} onClick={() => onOpenEdit(item)} className="inline-flex items-center gap-1 border-b-2 border-[#506047] font-mono text-xs font-bold text-[#506047]"><Pencil size={12} /> EDIT</button>
-                    <button type="button" disabled={busy} onClick={() => onRetire(item.id)} className="border-b-2 border-[#6d4432] font-mono text-xs font-bold text-[#5b3829]">RETIRE FROM SHELF</button>
-                  </div>
-                </article>
+              SHELF_TIER_LAYOUTS.map((tier, tierIdx) => (
+                <div
+                  key={tier.key}
+                  style={{ top: tier.top, height: tier.height, paddingLeft: tier.paddingX, paddingRight: tier.paddingX }}
+                  className="absolute inset-x-0 flex items-end justify-center gap-3.5 lg:gap-5"
+                >
+                  {shelfRows[tierIdx].map((item) => (
+                    <ShelfEvidenceCard
+                      key={item.id}
+                      item={item}
+                      busy={busy}
+                      isJustPlaced={justPlacedId === item.id}
+                      onOpenEdit={onOpenEdit}
+                      onRetire={onRetire}
+                    />
+                  ))}
+                </div>
               ))
             )}
           </div>
+
+          {/* Mobile Compact Shelf Stack */}
+          <div className="flex flex-col gap-3 rounded-sm border-[3px] border-[#4a2e1d] bg-[#6e3e22]/95 p-4 shadow-[0_10px_18px_rgba(38,22,14,0.3)] md:hidden">
+            {loading ? (
+              <div className="h-32 animate-pulse bg-[#fffaf0]/60" />
+            ) : evidence.length === 0 ? (
+              <div className="border-2 border-[#4a2e1d] bg-[#fffaf0]/95 p-4 text-center text-sm text-[#4a3226]">
+                Your shelf is ready for its first item. Tap <span className="font-bold">+ Add evidence</span> to place one here.
+              </div>
+            ) : (
+              visibleItems.map((item) => (
+                <div key={item.id} className="flex justify-center border-b-4 border-[#9e5b30] pb-2">
+                  <ShelfEvidenceCard
+                    item={item}
+                    busy={busy}
+                    isJustPlaced={justPlacedId === item.id}
+                    onOpenEdit={onOpenEdit}
+                    onRetire={onRetire}
+                  />
+                </div>
+              ))
+            )}
+          </div>
+
+          {pageCount > 1 && (
+            <div className="mt-2 flex items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={() => setShelfPage((current) => Math.max(0, current - 1))}
+                disabled={safePage === 0}
+                aria-label="Previous shelf page"
+                className="inline-flex h-8 w-8 items-center justify-center border-2 border-[#5b3d2e] bg-[#fffaf0] text-[#322118] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <span className="text-sm font-bold tracking-widest text-[#322118]">
+                Shelf {safePage + 1} / {pageCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShelfPage((current) => Math.min(pageCount - 1, current + 1))}
+                disabled={safePage === pageCount - 1}
+                aria-label="Next shelf page"
+                className="inline-flex h-8 w-8 items-center justify-center border-2 border-[#5b3d2e] bg-[#fffaf0] text-[#322118] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -1457,30 +1646,86 @@ function EvidenceShelf({ evidence, loading, onOpenAdd, onOpenEdit, onRetire, onB
                 Close ×
               </button>
             </div>
-            <div className="gf-readable-font grid gap-3 p-5 sm:grid-cols-2">
-              <label className="text-xs font-semibold text-[#3d281e]">Type
-                <select value={form.type} onChange={(e) => setForm((current) => ({ ...current, type: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm">
+            <div className="grid gap-3.5 p-5 sm:grid-cols-2">
+              <label className="text-sm font-bold text-[#3d281e]">
+                Type
+                <select
+                  value={form.type}
+                  onChange={(e) => setForm((current) => ({ ...current, type: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                >
                   <option value="PROJECT">Project</option>
                   <option value="CERTIFICATION">Certification</option>
                   <option value="EXTERNAL_EXPERIENCE">External experience</option>
                 </select>
               </label>
-              <label className="text-xs font-semibold text-[#3d281e]">Title
-                <input required value={form.title} onChange={(e) => setForm((current) => ({ ...current, title: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" />
+              <label className="text-sm font-bold text-[#3d281e]">
+                Title
+                <input
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm((current) => ({ ...current, title: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                  placeholder="e.g. ML Sales Forecast App"
+                />
               </label>
-              <label className="text-xs font-semibold text-[#3d281e]">Completed
-                <input type="date" value={form.completedOn} onChange={(e) => setForm((current) => ({ ...current, completedOn: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" />
+              <label className="text-sm font-bold text-[#3d281e]">
+                Completion date
+                <input
+                  type="date"
+                  value={form.completedOn}
+                  onChange={(e) => setForm((current) => ({ ...current, completedOn: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                />
               </label>
-              <label className="text-xs font-semibold text-[#3d281e]">Link
-                <input type="url" value={form.sourceUrl} onChange={(e) => setForm((current) => ({ ...current, sourceUrl: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" placeholder="https://..." />
+              <label className="text-sm font-bold text-[#3d281e]">
+                Source link
+                <input
+                  type="url"
+                  value={form.sourceUrl}
+                  onChange={(e) => setForm((current) => ({ ...current, sourceUrl: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                  placeholder="https://..."
+                />
               </label>
-              <label className="text-xs font-semibold text-[#3d281e] sm:col-span-2">Skills
-                <input value={form.competencyKeys} onChange={(e) => setForm((current) => ({ ...current, competencyKeys: e.target.value }))} className="mt-1 w-full px-3 py-1.5 text-sm" placeholder="Comma-separated (optional)" />
+              <label className="text-sm font-bold text-[#3d281e] sm:col-span-2">
+                Related competencies
+                <input
+                  value={form.competencyKeys}
+                  onChange={(e) => setForm((current) => ({ ...current, competencyKeys: e.target.value }))}
+                  className="gf-readable-font mt-1 w-full px-3 py-1.5 text-sm font-normal text-[#2c1c12]"
+                  placeholder="e.g. DATA_ANALYSIS, WEB_DEVELOPMENT (optional)"
+                />
               </label>
             </div>
-            <div className="flex justify-end border-t-2 border-[#d6c2a5] bg-[#f5ebd9] px-5 py-3">
-              <button disabled={busy} className="border-2 border-[#3f523a] bg-[#5d7357] px-4 py-1.5 text-sm font-bold text-[#fffaf0] shadow-[2px_2px_0_#3f523a] transition hover:bg-[#4e6349]">
-                {editingId ? 'Save changes' : 'Save to shelf'}
+            <div className="flex items-center justify-end gap-3 border-t-2 border-[#d6c2a5] bg-[#f5ebd9] px-5 py-3">
+              <button
+                type="submit"
+                disabled={busy || justSaved}
+                className={`group inline-flex items-center gap-2 border-2 px-5 py-2 text-sm font-bold uppercase tracking-wider transition-all duration-150 ${
+                  justSaved
+                    ? 'gf-shelf-btn-pop border-[#334a2e] bg-[#f2ca7e] text-[#2c1c12] shadow-[2px_2px_0_#334a2e]'
+                    : busy
+                      ? 'translate-x-[2px] translate-y-[2px] border-[#3f523a] bg-[#465a42] text-[#fffaf0] shadow-none'
+                      : 'border-[#334a2e] bg-[#5d7357] text-[#fffaf0] shadow-[3px_3px_0_#2f402a] hover:-translate-y-0.5 hover:bg-[#4e6349] hover:shadow-[4px_4px_0_#2f402a] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
+                }`}
+              >
+                {justSaved ? (
+                  <>
+                    <Check size={16} />
+                    {editingId ? 'Updated on shelf!' : 'Placed on shelf!'}
+                  </>
+                ) : busy ? (
+                  <>
+                    <LoaderCircle size={15} className="animate-spin" />
+                    {editingId ? 'Updating shelf...' : 'Placing on shelf...'}
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpFromLine size={15} className="transition-transform duration-150 group-hover:-translate-y-0.5" />
+                    {editingId ? 'Update on shelf' : 'Place on shelf'}
+                  </>
+                )}
               </button>
             </div>
           </form>
@@ -1841,6 +2086,9 @@ export default function GucFuturesPage() {
   const [showEvidenceForm, setShowEvidenceForm] = useState(false);
   const [editingEvidenceId, setEditingEvidenceId] = useState(null);
   const [evidenceSubmitting, setEvidenceSubmitting] = useState(false);
+  const [evidenceJustSaved, setEvidenceJustSaved] = useState(false);
+  const [justPlacedId, setJustPlacedId] = useState(null);
+  const [shelfNotice, setShelfNotice] = useState('');
   const [evidenceForm, setEvidenceForm] = useState(emptyEvidenceForm);
   const [error, setError] = useState('');
   const [showSimulator, setShowSimulator] = useState(false);
@@ -1958,18 +2206,21 @@ export default function GucFuturesPage() {
         sourceUrl: payload.sourceUrl || null,
         competencyKeys: (payload.competencyKeys ?? '').split(',').map((key) => key.trim()).filter(Boolean),
       };
+      let savedItem = null;
       if (editId) {
         const response = await api.patch(`/guc-futures/me/evidence/${editId}`, body);
-        setEvidence((items) => items.map((item) => (item.id === editId ? response.data.data : item)));
+        savedItem = response.data.data;
+        setEvidence((items) => items.map((item) => (item.id === editId ? savedItem : item)));
       } else {
         const response = await api.post('/guc-futures/me/evidence', body);
-        setEvidence((items) => [response.data.data, ...items]);
+        savedItem = response.data.data;
+        setEvidence((items) => [savedItem, ...items]);
       }
       await refreshDerivedViews();
-      return true;
+      return savedItem ?? true;
     } catch {
       setError('Your evidence could not be saved. Check the details and try again.');
-      return false;
+      return null;
     } finally {
       setEvidenceSubmitting(false);
     }
@@ -1977,11 +2228,29 @@ export default function GucFuturesPage() {
 
   async function submitEvidence(event) {
     event.preventDefault();
+    const wasEditing = Boolean(editingEvidenceId);
+    const savedTitle = evidenceForm.title.trim();
     const saved = await saveEvidencePayload(evidenceForm, editingEvidenceId);
     if (saved) {
+      setEvidenceJustSaved(true);
+      await new Promise((resolve) => window.setTimeout(resolve, 550));
+      setEvidenceJustSaved(false);
       setEvidenceForm(emptyEvidenceForm);
       setEditingEvidenceId(null);
       setShowEvidenceForm(false);
+      if (saved?.id) {
+        setJustPlacedId(saved.id);
+        window.setTimeout(() => {
+          setJustPlacedId((current) => (current === saved.id ? null : current));
+        }, 2200);
+      }
+      const notice = wasEditing
+        ? `Updated "${savedTitle}" on your shelf`
+        : `Placed "${savedTitle}" on your shelf`;
+      setShelfNotice(notice);
+      window.setTimeout(() => {
+        setShelfNotice((current) => (current === notice ? '' : current));
+      }, 3200);
     }
   }
 
@@ -2204,17 +2473,20 @@ export default function GucFuturesPage() {
         <EvidenceShelf
           evidence={evidence}
           loading={loading}
-          onOpenAdd={() => { setEditingEvidenceId(null); setEvidenceForm(emptyEvidenceForm); setShowEvidenceForm(true); }}
+          onOpenAdd={() => { setEditingEvidenceId(null); setEvidenceForm(emptyEvidenceForm); setEvidenceJustSaved(false); setShowEvidenceForm(true); }}
           onOpenEdit={openEditEvidence}
           onRetire={retireEvidence}
           onBack={() => navigate('/student/guc-futures/menu')}
           busy={evidenceSubmitting}
+          justSaved={evidenceJustSaved}
+          justPlacedId={justPlacedId}
+          shelfNotice={shelfNotice}
           showForm={showEvidenceForm}
           editingId={editingEvidenceId}
           form={evidenceForm}
           setForm={setEvidenceForm}
           onSubmit={submitEvidence}
-          onCloseForm={() => { setShowEvidenceForm(false); setEditingEvidenceId(null); }}
+          onCloseForm={() => { setShowEvidenceForm(false); setEditingEvidenceId(null); setEvidenceJustSaved(false); }}
         />
       </>
     );

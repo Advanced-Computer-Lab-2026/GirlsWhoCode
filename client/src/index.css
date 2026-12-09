@@ -71499,6 +71499,34 @@ button[aria-current="page"],
 [data-guc-futures-pixel] .gf-tray-zoom-in {
   animation: gf-tray-zoom-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+@keyframes gf-place-on-shelf {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.95);
+    box-shadow: 0 18px 24px rgba(18, 8, 3, 0.35), 0 0 0 4px rgba(242, 202, 126, 0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(2px) scale(1.02);
+    box-shadow: 0 4px 8px rgba(18, 8, 3, 0.5), 0 0 0 4px rgba(242, 202, 126, 0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 6px 10px rgba(18, 8, 3, 0.48), 0 2px 0 rgba(32, 16, 8, 0.55);
+  }
+}
+[data-guc-futures-pixel] .gf-card-just-placed {
+  animation: gf-place-on-shelf 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gf-shelf-btn-pop {
+  0% { transform: scale(0.95); }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+[data-guc-futures-pixel] .gf-shelf-btn-pop {
+  animation: gf-shelf-btn-pop 0.32s ease-out both;
+}
 [data-guc-futures-pixel] .gf-readable-font,
 [data-guc-futures-pixel] :is(input, select, textarea).gf-readable-font,
 [data-guc-futures-pixel] .gf-readable-font :is(input, select, textarea) {

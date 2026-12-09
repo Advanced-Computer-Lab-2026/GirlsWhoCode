@@ -68,7 +68,9 @@ import { advisingStudentRouter } from "./routes/advisingStudentRoutes.js";
 import extraHoursFinancialRoutes from "./routes/extraHoursFinancialRoutes.js";
 import { advisingConnectRouter } from './features/advising-connect/conversationRoutes.js';
 import { mochiRouter } from './features/mochi/router.js';
+import { createMochiWorld } from './features/mochi-world/index.js';
 const app = express();
+const mochiWorld = createMochiWorld();
 const port = process.env.PORT || 5000;
 const mongoUri = process.env.MONGO_URI;
 // Validate local activation before constructing either database client.
@@ -100,21 +102,23 @@ if (req92Config || req91Config) app.use((req, res, next) => {
   next();
 });
 app.use('/api/extra-hours-payments', createStripeWebhookRouter({ runtime: () => req91Runtime }));
+// Mochi's World study material: up to 40,000 characters (any script) per upload.
+app.use('/api/mochi-world/library', express.json({ limit: '192kb' }));
 app.use(express.json());
 
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    store: MongoStore.create({ mongoUrl: mongoUri }),
-    cookie: {
-      secure: process.env.NODE_ENV === 'production',
-      httpOnly: true,
-      maxAge: 1000 * 60 * 60 * 24,
-    },
-  }),
-);
+// Shared with the Mochi's World cafe socket so it authenticates with the same session.
+const sessionMiddleware = session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  store: MongoStore.create({ mongoUrl: mongoUri }),
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    maxAge: 1000 * 60 * 60 * 24,
+  },
+});
+app.use(sessionMiddleware);
 
 app.get('/api/auth/csrf-token', issueCsrfToken);
 
@@ -134,6 +138,8 @@ app.use((req, res, next) => {
   return requireCsrfToken(req, res, next);
 });
 
+// Ends Mochi's World cafe sockets/voice for a session once logout succeeds.
+app.post('/api/auth/logout', mochiWorld.onLogout);
 app.use('/api/auth', authRoutes);
 app.use('/api/notifications', notificationsRouter);
 
@@ -173,6 +179,7 @@ app.use(
 app.use('/api/calendar', calendarIntegrationRouter);
 app.use('/api/advising-connect', advisingConnectRouter);
 app.use('/api/mochi', mochiRouter);
+app.use('/api/mochi-world', mochiWorld.router);
 app.use('/api/teamup', teamUpRouter);
 app.use('/api/students', studentSchedulesRouter);
 app.use('/api/students', studentsRouter);
@@ -264,6 +271,8 @@ export async function startServer({ paymentProvider } = {}) {
         server.once('close', stopSwapExpiry);
       }
     });
+    const cafeSocket = mochiWorld.attach({ httpServer: server, sessionMiddleware });
+    server.once('close', () => cafeSocket.close());
   } catch (error) {
     console.error(
       'Failed to start API:',

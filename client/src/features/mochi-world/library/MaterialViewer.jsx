@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { Button } from '../../../components/ui/button.jsx';
+
+const SECTIONS = [['SUMMARY', 'Summary', 'summary'], ['FLASHCARDS', 'Flashcards', 'flashcards'], ['QUESTIONS', 'Practice questions', 'questions']];
+
+function Quote({ text }) {
+    return <p className="text-xs text-muted-foreground">From your notes: &ldquo;{text}&rdquo;</p>;
+}
+
+function Summary({ output }) {
+    return (
+        <div className="space-y-3">
+            {output.overview && <p className="text-sm">{output.overview}</p>}
+            <ul className="space-y-2">
+                {output.keyPoints.map((item, index) => (
+                    <li key={index} className="rounded-lg border p-2">
+                        <p className="text-sm">{item.point}</p>
+                        <Quote text={item.sourceQuote} />
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function Flashcards({ output }) {
+    const [index, setIndex] = useState(0);
+    const [flipped, setFlipped] = useState(false);
+    const cards = output.cards;
+    const card = cards[Math.min(index, cards.length - 1)];
+    const go = delta => { setIndex(i => (i + delta + cards.length) % cards.length); setFlipped(false); };
+    return (
+        <div className="space-y-3">
+            <p className="text-sm text-muted-foreground" aria-live="polite">Card {Math.min(index, cards.length - 1) + 1} of {cards.length}</p>
+            <div className="min-h-28 rounded-lg border p-4">
+                <p className="text-xs font-medium text-muted-foreground">{flipped ? 'Answer' : 'Question'}</p>
+                <p className="mt-1 text-sm">{flipped ? card.back : card.front}</p>
+                {flipped && <div className="mt-2"><Quote text={card.sourceQuote} /></div>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => go(-1)} disabled={cards.length < 2}>Previous</Button>
+                <Button size="sm" onClick={() => setFlipped(f => !f)}>{flipped ? 'Show question' : 'Show answer'}</Button>
+                <Button size="sm" variant="outline" onClick={() => go(1)} disabled={cards.length < 2}>Next</Button>
+            </div>
+        </div>
+    );
+}
+
+function Questions({ output }) {
+    const [revealed, setRevealed] = useState(() => new Set());
+    const toggle = index => setRevealed(current => {
+        const next = new Set(current);
+        if (next.has(index)) next.delete(index); else next.add(index);
+        return next;
+    });
+    return (
+        <ol className="space-y-3">
+            {output.questions.map((q, index) => (
+                <li key={index} className="space-y-2 rounded-lg border p-3">
+                    <p className="text-sm font-medium">{index + 1}. {q.question}</p>
+                    {q.options && <ul className="list-inside list-[upper-alpha] text-sm">{q.options.map((o, i) => <li key={i}>{o}</li>)}</ul>}
+                    <Button size="sm" variant="outline" aria-expanded={revealed.has(index)} onClick={() => toggle(index)}>
+                        {revealed.has(index) ? 'Hide answer' : 'Show answer'}
+                    </Button>
+                    {revealed.has(index) && (
+                        <div className="space-y-1">
+                            <p className="text-sm"><span className="font-medium">Answer:</span> {q.answer}</p>
+                            <p className="text-sm text-muted-foreground">{q.explanation}</p>
+                            <Quote text={q.sourceQuote} />
+                        </div>
+                    )}
+                </li>
+            ))}
+        </ol>
+    );
+}
+
+// Shows a material's generated study aids. Generation is optional: when AI
+// is unavailable the material and anything already generated still work.
+export default function MaterialViewer({ material, onGenerate, generating }) {
+    const [section, setSection] = useState('SUMMARY');
+    const [, label, field] = SECTIONS.find(([kind]) => kind === section);
+    const output = material.outputs?.[field];
+    return (
+        <div className="space-y-3">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Study aids">
+                {SECTIONS.map(([kind, text]) => (
+                    <Button key={kind} size="sm" role="tab" aria-selected={section === kind}
+                        variant={section === kind ? 'default' : 'outline'} onClick={() => setSection(kind)}>{text}</Button>
+                ))}
+            </div>
+            {output ? (
+                <>
+                    {section === 'SUMMARY' && <Summary output={output} />}
+                    {section === 'FLASHCARDS' && <Flashcards key={output.generatedAt} output={output} />}
+                    {section === 'QUESTIONS' && <Questions key={output.generatedAt} output={output} />}
+                    <p className="text-xs text-muted-foreground">
+                        Generated by AI from your material only{output.discarded ? `; ${output.discarded} item(s) not supported by your notes were removed` : ''}.
+                        It may still contain mistakes, so check it against your course resources.
+                    </p>
+                </>
+            ) : (
+                <p className="text-sm text-muted-foreground">No {label.toLowerCase()} yet.</p>
+            )}
+            {onGenerate && (
+                <Button size="sm" variant={output ? 'outline' : 'default'} disabled={Boolean(generating)} onClick={() => onGenerate(section)}>
+                    {generating === section ? 'Generating…' : output ? `Regenerate ${label.toLowerCase()}` : `Generate ${label.toLowerCase()}`}
+                </Button>
+            )}
+        </div>
+    );
+}

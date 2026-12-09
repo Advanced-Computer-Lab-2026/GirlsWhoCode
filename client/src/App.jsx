@@ -22,6 +22,7 @@ import { AdvisingPageSkeleton } from './features/advising-directory/DirectorySke
 import { CoordinatorTablePageSkeleton } from './components/shared/CoordinatorTablePageSkeleton.jsx';
 
 const TeamUpWorkspace = lazyRoute(() => import('./features/teamup/TeamUpWorkspace.jsx'), ['/student/teamup']);
+const MochiWorldPage = lazyRoute(() => import('./features/mochi-world/MochiWorldPage.jsx'), ['/student/mochi-world']);
 
 const ProfilePage = lazyRoute(() => import('./pages/ProfilePage.jsx'), ['/profile'], { idle: false });
 
@@ -325,6 +326,7 @@ export default function App() {
                                 }
                             >
                                 <Route path="/student/teamup/*" element={<TeamUpWorkspace />} />
+                                <Route path="/student/mochi-world" element={<MochiWorldPage />} />
                                 <Route
                                     path="/student/registered-courses"
                                     element={

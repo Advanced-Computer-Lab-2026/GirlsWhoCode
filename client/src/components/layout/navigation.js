@@ -4,6 +4,7 @@ import {
     BookOpen,
     CalendarDays,
     ClipboardList,
+    Clock3,
     FileText,
     FileCheck2,
     GraduationCap,
@@ -27,6 +28,7 @@ export const navigationByRole = {
         icon: BookOpen,
     },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
+    { to: '/student/mochi-world', label: "Mochi's World", icon: Clock3 },
 ],
 
 ADVISING_STUDENT: [
@@ -56,6 +58,7 @@ ADVISING_STUDENT: [
         icon: ClipboardList,
     },
     { to: '/student/teamup', label: 'TeamUp', icon: Users },
+    { to: '/student/mochi-world', label: "Mochi's World", icon: Clock3 },
 ],
 
 

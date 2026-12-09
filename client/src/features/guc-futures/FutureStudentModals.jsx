@@ -59,8 +59,8 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
             <h2 className="flex items-center gap-2 text-[#fffaf0]">
               <Scale size={21} className="text-[#f2ca7e]" /> Future Simulator
             </h2>
-            <p className="gf-readable-font mt-0.5 text-xs text-[#eef4ec] sm:text-sm">
-              Compare up to 3 saved pathways — readiness, next steps, opportunities &amp; workload.
+            <p className="mt-0.5 text-sm text-[#eef4ec]">
+              Compare your saved pathways side by side — readiness, next steps, opportunities &amp; workload.
             </p>
           </div>
           <button
@@ -135,7 +135,7 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                               key={item.pathwayId}
                               className={`border-l-2 border-[#d6c2a5] border-t-[4px] bg-[#fffdf7] p-3 align-top ${SIM_COL_ACCENTS[colIdx % SIM_COL_ACCENTS.length]}`}
                             >
-                              <span className="gf-readable-font inline-block bg-[#7c513b] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#fffaf0]">
+                              <span className="inline-block bg-[#7c513b] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#fffaf0]">
                                 {item.category}
                               </span>
                               <p className="mt-1 text-base font-bold leading-snug text-[#322118]">{item.title}</p>
@@ -154,7 +154,7 @@ export function FutureSimulatorModal({ savedPathways, onClose }) {
                             <td key={item.pathwayId} className="border-l-2 border-[#c7dcc0] p-3 align-top">
                               <div className="flex items-baseline justify-between gap-2">
                                 <span className="text-lg font-bold text-[#2f452b]">{item.readinessPercent}%</span>
-                                <span className="gf-readable-font text-xs font-semibold text-[#466141]">
+                                <span className="text-sm font-bold text-[#466141]">
                                   {item.coveredCount}/{item.totalCount} ready
                                 </span>
                               </div>

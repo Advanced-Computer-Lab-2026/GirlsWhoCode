@@ -3,7 +3,11 @@ import { z } from 'zod';
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid MongoDB ObjectId.');
 const emptyParams = z.object({}).strict();
 const emptyQuery = z.object({}).strict();
-const timeString = z.string().regex(/^\d{2}:\d{2}$/, 'Use HH:MM format.').nullable().optional();
+const timeString = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour HH:MM format.').nullable().optional();
+const httpUrl = z.url('Enter a valid URL.').refine(
+  (value) => /^https?:\/\//i.test(value),
+  'URL must begin with http:// or https://.',
+);
 
 export const listFuturePathwaysSchema = z.object({
   params: emptyParams,
@@ -66,8 +70,8 @@ export const updateFutureCompetencySchema = z.object({
   query: emptyQuery,
   body: z.object({
     label: z.string().trim().min(2).max(120),
-    description: z.string().trim().min(2).max(500),
-    category: z.string().trim().min(2).max(120),
+    description: z.string().trim().min(5).max(500),
+    category: z.string().trim().min(2).max(80),
     retired: z.boolean().default(false),
   }).strict(),
 }).strict();
@@ -86,12 +90,37 @@ const eligibilityRulesSchema = z.object({
   }
 });
 
+function validateOpportunityTemporalRules(body, ctx) {
+  if (body.applicationDeadline && body.expiresAt && body.expiresAt < body.applicationDeadline) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['expiresAt'],
+      message: 'Expiry date must not be earlier than the application deadline.',
+    });
+  }
+  const hasStart = Boolean(body.scheduleStartTime);
+  const hasEnd = Boolean(body.scheduleEndTime);
+  if (hasStart !== hasEnd) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [hasStart ? 'scheduleEndTime' : 'scheduleStartTime'],
+      message: 'Provide both schedule start and end times together.',
+    });
+  } else if (hasStart && hasEnd && body.scheduleEndTime <= body.scheduleStartTime) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['scheduleEndTime'],
+      message: 'Schedule end time must be after the start time.',
+    });
+  }
+}
+
 const opportunityFields = z.object({
   title: z.string().trim().min(3).max(160),
   summary: z.string().trim().min(10).max(1200),
   type: z.enum(['INTERNSHIP', 'PART_TIME_JOB', 'WORKSHOP', 'RESEARCH', 'EXCHANGE', 'SCHOLARSHIP', 'MASTERS', 'PHD', 'COMPETITION']),
   gucRelationship: z.enum(['GUC_OWNED', 'FACULTY_SPONSORED', 'GUC_PARTNER', 'OFFICIALLY_VERIFIED']),
-  sourceUrl: z.url(),
+  sourceUrl: httpUrl,
   country: z.string().trim().min(2).max(80),
   city: z.string().trim().min(2).max(80).nullable().optional(),
   workMode: z.enum(['ON_SITE', 'HYBRID', 'REMOTE', 'FLEXIBLE']).nullable().optional(),
@@ -118,16 +147,18 @@ export const createFutureOpportunitySchema = z.object({
   query: emptyQuery,
   body: opportunityFields.extend({
     status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
-  }).strict(),
+  }).strict().superRefine(validateOpportunityTemporalRules),
 }).strict();
 
 export const updateFutureOpportunitySchema = z.object({
   params: z.object({ resourceId: objectId }).strict(),
   query: emptyQuery,
-  body: opportunityFields.partial().extend({ reverify: z.boolean().optional() }).refine(
-    (body) => Object.keys(body).length > 0,
-    'Submit at least one opportunity field to update.',
-  ),
+  body: opportunityFields.partial().extend({ reverify: z.boolean().optional() }).superRefine((body, ctx) => {
+    if (Object.keys(body).length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Submit at least one opportunity field to update.' });
+    }
+    validateOpportunityTemporalRules(body, ctx);
+  }),
 }).strict();
 
 export const deleteFutureOpportunitySchema = z.object({
@@ -171,7 +202,15 @@ export const reverifyFutureOpportunitySchema = z.object({
   body: z.object({
     expiresAt: z.coerce.date().nullable().optional(),
     applicationDeadline: z.coerce.date().nullable().optional(),
-  }).strict(),
+  }).strict().superRefine((body, ctx) => {
+    if (body.applicationDeadline && body.expiresAt && body.expiresAt < body.applicationDeadline) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['expiresAt'],
+        message: 'Expiry date must not be earlier than the application deadline.',
+      });
+    }
+  }),
 }).strict();
 
 export const createCourseCompetencyMapSchema = z.object({

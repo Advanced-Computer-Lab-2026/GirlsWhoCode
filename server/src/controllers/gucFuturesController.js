@@ -112,7 +112,9 @@ export async function getPostgraduateRoutes(req, res, next) {
 export async function createOpportunity(req, res, next) {
   try { return res.status(201).json({ data: await createFutureOpportunity(req.validated.body, req.user.id) }); }
   catch (error) {
-    if (error.code === 'FUTURE_COMPETENCY_NOT_FOUND') return res.status(400).json({ error: { code: error.code, message: error.message } });
+    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR'].includes(error.code)) {
+      return res.status(400).json({ error: { code: error.code, message: error.message } });
+    }
     return next(error);
   }
 }
@@ -122,7 +124,9 @@ export async function updateOpportunity(req, res, next) {
     return res.json({ data: await updateFutureOpportunity({ resourceId: req.validated.params.resourceId, input: req.validated.body, userId: req.user.id }) });
   } catch (error) {
     if (error.code === 'FUTURE_OPPORTUNITY_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
-    if (error.code === 'FUTURE_COMPETENCY_NOT_FOUND') return res.status(400).json({ error: { code: error.code, message: error.message } });
+    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR'].includes(error.code)) {
+      return res.status(400).json({ error: { code: error.code, message: error.message } });
+    }
     return next(error);
   }
 }
@@ -182,6 +186,9 @@ export async function reverifyOpportunity(req, res, next) {
     }) });
   } catch (error) {
     if (error.code === 'FUTURE_OPPORTUNITY_NOT_FOUND') return res.status(404).json({ error: { code: error.code, message: error.message } });
+    if (['FUTURE_OPPORTUNITY_EXPIRED', 'FUTURE_VALIDATION_ERROR'].includes(error.code)) {
+      return res.status(400).json({ error: { code: error.code, message: error.message } });
+    }
     return next(error);
   }
 }
@@ -226,7 +233,10 @@ export async function retireMilestoneMapping(req, res, next) {
 
 export async function createCompetency(req, res, next) {
   try { return res.status(201).json({ data: await createFutureCompetency(req.validated.body) }); }
-  catch (error) { return next(error); }
+  catch (error) {
+    if (error.code === 'FUTURE_COMPETENCY_EXISTS') return res.status(409).json({ error: { code: error.code, message: error.message } });
+    return next(error);
+  }
 }
 
 export async function updateCompetency(req, res, next) {

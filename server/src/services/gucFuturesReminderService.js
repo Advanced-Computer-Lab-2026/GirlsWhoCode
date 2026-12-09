@@ -6,6 +6,57 @@ import { StudentOpportunityTracker } from '../models/StudentOpportunityTracker.j
 const LEAD_DAYS = 3;
 const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
+export async function notifyOpportunityLifecycleChange({ opportunity, reason, now = new Date() }) {
+  if (!opportunity?._id) return 0;
+  const trackers = await StudentOpportunityTracker.find({
+    opportunityId: opportunity._id,
+    status: { $nin: ['DECLINED', 'CLOSED'] },
+  }).lean();
+  if (!trackers.length) return 0;
+  const students = await Student.find({ _id: { $in: trackers.map((item) => item.studentId) } }).select('_id userId').lean();
+  const userIdByStudent = new Map(students.map((student) => [String(student._id), student.userId]));
+  const isRemoved = reason === 'REMOVED';
+  const unavailableReason = isRemoved
+    ? 'has been removed'
+    : reason === 'ARCHIVED'
+      ? 'has been archived'
+      : 'has expired';
+  let sentCount = 0;
+
+  for (const tracker of trackers) {
+    const recipientUserId = userIdByStudent.get(String(tracker.studentId));
+    if (!recipientUserId) continue;
+    const dedupeKey = isRemoved
+      ? `guc-futures-removed:${tracker._id}:${String(opportunity._id)}`
+      : `guc-futures-unavailable:${tracker._id}:${opportunity.status}:${opportunity.expiresAt?.toISOString().slice(0, 10) ?? 'archived'}`;
+    const message = `Your saved GUC Futures opportunity “${opportunity.title}” ${unavailableReason} and is no longer available.`;
+    try {
+      await Notification.create({
+        recipientUserId,
+        type: 'GUC_FUTURES_OPPORTUNITY_UNAVAILABLE',
+        message,
+        relatedEntityType: 'FutureOpportunity',
+        relatedEntityId: opportunity._id,
+        channel: 'IN_APP',
+        deliveryStatus: 'sent',
+        sentAt: now,
+        isRead: false,
+        dedupeKey,
+      });
+      sentCount += 1;
+      if (!isRemoved && ['INTERESTED', 'PREPARING'].includes(tracker.status)) {
+        await StudentOpportunityTracker.updateOne(
+          { _id: tracker._id, status: { $in: ['INTERESTED', 'PREPARING'] } },
+          { $set: { status: 'CLOSED' } },
+        );
+      }
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+    }
+  }
+  return sentCount;
+}
+
 export async function sendGucFuturesOpportunityReminders(now = new Date()) {
   const due = new Date(now);
   due.setUTCDate(due.getUTCDate() + LEAD_DAYS);

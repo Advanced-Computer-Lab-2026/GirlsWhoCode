@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckSquare, FileUp, LoaderCircle, Sparkles, Square, Upload } from 'lucide-react';
+import { CheckSquare, FileText, FileUp, LoaderCircle, Square, Upload } from 'lucide-react';
 import api from '../../lib/api.js';
 
 const FACULTIES = ['', 'MET', 'IET', 'BI', 'MGT', 'EMS', 'AA', 'PH & BIO', 'LAW', 'ARCH', 'CIVIL'];
@@ -13,7 +13,7 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
   const [facultyFilter, setFacultyFilter] = useState('');
   const [maxItems, setMaxItems] = useState(20);
   const [extendDays, setExtendDays] = useState(60);
-  const [importStatus, setImportStatus] = useState('PUBLISHED');
+  const [importStatus, setImportStatus] = useState('DRAFT');
   const [selectedPathwayId, setSelectedPathwayId] = useState('');
 
   const [parsing, setParsing] = useState(false);
@@ -51,11 +51,11 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
     setError('');
     setMessage('');
     if (mode === 'pdf' && !pdfBase64) {
-      setError('Choose a SCAD PDF booklet first.');
+      setError('Select an official SCAD PDF booklet before analyzing.');
       return;
     }
     if (mode === 'text' && rawText.trim().length < 20) {
-      setError('Paste at least one SCAD listing block to analyze.');
+      setError('Paste at least one structured SCAD listing block to analyze.');
       return;
     }
 
@@ -73,7 +73,7 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
       setPreview(data);
       setSelectedIndexes(new Set((data?.items ?? []).map((_, index) => index)));
       if (!data?.items?.length) {
-        setMessage('Document parsed, but no structured SCAD opportunities matched the current filter.');
+        setMessage('Document parsed, but no structured SCAD opportunities matched the selected filter.');
       }
     } catch (err) {
       setError(err?.response?.data?.error?.message ?? 'Could not analyze the SCAD booklet. Confirm it is a valid PDF or structured text.');
@@ -117,7 +117,11 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
         items: itemsToImport,
       });
       const count = response.data?.data?.importedCount ?? itemsToImport.length;
-      setMessage(`Imported ${count} SCAD opportunit${count === 1 ? 'y' : 'ies'} as ${importStatus}. Eligible students can see them immediately.`);
+      setMessage(
+        importStatus === 'DRAFT'
+          ? `Imported ${count} SCAD opportunit${count === 1 ? 'y' : 'ies'} as Draft (queued on the Verification Desk).`
+          : `Imported and published ${count} verified SCAD opportunit${count === 1 ? 'y' : 'ies'}.`,
+      );
       setPreview(null);
       setSelectedIndexes(new Set());
       if (onImported) await onImported();
@@ -128,77 +132,92 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
     }
   }
 
+  const activePathways = pathways.filter((p) => p.status !== 'RETIRED');
+
   return (
-    <section className="rounded-2xl border border-amber-300 bg-amber-50/70 p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="gfs-panel-warm p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#d8c7ae] pb-4">
         <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
-            <Sparkles size={14} /> SCAD Booklet Analyzer & Importer
+          <p className="gfs-eyebrow flex items-center gap-1.5">
+            <FileText size={13} /> Official SCAD Booklet Importer
           </p>
-          <h2 className="mt-1 text-xl font-bold text-stone-900">Import opportunities from SCAD PDF booklets</h2>
-          <p className="mt-1 max-w-3xl text-sm text-stone-700">
-            Upload an official GUC SCAD Summer Internship Booklet or Startup Career Fair E-Booklet PDF (or paste text) to automatically extract majors/faculties, semesters, duration, work mode, and skills — preview before publishing.
+          <h3 className="mt-1 text-lg font-bold text-[#2c201b]">
+            Batch-extract opportunities from GUC SCAD booklets
+          </h3>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-[#5a4336]">
+            Upload an official GUC SCAD Summer Internship Booklet or Startup Career Fair PDF (or structured text) to extract majors, semester rules, duration, work mode, and competencies for review before publication.
           </p>
         </div>
-        <div className="flex gap-1 rounded-xl border border-amber-300 bg-white p-1 text-xs font-bold">
+        <div className="flex gap-1 rounded-lg border border-[#d8c7ae] bg-[#f5ebd9] p-1 text-xs font-semibold">
           <button
             type="button"
             onClick={() => setMode('pdf')}
-            className={`rounded-lg px-3 py-1.5 ${mode === 'pdf' ? 'bg-amber-700 text-white' : 'text-stone-700'}`}
+            className={`rounded-md px-3 py-1.5 transition ${mode === 'pdf' ? 'bg-[#6d4432] text-[#fffdf7]' : 'text-[#5a4336] hover:text-[#2c201b]'}`}
           >
             Upload PDF
           </button>
           <button
             type="button"
             onClick={() => setMode('text')}
-            className={`rounded-lg px-3 py-1.5 ${mode === 'text' ? 'bg-amber-700 text-white' : 'text-stone-700'}`}
+            className={`rounded-md px-3 py-1.5 transition ${mode === 'text' ? 'bg-[#6d4432] text-[#fffdf7]' : 'text-[#5a4336] hover:text-[#2c201b]'}`}
           >
             Paste Text
           </button>
         </div>
       </div>
 
-      {error && <p role="alert" className="mt-3 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800">{error}</p>}
-      {message && <p className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">{message}</p>}
+      {error && (
+        <p role="alert" className="mt-3 rounded-lg border border-[#d59a97] bg-[#fae9e7] px-3.5 py-2 text-xs font-semibold text-[#8f3532]">
+          {error}
+        </p>
+      )}
+      {message && (
+        <p className="mt-3 rounded-lg border border-[#9cb394] bg-[#ebf3e8] px-3.5 py-2 text-xs font-semibold text-[#2d4527]">
+          {message}
+        </p>
+      )}
 
-      <form onSubmit={handleParse} className="mt-4 grid gap-3 md:grid-cols-4">
+      <form onSubmit={handleParse} className="mt-4 grid gap-3.5 md:grid-cols-4">
         {mode === 'pdf' ? (
-          <label className="flex cursor-pointer flex-col justify-center rounded-xl border-2 border-dashed border-amber-400 bg-white px-4 py-3 text-sm hover:bg-amber-50/40 md:col-span-2">
-            <span className="inline-flex items-center gap-2 font-bold text-stone-900">
-              <FileUp size={16} className="text-amber-700" />
+          <label className="flex cursor-pointer flex-col justify-center rounded-lg border border-dashed border-[#b89c79] bg-[#fffdf7] px-4 py-3 text-sm transition hover:border-[#6d4432] md:col-span-2">
+            <span className="inline-flex items-center gap-2 font-semibold text-[#2c201b]">
+              <FileUp size={16} className="text-[#6d4432]" />
               {pdfFileName ? `Selected: ${pdfFileName}` : 'Choose SCAD Booklet PDF (max 10 MB)'}
             </span>
-            <span className="mt-0.5 text-xs text-stone-500">Supports multi-hundred-page SCAD Summer & Startup Career Fair booklets</span>
+            <span className="mt-0.5 text-xs text-[#786050]">
+              Supports multi-page SCAD Summer Internship &amp; Career Fair booklets
+            </span>
             <input type="file" accept="application/pdf,.pdf" onChange={handleFileChange} className="sr-only" />
           </label>
         ) : (
-          <label className="text-xs font-bold text-stone-800 md:col-span-4">
+          <label className="gfs-field-label md:col-span-4">
             Paste SCAD booklet text
             <textarea
               rows={4}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder="Paste one or more SCAD Summer Booklet tables or Startup Career Fair job blocks..."
-              className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-normal"
+              placeholder="Paste one or more official SCAD booklet blocks..."
+              className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
             />
           </label>
         )}
 
-        <label className="text-xs font-bold text-stone-800">
+        <label className="gfs-field-label">
           Booklet label
           <input
+            type="text"
             value={bookletName}
             onChange={(e) => setBookletName(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-normal"
+            className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
           />
         </label>
 
-        <label className="text-xs font-bold text-stone-800">
+        <label className="gfs-field-label">
           Faculty filter (optional)
           <select
             value={facultyFilter}
             onChange={(e) => setFacultyFilter(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-normal"
+            className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
           >
             {FACULTIES.map((fac) => (
               <option key={fac || 'ALL'} value={fac}>{fac || 'All faculties & majors'}</option>
@@ -206,27 +225,27 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
           </select>
         </label>
 
-        <label className="text-xs font-bold text-stone-800">
-          Max preview items
+        <label className="gfs-field-label">
+          Max preview entries
           <select
             value={maxItems}
             onChange={(e) => setMaxItems(Number(e.target.value))}
-            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-normal"
+            className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
           >
             {[10, 15, 20, 30, 50].map((num) => <option key={num} value={num}>Up to {num} entries</option>)}
           </select>
         </label>
 
-        <label className="text-xs font-bold text-stone-800">
-          Refresh past deadlines
+        <label className="gfs-field-label">
+          Past-date handling
           <select
             value={extendDays}
             onChange={(e) => setExtendDays(Number(e.target.value))}
-            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-normal"
+            className="mt-1.5 w-full px-3 py-2 text-sm font-normal"
           >
-            <option value={60}>Roll past dates +60 days (live)</option>
-            <option value={90}>Roll past dates +90 days (live)</option>
-            <option value={0}>Keep original printed dates</option>
+            <option value={0}>Preserve original printed dates</option>
+            <option value={60}>Roll past dates +60 days</option>
+            <option value={90}>Roll past dates +90 days</option>
           </select>
         </label>
 
@@ -234,56 +253,56 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
           <button
             type="submit"
             disabled={parsing}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-700 px-4 py-2 text-sm font-bold text-white hover:bg-amber-800 disabled:opacity-60"
+            className="gfs-btn-wood inline-flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-60"
           >
-            {parsing ? <LoaderCircle size={16} className="animate-spin" /> : <Upload size={16} />}
-            {parsing ? 'Analyzing PDF...' : 'Analyze SCAD Booklet'}
+            {parsing ? <LoaderCircle size={15} className="animate-spin" /> : <Upload size={15} />}
+            {parsing ? 'Analyzing booklet…' : 'Analyze SCAD Booklet'}
           </button>
         </div>
       </form>
 
       {preview && (
-        <div className="mt-5 rounded-xl border border-amber-300 bg-white p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3">
+        <div className="mt-5 rounded-lg border border-[#d8c7ae] bg-[#fffdf7] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eadbc2] pb-3">
             <div>
-              <p className="font-mono text-xs font-bold uppercase text-amber-800">
-                Detected: {preview.format.replaceAll('_', ' ')} · {preview.pageCount} pages scanned
+              <p className="gfs-mono text-[11px] font-semibold uppercase tracking-wider text-[#6d4432]">
+                Format: {preview.format.replaceAll('_', ' ')} · {preview.pageCount} page{preview.pageCount === 1 ? '' : 's'} scanned
               </p>
-              <p className="mt-0.5 text-sm font-bold text-stone-900">
-                Found {preview.totalParsed} listings ({preview.matchedAfterFilter} matched filter; previewing {preview.returnedCount})
+              <p className="mt-0.5 text-sm font-bold text-[#2c201b]">
+                {preview.totalParsed} listings extracted ({preview.matchedAfterFilter} matched filter; previewing {preview.returnedCount})
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={toggleAll}
-                className="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                className="gfs-btn-secondary px-2.5 py-1.5 text-xs"
               >
                 {selectedIndexes.size === preview.items.length ? 'Deselect all' : 'Select all'}
               </button>
               <select
                 value={selectedPathwayId}
                 onChange={(e) => setSelectedPathwayId(e.target.value)}
-                className="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-semibold"
+                className="px-2.5 py-1.5 text-xs font-medium"
                 aria-label="Link imported opportunities to pathway"
               >
                 <option value="">Auto-link (GUC Career Launch)</option>
-                {pathways.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                {activePathways.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
               <select
                 value={importStatus}
                 onChange={(e) => setImportStatus(e.target.value)}
-                className="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-semibold"
+                className="px-2.5 py-1.5 text-xs font-medium"
                 aria-label="Import status"
               >
-                <option value="PUBLISHED">Publish immediately</option>
-                <option value="DRAFT">Save as Draft</option>
+                <option value="DRAFT">Import as Draft (awaiting verification)</option>
+                <option value="PUBLISHED">Import &amp; Publish as Verified</option>
               </select>
               <button
                 type="button"
                 disabled={importing || selectedIndexes.size === 0}
                 onClick={handleImport}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#506047] px-3.5 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                className="gfs-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs disabled:opacity-50"
               >
                 {importing ? <LoaderCircle size={14} className="animate-spin" /> : null}
                 Import selected ({selectedIndexes.size})
@@ -305,25 +324,31 @@ export function AdminScadBookletImporter({ pathways = [], onImported }) {
                   type="button"
                   key={`${item.title}-${idx}`}
                   onClick={() => toggleRow(idx)}
-                  className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left text-xs transition ${checked ? 'border-emerald-500 bg-emerald-50/40' : 'border-stone-200 bg-stone-50/50 opacity-70'}`}
+                  className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-xs transition ${
+                    checked
+                      ? 'border-[#9cb394] bg-[#ebf3e8]/60'
+                      : 'border-[#d8c7ae] bg-[#fff8ea]/60 opacity-70'
+                  }`}
                 >
-                  <span className="mt-0.5 text-emerald-700">{checked ? <CheckSquare size={16} /> : <Square size={16} />}</span>
+                  <span className="mt-0.5 text-[#506047]">{checked ? <CheckSquare size={16} /> : <Square size={16} />}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-bold text-stone-900">{item.title}</p>
-                      <span className="font-mono text-[11px] font-semibold text-amber-900">
+                      <p className="font-bold text-[#2c201b]">{item.title}</p>
+                      <span className="gfs-mono text-[11px] font-semibold text-[#6d4432]">
                         {majorsLabel} · {semLabel}
                         {item.durationWeeks ? ` · ${item.durationWeeks}w` : ''}
                         {item.estimatedWeeklyHours ? ` · ${item.estimatedWeeklyHours}h/wk` : ''}
                       </span>
                     </div>
-                    <p className="mt-1 line-clamp-2 text-stone-600">{item.summary}</p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-bold">
-                      <span className="rounded bg-stone-100 px-1.5 py-0.5 text-stone-700">{item.city || item.country}</span>
-                      {item.workMode && <span className="rounded bg-stone-100 px-1.5 py-0.5 text-stone-700">{item.workMode}</span>}
-                      {item.fundingType !== 'UNSPECIFIED' && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">{item.fundingType}</span>}
+                    <p className="mt-1 line-clamp-2 text-[#5a4336]">{item.summary}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                      <span className="rounded bg-[#f5ebd9] px-2 py-0.5 text-[#5b3d2e]">{item.city || item.country}</span>
+                      {item.workMode && <span className="rounded bg-[#f5ebd9] px-2 py-0.5 text-[#5b3d2e]">{item.workMode.replaceAll('_', ' ')}</span>}
+                      {item.fundingType !== 'UNSPECIFIED' && (
+                        <span className="rounded bg-[#fdf3d9] px-2 py-0.5 text-[#8a5a14]">{item.fundingType.replaceAll('_', ' ')}</span>
+                      )}
                       {(item.eligibilityRules?.requiredCompetencyKeys ?? []).map((key) => (
-                        <span key={key} className="rounded bg-indigo-100 px-1.5 py-0.5 text-indigo-800">{key}</span>
+                        <span key={key} className="gfs-mono rounded bg-[#e7f1ef] px-2 py-0.5 text-[#355b56]">{key}</span>
                       ))}
                     </div>
                   </div>

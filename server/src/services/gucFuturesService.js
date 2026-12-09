@@ -14,6 +14,7 @@ import { GraduationPlan } from '../models/graduationPlan.js';
 import { ExitExamRequest } from '../models/ExitExamRequest.js';
 import { AcademicTerm } from '../models/AcademicTerm.js';
 import { getAdvisingEligibleCourses } from './advisingEligibleCoursesService.js';
+import { notifyOpportunityLifecycleChange } from './gucFuturesReminderService.js';
 import {
   SCAD_FAQS,
   SCAD_GUIDELINES,
@@ -42,18 +43,60 @@ function readableCompetency(key) {
   return String(key ?? '').replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-async function requireActiveCompetencyKeys(keys) {
-  const normalized = [...new Set((keys ?? []).map((key) => key.toUpperCase()))];
+async function requireActiveCompetencyKeys(keys, allowedExistingKeys = []) {
+  const normalized = [...new Set((keys ?? []).map((key) => String(key).trim().toUpperCase()).filter(Boolean))];
   if (!normalized.length) return normalized;
-  const found = await FutureCompetency.find({ key: { $in: normalized }, retiredAt: null }).select('key').lean();
+  const preservedSet = new Set((allowedExistingKeys ?? []).map((key) => String(key).trim().toUpperCase()));
+  const keysToValidate = normalized.filter((key) => !preservedSet.has(key));
+  if (!keysToValidate.length) return normalized;
+  const found = await FutureCompetency.find({ key: { $in: keysToValidate }, retiredAt: null }).select('key').lean();
   const foundKeys = new Set(found.map((item) => item.key));
-  const missing = normalized.filter((key) => !foundKeys.has(key));
+  const missing = keysToValidate.filter((key) => !foundKeys.has(key));
   if (missing.length) {
     const error = new Error(`Create or reactivate these controlled competencies first: ${missing.join(', ')}.`);
     error.code = 'FUTURE_COMPETENCY_NOT_FOUND';
     throw error;
   }
   return normalized;
+}
+
+async function requireValidPathwayIds(pathwayIds, allowedExistingIds = []) {
+  const normalized = [...new Set((pathwayIds ?? []).map(String).filter(Boolean))];
+  if (!normalized.length) return normalized;
+  const preservedSet = new Set((allowedExistingIds ?? []).map(String));
+  const idsToCheck = normalized.filter((id) => !preservedSet.has(id));
+  if (!idsToCheck.length) return normalized;
+  const found = await FuturePathway.find({ _id: { $in: idsToCheck }, status: { $ne: 'RETIRED' } }).select('_id').lean();
+  if (found.length !== idsToCheck.length) {
+    const error = new Error('One or more linked GUC Futures pathways do not exist or have been retired.');
+    error.code = 'FUTURE_PATHWAY_INVALID';
+    throw error;
+  }
+  return normalized;
+}
+
+function dedupeStrings(values = []) {
+  return [...new Set((values ?? []).map((value) => String(value).trim()).filter(Boolean))];
+}
+
+function assertTemporalConsistency({ applicationDeadline, expiresAt, scheduleStartTime, scheduleEndTime }) {
+  if (applicationDeadline && expiresAt && new Date(expiresAt) < new Date(applicationDeadline)) {
+    const error = new Error('Expiry date must not be earlier than the application deadline.');
+    error.code = 'FUTURE_VALIDATION_ERROR';
+    throw error;
+  }
+  const hasStart = Boolean(scheduleStartTime);
+  const hasEnd = Boolean(scheduleEndTime);
+  if (hasStart !== hasEnd) {
+    const error = new Error('Provide both schedule start and end times together.');
+    error.code = 'FUTURE_VALIDATION_ERROR';
+    throw error;
+  }
+  if (hasStart && hasEnd && scheduleEndTime <= scheduleStartTime) {
+    const error = new Error('Schedule end time must be after the start time.');
+    error.code = 'FUTURE_VALIDATION_ERROR';
+    throw error;
+  }
 }
 
 function presentPathway(pathway) {
@@ -140,24 +183,35 @@ export async function createFuturePathway(input, userId) {
   const pathway = await FuturePathway.create({
     ...input,
     competencyKeys,
+    suggestedExperiences: dedupeStrings(input.suggestedExperiences),
+    futureRoutes: dedupeStrings(input.futureRoutes),
     publishedAt: input.status === 'PUBLISHED' ? new Date() : null,
     createdByUserId: userId,
   });
-  return presentPathway(pathway);
+  return { ...presentPathway(pathway), status: pathway.status };
 }
 
 export async function updateFuturePathway({ resourceId, input }) {
-  const update = { ...input };
-  if (input.competencyKeys) {
-    update.competencyKeys = await requireActiveCompetencyKeys(input.competencyKeys);
-  }
-  if (input.status === 'PUBLISHED') update.publishedAt = new Date();
-  const pathway = await FuturePathway.findByIdAndUpdate(resourceId, { $set: update }, { new: true, runValidators: true }).lean();
-  if (!pathway) {
+  const existing = await FuturePathway.findById(resourceId).lean();
+  if (!existing) {
     const error = new Error('The selected GUC Futures pathway was not found.');
     error.code = 'FUTURE_RESOURCE_NOT_FOUND';
     throw error;
   }
+  const update = { ...input };
+  if (input.competencyKeys !== undefined) {
+    update.competencyKeys = await requireActiveCompetencyKeys(input.competencyKeys, existing.competencyKeys);
+  }
+  if (input.suggestedExperiences !== undefined) {
+    update.suggestedExperiences = dedupeStrings(input.suggestedExperiences);
+  }
+  if (input.futureRoutes !== undefined) {
+    update.futureRoutes = dedupeStrings(input.futureRoutes);
+  }
+  if (input.status === 'PUBLISHED' && existing.status !== 'PUBLISHED') {
+    update.publishedAt = existing.publishedAt ?? new Date();
+  }
+  const pathway = await FuturePathway.findByIdAndUpdate(resourceId, { $set: update }, { new: true, runValidators: true }).lean();
   return { ...presentPathway(pathway), status: pathway.status, updatedAt: pathway.updatedAt };
 }
 
@@ -831,36 +885,41 @@ export async function listCoordinatorElectiveContext() {
 }
 
 export async function getPrivacySafeFutureInsights() {
+  const MIN_DISTINCT_STUDENTS = 5;
   const [pathwayGroups, opportunityGroups] = await Promise.all([
     StudentFutureProfile.aggregate([
       { $unwind: '$savedPathwayIds' },
       { $group: { _id: '$savedPathwayIds', studentIds: { $addToSet: '$studentId' } } },
       { $project: { studentCount: { $size: '$studentIds' } } },
-      { $match: { studentCount: { $gte: 5 } } },
+      { $match: { studentCount: { $gte: MIN_DISTINCT_STUDENTS } } },
       { $sort: { studentCount: -1 } },
     ]),
     StudentOpportunityTracker.aggregate([
       { $group: { _id: '$opportunityId', studentIds: { $addToSet: '$studentId' } } },
       { $project: { studentCount: { $size: '$studentIds' } } },
-      { $match: { studentCount: { $gte: 5 } } },
+      { $match: { studentCount: { $gte: MIN_DISTINCT_STUDENTS } } },
       { $sort: { studentCount: -1 } },
     ]),
   ]);
 
+  const safePathwayGroups = (pathwayGroups ?? []).filter((group) => group.studentCount >= MIN_DISTINCT_STUDENTS);
+  const safeOpportunityGroups = (opportunityGroups ?? []).filter((group) => group.studentCount >= MIN_DISTINCT_STUDENTS);
+
   const [pathways, opportunities] = await Promise.all([
-    FuturePathway.find({ _id: { $in: pathwayGroups.map((group) => group._id) } }).select('title category').lean(),
-    FutureOpportunity.find({ _id: { $in: opportunityGroups.map((group) => group._id) } }).select('title type country').lean(),
+    FuturePathway.find({ _id: { $in: safePathwayGroups.map((group) => group._id) } }).select('title category').lean(),
+    FutureOpportunity.find({ _id: { $in: safeOpportunityGroups.map((group) => group._id) } }).select('title type country').lean(),
   ]);
   const pathwayById = new Map(pathways.map((pathway) => [String(pathway._id), pathway]));
   const opportunityById = new Map(opportunities.map((opp) => [String(opp._id), opp]));
 
   return {
-    pathways: pathwayGroups.map((group) => ({
+    minimumDistinctStudents: MIN_DISTINCT_STUDENTS,
+    pathways: safePathwayGroups.map((group) => ({
       pathway: pathwayById.get(String(group._id))?.title ?? 'Retired pathway',
       category: pathwayById.get(String(group._id))?.category ?? null,
       studentCount: group.studentCount,
     })),
-    opportunities: opportunityGroups.map((group) => ({
+    opportunities: safeOpportunityGroups.map((group) => ({
       opportunity: opportunityById.get(String(group._id))?.title ?? 'Archived opportunity',
       type: opportunityById.get(String(group._id))?.type ?? null,
       country: opportunityById.get(String(group._id))?.country ?? null,
@@ -870,15 +929,23 @@ export async function getPrivacySafeFutureInsights() {
 }
 
 export async function createFutureOpportunity(input, userId) {
-  const requiredCompetencyKeys = await requireActiveCompetencyKeys(input.eligibilityRules.requiredCompetencyKeys);
+  assertTemporalConsistency(input);
+  const [requiredCompetencyKeys, pathwayIds] = await Promise.all([
+    requireActiveCompetencyKeys(input.eligibilityRules.requiredCompetencyKeys),
+    requireValidPathwayIds(input.pathwayIds),
+  ]);
+  const now = new Date();
   const opportunity = await FutureOpportunity.create({
     ...input,
+    industries: dedupeStrings(input.industries),
+    pathwayIds,
     eligibilityRules: {
       ...input.eligibilityRules,
+      eligibleMajors: dedupeStrings(input.eligibilityRules.eligibleMajors),
       requiredCompetencyKeys,
     },
-    publishedAt: input.status === 'PUBLISHED' ? new Date() : null,
-    lastVerifiedAt: input.status === 'PUBLISHED' ? new Date() : null,
+    publishedAt: input.status === 'PUBLISHED' ? now : null,
+    lastVerifiedAt: input.status === 'PUBLISHED' ? now : null,
     lastVerifiedByUserId: input.status === 'PUBLISHED' ? userId : null,
     createdByUserId: userId,
   });
@@ -886,37 +953,73 @@ export async function createFutureOpportunity(input, userId) {
 }
 
 export async function updateFutureOpportunity({ resourceId, input, userId }) {
-  const { reverify, ...fields } = input;
-  const update = { ...fields };
-  if (fields.eligibilityRules?.requiredCompetencyKeys) {
-    update.eligibilityRules = {
-      ...fields.eligibilityRules,
-      requiredCompetencyKeys: await requireActiveCompetencyKeys(fields.eligibilityRules.requiredCompetencyKeys),
-    };
-  }
-  if (reverify || fields.status === 'PUBLISHED') {
-    update.lastVerifiedAt = new Date();
-    update.lastVerifiedByUserId = userId;
-    if (fields.status === 'PUBLISHED') update.publishedAt = new Date();
-  }
-  const opportunity = await FutureOpportunity.findByIdAndUpdate(resourceId, { $set: update }, { new: true, runValidators: true }).lean();
-  if (!opportunity) {
+  const existing = await FutureOpportunity.findById(resourceId).lean();
+  if (!existing) {
     const error = new Error('The selected GUC Futures opportunity was not found.');
     error.code = 'FUTURE_OPPORTUNITY_NOT_FOUND';
     throw error;
+  }
+  const { reverify, ...fields } = input;
+  const effectiveDeadline = fields.applicationDeadline !== undefined ? fields.applicationDeadline : existing.applicationDeadline;
+  const effectiveExpiry = fields.expiresAt !== undefined ? fields.expiresAt : existing.expiresAt;
+  const effectiveStart = fields.scheduleStartTime !== undefined ? fields.scheduleStartTime : existing.scheduleStartTime;
+  const effectiveEnd = fields.scheduleEndTime !== undefined ? fields.scheduleEndTime : existing.scheduleEndTime;
+  assertTemporalConsistency({
+    applicationDeadline: effectiveDeadline,
+    expiresAt: effectiveExpiry,
+    scheduleStartTime: effectiveStart,
+    scheduleEndTime: effectiveEnd,
+  });
+
+  const update = { ...fields };
+  if (fields.industries !== undefined) update.industries = dedupeStrings(fields.industries);
+  if (fields.pathwayIds !== undefined) {
+    update.pathwayIds = await requireValidPathwayIds(fields.pathwayIds, existing.pathwayIds);
+  }
+  if (fields.eligibilityRules !== undefined) {
+    const requiredCompetencyKeys = fields.eligibilityRules.requiredCompetencyKeys !== undefined
+      ? await requireActiveCompetencyKeys(
+        fields.eligibilityRules.requiredCompetencyKeys,
+        existing.eligibilityRules?.requiredCompetencyKeys,
+      )
+      : (existing.eligibilityRules?.requiredCompetencyKeys ?? []);
+    update.eligibilityRules = {
+      ...existing.eligibilityRules,
+      ...fields.eligibilityRules,
+      eligibleMajors: fields.eligibilityRules.eligibleMajors !== undefined
+        ? dedupeStrings(fields.eligibilityRules.eligibleMajors)
+        : (existing.eligibilityRules?.eligibleMajors ?? []),
+      requiredCompetencyKeys,
+    };
+  }
+  const transitioningToPublished = existing.status !== 'PUBLISHED' && fields.status === 'PUBLISHED';
+  if (reverify || transitioningToPublished) {
+    const now = new Date();
+    update.lastVerifiedAt = now;
+    update.lastVerifiedByUserId = userId;
+    if (transitioningToPublished) update.publishedAt = existing.publishedAt ?? now;
+  }
+  const opportunity = await FutureOpportunity.findByIdAndUpdate(resourceId, { $set: update }, { new: true, runValidators: true }).lean();
+  if (existing.status !== 'ARCHIVED' && fields.status === 'ARCHIVED') {
+    try { await notifyOpportunityLifecycleChange({ opportunity, reason: 'ARCHIVED' }); }
+    catch { /* Reminder service will retry if immediate notification fails */ }
   }
   return { id: String(opportunity._id), title: opportunity.title, status: opportunity.status, expiresAt: opportunity.expiresAt, lastVerifiedAt: opportunity.lastVerifiedAt };
 }
 
 export async function deleteFutureOpportunity({ resourceId }) {
-  const deleted = await FutureOpportunity.findByIdAndDelete(resourceId).lean();
-  if (!deleted) {
+  const existing = await FutureOpportunity.findById(resourceId).lean();
+  if (!existing) {
     const error = new Error('The selected GUC Futures opportunity was not found.');
     error.code = 'FUTURE_OPPORTUNITY_NOT_FOUND';
     throw error;
   }
+  try {
+    await notifyOpportunityLifecycleChange({ opportunity: existing, reason: 'REMOVED' });
+  } catch { /* Proceed with removal even if notification fails */ }
+  await FutureOpportunity.findByIdAndDelete(resourceId).lean();
   await StudentOpportunityTracker.deleteMany({ opportunityId: resourceId });
-  return { id: String(deleted._id), removed: true };
+  return { id: String(existing._id), removed: true };
 }
 
 export async function listFutureCatalog() {
@@ -924,18 +1027,64 @@ export async function listFutureCatalog() {
   const staleCutoff = new Date(now.getTime() - VERIFICATION_STALE_DAYS * 86400000);
   const expirySoonCutoff = new Date(now.getTime() + EXPIRY_WARNING_DAYS * 86400000);
 
-  const [pathways, opportunities, competencies] = await Promise.all([
-    FuturePathway.find({}).sort({ updatedAt: -1 }).lean(),
-    FutureOpportunity.find({}).populate('lastVerifiedByUserId', 'fullName').sort({ updatedAt: -1 }).lean(),
+  const [pathways, opportunities, competencies, courseMappings, milestoneMappings] = await Promise.all([
+    FuturePathway.find({}).populate('createdByUserId', 'fullName').sort({ updatedAt: -1 }).lean(),
+    FutureOpportunity.find({})
+      .populate('lastVerifiedByUserId', 'fullName')
+      .populate('createdByUserId', 'fullName')
+      .sort({ updatedAt: -1 })
+      .lean(),
     FutureCompetency.find({}).sort({ category: 1, label: 1 }).lean(),
+    CourseCompetencyMap.find({ retiredAt: null }).select('competencyKey').lean(),
+    AcademicMilestoneCompetencyMap.find({ retiredAt: null }).select('competencyKey').lean(),
   ]);
+
+  const usageByKey = new Map();
+  const ensureUsage = (key) => {
+    if (!usageByKey.has(key)) {
+      usageByKey.set(key, { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 });
+    }
+    return usageByKey.get(key);
+  };
+  for (const pathway of pathways) {
+    for (const key of pathway.competencyKeys ?? []) ensureUsage(key).pathwayCount += 1;
+  }
+  for (const opp of opportunities) {
+    for (const key of opp.eligibilityRules?.requiredCompetencyKeys ?? []) ensureUsage(key).opportunityCount += 1;
+  }
+  for (const map of courseMappings) ensureUsage(map.competencyKey).courseMappingCount += 1;
+  for (const map of milestoneMappings) ensureUsage(map.competencyKey).milestoneMappingCount += 1;
+
   return {
-    pathways: pathways.map((pathway) => ({ ...presentPathway(pathway), status: pathway.status, updatedAt: pathway.updatedAt })),
+    pathways: pathways.map((pathway) => ({
+      ...presentPathway(pathway),
+      status: pathway.status,
+      publishedAt: pathway.publishedAt,
+      createdByName: pathway.createdByUserId?.fullName ?? null,
+      updatedAt: pathway.updatedAt,
+    })),
     opportunities: opportunities.map((opportunity) => {
       const isExpired = Boolean(opportunity.expiresAt && new Date(opportunity.expiresAt) <= now);
       const isExpiringSoon = Boolean(opportunity.expiresAt && new Date(opportunity.expiresAt) > now && new Date(opportunity.expiresAt) <= expirySoonCutoff);
       const isStale = !opportunity.lastVerifiedAt || new Date(opportunity.lastVerifiedAt) <= staleCutoff;
-      const awaitingVerification = opportunity.status === 'DRAFT' || (opportunity.status === 'PUBLISHED' && (isStale || isExpiringSoon || isExpired));
+      const verificationReasons = [];
+      if (opportunity.status === 'DRAFT') verificationReasons.push('DRAFT');
+      if (opportunity.status === 'PUBLISHED') {
+        if (isExpired) verificationReasons.push('EXPIRED');
+        if (isExpiringSoon) verificationReasons.push('EXPIRING_SOON');
+        if (isStale) verificationReasons.push('STALE_VERIFICATION');
+      }
+      const awaitingVerification = verificationReasons.length > 0;
+      const verificationStatus = opportunity.status === 'ARCHIVED'
+        ? 'ARCHIVED'
+        : opportunity.status === 'DRAFT'
+          ? 'AWAITING_VERIFICATION'
+          : isExpired
+            ? 'EXPIRED'
+            : (isStale || isExpiringSoon)
+              ? 'NEEDS_REVERIFICATION'
+              : 'VERIFIED';
+
       return {
         id: String(opportunity._id),
         title: opportunity.title,
@@ -950,6 +1099,9 @@ export async function listFutureCatalog() {
         fundingType: opportunity.fundingType ?? 'UNSPECIFIED',
         entryExpectations: opportunity.entryExpectations ?? null,
         industries: opportunity.industries ?? [],
+        scheduleDays: opportunity.scheduleDays ?? [],
+        scheduleStartTime: opportunity.scheduleStartTime ?? null,
+        scheduleEndTime: opportunity.scheduleEndTime ?? null,
         applicationDeadline: opportunity.applicationDeadline,
         expiresAt: opportunity.expiresAt,
         estimatedWeeklyHours: opportunity.estimatedWeeklyHours,
@@ -960,9 +1112,14 @@ export async function listFutureCatalog() {
         eligibilityRules: opportunity.eligibilityRules ?? {},
         status: opportunity.status,
         isExpired,
+        isExpiringSoon,
+        isStale,
         awaitingVerification,
+        verificationStatus,
+        verificationReasons,
         lastVerifiedAt: opportunity.lastVerifiedAt,
         lastVerifiedByName: opportunity.lastVerifiedByUserId?.fullName ?? null,
+        createdByName: opportunity.createdByUserId?.fullName ?? null,
         updatedAt: opportunity.updatedAt,
       };
     }),
@@ -972,31 +1129,56 @@ export async function listFutureCatalog() {
       description: competency.description,
       category: competency.category,
       retiredAt: competency.retiredAt,
+      usage: usageByKey.get(competency.key) ?? { pathwayCount: 0, opportunityCount: 0, courseMappingCount: 0, milestoneMappingCount: 0 },
     })),
   };
 }
 
 export async function createFutureCompetency(input) {
-  const competency = await FutureCompetency.findOneAndUpdate(
-    { key: input.key.toUpperCase() },
-    { $set: { ...input, key: input.key.toUpperCase(), retiredAt: null } },
-    { new: true, upsert: true, setDefaultsOnInsert: true },
-  ).lean();
-  return { key: competency.key, label: competency.label, category: competency.category };
+  const normalizedKey = input.key.trim().toUpperCase();
+  const existing = await FutureCompetency.findOne({ key: normalizedKey }).select('key retiredAt').lean();
+  if (existing) {
+    const stateNote = existing.retiredAt ? ' It is currently retired — reactivate or edit it instead.' : ' Edit the existing definition instead.';
+    const error = new Error(`Controlled competency "${normalizedKey}" already exists.${stateNote}`);
+    error.code = 'FUTURE_COMPETENCY_EXISTS';
+    throw error;
+  }
+  const competency = await FutureCompetency.create({
+    ...input,
+    key: normalizedKey,
+    retiredAt: null,
+  });
+  return {
+    key: competency.key,
+    label: competency.label,
+    description: competency.description,
+    category: competency.category,
+    retiredAt: competency.retiredAt,
+  };
 }
 
 export async function updateFutureCompetency({ key, input }) {
-  const competency = await FutureCompetency.findOneAndUpdate(
-    { key: key.toUpperCase() },
-    { $set: { ...input, ...(input.retired ? { retiredAt: new Date() } : { retiredAt: null }) } },
-    { new: true, runValidators: true },
-  ).lean();
-  if (!competency) {
+  const normalizedKey = key.trim().toUpperCase();
+  const existing = await FutureCompetency.findOne({ key: normalizedKey }).lean();
+  if (!existing) {
     const error = new Error('That controlled competency was not found.');
     error.code = 'FUTURE_COMPETENCY_NOT_FOUND';
     throw error;
   }
-  return { key: competency.key, label: competency.label, description: competency.description, category: competency.category, retiredAt: competency.retiredAt };
+  const { retired, ...fields } = input;
+  const retiredAt = retired ? (existing.retiredAt ?? new Date()) : null;
+  const competency = await FutureCompetency.findOneAndUpdate(
+    { key: normalizedKey },
+    { $set: { ...fields, retiredAt } },
+    { new: true, runValidators: true },
+  ).lean();
+  return {
+    key: competency.key,
+    label: competency.label,
+    description: competency.description,
+    category: competency.category,
+    retiredAt: competency.retiredAt,
+  };
 }
 
 export async function updateFutureResourceStatus({ kind, resourceId, status, userId }) {
@@ -1008,38 +1190,77 @@ export async function updateFutureResourceStatus({ kind, resourceId, status, use
     throw error;
   }
   const Model = isPathway ? FuturePathway : FutureOpportunity;
-  const update = { status };
-  if (status === 'PUBLISHED') {
-    update.publishedAt = new Date();
-    if (!isPathway) {
-      update.lastVerifiedAt = new Date();
-      update.lastVerifiedByUserId = userId;
-    }
-  }
-  const resource = await Model.findByIdAndUpdate(resourceId, update, { new: true }).lean();
-  if (!resource) {
+  const existing = await Model.findById(resourceId).lean();
+  if (!existing) {
     const error = new Error('The selected GUC Futures resource was not found.');
     error.code = 'FUTURE_RESOURCE_NOT_FOUND';
     throw error;
+  }
+  const update = { status };
+  const now = new Date();
+  if (status === 'PUBLISHED') {
+    update.publishedAt = existing.publishedAt ?? now;
+    if (!isPathway) {
+      update.lastVerifiedAt = now;
+      update.lastVerifiedByUserId = userId;
+    }
+  }
+  const resource = await Model.findByIdAndUpdate(resourceId, { $set: update }, { new: true }).lean();
+  if (!isPathway && existing.status !== 'ARCHIVED' && status === 'ARCHIVED') {
+    try { await notifyOpportunityLifecycleChange({ opportunity: resource, reason: 'ARCHIVED', now }); }
+    catch { /* Reminder service will retry if immediate notification fails */ }
   }
   return { id: String(resource._id), status: resource.status };
 }
 
 export async function reverifyFutureOpportunity({ resourceId, userId, expiresAt, applicationDeadline }) {
-  const update = { lastVerifiedAt: new Date(), lastVerifiedByUserId: userId, status: 'PUBLISHED' };
-  if (expiresAt !== undefined) update.expiresAt = expiresAt;
-  if (applicationDeadline !== undefined) update.applicationDeadline = applicationDeadline;
-  const opportunity = await FutureOpportunity.findOneAndUpdate(
-    { _id: resourceId, status: { $in: ['DRAFT', 'PUBLISHED'] } },
-    { $set: update },
-    { new: true },
-  ).lean();
-  if (!opportunity) {
+  const now = new Date();
+  const existing = await FutureOpportunity.findOne({
+    _id: resourceId,
+    status: { $in: ['DRAFT', 'PUBLISHED'] },
+  }).lean();
+  if (!existing) {
     const error = new Error('Only a draft or published opportunity can be verified.');
     error.code = 'FUTURE_OPPORTUNITY_NOT_FOUND';
     throw error;
   }
-  return { id: String(opportunity._id), status: opportunity.status, lastVerifiedAt: opportunity.lastVerifiedAt, expiresAt: opportunity.expiresAt };
+
+  const effectiveExpiresAt = expiresAt !== undefined ? expiresAt : existing.expiresAt;
+  const effectiveDeadline = applicationDeadline !== undefined ? applicationDeadline : existing.applicationDeadline;
+
+  if (expiresAt !== undefined && expiresAt !== null && new Date(expiresAt) <= now) {
+    const error = new Error('Extended expiry date must be in the future.');
+    error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+    throw error;
+  }
+  if (effectiveExpiresAt && new Date(effectiveExpiresAt) <= now) {
+    const error = new Error('This opportunity has expired. Provide a future expiry date to extend and re-verify it.');
+    error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+    throw error;
+  }
+  assertTemporalConsistency({ applicationDeadline: effectiveDeadline, expiresAt: effectiveExpiresAt });
+
+  const update = {
+    lastVerifiedAt: now,
+    lastVerifiedByUserId: userId,
+    status: 'PUBLISHED',
+    publishedAt: existing.publishedAt ?? now,
+  };
+  if (expiresAt !== undefined) update.expiresAt = expiresAt;
+  if (applicationDeadline !== undefined) update.applicationDeadline = applicationDeadline;
+
+  const opportunity = await FutureOpportunity.findByIdAndUpdate(
+    resourceId,
+    { $set: update },
+    { new: true },
+  ).lean();
+  return {
+    id: String(opportunity._id),
+    status: opportunity.status,
+    lastVerifiedAt: opportunity.lastVerifiedAt,
+    expiresAt: opportunity.expiresAt,
+    applicationDeadline: opportunity.applicationDeadline,
+  };
 }
 
 export async function listCoordinatorCourseMappings() {
@@ -1381,13 +1602,13 @@ export async function importAdminScadOpportunities({ items, status = 'PUBLISHED'
       },
       status,
       publishedAt: status === 'PUBLISHED' ? now : null,
-      lastVerifiedAt: now,
-      lastVerifiedByUserId: userId,
+      lastVerifiedAt: status === 'PUBLISHED' ? now : null,
+      lastVerifiedByUserId: status === 'PUBLISHED' ? userId : null,
       createdByUserId: userId,
     };
 
     const doc = await FutureOpportunity.findOneAndUpdate(
-      { title: payload.title },
+      { title: payload.title, scadSource: payload.scadSource },
       { $set: payload },
       { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true },
     ).lean();

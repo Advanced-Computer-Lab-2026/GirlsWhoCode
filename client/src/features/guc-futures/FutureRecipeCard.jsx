@@ -162,34 +162,36 @@ export function FutureRecipeCard({
             {pathway.title}
           </h3>
 
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
+          <div className="pointer-events-auto flex items-center justify-center gap-1.5">
             <button
               type="button"
               onClick={onSave}
               disabled={saving}
-              className={`inline-flex items-center justify-center gap-1 border-2 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider transition disabled:opacity-60 sm:px-3 sm:py-1 sm:text-sm ${
+              className={`inline-flex h-6 w-[74px] items-center justify-center gap-1 border-[1.5px] px-1.5 text-[11px] font-bold uppercase leading-none tracking-wider transition disabled:opacity-60 ${
                 saved
-                  ? 'border-[#3f523a] bg-[#e2eedf] text-[#283f23] shadow-[2px_2px_0_#5d7357]'
-                  : 'border-[#5b3d2e] bg-[#fffaf0] text-[#322118] shadow-[2px_2px_0_#8b5e43] hover:translate-y-0.5 hover:shadow-none'
+                  ? 'border-[#3f523a] bg-[#e2eedf] text-[#283f23] shadow-[1.5px_1.5px_0_#5d7357]'
+                  : 'border-[#5b3d2e] bg-[#fffaf0] text-[#322118] shadow-[1.5px_1.5px_0_#8b5e43] hover:translate-y-0.5 hover:shadow-none'
               }`}
             >
-              <Bookmark size={13} fill={saved ? 'currentColor' : 'none'} />
-              {saved ? 'Saved' : 'Save'}
+              <Bookmark size={11} fill={saved ? 'currentColor' : 'none'} className="shrink-0" />
+              <span>{saved ? 'Saved' : 'Save'}</span>
             </button>
 
             {saved && isAdvising && (
               <button
                 type="button"
                 onClick={onShare}
-                className="inline-flex items-center gap-1 border border-[#8b5e43] bg-[#fffaf0]/95 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#5b3d2e] shadow-[1px_1px_0_#8b5e43] transition hover:bg-[#f4e6cf] sm:px-2.5 sm:py-1"
+                className="inline-flex h-6 w-[74px] items-center justify-center gap-1 border-[1.5px] border-[#8b5e43] bg-[#fffaf0]/95 px-1.5 text-[11px] font-bold uppercase leading-none tracking-wider text-[#5b3d2e] shadow-[1.5px_1.5px_0_#8b5e43] transition hover:translate-y-0.5 hover:bg-[#f4e6cf] hover:shadow-none"
               >
                 {shared ? (
                   <>
-                    <LockKeyhole size={12} /> Private
+                    <LockKeyhole size={11} className="shrink-0" />
+                    <span>Private</span>
                   </>
                 ) : (
                   <>
-                    <Share2 size={12} /> Share
+                    <Share2 size={11} className="shrink-0" />
+                    <span>Share</span>
                   </>
                 )}
               </button>

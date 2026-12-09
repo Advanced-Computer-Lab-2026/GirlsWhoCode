@@ -57,7 +57,7 @@ const competencies = [
 ];
 
 const pathways = [
-  // ── 1. CAREERS ──────────────────────────────────────────────────────────────
+  // ── 1. CAREERS (6 pathways — Hot Chocolate) ─────────────────────────────────
   {
     title: 'AI & Data Career', category: 'CAREER',
     summary: 'Build toward data science, analytics, machine learning, and AI engineering through GUC coursework, data portfolios, and SCAD tech internships.',
@@ -87,6 +87,13 @@ const pathways = [
     futureRoutes: ['UI/UX Designer', 'Product Designer', 'Product Operations / Associate PM'],
   },
   {
+    title: 'Embedded Systems, Robotics & IoT Career', category: 'CAREER',
+    summary: 'Bridge hardware and software across embedded C/C++, automotive electronics, connected IoT devices, and autonomous robotics engineering.',
+    competencyKeys: ['SOFTWARE_ENGINEERING', 'INDUSTRIAL_EXPERIENCE', 'CLOUD_DEVOPS', 'INTERVIEW_PREPARATION'],
+    suggestedExperiences: ['Build microcontroller, ROS, or IoT sensor prototypes.', 'Join IEEE RAS Robotics challenges or GUC Germany MAGIC workshops.', 'Target automotive and embedded-software internships in Egypt and Germany.'],
+    futureRoutes: ['Embedded Software Engineer (Automotive / IoT)', 'Robotics & Control Systems Engineer', 'Firmware & Hardware-in-the-Loop Engineer'],
+  },
+  {
     title: 'GUC Career Launch', category: 'CAREER',
     summary: 'Use GUC SCAD services to prepare for internships and graduate roles through the SCAD Career Portal, career coaching, CV and portfolio review, mock interviews, workshops, and employer events.',
     competencyKeys: ['CAREER_READINESS', 'CV_PORTFOLIO', 'INTERVIEW_PREPARATION', 'NETWORKING', 'INDUSTRIAL_EXPERIENCE', 'SOFTWARE_ENGINEERING'],
@@ -94,7 +101,7 @@ const pathways = [
     futureRoutes: ['GUC SCAD Career Portal', 'GUC Annual Internship & Employment Fair', 'GUC Startup Career Fair'],
   },
 
-  // ── 2. STARTUP & ENTREPRENEURSHIP ───────────────────────────────────────────
+  // ── 2. STARTUP & ENTREPRENEURSHIP (6 pathways — Hot Matcha) ─────────────────
   {
     title: 'Startup & Entrepreneurship Exploration', category: 'ENTREPRENEURSHIP',
     summary: 'Explore GUC’s Startup Career Fair, hackathons, and innovation-facing employer activities to meet entrepreneurial firms, build professional networks, and ship portfolio projects.',
@@ -116,8 +123,29 @@ const pathways = [
     suggestedExperiences: ['Build business-analytics or product-metrics case studies.', 'Apply to FinTech & business-tech SCAD internships.', 'Network at GUC employer panels and founder talks.'],
     futureRoutes: ['FinTech Product / Growth Analyst', 'Technology & Strategy Consultant', 'Venture Operations Intern'],
   },
+  {
+    title: 'Social Impact & Sustainability Ventures', category: 'ENTREPRENEURSHIP',
+    summary: 'Design mission-driven startups in CleanTech, EdTech, HealthTech, and community impact aligned with UN Sustainable Development Goals.',
+    competencyKeys: ['NETWORKING', 'UI_UX_DESIGN', 'CAREER_READINESS', 'INTERNATIONAL_EXPOSURE'],
+    suggestedExperiences: ['Join student social-enterprise tracks (Enactus, Hult Prize, EdTech builds).', 'Validate a local campus or community problem with real interviews.', 'Explore impact-focused startup internships like EdTech and GreenTech teams.'],
+    futureRoutes: ['Social Enterprise Founder', 'EdTech / HealthTech Product Builder', 'Sustainability & Impact Analyst'],
+  },
+  {
+    title: 'Tech Freelancing & Indie Studio Building', category: 'ENTREPRENEURSHIP',
+    summary: 'Build independent software, design, or creative-tech income streams through scoped client delivery, micro-SaaS products, and remote portfolios.',
+    competencyKeys: ['CV_PORTFOLIO', 'SOFTWARE_ENGINEERING', 'UI_UX_DESIGN', 'CAREER_READINESS'],
+    suggestedExperiences: ['Publish a clean personal portfolio with 3 shipped projects and clear outcomes.', 'Learn scoping, client communication, and versioned delivery workflows.', 'Launch a small indie tool, template, or mobile utility with real users.'],
+    futureRoutes: ['Independent Software / UI-UX Consultant', 'Indie SaaS / Micro-Product Maker', 'Boutique Creative-Tech Studio Co-founder'],
+  },
+  {
+    title: 'Startup Funding, Pitching & Incubators', category: 'ENTREPRENEURSHIP',
+    summary: 'Learn how student teams prepare investor-ready pitch decks, unit economics, and accelerator applications for Egyptian and European incubators.',
+    competencyKeys: ['NETWORKING', 'CAREER_READINESS', 'INTERVIEW_PREPARATION', 'CV_PORTFOLIO'],
+    suggestedExperiences: ['Build a crisp 10-slide problem/solution/traction pitch deck.', 'Attend GUC Startup Career Fair founder sessions and local demo days.', 'Explore student pre-incubation programs (TIEC, Flat6Labs, German startup hubs).'],
+    futureRoutes: ['Pre-Seed Incubator / Accelerator Team', 'Venture Capital & Startup Analyst', 'Innovation Hub / Startup Operations Lead'],
+  },
 
-  // ── 3. GERMANY & EXCHANGE ───────────────────────────────────────────────────
+  // ── 3. GERMANY & EXCHANGE (6 pathways — Iced Matcha) ────────────────────────
   {
     title: 'Germany Exchange & International Exposure', category: 'EXPLORATION',
     summary: 'Explore GUC’s Germany-facing winter workshops, Berlin semester abroad, Ulm/Stuttgart study visits, and partner-university routes. Availability and selection are announced by GUC.',
@@ -127,7 +155,7 @@ const pathways = [
   },
   {
     title: 'GUC Berlin & Ulm Winter Workshops', category: 'EXPLORATION',
-    summary: 'Prepare for short-term hands-on workshops at GUC Berlin and partner German campuses covering entrepreneurship, culture, media, and engineering.',
+    summary: 'Prepare for short-term hands-on workshops at GUC Berlin and partner German campuses covering Agentic AI, Digital Twins, Robotics, and Automation.',
     competencyKeys: ['INTERNATIONAL_EXPOSURE', 'GERMAN_LANGUAGE', 'NETWORKING', 'CAREER_READINESS'],
     suggestedExperiences: ['Review Winter 2027 GUC Berlin & Ulm workshop calls early.', 'Prepare visa documents and motivation statements ahead of deadlines.', 'Connect with past GUC Berlin exchange students.'],
     futureRoutes: ['GUC Berlin Winter Workshops', 'Ulm & Stuttgart Study Visits', 'Short-term European academic schools'],
@@ -139,8 +167,29 @@ const pathways = [
     suggestedExperiences: ['Progress through German language levels (A2 → B1/B2).', 'Format a German/European-style CV (Lebenslauf).', 'Explore DAAD and Baden-Württemberg mobility grants.'],
     futureRoutes: ['Working-student (Werkstudent) roles in Germany', 'German industry internships', 'Baden-Württemberg-STIPENDIUM mobility'],
   },
+  {
+    title: 'GUC Berlin Full Semester Abroad', category: 'EXPLORATION',
+    summary: 'Plan a full 16-week credit-bearing ECTS academic semester at the GUC Berlin campus alongside German and international faculty.',
+    competencyKeys: ['INTERNATIONAL_EXPOSURE', 'GERMAN_LANGUAGE', 'CAREER_READINESS'],
+    suggestedExperiences: ['Verify faculty course equivalency for your target semester in Berlin.', 'Keep good academic standing and track GUC Portal reservation windows.', 'Budget for Berlin living, travel, and visa timelines 4–6 months ahead.'],
+    futureRoutes: ['GUC Berlin Semester Abroad (ECTS)', 'Berlin Tech & Startup Ecosystem Visits', 'German Graduate & Industry Networking'],
+  },
+  {
+    title: 'Patron University Exchange (Ulm & Stuttgart)', category: 'EXPLORATION',
+    summary: 'Apply for a bilateral credit-transferable exchange semester at GUC’s founding patron universities — Ulm University and University of Stuttgart.',
+    competencyKeys: ['INTERNATIONAL_EXPOSURE', 'GERMAN_LANGUAGE', 'RESEARCH_EXPERIENCE', 'NETWORKING'],
+    suggestedExperiences: ['Check Ulm & Stuttgart English/German module catalogs against your GUC study plan.', 'Prepare a learning agreement and faculty nomination with the International Office.', 'Check Baden-Württemberg-STIPENDIUM funding eligibility for patron stays.'],
+    futureRoutes: ['Ulm University Semester Exchange', 'University of Stuttgart Semester Exchange', 'Future Bachelor Thesis Co-Supervision'],
+  },
+  {
+    title: 'Erasmus+ & European Summer Schools', category: 'EXPLORATION',
+    summary: 'Explore funded Erasmus+ partner mobility (TU Berlin, Mannheim, Tübingen) and specialized European summer schools across tech, design, and business.',
+    competencyKeys: ['INTERNATIONAL_EXPOSURE', 'NETWORKING', 'CV_PORTFOLIO'],
+    suggestedExperiences: ['Monitor GUC International Office Erasmus+ nomination calls each year.', 'Prepare a focused motivation letter and English/German language certificates.', 'Compare summer school ECTS transferability with your faculty advisor.'],
+    futureRoutes: ['Erasmus+ Partner Semester (TU Berlin / Mannheim / Tübingen)', 'European Tech & Design Summer Schools', 'Cross-Cultural Academic Portfolio'],
+  },
 
-  // ── 4. RESEARCH & THESIS ────────────────────────────────────────────────────
+  // ── 4. RESEARCH & THESIS (6 pathways — Iced Coffee) ─────────────────────────
   {
     title: 'Research & Bachelor Thesis in Germany', category: 'RESEARCH',
     summary: 'High-ranked GUC students may explore official routes for research exposure and bachelor-thesis work at Ulm University, University of Stuttgart, Fraunhofer HHI, TU Berlin, and GUC research labs.',
@@ -162,8 +211,29 @@ const pathways = [
     suggestedExperiences: ['Turn a standout course or bachelor project into a technical paper.', 'Learn LaTeX, citation management, and experimental evaluation.', 'Seek mentorship from GUC teaching assistants and professors.'],
     futureRoutes: ['Bachelor Thesis Distinction Track', 'Student Conference / Workshop Publication', 'GUC Research & Teaching Assistantship'],
   },
+  {
+    title: 'Fraunhofer & Industrial R&D Track', category: 'RESEARCH',
+    summary: 'Bridge academic rigor and real-world engineering through applied research theses at Fraunhofer institutes and European corporate R&D labs.',
+    competencyKeys: ['RESEARCH_EXPERIENCE', 'SOFTWARE_ENGINEERING', 'INDUSTRIAL_EXPERIENCE', 'INTERNATIONAL_EXPOSURE'],
+    suggestedExperiences: ['Browse open Bachelor/Master thesis calls at Fraunhofer HHI and German R&D labs.', 'Build strong C++/Python experimental systems and benchmarking skills.', 'Coordinate a GUC co-supervisor before confirming an external thesis topic.'],
+    futureRoutes: ['Fraunhofer HHI Applied Research Thesis', 'Industrial R&D Engineer (Siemens / Bosch / Vector)', 'Applied Research Internship in Germany'],
+  },
+  {
+    title: 'DAAD RISE & International Summer Research', category: 'RESEARCH',
+    summary: 'Target paid 10–12 week undergraduate summer research placements hosted by doctoral mentors at German and international universities.',
+    competencyKeys: ['RESEARCH_EXPERIENCE', 'INTERNATIONAL_EXPOSURE', 'CV_PORTFOLIO', 'POSTGRADUATE_PREPARATION'],
+    suggestedExperiences: ['Verify annual DAAD RISE and international summer research eligibility early.', 'Draft a concise research CV highlighting lab courses, code repos, and methods.', 'Request an academic reference letter from a GUC professor ahead of deadlines.'],
+    futureRoutes: ['DAAD RISE Germany Summer Research', 'Visiting Undergraduate Lab Intern Abroad', 'Early PhD / MSc Supervisor Connections'],
+  },
+  {
+    title: 'GUC Faculty Labs & Teaching Assistantship Prep', category: 'RESEARCH',
+    summary: 'Build a strong on-campus academic track through GUC research groups (MRS Robotics, Neuro-Symbolic AI, Systems Labs) and junior TA mentoring.',
+    competencyKeys: ['RESEARCH_EXPERIENCE', 'POSTGRADUATE_PREPARATION', 'NETWORKING', 'SOFTWARE_ENGINEERING'],
+    suggestedExperiences: ['Attend MET/IET faculty research seminars and express interest in ongoing projects.', 'Volunteer as a peer tutor or lab mentor to strengthen technical communication.', 'Align your 7th–8th semester electives with your preferred GUC research lab.'],
+    futureRoutes: ['GUC Undergraduate Research Assistant', 'GUC Junior Teaching Assistant (JTA)', 'Co-authored GUC–Germany Joint Thesis'],
+  },
 
-  // ── 5. POSTGRADUATE & SCHOLARSHIPS ──────────────────────────────────────────
+  // ── 5. POSTGRADUATE & SCHOLARSHIPS (6 pathways — Herbal Tea) ────────────────
   {
     title: 'Postgraduate Studies & Scholarships', category: 'POSTGRADUATE',
     summary: 'Explore concrete Master’s, PhD, DAAD, Erasmus Mundus, Baden-Württemberg-STIPENDIUM, and GUC MSc routes. Always confirm current entry requirements with the official provider.',
@@ -183,7 +253,28 @@ const pathways = [
     summary: 'Prepare competitive applications for fully funded European Joint Masters (EMJM), GERLS PhD fellowships, and international doctoral tracks.',
     competencyKeys: ['POSTGRADUATE_PREPARATION', 'RESEARCH_EXPERIENCE', 'INTERNATIONAL_EXPOSURE', 'CV_PORTFOLIO'],
     suggestedExperiences: ['Draft a tailored research proposal and motivation letter.', 'Build documented thesis or publication evidence.', 'Compare funding coverage on the Postgraduate Comparison page.'],
-    futureRoutes: ['Erasmus Mundus Joint Masters (Full EU)', 'DAAD Doctoral & GERLS PhD Track', 'GUC MSc & Teaching Assistantship'],
+    futureRoutes: ['Erasmus Mundus Joint Masters (Full EU)', 'DAAD Doctoral & GERLS PhD Track', 'International Doctoral Fellowships'],
+  },
+  {
+    title: 'GUC MSc & Graduate Assistantship Track', category: 'POSTGRADUATE',
+    summary: 'Continue your research-oriented Master of Science right at GUC with Teaching Assistantship tuition support and joint German thesis supervision.',
+    competencyKeys: ['POSTGRADUATE_PREPARATION', 'RESEARCH_EXPERIENCE', 'CAREER_READINESS', 'NETWORKING'],
+    suggestedExperiences: ['Review GUC faculty MSc admission criteria and TA opening timelines.', 'Discuss MSc thesis continuation ideas with your Bachelor thesis supervisor.', 'Balance TA duties with research milestones and conference submissions.'],
+    futureRoutes: ['GUC MSc with Teaching Assistantship', 'Binational GUC–German University Co-Supervision', 'Bridge to PhD Fellowships (GERLS / DAAD)'],
+  },
+  {
+    title: 'Baden-Württemberg & Regional EU Grants', category: 'POSTGRADUATE',
+    summary: 'Target merit-based regional and national European scholarships including Baden-Württemberg-STIPENDIUM, Deutschlandstipendium, Eiffel, and Chevening.',
+    competencyKeys: ['POSTGRADUATE_PREPARATION', 'INTERNATIONAL_EXPOSURE', 'CV_PORTFOLIO', 'GERMAN_LANGUAGE'],
+    suggestedExperiences: ['Map scholarship deadlines 9–12 months before your target intake.', 'Highlight community leadership, cross-cultural work, and academic impact.', 'Use the GUC Futures Postgraduate Comparison tool to compare living stipends.'],
+    futureRoutes: ['Baden-Württemberg-STIPENDIUM', 'Deutschlandstipendium & State Grants', 'Chevening / France Excellence / Nordic Grants'],
+  },
+  {
+    title: 'MBA, Tech Management & Dual-Degree Routes', category: 'POSTGRADUATE',
+    summary: 'Combine engineering or informatics with management, innovation, and leadership through Master’s in Management & Technology or early-career MiM/MBA tracks.',
+    competencyKeys: ['POSTGRADUATE_PREPARATION', 'CAREER_READINESS', 'NETWORKING', 'INDUSTRIAL_EXPERIENCE'],
+    suggestedExperiences: ['Complete 1–2 internships spanning product, consulting, or operations.', 'Explore German Management & Technology MSc tracks (e.g., TUM-BWL, RWTH).', 'Prepare GMAT/GRE timelines if targeting top European business schools.'],
+    futureRoutes: ['MSc in Management & Technology (Germany / EU)', 'Master in Management (MiM) / Engineering Management', 'Product & Strategy Leadership Track'],
   },
 ];
 
@@ -218,7 +309,7 @@ const opportunities = [
     summary: 'Paid, hybrid, 4-week SCAD summer internship across Tech, Data, AI, Product Management, Marketing, HR, and Finance. Open to all majors from 2nd to 5th year.',
     sourceUrl: 'https://aman.eg/en/home/', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(75), expiresAt: daysFromNow(76),
-    pathwayTitles: ['GUC Career Launch'],
+    pathwayTitles: ['GUC Career Launch', 'AI & Data Career', 'FinTech, Growth & Tech Consulting'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 10, eligibleMajors: [], requiredCompetencyKeys: ['AI_DATA'] },
   },
   {
@@ -231,7 +322,7 @@ const opportunities = [
     summary: 'Paid 8–12 week full-time EdTech internship testing web and mobile applications, writing bug reports, and collaborating directly with product engineers.',
     sourceUrl: 'https://forms.gle/ajxjTo3id6VFFy3Z9', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(65), expiresAt: daysFromNow(66),
-    pathwayTitles: ['GUC Career Launch', 'Startup & Entrepreneurship Exploration'],
+    pathwayTitles: ['GUC Career Launch', 'Software Engineering & Backend Systems', 'Startup & Entrepreneurship Exploration', 'Social Impact & Sustainability Ventures'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 10, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['SOFTWARE_ENGINEERING'] },
   },
   {
@@ -244,7 +335,7 @@ const opportunities = [
     summary: 'Paid 8–12 week UI/UX Design summer internship crafting student and educator experiences for Coligo Edu’s digital learning platform.',
     sourceUrl: 'https://forms.gle/ajxjTo3id6VFFy3Z9', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(65), expiresAt: daysFromNow(66),
-    pathwayTitles: ['Startup & Entrepreneurship Exploration'],
+    pathwayTitles: ['UI/UX & Digital Product Design', 'Startup & Entrepreneurship Exploration', 'Product & Venture Building', 'Social Impact & Sustainability Ventures'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 10, eligibleMajors: ['MET', 'AA'], requiredCompetencyKeys: ['UI_UX_DESIGN'] },
   },
   {
@@ -257,7 +348,7 @@ const opportunities = [
     summary: 'Paid 8–12 week Product Operations internship supporting feature rollouts, analytics reporting, and cross-functional workflows for 3rd–5th year students.',
     sourceUrl: 'https://forms.gle/ajxjTo3id6VFFy3Z9', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(68), expiresAt: daysFromNow(69),
-    pathwayTitles: ['GUC Career Launch'],
+    pathwayTitles: ['GUC Career Launch', 'Product & Venture Building', 'FinTech, Growth & Tech Consulting', 'MBA, Tech Management & Dual-Degree Routes'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 10, eligibleMajors: ['MET', 'IET', 'BI'] },
   },
   {
@@ -270,7 +361,7 @@ const opportunities = [
     summary: 'Paid 8-week full-time mobile engineering internship building production Flutter and React Native apps alongside senior engineers in Maadi.',
     sourceUrl: 'https://codecult.dev', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(80), expiresAt: daysFromNow(81),
-    pathwayTitles: ['GUC Career Launch', 'Startup & Entrepreneurship Exploration'],
+    pathwayTitles: ['GUC Career Launch', 'Software Engineering & Backend Systems', 'Startup & Entrepreneurship Exploration', 'Tech Freelancing & Indie Studio Building'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 7, maximumSemester: 10, eligibleMajors: ['MET', 'AA'], requiredCompetencyKeys: ['SOFTWARE_ENGINEERING'] },
   },
   {
@@ -283,7 +374,7 @@ const opportunities = [
     summary: 'Paid 8-week UI/UX internship for 3rd–5th year MET and Applied Arts students designing modern web and mobile interfaces in Figma.',
     sourceUrl: 'https://codecult.dev', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(80), expiresAt: daysFromNow(81),
-    pathwayTitles: ['Startup & Entrepreneurship Exploration'],
+    pathwayTitles: ['UI/UX & Digital Product Design', 'Startup & Entrepreneurship Exploration', 'Tech Freelancing & Indie Studio Building'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 10, eligibleMajors: ['MET', 'AA'], requiredCompetencyKeys: ['UI_UX_DESIGN'] },
   },
   {
@@ -296,7 +387,7 @@ const opportunities = [
     summary: 'Paid 6–8 week internship with a Salesforce Gold Partner introducing senior MET and Business Informatics students to enterprise CRM engineering and consulting.',
     sourceUrl: 'https://www.cloudastick.com/CareerDetails/cloudastick_academy_associate', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(85), expiresAt: daysFromNow(86),
-    pathwayTitles: ['GUC Career Launch'],
+    pathwayTitles: ['GUC Career Launch', 'Software Engineering & Backend Systems', 'FinTech, Growth & Tech Consulting', 'MBA, Tech Management & Dual-Degree Routes'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 7, maximumSemester: 10, eligibleMajors: ['MET', 'BI'], requiredCompetencyKeys: ['SOFTWARE_ENGINEERING'] },
   },
   {
@@ -309,7 +400,7 @@ const opportunities = [
     summary: 'Paid 4-week IT Audit & Risk Advisory internship evaluating IT controls, cybersecurity posture, and enterprise systems for major clients.',
     sourceUrl: 'https://www.forvismazars.com/eg/en/why-join-us/job-application', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(70), expiresAt: daysFromNow(71),
-    pathwayTitles: ['GUC Career Launch'],
+    pathwayTitles: ['GUC Career Launch', 'Cybersecurity & Cloud Engineering', 'FinTech, Growth & Tech Consulting'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 10, eligibleMajors: ['MET', 'IET', 'BI'], requiredCompetencyKeys: ['CYBERSECURITY'] },
   },
   {
@@ -322,7 +413,7 @@ const opportunities = [
     summary: 'Paid 2-to-4-week banking technology & cybersecurity internship in the 5th Settlement. Note: MET/IET students must ensure 4 consecutive weeks for SCAD credit.',
     sourceUrl: 'https://ebank.com.eg/', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(60), expiresAt: daysFromNow(61),
-    pathwayTitles: ['GUC Career Launch'],
+    pathwayTitles: ['GUC Career Launch', 'Cybersecurity & Cloud Engineering'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 8, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['CYBERSECURITY'] },
   },
   {
@@ -335,7 +426,7 @@ const opportunities = [
     summary: 'Four-week summer internship in New Cairo giving 3rd and 4th year technology and business students hands-on exposure to banking operations and digital systems.',
     sourceUrl: 'https://www.arabbank.com.eg', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(72), expiresAt: daysFromNow(73),
-    pathwayTitles: ['GUC Career Launch'],
+    pathwayTitles: ['GUC Career Launch', 'FinTech, Growth & Tech Consulting', 'MBA, Tech Management & Dual-Degree Routes'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 8, eligibleMajors: ['MET', 'IET', 'BI', 'MGT'] },
   },
   {
@@ -348,7 +439,7 @@ const opportunities = [
     summary: 'Startup Career Fair student-friendly part-time role (4 hrs/day, 20 hrs/week — within SCAD’s term-time limit) managing cloud infrastructure and CI/CD pipelines.',
     sourceUrl: 'https://forsaprop.com/en/careers/technology/', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(90), expiresAt: daysFromNow(91),
-    pathwayTitles: ['Startup & Entrepreneurship Exploration', 'GUC Career Launch'],
+    pathwayTitles: ['Cybersecurity & Cloud Engineering', 'Startup & Entrepreneurship Exploration', 'Product & Venture Building', 'GUC Career Launch'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 10, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['CLOUD_DEVOPS'] },
   },
   {
@@ -361,7 +452,7 @@ const opportunities = [
     summary: 'Startup Career Fair engineering opportunity with 34 Media Labs building user-centric web and mobile apps in Heliopolis.',
     sourceUrl: 'https://34ml.com/careers/', gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(88), expiresAt: daysFromNow(89),
-    pathwayTitles: ['Startup & Entrepreneurship Exploration'],
+    pathwayTitles: ['Software Engineering & Backend Systems', 'Startup & Entrepreneurship Exploration', 'Product & Venture Building', 'Startup Funding, Pitching & Incubators'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 7, maximumSemester: 10, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['SOFTWARE_ENGINEERING'] },
   },
   // Non-MET SCAD listings (filtered out by default for MET students)
@@ -444,7 +535,7 @@ const opportunities = [
     summary: 'Hands-on 1-week Berlin Campus workshop (Jan 16–23, 2027) led by Dr. Nourhan Ehab & Assoc. Prof. Mervat Abuelkheir: build LLM tool-calling agents & multi-agent systems, attend Prof. Martin Walther’s Digital Finance talk, visit Futurium Berlin, and compete in a 1-day Agentic AI Hackathon.',
     sourceUrl: sources.berlinExchange, gucRelationship: 'GUC_OWNED',
     applicationDeadline: daysFromNow(45), expiresAt: daysFromNow(46),
-    pathwayTitles: ['Germany Exchange & International Exposure', 'Startup & Entrepreneurship Exploration'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'GUC Berlin & Ulm Winter Workshops', 'AI & Data Career', 'Startup & Entrepreneurship Exploration'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 9, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['AI_DATA'] },
   },
   {
@@ -457,7 +548,7 @@ const opportunities = [
     summary: '1-week Berlin workshop (Jan 16–22, 2027) by Prof. Ahmed El-Mahdy (Faculty of IET): Unreal Engine ray tracing, simulating a Wi-Fi Digital Twin of the Berlin campus, a hands-on mini-project, and an official research visit to Fraunhofer HHI.',
     sourceUrl: sources.berlinExchange, gucRelationship: 'GUC_OWNED',
     applicationDeadline: daysFromNow(45), expiresAt: daysFromNow(46),
-    pathwayTitles: ['Germany Exchange & International Exposure'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'GUC Berlin & Ulm Winter Workshops', 'Fraunhofer & Industrial R&D Track'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 9, eligibleMajors: ['MET', 'IET', 'EMS', 'ARCH', 'CIVIL', 'BI'] },
   },
   {
@@ -470,7 +561,7 @@ const opportunities = [
     summary: 'Winter workshop at German Universities Ulm Campus (Jan 13–22, 2027) led by Assoc. Prof. Omar M. Shehata: hands-on Connected & Autonomous Vehicles on VECTOR platforms plus lab visits to CPM Lab Munich, TU Munich (RoboRacer), and University of Stuttgart / Vector Informatik.',
     sourceUrl: sources.exchange, gucRelationship: 'GUC_OWNED',
     applicationDeadline: daysFromNow(45), expiresAt: daysFromNow(46),
-    pathwayTitles: ['Germany Exchange & International Exposure', 'Research & Bachelor Thesis in Germany'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'GUC Berlin & Ulm Winter Workshops', 'Embedded Systems, Robotics & IoT Career', 'Research & Bachelor Thesis in Germany', 'Applied AI, Robotics & Systems Research'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 10, eligibleMajors: ['MET', 'IET', 'EMS', 'ARCH', 'CIVIL'] },
   },
   {
@@ -483,7 +574,7 @@ const opportunities = [
     summary: '2-week Berlin winter workshop (Jan 16–30, 2027) led by Dr.-Ing. Mona Ali & Prof. Dr. Lamia Shihata: AnyLogic/FlexSim simulation, AWS IoT/MQTT, Python & Power BI analytics, industrial visits to Amazon/Zalando Fulfillment Center & All About Automation 2027, plus a capstone showcase.',
     sourceUrl: sources.berlinExchange, gucRelationship: 'GUC_OWNED',
     applicationDeadline: daysFromNow(45), expiresAt: daysFromNow(46),
-    pathwayTitles: ['Germany Exchange & International Exposure'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'GUC Berlin & Ulm Winter Workshops', 'Embedded Systems, Robotics & IoT Career', 'European Mobility & German Career Prep'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 10, eligibleMajors: ['MET', 'IET', 'EMS', 'ARCH', 'CIVIL', 'BI'] },
   },
   {
@@ -496,7 +587,7 @@ const opportunities = [
     summary: '2-week Berlin winter workshop (Jan 13–28, 2027) by Assoc. Prof. Ayman Nassar exploring BIM (LOD 100–500), drones/IoT site monitoring, AI digital twins, cloud platforms (Procore/Autodesk), and a guest lecture by Dr.-Ing. Manuel H.',
     sourceUrl: sources.berlinExchange, gucRelationship: 'GUC_OWNED',
     applicationDeadline: daysFromNow(45), expiresAt: daysFromNow(46),
-    pathwayTitles: ['Germany Exchange & International Exposure'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'GUC Berlin & Ulm Winter Workshops'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 10, eligibleMajors: ['EMS', 'CIVIL', 'ARCH'] },
   },
 
@@ -513,7 +604,7 @@ const opportunities = [
     summary: 'Spend a full credit-bearing academic semester at the GUC Berlin campus taking ECTS-accredited engineering, computer science, BI, or management courses taught by German and international faculty.',
     sourceUrl: sources.berlinExchange, gucRelationship: 'GUC_OWNED',
     applicationDeadline: daysFromNow(95), expiresAt: daysFromNow(96),
-    pathwayTitles: ['Germany Exchange & International Exposure'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'GUC Berlin Full Semester Abroad', 'European Mobility & German Career Prep'],
     eligibilityRules: { studentTypes: ['NORMAL'], minimumSemester: 5, maximumSemester: 8, eligibleMajors: [] },
   },
   {
@@ -526,7 +617,7 @@ const opportunities = [
     summary: 'Study for an exchange semester at Ulm University in Baden-Württemberg — GUC’s founding patron university — with course credits aligned to GUC MET, IET, EMS, and Pharmacy curricula.',
     sourceUrl: sources.partners, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(105), expiresAt: daysFromNow(106),
-    pathwayTitles: ['Germany Exchange & International Exposure'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'Patron University Exchange (Ulm & Stuttgart)', 'European Mobility & German Career Prep'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 8, eligibleMajors: ['MET', 'IET', 'EMS', 'PH & BIO'] },
   },
   {
@@ -539,7 +630,7 @@ const opportunities = [
     summary: 'Complete a credit-bearing exchange semester at GUC’s founding patron University of Stuttgart — renowned across Germany for Computer Science, Software Engineering, Automotive, and Architecture.',
     sourceUrl: sources.uniStuttgart, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(110), expiresAt: daysFromNow(111),
-    pathwayTitles: ['Germany Exchange & International Exposure'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'Patron University Exchange (Ulm & Stuttgart)', 'European Mobility & German Career Prep'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 8, eligibleMajors: ['MET', 'IET', 'EMS', 'ARCH', 'CIVIL'] },
   },
   {
@@ -552,7 +643,7 @@ const opportunities = [
     summary: 'Apply for a funded Erasmus+ or bilateral study-abroad semester at GUC’s German partner universities including TU Berlin, University of Mannheim, and University of Tübingen.',
     sourceUrl: sources.exchange, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(115), expiresAt: daysFromNow(116),
-    pathwayTitles: ['Germany Exchange & International Exposure'],
+    pathwayTitles: ['Germany Exchange & International Exposure', 'Erasmus+ & European Summer Schools', 'European Mobility & German Career Prep'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 4, maximumSemester: 8, eligibleMajors: [] },
   },
 
@@ -569,7 +660,7 @@ const opportunities = [
     summary: 'Complete a 6-month on-site Bachelor thesis at GUC’s founding patron Ulm University across Media Informatics, Machine Learning, Distributed Systems, or Embedded Architecture, with placement coordination via the GUC German Office.',
     sourceUrl: sources.partners, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(100), expiresAt: daysFromNow(101),
-    pathwayTitles: ['Research & Bachelor Thesis in Germany'],
+    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'Applied AI, Robotics & Systems Research', 'Patron University Exchange (Ulm & Stuttgart)'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 7, maximumSemester: 10, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['SOFTWARE_ENGINEERING'] },
   },
   {
@@ -582,7 +673,7 @@ const opportunities = [
     summary: '6-month Bachelor thesis placement at GUC patron University of Stuttgart in Computer Science, Software Engineering, Visualization, or Automation & Control institutes.',
     sourceUrl: sources.uniStuttgart, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(105), expiresAt: daysFromNow(106),
-    pathwayTitles: ['Research & Bachelor Thesis in Germany'],
+    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'Applied AI, Robotics & Systems Research', 'Fraunhofer & Industrial R&D Track'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 7, maximumSemester: 10, eligibleMajors: ['MET', 'IET', 'EMS'], requiredCompetencyKeys: ['SOFTWARE_ENGINEERING'] },
   },
   {
@@ -595,7 +686,7 @@ const opportunities = [
     summary: 'Conduct applied Bachelor thesis research in Berlin with Fraunhofer Heinrich Hertz Institute (HHI) in Explainable AI, 3D video/graphics, photonic networks, or next-generation wireless communications.',
     sourceUrl: sources.fraunhoferHhi, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(95), expiresAt: daysFromNow(96),
-    pathwayTitles: ['Research & Bachelor Thesis in Germany'],
+    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'Fraunhofer & Industrial R&D Track', 'Applied AI, Robotics & Systems Research'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 7, maximumSemester: 10, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['AI_DATA'] },
   },
   {
@@ -608,7 +699,7 @@ const opportunities = [
     summary: 'Join GUC’s on-campus Multi-Robot Systems Research Group (linked to the MAGIC Ulm lab network) for undergraduate research assistance, IEEE publications, or Bachelor thesis topics in autonomous mobility.',
     sourceUrl: sources.gucHome, gucRelationship: 'FACULTY_SPONSORED',
     applicationDeadline: daysFromNow(85), expiresAt: daysFromNow(86),
-    pathwayTitles: ['Research & Bachelor Thesis in Germany'],
+    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'Applied AI, Robotics & Systems Research', 'GUC Faculty Labs & Teaching Assistantship Prep', 'Embedded Systems, Robotics & IoT Career'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 10, eligibleMajors: ['MET', 'IET', 'EMS'] },
   },
   {
@@ -621,7 +712,7 @@ const opportunities = [
     summary: 'Undergraduate research and Bachelor thesis track in the GUC Computer Science & Engineering department focusing on Neuro-Symbolic AI, Knowledge Representation, Explainable AI, and trustworthy LLM agents.',
     sourceUrl: sources.gucHome, gucRelationship: 'FACULTY_SPONSORED',
     applicationDeadline: daysFromNow(90), expiresAt: daysFromNow(91),
-    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'Postgraduate Studies & Scholarships'],
+    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'Undergraduate Research & Academic Publishing', 'GUC Faculty Labs & Teaching Assistantship Prep', 'Postgraduate Studies & Scholarships'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 5, maximumSemester: 10, eligibleMajors: ['MET', 'IET'], requiredCompetencyKeys: ['AI_DATA'] },
   },
   {
@@ -634,7 +725,7 @@ const opportunities = [
     summary: 'Paid 10–12 week summer research placements matching undergraduates with doctoral researchers at leading German universities and research institutes across CS, engineering, and life sciences.',
     sourceUrl: sources.daadRise, gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(120), expiresAt: daysFromNow(121),
-    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'Germany Exchange & International Exposure'],
+    pathwayTitles: ['Research & Bachelor Thesis in Germany', 'DAAD RISE & International Summer Research', 'Germany Exchange & International Exposure'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, maximumSemester: 8, eligibleMajors: ['MET', 'IET', 'EMS', 'PH & BIO'] },
   },
 
@@ -651,7 +742,7 @@ const opportunities = [
     summary: 'Flagship DAAD full scholarship for Egyptian graduates pursuing a 1–2 year Master’s degree at a state-recognized German university, covering monthly stipend (€992+), health insurance, and travel allowance.',
     sourceUrl: sources.daadEgypt, gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(140), expiresAt: daysFromNow(141),
-    pathwayTitles: ['Postgraduate Studies & Scholarships'],
+    pathwayTitles: ['Postgraduate Studies & Scholarships', 'DAAD & German Public MSc Track'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], eligibleMajors: [] },
   },
   {
@@ -664,7 +755,7 @@ const opportunities = [
     summary: 'Highly competitive European Union full scholarships covering full tuition waivers, visa/travel costs, and ~€1,400/month living allowance while studying across 2–3 European partner universities.',
     sourceUrl: sources.erasmusMundus, gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(130), expiresAt: daysFromNow(131),
-    pathwayTitles: ['Postgraduate Studies & Scholarships'],
+    pathwayTitles: ['Postgraduate Studies & Scholarships', 'Erasmus Mundus & PhD Fellowships'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], eligibleMajors: [] },
   },
   {
@@ -677,7 +768,7 @@ const opportunities = [
     summary: 'Merit-based scholarship program from the Baden-Württemberg Foundation supporting international study and research stays at partner universities in GUC’s patron state.',
     sourceUrl: sources.bwStipendium, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(115), expiresAt: daysFromNow(116),
-    pathwayTitles: ['Postgraduate Studies & Scholarships', 'Germany Exchange & International Exposure'],
+    pathwayTitles: ['Postgraduate Studies & Scholarships', 'Baden-Württemberg & Regional EU Grants', 'Germany Exchange & International Exposure', 'Patron University Exchange (Ulm & Stuttgart)'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], eligibleMajors: [] },
   },
   {
@@ -690,7 +781,7 @@ const opportunities = [
     summary: 'Research-oriented MSc degrees across MET (Computer Science & Media Engineering), IET, EMS, BI, Management, and Pharmacy — with Teaching Assistantship routes and joint German thesis supervision.',
     sourceUrl: sources.gucPostgrad, gucRelationship: 'GUC_OWNED',
     applicationDeadline: daysFromNow(150), expiresAt: daysFromNow(151),
-    pathwayTitles: ['Postgraduate Studies & Scholarships'],
+    pathwayTitles: ['Postgraduate Studies & Scholarships', 'GUC MSc & Graduate Assistantship Track', 'GUC Faculty Labs & Teaching Assistantship Prep'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], eligibleMajors: [] },
   },
   {
@@ -703,7 +794,7 @@ const opportunities = [
     summary: 'Fully funded doctoral research scholarships supporting full PhDs or binational sandwich PhDs at German universities and research institutes (monthly grant, research allowance, travel & insurance).',
     sourceUrl: sources.daadScholarships, gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(160), expiresAt: daysFromNow(161),
-    pathwayTitles: ['Postgraduate Studies & Scholarships', 'Research & Bachelor Thesis in Germany'],
+    pathwayTitles: ['Postgraduate Studies & Scholarships', 'Erasmus Mundus & PhD Fellowships', 'Research & Bachelor Thesis in Germany', 'Undergraduate Research & Academic Publishing'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], eligibleMajors: [] },
   },
   {
@@ -716,7 +807,7 @@ const opportunities = [
     summary: 'Direct gateway to over 1,500 English-taught Master’s degrees at German public universities including TU Berlin, RWTH Aachen, TU Munich, Ulm University, and University of Stuttgart.',
     sourceUrl: sources.daadPrograms, gucRelationship: 'OFFICIALLY_VERIFIED',
     applicationDeadline: daysFromNow(155), expiresAt: daysFromNow(156),
-    pathwayTitles: ['Postgraduate Studies & Scholarships'],
+    pathwayTitles: ['Postgraduate Studies & Scholarships', 'DAAD & German Public MSc Track', 'MBA, Tech Management & Dual-Degree Routes'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], eligibleMajors: [] },
   },
 
@@ -731,7 +822,7 @@ const opportunities = [
     applicationInstructions: 'Sign in with your active GUC student email at jobfair.guc.edu.eg to browse live employer postings and register for SCAD fairs.',
     summary: 'GUC SCAD’s official portal for ongoing jobs, internships, career coaching, CV clinics, and employer events throughout the academic year.',
     sourceUrl: sources.scad, gucRelationship: 'GUC_OWNED',
-    pathwayTitles: ['GUC Career Launch'],
+    pathwayTitles: ['GUC Career Launch', 'Startup Funding, Pitching & Incubators'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'] },
   },
   {
@@ -744,7 +835,7 @@ const opportunities = [
     summary: 'Represent GUC in the Egyptian Collegiate Programming Contest (ECPC) — the official regional qualifier for the ICPC World Finals, prized by top tech employers for algorithmic mastery.',
     sourceUrl: sources.icpc, gucRelationship: 'FACULTY_SPONSORED',
     applicationDeadline: daysFromNow(90), expiresAt: daysFromNow(91),
-    pathwayTitles: ['Startup & Entrepreneurship Exploration', 'GUC Career Launch'],
+    pathwayTitles: ['Software Engineering & Backend Systems', 'Startup & Entrepreneurship Exploration', 'GUC Career Launch'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 2, eligibleMajors: ['MET', 'IET', 'BI'], requiredCompetencyKeys: ['SOFTWARE_ENGINEERING'] },
   },
   {
@@ -757,7 +848,7 @@ const opportunities = [
     summary: 'Build and showcase autonomous robotic systems alongside Egyptian and regional student engineering teams, mentored by IEEE RAS academic and industry experts.',
     sourceUrl: sources.ieeeRas, gucRelationship: 'GUC_PARTNER',
     applicationDeadline: daysFromNow(100), expiresAt: daysFromNow(101),
-    pathwayTitles: ['Startup & Entrepreneurship Exploration', 'Research & Bachelor Thesis in Germany'],
+    pathwayTitles: ['Embedded Systems, Robotics & IoT Career', 'Startup & Entrepreneurship Exploration', 'Research & Bachelor Thesis in Germany', 'Applied AI, Robotics & Systems Research'],
     eligibilityRules: { studentTypes: ['NORMAL', 'ADVISING'], minimumSemester: 3, eligibleMajors: ['MET', 'IET', 'EMS'] },
   },
 ];

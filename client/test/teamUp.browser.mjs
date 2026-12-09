@@ -225,7 +225,9 @@ try {
     assert.equal(await evaluate("!!document.querySelector('.teamup-discovery, .teamup-nav, .village-map')"), false);
     const sidebar = 'nav[aria-label="Primary navigation"] a[href="/student/teamup"]';
     assert.equal(await evaluate(`!!document.querySelector(${JSON.stringify(sidebar)})`), true);
-    assert.equal(await evaluate("document.querySelector('.village-engraving').textContent"), 'Mochi’s TeamUp Village');
+    assert.equal(await evaluate("document.querySelector('.village-engraving textPath').textContent"), 'Mochi’s TeamUp Village');
+    assert.equal(await evaluate("document.querySelector('.village-globe-link').tagName"), 'BUTTON');
+    assert.equal(await evaluate("document.querySelector('.village-globe-link').innerText.includes('Step Inside')"), false);
     await screenshot('snow-globe-entrance');
     const engravingClip = await evaluate(`(() => {
         const box = document.querySelector('.village-engraving').getBoundingClientRect();
@@ -237,8 +239,8 @@ try {
     await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab' });
     await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab' });
     assert.equal(await evaluate("document.activeElement.matches('.village-globe-link')"), true);
-    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter' });
-    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' });
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await wait("location.hash === '#teamup-square' && document.activeElement.id === 'teamup-square'");
     await screenshot('through-the-glass', false);
     await wait("document.querySelector('.village-map-art')?.naturalWidth > 0");
@@ -259,14 +261,14 @@ try {
     await screenshot('discover-empty');
     await evaluate(`document.querySelector(${JSON.stringify(sidebar)}).click()`);
     await wait("document.querySelector('.village-entrance') && !location.hash");
-    await press('Step Inside');
+    await evaluate("document.querySelector('.village-globe-link').click()");
     await press('Return to the Snow Globe');
     await wait("document.querySelector('.village-entrance')");
-    await press('Step Inside');
+    await evaluate("document.querySelector('.village-globe-link').click()");
     await press('The Christmas WorkshopMy Projects');
     await wait("document.body.innerText.includes('Your first project starts here')");
     await screenshot('my-projects-empty');
-    await press('Back to the Village');
+    await press('Mochi’s Village');
     await press('Winter CabinsMy Teams');
     await wait("document.body.innerText.includes('Make room for your first team')");
     await screenshot('my-teams-empty');
@@ -276,7 +278,7 @@ try {
     await press('My applications');
     await wait("location.search === '?section=applications' && document.body.innerText.includes('No applications submitted yet.')");
     await screenshot('my-applications');
-    await press('Back to the Village');
+    await press('Mochi’s Village');
     await press('The Passport OfficeMy Collaboration Profile');
     await wait("location.pathname.endsWith('/profile')");
     await cdp('Page.navigate', { url: origin + base + '#teamup-recommended' });
@@ -392,7 +394,7 @@ try {
     await captureWizard('wizard-4-review');
     await evaluate("document.querySelector('.teamup-project-stepper button').click()");
     await wait("document.querySelector('.teamup-wizard input')?.value === 'Garden sensor team'");
-    await press('Back to the Village');
+    await press('Mochi’s Village');
     await press('Keep editing');
     await press('Continue to Build Your Team');
     await press('Continue to Academic Requirements');
@@ -542,7 +544,7 @@ try {
     await open(base);
     await wait("document.querySelector('.village-globe-link img')?.naturalWidth > 0");
     await screenshot('advising-student-globe');
-    await press('Step Inside');
+    await evaluate("document.querySelector('.village-globe-link').click()");
     await wait("document.querySelector('.village-passage') && getComputedStyle(document.querySelector('.village-passage')).display === 'none'");
     await screenshot('advising-student-village');
     await cdp('Emulation.setEmulatedMedia', { features: [] });

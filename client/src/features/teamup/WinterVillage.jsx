@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ArrowRight, Hammer, Snowflake, Store, UserRound, Users } from 'lucide-react';
-import { Link, useLocation, useNavigationType } from 'react-router-dom';
+import { Hammer, Snowflake, Store, UserRound, Users } from 'lucide-react';
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { base, discoverPath } from './resources.js';
 import globe from './village-globe.webp';
 import village from './village-square.webp';
@@ -15,6 +15,7 @@ const destinations = [
 
 export default function WinterVillage() {
     const { hash, state } = useLocation();
+    const navigate = useNavigate();
     const navigationType = useNavigationType();
     const [skip, setSkip] = useState(false);
     const inside = hash === '#teamup-square';
@@ -44,11 +45,30 @@ export default function WinterVillage() {
         </div>
     </section> : <section className="village-entrance" aria-labelledby="teamup-globe">
         <div className="village-globe-object">
-            <h1 className="village-engraving" id="teamup-globe" tabIndex={-1}>Mochi’s TeamUp Village</h1>
-            <Link to={square} state={{ fromGlobe: true }} className="village-globe-link">
+            <h1 className="sr-only" id="teamup-globe" tabIndex={-1}>Mochi’s TeamUp Village</h1>
+            <button type="button" className="village-globe-link" aria-label="Enter Mochi’s TeamUp Village"
+                onClick={() => navigate(square, { state: { fromGlobe: true } })}>
                 <img src={globe} alt="" fetchPriority="high" decoding="async" />
-                <span>Step Inside <ArrowRight size={16} aria-hidden="true" /></span>
-            </Link>
+                <svg className="village-engraving" viewBox="0 0 1000 120" aria-hidden="true">
+                    <defs>
+                        <path id="village-engraving-curve" d="M 73 47 Q 500 116 927 47" />
+                        <linearGradient id="village-engraving-metal" x2="0" y2="1">
+                            <stop stopColor="#fff2c1" /><stop offset=".21" stopColor="#e6bb72" />
+                            <stop offset=".55" stopColor="#af7432" /><stop offset=".81" stopColor="#e9bd73" />
+                            <stop offset="1" stopColor="#9c6128" />
+                        </linearGradient>
+                        <path id="village-engraving-scroll"
+                            d="M18 55 C3 38 21 20 41 36 C63 54 35 73 51 88 C73 110 143 117 184 98 C202 89 193 72 177 76 C166 78 172 87 181 83 M40 58 C22 55 19 75 32 85 M59 86 C77 79 88 92 95 103" />
+                    </defs>
+                    <g fill="none" stroke="#d9b770" strokeWidth="3" strokeLinecap="round">
+                        <use href="#village-engraving-scroll" />
+                        <use href="#village-engraving-scroll" transform="translate(1000 0) scale(-1 1)" />
+                    </g>
+                    <text fill="url(#village-engraving-metal)" stroke="#542e16" strokeWidth="2" paintOrder="stroke fill">
+                        <textPath href="#village-engraving-curve" startOffset="50%" textAnchor="middle">Mochi’s TeamUp Village</textPath>
+                    </text>
+                </svg>
+            </button>
         </div>
     </section>;
 }

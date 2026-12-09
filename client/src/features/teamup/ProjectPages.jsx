@@ -14,6 +14,7 @@ import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
 import AdvisorDirectoryPagination from '../../components/advising/AdvisorDirectoryPagination.jsx';
 import { CategoryIcon, Confirm, Empty, Formation, LinkButton, MatchDetails, Panel, ProjectCard, ProjectStatus, State, Tags } from './shared.jsx';
 import VillageFacade from './VillageFacade.jsx';
+import projectFrame from './interior-project-frame-alpha.webp';
 import telescopeCat from './winter-telescope.jpg';
 import { CategoryPicker } from './Inputs.jsx';
 import { base, categoryLabels, formatDate, profileProgress, teamUp, useDebouncedValue, useTeamUp, errorMessage } from './resources.js';
@@ -208,7 +209,9 @@ export function ProjectDetails() {
             setSaving(false);
         }
     }
-    return <article className={`teamup-panel teamup-announcement teamup-project-details${member ? " teamup-project-workspace" : ""}`}>
+    return <div className="village-project-room">
+        <div className="village-project-frame" aria-hidden="true" style={{ borderImageSource: `url(${JSON.stringify(projectFrame)})` }} />
+        <article className={`teamup-panel teamup-announcement teamup-project-details${member ? " teamup-project-workspace" : ""}`}>
         <header className="teamup-announcement-head">
             <div className="teamup-detail-identity">
                 <div className="teamup-detail-icon"><CategoryIcon category={project.category} size={28} /></div>
@@ -280,7 +283,8 @@ export function ProjectDetails() {
             </section>
             </>}
         </div>
-    </article>;
+    </article>
+    </div>;
 }
 
 export function TeammatesPage({ projectId: suppliedId, embedded = false } = {}) {

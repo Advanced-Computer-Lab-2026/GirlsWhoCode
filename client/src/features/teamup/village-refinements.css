@@ -1,0 +1,364 @@
+.teamup-village {
+    --festive-burgundy: #7b1e2b;
+    --festive-cream: #fff7e6;
+    --festive-parchment: #f4e4c1;
+    --festive-green: #5f8f72;
+    --festive-brown: #4b2e20;
+    --festive-gold: #d9b770;
+    --festive-paper: linear-gradient(112deg, var(--festive-cream), var(--festive-parchment));
+    --festive-trim: inset 0 0 0 2px #fff9ea, inset 0 0 0 4px #d9b770, 0 4px 8px #4b2e2033;
+}
+
+.teamup-village .village-globe-link { padding: 0; border: 0; background: none; cursor: pointer; }
+.teamup-village .village-globe-link:focus-visible { outline: 3px solid #ffdb8d; outline-offset: -5px; }
+.teamup-village .village-globe-link .village-engraving {
+    inset: auto 22% 2.55%;
+    width: 56%;
+    height: auto;
+    overflow: visible;
+    font: italic 700 58px Georgia, 'Times New Roman', serif;
+    letter-spacing: 0;
+    filter: drop-shadow(0 2px 1px #2e160e) drop-shadow(0 -1px 0 #efa95060);
+}
+
+.teamup-workspace.teamup-village .village-wizard-room,
+.teamup-village .village-project-room {
+    --roof-height: clamp(8rem, 20vw, 17rem);
+    --wall-width: clamp(1rem, 8vw, 7.5rem);
+    --snow-depth: clamp(1.75rem, 5vw, 4rem);
+    width: 100%;
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    border-radius: .65rem;
+    padding: 0 var(--wall-width) var(--snow-depth);
+    background: var(--festive-brown);
+}
+.teamup-village .village-project-room { padding-top: var(--roof-height); }
+.teamup-village .village-wizard-sign {
+    display: grid;
+    min-height: var(--roof-height);
+    place-items: end center;
+    padding: 1rem 0 .75rem;
+}
+.teamup-village .village-wizard-sign .village-room-sign h2 { color: var(--festive-cream); }
+.teamup-village .village-project-room > .teamup-project-details,
+.teamup-village .village-wizard-room > .teamup-wizard-form {
+    min-width: 0;
+    margin: 0;
+    background: var(--festive-paper);
+    border: 3px solid #a87346;
+    border-top-color: #fff8e8;
+    box-shadow: var(--festive-trim);
+}
+.teamup-village .village-project-room .teamup-announcement-head {
+    position: relative;
+    background: var(--festive-paper);
+    margin-bottom: .5rem;
+    border: 1px solid var(--festive-gold);
+    border-radius: .65rem;
+    box-shadow: var(--festive-trim);
+}
+.teamup-village :is(.village-project-room, .village-wizard-room) :is(.teamup-wizard-heading, .teamup-announcement-head)::after {
+    content: "";
+    position: absolute;
+    inset: -.48rem -.35rem auto auto;
+    width: clamp(2.1rem, 5vw, 4.2rem);
+    height: 1.55rem;
+    background: url('./interior-garland.webp') center / contain no-repeat;
+    pointer-events: none;
+}
+.teamup-village :is(.village-project-room, .village-wizard-room) :is(h2, h3, h4) {
+    color: var(--festive-burgundy);
+    font-family: Georgia, 'Times New Roman', serif;
+}
+.teamup-village :is(.village-project-room, .village-wizard-room) :is(
+    .teamup-candidate-card, .teamup-task-group, .teamup-role-accordion, .teamup-meeting-editor,
+    .teamup-request-scroll, .teamup-member-row, .teamup-meeting, .teamup-preview
+) { background: var(--festive-cream); border-color: var(--festive-gold); }
+.teamup-village .village-project-room .teamup-candidate-score strong {
+    color: var(--festive-burgundy);
+    background: var(--festive-parchment);
+    padding: .1rem .4rem;
+    border-radius: .25rem;
+}
+.teamup-village .village-project-room .teamup-announcement-body > section {
+    background: var(--festive-cream);
+    border-color: var(--festive-gold);
+}
+.teamup-workspace.teamup-village :is(.teamup-project-tabs, .teamup-project-subtabs, .teamup-my-teams-tabs) :is(a, button)[aria-current="page"],
+.teamup-village .village-workshop .teamup-filters button[aria-pressed="true"],
+.teamup-workspace.teamup-village :is(.village-project-room, .village-wizard-room, .village-market, .village-workshop, .teamup-my-teams) [data-slot="button"][class~="bg-primary"] {
+    color: var(--festive-cream);
+    background: var(--festive-burgundy);
+    border-color: var(--festive-gold);
+}
+.teamup-village .village-wizard-room .teamup-project-stepper {
+    padding: .55rem .2rem;
+    border: 1px solid var(--festive-gold);
+    background: var(--festive-paper);
+    border-radius: .65rem;
+}
+.teamup-village .village-wizard-room .scheduling-stepper__circle {
+    border: 2px solid #ad8244;
+    border-radius: 50%;
+    background: var(--festive-parchment);
+    color: var(--festive-brown);
+}
+.teamup-village .village-wizard-room .is-active .scheduling-stepper__circle {
+    background: var(--festive-burgundy);
+    color: var(--festive-cream);
+    border-color: var(--festive-gold);
+    outline: 0;
+}
+.teamup-village .village-wizard-room .is-completed .scheduling-stepper__circle {
+    background: var(--festive-green);
+    color: #241a10;
+}
+.teamup-village .village-wizard-room .scheduling-stepper__connector { background: #ad8244; }
+.teamup-village .village-wizard-room .scheduling-stepper__label { color: var(--festive-brown); }
+.teamup-village .village-wizard-room .is-active .scheduling-stepper__label { color: var(--festive-burgundy); }
+.teamup-village .village-wizard-room .teamup-wizard-heading { position: relative; border-color: var(--festive-gold); }
+.teamup-village .village-wizard-room :is(input, textarea, [data-slot="select-trigger"]):not([aria-invalid="true"]) {
+    background-color: var(--festive-cream);
+}
+.teamup-village :is(.village-project-room, .village-wizard-room) :is(a, button, input, textarea):focus-visible {
+    outline: 2px solid var(--festive-burgundy);
+    outline-offset: 2px;
+}
+@media (max-width: 690px) {
+    .teamup-workspace.teamup-village .village-wizard-room,
+    .teamup-village .village-project-room { --wall-width: .7rem; --roof-height: 7.25rem; }
+    .teamup-village .village-wizard-room .scheduling-stepper__connector { min-width: .25rem; margin-inline: .2rem; }
+}
+
+/* The sign and breadcrumbs hang on the facade without adding another header row. */
+.teamup-workspace.teamup-village:has(> :is(.village-wizard-room, .village-project-room)) {
+    position: relative;
+    width: calc(100% + 3rem);
+    margin: -2rem -1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+}
+.teamup-village:has(> :is(.village-wizard-room, .village-project-room)) > .village-functional-header {
+    position: absolute;
+    z-index: 3;
+    inset: .9rem auto auto clamp(.75rem, 2.5vw, 2rem);
+}
+.teamup-village:has(> :is(.village-wizard-room, .village-project-room)) > .teamup-breadcrumbs {
+    position: absolute;
+    z-index: 2;
+    inset: 4rem auto auto clamp(.75rem, 2.5vw, 2rem);
+    max-width: calc(100% - 1.5rem);
+    padding: .25rem .55rem;
+    border-radius: .3rem;
+    background: var(--festive-cream);
+}
+@media (max-width: 690px) {
+    .teamup-workspace.teamup-village:has(> :is(.village-wizard-room, .village-project-room)) {
+        width: calc(100% + 2rem);
+        margin: -1rem;
+    }
+    .teamup-workspace.teamup-village .village-wizard-room > .village-wizard-sign { padding-top: 6.4rem; }
+}
+
+body:has(.teamup-village) :is(.village-action-dialog, .teamup-work-dialog, .teamup-confirmation-dialog) {
+    --action-paper: #fff7e6;
+    --action-ink: #4b2e20;
+    --action-line: #d9b770;
+    --action-soft: #f4e4c1;
+    border-color: #d9b770;
+}
+body:has(.teamup-village) :is(.village-action-dialog, .teamup-work-dialog, .teamup-confirmation-dialog) .action-dialog-title {
+    color: #7b1e2b;
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+/* Nested projects use a low noticeboard frame. Destination houses are separate. */
+.teamup-workspace.teamup-village:has(> .village-project-room),
+.teamup-workspace.teamup-village:has(> .teamup-loading[data-skeleton="details"]) {
+    width: auto;
+    margin: 0;
+    gap: .6rem;
+}
+.teamup-village:has(> .village-project-room) > :is(.village-functional-header, .teamup-breadcrumbs) {
+    position: relative;
+    inset: auto;
+    max-width: 100%;
+}
+.teamup-village .village-project-room {
+    margin-block-start: .35rem;
+    padding: clamp(2rem, 4vw, 4rem) clamp(1.25rem, 5.3vw, 5rem) clamp(2.25rem, 5vw, 4.5rem);
+    background: transparent;
+}
+.teamup-village .village-project-frame {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-style: solid;
+    border-width: clamp(3.5rem, 13vw, 15rem) clamp(2.25rem, 12vw, 18rem) clamp(2.25rem, 8vw, 10rem);
+    border-image-slice: 435 345 298 345 fill;
+    border-image-repeat: stretch;
+    pointer-events: none;
+}
+.teamup-village .village-project-room > .teamup-project-details { border: 0; background: transparent; box-shadow: none; padding: clamp(.35rem, 1vw, .85rem); }
+.teamup-village .village-project-room .teamup-announcement-head {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+.teamup-village .village-project-room .teamup-announcement-head::after { content: none; }
+
+.teamup-village .village-functional-header .village-return-plaque {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    min-height: 3.55rem;
+    min-width: 10.5rem;
+    padding: .96rem 1.15rem .45rem;
+    color: #fff4d8;
+    font: italic 700 clamp(.9rem, 1.6vw, 1.2rem)/1.1 Georgia, serif;
+    text-decoration: none;
+    text-shadow: 0 1px 2px #2c160d;
+    white-space: nowrap;
+    background: var(--village-plaque) center / 100% 100% no-repeat;
+}
+.teamup-village .village-functional-header .village-return-plaque:hover { filter: brightness(1.12); }
+.teamup-village .village-functional-header .village-return-plaque:focus-visible {
+    outline: 2px solid transparent;
+    filter: drop-shadow(0 0 1px #fff7e6) drop-shadow(0 0 2px #d9a138) drop-shadow(0 1px 2px #4b2e20);
+}
+
+.teamup-village .teamup-breadcrumbs,
+.teamup-village:has(> :is(.village-wizard-room, .village-project-room)) > .teamup-breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    width: fit-content;
+    gap: .3rem;
+    padding: 0;
+    background: transparent;
+    font-size: .72rem;
+}
+.teamup-village .teamup-breadcrumbs > :is(a, [aria-current]) {
+    padding: .23rem .52rem;
+    background: linear-gradient(#6e452d, #4b2e20);
+    color: #fff4d6;
+    border: 1px solid #bb8c55;
+    border-radius: .33rem;
+    box-shadow: inset 0 0 0 1px #d9b77058;
+    text-decoration: none;
+}
+.teamup-village .teamup-breadcrumbs > a:hover { text-decoration: none; background: #7b4a2e; }
+.teamup-village .teamup-breadcrumbs > [aria-hidden="true"] { color: transparent; position: relative; width: .35rem; }
+.teamup-village .teamup-breadcrumbs > [aria-hidden="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 42% auto auto 0;
+    width: .27rem;
+    height: .27rem;
+    border-top: 1.5px solid #9c6a26;
+    border-right: 1.5px solid #9c6a26;
+    transform: rotate(45deg);
+}
+.teamup-village:has(> .village-wizard-room) > .teamup-breadcrumbs { top: 4.85rem; }
+
+.teamup-village .village-wizard-room .teamup-project-stepper {
+    --medallion: 34px;
+    padding: .8rem clamp(.55rem, 3.6vw, 2.75rem);
+}
+.teamup-village .village-wizard-room .scheduling-stepper__list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+}
+.teamup-village .village-wizard-room .scheduling-stepper__item {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+}
+.teamup-village .village-wizard-room .scheduling-stepper__button { min-width: 0; width: 100%; }
+.teamup-village .village-wizard-room .scheduling-stepper__circle {
+    width: var(--medallion);
+    height: var(--medallion);
+    min-width: var(--medallion);
+    min-height: var(--medallion);
+}
+.teamup-village .village-wizard-room .scheduling-stepper__connector {
+    position: absolute;
+    top: calc(var(--medallion) / 2 + 4px);
+    left: calc(50% + var(--medallion) / 2 + .45rem);
+    width: calc(100% - var(--medallion) - .9rem);
+    min-width: 0;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+@media (max-width: 690px) {
+    .teamup-village .village-wizard-room .teamup-project-stepper { --medallion: 30px; }
+    .teamup-village .village-project-room { padding-inline: 1.25rem; }
+    .teamup-village .village-wizard-room .scheduling-stepper__label { font-size: .68rem; }
+}
+
+/* Keep the page-specific loading silhouettes and warm their shared materials. */
+.teamup-village .teamup-loading {
+    --teamup-placeholder: #dcc2a4;
+    --teamup-placeholder-light: #f1dbc0;
+    min-width: 0;
+}
+.teamup-village .teamup-loading .acl-skeleton-line {
+    background: linear-gradient(102deg, var(--teamup-placeholder) 24%, var(--teamup-placeholder-light) 45%, var(--teamup-placeholder) 66%) 100% 0 / 260% 100%;
+    animation: teamup-parchment-shimmer 2.8s ease-in-out infinite;
+}
+.teamup-village .teamup-loading .acl-skeleton-line::after { display: none; }
+.teamup-village .teamup-loading[data-skeleton="profile"] .teamup-summary-aside {
+    --teamup-placeholder: #b48b69;
+    --teamup-placeholder-light: #dfb887;
+}
+.teamup-village .teamup-loading :is(
+    .teamup-discover-card, .teamup-owned-row, .teamup-membership-row, .teamup-candidate-card,
+    .teamup-member-row, .teamup-meeting, .teamup-task-group, .teamup-wizard-form,
+    .teamup-work-table, .teamup-availability-grid-scroll, .teamup-project-details
+) {
+    border-color: #bf915c;
+    background: var(--festive-paper);
+    box-shadow: inset 0 0 0 1px #fff8ea, 0 2px 5px #573b2126;
+}
+.teamup-village .teamup-loading[data-skeleton="details"] .teamup-project-details,
+.teamup-village .teamup-loading[data-skeleton="wizard"] .teamup-wizard-form {
+    position: relative;
+    border: 2px solid transparent;
+    border-radius: .8rem;
+    background:
+        var(--festive-paper) padding-box,
+        repeating-linear-gradient(130deg, #a45042 0 2px, #fff2dc 2px 6px) border-box;
+    box-shadow: 0 4px 12px #553b2635;
+}
+.teamup-village .teamup-loading[data-skeleton="details"] .teamup-project-details {
+    width: min(100%, 77rem);
+    margin-inline: auto;
+    padding: clamp(.75rem, 2vw, 1.45rem);
+}
+.teamup-village .teamup-loading[data-skeleton="details"] .teamup-announcement-head { background: transparent; }
+.teamup-village .teamup-loading[data-skeleton="details"] .teamup-project-details::before,
+.teamup-village .teamup-loading[data-skeleton="wizard"] .teamup-wizard-form::before {
+    position: absolute;
+    content: "";
+    width: clamp(2.9rem, 8vw, 6.4rem);
+    height: 1.9rem;
+    inset: -.75rem 1rem auto auto;
+    background: url('./interior-garland.webp') center / contain no-repeat;
+    pointer-events: none;
+}
+.teamup-village .teamup-loading .teamup-sk-steps {
+    background: var(--festive-paper);
+    border: 1px solid var(--festive-gold);
+    padding: .75rem clamp(.55rem, 3.6vw, 2.75rem);
+    border-radius: .65rem;
+}
+@keyframes teamup-parchment-shimmer { to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .teamup-village .teamup-loading .acl-skeleton-line { animation: none; }
+}

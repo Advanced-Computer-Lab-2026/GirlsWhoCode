@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button.jsx';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '../../components/ui/select.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { showStepTransitionToast } from '../../components/shared/StepTransitionToast.jsx';
+import VillageFacade from './VillageFacade.jsx';
 import { CategoryPicker, ChipPicker, TimePicker } from './Inputs.jsx';
 import { Confirm, Empty, LinkButton, State, Tags } from './shared.jsx';
 import {
@@ -355,7 +356,12 @@ function ProjectForm({ project }) {
         }
     }
 
-    return <div className="teamup-wizard">
+    return <div className="teamup-wizard village-workshop village-wizard-room">
+        <VillageFacade room="workshop" />
+        <header className="village-wizard-sign">
+            <div className="village-room-sign"><span className="village-eyebrow">The Christmas Workshop</span>
+                <h2>{project ? 'Edit Project' : 'Create Project'}</h2></div>
+        </header>
         <section className="scheduling-stepper teamup-project-stepper" aria-label="Project creation progress">
             <nav aria-label="Project creation steps">
             <ol className="scheduling-stepper__list">

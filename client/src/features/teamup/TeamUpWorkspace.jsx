@@ -1,4 +1,5 @@
-import { ArrowLeft } from 'lucide-react';
+import { House } from 'lucide-react';
+import villagePlaque from './interior-village-plaque.webp';
 import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { useLayoutEffect } from 'react';
 import { Breadcrumbs } from '../../components/Breadcrumbs.jsx';
@@ -14,6 +15,7 @@ import './project-details.css';
 import './project-workspace.css';
 import './village.css';
 import './village-interiors.css';
+import './village-refinements.css';
 import WinterVillage from './WinterVillage.jsx';
 
 function LegacyProjectRoute({ section, recruitment = false }) {
@@ -40,7 +42,7 @@ export default function TeamUpWorkspace() {
         { label: project[2] === 'edit' ? 'Edit project' : 'Recommended teammates' }]
         : team ? [{ label: 'My Teams', to: `${base}/my-teams` }, { label: team[1] === 'meetings' ? 'Meetings' : 'Common availability' }]
         : route === '/projects/new' ? [{ label: 'My Projects', to: `${base}/my-projects` }, { label: 'Create project' }]
-        : projectDetails ? [{ label: parentLabel, to: base + parentTab }, { label: 'Project details' }] : null;
+        : projectDetails ? [{ label: parentLabel, to: base + parentTab }, { label: teamDetail ? 'Team details' : 'Project details' }] : null;
     const legacyDiscover = ['#teamup-results', '#teamup-recommended'].includes(hash);
     const arrival = (route === '' || route === '/') && !legacyDiscover;
     useLayoutEffect(() => {
@@ -51,8 +53,8 @@ export default function TeamUpWorkspace() {
     }, [pathname, hash, arrival]);
     return <div className="teamup-workspace teamup-village" data-winter-protect-controls="">
         {!arrival && <header className="village-functional-header" id="teamup-view" tabIndex={-1}>
-            <Link className="village-button village-button-secondary" to={`${base}#teamup-square`}>
-                <ArrowLeft size={16} aria-hidden="true" /> Back to the Village
+            <Link className="village-return-plaque" aria-label="Return to Mochi’s Village" style={{ '--village-plaque': `url(${JSON.stringify(villagePlaque)})` }} to={`${base}#teamup-square`}>
+                <House size={16} aria-hidden="true" /> Mochi’s Village
             </Link>
         </header>}
         {trail && <Breadcrumbs items={trail} className="teamup-breadcrumbs" />}

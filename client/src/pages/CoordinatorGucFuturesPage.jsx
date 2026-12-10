@@ -102,16 +102,18 @@ export default function CoordinatorGucFuturesPage() {
     setData(result);
     setElectiveContext(ctx);
     setSelectedCourseId((current) => current || result.courses[0]?.id || '');
-    setSelectedCompetencyKey((current) => current || result.competencies[0]?.key || '');
+    const activeCompetency = (key) => result.competencies.some((item) => item.key === key) ? key : (result.competencies[0]?.key ?? '');
+    setSelectedCompetencyKey(activeCompetency);
     setMilestoneForm((current) => ({
       ...current,
-      competencyKey: current.competencyKey || result.competencies[0]?.key || '',
+      competencyKey: activeCompetency(current.competencyKey),
     }));
     setGuidanceQuery((current) => ({
       studentId: current.studentId || ctx.students[0]?.id || '',
-      pathwayId: current.pathwayId || ctx.pathways[0]?.id || '',
+      pathwayId: ctx.pathways.some((pathway) => pathway.id === current.pathwayId) ? current.pathwayId : (ctx.pathways[0]?.id ?? ''),
       termId: current.termId || ctx.upcomingTerms[0]?.id || '',
     }));
+    setGuidanceResult(null);
   }, []);
 
   const load = useCallback(async () => {
@@ -1050,6 +1052,7 @@ export default function CoordinatorGucFuturesPage() {
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'course'}
+        error={error}
         mode="modal"
         title="Map Course to Competency"
         subtitle="Adds GUC Futures metadata only — never changes catalogue, prerequisites, or official eligibility."
@@ -1168,6 +1171,7 @@ export default function CoordinatorGucFuturesPage() {
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'milestone'}
+        error={error}
         mode="modal"
         title="Map Academic Milestone"
         subtitle="Connect approved institutional milestones to controlled GUC Futures pathway skills."

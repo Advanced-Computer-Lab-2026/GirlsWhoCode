@@ -7,6 +7,7 @@ export function StaffSlideOver({
   onClose,
   wide = false,
   mode = 'drawer',
+  error,
   children,
 }) {
   useEffect(() => {
@@ -60,6 +61,7 @@ export function StaffSlideOver({
           </button>
         </div>
 
+        {error && <p role="alert" className="m-4 border-2 border-rose-700 bg-rose-50 px-3 py-2 text-sm text-rose-900">{error}</p>}
         <div className="flex-1 overflow-y-auto bg-[#fffdf7] px-5 py-5 sm:px-6">
           {children}
         </div>

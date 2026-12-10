@@ -139,7 +139,9 @@ export async function setPathwayAdvisorSharing({ studentId, pathwayId, sharedWit
     throw error;
   }
   const setFields = { 'pathwaySharing.$.sharedWithAdvisor': sharedWithAdvisor };
-  if (preparationGoal !== undefined) setFields['pathwaySharing.$.preparationGoal'] = preparationGoal;
+  if (!sharedWithAdvisor || preparationGoal !== undefined) {
+    setFields['pathwaySharing.$.preparationGoal'] = sharedWithAdvisor ? preparationGoal : '';
+  }
 
   const updateExisting = { $set: setFields };
   if (sharedWithAdvisor) updateExisting.$addToSet = { savedPathwayIds: pathwayId };
@@ -150,7 +152,7 @@ export async function setPathwayAdvisorSharing({ studentId, pathwayId, sharedWit
   );
   if (!updated?.matchedCount) {
     const pushUpdate = {
-      $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: preparationGoal ?? '' } },
+      $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: sharedWithAdvisor ? (preparationGoal ?? '') : '' } },
     };
     if (sharedWithAdvisor) pushUpdate.$addToSet = { savedPathwayIds: pathwayId };
     await StudentFutureProfile.findOneAndUpdate(
@@ -769,6 +771,10 @@ export async function listPostgraduateRoutes(studentId) {
 }
 
 export async function updateStudentOpportunityTracker({ studentId, opportunityId, status }) {
+  if (status === null) {
+    await StudentOpportunityTracker.deleteOne({ studentId, opportunityId });
+    return { opportunityId: String(opportunityId), status: null };
+  }
   const opportunity = await FutureOpportunity.findOne({ _id: opportunityId, status: 'PUBLISHED', $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] }).select('_id').lean();
   if (!opportunity) {
     const error = new Error('This opportunity is no longer available for tracking.');
@@ -1016,11 +1022,16 @@ export async function getPrivacySafeFutureInsights() {
 
 export async function createFutureOpportunity(input, userId) {
   assertTemporalConsistency(input);
+  const now = new Date();
+  if (input.status === 'PUBLISHED' && input.expiresAt && new Date(input.expiresAt) <= now) {
+    const error = new Error('Cannot publish an expired opportunity. Provide a future expiry date first.');
+    error.code = 'FUTURE_OPPORTUNITY_EXPIRED';
+    throw error;
+  }
   const [requiredCompetencyKeys, pathwayIds] = await Promise.all([
     requireActiveCompetencyKeys(input.eligibilityRules.requiredCompetencyKeys),
     requireValidPathwayIds(input.pathwayIds),
   ]);
-  const now = new Date();
   const opportunity = await FutureOpportunity.create({
     ...input,
     industries: dedupeStrings(input.industries),

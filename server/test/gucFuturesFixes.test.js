@@ -10,6 +10,7 @@ import {
   getAdvisorPathwayCourseRelevance,
   getCoordinatorPathwayCourseRelevance,
   getPrivacySafeFutureInsights,
+  updateStudentOpportunityTracker,
 } from '../src/services/gucFuturesService.js';
 import { sendGucFuturesOpportunityReminders } from '../src/services/gucFuturesReminderService.js';
 import { Student } from '../src/models/Student.js';
@@ -30,6 +31,26 @@ import { StudentOpportunityTracker } from '../src/models/StudentOpportunityTrack
 import { Notification } from '../src/models/Notification.js';
 
 const id = (digit) => String(digit).repeat(24);
+
+test('Req 208: clearing tracking removes only the current student’s tracker row', async (t) => {
+  const studentId = id(1);
+  const opportunityId = id(2);
+  const remove = t.mock.method(StudentOpportunityTracker, 'deleteOne', async () => ({ deletedCount: 1 }));
+  const lookup = t.mock.method(FutureOpportunity, 'findOne', () => assert.fail('Untracking must work after expiry'));
+
+  assert.deepEqual(await updateStudentOpportunityTracker({ studentId, opportunityId, status: null }), {
+    opportunityId,
+    status: null,
+  });
+  assert.deepEqual(remove.mock.calls.map((call) => call.arguments), [[{ studentId, opportunityId }]]);
+  assert.equal(lookup.mock.callCount(), 0);
+});
+
+test('Req 209: missing timetable and capacity remain informational', () => {
+  const result = assessWilCompatibility({ type: 'INTERNSHIP', estimatedWeeklyHours: 10 }, { hasSchedule: false });
+  assert.equal(result.status, 'SCHEDULE_MISSING');
+  assert.equal(result.warnings.length, 2);
+});
 
 test('Req 218: eligibilityFor treats missing student data as NEEDS_CONFIRMATION rather than NOT_ELIGIBLE', () => {
   const opportunity = {

@@ -606,7 +606,7 @@ export default function AdminGucFuturesPage() {
     const resolvedExpiry = expiresAt ?? (extendDates[item.id] || undefined);
     const resolvedDeadline = applicationDeadline ?? (extendDeadlines[item.id] || undefined);
     if (item.isExpired && !resolvedExpiry) {
-      setError(`“${item.title}” has expired — extend it by 60 days or pick a future expiry date.`);
+      setError(`“${item.title}” has expired. Choose a future expiry date before re-verifying.`);
       return;
     }
     setBusyId(item.id);
@@ -1557,6 +1557,7 @@ export default function AdminGucFuturesPage() {
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'opportunity'}
+        error={error}
         wide
         title={editingOpportunityId ? 'Edit Opportunity' : 'Add Opportunity'}
         subtitle="GUC-owned, faculty-sponsored, partner, or officially verified opportunities."
@@ -1779,6 +1780,7 @@ export default function AdminGucFuturesPage() {
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'pathway'}
+        error={error}
         mode="modal"
         wide
         title={editingPathwayId ? 'Edit Pathway' : 'New Pathway'}
@@ -1835,6 +1837,7 @@ export default function AdminGucFuturesPage() {
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'competency'}
+        error={error}
         mode="modal"
         title={editingCompetencyKey ? `Edit ${editingCompetencyKey}` : 'Add Controlled Competency'}
         subtitle={editingCompetencyKey ? 'Stable key stays locked so historical mappings and student evidence remain linked.' : 'Define a shared skill key used across pathways, courses, and evidence.'}
@@ -1879,6 +1882,7 @@ export default function AdminGucFuturesPage() {
          =================================================================== */}
       <StaffSlideOver
         open={drawer === 'scad'}
+        error={error}
         wide
         title="Import SCAD Booklet"
         subtitle="Extract opportunities from official SCAD PDF booklets and review before importing."

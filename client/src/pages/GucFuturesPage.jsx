@@ -18,14 +18,6 @@ import pathwayCounter from '../assets/guc-futures/pathway-counter.png';
 import pantryShelfPixel from '../assets/guc-futures/pantry-shelf-pixel.png';
 import cafeStorefront from '../assets/guc-futures/cafe-storefront.jpg';
 
-const pathwayGuides = {
-  'AI & Data Career': {
-    focus: 'For students who enjoy data, coding, and intelligent systems — spanning analytics, data engineering, ML, BI, and AI postgraduate tracks.',
-    possibilities: ['Data or BI analyst', 'Data / analytics engineer', 'ML or AI engineer', 'AI research / MSc route'],
-    build: ['Build coding, math & statistics foundations.', 'Ship dashboards, data-cleaning, or ML projects.', 'Target GUC internships, labs & AI electives.'],
-  },
-};
-
 const readableKey = (key) => key.replaceAll('_', ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 function PreparationTicket({ pathways, savedPathwayIds, academicEvidence, pathwayGuidance, onClose }) {
@@ -236,13 +228,13 @@ function PreparationTicket({ pathways, savedPathwayIds, academicEvidence, pathwa
 
 function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvising, shared, preparationGoal, onSave, onShare, onClose }) {
   const [goalDraft, setGoalDraft] = useState(preparationGoal ?? '');
+  useEffect(() => setGoalDraft(preparationGoal ?? ''), [pathway.id, preparationGoal, shared]);
   const matched = pathway.competencyKeys.filter((key) => evidenceKeys.has(key));
   const total = pathway.competencyKeys.length;
   const matchPct = total > 0 ? Math.round((matched.length / total) * 100) : 0;
-  const guide = pathwayGuides[pathway.title];
   const recommendedActions = guidance?.recommendedActions ?? [];
-  const routesList = guide?.possibilities ?? pathway.futureRoutes ?? [];
-  const prepList = guide?.build ?? pathway.suggestedExperiences ?? [];
+  const routesList = pathway.futureRoutes ?? [];
+  const prepList = pathway.suggestedExperiences ?? [];
 
   return (
     <div
@@ -273,7 +265,7 @@ function PathwayDetail({ pathway, guidance, evidenceKeys, saved, saving, isAdvis
         <div className="space-y-3.5 overflow-y-auto p-4 sm:p-5">
           {/* Plain-English Summary */}
           <p className="gf-readable-font text-sm leading-6 text-[#3d281e]">
-            {guide?.focus ?? pathway.summary}
+            {pathway.summary}
           </p>
 
           {/* Skill Match Progress Card */}
@@ -1189,7 +1181,7 @@ function OpportunityDetail({ opportunity, trackingId, onTrack, onOpenScadGuide, 
             <span>Progress:</span>
             <select
               value={opportunity.trackingStatus ?? ''}
-              onChange={(event) => onTrack(opportunity, event.target.value || 'INTERESTED')}
+              onChange={(event) => onTrack(opportunity, event.target.value || null)}
               className="gf-readable-font px-2.5 py-1 text-sm font-normal"
               disabled={trackingId === opportunity.id}
             >
@@ -1640,6 +1632,11 @@ function ShelfEvidenceCard({ item, busy, isJustPlaced, onOpenEdit, onRetire }) {
         <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-tight text-[#2c1c12] lg:text-[1.25rem]">
           {item.title}
         </h3>
+        {/^https?:\/\//i.test(item.sourceUrl ?? '') && (
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-[#466141] underline">
+            <ExternalLink size={12} /> View source
+          </a>
+        )}
         {visibleKeys.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {visibleKeys.map((key) => (
@@ -2423,7 +2420,7 @@ export default function GucFuturesPage() {
     setTrackingId(opportunity.id);
     setError('');
     try {
-      const nextStatus = selectedStatus ?? (opportunity.trackingStatus ? 'PREPARING' : 'INTERESTED');
+      const nextStatus = selectedStatus === undefined ? 'INTERESTED' : selectedStatus;
       await api.put('/guc-futures/me/opportunity-tracking', { opportunityId: opportunity.id, status: nextStatus });
       setOpportunities((items) => items.map((item) => item.id === opportunity.id ? { ...item, trackingStatus: nextStatus } : item));
     } catch {
@@ -2545,26 +2542,28 @@ export default function GucFuturesPage() {
   const savedPathways = useMemo(() => pathways.filter((p) => savedPathwayIds.has(p.id)), [pathways, savedPathwayIds]);
   const caféView = location.pathname.split('/').filter(Boolean).at(-1);
   const hub = location.pathname === '/student/guc-futures';
+  const errorBanner = error ? <p role="alert" className="mx-auto mt-3 max-w-5xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800">{error}</p> : null;
 
   if (showOnboarding) {
     return (
-      <FutureHotChocolateOnboarding
-        onComplete={finishOnboarding}
-        preferences={preferences}
-        setPreferences={setPreferences}
-        onSavePreferences={savePreferences}
-        onAddEvidence={(payload) => saveEvidencePayload(payload, null)}
-        evidenceSubmitting={evidenceSubmitting}
-        academicEvidence={academicEvidence}
-        pathways={pathways}
-        savedPathwayIds={savedPathwayIds}
-        savingPathwayId={savingId}
-        onTogglePathway={toggleSaved}
-      />
+      <>
+        {errorBanner}
+        <FutureHotChocolateOnboarding
+          onComplete={finishOnboarding}
+          preferences={preferences}
+          setPreferences={setPreferences}
+          onSavePreferences={savePreferences}
+          onAddEvidence={(payload) => saveEvidencePayload(payload, null)}
+          evidenceSubmitting={evidenceSubmitting}
+          academicEvidence={academicEvidence}
+          pathways={pathways}
+          savedPathwayIds={savedPathwayIds}
+          savingPathwayId={savingId}
+          onTogglePathway={toggleSaved}
+        />
+      </>
     );
   }
-
-  const errorBanner = error ? <p role="alert" className="mx-auto mt-3 max-w-5xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800">{error}</p> : null;
 
   if (caféView === 'menu') {
     return (

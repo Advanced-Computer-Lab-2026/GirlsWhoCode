@@ -112,7 +112,7 @@ export async function getPostgraduateRoutes(req, res, next) {
 export async function createOpportunity(req, res, next) {
   try { return res.status(201).json({ data: await createFutureOpportunity(req.validated.body, req.user.id) }); }
   catch (error) {
-    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR'].includes(error.code)) {
+    if (['FUTURE_COMPETENCY_NOT_FOUND', 'FUTURE_PATHWAY_INVALID', 'FUTURE_VALIDATION_ERROR', 'FUTURE_OPPORTUNITY_EXPIRED'].includes(error.code)) {
       return res.status(400).json({ error: { code: error.code, message: error.message } });
     }
     return next(error);

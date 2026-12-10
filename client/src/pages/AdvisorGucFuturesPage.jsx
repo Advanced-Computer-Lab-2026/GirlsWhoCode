@@ -403,7 +403,7 @@ export default function AdvisorGucFuturesPage() {
                       const meta = PATHWAY_CATEGORY_META[pathway.category] ?? PATHWAY_CATEGORY_META.CAREER;
                       return (
                         <article
-                          key={pathway.id}
+                          key={`${activeStudent.studentId}:${pathway.id}`}
                           className={`gfs-inner-card border-t-[4px] ${meta.topBorder} p-4 sm:p-5`}
                         >
                           <span className={`inline-block px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${meta.badge}`}>

@@ -186,7 +186,7 @@ export function FutureRecipeCard({
                 {shared ? (
                   <>
                     <LockKeyhole size={11} className="shrink-0" />
-                    <span>Private</span>
+                    <span>Shared</span>
                   </>
                 ) : (
                   <>

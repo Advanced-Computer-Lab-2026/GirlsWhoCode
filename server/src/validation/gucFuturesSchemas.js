@@ -252,7 +252,7 @@ export const updateOpportunityTrackerSchema = z.object({
   query: emptyQuery,
   body: z.object({
     opportunityId: objectId,
-    status: z.enum(['INTERESTED', 'PREPARING', 'APPLIED_EXTERNALLY', 'INTERVIEWING', 'OFFERED', 'DECLINED', 'CLOSED']),
+    status: z.enum(['INTERESTED', 'PREPARING', 'APPLIED_EXTERNALLY', 'INTERVIEWING', 'OFFERED', 'DECLINED', 'CLOSED']).nullable(),
   }).strict(),
 }).strict();
 

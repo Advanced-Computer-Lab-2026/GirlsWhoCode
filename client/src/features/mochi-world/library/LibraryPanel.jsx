@@ -14,6 +14,7 @@ import CommunityPanel from './CommunityPanel.jsx';
 import ArchiveReader from './ArchiveReader.jsx';
 import ShareDialog from './ShareDialog.jsx';
 import { useMaterialList, useOpenMaterial } from './useMaterial.js';
+import MochiSkeleton from '../MochiSkeleton.jsx';
 
 const selectClass = 'h-8 rounded-lg border bg-background px-2 text-sm';
 const MIN_CHARS = 200;
@@ -185,7 +186,7 @@ export default function LibraryPanel({ courses }) {
             <div className="mochi-reader-layout" data-reader-open={Boolean(material)}>
                 <Panel className="mochi-archive-browse" hidden={Boolean(material)} aria-hidden={Boolean(material)}
                     action={<Button size="sm" onClick={() => setAdding(true)}><Plus /> Add material</Button>}>
-                    {!loaded ? <p className="mochi-muted">Loading…</p>
+                    {!loaded ? <MochiSkeleton variant="shelf" label="Loading your library" />
                         : items.length === 0 ? (
                             <ArchiveShelf items={[]} onOpen={open} empty="Add your first notes, or browse the Community library above."><div className="mochi-empty"><FileText aria-hidden="true" /><strong>No materials yet</strong>Add your notes to turn them into summaries, flashcards and practice questions.</div></ArchiveShelf>
                         ) : (

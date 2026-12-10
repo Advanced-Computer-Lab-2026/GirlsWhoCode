@@ -14,6 +14,7 @@ import CoursePicker from './CoursePicker.jsx';
 import ArchiveReader from './ArchiveReader.jsx';
 import ShareDialog from './ShareDialog.jsx';
 import { generationFailure } from './useMaterial.js';
+import MochiSkeleton from '../MochiSkeleton.jsx';
 
 const selectClass = 'h-8 rounded-lg border bg-background px-2 text-sm';
 const YEARS = academicYearOptions();
@@ -167,23 +168,23 @@ export default function CommunityPanel({ onChanged }) {
                                 </select>
                             </div>
                             </form>
-                            {!results.loaded ? <p className="mochi-muted">Loading…</p> : (
+                            {!results.loaded ? <MochiSkeleton variant="list" label="Loading community resources" /> : (
                                 <>
                                     <p className="mochi-muted" aria-live="polite">{results.total} resource{results.total === 1 ? '' : 's'}</p>
-                                    <ArchiveShelf items={results.items} onOpen={open}><ResourceList items={results.items} openId={resource?.id} onOpen={open}
+                                    <ArchiveShelf key={`${results.page}:${filters.courseId}:${filters.q}:${filters.materialType}:${filters.academicYear}:${filters.season}:${filters.sort}`} items={results.items} onOpen={open}><ResourceList items={results.items} openId={resource?.id} onOpen={open}
                                         empty="No shared resources match. Try another course or clear the filters." /></ArchiveShelf>
                                     {pages > 1 && (
-                                        <nav className="flex items-center justify-between gap-2 text-sm" aria-label="Pages">
+                                        <nav className="flex items-center justify-between gap-2 text-sm" aria-label="Community result pages">
                                             <Button size="sm" variant="outline" disabled={results.page <= 1} onClick={() => setFilter({ page: results.page - 1 })}><ChevronLeft /> Previous</Button>
-                                            <span>Page {results.page} of {pages}</span>
-                                            <Button size="sm" variant="outline" disabled={results.page >= pages} onClick={() => setFilter({ page: results.page + 1 })}>Next <ChevronRight /></Button>
+                                            <span>Results page {results.page} of {pages}</span>
+                                            <Button size="sm" variant="outline" disabled={results.page >= pages} onClick={() => setFilter({ page: results.page + 1 })}>Next results <ChevronRight /></Button>
                                         </nav>
                                     )}
                                 </>
                             )}
                         </>
                     )}
-                    {view !== 'browse' && (!list.loaded ? <p className="mochi-muted">Loading…</p> : (
+                    {view !== 'browse' && (!list.loaded ? <MochiSkeleton variant="list" label="Loading community resources" /> : (
                         <ResourceList items={list.items} openId={resource?.id} onOpen={open}
                             empty={view === 'bookmarks' ? 'No bookmarks yet. Bookmark resources you want to come back to.'
                                 : 'You have not shared anything. Use Share next to one of your materials to contribute it.'} />

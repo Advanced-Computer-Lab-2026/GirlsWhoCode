@@ -12,8 +12,9 @@ const term = { _id: termId, academicYear: '2026/2027', season: 'WINTER',
 function fixture(actor = 'advisor') {
     const auth = { ...context, actor };
     let identity = { id: auth.id, actor };
+    let draftOpen = true;
     let assignedAdvisorId = auth.id, planOwner = auth.id, planStatus = 'DRAFT', grade = 'A';
-    const student = () => ({ _id: studentId, studentType: 'ADVISING', assignedAdvisorId, studentNumber: '123', major: 'CSE', userId: { fullName: 'Student' } });
+    const student = () => ({ _id: studentId, studentType: 'ADVISING', assignedAdvisorId, studentNumber: '123', major: 'CSE', gpa: 3.2, completedHours: 171, userId: { fullName: 'Student' } });
     const runtime = createStaffStudentTools({
         resolveIdentity: async () => identity,
         readStudent: async key => key === studentId ? student() : null,
@@ -21,6 +22,11 @@ function fixture(actor = 'advisor') {
             assert.equal(options.advisorId, actor === 'advisor' ? auth.id : undefined);
             return { data: [student()], meta: { total: 1 } };
         },
+        findDrafts: async options => {
+            assert.equal(options.advisorId, actor === 'advisor' ? auth.id : undefined);
+            return draftOpen && (actor !== 'advisor' || assignedAdvisorId === auth.id) ? [{studentId}] : [];
+        },
+        hasOpenDraft: async () => draftOpen,
         readHistory: async () => ({ studentId, studentNumber: '123', academicStanding: 'GOOD', availableYears: ['2026/2027'], currentCourses: [] }),
         readYear: async () => ({ studentNumber: '123', academicYear: '2026/2027', results: { WINTER: [{ grade }] } }),
         readEligible: async () => ({ studentId, termId, courses: [{ courseOfferingId: id(5) }] }),
@@ -30,14 +36,14 @@ function fixture(actor = 'advisor') {
         getTerm: async key => key === termId ? term : null, listTerms: async () => [term], now: () => new Date('2026-12-07'),
     });
     return { ...runtime, execute: (name, args = { studentId }, ctx = auth) => runtime.tools.find(t => t.name === name).execute(args, ctx),
-        auth, reassign: () => { assignedAdvisorId = id(9); }, revoke: () => { identity = null; },
+        auth, closeDraft: () => { draftOpen = false; }, reassign: () => { assignedAdvisorId = id(9); }, revoke: () => { identity = null; },
         changeGrade: () => { grade = 'B'; }, changePlanOwner: () => { planOwner = id(9); },
         submitPlan: () => { planStatus = 'SUBMITTED'; } };
 }
 test('staff tools registered for advisors and coordinators only', () => {
     const registry = createToolRegistry(readTools);
-    assert.equal(registry.listForActor('advisor').length, 8);
-    assert.equal(registry.listForActor('coordinator').length, 10);
+    assert.equal(registry.listForActor('advisor').length, 9);
+    assert.equal(registry.listForActor('coordinator').length, 11);
     assert.equal(registry.listForActor('administrator').length, 4);
     assert.equal(registry.listForActor('advising_student').length, 10);
 });
@@ -112,4 +118,28 @@ test('advisor attention listing uses scoped database filtering and page-specific
     assert.equal(r.data.totalPages, 2);
     assert.equal(await runtime.revalidatePermission({ ownerId: context.id, reference: r.data.provenance.references[0] }), true);
     assert.ok(requests.every(q => q.advisorId === context.id && q.attentionOnly === true && q.page === 2));
+});
+
+test('open-draft discovery is scoped and its references become invalid after closure', async () => {
+    for (const actor of ['advisor','coordinator']) {
+        const f = fixture(actor);
+        const r = await f.execute('find_advising_student', {openDraftOnly:true});
+        assert.equal(r.success, true, JSON.stringify(r));
+        assert.equal(r.data.matches[0].studentId, studentId);
+        assert.equal(r.data.matches[0].scheduleState, 'DRAFT');
+        const reference = r.data.provenance.references[0];
+        assert.equal(await f.revalidatePermission({ownerId:f.auth.id, reference}), true);
+        f.closeDraft();
+        assert.equal(await f.revalidatePermission({ownerId:f.auth.id, reference}), false);
+        assert.equal((await f.execute('find_advising_student', {openDraftOnly:true})).error.code,'NO_OPEN_ADVISING_DRAFTS');
+    }
+});
+test('staff profile and navigation cards identify the authorized student', async () => {
+    const f = fixture('coordinator');
+    const profile = await f.execute('get_student_academic_profile');
+    assert.equal(profile.data.gpaComparison, 'lower_is_better');
+    assert.match(profile.cards[0].title, /Student/);
+    assert.equal(profile.cards[0].data.metrics[0].value, 3.2);
+    const nav = await f.execute('open_student_academic_records');
+    assert.deepEqual(nav.cards[0].navigation, {target:'STUDENT_ACADEMIC_RECORDS',params:{studentId}});
 });

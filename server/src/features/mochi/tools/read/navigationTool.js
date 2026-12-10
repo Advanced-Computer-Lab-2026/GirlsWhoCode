@@ -20,7 +20,7 @@ async function loadIdentity(ownerId) {
     return ['ADVISOR','COORDINATOR','ADMINISTRATOR'].includes(user.role) ? { id: ownerId, actor: user.role.toLowerCase() } : null;
 }
 export function createNavigationTool({ resolveIdentity = loadIdentity } = {}) {
-    const tool = defineTool({ name: 'open_academic_page', description: 'For an explicit request to open or navigate to an existing page, choose its fixed target. MY_TRANSCRIPT is the student transcript tab, not registered courses. Only use destinations authorized for the authenticated role; never invent a URL. Does not retrieve academic records or change them.', kind: 'read', allowedActors: [...MOCHI_ACTORS], inputSchema: schema,
+    const tool = defineTool({ name: 'open_academic_page', description: 'For an explicit request to open a generic page, choose its fixed target. For a particular student’s academic records, use open_student_academic_records instead of the directory. MY_TRANSCRIPT is the student transcript tab, not registered courses. Only use destinations authorized for the authenticated role; never invent a URL. Does not retrieve academic records or change them.', kind: 'read', allowedActors: [...MOCHI_ACTORS], inputSchema: schema,
         async execute(args, context, { signal } = {}) {
             const input = schema.safeParse(args), auth = toolContextSchema.safeParse(context);
             if (!input.success) return toolFailure('VALIDATION_ERROR', 'Unknown navigation target.');

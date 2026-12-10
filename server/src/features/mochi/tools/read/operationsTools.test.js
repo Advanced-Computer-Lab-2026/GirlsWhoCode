@@ -26,9 +26,9 @@ function fixture(actor) {
 }
 test('operations tools are registered only for intended roles', () => {
     const registry = createToolRegistry(readTools);
-    assert.equal(registry.listForActor('coordinator').length, 10);
+    assert.equal(registry.listForActor('coordinator').length, 11);
     assert.equal(registry.listForActor('administrator').length, 4);
-    assert.equal(registry.listForActor('advisor').length, 8);
+    assert.equal(registry.listForActor('advisor').length, 9);
 });
 for (const actor of ['coordinator','administrator']) {
     test(actor + ': authorized reads return protected records and no action', async () => {
@@ -47,7 +47,7 @@ test('cross-role access, forged actor and malformed arguments rejected', async (
     const f = fixture('coordinator');
     assert.equal((await f.execute('get_academic_terms')).error.code,'FORBIDDEN');
     assert.equal((await f.execute('get_academic_terms',{}, {...f.context,actor:'administrator'})).error.code,'FORBIDDEN');
-    assert.equal((await f.execute('get_pending_work',{studentId:id(7)})).error.code,'VALIDATION_ERROR');
+    assert.equal((await f.execute('get_pending_work',{actor:'administrator'})).error.code,'VALIDATION_ERROR');
     assert.equal((await f.execute('get_pending_work',{termId:id(9)})).error.code,'NOT_FOUND');
 });
 test('offering IDs, pagination, publication change and permission revocation', async () => {
@@ -110,4 +110,16 @@ test('slot request cards display verified names and university numbers', async (
     assert.equal(r.success, true, JSON.stringify(r));
     assert.deepEqual(r.cards[0].data.students, { total: 1, rows: [{ fullName: 'Test Student', studentNumber: '123', blockingStep: 'ADVISOR_REVIEW_REQUIRED' }] });
     assert.equal(r.cards[0].navigation.target, 'COORDINATOR_SLOT_CHANGE_REQUESTS');
+});
+
+test('offerings card shows publication status, and pending work includes per-student blocking step', async () => {
+    const admin = fixture('administrator');
+    const offerings = await admin.execute('get_course_offerings');
+    assert.equal(offerings.cards[1].data.kind,'offerings');
+    assert.match(offerings.cards[1].data.rows[0].detail,/Published/);
+    const coordinator = fixture('coordinator');
+    const work = await coordinator.execute('get_pending_work',{studentId:id(7)});
+    assert.equal(work.data.totalRequests,1);
+    assert.equal(work.cards[0].data.students.rows[0].blockingStep,'Approval');
+    assert.equal(await coordinator.revalidatePermission({ownerId:coordinator.context.id,reference:work.data.provenance.references[0]}),true);
 });

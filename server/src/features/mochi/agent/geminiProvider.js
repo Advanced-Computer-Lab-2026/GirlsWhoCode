@@ -68,14 +68,20 @@ export function createGeminiProvider(config, { fetchImpl = globalThis.fetch, rat
             }
             const accumulatedUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
             for (let attempt = 1; attempt <= 2; attempt++) {
-                const response = await fetchImpl(url, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.apiKey },
-                    body: JSON.stringify(body), signal: requestSignal,
-                });
+                let response;
+                try {
+                    response = await fetchImpl(url, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.apiKey },
+                        body: JSON.stringify(body), signal: requestSignal,
+                    });
+                } catch (error) {
+                    if (attempt === 1 && !requestSignal.aborted) continue;
+                    throw error;
+                }
                 let data;
                 try { data = await response.json(); } catch { data = {}; }
                 if (process.env.MOCHI_TIMING_LOGS === 'true') console.info('[mochi provider]', JSON.stringify({ provider: 'gemini', status: response.status, attempt }));
-                if (attempt === 1 && [502, 503, 504].includes(response.status) && !requestSignal.aborted) continue;
+                if (attempt === 1 && [500, 502, 503, 504].includes(response.status) && !requestSignal.aborted) continue;
                 if (!response.ok) {
                     if (response.status === 429) {
                         const retryInfo = data.error?.details?.find(item => item['@type'] === 'type.googleapis.com/google.rpc.RetryInfo');

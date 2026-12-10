@@ -426,3 +426,30 @@ test('a mutation request continues to a proposal when the first read is insuffic
     assert.equal(s.requests.length, 3);
     assert.doesNotMatch(r.content, /Proposed tutorial change/);
 });
+
+test('unavailable draft read does not discard independent protected profile evidence', async () => {
+    const draft = {...read,name:'validate_student_schedule',execute:async()=>toolFailure('DRAFT_NOT_EDITABLE','private')};
+    const profile = withReadRefs({...read,name:'get_student_academic_profile'},[ref()]);
+    const s = setup([call(draft.name),call(profile.name,'profile'),finish('Verified profile')],[draft,profile],{...academic,enforceEvidence:true});
+    const r = await s.run({message:'Analyze the student profile and validate the draft'});
+    assert.equal(r.stopReason,'partial_completed');
+    assert.match(r.content,/Verified profile/);
+    assert.match(r.content,/open advising draft/);
+    assert.doesNotMatch(r.content,/private/);
+    assert.equal(r.readProvenance.references.length,1);
+});
+test('role-qualified capabilities need no provider or records',async()=>{
+    const s=setup([], [{...read,name:'get_pending_work',allowedActors:['coordinator']}],{...academic,enforceEvidence:true});
+    const r=await s.run({message:'Hello Mochi, what can you help me with as a coordinator?',context:{id:ID,conversationId:ID,actor:'coordinator'}});
+    assert.match(r.content,/Pending academic work/);
+    assert.equal(s.requests.length,0);
+});
+test('incomplete admin term input cannot invoke a proposal with invented dates',async()=>{
+    let executed=false;
+    const adminProposal={...proposal,name:'propose_academic_term_creation',allowedActors:['administrator'],execute:async()=>{executed=true;return toolSuccess({});}};
+    const s=setup([call(adminProposal.name)], [adminProposal],{...academic,enforceEvidence:true});
+    const r=await s.run({message:'Create a Spring 2028/2029 academic term',context:{id:ID,conversationId:ID,actor:'administrator'}});
+    assert.equal(executed,false);
+    assert.equal(r.safeFailureCode,'TERM_CREATION_DETAILS_REQUIRED');
+    assert.match(r.content,/registration start and end/);
+});

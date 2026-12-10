@@ -8,15 +8,17 @@ const inputSchema = z.strictObject({
     academicYear: z.string().regex(/^\d{4}\/\d{4}$/).optional(),
     season: z.enum(['WINTER', 'SPRING', 'SUMMER']).optional(),
 });
+const calendarFields = ['registrationStartDate', 'registrationEndDate', 'teachingStartDate', 'teachingEndDate', 'advisingDeadline', 'wholeScheduleSwapDeadline'];
 const date = value => { if (value == null) throw new TypeError('Missing term date'); return new Date(value).toISOString().slice(0, 10); };
 function summary(term) {
     return { id: objectIdSchema.parse(String(term._id)), academicYear: inputSchema.shape.academicYear.unwrap().parse(term.academicYear),
-        season: inputSchema.shape.season.unwrap().parse(term.season), termStartDate: date(term.termStartDate), termEndDate: date(term.termEndDate) };
+        season: inputSchema.shape.season.unwrap().parse(term.season), termStartDate: date(term.termStartDate), termEndDate: date(term.termEndDate),
+        ...Object.fromEntries(calendarFields.map(key => [key, term[key] == null ? null : date(term[key])])) };
 }
 const permission = term => createHash('sha256').update(JSON.stringify(term)).digest('hex');
 export function createTermLookup({ listTerms, getTerm, now = () => new Date() } = {}) {
     const tool = defineTool({ name: 'resolve_academic_term', kind: 'read', allowedActors: [...MOCHI_ACTORS],
-        description: 'Resolve an academic term by academicYear (YYYY/YYYY) and season (WINTER, SPRING, SUMMER), or omit both for the unique current active term. Use before other term-specific tools when no real termId is known. All authenticated roles may read term labels and IDs.', inputSchema,
+        description: 'Resolve an academic term by academicYear (YYYY/YYYY) and season (WINTER, SPRING, SUMMER), or omit both for the unique current active term. Use before other term-specific tools when no real termId is known. All authenticated roles may read term labels, dates and registration, teaching, advising and whole-schedule swap deadlines. Use this tool for deadline questions; null means that particular date is unavailable.', inputSchema,
         async execute(args, context, { signal } = {}) {
             const input = inputSchema.safeParse(args);
             if (!toolContextSchema.safeParse(context).success) return toolFailure('FORBIDDEN', 'Authentication required.');

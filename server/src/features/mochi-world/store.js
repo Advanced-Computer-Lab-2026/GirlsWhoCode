@@ -102,6 +102,7 @@ export function createMongoStore() {
                     throw error;
                 }
             },
+            get: (studentId, id) => StudyPlanItem.findOne({ _id: oid(id), studentId: oid(studentId) }).lean(),
             async remove(studentId, id) {
                 return (await StudyPlanItem.deleteOne({ _id: oid(id), studentId: oid(studentId) })).deletedCount === 1;
             },

@@ -32,6 +32,8 @@ const focusSessionSchema = new Schema({
     // Phase 2: links sessions started together at a cafe table. Set only by
     // the server (never accepted from the REST body).
     sharedSessionId: { type: String, default: null, maxlength: 32 },
+    // The accepted plan item this session was started from, if any.
+    planItemId: { type: Schema.Types.ObjectId, default: null },
     plannedMinutes: { type: Number, required: true, min: 5, max: 180 },
     state: { type: String, enum: ['ACTIVE', 'PAUSED', 'BREAK', 'COMPLETED', 'ENDED_EARLY', 'EXPIRED'], required: true },
     startedAt: { type: Date, required: true },

@@ -11,6 +11,7 @@ export default function StudyWorkspace({ courses, coursesNotice, goals, refreshK
     const [view, setView] = useState(null);
     const [materials, setMaterials] = useState(false);
     const workspaceRef = useRef(null);
+    const notebookRef = useRef(null);
     const mode = view ?? (focus.session ? 'focus' : 'plan');
     useLayoutEffect(() => {
         if (mode !== 'focus' || !materials) return undefined;
@@ -24,6 +25,14 @@ export default function StudyWorkspace({ courses, coursesNotice, goals, refreshK
         window.addEventListener('resize', measure);
         return () => window.removeEventListener('resize', measure);
     }, [mode, materials]);
+    useLayoutEffect(() => {
+        if (mode !== 'plan') return undefined;
+        const el = notebookRef.current;
+        if (!el) return undefined;
+        const measure = () => el.style.setProperty('--mochi-plan-height', `${Math.max(320, window.innerHeight - Math.max(0,el.getBoundingClientRect().top) - 20)}px`);
+        measure(); window.addEventListener('resize',measure);
+        return () => window.removeEventListener('resize',measure);
+    }, [mode, Boolean(focus.session)]);
     const selectPlan = item => { onStartFromPlan(item); setView('focus'); };
     return <div className="mochi-study-workspace" data-view={mode}>
         <header className="mochi-study-switch">
@@ -41,7 +50,7 @@ export default function StudyWorkspace({ courses, coursesNotice, goals, refreshK
             </div>
             <div hidden={!materials} className="mochi-study-material-drawer"><StudyWithMaterialPanel onOpenLibrary={onOpenLibrary} onClose={() => setMaterials(false)} /></div>
         </div>
-        {mode === 'plan' && <div className="mochi-study-notebook">
+        {mode === 'plan' && <div ref={notebookRef} className="mochi-study-notebook mochi-plan-notebook-v10">
             <PlannerPanel refreshKey={refreshKey} courses={courses} onStartFromPlan={focus.session || focus.loading ? undefined : selectPlan} />
             <GoalsPanel goals={goals} courses={courses} coursesNotice={coursesNotice} onChanged={onChanged} />
         </div>}

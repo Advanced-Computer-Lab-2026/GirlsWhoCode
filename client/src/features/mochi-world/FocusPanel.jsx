@@ -6,6 +6,7 @@ import CatPreview from './home/CatPreview.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { mochiWorldApi, newRequestId } from '../../api/mochiWorld.js';
 import { formatClock, STATE_LABEL } from './useFocusSession.js';
+import MochiSkeleton from './MochiSkeleton.jsx';
 
 // The server is authoritative; timer logic lives in useFocusSession.
 export default function FocusPanel({ courses, goals, focus, reading = false, planItem = null, onPlanItemUsed }) {
@@ -59,7 +60,7 @@ export default function FocusPanel({ courses, goals, focus, reading = false, pla
             subtitle="A little time for you and your companion."
             action={session ? <span className="mochi-chip" data-tone={session.state === 'ACTIVE' ? 'pine' : 'muted'}>{STATE_LABEL[session.state]}</span> : null}>
                 <details className="mochi-focus-help"><summary>About focus time</summary><p className="mochi-muted">The timer keeps running across refreshes and devices. Recorded time reflects the timer, not proof of studying. Pauses and breaks are excluded.</p></details>
-                {loading ? <p className="mochi-muted">Loading…</p> : session ? (
+                {loading ? <MochiSkeleton variant="lines" label="Loading your focus session" /> : session ? (
                     <div className="mochi-focus-active grid gap-3">
                         <div className="mochi-focus-display">
                             {companion&&<div className="mochi-focus-pet">{session.state === "ACTIVE" ? <img className="mochi-focus-sleep" alt="Mochi resting beside you" src={`/mochi-world/illustrated/cat-sleep-${["ginger","grey","black","white","calico","tabby"].includes(companion.appearance?.coat) ? companion.appearance.coat : "ginger"}.png`} /> : <CatPreview appearance={companion.appearance} equipped={companion.equipped} state="sit" size={144}/>}</div>}

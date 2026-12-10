@@ -7,6 +7,7 @@ import RewardCollection from './RewardCollection.jsx';
 import { assetSrc } from './cafe/assets.js';
 import { Button } from '../../components/ui/button.jsx';
 import CatPreview from './home/CatPreview.jsx';
+import MochiSkeleton from './MochiSkeleton.jsx';
 
 const label = value => value.replace(/-/g, ' ').replace(/^\w/, c => c.toUpperCase());
 
@@ -24,7 +25,7 @@ export default function RewardsPanel({ refreshKey, onStudy, onCollection }) {
         return () => { live = false; };
     }, [refreshKey]);
 
-    if (!data) return <Panel title="Rewards and milestones" icon={Trophy}><p className="mochi-muted">Loading your rewards…</p></Panel>;
+    if (!data) return <Panel title="Rewards and milestones" icon={Trophy}><MochiSkeleton variant="lines" label="Loading your rewards" /></Panel>;
     const { companion, room } = data;
     const { next, unlocked, total } = companion.progress;
     const span = next ? next.pointsRequired - next.fromPoints : 1;
@@ -50,7 +51,7 @@ export default function RewardsPanel({ refreshKey, onStudy, onCollection }) {
                     </div>
                     {onStudy&&<Button variant="outline" size="sm" onClick={onStudy}>Study towards this reward</Button>}
                 </div>
-            ) : <div className="mochi-journal-complete"><Trophy aria-hidden="true"/><h3>Every discovery is yours.</h3><p>You have unlocked the entire current collection. Keep studying at your own pace.</p></div>}
+            ) : <div className="mochi-journal-complete"><div className="mochi-journal-celebration"><img src="/mochi-world/illustrated/painted-furniture-bookshelf-tall.png" alt=""/><CatPreview appearance={companion.appearance} equipped={companion.equipped} size={132}/><img src="/mochi-world/illustrated/painted-furniture-plant-potted.png" alt=""/></div><span className="mochi-journal-stamp">{unlocked} / {total} discoveries</span><h3>Every discovery is yours.</h3><p>You have unlocked the entire current collection. Keep studying at your own pace.</p></div>}
             <div className="mochi-journal-collection"><RewardCollection companion={companion} room={room} compact /></div>
             <Button className="mochi-journal-open-collection" variant="outline" onClick={onCollection}>Explore your collection</Button>
         </Panel>

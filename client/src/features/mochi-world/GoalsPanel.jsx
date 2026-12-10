@@ -91,15 +91,20 @@ export default function GoalsPanel({ goals, courses, coursesNotice, onChanged })
         }
     };
 
+    const achieved = goals.filter(goal => goal.met).length;
     return (
         <Panel title="Study goals" icon={Target} subtitle="Daily goals reset at midnight, weekly goals on Monday (Cairo time)."
             action={<div className="flex gap-2"><Button size="sm" variant="outline" aria-expanded={manage} onClick={() => { setManage(v => !v); setEditing(null); }}> {manage ? 'Done' : 'Manage'}</Button>{!adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> New goal</Button>}</div>}>
+                {achieved > 0 && <div className="mb-3 flex items-center gap-3 rounded-xl border bg-muted/30 p-3">
+                    <img src="/mochi-world/illustrated/cat-sleep-ginger.png" alt="" className="h-14 w-20 shrink-0 object-contain" />
+                    <div><p className="font-semibold">{achieved === 1 ? 'One goal achieved!' : `${achieved} goals achieved!`}</p><p className="mochi-muted">Your study time is adding up. Keep going at your own pace.</p></div>
+                </div>}
                 {coursesNotice && <p className="mochi-muted">Course goals are unavailable: {coursesNotice}</p>}
                 {adding && <GoalForm key={formKey} initial={EMPTY} courses={courses} submitLabel="Add goal" onSubmit={create} onCancel={() => setAdding(false)} />}
                 {goals.length === 0 ? <p className="mochi-muted">No study goals yet.</p> : (
                     <ul className="mochi-list">
                         {goals.map(goal => (
-                            <li key={goal.id} className="grid gap-2 p-3">
+                            <li key={goal.id} className="grid gap-2 p-3 mochi-plan-goal" data-met={Boolean(goal.met)}>
                                 {editing === goal.id ? (
                                     <GoalForm courses={courses} submitLabel="Save" onCancel={() => setEditing(null)} onSubmit={update(goal.id)}
                                         initial={{ title: goal.title, courseOfferingId: goal.courseOfferingId ?? '', period: goal.period, targetMinutes: goal.targetMinutes }} />
@@ -107,11 +112,11 @@ export default function GoalsPanel({ goals, courses, coursesNotice, onChanged })
                                     <>
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <div>
-                                                <p className="font-medium">{goal.title}</p>
+                                                <p className="font-medium">{goal.met && <span aria-label="Goal achieved">✓ </span>}{goal.title}</p>
                                                 <p className="mochi-muted">
                                                     {goal.courseCode ?? 'General'} · {goal.period === 'DAILY' ? 'Daily' : 'Weekly'} ·{' '}
                                                     {formatMinutes(goal.progressMinutes)} of {formatMinutes(goal.targetMinutes)}
-                                                    {goal.met ? ' · Met' : ` · ${formatMinutes(goal.remainingMinutes)} left`}
+                                                    {goal.met ? ' · Goal achieved' : ` · ${formatMinutes(goal.remainingMinutes)} left`}
                                                 </p>
                                             </div>
                                             {manage && <div className="flex gap-2">

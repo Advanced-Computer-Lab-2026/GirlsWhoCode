@@ -14,7 +14,7 @@ import { CafeError } from '../cafe/cafe.js';
 //   period or logging out removes the participant from the LiveKit room.
 // - Nothing is recorded: this service never starts LiveKit egress.
 // - Microphones are never enabled by the server; the client joins muted.
-export const TOKEN_TTL_SECONDS = 60;
+export const TOKEN_TTL_SECONDS = 30;
 
 export function getVoiceConfig(env = process.env) {
     if (env.MOCHI_WORLD_VOICE_ENABLED !== 'true') return null;

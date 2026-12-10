@@ -47,3 +47,64 @@ test('decorations never change collision geometry', () => {
     }
     DECORATIONS[map.id] = [];
 });
+
+test('in-world table selection: tables are found by furniture or seat tile, and from adjacent tiles', async () => {
+    const { tableAtTile, tableNear, tableBounds } = await import('./sprites.js');
+    assert.equal(tableAtTile(map, 2, 2)?.id, 't', 'table furniture');
+    assert.equal(tableAtTile(map, 2, 1)?.id, 't', 'a seat');
+    assert.equal(tableAtTile(map, 1, 1), null);
+    assert.equal(tableNear(map, 2, 3)?.id, 't', 'standing on a seat');
+    assert.equal(tableNear(map, 1, 1)?.id, 't', 'next to a seat');
+    assert.deepEqual(tableBounds(map.tables[0]), { x: 1, y: 1, w: 3, h: 3 });
+});
+
+test('artwork: every registered sheet and asset exists and follows the contract', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const { SHEETS, COATS, EYES, ACCESSORY_IDS, LOGICAL_TILE } = await import('./sprites.js');
+    const { ASSETS } = await import('./assets.js');
+    const { DEFAULT_CATALOGUE } = await import('../../../../../server/src/features/mochi-world/companion/catalog.js');
+    const publicDir = fileURLToPath(new URL('../../../../public', import.meta.url));
+    const png = src => {
+        const file = `${publicDir}${src}`;
+        assert.ok(existsSync(file), `${src} exists`);
+        const bytes = readFileSync(file);
+        return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+    };
+    assert.equal(Object.keys(SHEETS).length, COATS.length * EYES.length + ACCESSORY_IDS.length);
+    for (const src of Object.values(SHEETS)) {
+        assert.deepEqual(png(src), { width: SPRITE_SHEET.frameWidth * 8, height: SPRITE_SHEET.frameHeight * 4 }, src);
+    }
+    assert.equal(SPRITE_SHEET.frameWidth * SPRITE_SHEET.pixelScale, LOGICAL_TILE * 2);
+    assert.equal(SPRITE_SHEET.anchor.x, SPRITE_SHEET.frameWidth / 2);
+    assert.ok(SPRITE_SHEET.anchor.y < SPRITE_SHEET.frameHeight);
+    // Catalogue ids are fixed: every coat, eye colour, accessory, furniture item and food has art.
+    assert.deepEqual([...COATS].sort(), [...DEFAULT_CATALOGUE.appearance.coat].sort());
+    assert.deepEqual([...EYES].sort(), [...DEFAULT_CATALOGUE.appearance.eyes].sort());
+    assert.deepEqual([...ACCESSORY_IDS].sort(), DEFAULT_CATALOGUE.items.map(a => a.id).sort());
+    // Interactive room objects added by the companion engine whose illustrated
+    // art has been requested but not delivered yet; they render as token
+    // blocks and catalogue icons meanwhile. Remove an id once its art lands.
+    const PENDING_ARTWORK = new Set();
+    for (const id of PENDING_ARTWORK) {
+        assert.equal(ASSETS[`furniture-${id}`], undefined, `${id} now has art: remove it from PENDING_ARTWORK`);
+        assert.ok(DEFAULT_CATALOGUE.furniture.some(f => f.id === id), `${id} is still in the catalogue`);
+    }
+    for (const item of DEFAULT_CATALOGUE.furniture) {
+        if (PENDING_ARTWORK.has(item.id)) continue;
+        const art = png(ASSETS[`furniture-${item.id}`].src);
+        // Illustrated art covers its footprint at 128 px per tile (taller art may extend upwards).
+        assert.equal(art.width, item.footprint.w * 128, `${item.id} width`);
+        assert.ok(art.height >= item.footprint.h * 128, `${item.id} height`);
+        const rotated = png(ASSETS[`furniture-${item.id}-r90`].src);
+        assert.equal(rotated.width, item.footprint.h * 128);
+        assert.ok(rotated.height >= item.footprint.w * 128);
+    }
+    for (const food of DEFAULT_CATALOGUE.food) png(ASSETS[`food-${food.id}`].src);
+    for (const [key, asset] of Object.entries(ASSETS)) if (asset.src) {
+        const size = png(asset.src);
+        assert.ok(size.width > 0 && size.height > 0, `${key} has positive image dimensions`);
+    }
+    assert.deepEqual(png(ASSETS['scene-cafe'].src), { width: 20 * 128, height: 13 * 128 });
+    assert.deepEqual(png(ASSETS['scene-home'].src), { width: 10 * 128, height: 10 * 128 });
+});

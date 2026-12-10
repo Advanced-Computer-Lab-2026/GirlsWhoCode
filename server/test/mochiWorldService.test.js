@@ -209,6 +209,12 @@ test('suggestions read the timetable only and accepted plans cannot overlap clas
     assert.equal((await service.plan(S1)).length, 1);
     assert.equal((await service.plan(S2)).length, 0);
     await rejects(service.removePlanItem(S2, accepted.item.id), 'MOCHI_WORLD_NOT_FOUND');
+    // Starting focus from the accepted plan item takes its goal and course.
+    await rejects(service.startSession(S2, { requestId: 'from-plan-other', plannedMinutes: 45, planItemId: accepted.item.id }),
+        'MOCHI_WORLD_NOT_FOUND');
+    const { session } = await service.startSession(S1, { requestId: 'from-plan-0001', plannedMinutes: 45,
+        planItemId: accepted.item.id, goalId: null, courseOfferingId: null });
+    assert.deepEqual([session.planItemId, session.goalId, session.courseOfferingId], [accepted.item.id, first.goalId, C1]);
     assert.equal(timetable.slots.length, 2);
     assert.ok(store._state.writes.every(w => w.op === 'insert' || w.op === 'replace'));
 });

@@ -104,12 +104,12 @@ test('Phase 2 MongoDB store: concurrent reward claims grant once; one companion 
         clock.advance(30);
         await service.actOnSession(S1, session.id, 'complete', { expectedVersion: 0 });
     };
-    await complete(0);
-    await complete(1);
+    for (let i = 0; i < 3; i += 1) await complete(i);
+    // All three milestones claimed by 8 concurrent requests: food tiers must not depend on who wins.
     const claims = await Promise.all(Array.from({ length: 8 }, () => companion.claimRewards(S1)));
-    assert.equal(claims.reduce((sum, c) => sum + c.granted, 0), 2);
-    await complete(2);
-    assert.equal((await companion.claimRewards(S1)).granted, 1);
+    assert.equal(claims.reduce((sum, c) => sum + c.granted, 0), 3);
+    assert.deepEqual(claims.flatMap(c => c.foodGained).reduce((acc, f) => ({ ...acc, [f.id]: (acc[f.id] ?? 0) + f.quantity }), {}),
+        { 'kibble-crunchy': 3, 'fish-snack': 1 }, 'food reported exactly once in total');
     assert.equal(await RewardGrant.countDocuments({}), 3);
     assert.equal((await companion.get(S1)).points, 3 * (30 + 5));
     assert.equal(await StudyMilestone.countDocuments({ consumedAt: null }), 0);

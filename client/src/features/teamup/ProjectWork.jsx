@@ -2,10 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Circle, Flag, ListTodo, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '../../components/ui/select.jsx';
+import { Select, SelectItem, SelectTrigger } from '../../components/ui/select.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { ActionDialog } from '../../components/shared/ActionDialog.jsx';
-import SearchableDropdown from '../../components/shared/SearchableDropdown.jsx';
+import { TeamUpOptionPicker, TeamUpSelectContent } from './Inputs.jsx';
 import AdminDatePicker from '../../components/shared/AdminDatePicker.jsx';
 import { State } from './shared.jsx';
 import { errorMessage, formatDate, fromCairoInput, toCairoInput, teamUp, useTeamUp } from './resources.js';
@@ -110,7 +110,7 @@ export function ProjectWork({ project, anchor }) {
                 <div className="teamup-task-title"><strong>{task.title}</strong><span><CalendarDays size={14} aria-hidden="true" />{formatDate(task.deadline)}</span></div>
                 {(project.isOwner || task.assignedToMe) ? <Select value={task.status} onValueChange={value => saveStatus(task, value)} disabled={statusBusy.includes(task.id) || busy}>
                     <SelectTrigger size="sm" className="teamup-task-status" data-status={task.status} aria-label={`Status for ${task.title}`}>{labels[task.status]}</SelectTrigger>
-                    <SelectContent align="end" alignItemWithTrigger={false}>{Object.entries(labels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+                    <TeamUpSelectContent align="end">{Object.entries(labels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</TeamUpSelectContent>
                 </Select> : <span className="teamup-task-status" data-status={task.status}>{labels[task.status]}</span>}
                 <AssigneeElement className="teamup-task-assignee" title={canReassign ? 'Reassign task' : assigneeLabel}
                     aria-label={canReassign ? `Reassign ${task.title}, currently ${assigneeLabel}` : assigneeLabel}
@@ -174,7 +174,7 @@ export function ProjectWork({ project, anchor }) {
                 <Button type="submit" form={formId} className="action-dialog-submit" disabled={busy || !assignee || statusBusy.length > 0}>{busy ? 'Saving…' : 'Reassign task'}</Button></>}>
             <form id={formId} onSubmit={submitReassignment} className="grid gap-3">
                 <div className="action-dialog-context"><h3>{reassignTask.title}</h3><p>Previous assignee: {reassignTask.assigneeName} (former member)</p></div>
-                <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>New assignee</label><SearchableDropdown inlineMenu id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
+                <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>New assignee</label><TeamUpOptionPicker id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
                 {error && <p className="action-dialog-field-error" role="alert">{error}</p>}
             </form>
         </ActionDialog>}
@@ -186,8 +186,8 @@ export function ProjectWork({ project, anchor }) {
                 <div className="action-dialog-context"><h3>{project.title}</h3><p>{kind === 'TASK' ? 'Assign work to an accepted team member.' : 'Define a shared team goal.'}</p></div>
                 <div className="action-dialog-field"><label htmlFor={`${formId}-title`}>Title</label><Input id={`${formId}-title`} value={title} maxLength={120} required disabled={busy} onChange={event => setTitle(event.target.value)} /></div>
                 {kind === 'TASK' && <>
-                    <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>Assignee</label><SearchableDropdown inlineMenu id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
-                    <div className="action-dialog-field"><label htmlFor={`${formId}-milestone`}>Milestone (optional)</label><SearchableDropdown inlineMenu id={`${formId}-milestone`} value={milestone} onChange={setMilestone} disabled={busy} placeholder="No milestone" options={milestones.map(item => ({ value: item.id, label: item.title }))} /></div>
+                    <div className="action-dialog-field"><label htmlFor={`${formId}-assignee`}>Assignee</label><TeamUpOptionPicker id={`${formId}-assignee`} value={assignee} onChange={setAssignee} disabled={busy} allowEmpty={false} placeholder="Select a team member" options={(roster.data ?? []).map(member => ({ value: member.id, label: `${member.name} · ${member.roleTitle}` }))} /></div>
+                    <div className="action-dialog-field"><label htmlFor={`${formId}-milestone`}>Milestone (optional)</label><TeamUpOptionPicker id={`${formId}-milestone`} value={milestone} onChange={setMilestone} disabled={busy} placeholder="No milestone" options={milestones.map(item => ({ value: item.id, label: item.title }))} /></div>
                 </>}
                 <div className="action-dialog-field"><label htmlFor={`${formId}-deadline`}>Deadline</label><AdminDatePicker id={`${formId}-deadline`} value={deadline} min={today} required disabled={busy} onChange={event => setDeadline(event.target.value)} /><span className="action-dialog-helper">Due at 23:59 Cairo time.</span></div>
                 {error && <p className="action-dialog-field-error" role="alert">{error}</p>}

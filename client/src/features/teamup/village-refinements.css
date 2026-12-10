@@ -135,10 +135,10 @@
 .teamup-village .village-wizard-room .scheduling-stepper__label { color: var(--festive-brown); }
 .teamup-village .village-wizard-room .is-active .scheduling-stepper__label { color: var(--festive-burgundy); }
 .teamup-village .village-wizard-room .teamup-wizard-heading { position: relative; border-color: var(--festive-gold); }
-.teamup-village .village-wizard-room :is(input, textarea, [data-slot="select-trigger"]):not([aria-invalid="true"]) {
+.teamup-village .village-wizard-room :is(input, textarea, [data-slot="select-trigger"]):not([aria-invalid="true"]):not(.teamup-picker-inline > input) {
     background-color: var(--festive-cream);
 }
-.teamup-village :is(.village-project-room, .village-wizard-room) :is(a, button, input, textarea):focus-visible {
+.teamup-village :is(.village-project-room, .village-wizard-room) :is(a, button, input, textarea):not(.teamup-picker-inline > input):focus-visible {
     outline: 2px solid var(--festive-burgundy);
     outline-offset: 2px;
 }

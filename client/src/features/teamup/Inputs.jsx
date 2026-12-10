@@ -6,17 +6,48 @@ import { Button } from '../../components/ui/button.jsx';
 import { CategoryIcon } from './shared.jsx';
 import { categoryLabels, categoryDescriptions } from './resources.js';
 
+// Shared Team Up select surface, matching the category picker.
+export function TeamUpSelectContent({ className = '', ...props }) {
+    return <SelectContent align="start" alignItemWithTrigger={false} side="bottom"
+        className={`acl-academic-term-dropdown teamup-choice-popup ${className}`} {...props} />;
+}
+
+export function TeamUpOptionPicker({ id, value, options, onChange, disabled, placeholder, allowEmpty = true }) {
+    return <Select value={value || null} disabled={disabled} onValueChange={next => onChange(next === '__empty__' ? '' : next ?? '')}>
+        <SelectTrigger id={id} className="teamup-category-trigger">
+            {options.find(option => option.value === value)?.label ?? placeholder}
+        </SelectTrigger>
+        <TeamUpSelectContent>
+            {allowEmpty && <SelectItem value="__empty__">{placeholder}</SelectItem>}
+            {options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+        </TeamUpSelectContent>
+    </Select>;
+}
+
+export function RoleTitlePicker({ value, onChange, options, ...props }) {
+    const [open, setOpen] = useState(false);
+    const matches = options.filter(option => option.toLowerCase().includes(value.toLowerCase()));
+    return <div className="teamup-picker" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+        <input {...props} value={value} onFocus={() => setOpen(true)} onChange={event => { onChange(event.target.value); setOpen(true); }}
+            onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }} />
+        <Button type="button" variant="ghost" size="icon" aria-label="Show role suggestions" aria-expanded={open} onClick={() => setOpen(previous => !previous)}><ChevronDown size={16} /></Button>
+        <ul className="teamup-combobox-menu acl-academic-term-dropdown teamup-academic-menu" hidden={!open || !matches.length}>
+            {open && matches.map(option => <li key={option}><button type="button" onClick={() => { onChange(option); setOpen(false); }}>{option}</button></li>)}
+        </ul>
+    </div>;
+}
+
 export function CategoryPicker({ value, onChange, allLabel, required, ...triggerProps }) {
     return <Select value={value || 'all'} onValueChange={next => { if (next) onChange(next === 'all' ? '' : next); }}>
         <SelectTrigger {...triggerProps} aria-required={required || undefined} aria-label="Category" className="teamup-category-trigger">
             <span className="teamup-inline">{value && <CategoryIcon category={value} size={17} />}{categoryLabels[value] ?? allLabel ?? 'Choose a category'}</span>
         </SelectTrigger>
-        <SelectContent className="acl-academic-term-dropdown teamup-choice-popup" align="start" alignItemWithTrigger={false}>
+        <TeamUpSelectContent>
             {allLabel && <SelectItem value="all">{allLabel}</SelectItem>}
             {Object.entries(categoryLabels).map(([id, label]) => <SelectItem key={id} value={id} className="teamup-category-option">
                 <CategoryIcon category={id} size={18} /><span><strong>{label}</strong><small>{categoryDescriptions[id]}</small></span>
             </SelectItem>)}
-        </SelectContent>
+        </TeamUpSelectContent>
     </Select>;
 }
 
@@ -174,7 +205,7 @@ export function ChipPicker({ label, values, onChange, options = [], placeholder,
                 onClick={() => { if (batch) addTyped(); else if (newValue) add(query); else { setOpen(!open); setActive(-1); } }}>
                 {newValue || batch ? <Plus size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
             </Button>
-            <ul id={`${id}-choices`} className={`teamup-combobox-menu${academicMenu ? ' acl-academic-term-dropdown teamup-academic-menu' : ''}`} role="listbox" aria-label={`${label} suggestions`} hidden={!expanded}>
+            <ul id={`${id}-choices`} className="teamup-combobox-menu acl-academic-term-dropdown teamup-academic-menu" role="listbox" aria-label={`${label} suggestions`} hidden={!expanded}>
                 {expanded && choices.map((option, index) => <li key={optionValue(option)} id={`${id}-option-${index}`}
                     role="option" aria-selected={active === index} onMouseDown={event => event.preventDefault()}
                     onClick={() => add(optionValue(option))}>{optionLabel(option)}</li>)}

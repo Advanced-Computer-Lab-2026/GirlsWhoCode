@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card.jsx';
+import { CalendarDays, Settings2 } from 'lucide-react';
+import Panel from './Panel.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { clockToMinutes, errorMessage, minutesToClock, mochiWorldApi } from '../../api/mochiWorld.js';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const selectClass = 'h-8 rounded-lg border bg-background px-2';
+const readableDate = date => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'));
 const range = (start, end) => `${minutesToClock(start)}–${minutesToClock(end)}`;
 
 function Preferences({ initial, onSaved }) {
@@ -94,9 +96,9 @@ function SuggestionRow({ suggestion, onDone }) {
         }
     };
     return (
-        <li className="flex flex-wrap items-center justify-between gap-2 p-3">
+        <li className="mochi-row flex-wrap justify-between">
             <div>
-                <p className="font-medium">{suggestion.dayName} {suggestion.date} · {range(suggestion.startMinute, suggestion.endMinute)}</p>
+                <p className="font-medium">{readableDate(suggestion.date)} · {range(suggestion.startMinute, suggestion.endMinute)}</p>
                 <p className="text-sm text-muted-foreground">
                     {suggestion.goalTitle}{suggestion.courseCode ? ` · ${suggestion.courseCode}` : ''} ·{' '}
                     {suggestion.source === 'TIMETABLE_GAP' ? 'Gap between classes' : 'Your declared availability'}
@@ -120,10 +122,12 @@ function SuggestionRow({ suggestion, onDone }) {
     );
 }
 
-export default function PlannerPanel({ refreshKey }) {
+export default function PlannerPanel({ refreshKey, courses = [], onStartFromPlan }) {
     const [result, setResult] = useState(null);
     const [plan, setPlan] = useState([]);
     const [showPrefs, setShowPrefs] = useState(false);
+    const [showAll, setShowAll] = useState(false);
+    const SHOWN = 3;
 
     const [reloadTick, setReloadTick] = useState(0);
     const load = useCallback(() => setReloadTick(t => t + 1), []);
@@ -146,44 +150,53 @@ export default function PlannerPanel({ refreshKey }) {
         }
     };
 
+    const dates = [...new Set(plan.map(item => item.date))].sort();
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Study planner</CardTitle>
-                <CardDescription>{result?.disclaimer ?? 'Suggestions are built from your timetable gaps and remaining goals.'}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <Button variant="outline" size="sm" onClick={() => setShowPrefs(v => !v)}>
-                    {showPrefs ? 'Hide preferences' : 'Study preferences and availability'}
-                </Button>
+        <Panel title="Study plan" icon={CalendarDays}
+            subtitle={result?.disclaimer ?? 'Suggestions are built from your timetable gaps and remaining goals.'}
+            action={<Button variant="outline" size="sm" aria-expanded={showPrefs} onClick={() => setShowPrefs(v => !v)}>
+                <Settings2 /> {showPrefs ? 'Hide preferences' : 'Study preferences and availability'}
+            </Button>}>
+                <div className="mochi-section mochi-section--lead">
+                    <p className="mochi-section__title">My plan this week</p>
+                    {plan.length === 0 ? <p className="mochi-muted">Nothing planned yet. Accept a suggestion to add it.</p> : (
+                        <div className="mochi-plan-days">
+                            {dates.map(date => <section key={date} className="mochi-plan-day" data-past={date < today}>
+                                <h3>{readableDate(date)} {date === today && <small>Today</small>}{date < today && <small>Past date</small>}</h3>
+                                <ul className="mochi-list">
+                                    {plan.filter(item => item.date === date).sort((a,b) => a.startMinute-b.startMinute).map(item => <li key={item.id} className="mochi-plan-entry">
+                                        <time>{minutesToClock(item.startMinute)}</time>
+                                        <div><strong>{courses.find(c => c.courseOfferingId === item.courseOfferingId || (item.courseCode && c.code === item.courseCode))?.name || item.courseCode || 'General study'}</strong><p className="mochi-muted">{range(item.startMinute, item.endMinute)} · {item.endMinute-item.startMinute} min{item.courseCode ? ` · ${item.courseCode}` : ''}</p></div>
+                                        <div className="flex flex-wrap gap-1">{onStartFromPlan && <Button size="sm" variant="outline" onClick={() => onStartFromPlan(item)} aria-label={`Start focus for ${item.date} ${range(item.startMinute,item.endMinute)}`}>Start focus</Button>}<Button size="sm" variant="ghost" onClick={() => remove(item.id)}>Remove</Button></div>
+                                    </li>)}
+                                </ul>
+                            </section>)}
+                        </div>
+                    )}
+                </div>
                 {showPrefs && result && <Preferences initial={result.preferences} onSaved={load} />}
                 {result && (
                     <>
                         {result.timetable.status !== 'available' && (
-                            <p className="text-sm text-muted-foreground">Timetable not used: {result.timetable.reason}</p>
+                            <p className="mochi-muted">Timetable not used: {result.timetable.reason}</p>
                         )}
-                        {result.notes.map(note => <p key={note} className="text-sm text-muted-foreground">{note}</p>)}
+                        {result.notes.map(note => <p key={note} className="mochi-muted">{note}</p>)}
                         {result.suggestions.length > 0 && (
-                            <ul className="divide-y rounded-lg border">
-                                {result.suggestions.map(s => <SuggestionRow key={s.key} suggestion={s} onDone={load} />)}
-                            </ul>
+                            <div className="mochi-section">
+                                <p className="mochi-section__title">Suggestions</p>
+                                <ul className="mochi-list" aria-label="Suggestions">
+                                    {(showAll ? result.suggestions : result.suggestions.slice(0, SHOWN)).map(s => <SuggestionRow key={s.key} suggestion={s} onDone={load} />)}
+                                </ul>
+                                {result.suggestions.length > SHOWN && (
+                                    <Button size="sm" variant="ghost" className="justify-self-start" aria-expanded={showAll} onClick={() => setShowAll(v => !v)}>
+                                        {showAll ? 'Show fewer suggestions' : `Show all ${result.suggestions.length} suggestions`}
+                                    </Button>
+                                )}
+                            </div>
                         )}
                     </>
                 )}
-                <div className="space-y-2">
-                    <p className="text-sm font-medium">My plan this week</p>
-                    {plan.length === 0 ? <p className="text-sm text-muted-foreground">Nothing planned yet.</p> : (
-                        <ul className="divide-y rounded-lg border">
-                            {plan.map(item => (
-                                <li key={item.id} className="flex items-center justify-between gap-2 p-3 text-sm">
-                                    <span>{item.date} · {range(item.startMinute, item.endMinute)}{item.courseCode ? ` · ${item.courseCode}` : ''}</span>
-                                    <Button size="sm" variant="ghost" onClick={() => remove(item.id)}>Remove</Button>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </div>
-            </CardContent>
-        </Card>
+        </Panel>
     );
 }

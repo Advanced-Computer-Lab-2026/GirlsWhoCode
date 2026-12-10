@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card.jsx';
+import { Trophy } from 'lucide-react';
 import { errorMessage, mochiWorldApi } from '../../api/mochiWorld.js';
+import Panel from './Panel.jsx';
+import RewardCollection from './RewardCollection.jsx';
+import { assetSrc } from './cafe/assets.js';
+import { Button } from '../../components/ui/button.jsx';
+import CatPreview from './home/CatPreview.jsx';
 
 const label = value => value.replace(/-/g, ' ').replace(/^\w/, c => c.toUpperCase());
 
-// Owned and locked rewards across every category, plus progress to the next unlock.
-// Provisional, functional UI.
-export default function RewardsPanel({ refreshKey }) {
+// Owned and locked rewards across every category, with progress to the next
+// unlock. Uses the real inventory; relaxation games never earn rewards.
+export default function RewardsPanel({ refreshKey, onStudy }) {
     const [data, setData] = useState(null);
 
     useEffect(() => {
@@ -19,46 +24,34 @@ export default function RewardsPanel({ refreshKey }) {
         return () => { live = false; };
     }, [refreshKey]);
 
-    if (!data) return <Card><CardContent><p className="text-sm text-muted-foreground">Loading your rewards…</p></CardContent></Card>;
+    if (!data) return <Panel title="Rewards and milestones" icon={Trophy}><p className="mochi-muted">Loading your rewards…</p></Panel>;
     const { companion, room } = data;
     const { next, unlocked, total } = companion.progress;
-    const status = (owned, pointsRequired) => (owned ? 'Owned' : `${Math.max(0, pointsRequired - companion.points)} points to go`);
-    const groups = [
-        ['Clothing', companion.inventory.map(i => ({ id: i.id, name: `${i.name} (${label(i.slot)})`, text: status(i.unlocked, i.pointsRequired) }))],
-        ['Skins', companion.skins.map(s => ({ id: `${s.trait}:${s.value}`, name: `${label(s.value)} ${s.trait}`, text: status(s.unlocked, s.pointsRequired) }))],
-        ['Food', companion.food.map(f => ({ id: f.id, name: f.name, text: f.unlocked ? `${f.quantity} in your inventory` : status(false, f.pointsRequired) }))],
-        ['Furniture', room.furniture.map(f => ({ id: f.id, name: f.name, text: f.owned ? (f.placed ? 'Owned · in your room' : 'Owned') : status(false, f.pointsRequired) }))],
-    ];
     const span = next ? next.pointsRequired - next.fromPoints : 1;
     const done = next ? Math.min(span, Math.max(0, companion.points - next.fromPoints)) : 1;
 
+    const reward = next ? [...room.furniture,...companion.food,...companion.inventory].find(i=>i.name===next.name||i.id===next.id) : null;
+    const image = reward ? assetSrc(`furniture-${reward.id}`)??assetSrc(`food-${reward.id}`) : null;
+    const skin = next?.kind === 'skin' ? next.id.split(':') : null;
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Rewards and milestones</CardTitle>
-                <CardDescription>{companion.points} study points · {unlocked} of {total} rewards unlocked. Relaxation games never earn rewards.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {next ? (
-                    <div className="space-y-1 text-sm">
-                        <p>Next unlock: <span className="font-medium">{label(next.name)}</span> ({next.kind}) at {next.pointsRequired} points, {next.pointsToGo} to go.</p>
-                        <progress className="h-2 w-full" max={span} value={done} aria-label="Progress to next unlock" />
+        <Panel title="Rewards and milestones" icon={Trophy}
+            subtitle={`${companion.points} study points · ${unlocked} of ${total} rewards unlocked. Relaxation games never earn rewards.`}>
+            {next ? (
+                <div className="mochi-journal-next grid gap-2">
+                    <span className="mochi-journal-kicker">Next discovery</span>
+                    {image?<img className="mochi-journal-art" src={image} alt="" />:reward?.slot?<img className="mochi-journal-art" src={`/mochi-world/illustrated/reward-${reward.id}.png`} alt=""/>:skin&&['coat','eyes'].includes(skin[0])?<CatPreview appearance={{...companion.appearance,[skin[0]]:skin[1]}} size={96}/>:null}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                        <span>Next unlock: <span className="font-semibold">{label(next.name)}</span> ({next.kind}) at {next.pointsRequired} points</span>
+                        <span className="tabular-nums font-semibold">{next.pointsToGo} to go</span>
                     </div>
-                ) : <p className="text-sm">You have unlocked every reward.</p>}
-                {groups.map(([title, rows]) => (
-                    <div key={title} className="space-y-2">
-                        <p className="text-sm font-medium">{title}</p>
-                        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                            {rows.map(row => (
-                                <li key={row.id} className="rounded-lg border p-2 text-sm">
-                                    <span className="font-medium">{row.name}</span>
-                                    <span className="block text-muted-foreground">{row.text}</span>
-                                </li>
-                            ))}
-                        </ul>
+                    <div className="mochi-progress" data-tone="gold" role="progressbar" aria-label="Progress to next unlock"
+                        aria-valuemin={0} aria-valuemax={span} aria-valuenow={done}>
+                        <span style={{ width: `${(done / span) * 100}%` }} />
                     </div>
-                ))}
-            </CardContent>
-        </Card>
+                    {onStudy&&<Button variant="outline" size="sm" onClick={onStudy}>Study towards this reward</Button>}
+                </div>
+            ) : <p className="text-sm">You have unlocked every reward.</p>}
+            <RewardCollection companion={companion} room={room} compact />
+        </Panel>
     );
 }

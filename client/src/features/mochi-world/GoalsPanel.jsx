@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../../components/ui/button.jsx';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card.jsx';
+import { Plus, Target } from 'lucide-react';
+import Panel from './Panel.jsx';
 import { Input } from '../../components/ui/input.jsx';
 import { errorMessage, formatMinutes, mochiWorldApi } from '../../api/mochiWorld.js';
 
@@ -24,8 +25,8 @@ function GoalForm({ initial, courses, submitLabel, onSubmit, onCancel }) {
         }
     };
     return (
-        <form className="grid gap-3 sm:grid-cols-5 sm:items-end" onSubmit={submit}>
-            <label className="grid gap-1 text-sm sm:col-span-2">
+        <form className="grid gap-3" onSubmit={submit}>
+            <label className="grid gap-1 text-sm">
                 Goal
                 <Input required maxLength={120} value={form.title} placeholder="e.g. Revise lecture notes"
                     onChange={e => setForm({ ...form, title: e.target.value })} />
@@ -63,10 +64,13 @@ function GoalForm({ initial, courses, submitLabel, onSubmit, onCancel }) {
 export default function GoalsPanel({ goals, courses, coursesNotice, onChanged }) {
     const [editing, setEditing] = useState(null);
     const [formKey, setFormKey] = useState(0);
+    const [adding, setAdding] = useState(false);
+    const [manage, setManage] = useState(false);
 
     const create = async goal => {
         await mochiWorldApi.createGoal(goal);
         setFormKey(k => k + 1);
+        setAdding(false);
         toast.success('Study goal created.');
         onChanged();
     };
@@ -88,18 +92,14 @@ export default function GoalsPanel({ goals, courses, coursesNotice, onChanged })
     };
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Study goals</CardTitle>
-                <CardDescription>Daily goals reset at midnight and weekly goals on Monday (Cairo time).</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {coursesNotice && <p className="text-sm text-muted-foreground">Course goals are unavailable: {coursesNotice}</p>}
-                <GoalForm key={formKey} initial={EMPTY} courses={courses} submitLabel="Add goal" onSubmit={create} />
-                {goals.length === 0 ? <p className="text-sm text-muted-foreground">No study goals yet.</p> : (
-                    <ul className="divide-y rounded-lg border">
+        <Panel title="Study goals" icon={Target} subtitle="Daily goals reset at midnight, weekly goals on Monday (Cairo time)."
+            action={<div className="flex gap-2"><Button size="sm" variant="outline" aria-expanded={manage} onClick={() => { setManage(v => !v); setEditing(null); }}> {manage ? 'Done' : 'Manage'}</Button>{!adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> New goal</Button>}</div>}>
+                {coursesNotice && <p className="mochi-muted">Course goals are unavailable: {coursesNotice}</p>}
+                {adding && <GoalForm key={formKey} initial={EMPTY} courses={courses} submitLabel="Add goal" onSubmit={create} onCancel={() => setAdding(false)} />}
+                {goals.length === 0 ? <p className="mochi-muted">No study goals yet.</p> : (
+                    <ul className="mochi-list">
                         {goals.map(goal => (
-                            <li key={goal.id} className="space-y-2 p-3">
+                            <li key={goal.id} className="grid gap-2 p-3">
                                 {editing === goal.id ? (
                                     <GoalForm courses={courses} submitLabel="Save" onCancel={() => setEditing(null)} onSubmit={update(goal.id)}
                                         initial={{ title: goal.title, courseOfferingId: goal.courseOfferingId ?? '', period: goal.period, targetMinutes: goal.targetMinutes }} />
@@ -108,19 +108,20 @@ export default function GoalsPanel({ goals, courses, coursesNotice, onChanged })
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <div>
                                                 <p className="font-medium">{goal.title}</p>
-                                                <p className="text-sm text-muted-foreground">
+                                                <p className="mochi-muted">
                                                     {goal.courseCode ?? 'General'} · {goal.period === 'DAILY' ? 'Daily' : 'Weekly'} ·{' '}
                                                     {formatMinutes(goal.progressMinutes)} of {formatMinutes(goal.targetMinutes)}
                                                     {goal.met ? ' · Met' : ` · ${formatMinutes(goal.remainingMinutes)} left`}
                                                 </p>
                                             </div>
-                                            <div className="flex gap-2">
+                                            {manage && <div className="flex gap-2">
                                                 <Button size="sm" variant="outline" onClick={() => setEditing(goal.id)}>Edit</Button>
                                                 <Button size="sm" variant="destructive" onClick={() => remove(goal)}>Delete</Button>
-                                            </div>
+                                            </div>}
                                         </div>
-                                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                                            <div className="h-full bg-primary" style={{ width: `${Math.min(100, (goal.progressMinutes / goal.targetMinutes) * 100)}%` }} />
+                                        <div className="mochi-progress" role="progressbar" aria-label={`${goal.title} progress`} aria-valuemin={0}
+                                            aria-valuemax={goal.targetMinutes} aria-valuenow={Math.min(goal.progressMinutes, goal.targetMinutes)}>
+                                            <span style={{ width: `${Math.min(100, (goal.progressMinutes / goal.targetMinutes) * 100)}%` }} />
                                         </div>
                                     </>
                                 )}
@@ -128,7 +129,6 @@ export default function GoalsPanel({ goals, courses, coursesNotice, onChanged })
                         ))}
                     </ul>
                 )}
-            </CardContent>
-        </Card>
+        </Panel>
     );
 }

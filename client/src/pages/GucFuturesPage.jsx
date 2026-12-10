@@ -8,7 +8,7 @@ import { FutureRecipeCard } from '../features/guc-futures/FutureRecipeCard.jsx';
 import { FutureSimulatorModal, PostgraduateRoutesView } from '../features/guc-futures/FutureStudentModals.jsx';
 import { ScadGuideView } from '../features/guc-futures/ScadGuideView.jsx';
 import { CafeChalkMenuBoard } from '../features/guc-futures/CafeChalkMenuBoard.jsx';
-import { PathwayCafeTable } from '../features/guc-futures/PathwayCafeTable.jsx';
+import { PathwayCafeTable, PathwayCafeTableSkeleton } from '../features/guc-futures/PathwayCafeTable.jsx';
 import { PATHWAY_TABLE_CATEGORIES } from '../features/guc-futures/pathwayCategories.js';
 import { evidenceSourceBadge } from '../features/guc-futures/evidenceBadges.js';
 import opportunityChalkboard from '../assets/guc-futures/opportunity-chalkboard.png';
@@ -519,7 +519,7 @@ function PathwayCarousel({ pathways, pathwayGuidance, loading, evidenceKeys, sav
         </header>
 
         {loading ? (
-          <div className="mx-auto mt-8 grid w-full max-w-6xl flex-1 grid-cols-1 gap-5 md:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="min-h-[440px] animate-pulse rounded-[3rem] bg-amber-100/75" />)}</div>
+          <PathwayCafeTableSkeleton />
         ) : pathways.length === 0 ? (
           <div className="m-auto max-w-lg rounded-2xl border border-dashed border-stone-300 bg-white/80 p-8 text-center text-stone-600">GUC is preparing the pathway menu.</div>
         ) : !activeCategory ? (

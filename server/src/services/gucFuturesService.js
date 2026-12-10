@@ -141,15 +141,17 @@ export async function setPathwayAdvisorSharing({ studentId, pathwayId, sharedWit
   const setFields = { 'pathwaySharing.$.sharedWithAdvisor': sharedWithAdvisor };
   if (preparationGoal !== undefined) setFields['pathwaySharing.$.preparationGoal'] = preparationGoal;
 
-  await StudentFutureProfile.findOneAndUpdate(
+  const updated = await StudentFutureProfile.updateMany(
     { studentId, 'pathwaySharing.pathwayId': pathwayId },
     { $set: setFields },
   );
-  await StudentFutureProfile.findOneAndUpdate(
-    { studentId, pathwaySharing: { $not: { $elemMatch: { pathwayId } } } },
-    { $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: preparationGoal ?? '' } } },
-    { upsert: true, setDefaultsOnInsert: true },
-  );
+  if (!updated?.matchedCount) {
+    await StudentFutureProfile.findOneAndUpdate(
+      { studentId },
+      { $push: { pathwaySharing: { pathwayId, sharedWithAdvisor, preparationGoal: preparationGoal ?? '' } } },
+      { upsert: true, setDefaultsOnInsert: true },
+    );
+  }
   return getStudentFutureProfile(studentId);
 }
 
@@ -770,17 +772,37 @@ export async function listAdvisorSharedFutures(advisorUserId) {
   const [profiles, upcomingTerms] = await Promise.all([
     StudentFutureProfile.find({
       studentId: { $in: students.map((item) => item._id) },
-      'pathwaySharing.sharedWithAdvisor': true,
-    }).select('studentId pathwaySharing').lean(),
+    }).select('studentId pathwaySharing updatedAt').lean(),
     AcademicTerm.find({ termEndDate: { $gte: new Date() } }).sort({ termStartDate: 1 }).select('academicYear season').lean(),
   ]);
   if (!profiles.length) return [];
 
+  // Consolidate by studentId in chronological order so legacy duplicate profiles
+  // never render the same student multiple times and latest share state wins.
+  const orderedProfiles = [...profiles].sort(
+    (left, right) => new Date(left.updatedAt ?? 0).getTime() - new Date(right.updatedAt ?? 0).getTime(),
+  );
+  const sharesByStudentId = new Map();
+  for (const profile of orderedProfiles) {
+    const sid = String(profile.studentId);
+    const pathwayMap = sharesByStudentId.get(sid) ?? new Map();
+    for (const share of profile.pathwaySharing ?? []) {
+      const pid = String(share.pathwayId);
+      const prev = pathwayMap.get(pid);
+      pathwayMap.set(pid, {
+        pathwayId: pid,
+        sharedWithAdvisor: Boolean(share.sharedWithAdvisor),
+        preparationGoal: share.preparationGoal || prev?.preparationGoal || '',
+      });
+    }
+    sharesByStudentId.set(sid, pathwayMap);
+  }
+
   const userIds = students.map((item) => item.userId);
   const sharedPathwayIds = [...new Set(
-    profiles.flatMap((profile) => (profile.pathwaySharing ?? [])
+    [...sharesByStudentId.values()].flatMap((pathwayMap) => [...pathwayMap.values()]
       .filter((share) => share.sharedWithAdvisor)
-      .map((share) => String(share.pathwayId))),
+      .map((share) => share.pathwayId)),
   )];
   if (!sharedPathwayIds.length) return [];
 
@@ -800,13 +822,13 @@ export async function listAdvisorSharedFutures(advisorUserId) {
   const studentById = new Map(students.map((item) => [String(item._id), item]));
   const pathwayById = new Map(pathways.map((item) => [String(item._id), item]));
 
-  return profiles.map((profile) => {
-    const student = studentById.get(String(profile.studentId));
+  return [...sharesByStudentId.entries()].map(([sid, pathwayMap]) => {
+    const student = studentById.get(sid);
     if (!student) return null;
-    const shared = (profile.pathwaySharing ?? [])
+    const shared = [...pathwayMap.values()]
       .filter((share) => share.sharedWithAdvisor)
       .map((share) => {
-        const pathway = pathwayById.get(String(share.pathwayId));
+        const pathway = pathwayById.get(share.pathwayId);
         if (!pathway) return null;
         return {
           id: String(pathway._id),

@@ -7,10 +7,14 @@ import {
     goalCreateSchema, goalUpdateSchema, historyQuerySchema, id, planAcceptSchema, planDismissSchema,
     preferencesSchema, sessionActionSchema, sessionStartSchema, companionUpdateSchema, companionFeedSchema, tableIdSchema,
     libraryCreateSchema, libraryRenameSchema, libraryGenerateSchema,
-    roomPlaceSchema, roomMoveSchema, roomRemoveSchema, placementIdSchema,
+    communityBrowseSchema, communityContributeSchema, communityUpdateSchema, communityVoteSchema, communityBookmarkSchema,
+    communityReportSchema, moderationQueueSchema, moderationActionSchema,
+    roomPlaceSchema, roomMoveSchema, roomRemoveSchema, placementIdSchema, roomLayoutSaveSchema, wordGuessSchema,
 } from './validation.js';
 import { createLibraryService } from './library/service.js';
+import { createCommunityModeration, createCommunityService } from './library/community.js';
 import { createAcademicContext } from './academicContext.js';
+import { createWordPuzzleService } from './words/service.js';
 
 // Mounted at /api/mochi-world behind the global session + CSRF middleware in
 // index.js. Student identity is always derived from the server-side session
@@ -23,6 +27,9 @@ export function createMochiWorldRouter({
     voice = null,
     room = null,
     library = createLibraryService({ academic: createAcademicContext() }),
+    community = createCommunityService({ library }),
+    moderation = createCommunityModeration(),
+    words = createWordPuzzleService(),
 } = {}) {
     const router = Router();
     const identityOf = req => ({ id: req.user.id, studentId: req.user.studentId, actor: req.user.actor });
@@ -44,6 +51,14 @@ export function createMochiWorldRouter({
             }
         }
     };
+
+    // ---- Community library moderation: coordinators only (registered before the student guard) ----
+    const moderationRouter = Router();
+    moderationRouter.get('/', route(req => moderation.queue(moderationQueueSchema.parse(req.query))));
+    moderationRouter.get('/:resourceId', route(req => moderation.get(param(req, 'resourceId'))));
+    moderationRouter.post('/:resourceId/actions', route((req, me) =>
+        moderation.act(me, param(req, 'resourceId'), moderationActionSchema.parse(req.body))));
+    router.use('/community-moderation', requireFeatureUser, requireFeatureActors('coordinator'), moderationRouter);
 
     router.use(requireFeatureUser, requireFeatureActors('normal_student', 'advising_student'));
 
@@ -96,6 +111,11 @@ export function createMochiWorldRouter({
     const requireRoom = () => room ?? (() => { throw new MochiWorldError(503, 'MOCHI_WORLD_UNAVAILABLE', 'Rooms are not available.'); })();
     router.get('/room', route((req, me) => requireRoom().get(me)));
     router.post('/room/items', route((req, me) => requireRoom().place(me, roomPlaceSchema.parse(req.body)), 201));
+    router.put('/room/layout', route((req, me) => requireRoom().saveLayout(me, roomLayoutSaveSchema.parse(req.body))));
+
+    // ---- Relaxation: daily word puzzle (no academic rewards) ----
+    router.get('/word-puzzle', route((req, me) => words.today(me)));
+    router.post('/word-puzzle/guesses', route((req, me) => words.guess(me, wordGuessSchema.parse(req.body))));
     router.patch('/room/items/:placementId', route((req, me) =>
         requireRoom().move(me, placementIdSchema.parse(req.params.placementId), roomMoveSchema.parse(req.body))));
     router.delete('/room/items/:placementId', route((req, me) =>
@@ -114,6 +134,28 @@ export function createMochiWorldRouter({
         req.res.on('close', () => { if (!req.res.writableFinished) controller.abort(); });
         return library.generate(me, param(req, 'materialId'), libraryGenerateSchema.parse(req.body).kind,
             { signal: controller.signal });
+    }));
+
+    // ---- Community learning library (explicit, voluntary sharing) ----
+    router.get('/community', route((req, me) => community.browse(me, communityBrowseSchema.parse(req.query))));
+    router.get('/community/courses', route(() => community.courses()));
+    router.get('/community/mine', route((req, me) => community.mine(me)));
+    router.get('/community/bookmarks', route((req, me) => community.bookmarks(me)));
+    router.post('/community', route((req, me) => community.contribute(me, communityContributeSchema.parse(req.body)), 201));
+    router.get('/community/:resourceId', route((req, me) => community.get(me, param(req, 'resourceId'))));
+    router.patch('/community/:resourceId', route((req, me) =>
+        community.update(me, param(req, 'resourceId'), communityUpdateSchema.parse(req.body))));
+    router.delete('/community/:resourceId', route((req, me) => community.withdraw(me, param(req, 'resourceId'))));
+    router.put('/community/:resourceId/vote', route((req, me) =>
+        community.vote(me, param(req, 'resourceId'), communityVoteSchema.parse(req.body).helpful)));
+    router.put('/community/:resourceId/bookmark', route((req, me) =>
+        community.bookmark(me, param(req, 'resourceId'), communityBookmarkSchema.parse(req.body).bookmarked)));
+    router.post('/community/:resourceId/reports', route((req, me) =>
+        community.report(me, param(req, 'resourceId'), communityReportSchema.parse(req.body)), 201));
+    router.post('/community/:resourceId/generate', route((req, me) => {
+        const controller = new AbortController();
+        req.res.on('close', () => { if (!req.res.writableFinished) controller.abort(); });
+        return community.generate(me, param(req, 'resourceId'), libraryGenerateSchema.parse(req.body).kind, { signal: controller.signal });
     }));
 
     return router;

@@ -5,10 +5,12 @@ import { createSafetyService } from './companion/safety.js';
 import { createCompanionService } from './companion/service.js';
 import { createCompanionStore } from './companion/store.js';
 import { createLibraryService } from './library/service.js';
+import { createCommunityModeration, createCommunityService } from './library/community.js';
 import { createMochiWorldRouter } from './router.js';
 import { createMochiWorldService } from './service.js';
 import { createRoomService } from './room/service.js';
 import { createVoiceService } from './voice/voice.js';
+import { createWordPuzzleService } from './words/service.js';
 
 // Composition root for Mochi's World. One shared service instance backs both
 // the REST router and the cafe socket, so focus sessions have one source of truth.
@@ -28,11 +30,15 @@ export function createMochiWorld({ allowedOrigins = (process.env.MOCHI_WORLD_SOC
     cafe = createCafe({ phase1: service, companions: companion, safety, academic,
         onTableLeft: event => voice?.tableLeft(event) });
     voice = createVoiceService({ cafe });
-    const library = createLibraryService({ academic });
+    let community = null;
+    const library = createLibraryService({ academic,
+        onMaterialDeleted: (studentId, materialId) => community?.materialDeleted(studentId, materialId) });
+    community = createCommunityService({ library });
+    const moderation = createCommunityModeration();
     const room = createRoomService({ catalogue: companion.catalogue, points: studentId => companionStore.grants.totalPoints(studentId) });
 
     return {
-        router: createMochiWorldRouter({ service, companion, safety, cafe, voice: voice.available ? voice : null, library, room }),
+        router: createMochiWorldRouter({ service, companion, safety, cafe, voice: voice.available ? voice : null, library, room, community, moderation, words: createWordPuzzleService() }),
         attach({ httpServer, sessionMiddleware }) {
             io = attachCafeSocket({ httpServer, sessionMiddleware, cafe, safety,
                 voice: voice.available ? voice : null, allowedOrigins });

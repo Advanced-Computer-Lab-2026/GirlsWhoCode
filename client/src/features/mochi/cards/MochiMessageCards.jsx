@@ -5,12 +5,15 @@ import ScheduleCard from './ScheduleCard.jsx';
 import CourseCard from './CourseCard.jsx';
 import RequestCard from './RequestCard.jsx';
 import StatisticsCard from './StatisticsCard.jsx';
+import AcademicDetailCard from './AcademicDetailCard.jsx';
 
 const views = {
     schedule: { Icon: CalendarDays, Body: ScheduleCard },
     course: { Icon: BookOpen, Body: CourseCard },
     request: { Icon: ClipboardList, Body: RequestCard },
     statistics: { Icon: ChartColumn, Body: StatisticsCard },
+    academic_detail: { Icon: BookOpen, Body: AcademicDetailCard },
+    navigation: { Icon: BookOpen, Body: () => null },
 };
 
 export default function MochiMessageCards({ message, role, preview = true, onNavigate }) {
@@ -35,8 +38,8 @@ export default function MochiMessageCards({ message, role, preview = true, onNav
                                 </summary>
                                 <div className="mochi-card-content">
                                     {preview && <p className="mochi-card-label">Fictional preview</p>}
-                                    <Body {...data} />
-                                    {!preview && path && onNavigate && <button type="button" className="mochi-card-link" onClick={() => onNavigate(path)}>{type === 'statistics' ? 'Open related page' : type === 'course' ? 'Open registered courses' : type === 'request' ? 'Open schedule to view requests' : 'Open schedule'}</button>}
+                                    {!(type === 'statistics' && !preview && path && !data.metrics.length && !data.students) && <Body {...data} />}
+                                    {!preview && path && onNavigate && <button type="button" className="mochi-card-link" onClick={() => onNavigate(path)}>{type === 'navigation' ? 'Open page' : type === 'statistics' ? 'Open related page' : type === 'course' ? 'Open registered courses' : type === 'request' ? 'Open schedule to view requests' : 'Open schedule'}</button>}
                                     {navigationState === 'inactive' && (
                                         <p className="mochi-card-muted">Navigation is unavailable in preview.</p>
                                     )}

@@ -18,8 +18,8 @@ const TOOL_NAMES = Object.freeze({
     CHANGE_COURSE_PUBLICATION: 'propose_course_publication_change',
 });
 const DESCRIPTIONS = Object.freeze({
-    SUBMIT_SLOT_CHANGE_REQUEST: 'Prepare a slot-change request for the current advising student. Requires real term, course offering and assigned slot IDs supplied by the user or authorized tools. Do not guess IDs. Optional preference note. Does not submit or reserve a slot.',
-    WITHDRAW_SLOT_CHANGE_REQUEST: 'Prepare withdrawal of an owned pending slot-change request. Requires its actual request ID. Does not withdraw until explicit confirmation.',
+    SUBMIT_SLOT_CHANGE_REQUEST: 'Prepare a slot-change request for the current advising student. Requires real term, course offering and assigned slot IDs supplied by the user or authorized tools. Do not guess IDs. If a desired alternative group, day or time is specified, include it faithfully in preferenceNote. It is a preference for staff review, not a guaranteed replacement. Does not submit or reserve a slot.',
+    WITHDRAW_SLOT_CHANGE_REQUEST: 'Prepare withdrawal of an owned pending slot-change request. Retrieve owned requests first if needed, distinguish lecture/tutorial/lab and call this tool with the exact pending request ID when withdrawal is requested. Do not stop at listing requests. Does not withdraw until explicit confirmation.',
     CREATE_ACADEMIC_TERM: 'Prepare creation of an academic term. Requires all academic dates (YYYY-MM-DD), consecutive academic years and season WINTER, SPRING or SUMMER. Ask for missing values; do not invent them. Does not create the term.',
     CHANGE_COURSE_PUBLICATION: 'Prepare publish or unpublish of an offering by its actual offering ID. isPublished is the desired boolean status. Does not change publication yet.',
 });
@@ -97,7 +97,7 @@ export function createActionRuntime({ store = createActionStore(), student = cre
 
 export function actionMessageContent(action) {
     switch (action.status) {
-        case 'PENDING': return `${action.summary}\n\nPlease explicitly confirm or cancel this proposed action.`;
+        case 'PENDING': return 'Please explicitly confirm or cancel this proposed action.';
         case 'SUCCEEDED': return `${action.title}: completed successfully. The backend verified the academic operation.`;
         case 'FAILED': return `${action.title}: rejected. The proposed academic operation was not completed.`;
         case 'CANCELLED': return `${action.title}: cancelled. No academic operation was performed.`;

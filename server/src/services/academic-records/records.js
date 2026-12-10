@@ -10,7 +10,7 @@ export function buildAcademicRecords({ student, courses, terms, currentCourseIds
         const course = catalogue.get(id(courseId));
         if (!course) throw new Error('Academic records reference an unavailable course.');
         return {
-            id: id(course._id), courseCode: course.code, name: course.name,
+            id: id(course._id), courseCode: course.courseCode ?? course.code, name: course.name,
             creditHours: course.creditHours,
         };
     }
@@ -28,11 +28,11 @@ export function buildAcademicRecords({ student, courses, terms, currentCourseIds
     const years = [...new Set(records.map((record) => record.academicYear))].sort().reverse();
     const uniqueCourses = (ids) => [...new Set(ids.map(id))].map(courseView);
     return {
-        studentId: id(student._id), studentNumber: student.studentId,
+        studentId: id(student._id), studentNumber: student.studentNumber ?? student.studentId,
         major: student.major, gpa: student.gpa, completedHours: student.completedHours,
         currentSemester: student.currentSemester,
         assignedAdvisorId: student.assignedAdvisorId == null ? null : id(student.assignedAdvisorId),
-        completedCourses: records.filter((record) => record.status === 'COMPLETED'),
+        completedCourses: records.filter((record) => String(record.status).toLowerCase() === 'completed'),
         currentCourses: currentCourseIds === null ? null : uniqueCourses(currentCourseIds),
         remainingCourses: remainingCourseIds === null ? null : uniqueCourses(remainingCourseIds).map((view) => {
             const course = catalogue.get(view.id);

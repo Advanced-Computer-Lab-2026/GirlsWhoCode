@@ -16,7 +16,7 @@ export async function readAcademicRecords(studentId, { termId } = {}) {
     validateId(studentId);
     if (termId !== undefined) validateId(termId);
     const student = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
-        .select('_id userId studentId major gpa completedHours currentSemester assignedAdvisorId courseRecords').lean();
+        .select('_id userId studentNumber major gpa completedHours currentSemester assignedAdvisorId courseRecords').lean();
     if (!student) return null;
     let currentCourseIds = null;
     if (termId !== undefined) {
@@ -30,7 +30,7 @@ export async function readAcademicRecords(studentId, { termId } = {}) {
     }
     const courseIds = [...student.courseRecords.map((record) => record.courseId), ...(currentCourseIds ?? [])];
     const [courses, terms, user, advisor] = await Promise.all([
-        Course.find({ _id: { $in: courseIds } }).select('_id code name creditHours prerequisites offeringSeasons').lean(),
+        Course.find({ _id: { $in: courseIds } }).select('_id courseCode name creditHours prerequisites offeringSeasons').lean(),
         AcademicTerm.find({ _id: { $in: student.courseRecords.map((record) => record.academicTermId) } }).select('_id academicYear season').lean(),
         User.findById(student.userId).select('_id fullName').lean(),
         student.assignedAdvisorId ? User.findById(student.assignedAdvisorId).select('_id fullName').lean() : null,

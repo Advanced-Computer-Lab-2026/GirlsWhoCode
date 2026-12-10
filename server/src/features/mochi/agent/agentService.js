@@ -3,7 +3,9 @@ import { STUDENT_ACTORS, toolContextSchema } from '../toolContracts.js';
 import { academicCards } from '../history/academicCards.js';
 import { provenanceSchema } from '../history/schemas.js';
 import { buildSystemPrompt } from './systemPrompt.js';
-import { requiresAcademicEvidence, plainAcademicText, unverifiedAcademicReply } from './academicEvidence.js';
+import { requiresAcademicEvidence, plainAcademicText, unverifiedAcademicReply, safeToolMessage } from './academicEvidence.js';
+import { NAVIGATION_TARGETS, allowed as navigationAllowed } from '../tools/read/navigationTargets.js';
+import { CAPABILITIES, recordFreeTools, isRecordFreeTool, recordFreeReply, isHelpRequest, requestsProposal, describesBlockedAction, requestedGroupMissing } from './recordFreeResponses.js';
 
 export class AgentError extends Error {
     constructor(message, code = 'LLM_UNAVAILABLE', status = 503) {
@@ -78,15 +80,17 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         const input = sendMessageSchema.safeParse({ message, pageContext });
         if (!input.success) throw new AgentError('Invalid chat message.', 'VALIDATION_ERROR', 400);
         const actor = identity.data.actor;
-        const authorizedTools = registry.listForActor(actor);
+        const authorizedTools = registry.listForActor(actor).map(tool => {
+            if (tool.function.name !== 'open_academic_page') return tool;
+            const schema = structuredClone(tool.function.parameters);
+            schema.properties.target.enum = Object.keys(NAVIGATION_TARGETS).filter(target => navigationAllowed(actor, target));
+            return { ...tool, function: { ...tool.function, parameters: schema } };
+        });
         // This virtual, record-free choice returns server-authored capability text only.
         // It cannot execute a database operation or publish model-generated claims.
-        const capabilityName = 'describe_mochi_capabilities';
-        const tools = academicMode && enforceEvidence ? [...authorizedTools, {
-            type: 'function', function: { name: capabilityName,
-                description: 'Introduce Mochi or explain what it can help with. Use only for greetings, help and capability questions, never to answer a request for actual records or actions.',
-                parameters: { type: 'object', properties: {}, additionalProperties: false } },
-        }] : authorizedTools;
+        const tools = academicMode && enforceEvidence ? [...authorizedTools, ...recordFreeTools] : authorizedTools;
+        const expectsProposal = academicMode && enforceEvidence && requestsProposal(input.data.message)
+            && authorizedTools.some(tool => tool.function.name.startsWith('propose_'));
         if (publicChatOnly && tools.length !== 0) {
             throw new AgentError('Academic tools are not available in public-context mode.');
         }
@@ -99,7 +103,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 && entry.content.length <= 20000).map(({ role, content }) => ({ role, content }))
             : [];
         const system = buildSystemPrompt({ actor, limitedMode: publicChatOnly || proposalOnly || academicMode }) + (publicChatOnly
-            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : proposalOnly ? '\nOnly the listed proposal tools are available. Academic read tools are not available. When introducing yourself or describing your capabilities, explicitly distinguish general conversation and the currently listed proposal tools from unavailable academic read features. If no proposal tools are listed, only general conversation is supported. Ask for missing real IDs and dates instead of guessing. Never claim an action was executed or attempt to confirm it in chat.' : academicMode ? '\nFor greetings/help use describe_mochi_capabilities when supplied. Resolve follow-up references (student, course, term or record set) from history, then retrieve fresh evidence. Use actual read-result IDs for tool arguments/proposals, never display internal IDs. For tools requiring termId, resolve the named or unique active term with resolve_academic_term; if ambiguous ask for academic year and season. Tools with an optional termId may use their documented active-term default without a separate lookup. Never claim to list terms without a listing tool. For current term configuration use get_academic_terms(activeOnly=true) when supplied; list all terms only if asked. uiCardsContainSummaryOnly means metrics without a displayed record list: include requested verified names/university numbers and disclose truncation. Claim a list is displayed only if the card contains it.' : '');
+            ? '\nAcademic record tools are currently unavailable. Explicitly say so when asked for university records or actions. Only general conversation is supported; do not invent or claim verified academic information.' : proposalOnly ? '\nOnly the listed proposal tools are available. Academic read tools are not available. When introducing yourself or describing your capabilities, explicitly distinguish general conversation and the currently listed proposal tools from unavailable academic read features. If no proposal tools are listed, only general conversation is supported. Ask for missing real IDs and dates instead of guessing. Never claim an action was executed or attempt to confirm it in chat.' : academicMode ? '\nUse describe_mochi_capabilities only for greetings/help. For general academic definitions choose explain_academic_concept; for unavailable or unauthorized requests choose explain_mochi_limitation, never an unrelated academic tool. For explicit navigation choose open_academic_page when available, rather than an unrelated read. When the user requests a proposal, complete the authorized proposal step after the required reads, or explain the verified blocker; a list of records alone is not completion. Resolve follow-up references (student, course, term or record set) from history, then retrieve fresh evidence. Use actual read-result IDs for tool arguments/proposals, never display internal IDs. For tools requiring termId, resolve the named or unique active term with resolve_academic_term; if ambiguous ask for academic year and season. Tools with an optional termId may use their documented active-term default without a separate lookup. Never claim to list terms without a listing tool. For current term configuration use get_academic_terms(activeOnly=true) when supplied; list all terms only if asked. uiCardsContainSummaryOnly means metrics without a displayed record list: include requested verified names/university numbers and disclose truncation. Claim a list is displayed only if the card contains it.' : '');
         let historyCount = prior.length;
         const messages = [
             { role: 'system', content: system },
@@ -128,7 +132,10 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
         const usage = { inputTokens: 0, outputTokens: 0, totalTokens: 0 };
         let calls = 0;
         let iterations = 0;
-        let hadToolFailure = false;
+        const unresolvedFailures = new Map();
+        let retriedProposal = false;
+        let safeFailureCode;
+        let navigationReply;
         let retriedMissingEvidence = false;
         let requireNextTool = false;
         // Conservative classification for future persistence. No protected turn may be
@@ -137,6 +144,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
             return { content, cards: cards.slice(0, 20), pendingAction, usage, iterations,
                 toolCalls: calls, stopReason, requiresPermissionRevalidation: (!publicChatOnly && !proposalOnly && !academicMode) || calls > 0,
                 executedToolNames: [...toolNames],
+                ...(safeFailureCode ? { safeFailureCode } : {}),
                 ...(collectReadProvenance ? { readProvenanceComplete, successfulReads,
                     readProvenance: readProvenanceComplete && references.size
                         ? { kind: 'protected', references: [...references.values()] } : null } : {}) };
@@ -154,7 +162,8 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
             }
             let response;
             try {
-                response = await timed('provider', iterations + 1, () => provider.complete({ messages: structuredClone(messages), tools: structuredClone(tools), historyMessageCount: historyCount, toolChoice: requireNextTool ? 'required' : 'auto', signal }), signal);
+                const offeredTools = !isHelpRequest(input.data.message) ? tools.filter(tool => tool.function.name !== CAPABILITIES) : tools;
+                response = await timed('provider', iterations + 1, () => provider.complete({ messages: structuredClone(messages), tools: structuredClone(offeredTools), historyMessageCount: historyCount, toolChoice: requireNextTool ? 'required' : 'auto', signal }), signal);
                 requireNextTool = false;
             } catch (error) {
                 if (error?.payloadTooLarge === true && !signal.aborted) {
@@ -176,7 +185,25 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                     return result(STOP_TEXT, null, 'incomplete_response');
                 }
                 // Do not present a model-generated answer after failed-only retrieval.
-                if (hadToolFailure) return result('I could not verify all the requested academic information. Please refine your question or try again.', null, 'tool_failure');
+                if (unresolvedFailures.size) {
+                    const code = [...unresolvedFailures.values()].at(-1);
+                    const safe = academicMode && safeToolMessage(code);
+                    if (safe) { safeFailureCode = code; cards.length = 0; return result(safe, null, 'safe_tool_rejection'); }
+                    return result('I could not verify all the requested academic information. Please refine your question or try again.', null, 'tool_failure');
+                }
+                // A navigation-only read is not evidence for academic claims.
+                if (navigationReply && successfulToolNames.size === 1 && successfulToolNames.has('open_academic_page')) {
+                    return result(navigationReply);
+                }
+                if (expectsProposal && references.size && !describesBlockedAction(response.content)) {
+                    if (!retriedProposal && iterations + 1 < settings.MAX_ITERATIONS && calls < settings.MAX_TOOL_CALLS) {
+                        retriedProposal = true;
+                        messages[0] = { ...messages[0], content: `${messages[0].content}\nThe latest user instruction requests an academic operation, but only reads have completed. Use a suitable authorized proposal tool with verified IDs if the operation is eligible; otherwise state the verified blocker. Do not merely list records or claim execution.` };
+                        continue;
+                    }
+                    cards.length = 0;
+                    return result('I retrieved academic information but could not prepare the requested operation. No academic action was executed. Please check the target and try again.', null, 'proposal_not_prepared');
+                }
                 const onlyTermLookup = successfulToolNames.size === 1 && successfulToolNames.has('resolve_academic_term');
                 const onlyStudentLookup = successfulToolNames.size === 1 && successfulToolNames.has('find_advising_student');
                 // Production never releases ungrounded model prose, regardless of wording/language.
@@ -198,7 +225,7 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                         && iterations + 1 < settings.MAX_ITERATIONS) {
                         retriedMissingEvidence = true;
                         requireNextTool = true;
-                        messages[0] = { ...messages[0], content: `${messages[0].content}\n\nThe previous attempt did not retrieve enough verified records to answer this request. A term or student lookup alone does not answer a request for their schedule, grades or other records. Preserve successful lookup results and use their real IDs for the next read. Resolve references in the latest user message using the conversation context, then call the appropriate authorized tool now to retrieve fresh records. Do not answer from earlier assistant text alone. For a greeting or capability question, select describe_mochi_capabilities instead. If no appropriate tool exists, do not guess.` };
+                        messages[0] = { ...messages[0], content: `${messages[0].content}\n\nThe previous attempt did not retrieve enough verified records to answer this request. A term or student lookup alone does not answer a request for their schedule, grades or other records. Preserve successful lookup results and use their real IDs for the next read. Resolve references in the latest user message using the conversation context, then call the appropriate authorized tool now to retrieve fresh records. Do not answer from earlier assistant text alone. For a general definition use explain_academic_concept. If no appropriate authorized tool exists, use explain_mochi_limitation. Never select unrelated tools or invent records.` };
                         continue;
                     }
                     cards.length = 0;
@@ -218,20 +245,29 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 || typeof call.arguments !== 'string' || seenIds.has(call.id)) {
                 throw new AgentError('The LLM returned an invalid or duplicate tool call.');
             }
-            if (academicMode && enforceEvidence && call.name === capabilityName) {
+            if (academicMode && enforceEvidence && isRecordFreeTool(call.name)) {
                 let args;
                 try { args = JSON.parse(call.arguments); } catch { args = null; }
-                if (calls !== 0 || !args || typeof args !== 'object' || Array.isArray(args) || Object.keys(args).length !== 0) {
-                    cards.length = 0;
-                    return result(unverifiedAcademicReply(input.data.message, actor), null, 'unverified_academic_response');
+                const text = recordFreeReply(call.name, args, input.data.message, authorizedTools);
+                if (calls === 0 && text) return result(text);
+                cards.length = 0;
+                if (!text && call.name === CAPABILITIES && !retriedMissingEvidence && calls === 0 && iterations + 1 < settings.MAX_ITERATIONS) {
+                    retriedMissingEvidence = true;
+                    requireNextTool = true;
+                    messages[0] = { ...messages[0], content: `${messages[0].content}\nThe latest request is not a greeting or capability question. Choose the appropriate authorized tool or explain the limitation.` };
+                    continue;
                 }
-                const labels = authorizedTools.map(tool => tool.function.name.replace(/^get_/, '').replaceAll('_', ' '));
-                return result(`Hello! I’m Mochi, your academic assistant. I can help with the following features available to your role:\n${labels.map(label => `• ${label}`).join('\n')}\nAny proposed changes require your explicit confirmation. Ask me what you would like to check.`);
+                // A record-free choice after a protected read cannot authorize arbitrary prose.
+                // Its server-authored text is safe, but keep the acquired provenance.
+                return result(text || unverifiedAcademicReply(input.data.message, actor), null, text ? 'completed' : 'unverified_academic_response');
             }
             seenIds.add(call.id);
             calls += 1;
             // Registry is the authority, including for calls the model invents.
-            let output = await timed('tool', iterations, () => registry.execute(call, identity.data, { signal }), signal, tools.some(tool => tool.function.name === call.name) ? call.name : 'unregistered');
+            let output = await timed('tool', iterations, () => academicMode && call.name === 'propose_slot_change_request'
+                && authorizedTools.some(t => t.function.name === call.name) && requestedGroupMissing(input.data.message, call.arguments)
+                ? { success: false, error: { code: 'PREFERENCE_REQUIRED' } }
+                : registry.execute(call, identity.data, { signal }), signal, tools.some(tool => tool.function.name === call.name) ? call.name : 'unregistered');
             toolNames.push(call.name);
             if (output.success && collectReadProvenance && !output.pendingAction) {
                 const data = output.data;
@@ -257,14 +293,22 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 }
             }
             if (output.success) {
-                cards.push(...output.cards);
+                unresolvedFailures.delete(call.name);
+                // The final, purpose-specific alternatives card supersedes its prerequisite timetable.
+                if (call.name === 'get_slot_alternatives' && output.cards.some(card => card.type === 'academic_detail') && !/\b(?:show|list|display)\b[^.!?]*\b(?:weekly |full )?schedule\b/i.test(input.data.message)) {
+                    for (let i = cards.length - 1; i >= 0; i--) if (cards[i].type === 'schedule') cards.splice(i, 1);
+                }
+                if (call.name === 'open_academic_page' && output.cards.some(card => card.type === 'navigation')) {
+                    navigationReply = 'Use the link below to open the requested page.';
+                }
+                for (const card of output.cards) if (!cards.some(existing => JSON.stringify(existing) === JSON.stringify(card))) cards.push(card);
                 if (output.pendingAction) {
                     // Stop immediately. No second proposal or write can be triggered in this turn.
                     // Use backend-generated preview rather than an LLM claim of success.
-                    return result(`${output.pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`, output.pendingAction, 'confirmation_required');
+                    return result('Please explicitly confirm or cancel this proposed action.', output.pendingAction, 'confirmation_required');
                 }
             } else {
-                hadToolFailure = true;
+                unresolvedFailures.set(call.name, output.error.code);
                 // Known terminal validation failures need no extra provider call.
                 // Never relay raw tool errors or model-generated claims of success.
                 if (academicMode && call.name === 'propose_slot_change_request'
@@ -282,12 +326,19 @@ export function createAgentService({ provider, registry, limits = {}, maxInputBy
                 if (academicMode && output.error.code === 'TERM_SELECTION_REQUIRED') {
                     return result('I could not identify a unique academic term. Please specify the academic year and season.', null, 'term_selection_required');
                 }
+                // Domain-state errors cannot be fixed by guessing another ID or bypassing policy.
+                const safe = academicMode && safeToolMessage(output.error.code);
+                if (safe && output.error.code !== 'PREFERENCE_REQUIRED') {
+                    safeFailureCode = output.error.code; cards.length = 0;
+                    return result(safe, null, 'safe_tool_rejection');
+                }
             }
             messages.push({ role: 'assistant', content: response.content || null,
+                ...(provider.name === 'gemini' && response.geminiContent ? { geminiContent: response.geminiContent } : {}),
                 tool_calls: [{ id: call.id, type: 'function', function: { name: call.name, arguments: call.arguments } }] });
             // Card contents stay in the UI; expose only a boolean presentation hint.
             messages.push({ role: 'tool', tool_call_id: call.id,
-                content: JSON.stringify(output.success ? { success: true, data: output.data, uiCardsAttached: output.cards.length > 0, uiCardsContainSummaryOnly: output.cards.length > 0 && output.cards.every(card => card.type === 'statistics' && !card.data.students) } : { success: false, error: { code: output.error.code, message: 'The tool could not complete the request.' } }) });
+                content: JSON.stringify(output.success ? { success: true, data: output.data, uiCardsAttached: output.cards.length > 0, detailCardCoverage: output.cards.filter(card => card.type === 'academic_detail').map(card => ({ kind: card.data.kind, total: card.data.total, displayed: card.data.rows.length })), uiCardsContainSummaryOnly: output.cards.length > 0 && output.cards.every(card => card.type === 'statistics' && !card.data.students) } : { success: false, error: { code: output.error.code, message: safeToolMessage(output.error.code) || 'The tool could not complete the request.' } }) });
         }
         return result(STOP_TEXT, null, 'iteration_limit');
     }

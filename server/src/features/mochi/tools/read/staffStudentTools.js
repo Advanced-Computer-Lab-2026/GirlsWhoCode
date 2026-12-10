@@ -12,6 +12,7 @@ import { getAcademicTermById, getAcademicTerms } from '../../../../services/acad
 import { defineTool, toolSuccess, toolFailure, studentSearchSchema, toolContextSchema, ACADEMIC_STAFF_ACTORS } from '../../toolContracts.js';
 import { objectIdSchema } from '../../contracts.js';
 import { ReadToolError, resolveTerm } from './studentScheduleCore.js';
+import { planAssignments, lastPlannedTerm } from './detailCards.js';
 
 const validId = id => objectIdSchema.safeParse(id).success;
 const fail = (code, message) => { throw new ReadToolError(code, message); };
@@ -44,8 +45,8 @@ const specs = [
     ['directory', 'get_assigned_students', 'Read assigned advising students, workflow status, and blocking steps (advisor only). For students requiring advisor action set attentionOnly true. Page through results using page (10 students per page); total is the count within the selected scope.'],
     ['match', 'find_advising_student', 'Find advising students by name or student number within your authorized scope.'],
     ['history', 'get_student_academic_records', 'Read academic records, standing, and transcript for an authorized advising student.'],
-    ['eligible', 'get_student_eligible_courses', 'Read eligible additional courses for an open draft and available credit-hour information; eligibility is not a guarantee of slot availability.'],
-    ['validation', 'validate_student_schedule', 'Read existing draft validation issues without modifying the schedule.'],
+    ['eligible', 'get_student_eligible_courses', 'Read eligible additional courses and credit-hour allowance for an open advising draft. If the draft is missing or closed, report that state; never imply a draft is editable. Optional termId defaults to active term.'],
+    ['validation', 'validate_student_schedule', 'Read existing validation issues for an open advising draft without modifying the schedule. Optional termId defaults to active term. If no editable draft exists, explain that limitation.'],
     ['graduation', 'get_student_graduation_plan', 'Read authorized graduation plan, remaining courses and planning terms.'],
 ];
 export function createStaffStudentTools({
@@ -129,13 +130,8 @@ export function createStaffStudentTools({
                     String(p.createdByAdvisorId?._id ?? p.createdByAdvisorId) === identity.id));
             data = { ...pick(raw, ['allowance', 'remainingCourses', 'upcomingTerms', 'exitExamEligibility']),
                 plan: visible ? { id: String(p._id), status: p.status, updatedAt: p.updatedAt,
-                    courseAssignments: p.courseAssignments.filter(a => !term ||
-                        String(a.targetAcademicTermId?._id ?? a.targetAcademicTermId) === term.id).map(a => ({
-                        courseId: String(a.courseId?._id ?? a.courseId), courseCode: a.courseId?.courseCode,
-                        name: a.courseId?.name, creditHours: a.courseId?.creditHours, fulfillmentType: a.fulfillmentType,
-                        targetAcademicTermId: String(a.targetAcademicTermId?._id ?? a.targetAcademicTermId),
-                        exitExamRequestId: a.exitExamRequestId ? String(a.exitExamRequestId) : null,
-                    })) } : null };
+                    courseAssignments: planAssignments(p.courseAssignments, raw.upcomingTerms, term?.id),
+                    lastPlannedTerm: lastPlannedTerm(planAssignments(p.courseAssignments, raw.upcomingTerms)), graduationDateConfirmed: false } : null };
         }
         await owned(identity, studentId);
         await authorize(identity);
@@ -189,7 +185,11 @@ export function createStaffStudentTools({
                     // Empty searches disclose no student record. Nonempty searches carry a reference per match.
                     const output = toolSuccess({ ...data, provenance: references.length ?
                         { kind: 'protected', references } : { kind: 'public' } }, { cards: !['match','directory'].includes(kind) ? [{
-                        type: 'statistics', title: 'Student academic records', data: { metrics: [] },
+                        type: 'statistics', title: 'Student academic records', data: { metrics: [
+                            ...(kind === 'profile' ? [{ label: 'Cumulative GPA', value: data.gpa }, { label: 'Completed credit hours', value: data.completedHours }] : []),
+                            ...(kind === 'eligible' && Array.isArray(data.courses) ? [{ label: 'Eligible additional courses', value: data.courses.length }] : []),
+                            ...(kind === 'validation' && Number.isSafeInteger(data.issueCount) ? [{ label: 'Validation issues', value: data.issueCount }] : []),
+                        ].filter(m => typeof m.value === 'number' && Number.isFinite(m.value) && m.value >= 0) },
                         navigation: { target: 'STUDENT_ACADEMIC_RECORDS', params: { studentId: data.studentId } },
                     }] : [] });
                     if (Buffer.byteLength(JSON.stringify(output)) > 24 * 1024) return toolFailure('RESULT_TOO_LARGE', 'Narrow the academic query.');

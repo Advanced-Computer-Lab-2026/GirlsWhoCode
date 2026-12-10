@@ -155,14 +155,8 @@ test('provider factory creates Groq adapter', () => {
     );
 });
 
-test('Gemini adapter reports not implemented', () => {
-    assert.throws(
-        () => createLLMProvider({
-            ...config,
-            provider: 'gemini',
-        }),
-        LLMProviderError
-    );
+test('provider factory creates Gemini adapter', () => {
+    assert.equal(createLLMProvider({ ...config, provider: 'gemini', model: 'gemini-3.5-flash-lite' }).name, 'gemini');
 });
 
 // ========================================

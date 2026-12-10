@@ -1,5 +1,5 @@
 import { MochiWorldError } from '../service.js';
-import { appearanceUnlock, foodForMilestone, isUnlocked, loadCatalogue, pointsForMilestone } from './catalog.js';
+import { appearanceUnlock, foodForMilestone, isUnlocked, pointsForMilestone, runtimeCatalogue } from './catalog.js';
 import { createCompanionStore } from './store.js';
 
 const problem = (status, code, message, details) => { throw new MochiWorldError(status, code, message, details); };
@@ -8,7 +8,7 @@ const CLAIM_BATCH = 100;
 
 export function createCompanionService({
     store = createCompanionStore(),
-    catalogue = loadCatalogue(),
+    catalogue = runtimeCatalogue(),
     clock = () => new Date(),
     onAppearanceChanged = () => {},
 } = {}) {
@@ -162,10 +162,13 @@ export function createCompanionService({
             const foodAdded = {};
             for (const milestone of milestones) {
                 const points = pointsForMilestone(catalogue, milestone);
-                // Food follows the ledger total at grant time (re-read, so earlier grants by
-                // concurrent claims count). Quantities are stored on the grant, so never doubled.
-                const current = (await store.grants.totalPoints(identity.studentId)).points;
-                const food = foodForMilestone(catalogue, current + points);
+                // Food tier follows the student's study history up to and including this
+                // milestone: deterministic for every concurrent claim. Quantities are
+                // stored on the grant, so they are never doubled.
+                const prior = await store.milestones.totalsBefore(identity.studentId, milestone);
+                const historyPoints = prior.focusMinutes * catalogue.points.perFocusMinute
+                    + prior.count * catalogue.points.completionBonus + points;
+                const food = foodForMilestone(catalogue, historyPoints);
                 const inserted = await store.grants.insertOnce({
                     studentId: identity.studentId, idempotencyKey: milestone.idempotencyKey,
                     milestoneType: milestone.type, points, food,

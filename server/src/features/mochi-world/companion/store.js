@@ -48,6 +48,18 @@ export function createCompanionStore() {
         milestones: {
             unconsumed: (studentId, limit) => StudyMilestone.find({ studentId: oid(studentId), consumedAt: null })
                 .sort({ occurredAt: 1, _id: 1 }).limit(limit).lean(),
+            // Totals over every milestone strictly before this one (consumed or not),
+            // ordered by (occurredAt, _id). Milestones are immutable, so this is the
+            // same no matter which concurrent claim asks.
+            async totalsBefore(studentId, milestone) {
+                const [row] = await StudyMilestone.aggregate([
+                    { $match: { studentId: oid(studentId), $or: [{ occurredAt: { $lt: milestone.occurredAt } },
+                        { occurredAt: milestone.occurredAt, _id: { $lt: milestone._id } }] } },
+                    { $group: { _id: null, focusMinutes: { $sum: { $floor: { $max: [0, { $ifNull: ['$payload.focusMinutes', 0] }] } } },
+                        count: { $sum: 1 } } },
+                ]);
+                return { focusMinutes: row?.focusMinutes ?? 0, count: row?.count ?? 0 };
+            },
             async markConsumed(studentId, id, at) {
                 await StudyMilestone.updateOne({ _id: id, studentId: oid(studentId), consumedAt: null }, { $set: { consumedAt: at } });
             },

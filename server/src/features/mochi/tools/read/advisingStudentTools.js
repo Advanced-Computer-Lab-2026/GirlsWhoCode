@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { z } from 'zod';
 import { User } from '../../../../models/User.js';
 import { Student } from '../../../../models/Student.js';
 import { getAcademicTermById, getAcademicTerms } from '../../../../services/academicTermService.js';
@@ -26,20 +27,33 @@ async function loadIdentity(ownerId) {
     return student ? { id: ownerId, studentId: String(student._id), actor } : null;
 }
 
+// The model chooses the detail level, not a hardcoded question router.
+const historyInputSchema = termInputSchema.extend({
+    detail: z.enum(['summary', 'records']).optional(),
+});
+
+async function readAcademicSummary(studentId) {
+    const raw = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
+        .select('_id studentId major gpa completedHours currentSemester').lean();
+    if (!raw) return null;
+    return { ...fields(raw, ['major', 'gpa', 'completedHours', 'currentSemester']),
+        studentId: String(raw._id), studentNumber: raw.studentId ?? null };
+}
+
 const specs = {
     remaining: ['get_my_remaining_courses', 'Read the count and list of unfinished required courses, excluding elective choices, from Academic Records. Not a graduation plan.', emptyInputSchema],
-    history: ['get_my_academic_history', 'Read your academic history and grades, optionally filtered by academic term.', termInputSchema],
+    history: ['get_my_academic_history', 'Retrieve your own cumulative GPA, completed credit hours, current semester and major using detail=summary (default without termId). For individual course grades, transcript or academic history use detail=records; optional termId filters course records. GPA is cumulative, not term-specific. Do not request records for profile-only questions.', historyInputSchema],
     preferences: ['get_my_preferences', 'Read your scheduling preferences for an academic term.', termInputSchema],
     requests: ['get_my_slot_change_requests', 'Read your slot change requests and their statuses for an academic term.', termInputSchema],
     wallet: ['get_my_wallet', 'Read your wallet balance and latest 20 permitted transactions.', emptyInputSchema],
     graduation: ['get_my_graduation_plan', 'Read only your accepted graduation plan, optionally filtered by target term.', termInputSchema],
 };
 export const isAdvisingResource = resource => typeof resource === 'string' &&
-    /^mochi-advising:(remaining|history|preferences|requests|wallet|graduation):(all|[a-f0-9]{24})$/i.test(resource);
+    /^mochi-advising:(remaining|history|summary|preferences|requests|wallet|graduation):(all|[a-f0-9]{24})$/i.test(resource);
 
 export function createAdvisingStudentTools({
     resolveIdentity = loadIdentity, getTerm = getAcademicTermById, listTerms = getAcademicTerms,
-    now = () => new Date(), readHistory = readAcademicRecords, readPreferences = readStudentPreferences,
+    now = () => new Date(), readHistory = readAcademicRecords, readSummary = readAcademicSummary, readPreferences = readStudentPreferences,
     readRemaining = readAcademicHistory, readRequests = listSlotChangeRequests, readWallet = getStudentWallet, readPlan = getGraduationPlanContext,
 } = {}) {
     async function authorize(context) {
@@ -58,6 +72,10 @@ export function createAdvisingStudentTools({
             if (raw?.studentId !== studentId || !Array.isArray(raw.remainingCourses)) fail('NOT_FOUND', 'Remaining courses unavailable.');
             const courses = raw.remainingCourses.filter(c => c.courseType !== 'ELECTIVE').map(c => fields(c, ['courseCode', 'name', 'creditHours', 'recommendedSemester']));
             data = { studentId, requiredCourseCount: courses.length, courses };
+        } else if (kind === 'summary') {
+            const raw = await readSummary(studentId);
+            if (!raw || raw.studentId !== studentId) fail('NOT_FOUND', 'Academic summary unavailable.');
+            data = fields(raw, ['studentId', 'studentNumber', 'major', 'gpa', 'completedHours', 'currentSemester']);
         } else if (kind === 'history') {
             const raw = await readHistory(studentId, term ? { termId: term.id } : {});
             if (!raw || raw.studentId !== studentId) fail('NOT_FOUND', 'Academic records unavailable.');
@@ -107,9 +125,13 @@ export function createAdvisingStudentTools({
                 if (!auth.success) return toolFailure('FORBIDDEN', 'Authenticated context required.');
                 if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');
                 const identity = await authorize(auth.data);
-                const result = await load(identity, kind, input.data.termId);
+                const selectedKind = kind === 'history' && (input.data.detail === 'summary' ||
+                    (!input.data.detail && !input.data.termId)) ? 'summary' : kind;
+                // The profile is cumulative. It has no term-specific record list.
+                const selectedTerm = selectedKind === 'summary' ? undefined : input.data.termId;
+                const result = await load(identity, selectedKind, selectedTerm);
                 await authorize(auth.data);
-                const latest = await load(identity, kind, result.snapshot.term?.id);
+                const latest = await load(identity, selectedKind, result.snapshot.term?.id);
                 if (latest.permission !== result.permission) return toolFailure('ACADEMIC_DATA_CHANGED', 'Records changed. Please ask again.');
                 await authorize(auth.data);
                 if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');

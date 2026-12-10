@@ -71855,3 +71855,26 @@ button[aria-current="page"],
   --mochi-gold: #e3b341;
   --mochi-world-frame: #2a1a10;
 }
+
+/* Mochi: inherit the active portal theme. No independent parchment palette. */
+.mochi-world {
+  --mochi-paper: var(--card);
+  --mochi-paper-ink: var(--foreground);
+  --mochi-paper-muted: var(--muted-foreground);
+  --mochi-paper-line: var(--border);
+  --mochi-paper-pine: var(--mochi-pine);
+  --mochi-paper-gold: var(--mochi-gold);
+  --mochi-paper-red: var(--mochi-holly);
+  --mochi-workspace-surface: var(--card);
+}
+.guc-app-layout[data-workspace-variant="beige"] .mochi-world {
+  --mochi-pine: var(--credit-mint-full);
+  --mochi-pine-deep: var(--credit-mint-full);
+  --mochi-on-pine: var(--winter-beige-paper);
+  --mochi-pine-soft: var(--winter-beige-mint);
+  --mochi-pine-line: var(--winter-beige-line);
+  --mochi-line: var(--winter-beige-line);
+  --mochi-surface: var(--winter-beige-paper);
+  --mochi-surface-sunken: var(--winter-beige-paper-muted);
+  --mochi-world-frame: var(--directory-espresso-header);
+}

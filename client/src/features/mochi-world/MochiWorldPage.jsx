@@ -7,6 +7,7 @@ import LibraryPanel from './library/LibraryPanel.jsx';
 import HomeScreen from './home/HomeScreen.jsx';
 import RelaxationPanel from './relax/RelaxationPanel.jsx';
 import StudyWorkspace from './StudyWorkspace.jsx';
+import MochiSkeleton from './MochiSkeleton.jsx';
 import './mochi-world.css';
 
 // The cafe (and socket.io-client) loads only when its tab is opened.
@@ -17,7 +18,8 @@ const TABS = [['home', 'Home', House], ['planner', 'Study planner', CalendarDays
 // Mochi's World: one seasonal workspace header and section navigation shared
 // by all six sections, inside the application's own shell.
 export default function MochiWorldPage() {
-    const [tab, setTab] = useState('home');
+    // ?view=cafe (etc.) opens a section directly, e.g. from the student Home page.
+    const [tab, setTab] = useState(() => { const view = new URLSearchParams(window.location.search).get('view'); return TABS.some(([id]) => id === view) ? view : 'home'; });
     const [explore, setExplore] = useState(false);
     const exploreButton = useRef(null);
     const menuRef = useRef(null);
@@ -91,12 +93,12 @@ export default function MochiWorldPage() {
                     </nav>}
                 </div>
             </header>
-            <section id="mochi-section" ref={sectionRef} tabIndex={-1} aria-label={current[1]} className="mochi-content grid min-w-0 gap-4">
+            <section key={tab} id="mochi-section" ref={sectionRef} tabIndex={-1} aria-label={current[1]} className="mochi-content grid min-w-0 gap-4">
                 {tab === 'home' && <HomeScreen refreshKey={refreshKey} onRewardsClaimed={changed} goals={goals} onNavigate={navigate} onBuildDirtyChange={setRoomDirty} />}
                 {tab === 'planner' && <StudyWorkspace courses={courses.courses} coursesNotice={courses.notice} goals={goals} refreshKey={refreshKey} onChanged={changed} planItem={planItem} onPlanItemUsed={() => setPlanItem(null)} onStartFromPlan={setPlanItem} onOpenLibrary={() => navigate('library')} />}
                 {tab === 'library' && <LibraryPanel courses={courses.courses} />}
                 {tab === 'cafe' && (
-                    <Suspense fallback={<p className="mochi-muted">Loading the cafe…</p>}>
+                    <Suspense fallback={<MochiSkeleton variant="scene" label="Loading the study café" />}>
                         <CafeScreen courses={courses.courses} />
                     </Suspense>
                 )}

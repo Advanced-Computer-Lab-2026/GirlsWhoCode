@@ -956,7 +956,13 @@ body[data-mochi-world="open"] .winter-workspace-snow { visibility: hidden; }
 
 /* Takeover R2: one coherent workspace, not paintings nested inside wallpaper. */
 body:has(.mochi-world) .guc-shell-content:has(.mochi-world),
-body:has(.mochi-world) .guc-shell-content > main:has(.mochi-world) { background: var(--background) !important; }
+body:has(.mochi-world) .guc-shell-content > main:has(.mochi-world) {
+  background: var(--background) !important;
+}
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content:has(.mochi-world),
+.guc-app-layout[data-workspace-variant="beige"] .guc-shell-content > main:has(.mochi-world) {
+  background: var(--winter-beige-canvas) !important;
+}
 body:has(.mochi-world) .guc-shell-content > main:has(.mochi-world)::before,
 body:has(.mochi-world) .guc-shell-content > main:has(.mochi-world)::after,
 body:has(.mochi-world) .winter-workspace-snow { display:none !important; }
@@ -1200,14 +1206,8 @@ body:has(.mochi-world) .winter-workspace-snow { display:none !important; }
 .mochi-world .mochi-archive-browse .mochi-filters {grid-template-columns:minmax(9rem,1fr) minmax(12rem,1.5fr) auto;align-items:center;gap:.4rem;}
 .mochi-world .mochi-archive-course {min-width:0;}
 .mochi-world .mochi-archive-advanced {grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;}
-.mochi-world .mochi-archive-v8 .mochi-archive-toolbar {max-width: min(100%,calc(52dvh * 1.7759));margin-inline:auto;width:100%;gap:.35rem;flex-wrap:wrap;}
 .mochi-world .mochi-shelf-pagination {display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;}
-.mochi-world .mochi-archive-v8 .mochi-archive-scene {width:min(100%,calc(52dvh * 1.7759));}
-.mochi-world .mochi-archive-v8 .mochi-archive-shelf {left:32%;width:41%;height:14%;gap:2.2%;}
-.mochi-world .mochi-archive-v8 .mochi-archive-book {width:31.8%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:.16rem;padding:.2rem .3rem;overflow:hidden;border-left-width:3px;}
-.mochi-world .mochi-archive-v8 .mochi-archive-book-course {flex-shrink:0;font-size:clamp(.48rem,.9vw,.72rem);line-height:1.15;}
-.mochi-world .mochi-archive-v8 .mochi-archive-book strong {font-size:clamp(.5rem,.85vw,.78rem);line-height:1.13;min-height:0;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
-.mochi-world .mochi-archive-reading-book {background:var(--mochi-world-frame);border-radius:.65rem;padding:.5rem;box-shadow:var(--mochi-shadow);min-width:0;}
+.mochi-world .mochi-archive-reading-book {background:var(--card);border:1px solid var(--border);border-radius:.65rem;padding:.65rem;box-shadow:var(--mochi-shadow);min-width:0;max-width:90ch;margin-inline:auto;}
 .mochi-world .mochi-archive-reading-tabs {display:flex;justify-content:center;gap:.4rem;padding:.2rem .2rem .5rem;}
 .mochi-world .mochi-archive-reading-tabs button {display:flex;align-items:center;gap:.4rem;padding:.45rem .75rem;border-radius:.35rem;background:var(--card);color:var(--foreground);}
 .mochi-world .mochi-archive-reading-tabs button[aria-pressed=true] {background:var(--mochi-pine-deep);color:var(--mochi-on-pine);}
@@ -1222,30 +1222,102 @@ body:has(.mochi-world) .winter-workspace-snow { display:none !important; }
 .mochi-world .mochi-note-prose pre {white-space:pre-wrap;overflow-wrap:anywhere;background:var(--mochi-gold-soft);padding:.75rem;border-radius:.3rem;}
 @media(max-width:700px){.mochi-world .mochi-archive-browse .mochi-filters{grid-template-columns:1fr auto;}.mochi-world .mochi-archive-course{grid-column:1/-1;}.mochi-world .mochi-archive-advanced{grid-template-columns:repeat(2,minmax(0,1fr));}.mochi-world .mochi-archive-v8 .mochi-archive-scene,.mochi-world .mochi-archive-v8 .mochi-archive-toolbar{width:100%;max-width:none;}.mochi-world .mochi-archive-v8 .mochi-archive-book{padding:1px;gap:0;}.mochi-world .mochi-archive-v8 .mochi-archive-book strong{display:none;}.mochi-world .mochi-archive-v8 .mochi-archive-book-course{font-size:clamp(.42rem,1.5vw,.65rem);}}
 
-/* Revision 9: journal pages, never text directly on the binding. */
-.mochi-world .mochi-journal-v9 {width:min(100%,78rem);margin-inline:auto;color:var(--foreground);min-width:0;}
-.mochi-world .mochi-journal-header {display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-bottom:.65rem;}
-.mochi-world .mochi-journal-header h1 {font:600 clamp(1.45rem,2.3vw,2rem)/1.2 Georgia,serif;margin:.2rem 0;}
-.mochi-world .mochi-journal-header nav {display:flex;gap:.35rem;flex-wrap:wrap;}
-.mochi-world .mochi-journal-header nav button {display:flex;align-items:center;gap:.35rem;padding:.5rem .75rem;background:var(--card);color:var(--foreground);border:1px solid var(--mochi-line);border-radius:.45rem;}
-.mochi-world .mochi-journal-header nav button[aria-pressed=true] {background:var(--mochi-pine-deep);color:var(--mochi-on-pine);}
+/* R10: weekly planner, selected-day agenda, separate suggestions. */
+.mochi-world .mochi-plan-notebook-v10 {background:transparent;border:0;padding:0;gap:1rem;box-shadow:none;align-items:start;}
+.mochi-world .mochi-plan-notebook-v10 > .mochi-panel {min-height:0;padding:clamp(.65rem,1.2vw,1rem);background:var(--card);border:1px solid var(--border);border-radius:var(--mochi-radius);box-shadow:var(--mochi-shadow);}
+.mochi-world .mochi-plan-v10 {display:grid;gap:.65rem;min-width:0;}
+.mochi-world .mochi-plan-tabs,.mochi-world .mochi-plan-week-heading,.mochi-world .mochi-plan-day-heading {display:flex;align-items:center;gap:.5rem;justify-content:space-between;}
+.mochi-world .mochi-plan-tabs button {flex:1;padding:.6rem .4rem;border-radius:.4rem;color:var(--foreground);border:1px solid var(--border);background:var(--card);font-size:.85rem;}
+.mochi-world .mochi-plan-tabs button[aria-pressed=true],.mochi-world .mochi-plan-calendar button[aria-pressed=true] {background:var(--mochi-pine);color:var(--mochi-on-pine);border-color:var(--mochi-pine);}
+.mochi-world .mochi-plan-week-heading strong {font-size:.8rem;text-align:center;}
+.mochi-world .mochi-plan-calendar {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;}
+.mochi-world .mochi-plan-calendar button {display:grid;justify-items:center;gap:.15rem;border:1px solid var(--mochi-line);border-radius:.5rem;padding:.4rem .1rem;color:var(--foreground);background:var(--card);}
+.mochi-world .mochi-plan-calendar button[aria-current=date] {outline:2px solid var(--mochi-pine);outline-offset:1px;}
+.mochi-world .mochi-plan-calendar button:focus-visible,.mochi-world .mochi-plan-tabs button:focus-visible{outline:2px solid var(--ring);outline-offset:2px;}
+.mochi-world .mochi-plan-calendar button strong {font:600 1.3rem Georgia,serif;}
+.mochi-world .mochi-plan-calendar button span {font-size:.7rem;}
+.mochi-world .mochi-plan-day-heading h3,.mochi-world .mochi-plan-suggestion-title {font:600 1.2rem Georgia,serif;}
+.mochi-world .mochi-plan-day-heading small {color:var(--muted-foreground);}
+.mochi-world .mochi-plan-empty {display:grid;justify-items:center;gap:.5rem;padding:1.5rem .5rem;text-align:center;color:var(--muted-foreground);}
+.mochi-world .mochi-plan-empty svg {width:2rem;height:2rem;color:var(--mochi-pine);}
+.mochi-world .mochi-plan-today {justify-self:start;color:var(--mochi-pine);text-decoration:underline;font-size:.8rem;}
+.mochi-world .mochi-plan-notebook-v10 .mochi-plan-goal[data-met=true] {background:var(--mochi-pine-soft);border-radius:.35rem;}
+.mochi-world .mochi-plan-notebook-v10 .mochi-plan-goal {padding:.65rem .5rem;}
+.mochi-world .mochi-plan-notebook-v10 .mochi-plan-entry {padding:.55rem .3rem;}
+@media(min-width:1000px){.mochi-world .mochi-plan-notebook-v10 {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);}}
+@media(max-width:999px){.mochi-world .mochi-plan-notebook-v10{grid-template-columns:minmax(0,1fr);}.mochi-world .mochi-plan-week-heading strong{font-size:.75rem;}}
+
+/* Journal: one composition; only the overview uses the painted spread. */
+.mochi-world .mochi-journal-final {width:100%;max-width:78rem;margin-inline:auto;min-width:0;color:var(--foreground);}
+.mochi-world .mochi-journal-final .mochi-journal-header {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem;}
+.mochi-world .mochi-journal-final h1 {font:600 clamp(1.35rem,2vw,1.85rem)/1.2 Georgia,serif;margin:.15rem 0;}
+.mochi-world .mochi-journal-header nav {display:flex;gap:.3rem;flex-wrap:wrap;}
+.mochi-world .mochi-journal-header nav button,.mochi-world .mochi-journal-pagination button {display:flex;align-items:center;gap:.35rem;padding:.4rem .65rem;border:1px solid var(--border);border-radius:.4rem;background:var(--card);color:var(--foreground);}
+.mochi-world .mochi-journal-header nav button[aria-pressed=true] {background:var(--mochi-pine);color:var(--card);border-color:var(--mochi-pine);}
 .mochi-world .mochi-journal-header nav svg {width:1rem;height:1rem;}
-.mochi-world .mochi-journal-spread {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;background:var(--mochi-world-frame);padding:.6rem;border-radius:.65rem;box-shadow:var(--mochi-shadow);}
-.mochi-world .mochi-journal-paper {min-width:0;min-height:22rem;background:var(--card);color:var(--foreground);padding:clamp(.5rem,1.4vw,1.2rem);border-radius:.2rem;}
-.mochi-world .mochi-journal-left {box-shadow:inset -14px 0 20px -18px var(--mochi-world-frame);}
-.mochi-world .mochi-journal-right {box-shadow:inset 14px 0 20px -18px var(--mochi-world-frame);}
-.mochi-world .mochi-journal-paper .mochi-panel {background:transparent;color:var(--foreground);border:0;box-shadow:none;}
-.mochi-world .mochi-journal-paper .mochi-panel__title {font-family:Georgia,serif;font-size:1.3rem;}
-.mochi-world .mochi-journal-paper .mochi-panel__body {gap:.65rem;}
-.mochi-world .mochi-journal-paper .mochi-stat {background:transparent;border-bottom:1px solid var(--mochi-line);padding:.4rem;}
-.mochi-world .mochi-journal-paper .mochi-week-chart__track {height:3.3rem;background:transparent;border-bottom:1px solid var(--mochi-line);}
-.mochi-world .mochi-journal-v9[data-page=week] .mochi-journal-history,.mochi-world .mochi-journal-v9[data-page=week] .mochi-journal-collection,.mochi-world .mochi-journal-v9[data-page=history] .mochi-journal-week,.mochi-world .mochi-journal-v9[data-page=collection] .mochi-journal-open-collection,.mochi-world .mochi-journal-paper[hidden] {display:none!important;}
-.mochi-world .mochi-journal-v9:not([data-page=week]) .mochi-journal-spread {grid-template-columns:minmax(0,1fr);}
-.mochi-world .mochi-journal-v9:not([data-page=week]) .mochi-journal-paper {box-shadow:none;}
-.mochi-world .mochi-journal-v9 .mochi-journal-history .mochi-list {max-height:none;overflow:visible;}
-.mochi-world .mochi-journal-complete {display:grid;justify-items:center;text-align:center;gap:.7rem;padding:2rem 1rem;background:var(--mochi-gold-soft);border-radius:.6rem;color:var(--foreground);}
-.mochi-world .mochi-journal-complete svg {width:3.5rem;height:3.5rem;color:var(--mochi-pine);}
-.mochi-world .mochi-journal-complete h3 {font:600 1.5rem Georgia,serif;}
-.mochi-world .mochi-journal-v9 .mochi-collection-group {background:var(--card);color:var(--foreground);}
-.mochi-world .mochi-journal-v9 .mochi-journal-next {background:var(--mochi-gold-soft);color:var(--foreground);}
-@media(max-width:850px){.mochi-world .mochi-journal-spread {grid-template-columns:minmax(0,1fr);gap:.25rem;}.mochi-world .mochi-journal-paper{min-height:0;box-shadow:none;}.mochi-world .mochi-journal-header nav {width:100%;}.mochi-world .mochi-journal-header nav button{flex:1;justify-content:center;}}
+.mochi-world .mochi-journal-spread {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:5%;width:100%;padding:6% 10% 9%;aspect-ratio:3/2;background:url('/mochi-world/illustrated/journal-spread.webp') center/100% 100% no-repeat;border-radius:.55rem;}
+.mochi-world .mochi-journal-paper,.mochi-world .mochi-journal-paper .mochi-panel {background:transparent;border:0;box-shadow:none;min-width:0;min-height:0;padding:0;color:var(--foreground);overflow:visible;}
+.mochi-world .mochi-journal-paper .mochi-panel {gap:.35rem;}
+.mochi-world .mochi-journal-paper .mochi-panel__title {font:600 1.2rem Georgia,serif;}
+.mochi-world .mochi-journal-paper .mochi-panel__body,.mochi-world .mochi-journal-paper .mochi-section {gap:.35rem;}
+.mochi-world .mochi-journal-paper .mochi-panel__subtitle {font-size:.75rem;color:var(--foreground);}
+.mochi-world .mochi-journal-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;}
+.mochi-world .mochi-journal-paper .mochi-stat {background:transparent;border:0;padding:.15rem .2rem;}
+.mochi-world .mochi-journal-paper .mochi-stat__label {color:var(--foreground);font-size:.72rem;}
+.mochi-world .mochi-journal-paper .mochi-stat__value {font:600 1.2rem Georgia,serif;color:var(--mochi-pine);}
+.mochi-world .mochi-journal-charts {display:grid;gap:.45rem;}
+.mochi-world .mochi-journal-paper .mochi-week-chart__track {height:2.3rem;background:transparent;border-bottom:1px solid var(--foreground);}
+.mochi-world .mochi-journal-paper .mochi-week-chart__value,.mochi-world .mochi-journal-paper .mochi-week-chart__label {color:var(--foreground);font-size:.67rem;}
+.mochi-world .mochi-journal-paper .mochi-progress {height:.35rem;}
+.mochi-world .mochi-journal-pagination {display:flex;align-items:center;justify-content:space-between;font-size:.75rem;gap:.25rem;}
+.mochi-world .mochi-journal-pagination button:disabled {opacity:.5;cursor:default;}
+.mochi-world .mochi-journal-final[data-page=week] .mochi-journal-history,.mochi-world .mochi-journal-final[data-page=week] .mochi-journal-collection,.mochi-world .mochi-journal-final[data-page=history] .mochi-journal-week,.mochi-world .mochi-journal-final[data-page=collection] .mochi-journal-open-collection,.mochi-world .mochi-journal-final[data-page=collection] .mochi-journal-next,.mochi-world .mochi-journal-final[data-page=collection] .mochi-journal-complete,.mochi-world .mochi-journal-paper[hidden] {display:none!important;}
+.mochi-world .mochi-journal-final:not([data-page=week]) .mochi-journal-spread {grid-template-columns:minmax(0,1fr);aspect-ratio:auto;background:var(--card);padding:1rem;border:1px solid var(--border);}
+.mochi-world .mochi-journal-final .mochi-journal-history .mochi-list {max-height:none;overflow:visible;}
+.mochi-world .mochi-journal-complete,.mochi-world .mochi-journal-final .mochi-journal-next {display:grid;justify-items:center;text-align:center;gap:.5rem;background:transparent;border:0;padding:.5rem;}
+.mochi-world .mochi-journal-complete h3 {font:600 1.3rem Georgia,serif;}
+.mochi-world .mochi-journal-celebration {display:flex;align-items:flex-end;justify-content:center;gap:.3rem;width:100%;}
+.mochi-world .mochi-journal-celebration img {height:clamp(48px,8vh,85px);max-width:22%;object-fit:contain;}
+.mochi-world .mochi-journal-celebration canvas {max-width:38%;height:auto!important;}
+.mochi-world .mochi-journal-stamp {font:600 1.25rem Georgia,serif;border:3px double var(--mochi-pine);color:var(--mochi-pine);padding:.3rem .75rem;border-radius:50%;}
+.mochi-world .mochi-journal-final .mochi-journal-open-collection {background:var(--mochi-pine);color:var(--card);border-color:var(--mochi-pine);}
+.mochi-world .mochi-book-workspace,.mochi-world .mochi-archive-reading-paper {background:var(--card);}
+@media(max-width:1100px){.mochi-world .mochi-journal-final[data-page=week] .mochi-journal-spread {aspect-ratio:auto;background:var(--card) url('/mochi-world/illustrated/journal-paper.webp') center/cover;padding:1rem;gap:1.2rem;border:1px solid var(--border);}}
+@media(max-width:700px){.mochi-world .mochi-journal-final[data-page=week] .mochi-journal-spread {grid-template-columns:minmax(0,1fr);}.mochi-world .mochi-journal-header nav {width:100%;}.mochi-world .mochi-journal-header nav button {flex:1;justify-content:center;font-size:.75rem;}}
+
+/* Current snapshot: shared warm surround and readable shelf pagination. */
+.mochi-world .mochi-header {background:var(--card);border-color:var(--border);}
+.mochi-world .mochi-shelf-pagination {font-size:.8rem;}
+@media(max-width:700px){.mochi-world .mochi-archive-v8 .mochi-archive-book strong{display:none;}}
+
+/* Readable full titles for the six visible books; covers remain compact. */
+
+/* Shelf workspace: portrait books, one readable selection, no duplicate catalogue. */
+.mochi-world .mochi-archive-v12{width:100%;min-width:0;grid-template-columns:minmax(0,1fr);}
+.mochi-world .mochi-archive-v12 .mochi-archive-toolbar{width:100%;margin:0 0 .65rem;max-width:100%;gap:.55rem;}
+.mochi-world .mochi-shelf-search{display:flex;align-items:center;gap:.35rem;flex:1;min-width:min(100%,12rem);max-width:23rem;}
+.mochi-world .mochi-shelf-search svg{width:1rem;flex:none;}
+.mochi-world .mochi-shelf-search input{min-width:0;}
+.mochi-world .mochi-shelf-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(12rem,19rem);gap:1rem;align-items:center;width:100%;min-width:0;max-width:min(90rem,calc(max(280px,100dvh - 330px) * 1.7759 + 20rem));margin-inline:auto;}
+.mochi-world .mochi-archive-v12 .mochi-archive-scene{width:100%;min-width:0;max-width:none;margin:0;align-self:center;aspect-ratio:auto;}
+.mochi-world .mochi-archive-v12 .mochi-archive-scene-image{display:block;width:100%;height:auto;aspect-ratio:1648/928;object-fit:contain;}
+.mochi-world .mochi-archive-v12 .mochi-archive-shelf{left:32.5%;width:40%;height:14%;justify-content:center;gap:8%;}
+.mochi-world .mochi-archive-v12 .mochi-archive-book{height:98%;width:auto;aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.18rem;padding:3px;border-left-width:3px;overflow:hidden;}
+.mochi-world .mochi-archive-v12 .mochi-archive-book[aria-pressed=true]{outline:2px solid var(--mochi-gold);outline-offset:2px;transform:translateY(-3%);}
+.mochi-world .mochi-archive-v12 .mochi-archive-book-course{font-size:clamp(.4rem,.7vw,.65rem);white-space:nowrap;max-width:100%;}
+.mochi-world .mochi-shelf-preview{background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:var(--mochi-radius);padding:1rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;text-align:center;min-width:0;}
+.mochi-world .mochi-shelf-preview h3{font:600 1.2rem/1.3 Georgia,serif;overflow-wrap:anywhere;margin:0;}
+.mochi-world .mochi-shelf-preview-kicker,.mochi-world .mochi-shelf-preview small{color:var(--muted-foreground);font-size:.8rem;}
+.mochi-world .mochi-shelf-preview-cover{width:clamp(60px,8vw,105px);aspect-ratio:3/4;background:var(--mochi-pine-deep);color:var(--mochi-on-pine);border:3px double var(--mochi-gold);border-left-width:7px;border-radius:3px 7px 7px 3px;box-shadow:4px 4px 0 var(--mochi-world-frame);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;}
+.mochi-world .mochi-shelf-preview-cover[data-tone="1"]{background:var(--mochi-world-frame);}
+.mochi-world .mochi-shelf-preview-cover[data-tone="2"]{background:var(--mochi-holly);}
+.mochi-world .mochi-shelf-preview-cover[data-tone="3"]{background:var(--mochi-pine);}
+.mochi-world .mochi-shelf-preview-cover[data-tone="4"]{background:color-mix(in srgb,var(--mochi-pine-deep) 45%,var(--foreground));}
+.mochi-world .mochi-shelf-preview-cover[data-tone="5"]{background:color-mix(in srgb,var(--mochi-holly) 25%,var(--mochi-pine-deep));}
+@media(max-width:760px){.mochi-world .mochi-shelf-workspace{grid-template-columns:minmax(0,1fr);}.mochi-world .mochi-shelf-preview{padding:.75rem;}.mochi-world .mochi-archive-v12 .mochi-archive-book{border-left-width:2px;}.mochi-world .mochi-archive-v12 .mochi-archive-book svg{display:none;}.mochi-world .mochi-archive-v12 .mochi-archive-book-course{display:none;}.mochi-world .mochi-archive-v12 .mochi-archive-book{min-width:24px;min-height:24px;}}
+
+/* Compact shelf labels; full title remains in the selection panel. */
+.mochi-world .mochi-archive-v12 .mochi-archive-short-title {font:600 clamp(.46rem,.72vw,.72rem)/1.12 Georgia,serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;}
+.mochi-world .mochi-preview-short-title {font:600 .7rem/1.2 Georgia,serif;text-align:center;overflow-wrap:anywhere;padding:.2rem;}
+.mochi-world .mochi-archive-v12 .mochi-shelf-preview {align-self:center;padding:1rem;}
+@media(max-width:760px){.mochi-world .mochi-shelf-workspace{max-width:100%;}.mochi-world .mochi-archive-v12 .mochi-archive-short-title{display:none;}.mochi-world .mochi-archive-v12 .mochi-archive-book-course{display:block;font-size:.42rem;}.mochi-world .mochi-archive-v12 .mochi-archive-book{min-height:0;min-width:0;}}

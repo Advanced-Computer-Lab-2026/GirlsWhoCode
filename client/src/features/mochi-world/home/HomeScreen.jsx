@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
     ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Armchair, BedDouble, BookOpen, Check, Compass, ChevronDown, Gift, Hammer, Heart, Lock, Package, PawPrint,
@@ -16,6 +16,7 @@ import { canPlace, createDraft, draftOps, draftRoom, isDirty, savePayload, snapT
 import { approachTiles, createCompanionState, goTo, INTERACTIONS, poseOf, react, step, walkable } from '../room/companionEngine.js';
 import CatPreview from './CatPreview.jsx';
 import RewardCollection from '../RewardCollection.jsx';
+import MochiSkeleton from '../MochiSkeleton.jsx';
 
 const label = value => value.replace(/-/g, ' ').replace(/^\w/, c => c.toUpperCase());
 const TABS = [['feed', 'Feed', UtensilsCrossed], ['wardrobe', 'Wardrobe', Shirt], ['decorate', 'Build', Armchair], ['collection', 'Collection', Gift]];
@@ -95,7 +96,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
         mochiWorldApi.claimRewards().then(claim => {
             if (claim.granted > 0) onRewardsClaimed?.();
             if (claim.newlyUnlocked.length) toast.success(`Unlocked: ${claim.newlyUnlocked.map(i => i.name).join(', ')}`);
-            if (claim.foodGained?.length) toast.success(`Food earned: ${claim.foodGained.map(f => `${f.quantity} Ã— ${f.name}`).join(', ')}`);
+            if (claim.foodGained?.length) toast.success(`Food earned: ${claim.foodGained.map(f => `${f.quantity} × ${f.name}`).join(', ')}`);
         }).catch(() => {}).finally(() => Promise.all([mochiWorldApi.companion(), mochiWorldApi.companionOptions(), mochiWorldApi.blocks(), mochiWorldApi.room()])
             .then(([c, o, b, r]) => {
                 if (!live) return;
@@ -502,7 +503,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
     };
 
     if (!companion || !options || !room) {
-        return <div className="mochi-panel p-6"><p className="mochi-muted">Loading Mochi&apos;s homeâ€¦</p></div>;
+        return <MochiSkeleton variant="scene" label="Loading Mochi's home" />;
     }
 
     const { next } = companion.progress;
@@ -528,7 +529,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
             if (meta) return `${target.item.name}: ${target.item.interaction === 'sleep' && activity === 'sleeping' ? 'Wake up' : meta.verb}`;
         }
         if (hover?.kind === 'floor') return `Walk here`;
-        return treat ? `${companion.name} is eatingâ€¦` : `${companion.name} is ${activity === 'idle' ? 'relaxing' : poseOf({ activity, facing: 'down' }, 0).label}.`;
+        return treat ? `${companion.name} is eating…` : `${companion.name} is ${activity === 'idle' ? 'relaxing' : poseOf({ activity, facing: 'down' }, 0).label}.`;
     })();
     const furnishStarter = () => {
         const starter=styledRoomDraft(room);
@@ -570,7 +571,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
                                 : `${companion.name}'s room. Click an object to use it, ${companion.name} to pet, or the floor to walk. Keyboard: arrow keys walk, Enter uses the object next to ${companion.name}, P pets.`} />
                         {!building && paintedRoom(room.layout) && <>
                             <div className="mochi-scene-props" aria-label="Places to visit">
-                                {[["cafe", "CafÃ©", "nav-cafe.webp"], ["relax", "Games", "game-words.png"], ["progress", "Journal", "nav-journal.png"]].map(([id, text, art]) => <button key={id} type="button" data-place={id} onClick={() => onNavigate?.(id)} title={`Open ${text}`} aria-label={`Open ${text}`}><img src={`/mochi-world/illustrated/${art}`} alt="" draggable={false}/><span>{text}</span></button>)}
+                                {[["cafe", "Café", "nav-cafe.webp"], ["relax", "Games", "game-words.png"], ["progress", "Journal", "nav-journal.png"]].map(([id, text, art]) => <button key={id} type="button" data-place={id} onClick={() => onNavigate?.(id)} title={`Open ${text}`} aria-label={`Open ${text}`}><img src={`/mochi-world/illustrated/${art}`} alt="" draggable={false}/><span>{text}</span></button>)}
                             </div>
                             {interactive.filter(({p,item}) => discover || hover?.placementId === p.placementId || ['focus','library'].includes(item.interaction)).map(({p,item}) => {
                                 const art = imageFor(roomArtKey(item,p));
@@ -601,8 +602,8 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
                     <p className="mochi-muted" aria-hidden="true">{hoverText}</p>
                     <p className="sr-only" role="status" aria-live="polite">{announce}</p>
                     {!building && <div className="mochi-study-ribbon">
-                        <button type="button" className="mochi-study-ribbon__goal" onClick={() => onNavigate?.('planner')}><Target aria-hidden="true"/><span><strong>{goal ? goal.title : 'Set a study goal'}</strong><small>{goal ? `${formatMinutes(goal.progressMinutes)} / ${formatMinutes(goal.targetMinutes)} Â· ${goal.period === 'DAILY' ? 'Today' : 'This week'}` : 'Study together'}</small></span>{goal && <span className="mochi-progress" role="progressbar" aria-label="Study goal progress" aria-valuemin={0} aria-valuemax={goal.targetMinutes} aria-valuenow={Math.min(goal.progressMinutes,goal.targetMinutes)}><span style={{width:`${Math.min(100,100*goal.progressMinutes/Math.max(1,goal.targetMinutes))}%`}}/></span>}</button>
-                        <button type="button" className="mochi-study-ribbon__reward" onClick={() => onNavigate?.('progress')}><Gift aria-hidden="true"/><span><strong>{next ? label(next.name) : 'Collection complete'}</strong><small>{next ? `${next.pointsToGo} points to go` : 'View your journal'}</small></span></button>
+                        <button type="button" className="mochi-study-ribbon__goal" onClick={() => onNavigate?.('planner')}><Target aria-hidden="true"/><span><strong>{goal ? goal.title : 'Set a study goal'}</strong><small>{goal ? `${formatMinutes(goal.progressMinutes)} / ${formatMinutes(goal.targetMinutes)} · ${goal.period === 'DAILY' ? 'Today' : 'This week'}` : 'Study together'}</small></span>{goal && <span className="mochi-progress" role="progressbar" aria-label="Study goal progress" aria-valuemin={0} aria-valuemax={goal.targetMinutes} aria-valuenow={Math.min(goal.progressMinutes,goal.targetMinutes)}><span style={{width:`${Math.min(100,100*goal.progressMinutes/Math.max(1,goal.targetMinutes))}%`}}/></span>}</button>
+                        <button type="button" className="mochi-study-ribbon__reward" onClick={() => onNavigate?.('progress')}><Gift aria-hidden="true"/><span><strong>{next ? label(next.name) : 'Collection complete'}</strong><small>{next ? `${next.pointsToGo} points to go` : 'Open study journal & collection'}</small></span></button>
                         <Button size="sm" variant="outline" aria-pressed={discover} onClick={() => setDiscover(v => !v)}><Compass />{discover ? 'Hide hints' : 'Show hints'}</Button>
                     </div>}
                     {building && (
@@ -656,7 +657,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
                                 <div className="flex flex-wrap gap-1.5" aria-label="Food you own">
                                     {companion.food.filter(f => f.unlocked).map(f => (
                                         <span key={f.id} className="mochi-chip" data-tone={f.quantity > 0 ? 'gold' : 'muted'}>
-                                            <img src={assetSrc(`food-${f.id}`)} alt="" width={16} height={16} />Ã— {f.quantity}<span className="sr-only"> {f.name}</span>
+                                            <img src={assetSrc(`food-${f.id}`)} alt="" width={16} height={16} />× {f.quantity}<span className="sr-only"> {f.name}</span>
                                         </span>
                                     ))}
                                 </div>
@@ -665,7 +666,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
                                         const state = !item.unlocked ? 'locked' : item.quantity < 1 ? 'unavailable' : treatId === item.id ? 'selected' : undefined;
                                         return (
                                             <ItemTile key={item.id} title={item.name} state={state} requirement={toGo(item.pointsRequired)} pressed={treatId === item.id}
-                                                note={item.unlocked ? (item.quantity > 0 ? `Ã— ${item.quantity}` : 'None left') : null} onClick={() => setTreatId(item.id)}
+                                                note={item.unlocked ? (item.quantity > 0 ? `× ${item.quantity}` : 'None left') : null} onClick={() => setTreatId(item.id)}
                                                 ariaLabel={item.unlocked ? `${item.name}, ${item.quantity} left` : `${item.name}, unlocks at ${item.pointsRequired} points`}>
                                                 <Pixel src={assetSrc(`food-${item.id}`)} />
                                             </ItemTile>
@@ -746,7 +747,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
                                                 return (
                                                     <ItemTile key={item.id} title={item.name} state={!item.owned ? 'locked' : isSelected ? 'selected' : undefined}
                                                         placed={Boolean(inRoom)} pressed={Boolean(isSelected)} disabled={busy} requirement={toGo(item.pointsRequired)}
-                                                        note={item.owned ? (inRoom ? 'In your room' : `${size.w}Ã—${size.h} Â· Stored`) : null}
+                                                        note={item.owned ? (inRoom ? 'In your room' : `${size.w}×${size.h} · Stored`) : null}
                                                         ariaLabel={`${item.name}, ${size.w} by ${size.h}${!item.owned ? `, unlocks at ${item.pointsRequired} points` : inRoom ? ', in your room' : ', stored, ready to place'}`}
                                                         onClick={() => selectCatalogue(item)}>
                                                         <FurnitureArt item={item} />
@@ -754,7 +755,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
                                                 );
                                             })}
                                         </div>
-                                        <p className="mochi-muted">Drag to move Â· R rotates Â· Delete stores Â· Ctrl+Z undo Â· Ctrl+Y redo. Locked items unlock with study points. Seasonal decorations are part of the room.</p>
+                                        <p className="mochi-muted">Drag to move · R rotates · Delete stores · Ctrl+Z undo · Ctrl+Y redo. Locked items unlock with study points. Seasonal decorations are part of the room.</p>
                                     </>
                                 )}
                             </div>
@@ -778,7 +779,7 @@ export default function HomeScreen({ refreshKey, onRewardsClaimed, goals = [], o
                                     aria-valuemax={goal.targetMinutes} aria-valuenow={Math.min(goal.progressMinutes, goal.targetMinutes)}>
                                     <span style={{ width: `${Math.min(100, (goal.progressMinutes / goal.targetMinutes) * 100)}%` }} />
                                 </div>
-                                <p className="mochi-muted">{goal.period === 'DAILY' ? 'Today' : 'This week'}{goal.courseCode ? ` Â· ${goal.courseCode}` : ''}{goal.met ? ' Â· Goal met' : ''}</p>
+                                <p className="mochi-muted">{goal.period === 'DAILY' ? 'Today' : 'This week'}{goal.courseCode ? ` · ${goal.courseCode}` : ''}{goal.met ? ' · Goal met' : ''}</p>
                             </div>
                         ) : <p className="mochi-muted"><Target className="mr-1 inline size-4" aria-hidden="true" />Set a study goal in the Study planner to track it here.</p>}
                         <div className="grid gap-1.5 border-t pt-3">

@@ -16,3 +16,26 @@ export function unverifiedAcademicReply(message, actor) {
     if (actor === 'advising_student' && /\b(?:submit|withdraw|cancel|change|move)\b.*\b(?:slot|request|lecture|tutorial|lab)\b/i.test(message)) return 'Specify the course, session and intended request or change. I need verified records before preparing an action for your explicit confirmation. No request has been changed.';
     return 'I could not retrieve enough verified information to answer this request. Please try again. This does not necessarily mean you lack access.';
 }
+
+// Only these server-defined failure codes are allowed to produce public explanations.
+const safeToolMessages = Object.freeze({
+    ADVISING_DRAFT_REQUIRED: 'There is no advising draft for the selected student and term. Create or select an open draft in the advising workspace before requesting eligibility or draft validation.',
+    DRAFT_NOT_EDITABLE: 'The student’s schedule is not an open advising draft. Eligible-course planning and draft validation require an open draft. I cannot reopen or modify it for you.',
+    SCHEDULE_NOT_VISIBLE: 'No authorized visible schedule is available for this term. An incomplete advising draft is not a published timetable.',
+    SCHEDULE_NOT_FOUND: 'No schedule is available for the selected term.',
+    ACADEMIC_DATA_CHANGED: 'The academic records changed during retrieval. Please ask again to retrieve the latest records.',
+    SCHEDULE_CHANGED: 'The timetable changed during retrieval. Please ask again.',
+    ADVISING_CLOSED: 'The advising deadline has passed or is unavailable. A slot-change operation cannot be prepared.',
+    SLOT_NOT_AVAILABLE: 'The requested slot or its alternatives could not be verified. Check the assigned session and academic term.',
+    SLOT_CHANGE_ALREADY_PENDING: 'A pending slot-change request already exists for this session. No additional request was created.',
+    RESULT_TOO_LARGE: 'The academic result is too large to return safely. Please select a smaller set of records or a specific academic term.',
+    ACTION_CONFLICT: 'The requested academic operation is not currently eligible. Check the request status, deadline and schedule state. No academic change was performed.',
+    ACADEMIC_DATA_INCOMPLETE: 'Some required academic records are incomplete. I cannot verify the requested information.',
+    NOT_FOUND: 'I could not find the requested record within the available academic information. Check the student, course or term.',
+    STUDENT_NOT_FOUND: 'I could not find the requested authorized student. Check the student number or full name.',
+    TERM_NOT_FOUND: 'The requested academic term could not be found.',
+    PREFERENCE_REQUIRED: 'This workflow submits a request for staff review, not a reservation. Please include your desired group or time as a preference note before confirming.',
+});
+export function safeToolMessage(code) {
+    return Object.hasOwn(safeToolMessages, code) ? safeToolMessages[code] : null;
+}

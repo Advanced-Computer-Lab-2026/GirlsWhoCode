@@ -12,6 +12,7 @@ import { getGraduationPlanContext } from '../../../../services/graduationPlanSer
 import { defineTool, toolSuccess, toolFailure, termInputSchema, emptyInputSchema, toolContextSchema } from '../../toolContracts.js';
 import { objectIdSchema } from '../../contracts.js';
 import { ReadToolError, resolveTerm, requireStudent } from './studentScheduleCore.js';
+import { ownAcademicDetailCard, planAssignments, lastPlannedTerm } from './detailCards.js';
 
 const actor = 'advising_student';
 const isId = value => objectIdSchema.safeParse(value).success;
@@ -34,10 +35,10 @@ const historyInputSchema = termInputSchema.extend({
 
 async function readAcademicSummary(studentId) {
     const raw = await Student.findOne({ _id: studentId, studentType: 'ADVISING' })
-        .select('_id studentId major gpa completedHours currentSemester').lean();
+        .select('_id studentNumber major gpa completedHours currentSemester').lean();
     if (!raw) return null;
     return { ...fields(raw, ['major', 'gpa', 'completedHours', 'currentSemester']),
-        studentId: String(raw._id), studentNumber: raw.studentId ?? null };
+        studentId: String(raw._id), studentNumber: raw.studentNumber ?? null };
 }
 
 const specs = {
@@ -45,8 +46,8 @@ const specs = {
     history: ['get_my_academic_history', 'Retrieve your own cumulative GPA, completed credit hours, current semester and major using detail=summary (default without termId). For individual course grades, transcript or academic history use detail=records; optional termId filters course records. GPA is cumulative, not term-specific. Do not request records for profile-only questions.', historyInputSchema],
     preferences: ['get_my_preferences', 'Read your scheduling preferences for an academic term.', termInputSchema],
     requests: ['get_my_slot_change_requests', 'Read your slot change requests and their statuses for an academic term.', termInputSchema],
-    wallet: ['get_my_wallet', 'Read your wallet balance and latest 20 permitted transactions.', emptyInputSchema],
-    graduation: ['get_my_graduation_plan', 'Read only your accepted graduation plan, optionally filtered by target term.', termInputSchema],
+    wallet: ['get_my_wallet', 'Read your wallet balance and latest 20 permitted transactions. Does not establish outstanding tuition or unpaid debts.', emptyInputSchema],
+    graduation: ['get_my_graduation_plan', 'Read only your accepted graduation plan with actual target academic years and seasons, optionally filtered by target term. The last planned term is not a confirmed graduation date.', termInputSchema],
 };
 export const isAdvisingResource = resource => typeof resource === 'string' &&
     /^mochi-advising:(remaining|history|summary|preferences|requests|wallet|graduation):(all|[a-f0-9]{24})$/i.test(resource);
@@ -80,7 +81,8 @@ export function createAdvisingStudentTools({
             const raw = await readHistory(studentId, term ? { termId: term.id } : {});
             if (!raw || raw.studentId !== studentId) fail('NOT_FOUND', 'Academic records unavailable.');
             data = { ...fields(raw, ['studentId', 'studentNumber', 'major', 'gpa', 'completedHours', 'currentSemester']),
-                records: raw.records.filter(r => !term || (r.academicYear === term.academicYear && r.season === term.season)) };
+                records: raw.records.filter(r => !term || (r.academicYear === term.academicYear && r.season === term.season))
+                    .map(r => fields(r, ['courseCode','name','creditHours','academicYear','season','attemptType','status','grade'])) };
         } else if (kind === 'preferences') {
             const raw = await readPreferences({ actor, currentStudentId: studentId, studentId, termId: term.id });
             if (raw?.studentId !== studentId || raw.termId !== term.id) fail('FORBIDDEN', 'Preferences unavailable.');
@@ -98,16 +100,13 @@ export function createAdvisingStudentTools({
             data = { studentId, ...fields(raw, ['balance', 'currency', 'pagination']),
                 transactions: raw.transactions.map(r => fields(r, ['id', 'type', 'amount', 'occurredAt', 'extraHoursRequestId', 'balanceAfter'])) };
         } else if (kind === 'graduation') {
-            const { plan } = await readPlan(studentId, identity.id, actor);
+            const { plan, upcomingTerms } = await readPlan(studentId, identity.id, actor);
+            const assignments = plan?.status === 'ACCEPTED' ? planAssignments(plan.courseAssignments, upcomingTerms, term?.id) : [];
             data = { studentId, acceptedPlan: plan?.status === 'ACCEPTED' ? {
                 id: String(plan._id), status: plan.status, submittedAt: plan.submittedAt, respondedAt: plan.respondedAt,
-                courseAssignments: plan.courseAssignments.filter(a => !term ||
-                    String(a.targetAcademicTermId?._id ?? a.targetAcademicTermId) === term.id).map(a => ({
-                    courseId: String(a.courseId?._id ?? a.courseId), courseCode: a.courseId?.courseCode,
-                    name: a.courseId?.name, creditHours: a.courseId?.creditHours, fulfillmentType: a.fulfillmentType,
-                    targetAcademicTermId: String(a.targetAcademicTermId?._id ?? a.targetAcademicTermId),
-                    exitExamRequestId: a.exitExamRequestId == null ? null : String(a.exitExamRequestId),
-                })),
+                courseAssignments: assignments,
+                lastPlannedTerm: lastPlannedTerm(planAssignments(plan.courseAssignments, upcomingTerms)),
+                graduationDateConfirmed: false,
             } : null };
         } else fail('FORBIDDEN', 'Unknown academic resource.');
         // Convert dates and database identifiers to JSON before hashing or returning.
@@ -135,7 +134,8 @@ export function createAdvisingStudentTools({
                 if (latest.permission !== result.permission) return toolFailure('ACADEMIC_DATA_CHANGED', 'Records changed. Please ask again.');
                 await authorize(auth.data);
                 if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');
-                const cards = [];
+                const detailCard = ownAcademicDetailCard(selectedKind, result.snapshot);
+                const cards = detailCard ? [detailCard] : [];
                 if (kind === 'requests' && result.snapshot.requests.length <= 60) {
                     const statuses = { PENDING: 'Pending', APPROVED: 'Approved', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn' };
                     const rows = result.snapshot.requests.map(r => ({ label: `${r.courseCode ?? 'Course'} · ${r.componentType}`,

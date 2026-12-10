@@ -8,6 +8,8 @@ import { provenanceSchema } from '../history/schemas.js';
 import { academicCards } from '../history/academicCards.js';
 import { actionProvenance } from '../actions/runtime.js';
 import { conciseCardResponse } from './conciseCardResponse.js';
+import { safeToolMessage } from '../agent/academicEvidence.js';
+import { isHelpRequest } from '../agent/recordFreeResponses.js';
 
 const PUBLIC = Object.freeze({ kind: 'public' });
 const error = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -84,7 +86,8 @@ export function createPublicChatService({
         }
         try {
             // Load context only after claiming the turn, so a just-finished predecessor is visible.
-            const previous = await history.getAuthorizedAgentContext(ownerId, conversationId);
+            const previous = await history.getAuthorizedAgentContext(ownerId, conversationId, allowProtectedHistory
+                ? (isHelpRequest(input.data.message) ? { skipMessages: true } : { maxMessages: 8, maxEntriesToScan: 16 }) : undefined);
             const { publicHistory, inherited } = prepareHistory(previous, allowProtectedHistory);
             let agent;
             try { agent = createAgent(); }
@@ -109,7 +112,9 @@ export function createPublicChatService({
                 && result.requiresPermissionRevalidation === true && result.stopReason === 'confirmation_required') {
                 pendingAction = result.pendingAction;
                 provenance = actionProvenance(pendingAction.id);
-                content = `${pendingAction.summary}\n\nPlease explicitly confirm or cancel this proposed action.`;
+                content = 'Please explicitly confirm or cancel this proposed action.';
+            } else if (allowReads && result.pendingAction === null && result.stopReason === 'safe_tool_rejection' && safeToolMessage(result.safeFailureCode)) {
+                content = safeToolMessage(result.safeFailureCode);
             } else if (allowReads && result.pendingAction === null && ['permission_denied', 'provider_payload_limit'].includes(result.stopReason)) {
                 // Backend-defined safe messages, never unverified provider prose.
                 content = result.stopReason === 'permission_denied'

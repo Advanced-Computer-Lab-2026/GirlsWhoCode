@@ -40,6 +40,8 @@ export const MOCHI_CARD_TYPES = Object.freeze([
     'course',
     'request',
     'statistics',
+    'academic_detail',
+    'navigation',
 ]);
 
 export const objectIdSchema = z

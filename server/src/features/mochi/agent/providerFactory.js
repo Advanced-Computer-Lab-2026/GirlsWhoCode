@@ -1,3 +1,4 @@
+import { createGeminiProvider } from './geminiProvider.js';
 
 import {
     getMochiConfig,
@@ -23,9 +24,7 @@ export function createLLMProvider(
             );
 
         case 'gemini':
-            throw new LLMProviderError(
-                'The Gemini provider adapter is not implemented yet.'
-            );
+            return createGeminiProvider(config, dependencies);
 
         default:
             throw new LLMProviderError(

@@ -11,6 +11,7 @@ import { isAdvisingDeadlineOpen } from '../../../../services/studentFeaturePolic
 import { defineTool, toolSuccess, toolFailure, toolContextSchema } from '../../toolContracts.js';
 import { objectIdSchema } from '../../contracts.js';
 import { requireStudent, ReadToolError } from './studentScheduleCore.js';
+import { slotAlternativesCard } from './detailCards.js';
 
 const schema = z.strictObject({ termId: objectIdSchema, courseOfferingId: objectIdSchema, currentSlotId: objectIdSchema });
 const id = x => String(x?._id ?? x).toLowerCase();
@@ -105,7 +106,7 @@ export function createSlotAlternativesTool({ resolveIdentity = loadIdentity, rea
                 if (signal?.aborted) return toolFailure('LLM_UNAVAILABLE', 'Tool cancelled.');
                 if (latest.reference.permission !== result.reference.permission)
                     return toolFailure('ACADEMIC_DATA_CHANGED', 'The schedule or alternatives changed; ask again.');
-                const output = toolSuccess({ ...result.data, provenance: { kind: 'protected', references: [result.reference] } });
+                const output = toolSuccess({ ...result.data, provenance: { kind: 'protected', references: [result.reference] } }, { cards: [slotAlternativesCard(result.data)] });
                 if (Buffer.byteLength(JSON.stringify(output)) > 24 * 1024) return toolFailure('RESULT_TOO_LARGE', 'Too many alternatives.');
                 return output;
             } catch (e) {

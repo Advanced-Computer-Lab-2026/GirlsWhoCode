@@ -10,6 +10,8 @@ import {
   getAdvisorPathwayCourseRelevance,
   getCoordinatorPathwayCourseRelevance,
   getPrivacySafeFutureInsights,
+  getStudentFutureProfile,
+  updateStudentFutureMug,
   updateStudentOpportunityTracker,
 } from '../src/services/gucFuturesService.js';
 import { sendGucFuturesOpportunityReminders } from '../src/services/gucFuturesReminderService.js';
@@ -29,8 +31,33 @@ import { MandatoryCourseRemovalRequest } from '../src/models/MandatoryCourseRemo
 import { FutureOpportunity } from '../src/models/FutureOpportunity.js';
 import { StudentOpportunityTracker } from '../src/models/StudentOpportunityTracker.js';
 import { Notification } from '../src/models/Notification.js';
+import { updateFutureMugSchema } from '../src/validation/gucFuturesSchemas.js';
 
 const id = (digit) => String(digit).repeat(24);
+
+test('future mug: a legacy profile gets a classic mug and an unset tour', async (t) => {
+  t.mock.method(StudentFutureProfile, 'findOne', () => ({ lean: async () => ({ preferences: {} }) }));
+  const profile = await getStudentFutureProfile(id(1));
+  assert.equal(profile.onboardingCompleted, false);
+  assert.deepEqual(profile.mug, { name: '', design: 'CLASSIC' });
+});
+
+test('future mug: finishing and editing persist independently on the student’s own profile', async (t) => {
+  const studentId = id(1);
+  const mug = { name: 'Winter Cocoa', design: 'SNOWMAN' };
+  const update = t.mock.method(StudentFutureProfile, 'updateOne', async () => ({}));
+  t.mock.method(StudentFutureProfile, 'findOne', () => ({ lean: async () => ({ mug, onboardingCompleted: true }) }));
+
+  await updateStudentFutureMug(studentId, { onboardingCompleted: true });
+  const profile = await updateStudentFutureMug(studentId, { mug });
+
+  assert.deepEqual(update.mock.calls[0].arguments.slice(0, 2), [{ studentId }, { $set: { onboardingCompleted: true } }]);
+  assert.deepEqual(update.mock.calls[1].arguments.slice(0, 2), [{ studentId }, { $set: { 'mug.name': mug.name, 'mug.design': mug.design } }]);
+  assert.deepEqual(profile.mug, mug);
+  assert.equal(profile.onboardingCompleted, true);
+  assert.equal(updateFutureMugSchema.safeParse({ params: {}, query: {}, body: { onboardingCompleted: false } }).success, false);
+  assert.equal(updateFutureMugSchema.safeParse({ params: {}, query: {}, body: { mug, studentId: id(2) } }).success, false);
+});
 
 test('Req 208: clearing tracking removes only the current student’s tracker row', async (t) => {
   const studentId = id(1);

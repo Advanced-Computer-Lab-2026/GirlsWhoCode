@@ -15,6 +15,18 @@ export const listFuturePathwaysSchema = z.object({
   body: z.object({}).strict(),
 }).strict();
 
+export const updateFutureMugSchema = z.object({
+  params: emptyParams,
+  query: emptyQuery,
+  body: z.object({
+    mug: z.object({
+      name: z.string().trim().max(36),
+      design: z.enum(['CLASSIC', 'SNOWMAN', 'BEAR']),
+    }).strict().optional(),
+    onboardingCompleted: z.literal(true).optional(),
+  }).strict().refine((body) => body.mug || body.onboardingCompleted, 'Provide a mug or complete onboarding.'),
+}).strict();
+
 export const advisorCourseRelevanceSchema = z.object({
   params: emptyParams,
   query: z.object({ studentId: objectId, pathwayId: objectId, termId: objectId }).strict(),

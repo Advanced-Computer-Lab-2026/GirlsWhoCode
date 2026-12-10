@@ -18,6 +18,7 @@ import {
   getCoordinatorPathwayCourseRelevance,
   listCoordinatorElectiveContext,
   updateStudentFuturePreferences,
+  updateStudentFutureMug,
   getPrivacySafeFutureInsights,
   getStudentFutureProfile,
   listPublishedFuturePathways,
@@ -286,6 +287,11 @@ export async function getFutureInsights(req, res, next) {
 
 export async function updateFuturePreferences(req, res, next) {
   try { return res.json({ data: await updateStudentFuturePreferences(req.user.studentId, req.validated.body) }); }
+  catch (error) { return next(error); }
+}
+
+export async function updateFutureMug(req, res, next) {
+  try { return res.json({ data: await updateStudentFutureMug(req.user.studentId, req.validated.body) }); }
   catch (error) { return next(error); }
 }
 

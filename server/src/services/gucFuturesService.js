@@ -128,7 +128,22 @@ export async function getStudentFutureProfile(studentId) {
       preparationGoal: item.preparationGoal ?? '',
     })),
     preferences: profile?.preferences ?? {},
+    onboardingCompleted: profile?.onboardingCompleted === true,
+    mug: { name: profile?.mug?.name ?? '', design: profile?.mug?.design ?? 'CLASSIC' },
   };
+}
+
+export async function updateStudentFutureMug(studentId, { mug, onboardingCompleted }) {
+  const fields = {};
+  if (mug) {
+    fields['mug.name'] = mug.name;
+    fields['mug.design'] = mug.design;
+  }
+  if (onboardingCompleted) fields.onboardingCompleted = true;
+  await StudentFutureProfile.updateOne(
+    { studentId }, { $set: fields }, { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+  );
+  return getStudentFutureProfile(studentId);
 }
 
 export async function setPathwayAdvisorSharing({ studentId, pathwayId, sharedWithAdvisor, preparationGoal }) {

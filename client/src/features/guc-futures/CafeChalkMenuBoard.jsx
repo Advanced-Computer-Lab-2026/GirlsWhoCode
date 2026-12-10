@@ -36,6 +36,7 @@ export function CafeChalkMenuBoard({
   pathways = [],
   academicEvidence = [],
   evidence = [],
+  onboardingCompleted = false,
   onNavigate,
 }) {
   const eligibleCount = opportunities.filter((item) => item.eligibility?.state !== 'NOT_ELIGIBLE').length;
@@ -51,6 +52,9 @@ export function CafeChalkMenuBoard({
     ['Skills & Milestones', academicEvidence.length, '/student/guc-futures/counter'],
     ['Evidence Shelf', evidence.length, '/student/guc-futures/shelf'],
     ['Your Usual Order', null, '/student/guc-futures/order'],
+    onboardingCompleted
+      ? ['Edit My Mug', null, '/student/guc-futures/mug']
+      : ['Make a Hot Chocolate', null, '/student/guc-futures/hot-chocolate'],
   ];
 
   return (
@@ -65,7 +69,7 @@ export function CafeChalkMenuBoard({
         {/* Outside-the-board navigation button */}
         <button
           type="button"
-          onClick={() => onNavigate('/student/guc-futures')}
+          onClick={() => onNavigate('/student/guc-futures/street')}
           className="absolute left-4 top-4 z-20 border-2 border-[#2c201b] bg-[#fff1d6]/95 px-3 py-1 text-sm font-bold text-[#2c201b] shadow-[3px_3px_0_#2c201b] transition hover:bg-[#fff8ea] sm:left-6 sm:top-5 sm:text-base"
         >
           ← Back to Street

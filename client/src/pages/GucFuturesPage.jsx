@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowUpFromLine, Bookmark, Briefcase, Check, ChevronLeft, ChevronRight, Coffee, Copy, ExternalLink, FlaskConical, Globe2, GraduationCap, Landmark, LoaderCircle, Mail, Pencil, Scale, Search, ShieldCheck, Wrench } from 'lucide-react';
 import api from '../lib/api.js';
 import { useAuth } from '../context/useAuth.js';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import FutureHotChocolateOnboarding from '../features/guc-futures/FutureHotChocolateOnboarding.jsx';
+import FutureMugForm from '../features/guc-futures/FutureMugForm.jsx';
 import { FutureRecipeCard } from '../features/guc-futures/FutureRecipeCard.jsx';
 import { FutureSimulatorModal, PostgraduateRoutesView } from '../features/guc-futures/FutureStudentModals.jsx';
 import { ScadGuideView } from '../features/guc-futures/ScadGuideView.jsx';
@@ -2305,6 +2306,10 @@ export default function GucFuturesPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const accountId = user?.id ?? user?._id ?? user?.gucEmail ?? user?.email;
+  const [mugProfile, setMugProfile] = useState(null);
+  const [savingMug, setSavingMug] = useState(false);
+  const [mugNotice, setMugNotice] = useState('');
   const [pathways, setPathways] = useState([]);
   const [pathwayGuidance, setPathwayGuidance] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
@@ -2328,8 +2333,6 @@ export default function GucFuturesPage() {
   const [error, setError] = useState('');
   const [showSimulator, setShowSimulator] = useState(false);
   const [showPreparationTicket, setShowPreparationTicket] = useState(false);
-  const onboardingKey = `guc-futures-hot-chocolate-v1:${user?.id ?? user?._id ?? user?.gucEmail ?? user?.email ?? 'student'}`;
-  const [showOnboarding, setShowOnboarding] = useState(() => window.localStorage.getItem(onboardingKey) !== 'complete');
 
   function applyProfile(profileData) {
     setSavedPathwayIds(new Set(profileData?.savedPathwayIds ?? []));
@@ -2359,7 +2362,23 @@ export default function GucFuturesPage() {
       .then(([pathwaysRes, profileRes, oppRes, evidenceRes, evidenceMapRes, guidanceRes, postgradRes, scadRes]) => {
         if (!mounted) return;
         setPathways(pathwaysRes.data?.data ?? []);
-        applyProfile(profileRes.data?.data ?? {});
+        const profile = profileRes.data?.data ?? {};
+        applyProfile(profile);
+        let previouslyCompleted = false;
+        if (accountId && !profile.onboardingCompleted) {
+          try {
+            previouslyCompleted = window.localStorage.getItem(`guc-futures-hot-chocolate-v1:${accountId}`) === 'complete';
+          } catch {
+            // The account-level setting is still available when browser storage is blocked.
+          }
+          if (previouslyCompleted) {
+            void api.patch('/guc-futures/me/mug', { onboardingCompleted: true }).catch(() => {});
+          }
+        }
+        setMugProfile({
+          mug: profile.mug,
+          onboardingCompleted: profile.onboardingCompleted || previouslyCompleted,
+        });
         setOpportunities(oppRes.data?.data ?? []);
         setEvidence(evidenceRes.data?.data ?? []);
         setAcademicEvidence(evidenceMapRes.data?.data ?? []);
@@ -2370,7 +2389,7 @@ export default function GucFuturesPage() {
       .catch(() => mounted && setError('GUC Futures is unavailable right now. Please try again.'))
       .finally(() => mounted && setLoading(false));
     return () => { mounted = false; };
-  }, []);
+  }, [accountId]);
 
   async function refreshDerivedViews() {
     try {
@@ -2534,22 +2553,48 @@ export default function GucFuturesPage() {
     }
   }
 
-  function finishOnboarding() {
-    window.localStorage.setItem(onboardingKey, 'complete');
-    setShowOnboarding(false);
+  async function saveMug(mug, completeOnboarding = false) {
+    setSavingMug(true);
+    setMugNotice('');
+    setError('');
+    try {
+      const { data } = await api.patch('/guc-futures/me/mug', {
+        ...(mug ? { mug } : {}),
+        ...(completeOnboarding ? { onboardingCompleted: true } : {}),
+      });
+      setMugProfile({
+        mug: data.data.mug,
+        onboardingCompleted: data.data.onboardingCompleted,
+      });
+      if (completeOnboarding) navigate('/student/guc-futures/menu', { replace: true });
+      else setMugNotice('Your mug was saved.');
+    } catch {
+      setError('Your mug settings could not be saved. Please try again.');
+    } finally {
+      setSavingMug(false);
+    }
   }
 
   const savedPathways = useMemo(() => pathways.filter((p) => savedPathwayIds.has(p.id)), [pathways, savedPathwayIds]);
   const caféView = location.pathname.split('/').filter(Boolean).at(-1);
-  const hub = location.pathname === '/student/guc-futures';
   const errorBanner = error ? <p role="alert" className="mx-auto mt-3 max-w-5xl border-2 border-rose-700 bg-rose-50 px-4 py-2 text-sm font-medium text-rose-800">{error}</p> : null;
 
-  if (showOnboarding) {
+  if (['guc-futures', 'hot-chocolate', 'mug'].includes(caféView) && !mugProfile) {
+    return loading ? <p role="status" className="p-6 text-sm">Opening GUC Futures…</p> : errorBanner;
+  }
+
+  if (caféView === 'hot-chocolate' && mugProfile.onboardingCompleted) {
+    return <Navigate to="/student/guc-futures/mug" replace />;
+  }
+
+  if ((caféView === 'guc-futures' || caféView === 'hot-chocolate') && !mugProfile.onboardingCompleted) {
     return (
       <>
         {errorBanner}
         <FutureHotChocolateOnboarding
-          onComplete={finishOnboarding}
+          onComplete={(mug) => saveMug(mug, true)}
+          mug={mugProfile.mug}
+          savingMug={savingMug}
           preferences={preferences}
           setPreferences={setPreferences}
           onSavePreferences={savePreferences}
@@ -2565,7 +2610,20 @@ export default function GucFuturesPage() {
     );
   }
 
-  if (caféView === 'menu') {
+  if (caféView === 'mug') {
+    return (
+      <section data-guc-futures-pixel className="mx-auto max-w-4xl px-4 py-6">
+        <Link to="/student/guc-futures/menu" className="font-bold text-[#503625] underline">← Café Menu</Link>
+        <h1 className="mt-4 text-center">Edit My Mug</h1>
+        <p className="gf-readable-font text-center text-[#503625]">Give your hot chocolate mug a name and pick a design.</p>
+        {errorBanner}
+        {mugNotice && <p role="status" className="gf-readable-font mt-3 text-center font-bold text-[#506047]">{mugNotice}</p>}
+        <FutureMugForm mug={mugProfile.mug} busy={savingMug} onSave={saveMug} />
+      </section>
+    );
+  }
+
+  if (caféView === 'guc-futures' || caféView === 'menu') {
     return (
       <>
         {errorBanner}
@@ -2574,13 +2632,14 @@ export default function GucFuturesPage() {
           pathways={pathways}
           academicEvidence={academicEvidence}
           evidence={evidence}
+          onboardingCompleted={mugProfile?.onboardingCompleted}
           onNavigate={(to) => navigate(to)}
         />
       </>
     );
   }
 
-  if (hub || !['pathways', 'opportunities', 'scad', 'postgrad', 'shelf', 'counter', 'order'].includes(caféView)) {
+  if (!['pathways', 'opportunities', 'scad', 'postgrad', 'shelf', 'counter', 'order'].includes(caféView)) {
     return (
       <section data-guc-futures-pixel className="min-h-[calc(100vh-5rem)] w-full">
         {errorBanner}

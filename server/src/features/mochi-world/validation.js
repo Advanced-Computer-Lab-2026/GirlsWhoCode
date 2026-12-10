@@ -25,6 +25,8 @@ export const sessionStartSchema = z.strictObject({
     plannedMinutes: z.number().int().min(LIMITS.MIN_PLANNED_MINUTES).max(LIMITS.MAX_PLANNED_MINUTES),
     courseOfferingId: id.nullable().optional(),
     goalId: id.nullable().optional(),
+    // Start from an accepted plan item: its goal and course are used.
+    planItemId: id.optional(),
 });
 
 export const sessionActionSchema = z.strictObject({
@@ -91,6 +93,48 @@ export const libraryCreateSchema = z.strictObject({
 });
 export const libraryRenameSchema = z.strictObject({ title: z.string().trim().min(1).max(120) });
 export const libraryGenerateSchema = z.strictObject({ kind: z.enum(['SUMMARY', 'FLASHCARDS', 'QUESTIONS']) });
+// ---- Community learning library ----
+const MATERIAL_TYPES = ['LECTURE_NOTES', 'SUMMARY', 'REVISION_SHEET', 'WORKED_EXAMPLES', 'PRACTICE_QUESTIONS', 'OTHER'];
+const SEASONS = ['WINTER', 'SPRING', 'SUMMER'];
+const academicYear = z.string().regex(/^\d{4}\/\d{4}$/);
+const communityFields = {
+    courseId: id,
+    academicYear,
+    season: z.enum(SEASONS),
+    materialType: z.enum(MATERIAL_TYPES),
+    title: z.string().trim().min(1).max(120),
+    description: z.string().trim().max(600).optional(),
+};
+export const communityContributeSchema = z.strictObject({
+    materialId: id,
+    ...communityFields,
+    permissionBasis: z.enum(['OWN_WORK', 'PERMISSION']),
+    // Explicit confirmations: sharing is never implied.
+    confirmRights: z.literal(true),
+    confirmNoRestricted: z.literal(true),
+});
+export const communityUpdateSchema = z.strictObject(communityFields).partial()
+    .refine(value => Object.keys(value).length > 0, { message: 'Provide at least one field to update.' });
+export const communityBrowseSchema = z.object({
+    courseId: id.optional(),
+    q: z.string().max(80).optional(),
+    materialType: z.enum(MATERIAL_TYPES).optional(),
+    academicYear: academicYear.optional(),
+    season: z.enum(SEASONS).optional(),
+    sort: z.enum(['helpful', 'recent']).optional(),
+    page: z.coerce.number().int().min(1).max(500).optional(),
+});
+export const communityVoteSchema = z.strictObject({ helpful: z.boolean() });
+export const communityBookmarkSchema = z.strictObject({ bookmarked: z.boolean() });
+export const communityReportSchema = z.strictObject({
+    reason: z.enum(['INAPPROPRIATE', 'MISLEADING', 'COPYRIGHT', 'CONFIDENTIAL', 'OTHER']),
+    note: z.string().trim().max(500).optional(),
+});
+export const moderationQueueSchema = z.object({ view: z.enum(['REPORTED', 'HIDDEN', 'REMOVED']).optional() });
+export const moderationActionSchema = z.strictObject({
+    action: z.enum(['HIDE', 'RESTORE', 'REMOVE', 'DISMISS']),
+    note: z.string().trim().max(500).optional(),
+});
 // ---- Personal room ----
 const tile = z.number().int().min(0).max(39);
 const rotation = z.union([z.literal(0), z.literal(90)]);
@@ -101,3 +145,13 @@ export const roomPlaceSchema = z.strictObject({
 export const roomMoveSchema = z.strictObject({ x: tile, y: tile, rotation: rotation.optional(), expectedVersion: z.number().int().min(0) });
 export const roomRemoveSchema = z.strictObject({ expectedVersion: z.coerce.number().int().min(0) });
 export const placementIdSchema = z.string().regex(/^[a-f0-9]{16}$/);
+// Build mode saves the whole layout at once; the server re-validates everything.
+export const roomLayoutSaveSchema = z.strictObject({
+    expectedVersion: z.number().int().min(0),
+    items: z.array(z.strictObject({
+        placementId: placementIdSchema.optional(),
+        itemId: z.string().regex(/^[a-z0-9-]{1,40}$/), x: tile, y: tile, rotation: rotation.optional(),
+    })).max(100),
+});
+// Daily word puzzle: one five-letter guess, letters only.
+export const wordGuessSchema = z.strictObject({ guess: z.string().trim().toLowerCase().regex(/^[a-z]{5}$/) });

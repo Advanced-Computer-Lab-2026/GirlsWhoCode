@@ -1502,46 +1502,74 @@ function EvidenceShelf({
   );
 
   return (
-    <section data-guc-futures-pixel className="min-h-[calc(100vh-4.5rem)] overflow-x-hidden px-3 py-3 sm:px-6 sm:py-4">
-      <div className="mx-auto flex w-full max-w-[1540px] flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3.5 py-1 text-sm font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
-          >
-            ← Café menu
-          </button>
-          {shelfNotice && (
-            <span
-              role="status"
-              className="gf-shelf-btn-pop inline-flex items-center gap-1.5 border-2 border-[#3f523a] bg-[#e6f2e2] px-3 py-1 text-sm font-bold text-[#283f23] shadow-[2px_2px_0_#3f523a]"
+    <section data-guc-futures-pixel className="flex flex-col overflow-x-hidden px-3 py-2 sm:px-6 sm:py-2.5 md:h-[calc(100vh-4.5rem)] md:overflow-hidden">
+      <div className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+            <button
+              type="button"
+              onClick={onBack}
+              className="border-2 border-[#5b3d2e] bg-[#fffaf0] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#4a3226] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f4e6cf]"
             >
-              <Check size={15} /> {shelfNotice}
-            </span>
-          )}
-        </div>
-
-        <header className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[#322118]">Your pantry shelf</h1>
-            <p className="mt-0.5 max-w-3xl text-base text-[#543b2e]">
-              Private projects, certifications &amp; experience — never shared with other students and never alters official records.
+              ← Café menu
+            </button>
+            <h1 className="!text-[2rem] leading-none text-[#322118] sm:!text-[2.35rem]">
+              Your pantry shelf
+            </h1>
+            <p className="text-[16px] font-semibold leading-tight text-[#4a3226] sm:text-[17px]">
+              Private projects, certifications &amp; experience — never shared with students or official records.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenAdd}
-            className="border-2 border-[#2c201b] bg-[#506047] px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5 hover:bg-[#43523b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-          >
-            + Add evidence
-          </button>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {shelfNotice && (
+              <span
+                role="status"
+                className="gf-shelf-btn-pop inline-flex items-center gap-1.5 border-2 border-[#3f523a] bg-[#e6f2e2] px-2.5 py-1 text-sm font-bold text-[#283f23] shadow-[2px_2px_0_#3f523a]"
+              >
+                <Check size={14} /> {shelfNotice}
+              </span>
+            )}
+            {pageCount > 1 && (
+              <div className="inline-flex items-center gap-1.5 border-2 border-[#5b3d2e] bg-[#fffaf0] px-2 py-0.5 text-sm font-bold text-[#322118] shadow-[2px_2px_0_#8b5e43]">
+                <button
+                  type="button"
+                  onClick={() => setShelfPage((current) => Math.max(0, current - 1))}
+                  disabled={safePage === 0}
+                  aria-label="Previous shelf page"
+                  className="inline-flex h-6 w-6 items-center justify-center transition hover:text-[#b5552b] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span className="tracking-wider">{safePage + 1} / {pageCount}</span>
+                <button
+                  type="button"
+                  onClick={() => setShelfPage((current) => Math.min(pageCount - 1, current + 1))}
+                  disabled={safePage === pageCount - 1}
+                  aria-label="Next shelf page"
+                  className="inline-flex h-6 w-6 items-center justify-center transition hover:text-[#b5552b] disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onOpenAdd}
+              className="border-2 border-[#2c201b] bg-[#506047] px-4 py-1.5 text-sm font-bold uppercase tracking-wider text-[#fffaf0] shadow-[3px_3px_0_#6d4432] transition hover:-translate-y-0.5 hover:bg-[#43523b] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+            >
+              + Add evidence
+            </button>
+          </div>
         </header>
 
-        {/* Full-Screen Transparent Wooden Pantry Shelf (No White Background Box) */}
-        <div className="relative mx-auto mt-3 w-full max-w-[1500px]">
-          {/* Desktop / Tablet: True 2:1 Shelf Cabinet with Cards Physically Seated on Each Plank */}
-          <div className="relative hidden w-full aspect-[2/1] md:block">
+        {/* Full-Viewport Transparent Wooden Pantry Shelf (Fits Cleanly Without Scrolling) */}
+        <div className="relative mt-2 flex flex-1 items-center justify-center">
+          {/* Desktop / Tablet: True 2:1 Shelf Cabinet Scaled to Viewport Height */}
+          <div
+            style={{ width: 'min(100%, calc((100vh - 9.25rem) * 2))' }}
+            className="relative mx-auto hidden max-w-[1540px] aspect-[2/1] md:block"
+          >
             <img
               aria-hidden="true"
               src={pantryShelfPixel}
@@ -1583,7 +1611,7 @@ function EvidenceShelf({
           </div>
 
           {/* Mobile Compact Shelf Stack */}
-          <div className="flex flex-col gap-3 rounded-sm border-[3px] border-[#4a2e1d] bg-[#6e3e22]/95 p-4 shadow-[0_10px_18px_rgba(38,22,14,0.3)] md:hidden">
+          <div className="flex w-full flex-col gap-3 rounded-sm border-[3px] border-[#4a2e1d] bg-[#6e3e22]/95 p-4 shadow-[0_10px_18px_rgba(38,22,14,0.3)] md:hidden">
             {loading ? (
               <div className="h-32 animate-pulse bg-[#fffaf0]/60" />
             ) : evidence.length === 0 ? (
@@ -1604,32 +1632,6 @@ function EvidenceShelf({
               ))
             )}
           </div>
-
-          {pageCount > 1 && (
-            <div className="mt-2 flex items-center justify-center gap-4">
-              <button
-                type="button"
-                onClick={() => setShelfPage((current) => Math.max(0, current - 1))}
-                disabled={safePage === 0}
-                aria-label="Previous shelf page"
-                className="inline-flex h-8 w-8 items-center justify-center border-2 border-[#5b3d2e] bg-[#fffaf0] text-[#322118] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <span className="text-sm font-bold tracking-widest text-[#322118]">
-                Shelf {safePage + 1} / {pageCount}
-              </span>
-              <button
-                type="button"
-                onClick={() => setShelfPage((current) => Math.min(pageCount - 1, current + 1))}
-                disabled={safePage === pageCount - 1}
-                aria-label="Next shelf page"
-                className="inline-flex h-8 w-8 items-center justify-center border-2 border-[#5b3d2e] bg-[#fffaf0] text-[#322118] shadow-[2px_2px_0_#8b5e43] transition hover:bg-[#f2ca7e] disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          )}
         </div>
       </div>
 

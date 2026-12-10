@@ -16,7 +16,7 @@ export default function FutureMugForm({ mug, onSave, busy, saveLabel = 'Save mug
 
   return (
     <form
-      className="gf-readable-font mx-auto mt-6 grid w-full max-w-3xl items-center gap-5 border-2 border-[#6d4432] bg-[#fff6e4] p-4 text-left shadow-[4px_4px_0_#6d4432] sm:grid-cols-2 sm:p-6"
+      className="gf-readable-font mx-auto mt-6 grid w-full max-w-3xl items-center gap-5 text-left sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         onSave({ name: name.trim(), design });

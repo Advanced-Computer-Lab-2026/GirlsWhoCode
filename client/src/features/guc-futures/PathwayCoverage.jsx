@@ -1,12 +1,75 @@
-import { Plus } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 
 const coverageStyles = {
-  core: { label: 'Core course mapped', className: 'bg-[#ebf3e8] text-[#294526]' },
-  elective: { label: 'Elective only', className: 'bg-[#e7f1ef] text-[#254541]' },
-  other: { label: 'Other course mapped', className: 'bg-[#f5ebd9] text-[#543b2e]' },
-  missing: { label: 'No course mapped', className: 'bg-[#fdf3d9] text-[#593a0c]' },
-  unavailable: { label: 'Skill unavailable', className: 'bg-[#fae9e7] text-[#6e2421]' },
+  core:        { label: 'Core mapped',   dot: 'bg-[#5d7357]',  pill: 'border-[#55704e] bg-[#ebf3e8] text-[#294526]' },
+  elective:    { label: 'Elective only', dot: 'bg-[#4e7a74]',  pill: 'border-[#3d6460] bg-[#e7f1ef] text-[#254541]' },
+  other:       { label: 'Other mapped',  dot: 'bg-[#c96436]',  pill: 'border-[#a85530] bg-[#fdf0e6] text-[#6d3318]' },
+  missing:     { label: 'No mapping',    dot: 'bg-[#c9a234]',  pill: 'border-[#a88620] bg-[#fdf3d9] text-[#593a0c]' },
+  unavailable: { label: 'Unavailable',   dot: 'bg-[#b35450]',  pill: 'border-[#9b3d3a] bg-[#fae9e7] text-[#6e2421]' },
 };
+
+function SkillRow({ skillKey, label, courses, status, onMapSkill, faculty }) {
+  const [open, setOpen] = useState(false);
+  const style = coverageStyles[status];
+  const hasCourses = courses.length > 0;
+
+  return (
+    <li className={`border-2 border-[#d6c2a5] border-l-4 bg-[#fffdf7] ${style.dot.replace('bg-', 'border-l-')}`}>
+      {/* Clickable header row */}
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        onClick={() => hasCourses && setOpen((v) => !v)}
+        aria-expanded={hasCourses ? open : undefined}
+        style={{ cursor: hasCourses ? 'pointer' : 'default' }}
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          {hasCourses ? (
+            open
+              ? <ChevronDown size={14} className="shrink-0 text-[#8b5e43]" />
+              : <ChevronRight size={14} className="shrink-0 text-[#8b5e43]" />
+          ) : (
+            <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
+          )}
+          <span className="text-sm font-bold text-[#322118]">{label}</span>
+          {hasCourses && (
+            <span className="text-xs text-[#8b5e43]">({courses.length})</span>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <span className={`border px-2 py-0.5 text-[11px] font-bold ${style.pill}`}>
+            {style.label}
+          </span>
+          {status === 'missing' && (
+            <button
+              type="button"
+              className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-xs"
+              aria-label={`Map a course to ${label}`}
+              onClick={(e) => { e.stopPropagation(); onMapSkill(skillKey, faculty); }}
+            >
+              <Plus size={12} aria-hidden="true" /> Map
+            </button>
+          )}
+        </div>
+      </button>
+
+      {/* Expandable course list */}
+      {open && hasCourses && (
+        <ul className="border-t border-[#e5d5bc] bg-[#faf5ed] px-4 py-2.5 grid grid-cols-2 gap-x-6 gap-y-0.5 sm:grid-cols-3 lg:grid-cols-4 text-xs text-[#543b2e]">
+          {courses.map((course) => (
+            <li key={course.id} className="flex items-baseline gap-1 py-0.5 min-w-0">
+              <span className="shrink-0 font-mono font-semibold text-[#322118]">{course.courseCode}</span>
+              <span className="text-[#6b4c3b]">—</span>
+              <span className="truncate">{course.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
 
 export function PathwayCoverage({
   faculties, faculty, onFacultyChange, pathways, pathwayId, onPathwayChange,
@@ -38,13 +101,9 @@ export function PathwayCoverage({
   const mappedCount = skills.filter(({ courses }) => courses.length > 0).length;
 
   return (
-    <section className="space-y-4" aria-label="Pathway coverage review">
-      <div className="border-b-2 border-[#d6c2a5] pb-3.5">
-        <h2 className="text-lg font-bold text-[#322118]">Pathway Coverage</h2>
-        <p className="mt-1 text-sm text-[#543b2e]">
-          Review how the course catalogue supports each pathway skill. A skill with no mapping may still be taught in your faculty.
-        </p>
-      </div>
+    <section className="space-y-5" aria-label="Pathway coverage review">
+
+      {/* Filters */}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="gfs-field-label">
           Published pathway
@@ -69,6 +128,7 @@ export function PathwayCoverage({
           </select>
         </label>
       </div>
+
       {loading ? (
         <p role="status" className="text-sm text-[#543b2e]">Loading pathway coverage…</p>
       ) : !pathway || !skills.length ? (
@@ -77,32 +137,34 @@ export function PathwayCoverage({
         </p>
       ) : (
         <>
-          <p role="status" className="text-sm font-semibold text-[#543b2e]">{mappedCount} of {skills.length} skills have a course mapping</p>
-          <ul className="space-y-2">
+          {/* Summary + legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <p role="status" className="text-sm font-bold text-[#322118]">
+              {mappedCount} of {skills.length} skills mapped
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              {Object.entries(coverageStyles).map(([key, style]) => (
+                <span key={key} className="flex items-center gap-1 text-[11px] font-semibold text-[#543b2e]">
+                  <span className={`inline-block h-2 w-2 rounded-full ${style.dot}`} />
+                  {style.label}
+                </span>
+              ))}
+            </div>
+            <p className="text-[11px] text-[#8b5e43]">Click a row to expand courses</p>
+          </div>
+
+          {/* Collapsible skill rows */}
+          <ul className="space-y-1.5">
             {skills.map(({ key, label, courses, status }) => (
-              <li key={key} className="gfs-inner-card flex flex-wrap items-start justify-between gap-3 p-3 sm:p-4">
-                <div className="min-w-0">
-                  <h3 className="break-words text-sm font-bold text-[#322118]">{label}</h3>
-                  {courses.length > 0 && (
-                    <ul className="mt-1 space-y-0.5 text-sm text-[#543b2e]">
-                      {courses.map((course) => <li key={course.id}>{course.courseCode} — {course.name}</li>)}
-                    </ul>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`px-2 py-1 text-xs font-semibold ${coverageStyles[status].className}`}>{coverageStyles[status].label}</span>
-                  {status === 'missing' && (
-                    <button
-                      type="button"
-                      className="gfs-btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
-                      aria-label={`Map a course to ${label}`}
-                      onClick={() => onMapSkill(key, faculty)}
-                    >
-                      <Plus size={13} aria-hidden="true" /> Map Course
-                    </button>
-                  )}
-                </div>
-              </li>
+              <SkillRow
+                key={key}
+                skillKey={key}
+                label={label}
+                courses={courses}
+                status={status}
+                faculty={faculty}
+                onMapSkill={onMapSkill}
+              />
             ))}
           </ul>
         </>
